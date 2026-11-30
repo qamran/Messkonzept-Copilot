@@ -358,8 +358,21 @@ User choices:
   - approve stops at `approved`; the commit into the catalogue is MKC-30
   - blind mode lists the gold keys with their source region and no draft, and saves the user's own label as the key's blind gold item
 - **Without the decision layer:** the queue still loads in creation order and names the checks that did not run.
-- **Open for MKC-30:** an item that a later save took the draft from and that crashed before its enqueue stays `draft_saved`, so its run stays `awaiting_approval`.
+- **Closed in MKC-30:** an item that a later save took the draft from and that crashed before its enqueue no longer holds its run: the worker's pass rejects it once the key is decided (decision 102).
 - **LLM spend (MKC-29):** none (no live call).
+
+## Commit and catalogue (MKC-30)
+
+- **State (30.11.2026):** built in lane A, branch `mkc-30-commit-catalogue`, sub-issues MKC-30.1 to 30.6 (`#265`–`#270`). Migration `0017` (`messkonzept`), granted by the coordinator. The PR waits for the user's blind labels and approval pass.
+- **What it does (decisions 102 to 104):**
+  - an approved draft becomes one record in the catalogue table `messkonzept`, once per concept of a document, also after a crash or two approvals at once
+  - the worker commits approvals on its own, between runs, with no model call
+  - a run is `done` only when every item is committed, rejected or failed
+  - every run has a report: items per state, cost, retries and validation failures (`GET /api/runs/{id}/report`, admins only)
+  - `mkc catalogue export` and `import` move the catalogue as JSON; import only restores approved records and stores nothing when one record fails
+  - carried from MKC-29: a decision needs `If-Match`; a retried decision settles its run; an item that crashed before its enqueue no longer holds its run
+- **End to end (success criterion 2):** one Berlin item live first (local Compose database and worker); the full Berlin run after the coordinator's go; then the user's approval pass in `/review`. The counts go into the line `Berlin end to end` here once the pass is done.
+- **LLM spend (MKC-30):** see the lane file's live log; the ceiling is EUR 2.00.
 
 ## Decision layer wiring (MKC-47)
 
