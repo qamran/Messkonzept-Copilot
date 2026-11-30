@@ -474,6 +474,8 @@ Development agent, 30.11.2026, branch `mkc-29-review-queue`. `main` (PRs #255 an
 
 ### Log (MKC-29 development agent, newest first)
 
+- **30.11.2026 17:09** Development agent: red vitest tests for the rulings on the page, `ReviewPage.rulings.test.tsx` (findings and unchecked shown, `If-Match`, override with a reason after a 422, edit as JSON): `Test Files  1 failed (1)` (no `./ReviewPage`).
+
 - **30.11.2026 17:09** Development agent: correction: `eecd389`'s message names the priority state as sorted JSON, but that edit did not apply; it is in this commit. `pytest tests/review`: `52 passed`.
 
 - **30.11.2026 17:08** Development agent: `GET /api/review/blind/{key}/region` (the operator's latest edition, segmented, the key's concept); the priority's state is the draft as sorted JSON; `pytest tests/review`: `52 passed`.
