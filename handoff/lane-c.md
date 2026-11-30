@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 30.11.2026, 14:45
+**Last updated:** 30.11.2026, 14:59
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-47` (`#47`), DecisionClient and wiring (features 66 and 67): the test agent's red tests are in (section "Red tests (MKC-47)"); the development agent makes them green.
+- `MKC-47` (`#47`), DecisionClient and wiring (features 66 and 67): the test agent's red tests are green; the live check passed; docs written (decisions 96 to 98, ADR 004 amendment, status doc section "Decision layer wiring (MKC-47)", backlog). Next: the gate and the PR.
   - Sub-issues (assigned `qamran`, on the board, linked to `#47`, In progress): `MKC-47.1` (`#247`, typed calls, LLM fallback, bands), `MKC-47.2` (`#248`, advisor wiring, seams, retriever hook), `MKC-47.3` (`#249`, advisor notices, live check, docs).
 
 ### Coordinator's answers (MKC-47, 30.11.2026)
@@ -170,15 +170,19 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. Development agent (MKC-47): sub-issues, then make the red tests in "Red tests (MKC-47)" green; keep MKC-36's advisor tests green (open question 1); live check under the budget; PR.
+1. Development agent (MKC-47): `bash scripts/pre_pr.sh`, push, open the PR, set `#47` and `#247`–`#249` to Testing.
 2. Test agent: the mutation pass on the development agent's code.
+3. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)"). MKC-51: bind the retriever's guard and show the flag.
 
 ### Open questions (MKC-47, for the coordinator)
 
-1. **A failed decision in the advisor:** the existing route tests (`tests/advisor/test_api.py`) override only `get_model_client`, whose fake replies with one `FactsExtraction`. If `get_decision_client` defaults to the LLM fallback over that same client, the decision call gets a reply it cannot parse. The development agent must choose: fail the route (503, like the extraction, which turns those tests red) or degrade (a skipped guard shown as unchecked). Not pinned; it decides whether lane B's tests need touching.
-2. **Unsure verdicts in the advisor** (scope, gating, injection) are not pinned (assumption 7); the fail-safe reading is ask, keep, flag.
+1. Answered (Q1: degrade; Q2: fail-safe), see "Coordinator's answers (MKC-47)".
+2. **`tests/models/test_config.py::test_roles_match_the_ticket`** (lane A's file) asserts the exact role set, so the new role `decide` fails it on this branch; lane A's `mkc-28-validate-lbs` changes the same line to add `infer_lbs`. The set needs both roles once both lanes merge; this lane does not edit lane A's file.
+3. **Live calls in lane B's route tests:** `get_decision_client` builds the default (`llm`) decision client from the process settings. Without `MKC_OPENROUTER_API_KEY` in the environment (CI) it fails before any request and the route degrades; with the key exported in a shell, MKC-36's route tests would make paid decision calls. `tests/decision/test_advisor_degrade.py` pins its own settings; the advisor tests do not.
 
 ## Recent log
+
+- **30.11.2026 14:59** Development agent: docs. ADR 004 amendment "the fallback and the wiring"; decisions 96 (client and fallback), 97 (the advisor's decisions) and 98 (seams for other lanes) in the design doc; the status doc's section "Decision layer wiring (MKC-47)" with the seams for MKC-29 and MKC-51; the backlog's MKC-47 entry gets an "As built" list (its interface line already said `mkc.decision`).
 
 - **30.11.2026 14:57** Development agent: `DecisionNotices` (a "Flagged input" region quoting each flagged text; a "Checks not run" region naming the unchecked guards) above the facts card on the advisor page; `SiteFacts.flagged?` and `unchecked?` in `advisor.ts` (optional, assumption 12). CI's frontend commands: `npm run lint` and `npm run typecheck` clean; `npm test`: "Tests  59 passed (59)"; `npm run build`: "built in 1.35s".
 
