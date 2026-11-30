@@ -30,7 +30,7 @@ VALID_ARGS: dict[str, dict[str, Any]] = {
     "fetch_document": {"operator_id": "stromnetz-berlin"},
     "segment_document": {"document_hash": "abc"},
     "enqueue_approval": {"draft_id": "d-1"},
-    "commit_record": {"draft_id": "d-1"},
+    "commit_record": {"decision_id": "1"},  # MKC-30: a decision id (coordinator Q1)
 }
 
 

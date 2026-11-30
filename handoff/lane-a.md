@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 20:27
+**Last updated:** 30.11.2026, 20:31
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -616,4 +616,5 @@ Development agent, 30.11.2026, same branch and worktree. Coordinator answers to 
 
 ### Log (MKC-30 development agent, newest first)
 
+- **30.11.2026 20:31** MKC-30.2: `mkc/harness/commit.py` (`commit_record(sessions, decision_id)`: locks the key's draft row, then the item; the record from the draft body only if its hash is the decision's `body_hash`; `INSERT ... ON CONFLICT DO NOTHING` on `uq_messkonzept_record_key`; an existing record of the same hash returns its id and finishes `approved -> committed`; then `settle_run`. `commit_approved(sessions)`: enqueue, commit, supersede, settle, each step logged and skipped on its own error). The registry's run operation `commit_record` takes `{decision_id}` (`DecisionIdArgs`) and is real with `sessions` (a refused commit is `tool_failed`, never `invalid_args`, so the run report's validation failures stay clean). `Executor.run_once` runs the pass before the claim; a database error goes to `_database_error` and `run_once` returns False. Test changed (reason for the PR body): `tests/harness/test_registry.py` `VALID_ARGS["commit_record"]` is `{"decision_id": "1"}` (coordinator Q1). `pytest tests/worker tests/catalogue/test_commit_record.py tests/test_cli.py`: `2 failed, 72 passed, 1 skipped in 45.15s`; the 2 are the orphan tests, red until the `draft_saved -> rejected` edge (MKC-30.3). `ruff check` clean, `mypy src` "Success: no issues found in 94 source files".
 - **30.11.2026 20:27** MKC-30.1: `Messkonzept` at the end of `mkc/db/models.py` and migration `0017_messkonzept.py` (`down_revision = "0016"`, one `create_table`, unique constraint `uq_messkonzept_record_key`; FKs to `item` and `review_decision`, both nullable). `pytest tests/catalogue/test_commit_record.py -k "migration or pinned_columns or second_record"`: `11 passed, 33 deselected` (4 of them the file's tests; red before); `pytest tests/db`: `26 passed in 15.07s`.
