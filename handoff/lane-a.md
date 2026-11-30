@@ -1,11 +1,11 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 16:14
+**Last updated:** 30.11.2026, 16:58
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30`
-- **Branch and worktree:** `mkc-28-validate-lbs` (worktree `mkc-lanes/lane-a`, cut from `main` `2c5eed5`)
+- **Branch and worktree:** `mkc-29-review-queue` (worktree `mkc-lanes/lane-a-next`; `main` merged in at `388cd05`)
 - **MKC-28 (wave 6):** decision numbers 93–95; live-call budget €1.00 (roles `infer_lbs`, and `extract_vision` if a live end-to-end item needs it; public PDFs only), spent so far: EUR 0.020025 (2 live calls, 30.11.2026).
 - **Owns:** `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`; for MKC-28 (coordinator grants, wave 6): `backend/prompts/infer_lbs.v1.md`, one role line in `models.yaml` and the `Role` literal, `mkc/reference/lbs.py` (additions for matching compositions only), `mkc/harness/loop.py` only to reuse the cost path, one append block in `config.py` and `.env.example`, the runbook (append to the extraction settings), the status doc section `## Validation and LBS inference (MKC-28)`, decisions 93–95, the backlog's MKC-28 entry. No migration expected (`0016` only after asking the coordinator).
 - **Decision numbers:** 93–95 (wave 6; 90–92 used by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
@@ -463,3 +463,13 @@ Test agent, 30.11.2026, branch `mkc-29-review-queue` (worktree `mkc-lanes/lane-a
 4. Snapshot (MKC-25 assumption 11, decision 85): should a decision carry the body (or its `updated_at`) the reviewer saw, and be refused with 409 when a save changed it meanwhile? That may need migration `0016` (decision columns, a snapshot); not pinned beyond "200 or 409".
 5. The decision layer: is `review_priority` computed when the queue is read (one call per draft per page load) or once at enqueue and stored? Which text do the seams get: the draft body, the region's extracted text, or both? Does the queue still load when the decision layer is not configured (`get_decision_client` None), ordered oldest first with `priority` null? Not pinned.
 6. Not pinned, left to the development agent: an item whose draft row a later item took over and that crashed before its enqueue stays `draft_saved` (decision 83 (7)); whether the blind screen also shows the source region (the pinned keys have no draft, so the region would come from the split key and the segmenter); the edit UI (pinned only in the API).
+
+## MKC-29 (development agent)
+
+Development agent, 30.11.2026, branch `mkc-29-review-queue`. `main` (PRs #255 and #256) was merged in by the coordinator at `388cd05`. Decision numbers 99–101; live budget €0.50 (none planned).
+
+- **Sub-issues:** MKC-29.1 (#257, decisions with an idempotency key), MKC-29.2 (#258, the queue API), MKC-29.3 (#259, blind labelling and the split file in the image), MKC-29.4 (#260, the review page), MKC-29.5 (#261, docs). All linked to #29, assigned `qamran`, `In progress`.
+- **Coordinator rulings used:** Q1 to Q6 above; migration `0016` (`review_decision`, unique `idempotency_key`, `decided_by` = the Clerk `sub` only) granted on 30.11.2026, no `run_log` for decisions; the decision client from `DecisionClient.from_settings`; the queue re-runs `validate_draft`'s code-only rules.
+- **Own red tests:** `tests/review/test_review_decision_rules.py` (recorded decisions, the unique key, override, `If-Match`, superseded items, the run settled, the client from settings) and `tests/review/test_review_queue_checks.py` (code-only validation, `body_hash`, `unchecked`).
+
+### Log (MKC-29 development agent, newest first)
