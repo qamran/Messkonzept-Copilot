@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 09:40
+**Last updated:** 30.11.2026, 09:43
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -8,7 +8,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - **Branch and worktree:** `mkc-25-vision-check` (worktree `mkc-lanes/lane-a`, cut from `main` `47e110a`)
 - **Owns:** `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`; for MKC-25 (coordinator grants, wave 4): `mkc/extraction/vision_check.py`, `mkc/harness/drafts.py`, `mkc/harness/loop.py`, `backend/data/go_no_go/`, the status doc section `## Go/no-go vision check (MKC-25)`, the backlog's MKC-25 entry, decisions 85–87 and, only if the user decides Berlin only, one line in design section 15. No migration in this ticket (ruling 11)
 - **Decision numbers:** 85–87 (wave 4; 82–84 used by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
-- **Budget (MKC-25):** live vision calls €1.00 in total, retries included, public PDFs only; every call logged here with its printed cost. Spent so far: €0.00.
+- **Budget (MKC-25):** live vision calls €1.00 in total, retries included, public PDFs only; every call logged here with its printed cost. Spent so far: EUR 0.038337 (5 calls on 30.11.2026, 09:41 to 09:42; one 401 before them printed no cost).
 
 ## Done
 
@@ -76,6 +76,8 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 4. Test agent: the mutation pass on `draft_locked` and `vision_check`.
 
 ## Recent log
+
+- **30.11.2026 09:43** Development agent: live run (the coordinator's go): `MKC_MODEL_MODE=record`, replay dir in the session scratchpad outside the repo (5 recordings, replies only, no `base64`), `uv run python -m mkc.extraction.vision_check` (default sheet, Berlin fetched, sha256 `4e12c90f…29a18`, 200 dpi). First attempt 09:40:58 to 09:41:13: exit 1, `ModelAuthError: ... HTTP 401`, printed "call: extract_vision record openrouter:google/gemini-3.8-flash 840 ms failed" (no cost; the key had been passed with the quotes it has in `.env`). Second attempt 09:41:30 to 09:42:42, exit 0; printed per call (concepts 12, 3, 11, 3.3, 4.2 in order): `4074 ms EUR 0.003100`, `6226 ms EUR 0.005223`, `5860 ms EUR 0.006335`, `10811 ms EUR 0.009063`, `33791 ms EUR 0.014616`; total from a script over that output: `5 calls, total EUR 0.038337`. Result: every concept `yes` on meters, upstream and components. Status doc: the table and the recommendation (go); decision 87 names who drafted and verified the sheet. `python scripts/check_go_no_go.py`: exit 1, only "status doc: needs one '**Decision:**' line, has 0" (the user's decision).
 
 - **30.11.2026 09:40** Development agent: labels compare without any whitespace (`_norm`: whitespace removed, case-folded), the coordinator's ruling; decision 86 and the status section say so. `pytest tests/extraction/test_vision_check_rules.py tests/extraction/test_vision_check.py`: `32 passed in 3.23s`.
 
