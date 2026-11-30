@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze and gold
 
-**Last updated:** 30.11.2026, 10:34
+**Last updated:** 30.11.2026, 10:35
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -16,7 +16,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-24` (`#24`): the test agent's red acceptance tests are committed (last red commit `cf4175f`, see "Red tests (MKC-24)"). The development agent builds against them.
+- `MKC-24` (`#24`): PR #236 open, in `Testing` with its sub-issues; waits for the review.
   - Sub-issues (all `In progress`, assigned to `qamran`, on the board, linked to `#24`): `MKC-24.1` split (`#231`), `MKC-24.2` table and drafts (`#232`), `MKC-24.3` export, import and blind mode (`#233`), `MKC-24.4` docs and the user-task check (`#234`).
   - Split file committed with the coordinator's 5 pins (Berlin `3`, `3.3`, `4.2`, `11`, `12`). No live `gold_draft` call before the coordinator resumes the lane.
 
@@ -108,6 +108,7 @@ Coordinator rulings (28.11.2026): 1, 2, 3, 5, 7, 8, 9 and 10 confirmed; 6 is the
 
 ## Recent log
 
+- **30.11.2026 10:35** Development agent: PR #236 opened (createdAt `2026-11-30T09:34:12Z`, 10:34 CET) at `f206f18`, assigned to `qamran`; `#24` and `#231` to `#234` set to `Testing`. Stopped; the review agent starts once `gh pr checks` is green.
 - **30.11.2026 10:34** Development agent: after the coordinator merged `main` (PR #235) as `87436d9`: `scripts/check_gold.py` and `scripts/check_go_no_go.py` both exit 0; `scripts/pre_pr.sh` at `87436d9` (DATABASE_URL the local `mkc_gold`): exit 0, `pre-PR gate: all steps passed`; pytest `1498 passed, 2 skipped, 20 deselected, 6 warnings in 145.68s (0:02:25)`; 28 commits in `origin/main..HEAD`, the same 5 over 200 lines. Opening the PR next (this commit is the lane file only).
 - **30.11.2026 10:16** Test agent: mutation pass on `e5c7080`: 114 mutants; 70 killed in the first run, and 38 more by new tests (`1d50ca1`, `1f5b380`, `f314e59`, `fa32bd3`). Final: 108 killed, 6 survived (equivalent or near-equivalent). `scripts/pre_pr.sh` at `fa32bd3`: exit 0, `pre-PR gate: all steps passed`; pytest `1400 passed, 2 skipped, 20 deselected, 6 warnings in 121.46s (0:02:01)`; 27 commits in `origin/main..HEAD`, the same 5 over 200 lines.
 - **30.11.2026 09:43** Development agent: `scripts/pre_pr.sh` at `7dd1a92`: exit 0, `pre-PR gate: all steps passed`; pytest `1363 passed, 2 skipped, 20 deselected, 6 warnings in 139.50s (0:02:19)`; check scripts ok; 22 commits in `origin/main..HEAD`, over 200 lines: `e41e032` (345), `becb54f` (258), `417a4bd` (317), `c7953e7` (218), `8d55ac2` (345). Stopped before the PR (coordinator).
