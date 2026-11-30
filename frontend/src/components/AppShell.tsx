@@ -16,6 +16,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             Messkonzept-Copilot
           </Link>
           <nav className="flex items-center gap-3 text-sm">
+            <Link to="/review" className="text-muted-foreground hover:text-foreground">
+              Review
+            </Link>
             <Link to="/admin" className="text-muted-foreground hover:text-foreground">
               Admin
             </Link>

@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 17:09
+**Last updated:** 30.11.2026, 17:12
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -473,6 +473,8 @@ Development agent, 30.11.2026, branch `mkc-29-review-queue`. `main` (PRs #255 an
 - **Own red tests:** `tests/review/test_review_decision_rules.py` (recorded decisions, the unique key, override, `If-Match`, superseded items, the run settled, the client from settings) and `tests/review/test_review_queue_checks.py` (code-only validation, `body_hash`, `unchecked`).
 
 ### Log (MKC-29 development agent, newest first)
+
+- **30.11.2026 17:12** Development agent: the review page (MKC-29.4): `ReviewPage`, `components/review/` (`EntryCard`, `BlindPanel`, `RegionImage`), `lib/review.ts`, the route `/review` behind `RequireAdmin` and a nav link. `npm run lint` clean, `npm run typecheck` clean, `npm test`: `Test Files  16 passed (16)`, `Tests  75 passed (75)`.
 
 - **30.11.2026 17:09** Development agent: red vitest tests for the rulings on the page, `ReviewPage.rulings.test.tsx` (findings and unchecked shown, `If-Match`, override with a reason after a 422, edit as JSON): `Test Files  1 failed (1)` (no `./ReviewPage`).
 

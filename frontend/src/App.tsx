@@ -5,6 +5,7 @@ import { RequireAdmin } from '@/components/RequireAdmin'
 import { AdminPage } from '@/pages/AdminPage'
 import { AdvisorPage } from '@/pages/AdvisorPage'
 import { HomePage } from '@/pages/HomePage'
+import { ReviewPage } from '@/pages/ReviewPage'
 import { SignInPage } from '@/pages/SignInPage'
 
 // MKC-36: the two catalogue operators until lane A serves an operator list.
@@ -25,6 +26,14 @@ export default function App() {
           element={
             <RequireAdmin>
               <AdminPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/review"
+          element={
+            <RequireAdmin>
+              <ReviewPage />
             </RequireAdmin>
           }
         />
