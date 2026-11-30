@@ -27,6 +27,11 @@ Imports of new code sit inside each test, so every test fails on its own. Each f
 - `tests/decision/llm_fakes.py`: `EchoStructuredChatModel` answers with a tool call named after the bound tool and fills its top-level properties by JSON type (assumption 2); it records `with_structured_output`'s keyword arguments. `llm_client(number, label)` gives a real `ModelClient` over it plus its traces.
 
 - **`tests/decision/test_thresholds.py`** (red): `mkc.decision.thresholds.Band(low, high)` with `verdict(p) -> "yes" | "no" | "unsure"`: `p >= high` is yes, `p <= low` is no, between is unsure (`test_thresholds_compared_as_bands`); `low > high` or a bound outside 0..1 is a `ValueError`. `DEFAULT_BANDS` (a mapping, name to `Band`) has at least `scope`, `stated`, `injection`, `triage`; every default reads 0.5 as unsure, 0.005 as no and 0.995 as yes.
+- **`tests/decision/test_wiring_seams.py`** (red but one): the seams for lane A's call sites (ruling 4), in `mkc.decision.wiring`, each taking a `DecisionClient` first:
+  - `guard_text(decisions, text, source) -> Flagged | None` and `guard_extracted_text(decisions, text) -> Flagged | None` (one request; a Noul). `Flagged` (in `mkc.decision.types`) carries at least `text` (the text as given) and `source` (`"user_input"`, `"retrieved"` or `"extracted"`).
+  - `triage_pages(decisions, pages: Sequence[str]) -> list[bool]`: one verdict per page in order, a Noul on each page's text; yes and unsure keep the page (`True`), no skips it; no pages, no request.
+  - `review_priority(decisions, text) -> float`: a Score on a rubric of at least two levels; higher means review first.
+  - `mkc/decision/*.py` import nothing from `mkc.extraction` or `mkc.harness` (**green now**, a guard).
 
 #### Assumptions (MKC-47)
 
@@ -34,6 +39,8 @@ Imports of new code sit inside each test, so every test fails on its own. Each f
 2. **The fallback's schema is free:** the echo fake does not pin the model-facing schema's name or field names. It needs a flat object whose top-level properties hold the answers: a `number` (Noul probability or Score level), an `integer` (rounded), a `boolean` (`number >= 0.5`) or a `string` enum (the label). A nested schema needs the fake extended, with a reason in the PR.
 3. **Fallback probabilities:** the tests ask only that a "yes" Noul comes back above 0.5 and a "no" below it, so the fallback may answer a Noul as a boolean (1.0 or 0.0) or as a number.
 4. **Band names and edges:** one band per wired decision, named `scope`, `stated`, `injection`, `triage` (more are allowed). The edges are inclusive on both sides (`p == high` is yes, `p == low` is no); `low == high` is not pinned. For a Choice, the band is compared with the answer's `confidence`.
+5. **Seams module:** `mkc.decision.wiring` holds the seams and the advisor's question ids (below), so lane A's MKC-29 imports one module. The scripted model answers by the text it is shown, so a seam may phrase its question as it likes and put the text into the state with or without a wrapper.
+6. **Unsure keeps:** an unsure page is kept for extraction (a skipped page would drop a concept silently); review priority is the Score's expected level, so it needs no band.
 
 ### MKC-46 (merged, PR #195)
 
