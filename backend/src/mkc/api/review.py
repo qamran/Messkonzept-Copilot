@@ -14,6 +14,7 @@
 Routes are plain `def`: the database, the PDF and the decision calls block.
 """
 
+import json
 import logging
 from typing import Annotated, Any, Literal
 
@@ -119,7 +120,8 @@ def _decision_checks(
     unchecked: list[Check] = []
     priority = flagged = None
     try:
-        state = f"Draft record (JSON):\n{body}\n\nSource region text:\n{text}"
+        record = json.dumps(body, ensure_ascii=False, sort_keys=True)
+        state = f"Draft record (JSON):\n{record}\n\nSource region text:\n{text}"
         priority = float(review_priority(decisions, state))
     except ModelError as error:
         log.warning("review priority unavailable: %s", type(error).__name__)
