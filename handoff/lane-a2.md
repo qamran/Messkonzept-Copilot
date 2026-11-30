@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze and gold
 
-**Last updated:** 30.11.2026, 10:16
+**Last updated:** 30.11.2026, 10:34
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -101,12 +101,14 @@ Coordinator rulings (28.11.2026): 1, 2, 3, 5, 7, 8, 9 and 10 confirmed; 6 is the
 ## Next steps
 
 1. Done: batch 1 drafted (28.11.2026), verified by the user (30.11.2026), imported, logged in the status doc. Concepts `6` and `7` left out (coordinator's ruling; `6` is on MKC-26).
-2. Gold model's miss pattern (for the E1 notes): missed inverters, a sensor taken for a meter, devices hung on the sensor, LBS digits shifted (11.1); MKC-28's `test_stated_lbs_not_in_table_is_error` would catch the last one.
-3. Done: the test agent's mutation pass (108 of 114 killed, 6 equivalent or near-equivalent survivors; see "Mutation pass (MKC-24)").
-4. Development agent: open the PR once `scripts/pre_pr.sh` exits 0.
+2. For MKC-29: the backend image does not ship `backend/data/gold_split.yaml` (the Dockerfile copies only `operators.yaml` and `corpus_sources.yaml`); the blind screen needs it for the 5 pinned keys, which have no draft. The coordinator moved the Dockerfile copy to MKC-29.
+3. Gold model's miss pattern (for the E1 notes): missed inverters, a sensor taken for a meter, devices hung on the sensor, LBS digits shifted (11.1); MKC-28's `test_stated_lbs_not_in_table_is_error` would catch the last one.
+4. Done: the test agent's mutation pass (108 of 114 killed, 6 equivalent or near-equivalent survivors; see "Mutation pass (MKC-24)").
+5. Review agent: review the PR once `gh pr checks` is green, including the coordinator's merge commit `87436d9` (two doc conflicts resolved by keeping both sides).
 
 ## Recent log
 
+- **30.11.2026 10:34** Development agent: after the coordinator merged `main` (PR #235) as `87436d9`: `scripts/check_gold.py` and `scripts/check_go_no_go.py` both exit 0; `scripts/pre_pr.sh` at `87436d9` (DATABASE_URL the local `mkc_gold`): exit 0, `pre-PR gate: all steps passed`; pytest `1498 passed, 2 skipped, 20 deselected, 6 warnings in 145.68s (0:02:25)`; 28 commits in `origin/main..HEAD`, the same 5 over 200 lines. Opening the PR next (this commit is the lane file only).
 - **30.11.2026 10:16** Test agent: mutation pass on `e5c7080`: 114 mutants; 70 killed in the first run, and 38 more by new tests (`1d50ca1`, `1f5b380`, `f314e59`, `fa32bd3`). Final: 108 killed, 6 survived (equivalent or near-equivalent). `scripts/pre_pr.sh` at `fa32bd3`: exit 0, `pre-PR gate: all steps passed`; pytest `1400 passed, 2 skipped, 20 deselected, 6 warnings in 121.46s (0:02:01)`; 27 commits in `origin/main..HEAD`, the same 5 over 200 lines.
 - **30.11.2026 09:43** Development agent: `scripts/pre_pr.sh` at `7dd1a92`: exit 0, `pre-PR gate: all steps passed`; pytest `1363 passed, 2 skipped, 20 deselected, 6 warnings in 139.50s (0:02:19)`; check scripts ok; 22 commits in `origin/main..HEAD`, over 200 lines: `e41e032` (345), `becb54f` (258), `417a4bd` (317), `c7953e7` (218), `8d55ac2` (345). Stopped before the PR (coordinator).
 - **30.11.2026 09:40** Development agent: the user verified batch 1 on 30.11.2026 (1.5 h, shared with the MKC-25 truth sheet). The coordinator's corrected file `batch1-corrected.json` (scratchpad `gold` folder, not in the repo; corrections: 1.2 and 2.1 Z1 Zweirichtung with the devices on Z1, 3.2 S is a sensor, 4 Z3 Einspeisung, inverters added to 1.2, 3.2, 4, 5, 11.1 labels without spaces and LBS `9992000000133`) imported into the local `mkc_gold` database: `6 items verified by qamran, 0 blind items without a label skipped`, exit 0; rows `(6, 6, 0)` (items, verified, blind), all dev, `drafted_by` kept. Status doc: the batch 1 line, the 6/7 exclusions and the spend. `scripts/check_gold.py` exit 0.
