@@ -5,7 +5,7 @@ from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Role = Literal["extract_vision", "facts", "explain", "judge", "gold_draft"]
+Role = Literal["extract_vision", "facts", "explain", "judge", "gold_draft", "infer_lbs"]
 """What a model call is for; each role maps to a provider and model in `models.yaml`."""
 ROLES: tuple[Role, ...] = get_args(Role)
 

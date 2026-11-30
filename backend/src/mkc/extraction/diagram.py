@@ -210,19 +210,26 @@ def _finding(code: str, message: str, **fields: Any) -> dict[str, Any]:
     return {"code": code, **fields, "message": message}
 
 
-def _legend_label(label: str, legend: Legend) -> str | None:
-    """The legend label `label` stands for: itself, or without an alphabetic suffix (Z2a)."""
+def _legend_label(label: str, legend: Legend, device: bool = False) -> str | None:
+    """The legend label `label` stands for: itself, or without an alphabetic suffix (Z2a);
+    a device label also without a numeric one (Berlin prints `G1`, `G2`; MKC-28 ruling 5).
+    A meter keeps the alphabetic rule only, so `Z9` never becomes the legend's `Z`."""
     if label in legend.entries:
         return label
     base = label[:-1]
-    return base if label[-1:].islower() and base in legend.entries else None
+    if label[-1:].islower() and base in legend.entries:
+        return base
+    stem = label.rstrip("0123456789")
+    entry = legend.entries.get(stem) if device and stem != label else None
+    return stem if entry is not None and entry.kind == "device" else None
 
 
 def _labels(read: ReadTopology, legend: Legend) -> list[dict[str, Any]]:
     found = []
+    devices = {c.label for c in read.components if c.label}
     printed = [m.label for m in read.meters] + [c.label for c in read.components if c.label]
     for label in dict.fromkeys(printed):
-        known = _legend_label(label, legend)
+        known = _legend_label(label, legend, device=label in devices)
         if known is None:
             note = "the document has no legend" if legend.page is None else "not in the legend"
             found.append(_finding("label_not_in_legend", f"{label}: {note}; kept as read",

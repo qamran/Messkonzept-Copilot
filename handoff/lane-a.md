@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 14:33
+**Last updated:** 30.11.2026, 14:43
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -37,7 +37,21 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-28` (`#28`, validation and LBS inference): `In progress`, assigned to `qamran`. The test agent's red tests: see below.
+- `MKC-28` (`#28`, validation and LBS inference): `In progress`, assigned to `qamran`. The test agent's red tests: see below. Sub-issues MKC-28.1 to 28.5 (#250 to #254), linked to #28, on the board `In progress`, assigned to `qamran`.
+
+### Coordinator answers (MKC-28, 30.11.2026)
+
+- Assumptions 1 to 13: confirmed. Assumption 7 (a plain-text JSON reply): the development agent's choice; kept (no fake changed).
+- Q1: granted: `mkc/harness/tools.py` and `loop.py` may change minimally so that a `ModelAuthError` raised inside a tool stops the run as `setup_error`, as for the loop's own call; also for `read_diagram`'s vision call. Every other tool exception stays `tool_failed`. Recorded in a decision.
+- Q2: a label the legend knows but the region doesn't print (`Z3` on concept 3) is an error (`label_not_in_text`): the diagram labels are text in the PDF, so a missing one is a misread.
+- Q3: only the LBS table row of the item's own concept number counts as printed for a stated code.
+- Q4: two meters at the grid connection (two roots): a warning (a review flag); no root stays an error.
+- Q5: `_png` accepts only renders of the item's own document (small, with a test). Provider-error backoff inside `read_diagram`: a later hardening item (below).
+- Q6: the `test_config.py` edit is fine; the coordinator resolves any conflict with lane C's `decide` role at merge time.
+
+### Later hardening (MKC-28, logged)
+
+- A provider error (429, 5xx) inside `read_diagram` or the inference call comes back as `tool_failed` with no backoff; the loop's retry budget per tool covers it, but a backoff like the loop's own `call_model` would be kinder to the provider (Q5).
 
 ### Red tests (MKC-28; test agent, 30.11.2026)
 
@@ -99,6 +113,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 2. Development agent (MKC-28): sub-issues, then make the red tests green.
 
 ## Recent log
+
+- **30.11.2026 14:43** Development agent (MKC-28.1): sub-issues MKC-28.1 to 28.5 created (#250 to #254, GitHub `createdAt` 13:41:02Z to 13:41:19Z), linked to #28, on the board `In progress`, assigned to `qamran`; the coordinator's answers recorded above. Ruling 3: `infer_lbs` in `Role` and one line in `models.yaml`; ruling 5: a device label also matches the legend without a numeric suffix (`G1`, `G2` count as `G`; a meter keeps the alphabetic rule, so `Z9` stays flagged); ruling 6: the runbook names `MKC_RENDER_MAX_PIXELS` and `MKC_PROMPTS_DIR`. `pytest tests/extraction/test_mkc28_settings.py tests/models tests/extraction/test_read_diagram.py tests/extraction/test_diagram_mutants.py`: `201 passed, 12 deselected in 34.09s` (red before: 4 of `test_mkc28_settings.py` and `test_roles_match_the_ticket`).
 
 - **30.11.2026 14:33** Test agent (MKC-28): full suite at `15380cc` (`uv run pytest -q`): `44 failed, 1615 passed, 2 skipped, 22 deselected, 6 warnings in 285.27s (0:04:45)`; the 44 are exactly the new red tests (20 `test_validate_draft.py`, 15 `test_infer_lbs.py`, 4 `test_infer_lbs_run.py`, 4 `test_mkc28_settings.py`) and the edited `test_roles_match_the_ticket`. `ruff check .` "All checks passed!", `ruff format --check .` "319 files already formatted". Assumptions 1 to 13 and open questions 1 to 6 added. No model calls, no fetches (the public PDFs were not needed).
 
