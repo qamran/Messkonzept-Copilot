@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 15:16
+**Last updated:** 30.11.2026, 15:23
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -111,11 +111,13 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Next steps
 
-1. Development agent (MKC-28): the pre-PR gate, push, the PR; #28 and #250 to #254 to `Testing`.
+1. Done: PR #256 open, #28 and #250 to #254 in `Testing`.
 2. Test agent (MKC-28): the mutation pass on the development agent's code.
 3. Review agent: the verdict once `gh pr checks` is green.
 
 ## Recent log
+
+- **30.11.2026 15:23** Development agent: `bash scripts/pre_pr.sh` at `2870ea5`: exit 0, "pre-PR gate: all steps passed"; pytest `1695 passed, 2 skipped, 22 deselected, 6 warnings in 253.35s (0:04:13)`; `15 commits in origin/main..HEAD`; commits over 200 lines `1ffbf9e` (395), `2ad6761` (270), `b96b7ae` (243), `3ee8bcb` (364), `f3e2564` (239), `ccfff1e` (204), `e1c7b75` (323). Every `Refs:` line reads `qamran/`. Pushed `7b4de15..2870ea5` (plain push). PR #256 opened (createdAt 2026-11-30T14:22:24Z, 15:22:24 CET), head `2870ea5`, assigned to `qamran`; #28 and #250 to #254 moved to `Testing`. This commit changes only this file.
 
 - **30.11.2026 15:16** Development agent (MKC-28.5): decisions 93 (rule (d) for alternatives and bundles, the levels and Abgrenzung meters of the matcher, `component_unnamed`, labels printed in pieces, the truth-sheet check) and 95 (the render cache is keyed by the deployed commit, `settings.commit` in `worker/executor.py`; `ReplayMiss` and `ModelConfigError` inside a tool logged) updated; the status doc names the model-free checks; two later items logged above. The live check's candidates recomputed on the new code without a model: 2-2 `...034`, `...042`, `...117`; 2-3b `...133`, `...125`, `...167` (unchanged).
 
