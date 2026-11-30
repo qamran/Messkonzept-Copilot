@@ -371,6 +371,7 @@ User choices:
   - every run has a report: items per state, cost, retries and validation failures (`GET /api/runs/{id}/report`, admins only)
   - `mkc catalogue export` and `import` move the catalogue as JSON; import only restores approved records and stores nothing when one record fails
   - carried from MKC-29: a decision needs `If-Match`; a retried decision settles its run; an item that crashed before its enqueue no longer holds its run
+  - the review page's source regions load in parallel again: PDFium calls are serialised by one lock (MKC-30.7)
 - **End to end (success criterion 2):** one Berlin item live first (local Compose database and worker); the full Berlin run after the coordinator's go; then the user's approval pass in `/review`. The counts go into the line `Berlin end to end` here once the pass is done.
 - **LLM spend (MKC-30):** see the lane file's live log; the ceiling is EUR 2.00.
 
