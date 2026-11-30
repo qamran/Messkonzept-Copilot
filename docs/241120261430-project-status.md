@@ -311,7 +311,7 @@ User choices:
 
 ## Decision layer wiring (MKC-47)
 
-- **State (30.11.2026):** built in lane C, branch `mkc-47-decision-wiring`, sub-issues MKC-47.1 to 47.3 (`#247`–`#249`); the PR is open for review.
+- **State (30.11.2026):** built in lane C, branch `mkc-47-decision-wiring`, sub-issues MKC-47.1 to 47.3 (`#247`–`#249`). No PR yet: the pre-PR gate fails on `tests/models/test_config.py::test_roles_match_the_ticket` (an exact role set in lane A's file; the new role `decide` is not in it), for the coordinator.
 - **What it does (decisions 96 to 98, ADR 004 amendment):**
   - `DecisionClient` gives `noul`, `choice` and `score`; `MKC_DECISION_BACKEND` picks `llm` (default) or `jev`
   - the LLM fallback answers a whole decision request with one structured-output call (role `decide`, `json_schema`)
@@ -324,4 +324,4 @@ User choices:
   - `review_priority(decisions, text) -> float`: 0 to 2, sort the review queue highest first
 - **For MKC-51:** bind `retrieve(..., guard=lambda t: guard_text(decisions, t, "retrieved") is not None)` and show `RetrievedChunk.flagged`.
 - **Not built:** the Noul `confidence` the pinned library drops (it cannot be read without changing the library).
-- **LLM spend (MKC-47):** 6 live calls on synthetic text: `llm` EUR 0.00018238788, 0.00027802629, 0.00018452781; `jev` USD 1.3356e-05, 1.6884e-05, 1.4826e-05. Logged in `handoff/lane-c.md`.
+- **LLM spend (MKC-47):** 7 live calls on synthetic text: `llm` EUR 0.00018238788, 0.00027802629, 0.00018452781 and the advisor's nine-question request EUR 0.00092115756; `jev` USD 1.3356e-05, 1.6884e-05, 1.4826e-05. Logged in `handoff/lane-c.md`.

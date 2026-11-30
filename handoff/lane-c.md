@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 30.11.2026, 14:59
+**Last updated:** 30.11.2026, 15:06
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-47` (`#47`), DecisionClient and wiring (features 66 and 67): the test agent's red tests are green; the live check passed; docs written (decisions 96 to 98, ADR 004 amendment, status doc section "Decision layer wiring (MKC-47)", backlog). Next: the gate and the PR.
+- `MKC-47` (`#47`), DecisionClient and wiring (features 66 and 67): the test agent's red tests are green; the live check passed; docs written (decisions 96 to 98, ADR 004 amendment, status doc section "Decision layer wiring (MKC-47)", backlog). **Blocked:** the gate fails only on `test_roles_match_the_ticket` (lane A's file, open question 2); the new commits are not pushed, no PR, the tickets stay In progress until the coordinator decides.
   - Sub-issues (assigned `qamran`, on the board, linked to `#47`, In progress): `MKC-47.1` (`#247`, typed calls, LLM fallback, bands), `MKC-47.2` (`#248`, advisor wiring, seams, retriever hook), `MKC-47.3` (`#249`, advisor notices, live check, docs).
 
 ### Coordinator's answers (MKC-47, 30.11.2026)
@@ -84,6 +84,8 @@ A scratch script (not committed) with the synthetic household of `tests/decision
 | 30.11.2026 14:51:00 | `jev` | score | same | 0.98 (`{0: 0.08, 1: 0.86, 2: 0.06}`, confidence 0.79) | USD 1.4826e-05 |
 
 Six calls, all answered; `json_schema` structured output works on `google/gemini-3.5-flash-lite` through OpenRouter. No retries.
+
+Seventh call, the advisor's wired request (`decide(TEXT, advisor_questions(FACT_TEXT.items()))`, nine questions, `llm` only) on "EFH, 10 kWp PV Ueberschuss, Batterie am gleichen Wechselrichter, Waermepumpe Modul 2", 30.11.2026 15:06:33, `openrouter:google/gemini-3.5-flash-lite`, EUR 0.00092115756. Read with `DEFAULT_BANDS`: injection 0.0 "no" (clean); scope `household`, confidence 1.0 "yes"; stated "yes" (1.0) for `pv.kwp`, `pv.feed_in`, `battery.present`, `battery.inverter`, `sve.modul14a`; "no" (0.0) for `pv.generation_metered` and `extra_households`, which the text does not state, so they are asked.
 
 ### MKC-46 (merged, PR #195)
 
@@ -170,7 +172,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. Development agent (MKC-47): `bash scripts/pre_pr.sh`, push, open the PR, set `#47` and `#247`–`#249` to Testing.
+1. Coordinator: resolve open question 2 (the role set). Then the development agent reruns `bash scripts/pre_pr.sh`, pushes, opens the PR and sets `#47` and `#247`–`#249` to Testing.
 2. Test agent: the mutation pass on the development agent's code.
 3. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)"). MKC-51: bind the retriever's guard and show the flag.
 
@@ -181,6 +183,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. **Live calls in lane B's route tests:** `get_decision_client` builds the default (`llm`) decision client from the process settings. Without `MKC_OPENROUTER_API_KEY` in the environment (CI) it fails before any request and the route degrades; with the key exported in a shell, MKC-36's route tests would make paid decision calls. `tests/decision/test_advisor_degrade.py` pins its own settings; the advisor tests do not.
 
 ## Recent log
+
+- **30.11.2026 15:06** Development agent: `bash scripts/pre_pr.sh` on `bb02f71` (key unset): backend pytest "1 failed, 1665 passed, 2 skipped, 24 deselected, 6 warnings in 238.82s (0:03:58)", the one being `tests/models/test_config.py::test_roles_match_the_ticket`; ruff, format, mypy ("Success: no issues found in 90 source files"), markdownlint, check scripts, deploy tests and the commit check ok; over 200 lines: `ac3181f` (240), `04f72b5` (208). Blocked (open question 2); no push, no PR. `git diff --stat c08c72a..HEAD` over the test agent's files and MKC-36's advisor tests: empty. One more live call on the wired nine-question request (section "Live calls (MKC-47)"). The status doc no longer says a PR is open.
 
 - **30.11.2026 14:59** Development agent: docs. ADR 004 amendment "the fallback and the wiring"; decisions 96 (client and fallback), 97 (the advisor's decisions) and 98 (seams for other lanes) in the design doc; the status doc's section "Decision layer wiring (MKC-47)" with the seams for MKC-29 and MKC-51; the backlog's MKC-47 entry gets an "As built" list (its interface line already said `mkc.decision`).
 
