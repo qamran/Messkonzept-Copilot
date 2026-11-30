@@ -79,6 +79,13 @@ This is the living status document. It is updated whenever a decision is made or
 - **Wave 2 done (28.11.2026):** MKC-27 (lane A2, PR #214, `3bacfc5`, decision 74), MKC-22 (lane A, PR #215, `6d3aee9`, decisions 76–78) and MKC-50 (lane D, PR #216, `3636edb`, decisions 79–81) merged and deployed, each after a review PASS; the coordinator's log is MKC-200 (#200). Decision 75 stays reserved for lane A2's MKC-24. Wave 3 was MKC-23 alone (lane A).
 - **Wave 3 done (28.11.2026):** MKC-23 (lane A, PR #225, `6208e97`, decisions 82–84) merged and deployed after a review PASS; the coordinator's log is MKC-218 (#218). **Next: wave 4** is MKC-25 (lane A, go/no-go vision check) and MKC-24 (lane A2, decision 75); the coordinator assigns their decision blocks from 85. Lane B waits on MKC-30 (MKC-37), lane C on MKC-26 (MKC-47), lane D on MKC-38 (MKC-51). The review findings of waves 1 to 3 are listed in `HANDOFF.md` under Next steps.
 - **Wave 4 started (28.11.2026):** MKC-25 (lane A, decisions 85–87) and MKC-24 (lane A2, decisions 75 and 88–89); the coordinator's log is MKC-227 (#227). Live-call budgets: lane A up to €1.00 (MKC-25 vision calls), lane A2 up to €1.50 (MKC-24 `gold_draft` calls); public PDFs only, every call logged in the lane file. Both tickets need the user: MKC-25 a truth sheet for 5 Berlin concepts filled in before any vision call, and the go / Berlin only decision; MKC-24 the first Berlin gold batch verified, hours logged.
+- **Wave 4 done (30.11.2026):** both tickets merged and deployed, each after a review PASS:
+  - MKC-25: lane A, PR #235, `6a55eff`, decisions 85–87; the user decided **go**.
+  - MKC-24: lane A2, PR #236, `28254c4`, decisions 75 and 88–89; Berlin gold batch 1 has 6 concepts.
+  - The user's time: 1.5 h for the MKC-25 truth sheet and gold batch 1 together.
+  - Spend: MKC-25 EUR 0.038337; MKC-24 €0.004432 printed, plus 4 failed calls with no printed cost.
+  - The user also decided that MKC-26 uses the operator's legend flow (issue #26 and the backlog updated).
+  - **Next: wave 5** is MKC-26 (lane A, diagram reading). Lane A2's chain is done. Lane B waits on MKC-30 (MKC-37), lane C on MKC-26 (MKC-47), lane D on MKC-38 (MKC-51).
 
 ## Key documents
 
@@ -98,7 +105,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of 84 decision numbers, 67, 70 and 73 not used and 75 reserved for MKC-24, is in design doc section 18)
+## Decisions so far (summary; the full log of 89 decision numbers, 67, 70 and 73 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -137,7 +144,7 @@ This is the living status document. It is updated whenever a decision is made or
 
 ## Decision numbers per lane
 
-Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 stays reserved for lane A2's MKC-24).
+Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24).
 
 | Numbers | Owner | Wave |
 |---|---|---|
@@ -232,7 +239,7 @@ User choices:
 
 ### MKC-24: gold tooling
 
-- **State (30.11.2026):** in progress on `mkc-24-gold-tooling`: built, tested, and the first Berlin gold batch verified and imported; the PR is next. Sub-issues MKC-24.1 to 24.4 (`#231` to `#234`).
+- **State (30.11.2026):** done: PR #236 merged as `28254c4` after a review PASS and deployed; the first Berlin gold batch verified and imported. Sub-issues MKC-24.1 to 24.4 (`#231` to `#234`).
 - **Built:** `mkc/gold/` (split, draft, store, facts-only rule, export and import), table `gold_item` (migration 0015), `mkc gold split|draft|export|import`, `scripts/check_gold.py`.
 - **Split (decision 75):** `backend/data/gold_split.yaml`, 37 keys from one live segmentation: Berlin 13 dev / 13 test, SachsenNetze 6 dev / 5 test. Lane A's 5 MKC-25 concepts (Berlin `3`, `3.3`, `4.2`, `11`, `12`) are pinned to dev.
 - **Independence (decision 88):** `gold_draft` may share neither the model nor the model family of `extract_vision`; the repo uses `anthropic/claude-haiku-5.5` against `google/gemini-3.8-flash`.
@@ -244,7 +251,7 @@ User choices:
 
 ## Go/no-go vision check (MKC-25)
 
-- **State (30.11.2026):** results in; the user decided go (lane A, branch `mkc-25-vision-check`, sub-issues MKC-25.1 to 25.3, `#228`–`#230`).
+- **State (30.11.2026):** done: the user decided go; PR #235 merged as `6a55eff` after a review PASS and deployed (lane A, branch `mkc-25-vision-check`, sub-issues MKC-25.1 to 25.3, `#228`–`#230`).
 - **Method (decisions 86 and 87):**
   - 5 Berlin concepts with a spread of diagram types: 12 (page 33), 3 (page 14), 11 (page 31), 3.3 (page 16), 4.2 (page 19); the reasons are in `handoff/lane-a.md`
   - the truth sheet `backend/data/go_no_go/truth.yaml` (meters with their upstream meter, components with the meter they hang on) was drafted by the coordinator (Claude Opus 5.5, reading the rendered regions, not the `extract_vision` model under test) before any vision call, and verified by the user on 30.11.2026 (1.5 h, shared with the MKC-24 gold batch 1 review); the module refuses an unfilled sheet
