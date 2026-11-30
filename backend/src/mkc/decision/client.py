@@ -23,6 +23,7 @@ from langchain_core.decisions import NoulAnswer as LcNoulAnswer
 from langchain_core.decisions import Question as LcQuestion
 from langchain_core.decisions import ScoreAnswer as LcScoreAnswer
 
+from mkc.config import Settings
 from mkc.decision.types import (
     ChoiceAnswer,
     ChoiceQuestion,
@@ -34,6 +35,7 @@ from mkc.decision.types import (
     ScoreAnswer,
     ScoreQuestion,
 )
+from mkc.models.client import ModelClient
 
 MAX_QUESTIONS = 32
 """The most questions one request may carry (the decision API's limit)."""
@@ -45,6 +47,22 @@ _ONE = "q"
 class DecisionClient:
     def __init__(self, decision_model: BaseDecisionModel) -> None:
         self._model = decision_model
+
+    @classmethod
+    def from_settings(
+        cls, settings: Settings, *, model_client: ModelClient | None = None
+    ) -> "DecisionClient":
+        """The backend `MKC_DECISION_BACKEND` names: `llm` (the default, decision 69) answers
+        through `model_client` (or one built from `settings`) on the role `decide`; `jev`
+        through `build_decision_model` (looked up when called)."""
+        if settings.decision_backend == "jev":
+            from mkc.models import providers  # provider packages stay in the factory
+
+            return cls(providers.build_decision_model(settings))
+        from mkc.decision.llm import LlmDecisionModel
+
+        client = model_client if model_client is not None else ModelClient.from_settings(settings)
+        return cls(LlmDecisionModel(client=client))
 
     def decide(self, state: str, questions: Mapping[str, Question]) -> Decisions:
         """Ask every question about `state` in one request."""

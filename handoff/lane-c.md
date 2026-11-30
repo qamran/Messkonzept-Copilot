@@ -165,6 +165,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **30.11.2026 14:48** Development agent: the LLM fallback `mkc.decision.llm.LlmDecisionModel` (a `BaseDecisionModel`: one `chat_structured` call per request on the role `decide`, `method="json_schema"`, a flat schema with one field per question, numbers clamped in code, the state only in the user message inside `<state>` tags) and `DecisionClient.from_settings(settings, *, model_client=None)`. `uv run pytest tests/decision/test_fallback.py tests/models -q`: "1 failed, 162 passed, 12 deselected" (the one is `test_roles_match_the_ticket`, above).
+
 - **30.11.2026 14:46** Development agent: thresholds as bands, `mkc.decision.thresholds` (`Band`, `DEFAULT_BANDS` for `scope`, `stated`, `injection`, `triage`; documented defaults, MKC-48 tunes them). `uv run pytest tests/decision/test_thresholds.py -q`: "6 passed".
 - **30.11.2026 14:46** Development agent (`80947ea`): typed calls `noul`, `choice`, `score` (one question each, id `q`) and Score questions in `decide` (`ScoreQuestion`, `ScoreAnswer`, `Decisions.scores`). `uv run pytest tests/decision/test_typed_calls.py tests/decision/test_client.py -q`: "24 passed".
 
