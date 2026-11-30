@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 28.11.2026, 10:53
+**Last updated:** 30.11.2026, 13:41
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -86,6 +86,11 @@ This is the living status document. It is updated whenever a decision is made or
   - Spend: MKC-25 EUR 0.038337; MKC-24 €0.004432 printed, plus 4 failed calls with no printed cost.
   - The user also decided that MKC-26 uses the operator's legend flow (issue #26 and the backlog updated).
   - **Next: wave 5** is MKC-26 (lane A, diagram reading). Lane A2's chain is done. Lane B waits on MKC-30 (MKC-37), lane C on MKC-26 (MKC-47), lane D on MKC-38 (MKC-51).
+- **Wave 5 started (30.11.2026):** MKC-26 (lane A, decisions 90–92); the coordinator's log is MKC-238 (#238). Live-call budget: lane A up to €1.00 (role `extract_vision`), public PDFs only, every call logged in the lane file. Coordinator rulings: the harness extracts the legend once per document and `read_diagram` attaches it itself; the `Summenzähler` schema gap is closed in this ticket; the image ships `backend/prompts/`.
+- **Wave 5 done (30.11.2026):** MKC-26 (lane A, PR #244, `7b1e888`, decisions 90–92, none unused) merged and deployed after a review PASS.
+  - Spend: EUR 0.026506 (3 `extract_vision` calls).
+  - Mutation pass: 87 tried, 71 killed, 16 survived (all equivalent or near-equivalent), after 19 tests that closed 20 gaps.
+  - **Next: wave 6** is MKC-28 (lane A, validation and LBS inference) and MKC-47 (lane C; MKC-36 and MKC-26 are done). Lane B waits on MKC-30 (MKC-37), lane D on MKC-38 (MKC-51).
 
 ## Key documents
 
@@ -144,7 +149,7 @@ This is the living status document. It is updated whenever a decision is made or
 
 ## Decision numbers per lane
 
-Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24).
+Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24; wave 5: none).
 
 | Numbers | Owner | Wave |
 |---|---|---|
@@ -159,7 +164,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 82–84 | lane A, extraction (MKC-23 and on) | 3 |
 | 85–87 | lane A, extraction (MKC-25 and on) | 4 |
 | 88–89 | lane A2, gold (MKC-24, with 75) | 4 |
-| 90– | later waves: the coordinator assigns blocks when a wave starts | 5 |
+| 90–92 | lane A, extraction (MKC-26 and on) | 5 |
+| 93– | later waves: the coordinator assigns blocks when a wave starts | 6 |
 
 ## Open items
 
@@ -277,7 +283,7 @@ User choices:
 
 ## Diagram reading (MKC-26)
 
-- **State (30.11.2026):** built in lane A, branch `mkc-26-diagram-reading`, sub-issues MKC-26.1 to 26.5 (`#239`–`#243`); PR pending review.
+- **State (30.11.2026):** done. Built in lane A, branch `mkc-26-legend-diagrams`, sub-issues MKC-26.1 to 26.5 (`#239`–`#243`); PR #244 merged as `7b1e888` after a review PASS, deployed the same day.
 - **What it does (decisions 90 to 92):**
   - `extract_legend` reads the operator's legend by code once per document and caches it by document hash; `read_diagram` attaches it to every read, so the model's arguments stay `{image_ref}`
   - one vision call per read (role `extract_vision`), the legend, the page's footnotes and approved examples of the other operator wrapped as data; one corrective re-prompt on a schema violation
