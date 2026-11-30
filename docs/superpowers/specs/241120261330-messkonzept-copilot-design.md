@@ -236,6 +236,7 @@ Sources: the BDEW Codeliste (LBS codes and their object composition), the operat
   | item | `running` | `draft_saved` | loop (`save_draft` returned ok) |
   | item | `running` | `failed` | loop (model error, tool error, an item limit: `step_limit`, `tool_retries`, `malformed_output`, `resume_limit`; MKC-18) |
   | item | `draft_saved` | `pending_approval` | harness `enqueue_approval` (MKC-23) |
+  | item | `draft_saved` | `rejected` | worker commit pass (MKC-30): superseded before its enqueue, once its key is decided (decision 102) |
   | item | `pending_approval` | `approved` | human (MKC-29/30) |
   | item | `pending_approval` | `rejected` | human (MKC-29/30) |
   | item | `approved` | `committed` | worker `commit_record` (MKC-30) |
