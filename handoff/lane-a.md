@@ -136,6 +136,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Recent log
 
+- **30.11.2026 11:46** Test agent (MKC-26): red tests `test_diagram_examples.py` (5 tests): `5 failed` (4 `No module named 'mkc.extraction.diagram'`, 1 the `vision` keyword).
+
 - **30.11.2026 11:46** Test agent (MKC-26): red tests `test_read_diagram.py` (34 tests): `30 failed, 4 passed`. Red: 28 on `DocumentOps.__init__() got an unexpected keyword argument 'vision'`, the prompt-file test on the missing `read_diagram.v1.md`, the once-only legend test on `No module named 'mkc.extraction.legend'`. Green guards: args `{image_ref}` and `side_effect`, the two `invalid_args` cases, the no-vision-client error.
 
 - **30.11.2026 11:44** Test agent (MKC-26): red tests `test_legend.py` (22 tests): `22 failed`, each `No module named 'mkc.extraction.legend'`.
