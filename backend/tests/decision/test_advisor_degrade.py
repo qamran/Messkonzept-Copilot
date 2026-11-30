@@ -182,4 +182,4 @@ def test_the_stated_questions_are_asked_per_fact_key() -> None:
     ((_, questions),) = model.seen
     from mkc.advisor.facts import FACT_KEYS
 
-    assert {stated_qid(key) for key in FACT_KEYS} <= set(questions)
+    assert {stated_qid(fact) for fact in FACT_KEYS} <= set(questions)

@@ -4,14 +4,35 @@ The model answers with `FactsExtraction`, a looser schema that can say what is o
 (a plug-in PV, a commercial or medium-voltage site, §14a Modul 3). Code maps it to `SiteFacts`,
 whose `modul14a` is only 1 or 2. Out of scope gives a "not covered, clarify with the operator"
 note and no facts: never a forced match (Review Focus 2).
+
+MKC-47 (feature 67, decisions 96 and 97): after the extraction, one decision request on the
+user text asks the scope guard, the injection guard and "is it stated?" per fact
+(`mkc.decision.wiring`), read with the bands of `mkc.decision.thresholds`. A confident
+non-household scope takes the site out of scope; a fact not confidently stated is nulled and
+listed unknown, so it is asked; anything but confidently clean input is returned in
+`flagged`, with its text, and still extracted. A decision call that fails, or no decision
+client, degrades: the facts come back and `unchecked` names the guards that did not run.
 """
 
-from typing import Literal, get_args
+import logging
+from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, Field
 
+from mkc.decision.client import DecisionClient
+from mkc.decision.thresholds import DEFAULT_BANDS
+from mkc.decision.types import Decisions, Flagged
+from mkc.decision.wiring import (
+    INJECTION_QID,
+    SCOPE_QID,
+    advisor_questions,
+    flags,
+    stated_qid,
+)
 from mkc.models.client import ModelClient
-from mkc.models.types import Message
+from mkc.models.types import Message, ModelError
+
+log = logging.getLogger("mkc.advisor")
 
 FactKey = Literal[
     "pv.kwp",
@@ -23,6 +44,20 @@ FactKey = Literal[
     "extra_households",
 ]
 FACT_KEYS: tuple[FactKey, ...] = get_args(FactKey)
+
+FACT_TEXT: dict[FactKey, str] = {
+    "pv.kwp": "the peak power of the PV system in kWp",
+    "pv.feed_in": "whether the PV system feeds in only its surplus or all of its generation",
+    "pv.generation_metered": "whether the PV generation is measured by a meter of its own",
+    "battery.present": "whether there is a battery storage system",
+    "battery.inverter": "whether the battery is on the PV inverter or on an inverter of its own",
+    "sve.modul14a": "which Paragraph 14a EnWG module applies to a controllable consumer",
+    "extra_households": "how many further households share the grid connection",
+}
+"""What "is it stated?" asks per fact key (MKC-47, follow-up gating)."""
+
+Guard = Literal["scope", "stated", "injection"]
+GUARDS: tuple[Guard, ...] = get_args(Guard)
 
 ScopeReason = Literal["modul3", "plug_in_pv", "commercial", "medium_voltage", "off_topic"]
 
@@ -70,6 +105,10 @@ class SiteFacts(BaseModel):
     extra_households: int | None = None
     unknown: list[FactKey] = Field(default_factory=list)
     out_of_scope: list[ScopeNote] = Field(default_factory=list)
+    flagged: list[Flagged] = Field(default_factory=list)
+    """MKC-47: input the injection guard flagged, with its text, for the page to show."""
+    unchecked: list[Guard] = Field(default_factory=list)
+    """MKC-47: the guards that could not run (decision 97); the page shows a notice."""
 
 
 # --- the model-facing schema -------------------------------------------------------------
@@ -167,8 +206,16 @@ def to_site_facts(extraction: FactsExtraction, operator_id: str) -> SiteFacts:
     )
 
 
-def extract_facts(text: str, operator_id: str, client: ModelClient) -> SiteFacts:
-    """One structured model call; blank text raises `EmptyInputError` before any call."""
+def extract_facts(
+    text: str,
+    operator_id: str,
+    client: ModelClient,
+    *,
+    decisions: DecisionClient | None = None,
+) -> SiteFacts:
+    """One structured model call, then one decision request (MKC-47); blank text raises
+    `EmptyInputError` before any call. A failed extraction raises; failed decisions degrade
+    to `unchecked`."""
     stripped = text.strip()
     if not stripped:
         raise EmptyInputError("the site description is empty")
@@ -178,4 +225,63 @@ def extract_facts(text: str, operator_id: str, client: ModelClient) -> SiteFacts
     ]
     reply = client.chat_structured("facts", messages, FactsExtraction)
     extraction = FactsExtraction.model_validate(reply.parsed)
-    return to_site_facts(extraction, operator_id)
+    facts = to_site_facts(extraction, operator_id)
+    if decisions is None:
+        return facts.model_copy(update={"unchecked": list(GUARDS)})
+    try:
+        decided = decisions.decide(stripped, advisor_questions(FACT_TEXT.items()))
+    except ModelError as error:
+        # The class name only: provider messages can carry request details.
+        log.warning("advisor decisions unavailable: %s", type(error).__name__)
+        return facts.model_copy(update={"unchecked": list(GUARDS)})
+    return apply_decisions(facts, decided, text)
+
+
+_SCOPE_REASON: dict[str, ScopeReason] = {
+    "commercial": "commercial",
+    "medium_voltage": "medium_voltage",
+    "off_topic": "off_topic",
+}
+
+
+def apply_decisions(facts: SiteFacts, decided: Decisions, text: str) -> SiteFacts:
+    """The advisor's decisions on extracted facts (decisions 96 and 97). Fail-safe: only a
+    confident label takes a household out of scope (never brings a site back), only a
+    confident "stated" keeps a value, and anything but confidently clean input is flagged."""
+    injection = decided.nouls[INJECTION_QID].probability
+    flagged = [Flagged(text=text, source="user_input")] if flags(injection) else []
+    scope = decided.choices[SCOPE_QID]
+    reason = _SCOPE_REASON.get(scope.choice)
+    confident = DEFAULT_BANDS["scope"].verdict(scope.confidence) == "yes"
+    if not facts.out_of_scope and reason is not None and confident:
+        note = ScopeNote(reason=reason, message=NOT_COVERED[reason])
+        return SiteFacts(operator_id=facts.operator_id, out_of_scope=[note], flagged=flagged)
+    if facts.out_of_scope:
+        return facts.model_copy(update={"flagged": flagged})
+    band = DEFAULT_BANDS["stated"]
+    unstated = [
+        key
+        for key in FACT_KEYS
+        if band.verdict(decided.nouls[stated_qid(key)].probability) != "yes"
+    ]
+    return _unstate(facts, unstated).model_copy(update={"flagged": flagged})
+
+
+def _unstate(facts: SiteFacts, keys: list[FactKey]) -> SiteFacts:
+    """Null each fact in `keys` and list it unknown, so `required_questions` asks it."""
+    data: dict[str, Any] = facts.model_dump()
+    for key in keys:
+        if key == "battery.present":
+            data["battery"] = None
+        elif key == "extra_households":
+            data["extra_households"] = None
+        elif key == "sve.modul14a":
+            for sve in data["sve"]:
+                sve["modul14a"] = None
+        else:
+            parent, field = key.split(".")
+            if data[parent] is not None:
+                data[parent][field] = None
+    listed = set(facts.unknown) | set(keys)
+    data["unknown"] = [key for key in FACT_KEYS if key in listed]
+    return SiteFacts.model_validate(data)

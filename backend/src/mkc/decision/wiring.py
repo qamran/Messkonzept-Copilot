@@ -15,7 +15,7 @@ Lane A's MKC-29 calls `guard_extracted_text`, `triage_pages` and `review_priorit
 extraction and the review queue; this module imports nothing from them.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Sequence
 
 from mkc.decision.client import DecisionClient
 from mkc.decision.thresholds import DEFAULT_BANDS, Band
@@ -112,12 +112,14 @@ def review_priority(decisions: DecisionClient, text: str) -> float:
     return decisions.score(REVIEW_QUESTION, REVIEW_RUBRIC, text).score
 
 
-def advisor_questions(facts: Mapping[str, str]) -> dict[str, NoulQuestion | ChoiceQuestion]:
+def advisor_questions(
+    facts: Iterable[tuple[str, str]],
+) -> dict[str, NoulQuestion | ChoiceQuestion]:
     """The advisor's one request: the scope guard, the injection guard and "is it stated?"
-    per fact (`facts`: fact key -> a plain description of the fact)."""
+    per fact (`facts`: pairs of fact key and a plain description of the fact)."""
     questions: dict[str, NoulQuestion | ChoiceQuestion] = {
         SCOPE_QID: SCOPE_QUESTION,
         INJECTION_QID: INJECTION_QUESTION,
     }
-    questions.update({stated_qid(key): stated_question(text) for key, text in facts.items()})
+    questions.update({stated_qid(key): stated_question(text) for key, text in facts})
     return questions

@@ -180,6 +180,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **30.11.2026 14:54** Development agent: the advisor's decisions. `extract_facts(..., *, decisions=None)` asks one decision request after the extraction (scope Choice, injection Noul, "is it stated?" per fact key: 9 questions) and applies them with the bands (`apply_decisions`); `SiteFacts.flagged` and `SiteFacts.unchecked`; `get_decision_client` (own model client from settings, never the facts one; a misconfigured backend gives None and the route degrades). `uv run pytest tests/decision tests/advisor -q`: "159 passed, 3 deselected" (MKC-36's advisor tests unedited); `uv run mypy`: "Success: no issues found in 90 source files".
+
 - **30.11.2026 14:53** Development agent: red tests for the coordinator's Q1 and Q2, `tests/decision/test_advisor_degrade.py` (a failed decision call degrades to `unchecked`; no decision client lists every guard; the dependency never raises; the route degrades without a `get_decision_client` override and does not reuse the facts model; unsure scope, stated and injection are fail-safe; the flag survives every out-of-scope path). Red: `ImportError: cannot import name 'get_decision_client'`.
 
 - **30.11.2026 14:51** Development agent: the seams in `mkc.decision.wiring` (`guard_text`, `guard_extracted_text`, `triage_pages` one request per page, `review_priority` on a three-level rubric) and the advisor's question ids; `Flagged` and `Source` in `mkc.decision.types`. `uv run pytest tests/decision/test_wiring_seams.py -q`: "7 passed". Live check done before it (section "Live calls (MKC-47)"): six calls, all answered.
