@@ -311,7 +311,7 @@ User choices:
 
 ## Decision layer wiring (MKC-47)
 
-- **State (30.11.2026):** built in lane C, branch `mkc-47-decision-wiring`, sub-issues MKC-47.1 to 47.3 (`#247`–`#249`). No PR yet: the pre-PR gate fails on `tests/models/test_config.py::test_roles_match_the_ticket` (an exact role set in lane A's file; the new role `decide` is not in it), for the coordinator.
+- **State (30.11.2026):** built in lane C, branch `mkc-47-decision-wiring`, sub-issues MKC-47.1 to 47.3 (`#247`–`#249`); PR for review. The shared role-set test (`tests/models/test_config.py`) gains `decide`; lane A's MKC-28 adds `infer_lbs` to the same line, and the coordinator merges the line to both roles when the second PR lands.
 - **What it does (decisions 96 to 98, ADR 004 amendment):**
   - `DecisionClient` gives `noul`, `choice` and `score`; `MKC_DECISION_BACKEND` picks `llm` (default) or `jev`
   - the LLM fallback answers a whole decision request with one structured-output call (role `decide`, `json_schema`)

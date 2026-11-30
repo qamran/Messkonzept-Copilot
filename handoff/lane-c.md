@@ -184,6 +184,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **30.11.2026 15:11** Development agent: ruling 1 built: the role set in `tests/models/test_config.py::test_roles_match_the_ticket` gains `"decide"` (lane A's style, one entry with a comment). `uv run pytest tests/models -q`: "155 passed, 12 deselected". Decision 97 and the status doc say why the dependency follows a replaced model client and how the role line merges.
+
 - **30.11.2026 15:11** Development agent: ruling 2 built: `get_decision_client(request, settings)` gives None when `get_model_client` is overridden on the app (the decision path follows the model path). `uv run pytest tests/decision tests/advisor -q`: "160 passed, 3 deselected" (MKC-36's advisor tests unedited); `uv run mypy`: "Success: no issues found in 90 source files".
 - **30.11.2026 15:09** Development agent (`4402cd1`): the coordinator's rulings after the blocker: (1) `tests/models/test_config.py` is shared; this branch adds `"decide"` to the role set (not `infer_lbs`), and the coordinator resolves the line when the second PR merges; (2) close the paid-call risk. Red test `test_a_route_test_with_a_key_exported_builds_no_provider` (fake key in the environment, both backends, provider builders replaced by a failing stub): "AssertionError: a real provider was built"; `test_the_decision_dependency_never_raises` now passes the request: `TypeError`.
 
