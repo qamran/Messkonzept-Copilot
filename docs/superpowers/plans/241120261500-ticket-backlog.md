@@ -542,11 +542,12 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - fake model: `test_schema_violation_triggers_one_corrective_reprompt`
   - `test_validation_failure_leads_model_to_rerender_higher_dpi` (scripted tool sequence)
 - **Success criteria:**
-  - [ ] PDF content wrapped as untrusted data in the prompt (asserted on the message)
-  - [ ] Few-shot examples come only from approved records of the *other* operator
-  - [ ] The operator's legend is in every `read_diagram` prompt, wrapped as untrusted data (asserted on the message); a label missing from the legend is reported, not guessed
-  - [ ] An unlabelled symbol is identified from the image and cross-checked against the text: for example Berlin's inverter (a square split by a diagonal, "=" and "~") carries the marker `*2`, and footnote `*2` names "Wechselrichter"; a symbol with no text match is flagged for review
-  - [ ] The legend maps operator labels to our codes; a label with no matching code (for example Berlin concept 6's "Summenzähler" meter purpose, found in MKC-24 gold batch 1) is a schema gap the ticket closes or logs
+  - [x] PDF content wrapped as untrusted data in the prompt (asserted on the message)
+  - [x] Few-shot examples come only from approved records of the *other* operator
+  - [x] The operator's legend is in every `read_diagram` prompt, wrapped as untrusted data (asserted on the message); a label missing from the legend is reported, not guessed
+  - [x] An unlabelled symbol is identified from the image and cross-checked against the text: for example Berlin's inverter (a square split by a diagonal, "=" and "~") carries the marker `*2`, and footnote `*2` names "Wechselrichter"; a symbol with no text match is flagged for review
+  - [x] The legend maps operator labels to our codes; a label with no matching code (for example Berlin concept 6's "Summenzähler" meter purpose, found in MKC-24 gold batch 1) is a schema gap the ticket closes or logs
+- **As built (lane A, 30.11.2026; decisions 90 to 92):** sub-issues MKC-26.1 to 26.5 (#239–#243). `mkc.extraction.legend` (`extract_legend`, Berlin and SachsenNetze legends by code, cached by document hash in `tool_cache`); `mkc.extraction.diagram` (the prompt `backend/prompts/read_diagram.v1.md`, the reply schema, one corrective re-prompt, the findings, `select_examples`); `read_diagram` real through `DocumentOps(vision=...)`, args `{image_ref}`, and real runs use the run's client; the vision call's cost joins its step's turn (`loop.charge`). `Summenzähler` in `Purpose`; the prompts ship in the image (`MKC_PROMPTS_DIR`); a pixel cap for `render_region` (`MKC_RENDER_MAX_PIXELS`). Live check on Berlin concepts 3, 6 and 5: all valid, EUR 0.026506. Labels without a code of ours are logged in the status doc.
 
 ### MKC-27: SachsenNetze segmentation
 

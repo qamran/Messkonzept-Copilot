@@ -23,6 +23,7 @@ import logging
 import time
 from collections import Counter
 from collections.abc import Callable, Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from functools import partial
@@ -94,6 +95,18 @@ INTERRUPTED = "interrupted"
 """`ItemOutcome.reason` of an item left `running` because `should_stop` said so."""
 
 __all__ = ["SYSTEM_PROMPT", "TOOL_RESULT_CLOSE", "task_message", "wrap_tool_result"]
+
+
+_TOOL_SPEND: ContextVar[list[Decimal] | None] = ContextVar("mkc_tool_spend", default=None)
+
+
+def charge(cost_eur: float | Decimal) -> None:
+    """Add the cost of a model call a tool made (`read_diagram`'s vision call, MKC-26) to the
+    step whose tool call it answers: it joins that step's turn cost and so the item's and the
+    run's cost (decision 91). Outside a loop step it does nothing."""
+    spend = _TOOL_SPEND.get()
+    if spend is not None:
+        spend.append(Decimal(str(cost_eur)))
 
 
 def _never() -> bool:
@@ -222,13 +235,19 @@ def run_item(
         if any(call.name == SAVE_TOOL for call in calls):
             fence(session)  # a worker that lost its lease writes no draft (MKC-17 finding 2)
             session.commit()  # no lock on the run row while the tools run
+        spend: list[Decimal] = []  # the tools' own model calls (`charge`)
+        token = _TOOL_SPEND.set(spend)
         try:
             results, saved = _run_calls(registry, calls, replace(env, step=step), cache, faults)
         except _ToolErrorEscaped as escaped:
+            step_cost, cost = step_cost + sum(spend, Decimal(0)), cost + sum(spend, Decimal(0))
             answered = _answer_the_rest(calls, escaped)
             turn = _turn(item_id, step, assistant, answered, step_cost)
             name = type(escaped.error).__name__
             return ctx.fail(turn, StopReason.TOOL_ERROR, step, cost, name)
+        finally:
+            _TOOL_SPEND.reset(token)
+        step_cost, cost = step_cost + sum(spend, Decimal(0)), cost + sum(spend, Decimal(0))
         turn = _turn(item_id, step, assistant, results, step_cost)
         if saved:
             return ctx.finish(turn, ItemState.DRAFT_SAVED, None, step, cost)

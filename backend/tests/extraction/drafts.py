@@ -23,7 +23,10 @@ DRAFT_FIELDS = {
 """Section 7's Messkonzept fields without `status`, `approved_by` and `approved_at`: those
 belong to the approval, and the model must not be able to set them (MKC-23 assumption)."""
 
-PURPOSES = ("Bezug", "Einspeisung", "Zweirichtung", "Erzeugung", "Abgrenzung", "sVE")
+PURPOSES = (
+    "Bezug", "Einspeisung", "Zweirichtung", "Erzeugung", "Abgrenzung", "sVE",
+    "Summenzähler",  # MKC-26 ruling 10: the schema gap of gold batch 1 (Berlin concept 6)
+)  # fmt: skip
 COMPONENT_KINDS = ("G", "B", "WR", "SE", "SV", "sVE", "S")
 
 

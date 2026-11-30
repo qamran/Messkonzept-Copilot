@@ -117,7 +117,8 @@
             "Zweirichtung",
             "Erzeugung",
             "Abgrenzung",
-            "sVE"
+            "sVE",
+            "Summenzähler"
           ],
           "title": "Purpose",
           "type": "string"
