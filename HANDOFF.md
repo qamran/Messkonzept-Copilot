@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 19:04
+**Last updated:** 30.11.2026, 19:16
 
 This file is how agents resume work after a session restart.
 
@@ -344,7 +344,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
-- **30.11.2026 19:20** PR #263 (MKC-246, wave 6 coordinator log) merged by the review agent (Fable) on PASS in round 2: merge commit `77c9128` (GitHub 18:10:26Z = 19:10:26), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/263#issuecomment-7287454456>.
+- **30.11.2026 19:16** PR #263 (MKC-246, wave 6 coordinator log) merged by the review agent (Fable) on PASS in round 2: merge commit `77c9128` (GitHub 18:10:26Z = 19:10:26), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/263#issuecomment-7287454456>.
   - #246 closed by the PR and set to `Done`. `turing/main` = `origin/main` = `77c9128` (19:10).
   - `cd` run 46481384668:
     - `backend` gate approved (deployment 8174332213 queued 18:14:32Z); smoke "/health ok, /api/version commit 77c91288…".
