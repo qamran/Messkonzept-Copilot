@@ -6,9 +6,9 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 - **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30`
 - **Branch and worktree:** `mkc-29-review-queue` (worktree `mkc-lanes/lane-a-next`; `main` merged in at `388cd05`)
-- **MKC-28 (wave 6):** decision numbers 93–95; live-call budget €1.00 (roles `infer_lbs`, and `extract_vision` if a live end-to-end item needs it; public PDFs only), spent so far: EUR 0.020025 (2 live calls, 30.11.2026).
-- **Owns:** `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`; for MKC-28 (coordinator grants, wave 6): `backend/prompts/infer_lbs.v1.md`, one role line in `models.yaml` and the `Role` literal, `mkc/reference/lbs.py` (additions for matching compositions only), `mkc/harness/loop.py` only to reuse the cost path, one append block in `config.py` and `.env.example`, the runbook (append to the extraction settings), the status doc section `## Validation and LBS inference (MKC-28)`, decisions 93–95, the backlog's MKC-28 entry. No migration expected (`0016` only after asking the coordinator).
-- **Decision numbers:** 93–95 (wave 6; 90–92 used by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
+- **MKC-29 (wave 6):** decision numbers 99–101; live-call budget €0.50 (decision layer only, synthetic or public text), spent: EUR 0 (no live call). MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
+- **Owns:** `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`; for MKC-29 (coordinator grants, wave 6): `mkc/api/review.py` and one `include_router` line in `mkc/api/app.py`, `mkc/harness/drafts.py`, `mkc/gold/` as far as blind labelling needs, `backend/Dockerfile` (`gold_split.yaml`, `MKC_GOLD_SPLIT_FILE`), the CORS headers, one append block in `config.py` and `.env.example`, the frontend review page (`src/pages/ReviewPage.tsx`, its route, `src/lib/`, components), migration `0016` (granted 30.11.2026), the status doc section `## Review queue (MKC-29)`, the runbook (append), the backlog entry, decisions 99–101.
+- **Decision numbers:** 99–101 (wave 6, MKC-29; 93–95 used by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
 
 ## Done
 
@@ -17,6 +17,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `MKC-23` (`#23`): merged with PR #225 (merge commit `6208e97`). Its as-built notes, assumptions and mutation pass (9 survivors) are in this file at `47e110a`.
 - `MKC-25` (`#25`): merged with PR #235 (merge commit `6a55eff`); the user decided **go** (30.11.2026). Its red tests, assumptions and notes for the coordinator are in this file at `c6df974`; its mutation pass is below. Spent EUR 0.038337 of its EUR 1.00 (5 live calls).
 - `MKC-26` (`#26`): merged with PR #244 (merge commit `7b1e888`). Its red tests, assumptions, open questions and mutation pass (87 tried, 71 killed, 16 survived: 5 equivalent, 11 near-equivalent) are in this file at `b452747`. Spent EUR 0.026506 of its EUR 1.00 (3 live calls).
+- `MKC-28` (`#28`): merged with PR #256 (merge commit `a2838c8`). Its red tests, coordinator answers, as-built notes and mutation pass are below. Spent EUR 0.020025 of its EUR 1.00 (2 live calls).
 
 ### Mutation pass (MKC-25; test agent, 30.11.2026, head `58df98f`)
 
@@ -37,7 +38,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-28` (`#28`, validation and LBS inference): `In progress`, assigned to `qamran`. The test agent's red tests: see below. Sub-issues MKC-28.1 to 28.5 (#250 to #254), linked to #28, on the board `In progress`, assigned to `qamran`.
+- `MKC-29` (`#29`, review queue and approval): `In progress`, assigned to `qamran`; sub-issues MKC-29.1 to 29.5 (#257 to #261), linked to #29, `In progress`, assigned to `qamran`. Red tests: "Red tests (MKC-29)"; the development agent's work: "MKC-29 (development agent)" at the end of this file. The MKC-28 notes below stay for reference.
 
 ### Coordinator answers (MKC-28, 30.11.2026)
 
@@ -472,7 +473,18 @@ Development agent, 30.11.2026, branch `mkc-29-review-queue`. `main` (PRs #255 an
 - **Coordinator rulings used:** Q1 to Q6 above; migration `0016` (`review_decision`, unique `idempotency_key`, `decided_by` = the Clerk `sub` only) granted on 30.11.2026, no `run_log` for decisions; the decision client from `DecisionClient.from_settings`; the queue re-runs `validate_draft`'s code-only rules.
 - **Own red tests:** `tests/review/test_review_decision_rules.py` (recorded decisions, the unique key, override, `If-Match`, superseded items, the run settled, the client from settings) and `tests/review/test_review_queue_checks.py` (code-only validation, `body_hash`, `unchecked`).
 
+### Open points (MKC-29, for the coordinator)
+
+1. `triage_pages` (MKC-47) is not wired: the brief named only `review_priority` and `guard_extracted_text`; `mkc.decision.wiring`'s docstring and decision 98 say MKC-29 calls it. Page triage belongs to extraction (segmenting), not to the review queue.
+2. Decision 89's carried finding (import counts every item left in the file as verified) is not changed: the review screen stores a blind label one key at a time; the CLI import keeps its rule.
+3. An item that a later save took the draft from and that crashed before its enqueue stays `draft_saved`, and its run stays `awaiting_approval` (decision 99 (7)); for MKC-30.
+4. Blind mode fetches one region per listed key when it opens (37 keys), and each request segments the operator's PDF again; fine for the user's batches, a cache would help a larger list.
+5. Migration `0014`'s docstring still says the decision columns come with MKC-29 (a migration is not edited after it ran); the `Approval` docstring now points at `review_decision`.
+6. The CORS grant named `Idempotency-Key`; `If-Match` (decision 99 (4), Q4) is allowed too.
+
 ### Log (MKC-29 development agent, newest first)
+
+- **30.11.2026 17:25** Development agent: the lane file's head names MKC-29 (budget, grants, decisions 99–101, in progress) and MKC-28 as done; open points listed.
 
 - **30.11.2026 17:25** Development agent: a save not yet queued blocks a decision (409; decision 99 (8)); the `Approval` docstring points at `review_decision`; `pytest tests/review tests/harness tests/db`: `413 passed in 60.64s`.
 
