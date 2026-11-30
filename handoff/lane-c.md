@@ -40,6 +40,9 @@ Imports of new code sit inside each test, so every test fails on its own. Each f
   - **Injection guard:** `SiteFacts.flagged: list[Flagged]`, empty for clean input; flagged input gives one entry with the text as sent and `source == "user_input"`.
   - **Route:** `mkc.advisor.api.get_decision_client` is a FastAPI dependency (the tests override it); `POST /api/advisor/facts` answers 200 with `flagged` (the success criterion "shown to a human, never silently dropped") and applies the scope guard.
 - **`tests/rag/test_retriever_guard.py`** (red; needs the test database): `retrieve(..., guard: Callable[[str], bool] | None = None)` and `RetrievedChunk.flagged: bool = False`. With a guard, each returned chunk's text is screened once and flagged chunks stay in the result in the same order; without one nothing is flagged; `guard_text(decisions, text, "retrieved")` can be the guard. Reuses lane D's fixtures from `tests/rag/test_retriever.py`.
+- **`tests/decision/test_review_findings.py`** (4 red, 4 green guards): ruling 5 and the pin.
+  - Red: `classify_error` maps `TypeSafeAPIConnectionError` to `TransientModelError`, and a 429 to `TransientModelError` with `retry_after == 7.0` seconds (`Retry-After: 7`; the library keeps it as `retry_after_ms`); `DecisionClient.from_settings` on `jev` raises the mapped error from a typed call, cause kept; a `{"type": "refusal"}` answer is a `DecisionError`, not transient.
+  - Green guards: a one-sided Noul criterion is sent as given (`yes` only or `no` only; MKC-46 survivors 7 and 8), the decision model has `timeout == turn_timeout_seconds` (survivor 12), and `pyproject.toml` lists `langchain-typesafe==0.1.0` (the ticket's criterion).
 
 #### Assumptions (MKC-47)
 
@@ -53,6 +56,7 @@ Imports of new code sit inside each test, so every test fails on its own. Each f
 8. **Flagged input still gets its facts:** the tests do not pin whether facts are extracted from flagged input; they pin only that the flag and the text come back with a 200.
 9. **Scope guard vs extraction:** only the cases where the guard is confident are pinned. When the extraction already says out of scope, decision 65's tests decide.
 10. **Retriever hook shape:** a plain `str -> bool` callable keeps `mkc.rag` free of `mkc.decision` (the caller, MKC-51, binds the decision client). The guard screens only the returned chunks, not every candidate.
+11. **Refusal:** the library rejects the whole reply, so a refusal is a `DecisionError` (the item fails like any model error; no retry). The wiring's reaction to a failed decision is not pinned (open question 1). The dropped Noul `confidence` cannot be recovered without changing the pinned library: logged, not tested. The `_payload` override stays guarded by MKC-46's request tests: logged.
 
 ### MKC-46 (merged, PR #195)
 
