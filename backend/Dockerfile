@@ -43,8 +43,11 @@ COPY migrations ./migrations
 # through MKC_OPERATORS_FILE, not next to the source.
 COPY data/operators.yaml ./data/operators.yaml
 COPY data/corpus_sources.yaml ./data/corpus_sources.yaml
+# The versioned prompts (MKC-26), found through MKC_PROMPTS_DIR like the operator list.
+COPY prompts ./prompts
 
 ENV MKC_OPERATORS_FILE=/app/data/operators.yaml
+ENV MKC_PROMPTS_DIR=/app/prompts
 ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1

@@ -201,6 +201,16 @@ class Settings(BaseSettings):
     """The highest DPI `render_region` renders at; a call above it is refused (`invalid_args`).
     300 dpi reads a diagram's small print; an A4 page at 300 dpi is about 8.7 megapixels."""
 
+    # MKC-26 (lane A): diagram reading (decisions 91 and 92).
+    render_max_pixels: int = Field(default=12_000_000, ge=10_000, le=50_000_000)
+    """The largest bitmap `render_region` draws, in pixels (width times height); a call above
+    it is refused (`invalid_args`) before anything is drawn. 12 MP holds an A4 page at 300 dpi
+    (8.7 MP); the DPI cap alone would allow 139 MP at 1200 dpi (PR #225 finding 7)."""
+
+    prompts_dir: str = ""
+    """The versioned prompts (`read_diagram.v1.md`). Empty = `backend/prompts` next to the
+    source; the image sets `/app/prompts` (the package is installed into the venv there)."""
+
     @model_validator(mode="after")
     def _lease_outlives_renewals(self) -> "Settings":
         """A lease must survive two missed renewals, or a slow database loses it."""

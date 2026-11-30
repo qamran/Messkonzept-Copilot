@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 12:10
+**Last updated:** 30.11.2026, 12:24
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -86,6 +86,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 1. Development agent: make the MKC-26 red tests green (MKC-26.1 to 26.4), the live check (MKC-26.5), the docs, the gate and the PR.
 
 ## Recent log
+
+- **30.11.2026 12:24** Development agent (MKC-26.4): the prompts ship in the image (`COPY prompts ./prompts`, `ENV MKC_PROMPTS_DIR=/app/prompts`; ruling 5, assumption 12); settings `prompts_dir` (`MKC_PROMPTS_DIR`) and a pixel cap `render_max_pixels` (`MKC_RENDER_MAX_PIXELS`, default 12,000,000; PR #225 finding 7) in a `config.py` and `.env.example` block; `render_region` refuses a bitmap over the cap before drawing. The prompt `backend/prompts/read_diagram.v1.md` and its loader (`mkc.extraction.diagram.load_prompt`). My red tests `test_diagram_settings.py` (5): `5 failed in 1.47s` before; now with `test_render_region.py`, `test_prompts_in_image.py`, `tests/test_config.py`: `54 passed in 2.46s`.
 
 - **30.11.2026 12:14** Development agent (MKC-26.4): `Summenzähler` added to `Purpose` (ruling 10), the schema re-exported (`uv run python -m mkc.extraction.draft`), design section 7's purpose list updated. `pytest tests/extraction/test_purpose_gap.py tests/extraction/test_draft_model.py tests/gold`: `141 passed in 7.45s` (`tests/gold` stays green).
 

@@ -10,6 +10,7 @@ model argument, and return plain JSON, which the tool cache stores (decision 56)
 PNG into the same store and returns its ref (`image_ref`, for `read_diagram` in MKC-26).
 """
 
+import math
 from typing import Any
 
 from pydantic import BaseModel
@@ -42,6 +43,7 @@ class DocumentOps:
         get: Getter | None = None,
         operators: dict[str, OperatorConfig] | None = None,
         render_max_dpi: int | None = None,
+        render_max_pixels: int | None = None,
     ) -> None:
         self.sessions = sessions
         self.store = store
@@ -50,6 +52,8 @@ class DocumentOps:
         self.operators = operators
         self.render_max_dpi = render_max_dpi
         """None: the setting `render_max_dpi` (`MKC_RENDER_MAX_DPI`), read at each render."""
+        self.render_max_pixels = render_max_pixels
+        """None: the setting `render_max_pixels` (`MKC_RENDER_MAX_PIXELS`), read at each render."""
 
     def fetch(self, args: BaseModel, env: ToolEnv) -> dict[str, Any]:
         doc = fetch_document(
@@ -93,13 +97,21 @@ class DocumentOps:
 
     def render_region(self, args: BaseModel, env: ToolEnv) -> dict[str, Any]:
         """The region as a PNG in `store`. Refused with `invalid_args`, and nothing stored,
-        for a DPI over the cap, a page past the end or a bbox off the page."""
+        for a DPI over the cap, a bitmap over the pixel cap (MKC-26), a page past the end or a
+        bbox off the page."""
         values = args.model_dump()
         page, dpi = int(values["page"]), int(values["dpi"])
         x0, top, x1, bottom = (float(v) for v in values["bbox"])
         cap = self.render_max_dpi or get_settings().render_max_dpi
         if dpi > cap:
             raise ToolRefused("invalid_args", f"dpi {dpi} is over the cap of {cap}")
+        pixels = math.ceil((x1 - x0) * dpi / 72) * math.ceil((bottom - top) * dpi / 72)
+        max_pixels = self.render_max_pixels or get_settings().render_max_pixels
+        if pixels > max_pixels:
+            raise ToolRefused(
+                "invalid_args",
+                f"{pixels} pixels at {dpi} dpi is over the cap of {max_pixels} pixels",
+            )
         try:
             image = render_region(self._pdf(env), page, (x0, top, x1, bottom), dpi)
         except RegionOutsidePage as error:
