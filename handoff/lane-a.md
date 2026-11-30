@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 17:25
+**Last updated:** 30.11.2026, 17:30
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -483,6 +483,8 @@ Development agent, 30.11.2026, branch `mkc-29-review-queue`. `main` (PRs #255 an
 6. The CORS grant named `Idempotency-Key`; `If-Match` (decision 99 (4), Q4) is allowed too.
 
 ### Log (MKC-29 development agent, newest first)
+
+- **30.11.2026 17:30** Development agent: `bash scripts/pre_pr.sh` at `fa7866d`: exit 0, `1877 passed, 2 skipped, 24 deselected, 6 warnings in 178.67s (0:02:58)`, "pre-PR gate: all steps passed"; frontend: lint and typecheck clean, `Tests  75 passed (75)`, build ok. PR #262 opened (createdAt 2026-11-30T16:30:34Z, 17:30:34 CET), head `fa7866d`, assigned to `qamran`; #29 and #257 to #261 moved to `Testing`. No live call (EUR 0). This commit changes only this file.
 
 - **30.11.2026 17:25** Development agent: the lane file's head names MKC-29 (budget, grants, decisions 99–101, in progress) and MKC-28 as done; open points listed.
 
