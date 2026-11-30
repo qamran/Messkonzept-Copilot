@@ -150,7 +150,7 @@ React on Vercel (Vite, shadcn/ui, Clerk) ──HTTPS──► FastAPI API on k3s
 - **Two backend processes** from the same image:
   - **API:** stateless, may run more than one replica.
   - **Harness worker:** one replica. It runs the work queue (section 8).
-- **Provider layer:** a thin `ModelClient` interface (`chat`, `chat_with_tools`, `vision`), chosen per role in config (`extract_vision`, `facts`, `explain`, `judge`, `gold_draft`).
+- **Provider layer:** a thin `ModelClient` interface (`chat`, `chat_with_tools`, `vision`), chosen per role in config (`extract_vision`, `facts`, `explain`, `judge`, `gold_draft`; from wave 6 also `infer_lbs`, MKC-28 decision 94, and `decide`, MKC-47 decision 96).
   - Underneath, it uses **LangChain chat models** (the provider packages, built directly; not `init_chat_model`, whose `langchain` package pulls in LangGraph) for OpenRouter, Gemini, Anthropic and the Meta API (decision 52), LangChain's **tool schema binding** (`bind_tools`, from our Pydantic argument models) and **`with_structured_output`**.
   - Our wrapper adds: OpenRouter zero-data-retention routing parameters, token and EUR cost recording per call, timeouts, trace hooks, and a **record/replay mode** (stores model responses keyed by request hash; used by E4 and the CI gate).
   - **The loop never calls LangChain's agent APIs** (`create_agent`, AgentExecutor).

@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 30.11.2026, 13:41
+**Last updated:** 30.11.2026, 19:04
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -91,6 +91,14 @@ This is the living status document. It is updated whenever a decision is made or
   - Spend: EUR 0.026506 (3 `extract_vision` calls).
   - Mutation pass: 87 tried, 71 killed, 16 survived (all equivalent or near-equivalent), after 19 tests that closed 20 gaps.
   - **Next: wave 6** is MKC-28 (lane A, validation and LBS inference) and MKC-47 (lane C; MKC-36 and MKC-26 are done). Lane B waits on MKC-30 (MKC-37), lane D on MKC-38 (MKC-51).
+- **Wave 6 started (30.11.2026):** MKC-28 (lane A, decisions 93–95) and MKC-47 (lane C, decisions 96–98); the coordinator's log is MKC-246 (#246).
+  - Live-call budgets: lane A up to €1.00 (roles `infer_lbs` and `extract_vision`, public PDFs only); lane C up to €0.50 (role `decide` and the Jev model, synthetic input only). Every call is logged in the lane file.
+  - Coordinator rulings: `infer_lbs` runs inside `validate_draft`, not as a new model tool; each lane adds one model role (`infer_lbs`, `decide`); the decision backend default stays `llm`; the decisions whose call sites belong to lane A or to MKC-29 (extracted-text guard, page triage, review priority) are built as functions and wired in MKC-29.
+- **Wave 6 tickets done (30.11.2026):** MKC-47 (lane C, PR #255, `5b3a101`, decisions 96–98, after one FAIL round) and MKC-28 (lane A, PR #256, `a2838c8`, decisions 93–95), both merged and deployed.
+  - Spend: MKC-28 EUR 0.020025 (2 `infer_lbs` calls); MKC-47 7 calls on synthetic text, under EUR 0.01.
+  - The user chose two speed-ups: pipelining (MKC-29's red tests were written during MKC-28's review, decisions 99–101) and a commit-msg hook for the `Refs:` trailer.
+  - MKC-29 (lane A, PR #262, `1b80b65`, decisions 99–101, pipelined) merged and deployed on the same day; migration `0016_review_decision`. Live-call budget €0.50 (role `decide`, only if a live check needed the decision layer); spent EUR 0, no live calls.
+  - **Wave 6 done.** **Next: wave 7** is MKC-30 (lane A: commit on approval, run report, export and import). Lane C's MKC-48 waits on MKC-31, lane B on MKC-30, lane D on MKC-38.
 
 ## Key documents
 
@@ -165,7 +173,10 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 85–87 | lane A, extraction (MKC-25 and on) | 4 |
 | 88–89 | lane A2, gold (MKC-24, with 75) | 4 |
 | 90–92 | lane A, extraction (MKC-26 and on) | 5 |
-| 93– | later waves: the coordinator assigns blocks when a wave starts | 6 |
+| 93–95 | lane A, extraction (MKC-28 and on) | 6 |
+| 96–98 | lane C, decision layer (MKC-47 and on) | 6 |
+| 99–101 | lane A, extraction (MKC-29, pipelined) | 6 |
+| 102– | later waves: the coordinator assigns blocks when a wave starts | 7 |
 
 ## Open items
 

@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 13:41
+**Last updated:** 30.11.2026, 19:04
 
 This file is how agents resume work after a session restart.
 
@@ -23,7 +23,7 @@ This file is how agents resume work after a session restart.
 - **Remotes:**
   - `origin` = qamran/Messkonzept-Copilot (home, public)
   - `turing` = TuringCollegeSubmissions/qshahz-AE.CAP.AFA.1.1 (code-only mirror, no issues; ADR 005 option (c), decision 35)
-  - Both at `7b1e888` (merge of PR #244).
+  - Both at `1b80b65` (merge of PR #262).
 - **`main` is protected:** PRs only, enforced for admins. Required checks: the `ci` jobs `backend`, `frontend`, `gitleaks`, `dependency-scan` and `docs` (since 25.11.2026 09:50, MKC-6.5) `image` (since 13:52, MKC-8) and `kind` (since 15:42, MKC-9); the branch must be up to date with `main`. `publish` is not required (skipped on PRs).
 - **Agent rules:** `AGENTS.md` (CLAUDE.md imports it). The development agent continues without asking and stops only for genuine decisions (decision 36).
 - **Done:**
@@ -61,13 +61,34 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 
 | Lane | Tickets | File | State |
 |---|---|---|---|
-| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-26 done (PR #244, `7b1e888`); next MKC-28 (wave 6) |
+| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-29 done (PR #262, `1b80b65`); next MKC-30 (commit on approval, run report) |
 | A2. SachsenNetze and gold | MKC-27 (after MKC-21) → 24 (after MKC-23) | `handoff/lane-a2.md` | MKC-24 done (PR #236, `28254c4`); the lane's chain is done |
 | B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); paused: MKC-37 waits on MKC-30 |
-| C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-46 done (PR #195, `085323a`); next MKC-47 (wave 6; MKC-36 and MKC-26 are done) |
+| C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-47 done (PR #255, `5b3a101`); next MKC-48 waits on MKC-31 |
 | D. RAG | MKC-49 → 50 → (51 after MKC-38) | `handoff/lane-d.md` | MKC-50 done (PR #216, `3636edb`); paused: MKC-51 waits on MKC-38 |
 
-No lane worktree is open (`<lanes>` is the folder `mkc-lanes` next to the repo folder). Wave 5's `<lanes>/lane-a` (branch `mkc-26-diagram-reading`, renamed `mkc-26-legend-diagrams`) was removed clean at 13:40 after PR #244's merge; wave 4's two after PR #237's merge; wave 3's after `a10d09c`; wave 2's three at 01:31:45 on 28.11.2026.
+No lane worktree is open. Wave 6's worktrees (cut from `origin/main` `2c5eed5`, branches pushed at 14:11; all removed clean after their merges): `<lanes>/lane-a` on `mkc-28-validate-lbs`, `<lanes>/lane-c` on `mkc-47-decision-wiring` and, pipelined, `<lanes>/lane-a-next` on `mkc-29-review-queue` (`<lanes>` is the folder `mkc-lanes` next to the repo folder). All three shared the Compose DB `qshahz-aecapafa11-db-1` on 5433, started by the coordinator.
+
+Wave 6 grants and rulings beyond AGENTS.md (in the lane briefs, 30.11.2026):
+
+- **Lane A (MKC-28):**
+  - `validate_draft` checks the schema, the labels against the text and legend, stated codes against the printed text, the topology against the LBS structure, and dangling links.
+  - A stated code must appear as printed, spaces ignored; this covers the wave 4 digit shift.
+  - `infer_lbs` is not a new model tool: it runs inside `validate_draft`. The candidates come from code (topology against `lbs_structures.yaml`); the rationale per candidate comes from one call (role `infer_lbs`, `backend/prompts/infer_lbs.v1.md`), counted against the cost limits. An inferred code is never `stated`.
+  - Carried: `G1`/`G2` numeric suffixes; the `Summenzähler` warning; an auth error stops the run.
+  - Grants: one role line in `models.yaml`, `mkc/reference/lbs.py` additions, `loop.py` for the cost path, a config block, the runbook's extraction settings.
+- **Lane C (MKC-47):**
+  - `noul`, `choice` and `score` on `mkc.decision.DecisionClient`. The default stays `llm`, because ZDR on `/v1/systemone` is not proven, so Jev sees only synthetic input.
+  - Fallback: role `decide` and a `method` keyword on `chat_structured`.
+  - Thresholds as bands, with documented defaults.
+  - Wired in the advisor (lane B is paused): the scope guard, follow-up gating and the injection guard on user input. Flagged text is shown on the advisor page.
+  - Retrieved text: a flag hook in `mkc/rag/retriever.py` (lane D is paused).
+  - Extracted-text guard, page triage and review priority: functions with seams only; MKC-29 wires them.
+  - Grants: the advisor backend files, three frontend paths, `retriever.py`, ADR 004.
+- **Shared:** both lanes add a `models.yaml` role line and a config block; the coordinator resolves the expected text conflicts. Migrations only after asking (`0016`, `down_revision = "0015"`; the second to merge is re-chained).
+- **Budgets and blocks:** lane A €1.00 and 93–95; lane C €0.50 and 96–98; MKC-29 (pipelined) €0.50 and 99–101 (spent EUR 0).
+
+No lane worktree was open between waves 5 and 6. Wave 5's `<lanes>/lane-a` (branch `mkc-26-diagram-reading`, renamed `mkc-26-legend-diagrams`) was removed clean at 13:40 after PR #244's merge; wave 4's two after PR #237's merge; wave 3's after `a10d09c`; wave 2's three at 01:31:45 on 28.11.2026.
 
 Wave 5 grants and rulings beyond AGENTS.md (in the lane A brief, 30.11.2026), for MKC-26:
 
@@ -94,7 +115,9 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## In progress
 
-- **Wave 5 done (30.11.2026):** MKC-26 (lane A, PR #244, `7b1e888`, decisions 90–92), review PASS, merged and deployed (log below). Mutation pass 87/71/16 tried/killed/survived, all 16 equivalent or near-equivalent and accepted. Spend EUR 0.026506. The coordinator's close-out goes in MKC-238's PR. **Next: wave 6** = MKC-28 (lane A, validation and LBS inference) and MKC-47 (lane C, `DecisionClient` and wiring). Each needs a decision block from 93 and a live-call budget. Recommended: start wave 6 in a fresh session, cutting its coordinator branch from MKC-238's merge.
+- **Wave 6 done (30.11.2026):** MKC-47 (lane C, PR #255, `5b3a101`, decisions 96–98, after one FAIL round), MKC-28 (lane A, PR #256, `a2838c8`, decisions 93–95) and, pipelined, MKC-29 (lane A, PR #262, `1b80b65`, decisions 99–101). Each was review PASS, merged and deployed (log below). Mutation passes, tried/killed/survived after the gap-killing tests: C 82/76/6, A 105/90/15, A (MKC-29) 115/103/12; all survivors are E or NE and accepted, and no bug was found. Spend: EUR 0.020025 (MKC-28) plus under EUR 0.01 (MKC-47). The user's speed-ups (pipelining, the commit-msg hook) are in AGENTS.md and ADR 005. The coordinator's close-out goes in MKC-246's PR. **Next: wave 7** = MKC-30 (lane A: commit on approval, run report, export and import), whose findings are listed in "Next steps". Lane B (MKC-37) waits on MKC-30, lane C (MKC-48) on MKC-31, lane D (MKC-51) on MKC-38. Recommended: start wave 7 in a fresh session, cutting its coordinator branch from MKC-246's close-out.
+- **Wave 6 started (30.11.2026):** MKC-246 (#246, coordinator log; branch `mkc-246-wave-6-coordinator` from `mkc-238-wave-5-closeout`); MKC-28 (lane A) and MKC-47 (lane C) `In progress`, assigned to `qamran`; both test agents write the red acceptance tests.
+- **Wave 5 done (30.11.2026):** MKC-26 (lane A, PR #244, `7b1e888`, decisions 90–92), review PASS, merged and deployed (log below). Mutation pass 87/71/16 tried/killed/survived, all 16 equivalent or near-equivalent and accepted. Spend EUR 0.026506. The coordinator's close-out goes in MKC-238's PR. **Next: wave 6** = MKC-28 (lane A, validation and LBS inference) and MKC-47 (lane C, `DecisionClient` and wiring). Each needs a decision block from 93 and a live-call budget. Recommended: start wave 6 in a fresh session, cutting its coordinator branch from `mkc-238-wave-5-closeout` (it holds the PR #245 post-merge log).
 - **Wave 5 started (30.11.2026):** MKC-238 (#238, coordinator log; branch `mkc-238-wave-5-coordinator` from `mkc-227-wave-4-closeout`, so the PR #237 post-merge log `9d6c4a4` rides along); MKC-26 (lane A) `In progress`, assigned to `qamran`; the test agent writes the red acceptance tests, then the development agent, then the mutation pass.
 - **Wave 4 done (30.11.2026):** MKC-25 (lane A, PR #235, `6a55eff`, decisions 85–87; the user decided **go**) and MKC-24 (lane A2, PR #236, `28254c4`, decisions 75 and 88–89; Berlin gold batch 1, 6 concepts), each review PASS, merged and deployed (log below). Mutation passes: A 59/51/8, A2 114/108/6 tried/killed/survived; A's V8 fixed, the rest accepted as equivalent or near-equivalent. The user's time: 1.5 h (truth sheet and gold batch 1). The coordinator's close-out goes in MKC-227's PR. **Next: wave 5** = MKC-26 (lane A, diagram reading with the legend flow, issue #26 updated 30.11.2026; it needs a live-call budget and a decision block from 90). Recommended: start wave 5 in a fresh session, cutting its coordinator branch from MKC-227's merge.
 - **Wave 4 started (28.11.2026):** MKC-227 (#227, coordinator log; branch `mkc-227-wave-4-coordinator` from `mkc-218-wave-3-closeout`); MKC-25 (lane A) and MKC-24 (lane A2) `In progress`, assigned to `qamran`; the test agents write the red acceptance tests. The flaky lane D test (`test_retrieval_trace.py:159`) is fixed on this branch (`f4039d3`, data columns only). Both tickets end in user tasks (the MKC-25 truth sheet and go / Berlin only; the first Berlin gold batch); their reviews start only once that evidence is on the branch.
@@ -108,6 +131,31 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 - Process rules after the MKC-20 FAIL round: run CI's exact commands (now `bash scripts/pre_pr.sh`) before any claim; copy numbers from output; times from `date`, git or GitHub; start the review only after `gh pr checks` is green.
 
 ## Next steps
+
+- Wave 6 findings (PR #255, #256 and #262 reviews; all non-blocking), for the tickets named:
+  - **MKC-30:**
+    - Make `If-Match` required on the decision API.
+    - A replay never settles the run, so a crash between the decision and `settle_run` leaves it unsettled.
+    - A crashed-before-enqueue item stays `draft_saved` and its run `awaiting_approval` (decision 99 (7)).
+  - **Page triage:** `triage_pages` is not wired anywhere. Decision 98, `wiring.py`'s docstring and the backlog's MKC-47 entry still say MKC-29 calls it. It needs a ticket (segmentation, lane A), and those three places corrected in it.
+  - **Review UI:** blind labelling is a toggle on the queue page, which still loads the drafts. A direct blind entry would keep labels blind in practice.
+  - **Hardening (lane A):**
+    - Backoff for a 429 or 5xx inside a tool; `ReplayMiss` or `ModelConfigError` inside a tool are still `tool_failed`.
+    - `render.py` imports `PIL`, which is only a transitive dependency.
+    - The blind region sorts `edition` as text and segments the PDF on every request.
+    - The queue makes two uncached decision requests per draft.
+    - `drafts.py` cites "decision 100 (4)" where the design has 99 (7).
+  - **CI hardening:** the `gitleaks` job scans every fetched branch, so one branch's false positive fails every PR. Scan only the PR's commits. AGENTS.md and `check_workflows.py` forbid `paths` filters, so the deploy skip on docs-only merges (speed-up item 2) needs a rule change first.
+  - **MKC-48 (lane C):** the default bands over-ask (N5); the replay key ignores `method` (N4).
+  - **MKC-51 (lane D):** a retriever guard that raises fails the retrieval (N3); build the client with `from_settings` (N7).
+  - **MKC-28 leftovers:**
+    - A draft with no `lbs` entry for a concept that prints one gets no warning.
+    - Nothing checks that `lbs[].rationale` is the candidate's own text.
+    - The draft keeps no `prompt_version`.
+  - **Lane files:**
+    - Lane A's "Last updated" says 17:30, while `a4059a9` (18:27) added a section.
+    - Lane C's says "Fixing B1", and three of its log times are 16:12–16:14 against commits at 16:18.
+    - PR #262 did not list its `mkc/gold/` edits under the grants it used.
 
 - Wave 5 findings (PR #244 review comment 7278578481; all non-blocking), for the tickets named:
   - **MKC-28:**
@@ -123,7 +171,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
   - **MKC-29:** `select_examples` returns draft bodies; revisit once a reviewer can edit a record.
   - **Runbook (any later PR):** name `MKC_RENDER_MAX_PIXELS` and `MKC_PROMPTS_DIR`.
   - **Evidence:** the live check's scratch script and recorded replies are outside the repo.
-  - **Old branch:** `mkc-26-diagram-reading` on `origin` (ends at `1ed6dde`, the `qamra/` trailer) waits for the user's OK to delete.
+  - **Old branch:** `mkc-26-diagram-reading` (ended at `1ed6dde`, the `qamra/` trailer) deleted from `origin` at 14:05 with the user's OK.
 
 - Wave 4 findings (review comments, gold batch 1 and the mutation passes; all non-blocking), for the tickets named:
   - **MKC-26:** the go/no-go comparison is a set, so it can't tell one inverter from two on a meter (PR #235 observation 3). MKC-26's validation should count components. The legend flow and the symbol cross-check are already in #26.
@@ -296,10 +344,86 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **30.11.2026 19:04** PR #263 (this wave's coordinator log) got FAIL in round 1: <https://github.com/qamran/Messkonzept-Copilot/pull/263#issuecomment-7287295396>.
+  - **B1:** MKC-29's live-call budget (€0.50, spent EUR 0) was missing from the status doc and HANDOFF's budgets line.
+  - **N1:** the remotes line still named `2c5eed5`.
+  - **N4:** "Both share the Compose DB" was said of three worktrees.
+  - All three are fixed here.
+  - Left for wave 7:
+    - **N2:** the hook refuses two valid `Refs:` lines that `commit_report.py` would accept, any subject starting with the word "Merge" skips every check, and with `git commit -v` an indented diff line starting `Refs:` would count.
+    - **N3:** the `uvx pre-commit install --hook-type commit-msg` path is not exercised yet.
+    - **N5:** the backlog's lane C "waits on" cell is stale.
+- **30.11.2026 18:49** PR #262 (MKC-29) merged by the review agent (Fable) on PASS: merge commit `1b80b65` (GitHub 17:41:20Z = 18:41:20), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/262#issuecomment-7286694484>. It is the first pipelined ticket: its red tests were written during MKC-28's review, and `main` was merged in (`388cd05`) before its development agent started.
+  - Mutation pass: 115 tried. The first run killed 64 and 51 survived. New tests (`a4059a9`) killed 39 gaps, including D1, the `FOR UPDATE` lock. It now stands at 103 killed and 12 survived (6 E, 6 NE, accepted). Gate at `a4059a9`: `1896 passed, 2 skipped`; vitest `84 passed`. No live calls.
+  - Migration `0016_review_decision`, approved by the coordinator, ran in the deploy.
+  - #29 closed by the PR and #257–#261 by the coordinator; all six set to `Done`. `turing/main` = `origin/main` = `1b80b65` (18:42).
+  - `cd` run 46476096617:
+    - `backend` gate approved (deployment 8173678224 queued 17:46:39Z); smoke "/health ok, /api/version commit 1b80b65c…".
+    - `frontend` gate approved (deployment 8173705622 queued 17:47:56Z); "`https://messkonzept-copilot.vercel.app` and /admin answer".
+    - Run success at 17:48:39Z.
+  - Worktree `<lanes>/lane-a-next` removed clean (18:42); `main` merged into this branch (`f1dd28c`).
+  - **Wave 6 is done:** MKC-47, MKC-28 and MKC-29. The review findings are in "Next steps".
+- **30.11.2026 16:56** PR #256 (MKC-28) merged by the review agent (Fable) on PASS: merge commit `a2838c8` (GitHub 15:48:07Z = 16:48:07), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/256#issuecomment-7283609459>. The review re-checked the coordinator's merge `0c7475a`: nothing was lost on either side.
+  - Mutation pass: 105 tried. The first run killed 54 and 51 survived. 35 new tests killed 36 gaps, so it now stands at 90 killed and 15 survived (12 E, 3 NE, accepted). Gate at `ea7d4e9`: `1730 passed, 2 skipped`. Live spend EUR 0.020025.
+  - #28 closed by the PR and #250–#254 by the coordinator; all six set to `Done`. `turing/main` = `origin/main` = `a2838c8` (16:49).
+  - `cd` run 46454504128:
+    - `backend` gate approved (deployment 8170823744 queued 15:53:46Z); smoke "/health ok, /api/version commit a2838c8d…".
+    - `frontend` gate approved (deployment 8170859477 queued 15:55:02Z); "`https://messkonzept-copilot.vercel.app` and /admin answer".
+    - Run success at 15:55:46Z.
+  - **Wave 6's two tickets are done.** `main` is merged into this branch (`bb1912e`) and into MKC-29's (`388cd05`, clean). MKC-29's development agent started with the answers in its brief.
+  - The coordinator approved migration `0016_review_decision` for MKC-29: additive only, `down_revision = "0015"`, a unique idempotency key, `decided_by` holding the Clerk `sub` only.
+  - **Review findings for later tickets:**
+    - **MKC-29:** `save_draft` accepts drafts with errors, and the report lives only in the turn, so the queue re-runs the code-only rules (given to the development agent).
+    - A draft with no `lbs` entry for a concept that prints one gets candidates and no warning.
+    - Nothing checks that `lbs[].rationale` is the candidate's own text, and the draft keeps no `prompt_version`.
+    - `render.py` imports `PIL` directly, but Pillow is only a transitive dependency (hardening).
+    - Design section 6's role list lacks `infer_lbs` and `decide` (coordinator, fixed here).
+    - Tool-level backoff, and `ReplayMiss` or `ModelConfigError` inside a tool, are still `tool_failed` (hardening).
+- **30.11.2026 16:38** PR #255 (MKC-47) merged by the review agent (Fable) after one FAIL round: merge commit `5b3a101` (GitHub 15:30:23Z = 16:30:23).
+  - Verdicts: round 1 FAIL <https://github.com/qamran/Messkonzept-Copilot/pull/255#issuecomment-7282556741>; round 2 PASS <https://github.com/qamran/Messkonzept-Copilot/pull/255#issuecomment-7283102703>.
+  - **Round 1 blocking finding B1:** on the `llm` backend, a decision call failing with HTTP 400/403/404/422, or returning a non-finite number, gave a 500 instead of degrading. Fixed test-first (`8a79812` red, `fe93c7d`): `classify_decision_error` now runs on both backends.
+  - **Mutation pass:** 82 tried, 53 killed, 29 survived. 23 gaps were killed by new tests (`0f3e49a`, `fd0dc7b`), and the 6 left (1 E, 5 NE) were accepted. Gate at `c704c4d`: `1696 passed, 2 skipped`.
+  - **Board and mirror:** #47 was closed by the PR and #247–#249 by the coordinator; all four set to `Done`. `turing/main` = `origin/main` = `5b3a101` (16:31).
+  - **`cd` run 46451095145:**
+    - `backend` gate approved (deployment 8170364808 queued 15:36:01Z); smoke "/health ok, /api/version commit 5b3a1018…".
+    - `frontend` gate approved (deployment 8170399780 queued 15:37:17Z); "`https://messkonzept-copilot.vercel.app` and /admin answer".
+    - Run success at 15:38:05Z.
+  - **`main` merged into PR #256 (MKC-28)** as `0c7475a` (16:34:30). The coordinator resolved five conflicts, each by keeping both sides: the roles `infer_lbs` and `decide` in `models.yaml`, `Role` and the role-set test; the status doc sections; decisions 93–95 and 96–98. No markers are left, and the affected tests gave `295 passed`. The review re-checks this merge.
+  - **Gitleaks note:** the CI `gitleaks` job scans every fetched branch, so lane C's one false positive failed PR #256 until `.gitleaksignore` reached `main`. Hardening item: scan only the PR's own commits.
+  - **Review findings for later tickets:**
+    - MKC-29 and MKC-51 build their `DecisionClient` with `from_settings`; the degrade guarantee lives there (N7).
+    - A retriever guard that raises fails the retrieval (N3, MKC-51).
+    - The replay key ignores `method` (N4, MKC-48).
+    - Default bands over-ask (N5, MKC-48).
+    - Lane C's lane file still says "Fixing B1", and three of its log times are 16:12–16:14 against commits at 16:18 (lane C's next commit).
+  - **Parallel agents:** they wrote the same scratch log name twice. Next wave, each lane gets its own scratch subfolder.
+- **30.11.2026 15:41** Two speed-ups the user chose (items 1 and 4 of the coordinator's list):
+  - **Commit-msg hook (4):** `scripts/commit_msg_hook.py` with tests (`0716652` red, `3a6ee0e` green). It is a local pre-commit hook at the `commit-msg` stage, with `default_stages: [pre-commit]` for the rest. On this PC it is installed as a plain git hook in the shared `.git/hooks/commit-msg`. Worktrees whose branch lacks the script use the main checkout's copy. Probe: `Refs: qamra/...` refused (exit 1) in the main checkout and in `<lanes>/lane-c`. The `qamra/` typo reached pushed commits three times, and wave 5 needed a branch move for it.
+  - **Pipelining (1):** AGENTS.md "Parallel lanes" now allows the next ticket's red tests while the current one is in mutation or review. MKC-29 (#29, assigned to `qamran`, `In progress`) got worktree `<lanes>/lane-a-next` on `mkc-29-review-queue`, cut from `mkc-28-validate-lbs` `b33c081` and pushed at 15:40. Its test agent started; its development agent waits for PRs #256 and #255 to merge.
+  - Decision block 99–101 is reserved for MKC-29.
+  - Wave 6 so far:
+    - PR #256 (MKC-28): gate `1695 passed`, live spend EUR 0.020025.
+    - PR #255 (MKC-47): gate `1667 passed`, CI green, live spend under EUR 0.01. It adds a root `.gitleaksignore` for one reviewed false positive, which the coordinator accepted.
+    - Both lanes' test agents are in their mutation passes and now write tests for real gaps in the same pass.
+- **30.11.2026 14:14** Wave 6 started.
+  - #246 (MKC-246, wave 6 coordinator log) created, assigned to `qamran`, added to the board and set to `In progress`, with #28 and #47 (both assigned to `qamran`).
+  - Coordinator branch `mkc-246-wave-6-coordinator` cut from `mkc-238-wave-5-closeout` (`f24b4d1`) and pushed.
+  - Worktrees `<lanes>/lane-a` on `mkc-28-validate-lbs` and `<lanes>/lane-c` on `mkc-47-decision-wiring`, from `origin/main` `2c5eed5`, pushed by 14:11.
+  - Docker Desktop and the Compose DB were started by the coordinator for both lanes.
+  - Both test agents started with the briefs above.
+- **30.11.2026 13:59** PR #245 (MKC-238, wave 5 coordinator log) merged by the review agent (Fable) on PASS: merge commit `2c5eed5` (GitHub 12:52:42Z = 13:52:42), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/245#issuecomment-7279044806>.
+  - #238 closed by the PR and set to `Done`.
+  - `turing/main` = `origin/main` = `2c5eed5` (13:53).
+  - `cd` run 46422843905: `backend` gate approved (deployment 8166386417 queued 12:57:15Z), smoke "/health ok, /api/version commit 2c5eed55…"; `frontend` gate approved (deployment 8166412539 queued 12:58:09Z), "`https://messkonzept-copilot.vercel.app` and /admin answer"; run success 12:58:47Z.
+  - The review's findings are fixed on this close-out branch (`mkc-238-wave-5-closeout`, from `2c5eed5`):
+    - The PR #244 gate times now use the deployments' `queued` status (12:37:29Z, 12:38:58Z), not their creation.
+    - The red-tests entry is 11:56 (`a984b75` is 11:56:56), and its commit sizes are the gate's counts (484 and 422).
+  - Known small gaps, left as logged: the 11:15 entry (`9d6c4a4` is 11:14:57); the worktree's push (11:24) and removal (13:40) are local events.
+  - **Next: wave 6** (MKC-28 lane A, MKC-47 lane C) in a fresh session. Cut its coordinator branch from this close-out branch.
 - **30.11.2026 13:41** PR #244 (MKC-26) merged by the review agent (Fable) on PASS: merge commit `7b1e888` (GitHub 12:32:25Z = 13:32:25), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/244#issuecomment-7278578481>. Wave 5 is done.
   - #26 closed by the PR; #239–#243 closed by the coordinator; all six set to `Done` (13:33).
   - `turing/main` = `origin/main` = `7b1e888` (13:33).
-  - `cd` run 46419628138: `backend` gate approved (deployment queued 12:37:07Z), smoke "/health ok, /api/version commit 7b1e8883…"; `frontend` gate approved (queued 12:38:26Z), "`https://messkonzept-copilot.vercel.app` and /admin answer"; run success 12:39:40Z.
+  - `cd` run 46419628138: `backend` gate approved (deployment queued 12:37:29Z), smoke "/health ok, /api/version commit 7b1e8883…"; `frontend` gate approved (queued 12:38:58Z), "`https://messkonzept-copilot.vercel.app` and /admin answer"; run success 12:39:40Z.
   - `main` merged into this branch; the status doc's MKC-26 state line (finding 1) fixed here.
   - Worktree `<lanes>/lane-a` removed clean (13:40).
 - **30.11.2026 13:26** PR #244 (MKC-26) is under review (review agent Fable) at head `b452747`, CI all green there.
@@ -309,7 +433,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
   - **Mutation pass:** first 87 tried, 49 killed, 38 survived, 20 of them real test gaps. The coordinator sent the test agent back for those 20; its 19 new tests (`804e965`, `53ad76c`, `b452747`) found no bug, and the pass is now 87 tried, 71 killed, 16 survived (5 E, 11 NE). The coordinator accepted the 16.
   - #26 and #239–#243 are in `Testing`.
 
-- **30.11.2026 11:57** Lane A's red tests for MKC-26 are on the branch (`fd02812` to `c6df974`, 11:55:46): 7 new test files and a shared helper; the full suite gave `68 failed, 1503 passed, 2 skipped` (the 68 are the new red tests). Two test commits are over 200 lines (480 and 421; test files only).
+- **30.11.2026 11:56** Lane A's red tests for MKC-26 are on the branch (`fd02812` to `c6df974`, 11:55:46): 7 new test files and a shared helper; the full suite gave `68 failed, 1503 passed, 2 skipped` (the 68 are the new red tests). Two test commits are over 200 lines (484 and 422 by the gate's count; test files only).
   - The coordinator confirmed the test agent's assumptions 1 to 14. Assumption 3 is the runner passing the run's `ModelClient` to `read_diagram`; assumption 12 is two Dockerfile lines (`COPY prompts`, `MKC_PROMPTS_DIR`).
   - Rulings on the open questions:
     - SachsenNetze has a legend page (p. 9); it is read by code in this ticket, with a live test of both catalogues and no model call.

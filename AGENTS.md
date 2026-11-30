@@ -48,6 +48,7 @@ Full rules: decision 61, ADR 005 (amendment of 27.11.2026) and the plan `docs/su
 - **A lane** is a chain of tickets that owns its own package and tests. Lanes run at the same time; tickets inside a lane run in order. The lanes and waves are in the backlog; their state is in `HANDOFF.md` "Lanes".
 - **Phases:** a ticket that can be built in a parallel lane is built now, whatever its phase (the user, 27.11.2026). Phase 7 code may reach production before the Phase 6 release; the release notes say which parts are Phase 7 and still unused.
 - **Waiting:** a lane whose next ticket depends on another lane's open ticket pauses; its agents stop rather than build against code that does not exist yet. A lane stays at most one ticket ahead of its slowest dependency.
+- **Pipelining (the user, 30.11.2026):** while a lane's ticket is in its mutation pass or review, the next ticket's test agent may write its red tests in a second worktree (`<lanes>/lane-<x>-next`), on a branch cut from the open ticket's branch. Tests may name interfaces from open PRs; they stay red until those merge. Its development agent starts only after the open tickets it depends on are merged and `main` is merged into its branch.
 - **Agents per lane:** the test agent writes the red acceptance tests first, then the development agent builds, then the test agent runs its mutation pass. Each lane works in its own git worktree on `mkc-<n>-<slug>`; no two agents write the same worktree at the same time. The coordinator's own edits on a lane branch (above) happen only while none of that lane's agents is running in it.
 - **Shared files, one rule each:**
   - `HANDOFF.md`: the coordinator only. Lanes write `handoff/lane-<x>.md`.
@@ -71,6 +72,7 @@ Full rules: decision 61, ADR 005 (amendment of 27.11.2026) and the plan `docs/su
 - Format: `MKC-<n>: <summary>` on the first line, a short body, then the trailer `Refs: qamran/Messkonzept-Copilot#<issue>` (the sub-issue being worked on).
 - Atomic: one logical change per commit, under 200 lines where possible.
 - Never skip hooks or bypass signing.
+- A `commit-msg` hook (`scripts/commit_msg_hook.py`, MKC-246) refuses a subject or `Refs:` line the pre-PR gate would refuse, so a typo like `Refs: qamra/` never reaches a pushed commit. Install it once per clone with `uvx pre-commit install --hook-type commit-msg`; every worktree shares it.
 
 ## Tests first
 
