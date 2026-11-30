@@ -26,11 +26,14 @@ Imports of new code sit inside each test, so every test fails on its own. Each f
   - Ruling 2: `ModelClient.chat_structured` takes `method`; without it no `method` reaches `with_structured_output` (`test_chat_structured_keeps_its_default_method`, **green now**, a guard). The role `decide` is in `ROLES` and `models.yaml` maps it to `openrouter` / `google/gemini-3.5-flash-lite`.
 - `tests/decision/llm_fakes.py`: `EchoStructuredChatModel` answers with a tool call named after the bound tool and fills its top-level properties by JSON type (assumption 2); it records `with_structured_output`'s keyword arguments. `llm_client(number, label)` gives a real `ModelClient` over it plus its traces.
 
+- **`tests/decision/test_thresholds.py`** (red): `mkc.decision.thresholds.Band(low, high)` with `verdict(p) -> "yes" | "no" | "unsure"`: `p >= high` is yes, `p <= low` is no, between is unsure (`test_thresholds_compared_as_bands`); `low > high` or a bound outside 0..1 is a `ValueError`. `DEFAULT_BANDS` (a mapping, name to `Band`) has at least `scope`, `stated`, `injection`, `triage`; every default reads 0.5 as unsure, 0.005 as no and 0.995 as yes.
+
 #### Assumptions (MKC-47)
 
 1. **Typed-call questions:** each typed call sends exactly one question; its id is the development agent's choice (the tests never read it).
 2. **The fallback's schema is free:** the echo fake does not pin the model-facing schema's name or field names. It needs a flat object whose top-level properties hold the answers: a `number` (Noul probability or Score level), an `integer` (rounded), a `boolean` (`number >= 0.5`) or a `string` enum (the label). A nested schema needs the fake extended, with a reason in the PR.
 3. **Fallback probabilities:** the tests ask only that a "yes" Noul comes back above 0.5 and a "no" below it, so the fallback may answer a Noul as a boolean (1.0 or 0.0) or as a number.
+4. **Band names and edges:** one band per wired decision, named `scope`, `stated`, `injection`, `triage` (more are allowed). The edges are inclusive on both sides (`p == high` is yes, `p == low` is no); `low == high` is not pinned. For a Choice, the band is compared with the answer's `confidence`.
 
 ### MKC-46 (merged, PR #195)
 
