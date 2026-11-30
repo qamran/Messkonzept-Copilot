@@ -116,3 +116,22 @@ Decision 79, by the development agent of lane D.
 - **One query, one call:** `retrieve` embeds the raw query once through `embed_query`; the instruction never reaches `chunk` or the keyword side.
 - **Traces:** `EmbeddingClient` calls its hooks with one `EmbedTrace` per `embed()` call (tokens, EUR cost, latency, error class; never the texts), as `ModelClient` does with `CallTrace` (decision 80).
 - **Live check:** `tests/rag/test_retriever_live.py` (`-m live`) loaded the real EnWG § 14a page and asked "Darf der Netzbetreiber meine Wärmepumpe bei drohender Überlastung drosseln?": the three results were `§ 14a Abs. 1`, `Abs. 3` and `Abs. 2` (1,949 tokens, EUR 0.0000178 in total).
+
+## Amendment (30.11.2026, MKC-47): the fallback and the wiring
+
+Decisions 96 to 98, by the development agent of lane C.
+
+- **Typed calls:** `DecisionClient` has `noul(q, state) -> float`, `choice(q, criteria, state) -> ChoiceAnswer` and `score(q, rubric, state) -> ScoreAnswer`, each one request with one question, on top of `decide` (which now takes Score questions too).
+- **The switch:** `DecisionClient.from_settings(settings, *, model_client=None)` builds `llm` (still the default: zero data retention on `/v1/systemone` is sent but not proven enforced, so Jev sees only public or synthetic input) or `jev`.
+- **The LLM fallback (feature 66):** `mkc.decision.llm.LlmDecisionModel`, a `BaseDecisionModel` like Jev, so both backends share one parser.
+  - One `ModelClient.chat_structured` call per request on the role `decide` (`openrouter`, `google/gemini-3.5-flash-lite`) with `method="json_schema"`, as this ADR planned.
+  - The schema is flat and built per request: one field per question (`a1`, `a2`, ...). A Noul is a number, a Choice is a label (an enum) plus how sure the model is, a Score is a level. Code clamps each number into its range; the schema has no bounds.
+  - The questions go into the system prompt; the state only into the user message, inside `<state>` tags with `<` escaped.
+  - Its numbers are the model's own reading, not calibrated probabilities: a Choice gets the stated certainty on its label and the rest spread evenly; a Score gets probability 1 on the nearest level. MKC-48 compares both backends.
+- **Thresholds as bands:** `mkc.decision.thresholds.Band(low, high)`: at or above `high` is yes, at or below `low` is no, between is unsure. Shipped defaults (MKC-48 tunes them): scope 0.3/0.7 (on a Choice's confidence), stated 0.2/0.8, injection 0.1/0.9, triage 0.1/0.9.
+- **Errors (MKC-46's notes closed):**
+  - `classify_error` treats a builtin `ConnectionError` as transient (`TypeSafeAPIConnectionError` is one) and reads a 429's `retry_after_ms` in seconds.
+  - `classify_decision_error` (both backends, after the review of PR #255) makes any other TypeSafe API error, and any other provider error with an HTTP status, a `DecisionError`. A `refusal` answer fails the library's response validation, so it is a `DecisionError` too: the item fails, no retry. The LLM fallback raises a `DecisionError` for a NaN or infinite number and for a reply that fails validation.
+  - The dropped Noul `confidence` cannot be recovered without changing the pinned library: logged, not built.
+- **Wiring:** the advisor's scope guard, follow-up gating and injection guard run in one request after the extraction (decision 97). The seams for extracted text, page triage and review priority are functions in `mkc.decision.wiring` that lane A's MKC-29 calls; the retriever takes a guard hook that MKC-51 binds (decision 98).
+- **Live check (30.11.2026, synthetic household text):** one `noul`, `choice` and `score` per backend, six calls, all answered as expected. `llm`: EUR 0.00018238788, 0.00027802629, 0.00018452781 (`json_schema` works on this model through OpenRouter). `jev` (`typesafe/jev-1.14-20261014`): USD 1.3356e-05, 1.6884e-05, 1.4826e-05.

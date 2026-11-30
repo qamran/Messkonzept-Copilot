@@ -308,3 +308,20 @@ User choices:
   - concept 5 (two generators): two inverters counted against the two `*2` markers (no `count_mismatch`); Berlin prints the generators `G1` and `G2`, a numeric suffix the legend's rule (`Z2a`, `Z2b`) does not cover, so they are flagged for review, not renamed
 - **Limit:** `count_mismatch` only covers symbols the model tags with a marker; a missed symbol, or one read without its marker, still passes as valid (decision 91).
 - **LLM spend (MKC-26):** 3 vision calls, EUR 0.026506 in total (printed per call: 0.006757, 0.010801, 0.008948); no re-prompt was needed. Logged in `handoff/lane-a.md`.
+
+## Decision layer wiring (MKC-47)
+
+- **State (30.11.2026):** built in lane C, branch `mkc-47-decision-wiring`, sub-issues MKC-47.1 to 47.3 (`#247`–`#249`); PR for review. The shared role-set test (`tests/models/test_config.py`) gains `decide`; lane A's MKC-28 adds `infer_lbs` to the same line, and the coordinator merges the line to both roles when the second PR lands.
+- **What it does (decisions 96 to 98, ADR 004 amendment):**
+  - `DecisionClient` gives `noul`, `choice` and `score`; `MKC_DECISION_BACKEND` picks `llm` (default) or `jev`
+  - the LLM fallback answers a whole decision request with one structured-output call (role `decide`, `json_schema`)
+  - thresholds are bands (yes, unsure, no); "unsure" is always read fail-safe
+  - the advisor asks the scope guard, the injection guard and "is it stated?" per fact in one request after the extraction; flagged input comes back with its text and the page shows it; a failed decision call degrades to a "Checks not run" notice
+  - the retriever takes a guard hook that marks flagged passages and keeps them
+- **Seams for lane A's MKC-29 (call sites not built here):**
+  - `mkc.decision.wiring.guard_extracted_text(decisions, text) -> Flagged | None`: the injection guard on text extracted from an operator PDF
+  - `triage_pages(decisions, pages) -> list[bool]`: which pages to extract; only a confident no skips a page
+  - `review_priority(decisions, text) -> float`: 0 to 2, sort the review queue highest first
+- **For MKC-51:** bind `retrieve(..., guard=lambda t: guard_text(decisions, t, "retrieved") is not None)` and show `RetrievedChunk.flagged`.
+- **Not built:** the Noul `confidence` the pinned library drops (it cannot be read without changing the library).
+- **LLM spend (MKC-47):** 7 live calls on synthetic text: `llm` EUR 0.00018238788, 0.00027802629, 0.00018452781 and the advisor's nine-question request EUR 0.00092115756; `jev` USD 1.3356e-05, 1.6884e-05, 1.4826e-05. Logged in `handoff/lane-c.md`.
