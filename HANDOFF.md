@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 11:57
+**Last updated:** 30.11.2026, 13:26
 
 This file is how agents resume work after a session restart.
 
@@ -61,7 +61,7 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 
 | Lane | Tickets | File | State |
 |---|---|---|---|
-| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-25 done (PR #235, `6a55eff`; the user decided go); MKC-26 in progress (wave 5, legend flow): red tests on the branch, the development agent builds |
+| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-25 done (PR #235, `6a55eff`; the user decided go); MKC-26 in review (PR #244, branch `mkc-26-legend-diagrams`) |
 | A2. SachsenNetze and gold | MKC-27 (after MKC-21) → 24 (after MKC-23) | `handoff/lane-a2.md` | MKC-24 done (PR #236, `28254c4`); the lane's chain is done |
 | B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); paused: MKC-37 waits on MKC-30 |
 | C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-46 done (PR #195, `085323a`); next MKC-47 waits on MKC-36 and MKC-26 |
@@ -278,6 +278,13 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 - **The user's PC:** it went down without a clean shutdown on 23.11 and 26.11.2026 (cause not found; graphics-driver hang reports on both days; a memory test is not done yet). Commit and push often. Two files exist only on the PC: the VM's admin SSH key and `backend/.env` (runbook "Only on the PC"); the user was advised to copy them into a password manager.
 
 ## Recent log
+
+- **30.11.2026 13:26** PR #244 (MKC-26) is under review (review agent Fable) at head `b452747`, CI all green there.
+  - **Branch move:** the lane moved from `mkc-26-diagram-reading` to `mkc-26-legend-diagrams`. The pushed commit `1ed6dde` had `Refs: qamra/`, and the force push to reword it was refused by the permission system. The user chose a new branch with a plain push. The old branch still ends at `1ed6dde`; deleting it waits for the user's OK.
+  - **Gate:** `bash scripts/pre_pr.sh` at `b452747`: `1605 passed, 2 skipped, 22 deselected`, all steps passed. Four commits over 200 lines (disclosed in the PR).
+  - **Live spend:** EUR 0.026506 over 3 `extract_vision` calls (Berlin concepts 3, 5, 6), budget €1.00.
+  - **Mutation pass:** first 87 tried, 49 killed, 38 survived, 20 of them real test gaps. The coordinator sent the test agent back for those 20; its 19 new tests (`804e965`, `53ad76c`, `b452747`) found no bug, and the pass is now 87 tried, 71 killed, 16 survived (5 E, 11 NE). The coordinator accepted the 16.
+  - #26 and #239–#243 are in `Testing`.
 
 - **30.11.2026 11:57** Lane A's red tests for MKC-26 are on the branch (`fd02812` to `c6df974`, 11:55:46): 7 new test files and a shared helper; the full suite gave `68 failed, 1503 passed, 2 skipped` (the 68 are the new red tests). Two test commits are over 200 lines (480 and 421; test files only).
   - The coordinator confirmed the test agent's assumptions 1 to 14. Assumption 3 is the runner passing the run's `ModelClient` to `read_diagram`; assumption 12 is two Dockerfile lines (`COPY prompts`, `MKC_PROMPTS_DIR`).
