@@ -27,7 +27,10 @@ def _no_nul(value: str) -> str:
 Text = Annotated[str, Field(min_length=1), AfterValidator(_no_nul)]
 """A non-empty string without NUL."""
 
-Purpose = Literal["Bezug", "Einspeisung", "Zweirichtung", "Erzeugung", "Abgrenzung", "sVE"]
+Purpose = Literal[
+    "Bezug", "Einspeisung", "Zweirichtung", "Erzeugung", "Abgrenzung", "sVE",
+    "Summenzähler",  # MKC-26 (decision 92): Berlin concept 6's sum meter (gold batch 1)
+]  # fmt: skip
 Direction = Literal["Bezug", "Einspeisung"]
 ComponentKind = Literal["G", "B", "WR", "SE", "SV", "sVE", "S"]
 """G generator, B battery, WR inverter, SE control unit, SV/sVE, S sensor (section 7)."""

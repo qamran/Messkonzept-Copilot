@@ -174,7 +174,7 @@ Sources: the BDEW Codeliste (LBS codes and their object composition), the operat
 - **SourceDocument:** operator, URL, sha256, fetched_at, page count. The file is cached in a private Supabase Storage bucket, never in the repo.
 - **Messkonzept** (one record per concept):
   - operator, `number` (as printed), title, applications[]
-  - `meters[]`: label (Z1, Z2, Z3, Zsv…), purpose (Bezug, Einspeisung, Zweirichtung, Erzeugung, Abgrenzung, sVE), direction(s), `upstream` (label of the parent node, giving a topology tree from the grid connection), and optional meter type per power band
+  - `meters[]`: label (Z1, Z2, Z3, Zsv…), purpose (Bezug, Einspeisung, Zweirichtung, Erzeugung, Abgrenzung, sVE, Summenzähler; the last added in MKC-26, decision 92), direction(s), `upstream` (label of the parent node, giving a topology tree from the grid connection), and optional meter type per power band
   - `components[]`: G (generator), B (battery), WR (inverter), SE (control unit), SV/sVE, S (sensor), each with `attached_to`
   - `formulas[]`, optional: as printed, or derived and marked as such
   - `lbs[]`: {code, condition (e.g. "mit gemessener Erzeugung"), provenance `stated` | `inferred`, rationale}
