@@ -229,10 +229,12 @@ User choices:
 
 ### MKC-24: gold tooling
 
-- **State (28.11.2026):** in progress on `mkc-24-gold-tooling`. Built and tested; the PR waits for the user task (the first Berlin gold batch). Sub-issues MKC-24.1 to 24.4 (`#231` to `#234`).
+- **State (30.11.2026):** in progress on `mkc-24-gold-tooling`: built, tested, and the first Berlin gold batch verified and imported; the PR is next. Sub-issues MKC-24.1 to 24.4 (`#231` to `#234`).
 - **Built:** `mkc/gold/` (split, draft, store, facts-only rule, export and import), table `gold_item` (migration 0015), `mkc gold split|draft|export|import`, `scripts/check_gold.py`.
 - **Split (decision 75):** `backend/data/gold_split.yaml`, 37 keys from one live segmentation: Berlin 13 dev / 13 test, SachsenNetze 6 dev / 5 test. Lane A's 5 MKC-25 concepts (Berlin `3`, `3.3`, `4.2`, `11`, `12`) are pinned to dev.
 - **Independence (decision 88):** `gold_draft` may share neither the model nor the model family of `extract_vision`; the repo uses `anthropic/claude-haiku-5.5` against `google/gemini-3.8-flash`.
 - **Blind mode and provenance (decision 89):** one drafted item and at most one blind label per key; a blind export holds no draft and no drafter; import is all or nothing and sets `verified_by` from `--verified-by`.
-- **User task:** verify the first Berlin gold batch (8 Berlin dev concepts, not the 5 pinned ones) and log it here as `- **Berlin gold batch 1:** <N> concepts verified, <H> h of the user's time`; `scripts/check_gold.py` stays red until then.
-- **LLM spend (MKC-24):** none so far (budget €1.50, public PDFs only; one in-memory fetch and segmentation of both catalogues for the split keys, no model call).
+- **Berlin gold batch 1:** 6 concepts verified, 1.5 h of the user's time (30.11.2026; the 1.5 h also covers the MKC-25 truth sheet of 5 concepts, so count them once). Concepts `1.2`, `2.1`, `3.2`, `4`, `5`, `11.1` of the Berlin dev side, drafted by `anthropic/claude-haiku-5.5`, corrected by the coordinator against the diagrams, checked by the user, imported with `--verified-by qamran` (6 verified items).
+- **Left out of batch 1 (coordinator's ruling):** `6`: the model gave a meter the purpose `Summenzähler`, which `MesskonzeptDraft` lacks (logged on MKC-26, `#26`); `7`: the model read a 14-digit LBS code twice.
+- **What the gold model missed:** inverters left out (1.2, 3.2, 4, 5), a sensor taken for a meter (3.2), devices hung on the sensor instead of Z1 (1.2, 2.1), and LBS digits shifted (11.1: `9992000000013` for the printed `9992 00000 013 3`); MKC-28's check of stated codes against the table would catch the last one.
+- **LLM spend (MKC-24):** €0.004432 as printed for the 6 drafts (`anthropic/claude-haiku-5.5`, text plus a 150 dpi image), plus 4 failed calls (concepts `6` and `7`, twice each) with no printed cost; budget €1.50, public PDFs only. Also one in-memory fetch and segmentation of both catalogues for the split keys, no model call.
