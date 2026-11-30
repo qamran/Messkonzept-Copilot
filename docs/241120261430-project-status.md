@@ -97,7 +97,8 @@ This is the living status document. It is updated whenever a decision is made or
 - **Wave 6 tickets done (30.11.2026):** MKC-47 (lane C, PR #255, `5b3a101`, decisions 96–98, after one FAIL round) and MKC-28 (lane A, PR #256, `a2838c8`, decisions 93–95), both merged and deployed.
   - Spend: MKC-28 EUR 0.020025 (2 `infer_lbs` calls); MKC-47 7 calls on synthetic text, under EUR 0.01.
   - The user chose two speed-ups: pipelining (MKC-29's red tests were written during MKC-28's review, decisions 99–101) and a commit-msg hook for the `Refs:` trailer.
-  - **Next:** MKC-29 (lane A, review queue) is in development. Lane C's MKC-48 waits on MKC-31, lane B on MKC-30, lane D on MKC-38.
+  - MKC-29 (lane A, PR #262, `1b80b65`, decisions 99–101, pipelined) merged and deployed on the same day; migration `0016_review_decision`; no live calls.
+  - **Wave 6 done.** **Next: wave 7** is MKC-30 (lane A: commit on approval, run report, export and import). Lane C's MKC-48 waits on MKC-31, lane B on MKC-30, lane D on MKC-38.
 
 ## Key documents
 
