@@ -5,6 +5,8 @@ of at least two, answered with the distribution and a confidence). `Decisions` h
 answers of one request, keyed by question id.
 """
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from mkc.models.types import ModelError
@@ -98,6 +100,21 @@ class Decisions(BaseModel):
     choices: dict[str, ChoiceAnswer]
     scores: dict[str, ScoreAnswer] = Field(default_factory=dict)
     model_id: str
+
+
+Source = Literal["user_input", "retrieved", "extracted"]
+"""Where screened text came from (MKC-47): the advisor's user text, a retrieved passage, or
+text extracted from an operator PDF."""
+
+
+class Flagged(BaseModel):
+    """Text the injection guard flagged (MKC-47, design section 10): shown to a human with
+    its text, never silently dropped. `text` is the text as given."""
+
+    model_config = _FROZEN
+
+    text: str
+    source: Source
 
 
 class DecisionError(ModelError):

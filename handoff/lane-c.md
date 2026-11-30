@@ -70,6 +70,21 @@ Imports of new code sit inside each test, so every test fails on its own. Each f
 11. **Refusal:** the library rejects the whole reply, so a refusal is a `DecisionError` (the item fails like any model error; no retry). The wiring's reaction to a failed decision is not pinned (open question 1). The dropped Noul `confidence` cannot be recovered without changing the pinned library: logged, not tested. The `_payload` override stays guarded by MKC-46's request tests: logged.
 12. **`flagged` in the frontend:** the existing advisor tests build `SiteFacts` without `flagged`, so `SiteFacts.flagged` in `advisor.ts` is best optional (`flagged?: Flagged[]`), or those fixtures stop type-checking.
 
+### Live calls (MKC-47; the coordinator's go: up to EUR 0.50, synthetic input only)
+
+A scratch script (not committed) with the synthetic household of `tests/decision/test_decide_live.py`: `noul` ("Does the site have a PV system?"), `choice` (four segments), `score` (three-level rubric). Process env from the main checkout's `backend/.env` with `MKC_MODEL_MODE=live`. Costs copied from the output: `llm` from the `CallTrace` (EUR, `models.yaml` prices), `jev` from OpenRouter's `usage.cost` (USD).
+
+| Time (CET) | Backend | Call | Model (response) | Answer | Cost |
+|---|---|---|---|---|---|
+| 30.11.2026 14:50:44 | `llm` (role `decide`, `json_schema`) | noul | `openrouter:google/gemini-3.5-flash-lite` | 1.0 | EUR 0.00018238788 |
+| 30.11.2026 14:50:45 | `llm` | choice | same | `household`, confidence 1.0 | EUR 0.00027802629 |
+| 30.11.2026 14:50:46 | `llm` | score | same | 1.0 (`{1: 1.0}`) | EUR 0.00018452781 |
+| 30.11.2026 14:51:00 | `jev` | noul | `typesafe/jev-1.14-20261014` | 0.99 | USD 1.3356e-05 |
+| 30.11.2026 14:51:00 | `jev` | choice | same | `household`, confidence 1.0 | USD 1.6884e-05 |
+| 30.11.2026 14:51:00 | `jev` | score | same | 0.98 (`{0: 0.08, 1: 0.86, 2: 0.06}`, confidence 0.79) | USD 1.4826e-05 |
+
+Six calls, all answered; `json_schema` structured output works on `google/gemini-3.5-flash-lite` through OpenRouter. No retries.
+
 ### MKC-46 (merged, PR #195)
 
 - `MKC-46` (`#46`), decision-layer spike: the test agent's red acceptance tests are committed in `backend/tests/decision/` (last red commit `dd184a2`). All green; the live spike passed; docs written; mutation pass done. Gate on `7a5efc8`: `bash scripts/pre_pr.sh` exit 0.
@@ -164,6 +179,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 2. **Unsure verdicts in the advisor** (scope, gating, injection) are not pinned (assumption 7); the fail-safe reading is ask, keep, flag.
 
 ## Recent log
+
+- **30.11.2026 14:51** Development agent: the seams in `mkc.decision.wiring` (`guard_text`, `guard_extracted_text`, `triage_pages` one request per page, `review_priority` on a three-level rubric) and the advisor's question ids; `Flagged` and `Source` in `mkc.decision.types`. `uv run pytest tests/decision/test_wiring_seams.py -q`: "7 passed". Live check done before it (section "Live calls (MKC-47)"): six calls, all answered.
 
 - **30.11.2026 14:49** Development agent: MKC-46's review findings. `classify_error` (shared code, two small edits named in the PR): builtin `ConnectionError` is transient (`TypeSafeAPIConnectionError` is one) and a `retry_after_ms` attribute becomes `retry_after` in seconds. New in lane C's block: `classify_decision_error` (any other TypeSafe API error, a refusal among them, is a `DecisionError`); `DecisionClient(model, *, classify=None)` raises the mapped error with the cause kept. `uv run pytest tests/decision tests/models -q`: "16 failed, 231 passed, 15 deselected" (15 are MKC-47.2's red tests, 1 is `test_roles_match_the_ticket`); `uv run mypy`: "Success: no issues found in 89 source files".
 
