@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 11:30
+**Last updated:** 30.11.2026, 11:57
 
 This file is how agents resume work after a session restart.
 
@@ -61,7 +61,7 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 
 | Lane | Tickets | File | State |
 |---|---|---|---|
-| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-25 done (PR #235, `6a55eff`; the user decided go); MKC-26 in progress (wave 5, legend flow): the test agent writes the red tests |
+| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-25 done (PR #235, `6a55eff`; the user decided go); MKC-26 in progress (wave 5, legend flow): red tests on the branch, the development agent builds |
 | A2. SachsenNetze and gold | MKC-27 (after MKC-21) → 24 (after MKC-23) | `handoff/lane-a2.md` | MKC-24 done (PR #236, `28254c4`); the lane's chain is done |
 | B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); paused: MKC-37 waits on MKC-30 |
 | C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-46 done (PR #195, `085323a`); next MKC-47 waits on MKC-36 and MKC-26 |
@@ -279,7 +279,14 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
-- **30.11.2026 11:30** Wave 5 started.
+- **30.11.2026 11:57** Lane A's red tests for MKC-26 are on the branch (`fd02812` to `c6df974`, 11:55:46): 7 new test files and a shared helper; the full suite gave `68 failed, 1503 passed, 2 skipped` (the 68 are the new red tests). Two test commits are over 200 lines (480 and 421; test files only).
+  - The coordinator confirmed the test agent's assumptions 1 to 14. Assumption 3 is the runner passing the run's `ModelClient` to `read_diagram`; assumption 12 is two Dockerfile lines (`COPY prompts`, `MKC_PROMPTS_DIR`).
+  - Rulings on the open questions:
+    - SachsenNetze has a legend page (p. 9); it is read by code in this ticket, with a live test of both catalogues and no model call.
+    - The vision call counts against the item and run cost limits and is traced in the item's scope.
+    - The pixel cap is the development agent's choice.
+  - The development agent started.
+- **30.11.2026 11:26** Wave 5 started (commit `2e6cde9`).
   - #238 (MKC-238, wave 5 coordinator log) created at 11:23, assigned to `qamran`, added to the board, `In progress` (11:24).
   - #26 (MKC-26) assigned to `qamran` and set `In progress` (11:24).
   - Coordinator branch `mkc-238-wave-5-coordinator` cut from `mkc-227-wave-4-closeout` (`9d6c4a4`) and pushed.
