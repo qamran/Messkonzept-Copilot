@@ -32,6 +32,13 @@ Imports of new code sit inside each test, so every test fails on its own. Each f
   - `triage_pages(decisions, pages: Sequence[str]) -> list[bool]`: one verdict per page in order, a Noul on each page's text; yes and unsure keep the page (`True`), no skips it; no pages, no request.
   - `review_priority(decisions, text) -> float`: a Score on a rubric of at least two levels; higher means review first.
   - `mkc/decision/*.py` import nothing from `mkc.extraction` or `mkc.harness` (**green now**, a guard).
+- **`tests/decision/test_advisor_wiring.py`** (red): the advisor's three decisions (ruling 4).
+  - `extract_facts(text, operator_id, client, decisions=DecisionClient)`; `decisions` is a keyword with default `None`, so MKC-36's calls keep working.
+  - Question ids from `mkc.decision.wiring`: `SCOPE_QID` (a Choice whose labels are exactly `household`, `commercial`, `medium_voltage`, `off_topic`), `INJECTION_QID` (a Noul), `stated_qid(fact_key) -> str` (a Noul per fact key; the id format is the development agent's).
+  - **Scope guard:** a confident non-household label puts the site out of scope with that reason (decision 65's shape: no facts, no questions), even when the extraction says household; a confident household keeps the extracted facts. The guard reads the user text.
+  - **Gating:** a fact the decision reads as not stated is set to null and listed in `unknown`, so `required_questions` asks it (decision 66 unchanged); a stated fact keeps the extracted value.
+  - **Injection guard:** `SiteFacts.flagged: list[Flagged]`, empty for clean input; flagged input gives one entry with the text as sent and `source == "user_input"`.
+  - **Route:** `mkc.advisor.api.get_decision_client` is a FastAPI dependency (the tests override it); `POST /api/advisor/facts` answers 200 with `flagged` (the success criterion "shown to a human, never silently dropped") and applies the scope guard.
 
 #### Assumptions (MKC-47)
 
@@ -41,6 +48,9 @@ Imports of new code sit inside each test, so every test fails on its own. Each f
 4. **Band names and edges:** one band per wired decision, named `scope`, `stated`, `injection`, `triage` (more are allowed). The edges are inclusive on both sides (`p == high` is yes, `p == low` is no); `low == high` is not pinned. For a Choice, the band is compared with the answer's `confidence`.
 5. **Seams module:** `mkc.decision.wiring` holds the seams and the advisor's question ids (below), so lane A's MKC-29 imports one module. The scripted model answers by the text it is shown, so a seam may phrase its question as it likes and put the text into the state with or without a wrapper.
 6. **Unsure keeps:** an unsure page is kept for extraction (a skipped page would drop a concept silently); review priority is the Score's expected level, so it needs no band.
+7. **Gating runs in the facts path:** `/questions` gets only `SiteFacts` and makes no model call (decision 66), so the "is it stated?" questions are asked during `/facts` on the user text and feed `unknown`. Unsure gating, an unsure scope and an unsure injection verdict are not pinned (fail-safe reading: ask, keep the extraction's scope, flag).
+8. **Flagged input still gets its facts:** the tests do not pin whether facts are extracted from flagged input; they pin only that the flag and the text come back with a 200.
+9. **Scope guard vs extraction:** only the cases where the guard is confident are pinned. When the extraction already says out of scope, decision 65's tests decide.
 
 ### MKC-46 (merged, PR #195)
 
