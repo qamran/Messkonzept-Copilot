@@ -136,6 +136,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Recent log
 
+- **30.11.2026 11:46** Test agent (MKC-26): red tests `test_mkc25_wording.py` (2 tests): `2 failed` (the docstring and the sheet header still say the user filled the sheet in).
+
 - **30.11.2026 11:46** Test agent (MKC-26): red tests `test_prompts_in_image.py` (4 tests): `3 failed, 1 passed` (no `COPY prompts`, no `MKC_PROMPTS_DIR`, no `read_diagram.v1.md`; the `.dockerignore` guard green).
 
 - **30.11.2026 11:46** Test agent (MKC-26): red tests `test_purpose_gap.py` (4 tests) and `Summenzähler` in `drafts.py::PURPOSES`: `3 failed, 1 passed` (the design-doc line is green until the purpose is added); `test_draft_model.py`: `1 failed, 15 passed` (the purpose loop). `tests/gold`: `121 passed` (green guard).
