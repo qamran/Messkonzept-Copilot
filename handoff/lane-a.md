@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 12:29
+**Last updated:** 30.11.2026, 12:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -83,9 +83,12 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Next steps
 
-1. Development agent: make the MKC-26 red tests green (MKC-26.1 to 26.4), the live check (MKC-26.5), the docs, the gate and the PR.
+1. Coordinator: allow the force push of `mkc-26-diagram-reading` (the reworded `1ed6dde`), or decide another way; then the development agent pushes, opens the PR (body drafted), and moves #26 and #239 to #243 to `Testing`.
+2. Test agent: the mutation pass.
 
 ## Recent log
+
+- **30.11.2026 12:33** Development agent: `bash scripts/pre_pr.sh` at `495a37d` (local, not pushed): exit 0, "pre-PR gate: all steps passed"; pytest `1586 passed, 2 skipped, 22 deselected, 6 warnings in 137.38s (0:02:17)`; `25 commits in origin/main..HEAD`; commits over 200 lines `fd02812` (484), `0f71616` (422), `25b204a` (224), `8d1ab2b` (321); every `Refs:` line reads `qamran/`. This commit changes only this file.
 
 - **30.11.2026 12:29** Development agent: blocked on the push. The reworded history (local head below) replaces `1ed6dde`, which is already on `origin/mkc-26-diagram-reading`; `git push --force-with-lease` was refused by the Claude Code permission system ("Destructive or Unwanted Actions"). Without it the commit check of `scripts/pre_pr.sh` fails on `1ed6dde`'s trailer, so no PR is open. The coordinator decides: allow the force push of this branch, or another way. The backup branch `backup-mkc-26-before-reword` (local only) keeps the old history.
 
