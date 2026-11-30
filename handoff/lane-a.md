@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 10:08
+**Last updated:** 30.11.2026, 10:09
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -18,7 +18,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-25` (`#25`, go/no-go vision check): sub-issues MKC-25.1 (`#228`, `draft_locked`), MKC-25.2 (`#229`, the module), MKC-25.3 (`#230`, sheet and docs). Done: the `draft_locked` fix, the module and CLI, the sheet (drafted by the coordinator, verified by the user), the live run (all 5 concepts correct, EUR 0.038337), the user's decision **go** (30.11.2026), the mutation pass (59 tried, 51 killed, 8 survived; V8 then fixed, the other 7 accepted by the coordinator). Next: the gate and the PR.
+- `MKC-25` (`#25`, go/no-go vision check): sub-issues MKC-25.1 (`#228`, `draft_locked`), MKC-25.2 (`#229`, the module), MKC-25.3 (`#230`, sheet and docs). Done: the `draft_locked` fix, the module and CLI, the sheet (drafted by the coordinator, verified by the user), the live run (all 5 concepts correct, EUR 0.038337), the user's decision **go** (30.11.2026), the mutation pass (59 tried, 51 killed, 8 survived; V8 then fixed, the other 7 accepted by the coordinator). PR #235 open (head `3e5770b` at opening), assigned to `qamran`; #25 and #228 to #230 in `Testing`.
 
 ### Red tests (MKC-25; test agent, 28.11.2026)
 
@@ -87,10 +87,12 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Next steps
 
-1. Development agent: the gate, the PR, #25 and its sub-issues to `Testing`.
-2. Coordinator: the review once `gh pr checks` is green.
+1. Coordinator: the review of PR #235 once `gh pr checks` is green.
+2. Development agent: fix any review findings.
 
 ## Recent log
+
+- **30.11.2026 10:09** Development agent: PR #235 opened (createdAt 2026-11-30T09:08:46Z, 10:08:46 CET), head `3e5770b`, assigned to `qamran`; #25 and #228 to #230 moved to `Testing`. The test agent's red and mutation-pass test files are unchanged (`git diff 942bf3a` and `git diff 1937f50` over them: empty). This commit changes only this file.
 
 - **30.11.2026 10:08** Development agent: `bash scripts/pre_pr.sh` at `7c7d63a`: exit 0, "pre-PR gate: all steps passed"; pytest `1360 passed, 2 skipped, 20 deselected, 6 warnings in 129.85s (0:02:09)`; commits over 200 lines `64d0eb2` (421), `097de14` (367), `951e40f` (281), `6dac20b` (204). Every `Refs:` line reads `qamran/`. This commit changes only this file.
 
