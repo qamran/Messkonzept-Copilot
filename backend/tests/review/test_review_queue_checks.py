@@ -92,3 +92,24 @@ def test_a_missing_document_leaves_the_validation_unchecked(
     [entry] = entries(client(MemoryStore()).get(QUEUE, headers=admin()))
     assert "validation" in entry["unchecked"]
     assert entry["errors"] == [] and entry["warnings"] == []
+
+
+def test_an_unreadable_region_leaves_its_checks_unchecked(
+    sessions: sessionmaker[Session],
+) -> None:
+    """A task page past the document's end: the queue still loads, and the validation and
+    the injection guard are named as not run (an unread text is never "clean")."""
+    from sqlalchemy import update
+
+    from mkc.db.models import Item
+    from tests.review.test_review_priority import StubDecisions
+
+    desk = Desk(sessions)
+    _, item_id = desk.pending("Konzept A")
+    with sessions.begin() as session:
+        session.execute(
+            update(Item).where(Item.id == item_id).values(task={"page": 99, "bbox": None})
+        )
+    [entry] = entries(client(desk.store, StubDecisions()).get(QUEUE, headers=admin()))
+    assert {"validation", "injection"} <= set(entry["unchecked"])
+    assert entry["flagged"] is None
