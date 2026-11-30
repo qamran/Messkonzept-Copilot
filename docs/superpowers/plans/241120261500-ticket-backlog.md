@@ -528,16 +528,22 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 ### MKC-26: Diagram reading with agentic re-render
 
 - **Goal:** the vision model turns a rendered diagram into the topology schema, re-rendering at a higher DPI when validation fails.
-- **Scope:** features 35 and 36.
+- **Scope:** features 35 and 36, plus the legend flow (the user, 30.11.2026):
+  - Before any diagram is read, harness code extracts the operator's own legend ("Bezeichnungen", for example Berlin PDF p. 3) once per document.
+  - Every `read_diagram` call gets that legend with the diagram.
+  - Labelled boxes are classified from the legend: a "Messeinrichtung" is a meter, anything else is a device.
+  - Unlabelled symbols (for example the inverter, WR) still come from the image; the wiring (upstream, attached_to) is traced from the lines.
 - **Depends on:** MKC-23, MKC-25 (go).
 - **Interfaces:**
-  - **Produces:** item tool `read_diagram(image: ImageRef) -> Topology(meters, components)`, and a versioned prompt in `backend/prompts/read_diagram.v1.md`.
+  - **Produces:** `extract_legend(document) -> Legend(label -> operator wording, meter or device, our code)` (harness code, once per document), item tool `read_diagram(image: ImageRef, legend: Legend) -> Topology(meters, components)`, and a versioned prompt in `backend/prompts/read_diagram.v1.md`.
 - **Test:**
   - fake model: `test_schema_violation_triggers_one_corrective_reprompt`
   - `test_validation_failure_leads_model_to_rerender_higher_dpi` (scripted tool sequence)
 - **Success criteria:**
   - [ ] PDF content wrapped as untrusted data in the prompt (asserted on the message)
   - [ ] Few-shot examples come only from approved records of the *other* operator
+  - [ ] The operator's legend is in every `read_diagram` prompt, wrapped as untrusted data (asserted on the message); a label missing from the legend is reported, not guessed
+  - [ ] The legend maps operator labels to our codes; a label with no matching code (for example Berlin concept 6's "Summenzähler" meter purpose, found in MKC-24 gold batch 1) is a schema gap the ticket closes or logs
 
 ### MKC-27: SachsenNetze segmentation
 

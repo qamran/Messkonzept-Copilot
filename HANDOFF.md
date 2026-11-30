@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 28.11.2026, 10:53
+**Last updated:** 30.11.2026, 09:22
 
 This file is how agents resume work after a session restart.
 
@@ -254,6 +254,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **30.11.2026 09:22** The user's decision: MKC-26 uses the legend flow. The operator's legend ("Bezeichnungen", Berlin PDF p. 3) is read once per document and passed with every diagram; labelled boxes are classified from it, while unlabelled symbols (WR) and the wiring still come from the image. Found while preparing the MKC-25 truth and MKC-24 gold review sheets: the coordinator had classified labels from our code list, not the operator's legend; the legend agrees with every reading (S = Energieflussrichtungssensor, SV is the operator's code). Issue #26 edited (GitHub 08:22:36Z): scope, `extract_legend`, two new criteria including the "Summenzähler" schema gap from gold batch 1 concept 6. Backlog entry updated to match. MKC-26's lane records it as a decision in its block.
 - **28.11.2026 10:53** Wave 4 started: MKC-227 (#227) created (`date` 10:49:38), `In progress` with #24 and #25 (both assigned to `qamran`; `date` 10:50:16); branch `mkc-227-wave-4-coordinator` from `62d4138`; worktrees `lane-a` (`mkc-25-vision-check`) and `lane-a2` (`mkc-24-gold-tooling`) from `47e110a`, pushed by 10:50:24; Docker Desktop started, Compose db up (10:51:27). Test agents of both lanes started with the briefs under Lanes. `f4039d3` (10:52:40) fixes the flaky `test_retrieval_trace.py:159` (data columns only; `17 passed`). Status doc: decision blocks 85–87 (A) and 88–89 (A2), live-call budgets.
 
 - **28.11.2026 10:35** PR #226 (MKC-218) re-review PASS (Fable, comment 10:29:26; it checked `56db9a3` against the FAIL findings; 3 non-blocking findings: (1) the PR body's first criterion names the entries "07:05, 07:49 and 10:04", they are 07:05, 07:48, 10:04 and 10:22; (2) `6cbd700` (MKC-200) has no body, like `96675e0` and `334a483`; (3) the "Wave 3 done" bullet still said "re-review next", fixed here), merged as `47e110a` (10:29:29); #218 closed by the merge (10:29:31), `Done`. `main` pushed to `turing` (10:30:10); `origin/main` = `turing/main` = `47e110a`. `ci` run 46130709143 on `main` green. `cd` run 46130709300: `image` 10:29:35 to 10:33:11; `backend` approved (`date` 10:33:34), ran 10:33:36 to 10:34:16; `frontend` approved (`date` 10:34:30), ran 10:34:31 to 10:35:14; run exit 0. Checked: `/api/version` commit `47e110a...`, `/health` 200 (10:35:20). **Wave 3 closed.** Docker Desktop stopped and WSL shut down after this entry.
