@@ -474,6 +474,8 @@ Development agent, 30.11.2026, branch `mkc-29-review-queue`. `main` (PRs #255 an
 
 ### Log (MKC-29 development agent, newest first)
 
+- **30.11.2026 17:06** Development agent: blind labelling's helpers (MKC-29.3): `gold_split_file` (`MKC_GOLD_SPLIT_FILE`, config and `.env.example` append blocks), `split_path`, `natural_order`, `blind_row` made public; the image copies `data/gold_split.yaml` and sets the variable.
+
 - **30.11.2026 17:06** Development agent: `decide_draft` in `mkc/harness/drafts.py` (MKC-29.1): the draft row `FOR UPDATE`, the stored answer for a replayed key, 409 for a key reused, an item no longer pending or a changed body (`If-Match`), the code-only rules with override, older pending items `rejected` (superseded), the runs settled; no new state edge.
 
 - **30.11.2026 17:01** Development agent: `DocumentOps.check_draft`: `validate_draft`'s rules with no inference call (one `_validate` for both); `pytest tests/extraction`: `526 passed, 1 skipped, 7 deselected`.
