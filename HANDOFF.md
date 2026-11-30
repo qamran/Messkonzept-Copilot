@@ -350,7 +350,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
   - **N4:** "Both share the Compose DB" was said of three worktrees.
   - All three are fixed here.
   - Left for wave 7:
-    - **N2:** the hook refuses two valid `Refs:` lines that `commit_report.py` would accept, any subject starting `Merge ` skips every check, and with `git commit -v` a diff line ` Refs: …` would count.
+    - **N2:** the hook refuses two valid `Refs:` lines that `commit_report.py` would accept, any subject starting with the word "Merge" skips every check, and with `git commit -v` an indented diff line starting `Refs:` would count.
     - **N3:** the `uvx pre-commit install --hook-type commit-msg` path is not exercised yet.
     - **N5:** the backlog's lane C "waits on" cell is stale.
 - **30.11.2026 18:49** PR #262 (MKC-29) merged by the review agent (Fable) on PASS: merge commit `1b80b65` (GitHub 17:41:20Z = 18:41:20), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/262#issuecomment-7286694484>. It is the first pipelined ticket: its red tests were written during MKC-28's review, and `main` was merged in (`388cd05`) before its development agent started.
