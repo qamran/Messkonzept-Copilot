@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 11:43
+**Last updated:** 30.11.2026, 11:44
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -135,6 +135,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 2. Development agent: sub-issues, make the MKC-26 red tests green, the carried fixes of ruling 13 (including MKC-25 to "Done" and survivor V8's label in this file).
 
 ## Recent log
+
+- **30.11.2026 11:44** Test agent (MKC-26): red tests `test_legend.py` (22 tests): `22 failed`, each `No module named 'mkc.extraction.legend'`.
 
 - **30.11.2026 11:43** Test agent (MKC-26): helpers `tests/extraction/diagrams.py`. Fetch disclosed: the Berlin (sha256 `4e12c90f…29a18`) and SachsenNetze (`7200b472…0bec`) PDFs once with `curl` at 11:26 into the session scratchpad outside the repo, to read the legend pages (Berlin p. 3, Sachsen p. 9) and the `*2)` footnotes; deleted at 11:43. No model calls.
 
