@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 17:12
+**Last updated:** 30.11.2026, 17:14
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -473,6 +473,8 @@ Development agent, 30.11.2026, branch `mkc-29-review-queue`. `main` (PRs #255 an
 - **Own red tests:** `tests/review/test_review_decision_rules.py` (recorded decisions, the unique key, override, `If-Match`, superseded items, the run settled, the client from settings) and `tests/review/test_review_queue_checks.py` (code-only validation, `body_hash`, `unchecked`).
 
 ### Log (MKC-29 development agent, newest first)
+
+- **30.11.2026 17:14** Development agent: docs (MKC-29.5): decisions 99 (decisions with an idempotency key, `review_decision`), 100 (the queue's checks and the override) and 101 (blind labelling and the screen) in design section 18; status doc section `## Review queue (MKC-29)`; runbook section "Review queue (MKC-29)" (with `MKC_GOLD_SPLIT_FILE`); the backlog's MKC-29 "As built"; ADR 001 note. `scripts/check_*.py` pass; markdownlint on the six files: `Summary: 0 error(s)`.
 
 - **30.11.2026 17:12** Development agent: the review page (MKC-29.4): `ReviewPage`, `components/review/` (`EntryCard`, `BlindPanel`, `RegionImage`), `lib/review.ts`, the route `/review` behind `RequireAdmin` and a nav link. `npm run lint` clean, `npm run typecheck` clean, `npm test`: `Test Files  16 passed (16)`, `Tests  75 passed (75)`.
 
