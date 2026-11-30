@@ -146,10 +146,17 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. Development agent: open the PR; set #46 and #192–#194 to Testing.
-2. Coordinator: the review agent once `gh pr checks` is green.
+1. Development agent (MKC-47): sub-issues, then make the red tests in "Red tests (MKC-47)" green; keep MKC-36's advisor tests green (open question 1); live check under the budget; PR.
+2. Test agent: the mutation pass on the development agent's code.
+
+### Open questions (MKC-47, for the coordinator)
+
+1. **A failed decision in the advisor:** the existing route tests (`tests/advisor/test_api.py`) override only `get_model_client`, whose fake replies with one `FactsExtraction`. If `get_decision_client` defaults to the LLM fallback over that same client, the decision call gets a reply it cannot parse. The development agent must choose: fail the route (503, like the extraction, which turns those tests red) or degrade (a skipped guard shown as unchecked). Not pinned; it decides whether lane B's tests need touching.
+2. **Unsure verdicts in the advisor** (scope, gating, injection) are not pinned (assumption 7); the fail-safe reading is ask, keep, flag.
 
 ## Recent log
+
+- **30.11.2026 14:35** Test agent: red tests for MKC-47 committed (`446848a`, `ac3181f`, `ad335b9`, `4068a04`, `04f72b5`, `bf623fd`, `7a3f181`, `296177c`, `034ad1c`; `ac3181f` (240 lines) and `04f72b5` (208) are over 200). Whole backend suite `uv run pytest -q`: "42 failed, 1611 passed, 2 skipped, 24 deselected, 6 warnings in 226.98s (0:03:46)"; the 42 are this lane's new tests, red on missing interfaces (`from_settings`, typed calls, `ScoreQuestion`, `mkc.decision.thresholds`, `mkc.decision.wiring`, `extract_facts(decisions=)`, `get_decision_client`, `retrieve(guard=)`, `RetrievedChunk.flagged`, `chat_structured(method=)`, the `decide` role) or wrong behaviour (`classify_error`: `isinstance(None, TransientModelError)`, `retry_after` None). `uv run mypy`: "Success: no issues found in 87 source files"; ruff check and format clean; every `scripts/check_*.py` exits 0. Frontend `npm test`: "Tests  1 failed | 55 passed (56)"; `npm run lint` and `npm run typecheck` clean. No live call.
 
 - **27.11.2026 21:16** Development agent: pulled the test agent's `8beb8c8`, `0b4e268`, `7a5efc8`. `bash scripts/pre_pr.sh` exit 0: "709 passed, 1 skipped, 13 deselected in 124.87s (0:02:04)"; mypy "Success: no issues found in 51 source files"; over 200 lines: `81fc41c` (229). Fixed the "Owns" line (`providers.py` has new imports, a constant, a subclass and the function).
 - **27.11.2026 21:12** Test agent (`0b4e268`): mutation pass on `f6216cb`: 40 mutants, 28 killed, 12 survived (see "Mutation pass"). Four survivors showed gaps in the parse criterion; three acceptance tests in `8beb8c8` kill them. `uv run pytest tests/decision tests/models -q`: "202 passed, 13 deselected".
