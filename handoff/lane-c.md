@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 30.11.2026, 15:11
+**Last updated:** 30.11.2026, 15:15
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -183,6 +183,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **30.11.2026 15:15** Development agent: `bash scripts/pre_pr.sh` on `97eb821` exit 0: "1667 passed, 2 skipped, 24 deselected, 6 warnings in 153.18s (0:02:33)"; mypy "Success: no issues found in 90 source files"; "pre-PR gate: all steps passed"; over 200 lines: `ac3181f` (240), `04f72b5` (208), the test agent's. This lane-file entry is the only commit after it. Next: push, PR, Testing.
 
 - **30.11.2026 15:11** Development agent: ruling 1 built: the role set in `tests/models/test_config.py::test_roles_match_the_ticket` gains `"decide"` (lane A's style, one entry with a comment). `uv run pytest tests/models -q`: "155 passed, 12 deselected". Decision 97 and the status doc say why the dependency follows a replaced model client and how the role line merges.
 
