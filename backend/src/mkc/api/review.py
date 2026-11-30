@@ -7,7 +7,8 @@
   and `unchecked` names the checks that did not run (decision 97 (3)).
 - `GET /api/review/{draft_id}/region`: the item's source region as a PNG.
 - `POST /api/review/{draft_id}/decision`: approve, edit or reject, with the header
-  `Idempotency-Key` (required) and optionally `If-Match: "<body_hash>"` (decision 99).
+  `Idempotency-Key` and `If-Match: "<body_hash>"` (both required, 428 without; decisions
+  99 and 102).
 - `GET /api/review/blind`, `POST /api/review/blind/{key}`: blind labelling (MKC-24,
   decision 89); the list never shows a drafted value.
 
@@ -351,6 +352,10 @@ def decide(
     if not idempotency_key or not idempotency_key.strip():
         raise HTTPException(
             status.HTTP_428_PRECONDITION_REQUIRED, detail="the Idempotency-Key header is required"
+        )
+    if _etag(if_match) is None:  # MKC-30: the body hash the reviewer saw (decision 102)
+        raise HTTPException(
+            status.HTTP_428_PRECONDITION_REQUIRED, detail="the If-Match header is required"
         )
     sessions = _sessions()
     ops = DocumentOps(sessions, store)
