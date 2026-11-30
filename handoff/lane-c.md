@@ -39,6 +39,7 @@ Imports of new code sit inside each test, so every test fails on its own. Each f
   - **Gating:** a fact the decision reads as not stated is set to null and listed in `unknown`, so `required_questions` asks it (decision 66 unchanged); a stated fact keeps the extracted value.
   - **Injection guard:** `SiteFacts.flagged: list[Flagged]`, empty for clean input; flagged input gives one entry with the text as sent and `source == "user_input"`.
   - **Route:** `mkc.advisor.api.get_decision_client` is a FastAPI dependency (the tests override it); `POST /api/advisor/facts` answers 200 with `flagged` (the success criterion "shown to a human, never silently dropped") and applies the scope guard.
+- **`tests/rag/test_retriever_guard.py`** (red; needs the test database): `retrieve(..., guard: Callable[[str], bool] | None = None)` and `RetrievedChunk.flagged: bool = False`. With a guard, each returned chunk's text is screened once and flagged chunks stay in the result in the same order; without one nothing is flagged; `guard_text(decisions, text, "retrieved")` can be the guard. Reuses lane D's fixtures from `tests/rag/test_retriever.py`.
 
 #### Assumptions (MKC-47)
 
@@ -51,6 +52,7 @@ Imports of new code sit inside each test, so every test fails on its own. Each f
 7. **Gating runs in the facts path:** `/questions` gets only `SiteFacts` and makes no model call (decision 66), so the "is it stated?" questions are asked during `/facts` on the user text and feed `unknown`. Unsure gating, an unsure scope and an unsure injection verdict are not pinned (fail-safe reading: ask, keep the extraction's scope, flag).
 8. **Flagged input still gets its facts:** the tests do not pin whether facts are extracted from flagged input; they pin only that the flag and the text come back with a 200.
 9. **Scope guard vs extraction:** only the cases where the guard is confident are pinned. When the extraction already says out of scope, decision 65's tests decide.
+10. **Retriever hook shape:** a plain `str -> bool` callable keeps `mkc.rag` free of `mkc.decision` (the caller, MKC-51, binds the decision client). The guard screens only the returned chunks, not every candidate.
 
 ### MKC-46 (merged, PR #195)
 
