@@ -4,10 +4,11 @@ Item tools are the only tools the model sees. Run-level operations are harness c
 are registered here only so they get the same validation and tracing.
 
 The functions are placeholders until a factory makes them real; the owning tickets replace
-the rest: `read_diagram` (MKC-26), `validate_draft` (MKC-28), `commit_record` (MKC-29). A
+the rest: `validate_draft` (MKC-28), `commit_record` (MKC-29). A
 placeholder returns the structured error `not_implemented`; none fakes success.
 `fetch_document`, `segment_document` (MKC-21), `extract_text`, `extract_tables` (MKC-22) and
-`render_region` (MKC-23) are real when `default_registry` gets a `DocumentOps`; `save_draft`
+`render_region` (MKC-23) and `read_diagram` (MKC-26) are real when `default_registry` gets a
+`DocumentOps`; `save_draft`
 and `enqueue_approval` (MKC-23) when it gets `sessions` (or the baseline's memory). The item
 tools read the PDF by the item's document hash; the model never names a document.
 
@@ -124,7 +125,10 @@ ITEM_TOOLS: tuple[Tool, ...] = (
          _placeholder("MKC-22"), side_effect=False, deterministic=True, cacheable=True),
     Tool("render_region", "Render a page region as an image (DPI capped).", RenderArgs,
          _placeholder("MKC-23"), side_effect=False, deterministic=True, cacheable=True),
-    Tool("read_diagram", "Read a rendered diagram into the topology schema.", ImageArgs,
+    Tool("read_diagram", "Read a diagram image (the image_ref of render_region) into meters"
+         " and components; the harness adds the operator's legend. Returns findings: when"
+         " `valid` is false, call render_region again on the region at a higher dpi (up to the"
+         " cap) and read_diagram on the new image_ref.", ImageArgs,
          _placeholder("MKC-26"), side_effect=False, deterministic=False),
     Tool("validate_draft", "Check a draft; returns errors and warnings.", DraftArgs,
          _placeholder("MKC-28"), side_effect=False, deterministic=True),
@@ -157,7 +161,8 @@ def default_registry(
     instead, with no key (MKC-20, decision 60); the tool and its spec stay the same. With
     `documents`, `fetch_document` and `segment_document` are the real run-level operations
     (MKC-21, decision 64), and `extract_text` and `extract_tables` the real item tools
-    (MKC-22), and `render_region` (MKC-23). `enqueue_approval` follows `save_draft`: the
+    (MKC-22), and `render_region` (MKC-23), and `read_diagram` (MKC-26; it answers an error
+    while `documents` has no vision client). `enqueue_approval` follows `save_draft`: the
     `approval` table with `sessions`, the memory with `approvals` (MKC-23, decision 83)."""
     real: dict[str, Any] = {}
     if approvals is not None:
@@ -173,6 +178,7 @@ def default_registry(
             "extract_text": documents.extract_text,
             "extract_tables": documents.extract_tables,
             "render_region": documents.render_region,
+            "read_diagram": documents.read_diagram,
         }
     item = tuple(replace(t, fn=real[t.name]) if t.name in real else t for t in ITEM_TOOLS)
     run = tuple(replace(t, fn=real[t.name]) if t.name in real else t for t in RUN_OPERATIONS)

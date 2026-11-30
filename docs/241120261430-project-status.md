@@ -274,3 +274,31 @@ User choices:
 
 - **Also in MKC-25 (decision 85):** `draft_locked` holds for the whole record key (PR #225 finding 1).
 - **LLM spend (MKC-25):** 5 vision calls, EUR 0.038337 in total (printed per call: 0.003100, 0.005223, 0.006335, 0.009063, 0.014616); one earlier call failed with HTTP 401 (the key was passed with its quotes) and printed no cost. Logged in `handoff/lane-a.md`.
+
+## Diagram reading (MKC-26)
+
+- **State (30.11.2026):** built in lane A, branch `mkc-26-diagram-reading`, sub-issues MKC-26.1 to 26.5 (`#239`–`#243`); PR pending review.
+- **What it does (decisions 90 to 92):**
+  - `extract_legend` reads the operator's legend by code once per document and caches it by document hash; `read_diagram` attaches it to every read, so the model's arguments stay `{image_ref}`
+  - one vision call per read (role `extract_vision`), the legend, the page's footnotes and approved examples of the other operator wrapped as data; one corrective re-prompt on a schema violation
+  - findings: labels missing from the legend or without a code of ours, unlabelled symbols with no text match (review only); dangling wiring and a component count that disagrees with the page's markers (invalid: the model re-renders at a higher DPI)
+  - the vision call's cost counts in the calling step's turn, so the item's and the run's cost limits see it
+- **Legend labels with no code of ours (logged, ruling 10):**
+  - Berlin (p. 3): `vZ` "virtuelle Messeinrichtungen" (a meter with no purpose of ours)
+  - SachsenNetze (p. 9): `Z` "zu definierende Messstelle" (a meter whose purpose the concept defines), `GW` "Smart Meter Gateway", `EMS` "Energie Management System" (devices with no `ComponentKind`)
+  - `Summenzähler` is now a purpose (decision 92)
+- **Live check (30.11.2026, 12:21 to 12:22, PDF sha256 `4e12c90f…29a18`, 200 dpi, `read_diagram` through the real registry, record mode, no examples):**
+
+| concept | page | valid | findings | meters read | components read |
+|---|---|---|---|---|---|
+| 3 | 14 | yes | none | Z1, Z2 (upstream Z1) | WR, G on Z2 |
+| 6 | 24 | yes | none | Z1, Z2, four `Z` (all upstream Z1) | WR, G on Z2 |
+| 5 | 21 | yes | `label_not_in_legend` G1, G2 | Z1, Z2a, Z2b (upstream Z1) | WR and G on Z2a, WR and G on Z2b |
+
+- **Findings of the live check:**
+  - the recorded replies (record mode, replies only) show each inverter read with `label` null and `marker` `*2`
+  - concept 3 (the `*2` inverter): read as drawn; the inverter's marker matched footnote `*2)` (no `symbol_unmatched`)
+  - concept 6 (title "... und Summenzähler"): the model gave Z1 the legend's purpose (Zweirichtung), not `Summenzähler`; the legend defines Z1, the sum role comes from the title. MKC-28's validation and the review decide which a draft keeps
+  - concept 5 (two generators): two inverters counted against the two `*2` markers (no `count_mismatch`); Berlin prints the generators `G1` and `G2`, a numeric suffix the legend's rule (`Z2a`, `Z2b`) does not cover, so they are flagged for review, not renamed
+- **Limit:** `count_mismatch` only covers symbols the model tags with a marker; a missed symbol, or one read without its marker, still passes as valid (decision 91).
+- **LLM spend (MKC-26):** 3 vision calls, EUR 0.026506 in total (printed per call: 0.006757, 0.010801, 0.008948); no re-prompt was needed. Logged in `handoff/lane-a.md`.

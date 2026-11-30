@@ -44,7 +44,8 @@ def execute_run(
 ) -> RunResult:
     """`process_run` in the run's mode. `loop_kw` goes to `process_run` as it is. With
     `documents`, the default registry's document tools are real (`extract_text`,
-    `extract_tables`, `render_region`; MKC-23, PR #215 finding 6); a passed `registry` is
+    `extract_tables`, `render_region`; MKC-23, PR #215 finding 6), and `read_diagram` calls
+    `documents`' vision client, else the run's `client` (MKC-26); a passed `registry` is
     used as it is."""
     mode = HarnessMode(session.scalars(select(Run.mode).where(Run.id == run_id)).one())
     session.commit()
@@ -54,6 +55,8 @@ def execute_run(
         memory = RunMemory.load(session, run_id)
         session.commit()
     if registry is None:
+        if documents is not None and documents.vision is None:
+            documents = documents.with_vision(client)
         approvals = None if switches.durable_approvals else memory
         registry = default_registry(
             tool_tracers, sessions=sessions, approvals=approvals, documents=documents
