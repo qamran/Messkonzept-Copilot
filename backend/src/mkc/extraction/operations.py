@@ -193,10 +193,11 @@ class DocumentOps:
             str(r["code"]) for r in rows if env.concept_key in r.get("concepts", [])
         }
         structures = {s.code: s for s in load_lbs()}
-        errors = validate.label_errors(draft, region, self._legend(env, pdf))
+        errors, warnings = validate.label_findings(draft, region, self._legend(env, pdf))
         errors += validate.lbs_errors(draft, printed, structures)
-        wiring_errors, warnings = validate.wiring(draft)
+        wiring_errors, wiring_warnings = validate.wiring(draft)
         errors += wiring_errors
+        warnings += wiring_warnings
         warnings += validate.summenzaehler_warnings(draft, region)
         fitting = []
         if not wiring_errors:

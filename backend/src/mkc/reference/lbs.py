@@ -211,17 +211,19 @@ def fits(
     storage: bool = False,
 ) -> bool:
     """Whether meters, as (level, direction) pairs, fit the structure's MeLo objects (MKC-28,
-    decision 94). Level 1 is a meter at the grid connection (`Netzübergabe`), a deeper level a
-    meter behind another one (`Hinterschaltung` or `Differenzmessung`: a drawing does not tell
-    them apart). The meters of each level and direction must fit the counts of the MeLo
-    objects of that level and direction. With `generation` the structure needs an object for
-    generation, with `storage` one for a battery. TR and MaLo objects are not matched."""
+    decision 93). Level 1 is a meter at the grid connection (`Netzübergabe`); every deeper
+    level counts as one, behind the grid connection (`Hinterschaltung` or `Differenzmessung`
+    at the Codeliste's `Ebene` 2 or 3: a drawing tells neither the function nor, in a cascade,
+    the Codeliste's level; a meter behind the Differenzmessung is still `Ebene` 2). The meters
+    of each level and direction must fit the counts of the MeLo objects of that level and
+    direction. With `generation` the structure needs an object for generation, with `storage`
+    one for a battery. TR and MaLo objects are not matched."""
     slots: dict[tuple[int, str], list[tuple[int, int | None]]] = {}
     for obj in structure.objects:
         if obj.objekt != "MeLo" or obj.richtung is None:
             continue
-        slots.setdefault((obj.ebene, obj.richtung), []).append(count_range(obj.anzahl))
-    counts = Counter(meters)
+        slots.setdefault((min(obj.ebene, 2), obj.richtung), []).append(count_range(obj.anzahl))
+    counts = Counter((min(level, 2), direction) for level, direction in meters)
     for key in set(slots) | set(counts):
         ranges = slots.get(key, [])
         low = sum(r[0] for r in ranges)

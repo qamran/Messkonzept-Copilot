@@ -7,8 +7,9 @@ the LBS structures of the Codeliste. No model is involved here; the LBS inferenc
 Errors (the draft contradicts the document or itself):
 
 - `schema`: the draft is no `MesskonzeptDraft` (then no other rule runs);
-- `label_not_in_text`: a meter label, or a component's kind, that the region does not print
-  (the diagram labels are text in the PDF, so a missing one is a misread; coordinator Q2);
+- `label_not_in_text`: a meter label, or a component kind the legend has a label for, that
+  the region does not print (the diagram labels are text in the PDF, so a missing one is a
+  misread; coordinator Q2);
 - `lbs_invalid`: a stated code fails the check digit or is no structure of the Codeliste;
 - `lbs_not_printed`: a stated code the region's `LBS` bullets and the LBS table row of the
   item's own concept number (Q3) do not print, spaces ignored;
@@ -17,7 +18,8 @@ Errors (the draft contradicts the document or itself):
 - `inferred_not_candidate`: an `inferred` code that is none of the candidates.
 
 Warnings (a review flag): `root_count` for two or more meters at the grid connection (Q4);
-`topology_lbs_mismatch`: the topology does not fit a stated code's object composition;
+`topology_lbs_mismatch`: the topology fits none of the stated codes' object compositions;
+`component_unnamed`: a component kind the legend has no label for and no word names;
 `summenzaehler_missing`: the region names a Summenzähler and no meter has that purpose.
 """
 
@@ -25,6 +27,7 @@ import io
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import product
 from typing import Any
 
 import pdfplumber
@@ -40,10 +43,13 @@ SUBSCRIPT = 0.8
 """A word in at most this share of its neighbour's type size is a subscript of it."""
 SUBSCRIPT_GAP = 2.0
 """Points between the end of a word and its subscript."""
+SHORT = 3
+"""Characters of a word that may be part of a label printed in pieces (`Z`, `2`, `b`)."""
 _ALNUM = "0-9A-Za-zÄÖÜäöüß"
 _DIRECTION = {"Bezug": "Verbrauch", "sVE": "Verbrauch", "Einspeisung": "Erzeugung",
               "Erzeugung": "Erzeugung", "Zweirichtung": "Verbrauch & Erzeugung"}  # fmt: skip
 """A meter's direction in the Codeliste's words, by its purpose; else by its directions."""
+ANY_DIRECTION = ("Verbrauch", "Erzeugung", "Verbrauch & Erzeugung")
 
 
 @dataclass(frozen=True)
@@ -71,15 +77,13 @@ def read_region(pdf: bytes, task: dict[str, Any]) -> Region:
     bbox = tuple(float(v) for v in raw) if isinstance(raw, list) and len(raw) == 4 else None
     lines = page_lines(pdf, page, bbox)  # type: ignore[arg-type]
     stated = tuple(s.code for s in fields_of(lines).stated_lbs)
-    texts = [ln.text for ln in lines] + _subscripted(pdf, page, bbox)  # type: ignore[arg-type]
+    texts = [ln.text for ln in lines] + join_words(_words(pdf, page, bbox))  # type: ignore[arg-type]
     return Region(tuple(texts), stated)
 
 
-def _subscripted(
+def _words(
     pdf: bytes, page: int, bbox: tuple[float, float, float, float] | None
-) -> list[str]:
-    """Each word followed by its subscript as one word (`Z` and a smaller `1` just after it
-    and lower: `Z1`)."""
+) -> list[dict[str, Any]]:
     with pdfplumber.open(io.BytesIO(pdf)) as document:
         view = document.pages[page - 1]
         if bbox is not None:
@@ -87,17 +91,47 @@ def _subscripted(
             box = (max(0.0, x0), max(0.0, top), min(float(view.width), x1),
                    min(float(view.height), bottom))  # fmt: skip
             view = view.crop(box)
-        words = view.extract_words(extra_attrs=["size"])
+        return list(view.extract_words(extra_attrs=["size"]))
+
+
+def join_words(words: Sequence[dict[str, Any]]) -> list[str]:
+    """Short words printed as one label, each joined as one more word of the region: a word
+    and its subscript (smaller, right after it and lower: SachsenNetze's `Z` over `1`), and
+    short words of one size on one baseline less than half that size apart (Berlin p. 19
+    prints `Z`, `2`, `b` skewed, so pdfplumber reads them as lines of their own)."""
     joined = []
     for base in words:
+        size, top = float(base["size"]), float(base["top"])
         for sub in words:
+            gap = float(sub["x0"]) - float(base["x1"])
             if (
-                float(sub["size"]) <= SUBSCRIPT * float(base["size"])
-                and -0.5 <= float(sub["x0"]) - float(base["x1"]) <= SUBSCRIPT_GAP
-                and 0 < float(sub["top"]) - float(base["top"]) < float(base["size"])
+                float(sub["size"]) <= SUBSCRIPT * size
+                and -1.0 <= gap <= SUBSCRIPT_GAP
+                and 0 < float(sub["top"]) - top < size
             ):
                 joined.append(f"{base['text']}{sub['text']}")
+        chain = [base]
+        while len(chain) < 4 and (nxt := _next_short(words, chain[-1])) is not None:
+            chain.append(nxt)
+        if len(chain) > 1:
+            joined.append("".join(str(w["text"]) for w in chain))
     return joined
+
+
+def _next_short(words: Sequence[dict[str, Any]], word: dict[str, Any]) -> dict[str, Any] | None:
+    """The short word right after `word` on its baseline, in its size, if both are short."""
+    size = float(word["size"])
+    if len(str(word["text"])) > SHORT:
+        return None
+    for other in words:
+        if (
+            len(str(other["text"])) <= SHORT
+            and abs(float(other["top"]) - float(word["top"])) < 1.0
+            and abs(float(other["size"]) - size) < 0.5
+            and -0.5 <= float(other["x0"]) - float(word["x1"]) <= size / 2
+        ):
+            return other
+    return None
 
 
 def _pattern(label: str, numbered: bool = False) -> re.Pattern[str]:
@@ -128,25 +162,36 @@ def schema_errors(body: dict[str, Any]) -> tuple[MesskonzeptDraft | None, list[d
         return None, found
 
 
-def label_errors(draft: MesskonzeptDraft, region: Region, legend: Legend) -> list[dict[str, Any]]:
-    """Rule (b). A meter label must be printed in the region. A component has no label, so
-    its kind stands for it: backed by a printed legend label of that kind (with a number:
-    `G1`), the kind itself, or a word that names it (`Wechselrichter` in a footnote)."""
-    found = []
+def label_findings(
+    draft: MesskonzeptDraft, region: Region, legend: Legend
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Rule (b): its errors and warnings. A meter label must be printed in the region. A
+    component has no label, so its kind stands for it: backed by a printed legend label of
+    that kind (with a number: `G1`), the kind itself, or a word that names it (`Wechselrichter`
+    in a footnote). A kind the legend has a label for is an error when not backed; a kind it
+    has none for (Berlin's unlabelled inverter, whose footnote some pages leave out) can't be
+    checked against a label, so it is only the warning `component_unnamed`."""
+    errors, warnings = [], []
     for label in dict.fromkeys(m.label for m in draft.meters):
         if not _printed(label, region):
-            found.append(finding("label_not_in_text", f"{label}: printed nowhere in the"
-                                 " concept's region; check the read", label=label))  # fmt: skip
+            errors.append(finding("label_not_in_text", f"{label}: printed nowhere in the"
+                                  " concept's region; check the read", label=label))  # fmt: skip
     text = fold(" ".join(region.lines))
     for kind in dict.fromkeys(c.kind for c in draft.components):
         labels = [k for k, e in legend.entries.items() if e.kind == "device" and e.code == kind]
         backed = any(_printed(label, region, numbered=True) for label in [*labels, kind]) or any(
             word in text for word in KIND_WORDS.get(kind, ())
         )
-        if not backed:
-            found.append(finding("label_not_in_text", f"{kind}: the region neither prints its"
-                                 " label nor names it; check the read", kind=kind))  # fmt: skip
-    return found
+        if backed:
+            continue
+        if labels:
+            errors.append(finding("label_not_in_text", f"{kind}: the region neither prints its"
+                                  " label nor names it; check the read", kind=kind))  # fmt: skip
+        else:
+            warnings.append(finding("component_unnamed", f"{kind}: no label of the legend and no"
+                                    " word of the region names it; check the read",
+                                    kind=kind))  # fmt: skip
+    return errors, warnings
 
 
 def lbs_errors(
@@ -219,23 +264,60 @@ def direction(meter: Meter) -> str:
 
 
 def fitting(draft: MesskonzeptDraft, structure: LbsStructure) -> bool:
-    """Whether the draft's topology fits the structure (`mkc.reference.lbs.fits`)."""
+    """Whether the draft's topology fits the structure (`mkc.reference.lbs.fits`). An
+    Abgrenzung meter may take any direction: in a cascade it is the Differenzmessung, whose
+    direction in the Codeliste a drawing does not show."""
     level = levels(draft.meters)
-    meters = [(level[m.label] or 0, direction(m)) for m in draft.meters]
+    options = [ANY_DIRECTION if m.purpose == "Abgrenzung" else (direction(m),)
+               for m in draft.meters]  # fmt: skip
     kinds = {c.kind for c in draft.components}
-    return fits(meters, structure, generation="G" in kinds, storage="B" in kinds)
+    return any(
+        fits([(level[m.label] or 0, d) for m, d in zip(draft.meters, chosen, strict=True)],
+             structure, generation="G" in kinds, storage="B" in kinds)
+        for chosen in product(*options)
+    )  # fmt: skip
+
+
+def bundles(draft: MesskonzeptDraft) -> list[MesskonzeptDraft]:
+    """One part per meter at the grid connection: its meters and their components."""
+    parent = {m.label: m.upstream for m in draft.meters}
+    parts = []
+    for root in (m.label for m in draft.meters if m.upstream is None):
+
+        def under(label: str | None, root: str = root) -> bool:
+            seen = set()
+            while label is not None and label not in seen:
+                if label == root:
+                    return True
+                seen.add(label)
+                label = parent.get(label)
+            return False
+
+        meters = [m for m in draft.meters if under(m.label)]
+        components = [c for c in draft.components if under(c.attached_to)]
+        parts.append(draft.model_copy(update={"meters": meters, "components": components}))
+    return parts
 
 
 def topology_warnings(
     draft: MesskonzeptDraft, structures: dict[str, LbsStructure]
 ) -> list[dict[str, Any]]:
-    """Rule (d), for the stated codes of the Codeliste."""
-    stated = dict.fromkeys(e.code for e in draft.lbs if e.provenance == "stated")
-    return [
-        finding("topology_lbs_mismatch", f"the meters do not fit {code}"
-                f" ({structures[code].bezeichnung}); check the read or the code", lbs=code)
-        for code in stated if code in structures and not fitting(draft, structures[code])
-    ]  # fmt: skip
+    """Rule (d), for the stated codes of the Codeliste. Operators print alternatives for one
+    drawing (Berlin: `mit` and `ohne gemessene Erzeugung`), so it warns only when the topology
+    fits none of them. Two meters at the grid connection may be two bundles (Berlin 11: the
+    household and the heat pump, each `...026`): then each one's part may fit on its own."""
+    stated = [c for c in dict.fromkeys(e.code for e in draft.lbs if e.provenance == "stated")
+              if c in structures]  # fmt: skip
+
+    def fits_one(part: MesskonzeptDraft) -> bool:
+        return any(fitting(part, structures[code]) for code in stated)
+
+    parts = bundles(draft)
+    if not stated or fits_one(draft) or (len(parts) > 1 and all(map(fits_one, parts))):
+        return []
+    names = "; ".join(f"{code} ({structures[code].bezeichnung})" for code in stated)
+    return [finding("topology_lbs_mismatch", f"the meters fit none of the stated codes: {names};"
+                    " check the read or the codes", lbs=stated)]  # fmt: skip
 
 
 def summenzaehler_warnings(draft: MesskonzeptDraft, region: Region) -> list[dict[str, Any]]:

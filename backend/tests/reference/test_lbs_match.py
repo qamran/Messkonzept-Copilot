@@ -63,8 +63,16 @@ def test_a_count_over_the_maximum_does_not_fit() -> None:
     assert not fits([(1, BOTH), (1, BOTH)], STRUCTURES["9992000000133"], generation=True)
 
 
-def test_a_meter_of_a_level_the_structure_lacks_does_not_fit() -> None:
-    assert not fits([(1, BOTH), (3, "Erzeugung")], STRUCTURES["9992000000133"])
+def test_a_meter_behind_the_grid_meter_needs_a_melo_there() -> None:
+    """`...034` has only the MeLo at the grid connection."""
+    assert not fits([(1, BOTH), (2, "Erzeugung")], STRUCTURES["9992000000034"], generation=True)
+
+
+def test_a_cascade_meter_two_levels_down_is_still_behind_the_grid_meter() -> None:
+    """Berlin 4.2 (the verified truth sheet): Z2b hangs below the Differenzmessung Z3, yet the
+    Codeliste puts every MeLo of `...167` behind the grid connection at Ebene 2."""
+    meters = [(1, BOTH), (2, "Erzeugung"), (2, "Erzeugung"), (3, "Erzeugung")]
+    assert fits(meters, STRUCTURES["9992000000167"], generation=True, storage=True)
 
 
 def test_no_meters_fit_only_a_structure_without_a_melo() -> None:

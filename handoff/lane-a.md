@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 15:15
+**Last updated:** 30.11.2026, 15:16
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -114,6 +114,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Review agent: the verdict once `gh pr checks` is green.
 
 ## Recent log
+
+- **30.11.2026 15:16** Development agent (MKC-28.2): the rules checked on real pages without model calls (scratch scripts outside the repo, both PDFs from the 14:44 fetch, 15:05 to 15:13) and four false findings fixed, each red first: (1) Berlin prints two codes as alternatives on many pages (5: `...084`/`...133`, 6: `...076`/`...084`, 11.1: `...133`/`...042`): rule (d) now warns only when the topology fits none of the stated codes (`test_a_topology_that_fits_one_of_two_stated_codes_draws_no_warning`, red: the warning on `...042`); (2) Berlin 6.3 (p. 27) and 8 (p. 30) print no "Wechselrichter": a component kind the legend has no label for is now the warning `component_unnamed`, not an error (`test_an_inverter_no_text_names_is_a_warning`, red: `label_not_in_text` for WR); (3) the user-verified truth sheet (`backend/data/go_no_go/truth.yaml`) with the codes Berlin prints: concept 11 (`Z` and `Zsv` at the grid connection, `...026`) and 4.2 (a cascade, Z2b below Z3; `...167`/`...159`) drew `topology_lbs_mismatch`: every level behind the grid connection now counts as one (the Codeliste puts the cascade's meters at Ebene 2), an Abgrenzung meter may take any direction, and two roots may be two bundles that each fit (`test_validate_topology.py`, 3 tests, 2 red; `test_lbs_match.py`: the level test rewritten, a cascade test added); (4) Berlin p. 19 prints its labels skewed, so pdfplumber's lines hold `Z`, `2`, `b` apart: short words of one size on one baseline under half the size apart are joined (`test_validate_words.py`, 3 tests; the subscript gap now allows 1 pt of kerning). After the fixes: all five truth concepts draw no (d) warning and no `label_not_in_text`; the two-code Berlin concepts 5, 6, 11.1 have no errors and no warnings (`free2` run 15:10:20 to 15:10:33, `0 calls`); the label scan finds the expected meter labels on all 26 Berlin and 11 SachsenNetze regions. `pytest tests/extraction/test_validate_words.py tests/extraction/test_validate_rulings.py`: `10 passed in 3.47s`.
 
 - **30.11.2026 15:15** Development agent (MKC-28.3, 28.4): the first `bash scripts/pre_pr.sh` at `f517936` failed only on markdownlint: `backend/prompts/infer_lbs.v1.md:25` MD033 (inline HTML: the reply format's placeholders in angle brackets); pytest in that run `1686 passed, 2 skipped, 22 deselected, 6 warnings in 195.64s (0:03:15)`, every other step ok. The prompt's reply format now names its placeholders in words (the file is not yet released, so it stays v1). `test_tool_setup_errors.py`: the registry test also asserts the `ToolTrace` emitted before the `ModelAuthError` passes through (`read`, not ok, `tool_failed`, item 1, step 1). The dry-run note of the 15:03 entry corrected (there were two).
 

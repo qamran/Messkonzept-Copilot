@@ -6,6 +6,10 @@
 - SachsenNetze prints the digit of `Z1` as a subscript on a line of its own
   (`Z - Zweirichtungszaehler` over `1`); the label counts as printed.
 - A cycle of `upstream` links that never reaches the grid is an error.
+- Berlin prints two codes as alternatives on many pages (`mit` / `ohne gemessene Erzeugung`):
+  rule (d) warns only when the topology fits none of the stated codes.
+- A component kind the legend has no label for (Berlin's unlabelled inverter) can't be checked
+  against a printed label: when no word names it either, it is a warning, not an error.
 """
 
 from collections.abc import Iterator
@@ -20,6 +24,7 @@ from tests.extraction.conftest import A4, Text, layout_pdf
 from tests.extraction.diagrams import (
     LEGEND,
     PAGES,
+    PLAIN_PAGE,
     PV_PAGE,
     bench,
     clean,
@@ -39,6 +44,7 @@ from tests.extraction.validation import (
     document,
     draft,
     errors,
+    lbs,
     lbs_bullet,
     meter,
     naming,
@@ -109,3 +115,27 @@ def test_a_subscript_digit_completes_the_label(db: sessionmaker[Session]) -> Non
     result = validate(db, subscript_pdf(), components=[])
     assert not naming(errors(result), LABEL_MISSING, "Z1"), result.data
     assert naming(errors(result), LABEL_MISSING, "Z2"), "only Z1 is printed"
+
+
+ALTERNATIVE = "9992000000042"  # Erzeugung ohne getrennt gemessene Erzeugung: no level-2 meter
+
+
+def test_a_topology_that_fits_one_of_two_stated_codes_draws_no_warning(
+    db: sessionmaker[Session],
+) -> None:
+    pdf = document(
+        pv_extra=[lbs_bullet(), lbs_bullet("9992 00000 004 2", "ohne Erzeugungszaehler")]
+    )
+    codes = [lbs(), lbs(ALTERNATIVE, condition="ohne Erzeugungszaehler")]
+    result = validate(db, pdf, lbs=codes)
+    assert errors(result) == [], result.data
+    assert "topology_lbs_mismatch" not in codes_of(warnings(result)), result.data
+
+
+def test_an_inverter_no_text_names_is_a_warning(db: sessionmaker[Session]) -> None:
+    """Concept 12 (p. 4) neither prints nor names an inverter; the legend has no label for it."""
+    b = bench(db, vision_model(rationale_reply()), PRINTED_PDF)
+    body = draft(b.digest, meters=[Z1], components=[{"kind": "WR", "attached_to": "Z1"}])
+    result = b.call(b.item_env(PLAIN_PAGE), "validate_draft", draft=body)
+    assert not naming(errors(result), LABEL_MISSING, "WR"), result.data
+    assert naming(warnings(result), "component_unnamed", "WR"), result.data
