@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 12:37
+**Last updated:** 30.11.2026, 12:41
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -36,7 +36,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-26` (`#26`, diagram reading with agentic re-render): sub-issues MKC-26.1 (`#239`, the legend), MKC-26.2 (`#240`, `read_diagram`), MKC-26.3 (`#241`, run wiring and the vision cost), MKC-26.4 (`#242`, `Summenzähler`, prompts in the image, the MKC-25 wording), MKC-26.5 (`#243`, live check and docs), all `In progress`, assigned to `qamran`, linked to #26. The test agent's red tests: `fd02812` to `c6df974`.
+- `MKC-26` (`#26`, diagram reading with agentic re-render): sub-issues MKC-26.1 (`#239`, the legend), MKC-26.2 (`#240`, `read_diagram`), MKC-26.3 (`#241`, run wiring and the vision cost), MKC-26.4 (`#242`, `Summenzähler`, prompts in the image, the MKC-25 wording), MKC-26.5 (`#243`, live check and docs), assigned to `qamran`, linked to #26, all `Testing` with #26. PR #244 (branch `mkc-26-legend-diagrams`). The test agent's red tests: `fd02812` to `c6df974`.
 
 ### Red tests (MKC-26; test agent, 30.11.2026)
 
@@ -83,11 +83,13 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Next steps
 
-1. Development agent: open the PR from `mkc-26-legend-diagrams`, move #26 and #239 to #243 to `Testing`.
+1. Review agent: PR #244 once its checks are green.
 2. Test agent: the mutation pass.
 3. Coordinator: the old remote branch `mkc-26-diagram-reading` (it still ends at `1ed6dde`).
 
 ## Recent log
+
+- **30.11.2026 12:41** Development agent: `bash scripts/pre_pr.sh` at `e6e43d2`: exit 0, "pre-PR gate: all steps passed"; pytest `1586 passed, 2 skipped, 22 deselected, 6 warnings in 139.78s (0:02:19)`; `27 commits in origin/main..HEAD`; commits over 200 lines `fd02812` (484), `0f71616` (422), `25b204a` (224), `8d1ab2b` (321). PR #244 opened from `mkc-26-legend-diagrams` (createdAt 2026-11-30T11:41:08Z, 12:41:08 CET), head `e6e43d2`, assigned to `qamran`; #26 and #239 to #243 moved to `Testing`. This commit changes only this file.
 
 - **30.11.2026 12:37** Development agent: new branch `mkc-26-legend-diagrams` (local branch renamed, plain push, no force). Reason: `1ed6dde`'s trailer typo (`qamra/`) failed the commit check; the reworded history needed a force push of `mkc-26-diagram-reading`, which the permission system refused; the user chose a new branch (through the coordinator). The old remote branch is left for the coordinator. Every `Refs:` line of the 26 commits in `origin/main..HEAD` reads `qamran/`.
 
