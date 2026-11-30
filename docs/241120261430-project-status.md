@@ -94,6 +94,10 @@ This is the living status document. It is updated whenever a decision is made or
 - **Wave 6 started (30.11.2026):** MKC-28 (lane A, decisions 93–95) and MKC-47 (lane C, decisions 96–98); the coordinator's log is MKC-246 (#246).
   - Live-call budgets: lane A up to €1.00 (roles `infer_lbs` and `extract_vision`, public PDFs only); lane C up to €0.50 (role `decide` and the Jev model, synthetic input only). Every call is logged in the lane file.
   - Coordinator rulings: `infer_lbs` runs inside `validate_draft`, not as a new model tool; each lane adds one model role (`infer_lbs`, `decide`); the decision backend default stays `llm`; the decisions whose call sites belong to lane A or to MKC-29 (extracted-text guard, page triage, review priority) are built as functions and wired in MKC-29.
+- **Wave 6 tickets done (30.11.2026):** MKC-47 (lane C, PR #255, `5b3a101`, decisions 96–98, after one FAIL round) and MKC-28 (lane A, PR #256, `a2838c8`, decisions 93–95), both merged and deployed.
+  - Spend: MKC-28 EUR 0.020025 (2 `infer_lbs` calls); MKC-47 7 calls on synthetic text, under EUR 0.01.
+  - The user chose two speed-ups: pipelining (MKC-29's red tests were written during MKC-28's review, decisions 99–101) and a commit-msg hook for the `Refs:` trailer.
+  - **Next:** MKC-29 (lane A, review queue) is in development. Lane C's MKC-48 waits on MKC-31, lane B on MKC-30, lane D on MKC-38.
 
 ## Key documents
 

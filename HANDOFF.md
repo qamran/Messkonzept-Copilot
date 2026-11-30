@@ -61,7 +61,7 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 
 | Lane | Tickets | File | State |
 |---|---|---|---|
-| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-26 done (PR #244, `7b1e888`); MKC-28 in mutation pass (PR #256); MKC-29 pipelined: red tests in `<lanes>/lane-a-next` |
+| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-28 done (PR #256, `a2838c8`); MKC-29 in development (`<lanes>/lane-a-next`, branch `mkc-29-review-queue`) |
 | A2. SachsenNetze and gold | MKC-27 (after MKC-21) → 24 (after MKC-23) | `handoff/lane-a2.md` | MKC-24 done (PR #236, `28254c4`); the lane's chain is done |
 | B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); paused: MKC-37 waits on MKC-30 |
 | C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-47 done (PR #255, `5b3a101`); next MKC-48 waits on MKC-31 |
@@ -318,6 +318,22 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **30.11.2026 17:00** PR #256 (MKC-28) merged by the review agent (Fable) on PASS: merge commit `a2838c8` (GitHub 15:48:07Z = 16:48:07), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/256#issuecomment-7283609459>. The review re-checked the coordinator's merge `0c7475a`: nothing was lost on either side.
+  - Mutation pass: 105 tried. The first run killed 54 and 51 survived. 35 new tests killed 36 gaps, so it now stands at 90 killed and 15 survived (12 E, 3 NE, accepted). Gate at `ea7d4e9`: `1730 passed, 2 skipped`. Live spend EUR 0.020025.
+  - #28 closed by the PR and #250–#254 by the coordinator; all six set to `Done`. `turing/main` = `origin/main` = `a2838c8` (16:49).
+  - `cd` run 46454504128:
+    - `backend` gate approved (deployment 8170823744 queued 15:53:46Z); smoke "/health ok, /api/version commit a2838c8d…".
+    - `frontend` gate approved (deployment 8170859477 queued 15:55:02Z); "`https://messkonzept-copilot.vercel.app` and /admin answer".
+    - Run success at 15:55:46Z.
+  - **Wave 6's two tickets are done.** `main` is merged into this branch (`bb1912e`) and into MKC-29's (`388cd05`, clean). MKC-29's development agent started with the answers in its brief.
+  - The coordinator approved migration `0016_review_decision` for MKC-29: additive only, `down_revision = "0015"`, a unique idempotency key, `decided_by` holding the Clerk `sub` only.
+  - **Review findings for later tickets:**
+    - **MKC-29:** `save_draft` accepts drafts with errors, and the report lives only in the turn, so the queue re-runs the code-only rules (given to the development agent).
+    - A draft with no `lbs` entry for a concept that prints one gets candidates and no warning.
+    - Nothing checks that `lbs[].rationale` is the candidate's own text, and the draft keeps no `prompt_version`.
+    - `render.py` imports `PIL` directly, but Pillow is only a transitive dependency (hardening).
+    - Design section 6's role list lacks `infer_lbs` and `decide` (coordinator, fixed here).
+    - Tool-level backoff, and `ReplayMiss` or `ModelConfigError` inside a tool, are still `tool_failed` (hardening).
 - **30.11.2026 16:38** PR #255 (MKC-47) merged by the review agent (Fable) after one FAIL round: merge commit `5b3a101` (GitHub 15:30:23Z = 16:30:23).
   - Verdicts: round 1 FAIL <https://github.com/qamran/Messkonzept-Copilot/pull/255#issuecomment-7282556741>; round 2 PASS <https://github.com/qamran/Messkonzept-Copilot/pull/255#issuecomment-7283102703>.
   - **Round 1 blocking finding B1:** on the `llm` backend, a decision call failing with HTTP 400/403/404/422, or returning a non-finite number, gave a 500 instead of degrading. Fixed test-first (`8a79812` red, `fe93c7d`): `classify_decision_error` now runs on both backends.
