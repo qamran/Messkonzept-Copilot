@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 10:04
+**Last updated:** 30.11.2026, 10:08
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -91,6 +91,8 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 2. Coordinator: the review once `gh pr checks` is green.
 
 ## Recent log
+
+- **30.11.2026 10:08** Development agent: `bash scripts/pre_pr.sh` at `7c7d63a`: exit 0, "pre-PR gate: all steps passed"; pytest `1360 passed, 2 skipped, 20 deselected, 6 warnings in 129.85s (0:02:09)`; commits over 200 lines `64d0eb2` (421), `097de14` (367), `951e40f` (281), `6dac20b` (204). Every `Refs:` line reads `qamran/`. This commit changes only this file.
 
 - **30.11.2026 10:04** Development agent: the user's decision in the status doc: `**Decision:** go (the user, 30.11.2026)` (nothing in design section 15); backlog criteria ticked and the "As built" note completed. `python scripts/check_go_no_go.py`: exit 0.
 
