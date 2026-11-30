@@ -315,11 +315,12 @@ User choices:
 - **What it does (decisions 93 to 95):**
   - `validate_draft` checks a draft by code against what the item prints: its region's text (diagram labels, `LBS` bullets, footnotes), the document's legend and LBS table (the item's own row), and the object compositions of the Codeliste
   - errors: schema, labels the region does not print, stated codes invalid or not printed, dangling or cyclic wiring, no meter at the grid connection, an inferred code outside the candidates
-  - warnings: two or more meters at the grid connection, a topology that does not fit a stated code, a Summenzähler the region names and the draft lacks
+  - warnings: two or more meters at the grid connection, a topology that fits none of the stated codes (Berlin prints alternatives), a component no label or word of the region names, a Summenzähler the region names and the draft lacks
   - when the operator prints no code for the concept, code computes the candidate structures and one model call (role `infer_lbs`, prompt `infer_lbs.v1`) writes a rationale per candidate; the draft carries the chosen one with provenance `inferred`, never `stated`
   - `save_draft` does not refuse a draft with errors; the report goes back to the model and every record still needs a human approval
   - a refused key inside a tool's model call stops the run as `setup_error`; `read_diagram` takes only renders of the item's own document
 - **What SachsenNetze prints:** its diagrams carry no text labels; only the `Anforderung:` list names the meters, with the digit as a subscript (`Z` over `1`), which the label rule joins.
+- **Checked without a model (30.11.2026):** the five concepts of the user-verified truth sheet with the codes Berlin prints, and Berlin 5, 6 and 11.1 (two codes each) drafted by hand: no errors and no rule (d) warnings after four fixes (alternatives, two bundles, cascade levels, labels printed in pieces); the meter labels are found on all 26 Berlin and 11 SachsenNetze regions.
 - **Live check (30.11.2026, 15:00:20 to 15:01:18, both PDFs fetched from their allow-listed URLs, `validate_draft` through the real registry, record mode, a throwaway local database):**
 
 | concept | draft | model calls | result |
