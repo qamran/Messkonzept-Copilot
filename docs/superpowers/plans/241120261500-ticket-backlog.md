@@ -593,6 +593,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Success criteria:**
   - [ ] The rendered source region is shown beside each draft
   - [ ] Blind mode hides the draft and saves the user's labels as gold
+- **As built (decisions 99 to 101):** `mkc/api/review.py` (queue, region, decision, blind list, label and region by key); `decide_draft` in `mkc/harness/drafts.py` locks the key's draft row, answers a replayed key from `review_decision` (migration `0016`), refuses a changed body (`If-Match`) and rejects older pending items of the key as superseded; approve stops at `approved` (MKC-30 commits). The queue runs `validate_draft`'s code-only rules (`DocumentOps.check_draft`) and MKC-47's `review_priority` and `guard_extracted_text`, and names the checks that did not run; errors refuse an approval unless overridden with a reason. `MKC_GOLD_SPLIT_FILE` and the image's copy of `gold_split.yaml`. The page `/review` behind `RequireAdmin`. No live call.
 
 ### MKC-30: Commit on approval, run report, export/import
 

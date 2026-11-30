@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from mkc.advisor.api import router as advisor_router
+from mkc.api import review
 from mkc.api.auth import (
     KeyResolver,
     TokenVerifier,
@@ -58,7 +59,8 @@ def create_app(
         # The same pattern as the azp check (decision 45); Starlette uses a full match.
         allow_origin_regex=settings.cors_origin_regex or None,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
+        # Idempotency-Key and If-Match: the review decisions (MKC-29, decision 99).
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "If-Match"],
     )
 
     @app.get("/health")
@@ -94,4 +96,5 @@ def create_app(
         return summarize(last_run, last_success, settings.backup_stale_hours)
 
     app.include_router(advisor_router)  # MKC-36
+    app.include_router(review.router)  # MKC-29
     return app

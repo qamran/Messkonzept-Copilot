@@ -83,7 +83,7 @@ def export_items(
     if blind:
         if not keys:
             raise GoldFileError(["a blind export needs the keys to label (--key)"])
-        rows = [_blind_row(session, key, split_file) for key in sorted(set(keys))]
+        rows = [blind_row(session, key, split_file) for key in sorted(set(keys))]
         return {"items": [_blind(row) for row in rows]}
     query = select(GoldItem).where(GoldItem.kind == KIND, GoldItem.blind.is_(False))
     if keys:
@@ -95,7 +95,10 @@ def export_items(
     return {"items": [_drafted(r) for r in rows]}
 
 
-def _blind_row(session: Session, key: str, split_file: Path) -> GoldItem:
+def blind_row(session: Session, key: str, split_file: Path) -> GoldItem:
+    """The key's blind item, created on first use: its side is the drafted item's,
+    else the split file's (`GoldFileError` when neither knows the key). The review
+    screen's blind mode (MKC-29) stores its labels in it."""
     row = _row(session, key, blind=True)
     if row is not None:
         return row

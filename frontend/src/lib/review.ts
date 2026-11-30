@@ -1,0 +1,150 @@
+import { apiFetch } from '@/lib/api'
+import type { Flagged } from '@/lib/advisor'
+
+// MKC-29: the review queue API's JSON (backend `mkc.api.review`, decisions 99 to 101).
+
+export interface LbsEntry {
+  code: string
+  condition: string | null
+  provenance: 'stated' | 'inferred'
+  rationale: string
+}
+
+export interface Meter {
+  label: string
+  purpose: string
+  directions: string[]
+  upstream: string | null
+}
+
+export interface DraftBody {
+  operator: string
+  number: string
+  title: string
+  applications: string[]
+  meters: Meter[]
+  components: Array<{ kind: string; attached_to: string }>
+  lbs: LbsEntry[]
+  footnotes: string[]
+  source: { document: string; page: number }
+}
+
+/** A `validate_draft` finding (code-only rules): `code`, `message` and fields of its own. */
+export interface Finding {
+  code: string
+  message: string
+  [field: string]: unknown
+}
+
+/** The checks that did not run for an entry (decision 97 (3)). */
+export type Check = 'priority' | 'injection' | 'validation'
+
+export interface QueueEntry {
+  draft_id: number
+  item_id: number
+  concept_key: string
+  document_hash: string
+  body: DraftBody
+  body_hash?: string
+  priority: number | null
+  flagged: Flagged | null
+  errors?: Finding[]
+  warnings?: Finding[]
+  unchecked?: Check[]
+}
+
+export interface BlindItem {
+  key: string
+  split: 'dev' | 'test'
+  label: DraftBody | null
+}
+
+export type DecisionRequest =
+  | { action: 'approve'; override?: true; override_reason?: string }
+  | { action: 'edit'; edited: unknown; override?: true; override_reason?: string }
+  | { action: 'reject'; reason: string }
+
+export async function loadQueue(): Promise<QueueEntry[]> {
+  const response = await apiFetch('/api/review/queue')
+  if (!response.ok) throw new Error(`The review queue failed to load (status ${response.status})`)
+  const data: unknown = await response.json()
+  const items = Array.isArray(data) ? data : (data as { items?: unknown }).items
+  return Array.isArray(items) ? (items as QueueEntry[]) : []
+}
+
+export async function loadBlind(): Promise<BlindItem[]> {
+  const response = await apiFetch('/api/review/blind')
+  if (!response.ok) throw new Error(`The blind items failed to load (status ${response.status})`)
+  return (await response.json()) as BlindItem[]
+}
+
+/** An image the API serves with the token (an `<img src>` can't carry it), as an object URL. */
+export async function loadImage(path: string): Promise<string | null> {
+  const response = await apiFetch(path)
+  if (!response.ok) return null
+  return URL.createObjectURL(await response.blob())
+}
+
+export function newKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
+export interface DecisionAnswer {
+  ok: boolean
+  status: number
+  /** Retry with the same key: the server may not have seen the request (network, 5xx). */
+  retry: boolean
+  detail: unknown
+}
+
+export async function sendDecision(
+  draftId: number,
+  request: DecisionRequest,
+  key: string,
+  bodyHash?: string,
+): Promise<DecisionAnswer> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'Idempotency-Key': key }
+  if (bodyHash) headers['If-Match'] = `"${bodyHash}"`
+  let response: Response
+  try {
+    response = await apiFetch(`/api/review/${draftId}/decision`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(request),
+    })
+  } catch (error) {
+    return { ok: false, status: 0, retry: true, detail: error instanceof Error ? error.message : String(error) }
+  }
+  const detail: unknown = await response
+    .json()
+    .then((data: { detail?: unknown }) => data?.detail ?? data)
+    .catch(() => null)
+  return { ok: response.ok, status: response.status, retry: response.status >= 500, detail }
+}
+
+export async function saveBlindLabel(key: string, label: unknown): Promise<void> {
+  const response = await apiFetch(`/api/review/blind/${encodeURIComponent(key)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ label }),
+  })
+  if (!response.ok) throw new Error(`The label was not saved (status ${response.status})`)
+}
+
+/** The findings in a refusal's detail (`{message, errors}` from `validate_draft`). */
+export function refusalFindings(detail: unknown): Finding[] {
+  if (detail && typeof detail === 'object' && Array.isArray((detail as { errors?: unknown }).errors)) {
+    return (detail as { errors: Finding[] }).errors
+  }
+  return []
+}
+
+export function refusalMessage(answer: DecisionAnswer): string {
+  const { detail, status } = answer
+  if (typeof detail === 'string') return detail
+  if (detail && typeof detail === 'object' && typeof (detail as { message?: unknown }).message === 'string') {
+    return (detail as { message: string }).message
+  }
+  return status === 0 ? 'The request did not reach the server; try again.' : `The server answered ${status}.`
+}

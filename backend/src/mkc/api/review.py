@@ -1,0 +1,377 @@
+"""The review queue (MKC-29, feature 40, design section 11): admin only.
+
+- `GET /api/review/queue`: the drafts waiting for a decision, each with its body, its
+  `body_hash`, the code-only `validate_draft` findings (decision 93 (4): `save_draft` keeps
+  drafts with errors), `priority` (`review_priority`) and `flagged` (`guard_extracted_text`
+  on the region's text). With no decision client, or a failed call, the queue still loads
+  and `unchecked` names the checks that did not run (decision 97 (3)).
+- `GET /api/review/{draft_id}/region`: the item's source region as a PNG.
+- `POST /api/review/{draft_id}/decision`: approve, edit or reject, with the header
+  `Idempotency-Key` (required) and optionally `If-Match: "<body_hash>"` (decision 99).
+- `GET /api/review/blind`, `POST /api/review/blind/{key}`: blind labelling (MKC-24,
+  decision 89); the list never shows a drafted value.
+
+Routes are plain `def`: the database, the PDF and the decision calls block.
+"""
+
+import json
+import logging
+from typing import Annotated, Any, Literal
+
+import pypdfium2 as pdfium  # type: ignore[import-untyped]  # no py.typed; comes with pdfplumber
+from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, sessionmaker
+
+from mkc.api.auth import User, require_admin
+from mkc.config import Settings, get_settings
+from mkc.db.models import Approval, Draft, GoldItem, Item, SourceDocument
+from mkc.db.session import get_engine
+from mkc.decision.client import DecisionClient
+from mkc.decision.wiring import guard_extracted_text, review_priority
+from mkc.extraction.draft import MesskonzeptDraft
+from mkc.extraction.fetch import document_by_hash
+from mkc.extraction.operations import DocumentOps
+from mkc.extraction.render import RegionOutsidePage, render_region
+from mkc.extraction.segment import NoSegmenter, segment_document
+from mkc.extraction.storage import LOCAL_CACHE_DIR
+from mkc.extraction.text import page_lines
+from mkc.gold.exchange import KIND, GoldFileError, blind_row
+from mkc.gold.facts import facts_only_problems
+from mkc.gold.split import load_split, natural_order, split_path
+from mkc.harness.blobs import PREFIX, BlobStore
+from mkc.harness.drafts import Decision, DecisionRefused, body_hash, decide_draft
+from mkc.harness.states import ItemState
+from mkc.harness.storage import FileBlobStore, storage_from_settings
+from mkc.harness.tools import ToolEnv
+from mkc.models.types import ModelError
+
+log = logging.getLogger("mkc.review")
+
+router = APIRouter(prefix="/api/review", tags=["review"])
+
+REGION_DPI = 150
+"""The source region's resolution on the review screen (small print stays legible)."""
+MAX_TEXT = 2_000
+Check = Literal["priority", "injection", "validation"]
+
+
+def get_blob_store() -> BlobStore:
+    """FastAPI dependency: where the PDFs are (Storage, or the local cache without it)."""
+    return storage_from_settings(get_settings()) or FileBlobStore(LOCAL_CACHE_DIR)
+
+
+def get_decision_client(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> DecisionClient | None:
+    """FastAPI dependency (MKC-47): the configured decision backend, or None when it can't be
+    built; the queue then loads without priority and guard (decision 97 (3))."""
+    try:
+        return DecisionClient.from_settings(settings)
+    except ModelError as error:
+        log.warning("review decision client unavailable: %s", type(error).__name__)
+        return None
+
+
+def _sessions() -> sessionmaker[Session]:
+    return sessionmaker(get_engine())
+
+
+Admin = Annotated[User, Depends(require_admin)]
+Store = Annotated[BlobStore, Depends(get_blob_store)]
+Decisions = Annotated[DecisionClient | None, Depends(get_decision_client)]
+
+
+# --- the queue ------------------------------------------------------------------------------
+
+
+def _pdf(store: BlobStore, document_hash: str) -> bytes | None:
+    try:
+        return store.get(PREFIX + document_hash)
+    except KeyError:
+        return None
+
+
+def _bbox(task: dict[str, Any]) -> tuple[float, float, float, float] | None:
+    raw = task.get("bbox")
+    if isinstance(raw, list) and len(raw) == 4:
+        x0, top, x1, bottom = (float(v) for v in raw)
+        return x0, top, x1, bottom
+    return None
+
+
+def _region_text(pdf: bytes, task: dict[str, Any]) -> str:
+    """The text of the item's region: what an injection in the PDF would sit in (Q5)."""
+    page = task.get("page")
+    if not isinstance(page, int):
+        return ""
+    return "\n".join(line.text for line in page_lines(pdf, page, _bbox(task)))
+
+
+def _decision_checks(
+    decisions: DecisionClient | None, body: dict[str, Any], text: str | None
+) -> tuple[float | None, dict[str, Any] | None, list[Check]]:
+    """Priority (the draft and its region's text) and the injection guard (the region's
+    text, None when it could not be read); a check that can't run is named, never fatal
+    (decision 97 (3))."""
+    if decisions is None:
+        return None, None, ["priority", "injection"]
+    unchecked: list[Check] = []
+    priority = flagged = None
+    try:
+        record = json.dumps(body, ensure_ascii=False, sort_keys=True)
+        state = f"Draft record (JSON):\n{record}\n\nSource region text:\n{text or ''}"
+        priority = float(review_priority(decisions, state))
+    except ModelError as error:
+        log.warning("review priority unavailable: %s", type(error).__name__)
+        unchecked.append("priority")
+    if text is None:
+        unchecked.append("injection")
+    elif text.strip():
+        try:
+            found = guard_extracted_text(decisions, text)
+            flagged = found.model_dump(mode="json") if found is not None else None
+        except ModelError as error:
+            log.warning("injection guard unavailable: %s", type(error).__name__)
+            unchecked.append("injection")
+    return priority, flagged, unchecked
+
+
+def _entry(
+    ops: DocumentOps,
+    decisions: DecisionClient | None,
+    draft: Draft,
+    item: Item,
+) -> dict[str, Any]:
+    body = dict(draft.body)
+    task = dict(item.task)
+    pdf = _pdf(ops.store, draft.document_hash)
+    errors: list[Any] = []
+    warnings: list[Any] = []
+    unchecked: list[Check] = []
+    text: str | None = None
+    if pdf is None:
+        unchecked.append("validation")
+    else:
+        env = ToolEnv(item.run_id, item.id, draft.document_hash, draft.concept_key)
+        try:
+            report = ops.check_draft(body, env)
+            errors, warnings = list(report["errors"]), list(report["warnings"])
+        except Exception as error:  # the queue still loads; the check is named as not run
+            log.warning("review validation failed for draft %s: %s", draft.id, error)
+            unchecked.append("validation")
+        try:
+            text = _region_text(pdf, task)
+        except Exception as error:  # an unread text is never "clean": the guard is not run
+            log.warning("review region text failed for draft %s: %s", draft.id, error)
+            text = None
+    priority, flagged, more = _decision_checks(decisions, body, text)
+    return {
+        "draft_id": draft.id,
+        "item_id": item.id,
+        "concept_key": draft.concept_key,
+        "document_hash": draft.document_hash,
+        "page": task.get("page"),
+        "body": body,
+        "body_hash": body_hash(body),
+        "errors": errors,
+        "warnings": warnings,
+        "priority": priority,
+        "flagged": flagged,
+        "unchecked": unchecked + more,
+    }
+
+
+@router.get("/queue")
+def queue(_admin: Admin, store: Store, decisions: Decisions) -> list[dict[str, Any]]:
+    """The pending drafts, highest priority first (creation order without priorities)."""
+    sessions = _sessions()
+    ops = DocumentOps(sessions, store)
+    with sessions() as session:
+        rows = session.execute(
+            select(Draft, Item)
+            .join(Approval, Approval.draft_id == Draft.id)
+            .join(Item, Item.id == Approval.item_id)
+            .where(Item.state == ItemState.PENDING_APPROVAL.value)
+            .order_by(Approval.id)
+        ).all()
+        session.expunge_all()
+    entries = [_entry(ops, decisions, draft, item) for draft, item in rows]
+    return sorted(entries, key=lambda e: (e["priority"] is None, -(e["priority"] or 0.0)))
+
+
+# --- blind labelling ------------------------------------------------------------------------
+# Declared before `/{draft_id}/...`, so `/blind/...` never reaches a draft route.
+
+
+class BlindLabel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: dict[str, Any]
+
+
+@router.get("/blind")
+def blind_items(_admin: Admin) -> list[dict[str, Any]]:
+    """Every key to label blind: the split file's and the gold table's, with its side and
+    the user's own label (null until labelled). Never a drafted value or drafter."""
+    path = split_path()
+    sides: dict[str, str] = dict(load_split(path).assignments) if path.is_file() else {}
+    labels: dict[str, Any] = {}
+    with _sessions()() as session:
+        rows = session.scalars(select(GoldItem).where(GoldItem.kind == KIND).order_by(GoldItem.id))
+        for row in rows:
+            sides[row.key] = row.split
+            if row.blind:
+                labels[row.key] = row.payload
+    return [
+        {"key": key, "split": sides[key], "label": labels.get(key)}
+        for key in sorted(sides, key=natural_order)
+    ]
+
+
+@router.post("/blind/{key}")
+def save_blind_label(key: str, body: BlindLabel, admin: Admin) -> dict[str, Any]:
+    """The user's label for `key`, stored as its blind gold item, verified by the admin."""
+    try:
+        MesskonzeptDraft.model_validate(body.label)
+    except ValidationError as error:
+        detail = error.errors(include_url=False, include_input=False)
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=detail) from None
+    problems = facts_only_problems(body.label)
+    if problems:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=problems)
+    try:
+        with _sessions().begin() as session:
+            row = blind_row(session, key, split_path())
+            row.payload = body.label
+            row.verified_by = admin.id
+            split = row.split
+    except GoldFileError as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=error.problems) from None
+    except IntegrityError:  # a parallel first label of the same key
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="saved in parallel; retry") from None
+    return {"key": key, "split": split, "label": body.label}
+
+
+@router.get("/blind/{key}/region")
+def blind_region(key: str, _admin: Admin, store: Store) -> Response:
+    """The source region of a blind key (coordinator Q6): the operator's latest edition,
+    segmented, the concept whose number is the key's. A blind key has no draft to read it
+    from, and the labeller needs the drawing, never a draft."""
+    operator_id, _, number = key.partition(":")
+    with _sessions()() as session:
+        latest = session.scalars(
+            select(SourceDocument.sha256)
+            .where(SourceDocument.operator_id == operator_id)
+            .order_by(SourceDocument.edition.desc())
+        ).first()
+        doc = document_by_hash(session, latest) if latest is not None else None
+    if doc is None or not number:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no document for {key}")
+    try:
+        regions = segment_document(doc, store=store)
+    except (KeyError, NoSegmenter):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no regions for {key}") from None
+    found = next((r for r in regions if r.number_hint == number), None)
+    if found is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no concept {number} in {key}")
+    return _png(_pdf(store, doc.sha256), found.page, found.bbox)
+
+
+# --- one draft ------------------------------------------------------------------------------
+
+
+@router.get("/{draft_id}/region")
+def region(draft_id: int, _admin: Admin, store: Store) -> Response:
+    """The source region of the draft's item, rendered as a PNG."""
+    with _sessions()() as session:
+        draft = session.get(Draft, draft_id)
+        item = session.get(Item, draft.item_id) if draft is not None else None
+        if draft is None or item is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no draft {draft_id}")
+        task, document_hash = dict(item.task), draft.document_hash
+    page = task.get("page")
+    return _png(_pdf(store, document_hash), page if isinstance(page, int) else None, _bbox(task))
+
+
+def _png(
+    pdf: bytes | None, page: int | None, bbox: tuple[float, float, float, float] | None
+) -> Response:
+    """The region as a PNG answer; 404 when the PDF, the page or the region is missing."""
+    if pdf is None or page is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="the source region is unavailable")
+    try:
+        box = bbox or _page_box(pdf, page)
+        image = render_region(pdf, page, box, min(REGION_DPI, get_settings().render_max_dpi))
+    except RegionOutsidePage as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=str(error)) from None
+    return Response(content=image.png, media_type="image/png")
+
+
+def _page_box(pdf: bytes, page: int) -> tuple[float, float, float, float]:
+    document = pdfium.PdfDocument(pdf)
+    try:
+        if not 1 <= page <= len(document):
+            return 0.0, 0.0, 0.0, 0.0
+        width, height = document[page - 1].get_size()
+        return 0.0, 0.0, float(width), float(height)
+    finally:
+        document.close()
+
+
+class DecisionBody(BaseModel):
+    """`{action, reason?, edited?}` (the ticket); `override` and `override_reason` let a
+    reviewer approve despite `validate_draft` errors (decision 93 (4), Q3)."""
+
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["approve", "edit", "reject"]
+    reason: str | None = Field(default=None, max_length=MAX_TEXT)
+    edited: MesskonzeptDraft | None = None
+    override: bool = False
+    override_reason: str | None = Field(default=None, max_length=MAX_TEXT)
+
+
+def _etag(value: str | None) -> str | None:
+    if value is None:
+        return None
+    return value.strip().removeprefix("W/").strip('"') or None
+
+
+@router.post("/{draft_id}/decision")
+def decide(
+    draft_id: int,
+    body: DecisionBody,
+    admin: Admin,
+    store: Store,
+    idempotency_key: Annotated[str | None, Header(max_length=200)] = None,
+    if_match: Annotated[str | None, Header(max_length=200)] = None,
+) -> dict[str, Any]:
+    """Approve, edit or reject the draft once (decision 99)."""
+    if not idempotency_key or not idempotency_key.strip():
+        raise HTTPException(
+            status.HTTP_428_PRECONDITION_REQUIRED, detail="the Idempotency-Key header is required"
+        )
+    sessions = _sessions()
+    ops = DocumentOps(sessions, store)
+
+    def check(draft: dict[str, Any], env: ToolEnv) -> dict[str, Any]:
+        if _pdf(store, str(env.document_hash)) is None:
+            raise DecisionRefused(503, "the source document is unavailable; nothing decided")
+        return ops.check_draft(draft, env)
+
+    decision = Decision(
+        draft_id=draft_id,
+        action=body.action,
+        idempotency_key=idempotency_key.strip(),
+        decided_by=admin.id,
+        reason=body.reason,
+        edited=body.edited.model_dump(mode="json") if body.edited is not None else None,
+        override=body.override,
+        override_reason=body.override_reason,
+        if_match=_etag(if_match),
+    )
+    try:
+        return decide_draft(sessions, decision, check)
+    except DecisionRefused as refused:
+        raise HTTPException(refused.status, detail=refused.detail) from None

@@ -178,7 +178,16 @@ class DocumentOps:
         """Rules (a) to (e) on the draft (MKC-28, decision 93), and the LBS inference when it
         states no code or the document prints none for the concept (decision 94). The region
         and the concept number come from the item, never from the draft."""
-        draft, errors = validate.schema_errors(dict(args.model_dump()["draft"]))
+        return self._validate(dict(args.model_dump()["draft"]), env, infer_lbs=True)
+
+    def check_draft(self, body: dict[str, Any], env: ToolEnv) -> dict[str, Any]:
+        """`validate_draft`'s code-only rules, with no inference call (MKC-29): the review
+        queue shows them for each draft, and an approval or edit is checked against them.
+        `candidates` stays empty; `inferred_not_candidate` is still checked."""
+        return self._validate(body, env, infer_lbs=False)
+
+    def _validate(self, body: dict[str, Any], env: ToolEnv, *, infer_lbs: bool) -> dict[str, Any]:
+        draft, errors = validate.schema_errors(body)
         if draft is None:
             return {"valid": False, "errors": errors, "warnings": [], "candidates": []}
         pdf = self._pdf(env)
@@ -206,7 +215,7 @@ class DocumentOps:
         report: dict[str, Any] = {"printed_lbs": sorted(printed)}
         candidates: list[infer.LbsCandidate] = []
         stated = any(e.provenance == "stated" for e in draft.lbs)
-        if fitting and not (stated and printed):
+        if infer_lbs and fitting and not (stated and printed):
             if self.vision is None:
                 raise RuntimeError("validate_draft has no model client (DocumentOps(vision=...))")
             scope = None if env.item_id is None else TraceScope(env.run_id, env.item_id, env.step)
