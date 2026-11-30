@@ -81,6 +81,53 @@ def test_the_messkonzept_table_has_the_pinned_columns(engine: Engine) -> None:
     unique = [set(u["column_names"]) for u in found.get_unique_constraints("messkonzept")]
     unique += [set(i["column_names"]) for i in found.get_indexes("messkonzept") if i.get("unique")]
     assert {"document_hash", "concept_key"} in unique
+    assert columns["committed_at"]["default"] is not None, "a server default (now())"
+
+
+def _schema(engine: Engine) -> dict[str, list[tuple[str, str, bool]]]:
+    """Every table with its columns (name, type, nullable), alembic's own table left out."""
+    found = inspect(engine)
+    return {
+        table: [(c["name"], str(c["type"]), bool(c["nullable"])) for c in found.get_columns(table)]
+        for table in found.get_table_names()
+        if table != "alembic_version"
+    }
+
+
+def test_migration_0017_is_additive(engine: Engine) -> None:
+    """Decision 48: `0017` adds `messkonzept` and changes no table or column of `0016`; its
+    downgrade removes only that table. The database is left at head."""
+    from alembic import command
+
+    config = Config(str(ALEMBIC_INI))
+    try:
+        command.downgrade(config, "0016")
+        before = _schema(engine)
+        command.upgrade(config, "head")
+        after = _schema(engine)
+        assert "messkonzept" in after and "messkonzept" not in before
+        assert {t: c for t, c in after.items() if t != "messkonzept"} == before
+        command.downgrade(config, "0016")
+        assert _schema(engine) == before
+    finally:
+        command.upgrade(config, "head")
+
+
+def test_commit_record_is_never_a_model_tool(sessions: sessionmaker[Session]) -> None:
+    """Decision 53, coordinator ruling: `commit_record` is a run-level operation with a side
+    effect; no item context (the model's allow-list) offers it, also with a database. A
+    guard: green before MKC-30 too."""
+    from mkc.harness.registry import default_registry
+    from mkc.harness.tools import ToolEnv
+    from mkc.models.types import ToolCall
+
+    registry = default_registry(sessions=sessions)
+    assert "commit_record" not in {t.name for t in registry.for_context("item")}
+    [tool] = [t for t in registry.for_context("run") if t.name == "commit_record"]
+    assert tool.side_effect is True
+    call = ToolCall(id="c", name="commit_record", args={"draft_id": "1"})
+    result = registry.execute(call, "item", ToolEnv(1, 1, "h", "3"))
+    assert result.error is not None and result.error.code == "tool_not_allowed"
 
 
 def test_a_second_record_of_one_key_is_refused(sessions: sessionmaker[Session]) -> None:
@@ -137,6 +184,24 @@ def test_commit_record_twice_leaves_one_record(sessions: sessionmaker[Session]) 
     assert first == second
     assert [r.id for r in records(sessions)] == [first]
     assert desk.item_state(item_id) == "committed"
+
+
+def test_a_body_that_differs_from_the_decision_is_not_committed(
+    sessions: sessionmaker[Session],
+) -> None:
+    """The decision keeps only the hash of the body it approved (decision 99 (2)). If the
+    draft row no longer has that body (it can't by decision 85, but the commit must not trust
+    that), the commit is refused: no record, the item stays `approved`."""
+    desk = Desk(sessions)
+    draft_id, item_id = desk.pending("Konzept 3", concept_key="3")
+    decide(desk, draft_id)
+    with sessions.begin() as session:
+        row = session.get_one(Draft, draft_id)
+        row.body = desk.body("Konzept 3 (changed after the approval)")
+    with pytest.raises(ValueError):
+        commit_record(sessions, decision_id(sessions, draft_id))
+    assert records(sessions) == []
+    assert desk.item_state(item_id) == "approved"
 
 
 def test_a_reject_is_never_committed(sessions: sessionmaker[Session]) -> None:
