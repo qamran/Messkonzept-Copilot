@@ -1,5 +1,6 @@
 # Pre-commit hooks (MKC-6.2). Install once with `uvx pre-commit install`.
 # CI runs the same checks (MKC-6.4), so a skipped local hook is still caught.
+default_stages: [pre-commit]  # MKC-246: only commit-msg-refs runs on the message
 repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
@@ -16,3 +17,12 @@ repos:
     rev: v6.0.0
     hooks:
       - id: end-of-file-fixer
+  # MKC-246: the gate's subject and Refs rules on every commit message.
+  # Install once per clone: `uvx pre-commit install --hook-type commit-msg`.
+  - repo: local
+    hooks:
+      - id: commit-msg-refs
+        name: commit message subject and Refs trailer
+        entry: python scripts/commit_msg_hook.py
+        language: system
+        stages: [commit-msg]
