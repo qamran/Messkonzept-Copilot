@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 20:47
+**Last updated:** 30.11.2026, 21:04
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -616,6 +616,33 @@ Development agent, 30.11.2026, same branch and worktree. Coordinator answers to 
 
 ### Log (MKC-30 development agent, newest first)
 
+- **30.11.2026 21:04** MKC-30.6 full Berlin run (coordinator's GO, `run_max_cost_eur` 1.60, database `mkc_lane_a`, the same settings as step 1): `mkc run start --operator stromnetz-berlin --inline`, 20:47:38 to 21:04:00 (`date`), printed `run 2 created (mode full): 26 items` and `run 2: awaiting_approval`. Items: 19 `pending_approval`, 7 `failed` (all `step_limit`, 12 steps: `1.1`, `4.4`, `6`, `6.1`, `6.3`, `7`, `12`; their tool calls end in a chain of `render_region` calls (and `extract_text` for `12`) with no further `read_diagram`, so the model never reached `save_draft`). Concept 3 (item 8) saved the key again: draft 1's queue row now names item 8; run 1's item 1 stays `pending_approval` and is superseded when the key is decided. No draft decided. SQL over `run_log` (kind `model`, all ok): run 2 `247` calls EUR `1.481080`; run 1 `5` calls EUR `0.033520`; together `252` calls EUR `1.514600` (turn sums: run 2 EUR `1.481083`, run 1 EUR `0.033520`). Every call is a row of `run_log` in `mkc_lane_a`; per item (from SQL):
+  - item 2 concept `1`: pending_approval, 8 calls, EUR 0.036034 (`run_log` ids 14 to 27)
+  - item 3 concept `1.1`: failed, 13 calls, EUR 0.070588 (`run_log` ids 30 to 53)
+  - item 4 concept `1.2`: pending_approval, 8 calls, EUR 0.042497 (`run_log` ids 56 to 69)
+  - item 5 concept `2`: pending_approval, 8 calls, EUR 0.034873 (`run_log` ids 72 to 85)
+  - item 6 concept `2.1`: pending_approval, 5 calls, EUR 0.037199 (`run_log` ids 88 to 98)
+  - item 7 concept `2.2`: pending_approval, 8 calls, EUR 0.045574 (`run_log` ids 101 to 114)
+  - item 8 concept `3`: pending_approval, 8 calls, EUR 0.037816 (`run_log` ids 117 to 130)
+  - item 9 concept `3.2`: pending_approval, 11 calls, EUR 0.072798 (`run_log` ids 133 to 152)
+  - item 10 concept `3.3`: pending_approval, 11 calls, EUR 0.065244 (`run_log` ids 155 to 174)
+  - item 11 concept `4`: pending_approval, 11 calls, EUR 0.064103 (`run_log` ids 177 to 195)
+  - item 12 concept `4.1`: pending_approval, 6 calls, EUR 0.059140 (`run_log` ids 198 to 210)
+  - item 13 concept `4.2`: pending_approval, 8 calls, EUR 0.052508 (`run_log` ids 213 to 226)
+  - item 14 concept `4.4`: failed, 13 calls, EUR 0.069645 (`run_log` ids 229 to 252)
+  - item 15 concept `5`: pending_approval, 8 calls, EUR 0.038362 (`run_log` ids 255 to 268)
+  - item 16 concept `5.1`: pending_approval, 8 calls, EUR 0.074435 (`run_log` ids 271 to 284)
+  - item 17 concept `5.2`: pending_approval, 5 calls, EUR 0.041149 (`run_log` ids 287 to 297)
+  - item 18 concept `6`: failed, 13 calls, EUR 0.071830 (`run_log` ids 300 to 323)
+  - item 19 concept `6.1`: failed, 13 calls, EUR 0.078112 (`run_log` ids 326 to 351)
+  - item 20 concept `6.2`: pending_approval, 12 calls, EUR 0.081343 (`run_log` ids 354 to 375)
+  - item 21 concept `6.3`: failed, 13 calls, EUR 0.090816 (`run_log` ids 378 to 403)
+  - item 22 concept `7`: failed, 13 calls, EUR 0.067941 (`run_log` ids 406 to 429)
+  - item 23 concept `7.1`: pending_approval, 8 calls, EUR 0.053040 (`run_log` ids 432 to 445)
+  - item 24 concept `8`: pending_approval, 7 calls, EUR 0.031218 (`run_log` ids 448 to 460)
+  - item 25 concept `11`: pending_approval, 8 calls, EUR 0.050864 (`run_log` ids 463 to 479)
+  - item 26 concept `11.1`: pending_approval, 8 calls, EUR 0.040650 (`run_log` ids 482 to 495)
+  - item 27 concept `12`: failed, 13 calls, EUR 0.073301 (`run_log` ids 498 to 523)
 - **30.11.2026 20:47** Design 8.2's edge table (decision 54) gains the row `item | draft_saved | rejected | worker commit pass (MKC-30)` (coordinator grant).
 - **30.11.2026 20:47** Facts only at both ends: `_check_request` in `drafts.py` refuses an approve or edit of a body with `facts_only_problems` (422, `message` and `problems`); `commit_record` raises `CommitRefused` before the insert (nothing stored, item `approved`; the pass logs it and goes on). Decision 104 extended. `pytest tests/catalogue tests/review tests/harness`: `450 passed in 58.98s`; `mypy src` "Success: no issues found in 96 source files".
 - **30.11.2026 20:45** Coordinator answers: (1) design 8.2's edge row granted; (2) the facts-only rule at both ends (decision API 422 with the rule named; `commit_record` raises, stores nothing, leaves the item `approved`, the pass goes on); (3) the full run and the user's review use `mkc_lane_a`; (4) GO for the full Berlin run, `run_max_cost_eur` 1.60, no decisions by the agents. Red tests `tests/catalogue/test_facts_only_commit.py` (4): `4 failed in 2.01s`, each `DID NOT RAISE` (`DecisionRefused` three times, `ValueError` once).
