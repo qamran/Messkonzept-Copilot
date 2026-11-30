@@ -180,6 +180,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **30.11.2026 14:53** Development agent: red tests for the coordinator's Q1 and Q2, `tests/decision/test_advisor_degrade.py` (a failed decision call degrades to `unchecked`; no decision client lists every guard; the dependency never raises; the route degrades without a `get_decision_client` override and does not reuse the facts model; unsure scope, stated and injection are fail-safe; the flag survives every out-of-scope path). Red: `ImportError: cannot import name 'get_decision_client'`.
+
 - **30.11.2026 14:51** Development agent: the seams in `mkc.decision.wiring` (`guard_text`, `guard_extracted_text`, `triage_pages` one request per page, `review_priority` on a three-level rubric) and the advisor's question ids; `Flagged` and `Source` in `mkc.decision.types`. `uv run pytest tests/decision/test_wiring_seams.py -q`: "7 passed". Live check done before it (section "Live calls (MKC-47)"): six calls, all answered.
 
 - **30.11.2026 14:49** Development agent: MKC-46's review findings. `classify_error` (shared code, two small edits named in the PR): builtin `ConnectionError` is transient (`TypeSafeAPIConnectionError` is one) and a `retry_after_ms` attribute becomes `retry_after` in seconds. New in lane C's block: `classify_decision_error` (any other TypeSafe API error, a refusal among them, is a `DecisionError`); `DecisionClient(model, *, classify=None)` raises the mapped error with the cause kept. `uv run pytest tests/decision tests/models -q`: "16 failed, 231 passed, 15 deselected" (15 are MKC-47.2's red tests, 1 is `test_roles_match_the_ticket`); `uv run mypy`: "Success: no issues found in 89 source files".
