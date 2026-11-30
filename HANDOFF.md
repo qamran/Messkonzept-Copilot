@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 18:49
+**Last updated:** 30.11.2026, 19:04
 
 This file is how agents resume work after a session restart.
 
@@ -344,7 +344,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
-- **30.11.2026 19:10** PR #263 (this wave's coordinator log) got FAIL in round 1: <https://github.com/qamran/Messkonzept-Copilot/pull/263#issuecomment-7287295396>.
+- **30.11.2026 19:04** PR #263 (this wave's coordinator log) got FAIL in round 1: <https://github.com/qamran/Messkonzept-Copilot/pull/263#issuecomment-7287295396>.
   - **B1:** MKC-29's live-call budget (€0.50, spent EUR 0) was missing from the status doc and HANDOFF's budgets line.
   - **N1:** the remotes line still named `2c5eed5`.
   - **N4:** "Both share the Compose DB" was said of three worktrees.
