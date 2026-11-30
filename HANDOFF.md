@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 14:05
+**Last updated:** 30.11.2026, 14:14
 
 This file is how agents resume work after a session restart.
 
@@ -318,7 +318,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
-- **30.11.2026 14:20** Wave 6 started.
+- **30.11.2026 14:14** Wave 6 started.
   - #246 (MKC-246, wave 6 coordinator log) created, assigned to `qamran`, added to the board and set to `In progress`, with #28 and #47 (both assigned to `qamran`).
   - Coordinator branch `mkc-246-wave-6-coordinator` cut from `mkc-238-wave-5-closeout` (`f24b4d1`) and pushed.
   - Worktrees `<lanes>/lane-a` on `mkc-28-validate-lbs` and `<lanes>/lane-c` on `mkc-47-decision-wiring`, from `origin/main` `2c5eed5`, pushed by 14:11.
