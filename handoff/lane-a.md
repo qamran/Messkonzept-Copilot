@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 14:27
+**Last updated:** 30.11.2026, 14:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -66,11 +66,41 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 - `test_mkc28_settings.py` (5 tests; 4 red, 1 guard) and one edited existing test: ruling 3, `infer_lbs` in `ROLES` and the packaged `models.yaml` routes it to `openrouter` `google/gemini-3.8-flash`; `tests/models/test_config.py::test_roles_match_the_ticket` now expects the six roles (edited by the test agent, red now); ruling 5, `diagram.check` flags neither `G1` nor `G2` (`label_not_in_legend`) with the synthetic legend, `Z2a`/`Z2b` still count (guard); ruling 6, the runbook names `MKC_RENDER_MAX_DPI`, `MKC_RENDER_MAX_PIXELS` and `MKC_PROMPTS_DIR`.
 
+- Green now, guards: the 9 fixture guards, the tool-list guard in `test_validate_draft.py`, the `Z2a`/`Z2b` guard. Every other new test is red.
+
+### Assumptions (MKC-28; for the coordinator)
+
+1. Names: `validate_draft` is real when `default_registry` gets a `DocumentOps`; it reads the item's region (the task's `page` and `bbox`), the document's legend and LBS table by the item's document hash. Args stay `{draft}`. Its model client is `DocumentOps(vision=...)` (in a run, the run's client); `infer_lbs` is code inside it, never a tool. Internals (`ValidationReport`, `LbsCandidate`, module names) are the development agent's.
+2. The result `data`: `errors` and `warnings` (objects with a `code`; other fields open, the tests look for the label or code in a finding's JSON) and `candidates` (`[]` when no inference ran). Finding codes: `schema`, `label_not_in_text`, `lbs_invalid`, `lbs_not_printed`, `topology_lbs_mismatch`, `dangling_upstream`, `dangling_attached_to`, `root_count`, `inferred_not_candidate`, `summenzaehler_missing` (all in `validation.py`).
+3. Rule (a): a draft that is no `MesskonzeptDraft` may be `invalid_args` (the args model becomes `MesskonzeptDraft`, as for `save_draft`) or an `ok` report with a `schema` error; both pass.
+4. Rule (b): the region's text lines with all whitespace removed (`Z 1` = `Z1`); a meter label must be printed in the item's region. A draft component has no label, so its kind stands for it: backed when the region prints a label the legend gives that kind (`G`) or a word for the kind (WR: "Wechselrichter" in footnote `*2)`). Pinned only the clear cases: `Y4` (neither printed nor a legend label), concept 3's `Z2` in concept 12's region, `SE` (a legend label not printed on the page).
+5. Rule (c): "valid" is the check digit and a structure of `lbs_structures.yaml` (decision 76 (2)); "printed" is in the region's `LBS` bullets or in a row of the document's LBS table, spaces ignored. Each failure gives its own error; for the shifted `9992000000013` only `lbs_not_printed` is pinned.
+6. Rule (e): a dangling `upstream` or `attached_to` and a topology without a root are errors; two roots are only pinned as reported (error or warning): Summenmessung structures (`...109`, `...117`, `...125`) have two or more meters at the grid connection.
+7. The inference reply is plain text with one JSON object `{"candidates": [{code, condition, rationale}]}` (a fence may be allowed), read like `read_diagram`'s reply, so the fakes answer text; `chat_structured` would need the fakes changed. A candidate's rationale is the reply's rationale for that code; a code the reply names that code did not compute is dropped. Only the inference uses the model in `validate_draft`.
+8. The prompt: `backend/prompts/infer_lbs.v1.md` (from `MKC_PROMPTS_DIR`), `infer_lbs.v1` somewhere in the report, the system message says "untrusted", the draft inside `<draft>...</draft>` and the structures inside `<structures>...</structures>` (tag names pinned; the tests count `</draft>` in the user text, so the prompt's own text must not spell it out).
+9. Ruling 5's numeric suffix (`G1`, `G2` count as `G`) must keep `test_read_diagram.py`'s `Z9` flagged `label_not_in_legend` (the legend also has a meter `Z`): for example the suffix rule only for device labels.
+10. Candidates: concept 3's topology (a `Zweirichtung` meter at the grid connection, an `Erzeugung` meter under it, G and WR on it) includes `...133` and excludes `...026` and `...018`; one `Bezug` meter includes `...026` and excludes `...133`. Other members (`...125`, `...167` ...) and the order are open.
+11. Inference runs when the draft has no `stated` code, or when the document prints none (no bullet in the region, no table row). In `test_inferred_lbs_never_marked_stated` the document prints none, so inference runs although the draft marks a code `stated`.
+12. Ruling 6: a `ModelAuthError` in the inference call must reach the loop as a setup error; today `ToolRegistry.execute` turns every tool exception into `tool_failed`, so this may need `tools.py` or `loop.py` beyond "reuse the cost path".
+13. The Summenzähler warning: the word "Summenzähler" in the region text (case-folded); the draft "has one" when a meter's purpose is `Summenzähler`.
+
+### Open questions (MKC-28)
+
+1. Grant for assumption 12: may the development agent change `mkc/harness/tools.py` (or `loop.py` beyond the cost path) so that a model setup error inside a tool stops the run?
+2. Rule (b): is a label that the legend knows but the region does not print (`Z3` on concept 3) an error? My reading of "missing from text" says yes; not pinned.
+3. Rule (c): does an LBS table row count for any concept, or only for the item's own concept number? Not pinned (the test row names concept 3).
+4. Rule (e): two meters at the grid connection: error or warning?
+5. Not pinned (ruling 6, "take what's cheap"): backoff for a provider error inside `read_diagram`, `read_diagram` stopping the run on a refused key, `_png` accepting only renders of the item's document. The development agent takes them or logs them.
+6. I changed one existing test outside lane A's folders: `tests/models/test_config.py::test_roles_match_the_ticket` (the role set gains `infer_lbs`, ruling 3). Lane C works in `mkc/models/client.py`; a text conflict there is unlikely but possible.
+
 ## Next steps
 
-1. Development agent (MKC-28): sub-issues, then make the red tests green.
+1. Coordinator: answer the open questions (MKC-28) and confirm or change the assumptions.
+2. Development agent (MKC-28): sub-issues, then make the red tests green.
 
 ## Recent log
+
+- **30.11.2026 14:33** Test agent (MKC-28): full suite at `15380cc` (`uv run pytest -q`): `44 failed, 1615 passed, 2 skipped, 22 deselected, 6 warnings in 285.27s (0:04:45)`; the 44 are exactly the new red tests (20 `test_validate_draft.py`, 15 `test_infer_lbs.py`, 4 `test_infer_lbs_run.py`, 4 `test_mkc28_settings.py`) and the edited `test_roles_match_the_ticket`. `ruff check .` "All checks passed!", `ruff format --check .` "319 files already formatted". Assumptions 1 to 13 and open questions 1 to 6 added. No model calls, no fetches (the public PDFs were not needed).
 
 - **30.11.2026 14:27** Test agent (MKC-28): red tests `test_mkc28_settings.py` (5 tests) and the role set in `tests/models/test_config.py::test_roles_match_the_ticket`: `5 failed, 21 passed in 1.38s` over both files; red: `infer_lbs` not in `ROLES`, `KeyError: 'infer_lbs'` in the packaged models file, `G1` and `G2` flagged `label_not_in_legend`, the runbook lacks `MKC_RENDER_MAX_PIXELS`, the role set; green: the `Z2a`/`Z2b` guard.
 
