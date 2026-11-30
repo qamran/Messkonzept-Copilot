@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze and gold
 
-**Last updated:** 30.11.2026, 09:43
+**Last updated:** 30.11.2026, 10:16
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -80,15 +80,34 @@ Coordinator rulings (28.11.2026): 1, 2, 3, 5, 7, 8, 9 and 10 confirmed; 6 is the
 - The `0015` revision id (the coordinator may re-chain it); `test_backup_runs_migration.py` already compares the ORM with the migrations.
 - The decision log entries (75, 88–89), the ADR and the status doc text beyond the pinned line: review items.
 
+### Mutation pass (MKC-24, test agent, 30.11.2026, head `e5c7080`)
+
+- Scope: `mkc/gold/` (split, draft, store, facts, exchange, cli), migration `0015_gold_item`, `scripts/check_gold.py`. No live model call; test DB server `127.0.0.1:5433` (`mkc_gold`).
+- Method: one hand-written mutant at a time (exact string replacement, applied only when it occurs once), `__pycache__` cleared, `PYTHONDONTWRITEBYTECODE=1`, then `pytest -q -x` on `tests/gold`, `tests/test_check_gold.py` and the two migration tests; the file restored after each. No mutant was committed.
+- Result: 114 mutants, all applied. First run: 70 killed, 44 survived. Two first-run mutants (removing the page and document lines in `user_message`) left an empty `if` body; they were redone with `pass`. One (`cli-14`, export exit code) did not match at first and was redone. One kill (`exch-23`) came from a failing `test_upgrade_downgrade_roundtrip`; it survived a clean re-run, so that first result was flaky.
+- New tests kill 38 of the 44 survivors. Final: 108 killed, 6 survived. Gate at `fa32bd3`: `1400 passed, 2 skipped, 20 deselected, 6 warnings in 121.46s`.
+  - `tests/gold/test_gold_split_rules.py` (`#231`): `op:` and `:4.1` are refused; pins may fill dev exactly; the pins come back sorted; a repeated key counts once and a generator works; `load_split` refuses a key on both sides and a pin that is not in dev.
+  - `tests/gold/test_gold_draft_rules.py` (`#232`): the document hash and page reach the user message; `<` and `>` in the PDF text are escaped; a new draft updates the drafter and the side; a blind item with a drafter is refused by the table; `mkc gold draft` refuses before any call when: both or neither of `--key` and `--side` are given; the operator has no segmenter; a catalogue key is not in the split; a split key is not in the catalogue; `--max-eur 0` is given; the config is dependent (checked before the fetch). `--side` drafts only the operator's keys; a full `--key` works.
+  - `tests/gold/test_gold_exchange_rules.py` (`#233`): text of 2,000 characters passes and 2,001 is refused; a data URI in capitals is refused; a base64url run is refused; a refused export exits 1; the export shows `verified_by`; a blind export needs `--key`; a normal export holds only drafted items, can be limited to keys and is sorted by key; a blind item takes the drafted item's side; a repeated blind key gives one item; import refuses an empty `--verified-by`, a file without an item list, and a drafted item with no payload; import counts the unlabelled blind items.
+  - `tests/test_check_gold_rules.py` (`#234`): the hours end at a word boundary (`user's timesheet` fails); the script itself exits 1 on a repo copy without the line.
+- Survivors (6), all equivalent or near-equivalent:
+  1. `split.py:48`, the `not sep` check removed: equivalent. A key without `:` has an empty number, so `not hint` still refuses it.
+  2. `draft.py:66`, the same-model check removed: equivalent. The same model is always the same family, so the family check below still refuses it.
+  3. `draft.py:123`, the `reply.parsed is None` check removed: equivalent through `ModelClient.chat_structured`, which returns a parsed reply or raises.
+  4. `draft.py:58`, `.strip().lower()` dropped for an OpenRouter model id without a `/`: near-equivalent. OpenRouter ids always carry a `vendor/` prefix.
+  5. `exchange.py:267`, `continue` changed to `pass` after a failed schema check: the import is still refused; only extra problem lines are added.
+  6. `exchange.py:219`, `order_by(GoldItem.key)` removed: near-equivalent in the test database, where Postgres happens to return the rows in key order (likely through the unique index on (kind, key, blind)). `test_export_is_sorted_by_key` pins the order of the real code.
+
 ## Next steps
 
 1. Done: batch 1 drafted (28.11.2026), verified by the user (30.11.2026), imported, logged in the status doc. Concepts `6` and `7` left out (coordinator's ruling; `6` is on MKC-26).
 2. Gold model's miss pattern (for the E1 notes): missed inverters, a sensor taken for a meter, devices hung on the sensor, LBS digits shifted (11.1); MKC-28's `test_stated_lbs_not_in_table_is_error` would catch the last one.
-3. Test agent: mutation pass on the development agent's code.
+3. Done: the test agent's mutation pass (108 of 114 killed, 6 equivalent or near-equivalent survivors; see "Mutation pass (MKC-24)").
 4. Development agent: open the PR once `scripts/pre_pr.sh` exits 0.
 
 ## Recent log
 
+- **30.11.2026 10:16** Test agent: mutation pass on `e5c7080`: 114 mutants; 70 killed in the first run, and 38 more by new tests (`1d50ca1`, `1f5b380`, `f314e59`, `fa32bd3`). Final: 108 killed, 6 survived (equivalent or near-equivalent). `scripts/pre_pr.sh` at `fa32bd3`: exit 0, `pre-PR gate: all steps passed`; pytest `1400 passed, 2 skipped, 20 deselected, 6 warnings in 121.46s (0:02:01)`; 27 commits in `origin/main..HEAD`, the same 5 over 200 lines.
 - **30.11.2026 09:43** Development agent: `scripts/pre_pr.sh` at `7dd1a92`: exit 0, `pre-PR gate: all steps passed`; pytest `1363 passed, 2 skipped, 20 deselected, 6 warnings in 139.50s (0:02:19)`; check scripts ok; 22 commits in `origin/main..HEAD`, over 200 lines: `e41e032` (345), `becb54f` (258), `417a4bd` (317), `c7953e7` (218), `8d55ac2` (345). Stopped before the PR (coordinator).
 - **30.11.2026 09:40** Development agent: the user verified batch 1 on 30.11.2026 (1.5 h, shared with the MKC-25 truth sheet). The coordinator's corrected file `batch1-corrected.json` (scratchpad `gold` folder, not in the repo; corrections: 1.2 and 2.1 Z1 Zweirichtung with the devices on Z1, 3.2 S is a sensor, 4 Z3 Einspeisung, inverters added to 1.2, 3.2, 4, 5, 11.1 labels without spaces and LBS `9992000000133`) imported into the local `mkc_gold` database: `6 items verified by qamran, 0 blind items without a label skipped`, exit 0; rows `(6, 6, 0)` (items, verified, blind), all dev, `drafted_by` kept. Status doc: the batch 1 line, the 6/7 exclusions and the spend. `scripts/check_gold.py` exit 0.
 - **28.11.2026 11:43** Development agent: live batch 1 (record mode, `gold_draft` = `openrouter:anthropic/claude-haiku-5.5`, text plus 150 dpi image, `--max-eur 1.50`). Run 1 (11:41), as printed: `stromnetz-berlin:1.2` 0.000689 EUR stored; `11.1` 0.000766 EUR stored; `2.1` 0.000693 EUR stored; `3.2` 0.000732 EUR stored; `4` 0.000813 EUR stored; `5` 0.000739 EUR stored; `6` failed, cost unknown (`ModelError`: meter purpose `Summenzähler` is not in the schema); `7` failed, cost unknown (`ModelError`: LBS code `99920000000133`, 14 digits); `total: 0.004432 EUR for 8 keys, 2 failed calls`. Run 2 (11:42), one retry of `6` and `7`: both failed again with the same errors, cost unknown; `total: 0.000000 EUR for 2 keys, 2 failed calls`. 4 failed calls have no printed cost. Exported: `batch1.json` (6 items) and `batch1-review.md` in the scratchpad `gold` folder (outside the repo). Nothing imported; no status doc line.
