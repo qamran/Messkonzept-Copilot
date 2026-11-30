@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 15:41
+**Last updated:** 30.11.2026, 16:38
 
 This file is how agents resume work after a session restart.
 
@@ -318,7 +318,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
-- **30.11.2026 16:40** PR #255 (MKC-47) merged by the review agent (Fable) after one FAIL round: merge commit `5b3a101` (GitHub 15:30:23Z = 16:30:23).
+- **30.11.2026 16:38** PR #255 (MKC-47) merged by the review agent (Fable) after one FAIL round: merge commit `5b3a101` (GitHub 15:30:23Z = 16:30:23).
   - Verdicts: round 1 FAIL <https://github.com/qamran/Messkonzept-Copilot/pull/255#issuecomment-7282556741>; round 2 PASS <https://github.com/qamran/Messkonzept-Copilot/pull/255#issuecomment-7283102703>.
   - **Round 1 blocking finding B1:** on the `llm` backend, a decision call failing with HTTP 400/403/404/422, or returning a non-finite number, gave a 500 instead of degrading. Fixed test-first (`8a79812` red, `fe93c7d`): `classify_decision_error` now runs on both backends.
   - **Mutation pass:** 82 tried, 53 killed, 29 survived. 23 gaps were killed by new tests (`0f3e49a`, `fd0dc7b`), and the 6 left (1 E, 5 NE) were accepted. Gate at `c704c4d`: `1696 passed, 2 skipped`.
