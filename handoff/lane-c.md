@@ -1,17 +1,32 @@
 # Lane C: Decision layer
 
-**Last updated:** 27.11.2026, 21:16
+**Last updated:** 30.11.2026, 14:24
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-46` → `MKC-47` (after MKC-36, MKC-26) → `MKC-48` (after MKC-31)
-- **Branch and worktree:** `mkc-46-decision-spike`
-- **Owns:** `mkc/decision/` and `tests/decision/`; in `mkc/models/providers.py`, new imports at the top (`cast`, `httpx2`, `langchain_core.decisions`, `TypeSafeClassifier`, `JsonValue`) plus, at the end, the constant `OPENROUTER_SYSTEM_ONE_BASE`, the subclass `_OpenRouterDecisionModel` and `build_decision_model`; one appended block each in `config.py` and `.env.example`
-- **Decision numbers:** 68–70
+- **Tickets, in order:** `MKC-46` (merged) → `MKC-47` (now) → `MKC-48` (after MKC-31)
+- **Branch and worktree:** `mkc-47-decision-wiring` in `mkc-lanes/lane-c`, cut from `main` `2c5eed5`
+- **Owns:** `mkc/decision/` and `tests/decision/`; in `mkc/models/providers.py`, new imports at the top (`cast`, `httpx2`, `langchain_core.decisions`, `TypeSafeClassifier`, `JsonValue`) plus, at the end, the constant `OPENROUTER_SYSTEM_ONE_BASE`, the subclass `_OpenRouterDecisionModel` and `build_decision_model`; one appended block each in `config.py` and `.env.example`. MKC-47 grants (coordinator's brief): the `decide` role in `models.yaml` and `Role`, `chat_structured`'s `method`, `mkc/advisor/facts.py`, `questions.py`, `api.py`, the hook in `mkc/rag/retriever.py`, `frontend/src/pages/AdvisorPage.tsx`, `frontend/src/lib/advisor.ts`, `frontend/src/components/advisor/` and their tests, ADR 004, the status doc's section `## Decision layer wiring (MKC-47)`, the backlog's MKC-47 entry
+- **Decision numbers:** 68–70 (wave 1; 70 not used), 96–98 (MKC-47)
 
 ## In progress
 
-- `MKC-46` (`#46`), decision-layer spike: the test agent's red acceptance tests are committed in `backend/tests/decision/` (last red commit `dd184a2`). All green; the live spike passed; docs written; mutation pass done. Gate on `7a5efc8`: `bash scripts/pre_pr.sh` exit 0. The PR is opened right after this commit (its number goes into the next log entry).
+- `MKC-47` (`#47`), DecisionClient and wiring (features 66 and 67): the test agent writes the red acceptance tests (section "Red tests (MKC-47)"); then the development agent. No live call yet.
+
+### Red tests (MKC-47)
+
+Imports of new code sit inside each test, so every test fails on its own. Each file below says what it pins; assumptions are numbered at the end of this section.
+
+- **`tests/decision/test_typed_calls.py`** (red): `DecisionClient.noul(q, state) -> float`, `.choice(q, criteria, state) -> ChoiceAnswer`, `.score(q, rubric, state) -> ScoreAnswer`, one request with one question each (`Noul`, `Choice`, `Score` of `langchain_core.decisions`). New types in `mkc.decision.types`: `ScoreQuestion(instructions, criteria: list[str])` (at least two levels, `ValueError` otherwise) and `ScoreAnswer(score: float, probabilities: dict[int, float], confidence: float)`; `decide` takes `ScoreQuestion` too and fills `Decisions.scores` (empty `choices`/`scores` are `{}`). A wrong answer type or a label outside the criteria stays a `DecisionError`.
+- `tests/decision/fakes.py`: `ScriptedDecisionModel(answer=(state, qid, question) -> body)` answers every question asked and records `seen`; `score(...)` builds a Score answer body.
+
+#### Assumptions (MKC-47)
+
+1. **Typed-call questions:** each typed call sends exactly one question; its id is the development agent's choice (the tests never read it).
+
+### MKC-46 (merged, PR #195)
+
+- `MKC-46` (`#46`), decision-layer spike: the test agent's red acceptance tests are committed in `backend/tests/decision/` (last red commit `dd184a2`). All green; the live spike passed; docs written; mutation pass done. Gate on `7a5efc8`: `bash scripts/pre_pr.sh` exit 0.
   - Sub-issues: `MKC-46.1` (`#192`, settings, dependency, provider factory with ZDR routing; In progress), `MKC-46.2` (`#193`, `DecisionClient`; In progress), `MKC-46.3` (`#194`, live spike and docs; In progress). All three go to Testing with the PR.
   - **Spike result: the path works.** `POST https://openrouter.ai/api/v1/systemone` (TypeSafe SDK path, documented in OpenRouter's OpenAPI spec as "System One", "Compatible with the TypeSafe SDKs") answers 200 for `~typesafe/jev-latest`, resolved to `typesafe/jev-1.14-20261014`. So the base URL is `https://openrouter.ai/api`.
 

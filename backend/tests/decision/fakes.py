@@ -5,6 +5,7 @@ It is a `langchain_core.decisions.BaseDecisionModel`, the same base class as
 it replays one canned `ClassifierResponse` and records each request.
 """
 
+from collections.abc import Callable
 from typing import Any
 
 from langchain_core.decisions import BaseDecisionModel, ClassifierResponse
@@ -23,6 +24,39 @@ class FakeDecisionModel(BaseDecisionModel):
     def _classify(self, state: Any, questions: dict[str, Any]) -> ClassifierResponse:
         self.seen.append((state, dict(questions)))
         return ClassifierResponse.model_validate(self.body)
+
+
+Answerer = Callable[[Any, str, Any], dict[str, Any]]
+"""(state, question id, LangChain question) -> one answer body (`noul`, `choice`, `score`)."""
+
+
+class ScriptedDecisionModel(BaseDecisionModel):
+    """MKC-47: answers every question it is asked through `answer`, so a test pins what the
+    answer depends on (the state, the question id or the question's type) and nothing else.
+    `seen` records each request: (state, {question id: LangChain question})."""
+
+    model: str = "jev-scripted"
+    answer: Any
+    seen: list[tuple[Any, dict[str, Any]]] = Field(default_factory=list)
+
+    @property
+    def _provider(self) -> str:
+        return "fake"
+
+    def _classify(self, state: Any, questions: dict[str, Any]) -> ClassifierResponse:
+        self.seen.append((state, dict(questions)))
+        answers = {qid: self.answer(state, qid, q) for qid, q in questions.items()}
+        return ClassifierResponse.model_validate(response(answers, model=self.model))
+
+
+def score(value: float, probabilities: dict[int, float], confidence: float) -> dict[str, Any]:
+    return {
+        "type": "score",
+        "score": value,
+        "legend": {level: f"level {level}" for level in probabilities},
+        "probabilities": probabilities,
+        "confidence": confidence,
+    }
 
 
 def noul(probability: float) -> dict[str, Any]:
