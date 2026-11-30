@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 22:10
+**Last updated:** 30.11.2026, 22:15
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -616,6 +616,7 @@ Development agent, 30.11.2026, same branch and worktree. Coordinator answers to 
 
 ### Log (MKC-30 development agent, newest first)
 
+- **30.11.2026 22:15** `bash scripts/pre_pr.sh` at `7d7afd2` (22:11:07 to 22:15:38): only the expected reds. pytest `= 1 failed, 1988 passed, 5 skipped, 24 deselected, 6 warnings in 229.34s (0:03:49) =` (the 1 `test_the_repo_passes`); `check_catalogue.py` needs the Berlin line; markdownlint `Summary: 0 error(s)`; everything else ok; `29 commits in origin/main..HEAD`, over 200 lines `1a7a3a3` (354), `b1c3813` (213), `be183cc` (315), `cf873a8` (228). The coordinator restarts the API on port 8000.
 - **30.11.2026 22:10** MKC-30.7 green: `mkc.extraction.render.PDFIUM_LOCK` (one `threading.Lock`) held by `render_region` (open, render, close; the PIL image copied out of the bitmap and the bitmap closed under the lock) and by the new `page_size`, which `_page_box` in `mkc/api/review.py` now calls (its own pypdfium2 import removed). A grep finds no other pypdfium2 use in `mkc/`; pdfplumber is used only for text, words and tables (no `to_image`), which do not touch PDFium. The blind region route renders through `render_region` too. `pytest tests/review/test_region_threads.py tests/extraction/test_render*.py tests/review`: `104 passed, 3 skipped, 2 warnings in 99.59s (0:01:39)` (the 3 skipped are the child's tests, run by the wrapper); `mypy src` "Success: no issues found in 96 source files". No decision number free in 102 to 104, so decision 102 gains (6); the status doc's MKC-30 section names the fix. No model calls; `mkc_lane_a` and the API on port 8000 untouched.
 - **30.11.2026 22:06** MKC-30.7 (#271, assigned, on the board `In progress`, linked to #30): the user's `/review` bug, PDFium is not thread-safe and the page loads regions in parallel. Red test `tests/review/test_region_threads.py`: 12 threads, 48 calls each of `render_region`, `_page_box`, and the draft and blind region routes, on the synthetic catalogue PDF. In-process the threads crashed the interpreter (`Windows fatal exception: access violation`), so the threaded tests run in a child pytest process and the parent asserts its exit: `1 failed, 3 skipped in 17.80s`, `AssertionError: exit 3221226356` (0xC0000374, heap corruption).
 - **30.11.2026 21:08** `bash scripts/pre_pr.sh` at `b067db1` (21:04:45 to 21:08:26): only the expected reds. pytest `= 1 failed, 1965 passed, 2 skipped, 24 deselected, 6 warnings in 193.75s (0:03:13) =` (the 1 `test_the_repo_passes`); `check_catalogue.py` needs the Berlin line; markdownlint `Summary: 0 error(s)`; everything else ok; `22 commits in origin/main..HEAD`, over 200 lines `1a7a3a3` (354), `b1c3813` (213), `be183cc` (315). Next: the user's blind labels, then the approval pass in `/review` against `mkc_lane_a`; the PR waits.
