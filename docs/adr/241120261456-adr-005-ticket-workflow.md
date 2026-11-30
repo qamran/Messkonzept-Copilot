@@ -67,6 +67,9 @@ Issue numbers in the two repos would diverge if both held issues.
   - Before a PR, `scripts/pre_pr.sh` runs CI's exact `backend` and `docs` commands and checks the commits; a PR opens only when it exits 0.
   - Merge queue: one merge at a time, by readiness. After each merge, the other open PRs are updated from `main`; a second migration head is re-chained there (`test_single_migration_head` fails until it is).
   - Rules per shared file: AGENTS.md "Parallel lanes".
+  - *Amended 30.11.2026 in MKC-246 (the user's choice, to speed up development):*
+    - **Pipelining:** while a lane's ticket is in its mutation pass or review, the next ticket's test agent writes red tests in a second worktree, on a branch cut from the open ticket's branch. Its development agent starts only after its dependencies are merged.
+    - **Commit-msg hook:** `scripts/commit_msg_hook.py` refuses a subject or `Refs:` line the pre-PR gate would refuse, so the commit is never created.
 - **Branch protection on `main`:** PRs only; required CI checks (lint, types, tests, eval gate, Helm/kind); no force-push. A bot cannot formally approve its own PR, so the gate is green CI plus the review agent's verdict comment.
   - *Set 25.11.2026 in MKC-6 (decision 38):* the required checks are the `ci` jobs `backend`, `frontend`, `gitleaks`, `dependency-scan` and `docs`, pinned to the GitHub Actions app, with "branch must be up to date before merging". A PR branch that falls behind `main` must merge `main` in before it can be merged. The eval gate and Helm/kind checks are added with their tickets. `scripts/check_workflows.py` keeps the workflows free of `pull_request_target`, secrets and `paths` filters.
   - *Added 25.11.2026 in MKC-8 (decision 41):* the `ci` job `image` (Compose smoke test, image scan, multi-arch build) is a required check too. The job `publish` is not: it is skipped on PRs.

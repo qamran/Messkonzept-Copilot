@@ -61,10 +61,10 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 
 | Lane | Tickets | File | State |
 |---|---|---|---|
-| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-26 done (PR #244, `7b1e888`); MKC-28 in progress (wave 6): red tests |
+| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-26 done (PR #244, `7b1e888`); MKC-28 in mutation pass (PR #256); MKC-29 pipelined: red tests in `<lanes>/lane-a-next` |
 | A2. SachsenNetze and gold | MKC-27 (after MKC-21) → 24 (after MKC-23) | `handoff/lane-a2.md` | MKC-24 done (PR #236, `28254c4`); the lane's chain is done |
 | B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); paused: MKC-37 waits on MKC-30 |
-| C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-46 done (PR #195, `085323a`); MKC-47 in progress (wave 6): red tests |
+| C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-46 done (PR #195, `085323a`); MKC-47 in mutation pass (PR #255, CI green) |
 | D. RAG | MKC-49 → 50 → (51 after MKC-38) | `handoff/lane-d.md` | MKC-50 done (PR #216, `3636edb`); paused: MKC-51 waits on MKC-38 |
 
 Wave 6 worktrees (cut from `origin/main` `2c5eed5`, branches pushed at 14:11): `<lanes>/lane-a` on `mkc-28-validate-lbs` and `<lanes>/lane-c` on `mkc-47-decision-wiring` (`<lanes>` is the folder `mkc-lanes` next to the repo folder). Both share the Compose DB `qshahz-aecapafa11-db-1` on 5433, started by the coordinator.
@@ -318,6 +318,14 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **30.11.2026 15:45** Two speed-ups the user chose (items 1 and 4 of the coordinator's list):
+  - **Commit-msg hook (4):** `scripts/commit_msg_hook.py` with tests (`0716652` red, `3a6ee0e` green). It is a local pre-commit hook at the `commit-msg` stage, with `default_stages: [pre-commit]` for the rest. On this PC it is installed as a plain git hook in the shared `.git/hooks/commit-msg`. Worktrees whose branch lacks the script use the main checkout's copy. Probe: `Refs: qamra/...` refused (exit 1) in the main checkout and in `<lanes>/lane-c`. The `qamra/` typo reached pushed commits three times, and wave 5 needed a branch move for it.
+  - **Pipelining (1):** AGENTS.md "Parallel lanes" now allows the next ticket's red tests while the current one is in mutation or review. MKC-29 (#29, assigned to `qamran`, `In progress`) got worktree `<lanes>/lane-a-next` on `mkc-29-review-queue`, cut from `mkc-28-validate-lbs` `b33c081` and pushed at 15:40. Its test agent started; its development agent waits for PRs #256 and #255 to merge.
+  - Decision block 99–101 is reserved for MKC-29.
+  - Wave 6 so far:
+    - PR #256 (MKC-28): gate `1695 passed`, live spend EUR 0.020025.
+    - PR #255 (MKC-47): gate `1667 passed`, CI green, live spend under EUR 0.01. It adds a root `.gitleaksignore` for one reviewed false positive, which the coordinator accepted.
+    - Both lanes' test agents are in their mutation passes and now write tests for real gaps in the same pass.
 - **30.11.2026 14:14** Wave 6 started.
   - #246 (MKC-246, wave 6 coordinator log) created, assigned to `qamran`, added to the board and set to `In progress`, with #28 and #47 (both assigned to `qamran`).
   - Coordinator branch `mkc-246-wave-6-coordinator` cut from `mkc-238-wave-5-closeout` (`f24b4d1`) and pushed.

@@ -170,7 +170,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 90–92 | lane A, extraction (MKC-26 and on) | 5 |
 | 93–95 | lane A, extraction (MKC-28 and on) | 6 |
 | 96–98 | lane C, decision layer (MKC-47 and on) | 6 |
-| 99– | later waves: the coordinator assigns blocks when a wave starts | 7 |
+| 99–101 | lane A, extraction (MKC-29, pipelined) | 6 |
+| 102– | later waves: the coordinator assigns blocks when a wave starts | 7 |
 
 ## Open items
 
