@@ -35,7 +35,7 @@ from mkc.decision.types import (
     ScoreAnswer,
     ScoreQuestion,
 )
-from mkc.models.client import ModelClient
+from mkc.models.client import Classifier, ModelClient
 
 MAX_QUESTIONS = 32
 """The most questions one request may carry (the decision API's limit)."""
@@ -45,8 +45,14 @@ _ONE = "q"
 
 
 class DecisionClient:
-    def __init__(self, decision_model: BaseDecisionModel) -> None:
+    """With `classify` (set by `from_settings` for `jev`), a provider error leaves as
+    `TransientModelError`, `ModelAuthError` or `DecisionError`, the original as `__cause__`."""
+
+    def __init__(
+        self, decision_model: BaseDecisionModel, *, classify: Classifier | None = None
+    ) -> None:
         self._model = decision_model
+        self._classify = classify
 
     @classmethod
     def from_settings(
@@ -58,7 +64,8 @@ class DecisionClient:
         if settings.decision_backend == "jev":
             from mkc.models import providers  # provider packages stay in the factory
 
-            return cls(providers.build_decision_model(settings))
+            model = providers.build_decision_model(settings)
+            return cls(model, classify=providers.classify_decision_error)
         from mkc.decision.llm import LlmDecisionModel
 
         client = model_client if model_client is not None else ModelClient.from_settings(settings)
@@ -73,7 +80,13 @@ class DecisionClient:
                 f"a decision request takes at most {MAX_QUESTIONS} questions, got {len(questions)}"
             )
         sent = {qid: _to_langchain(question) for qid, question in questions.items()}
-        response = self._model.invoke({"state": state, "questions": sent})
+        try:
+            response = self._model.invoke({"state": state, "questions": sent})
+        except Exception as error:
+            mapped = self._classify(error) if self._classify is not None else None
+            if mapped is not None:
+                raise mapped from error
+            raise
         return _parse(response, questions)
 
     def noul(self, question: str, state: str) -> float:

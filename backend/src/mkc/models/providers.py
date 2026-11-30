@@ -20,6 +20,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_openai import ChatOpenAI
 from langchain_openrouter import ChatOpenRouter
 from langchain_typesafe import TypeSafeClassifier
+from langchain_typesafe.client import TypeSafeAPIError
 from openrouter.utils import BackoffStrategy, RetryConfig
 from pydantic import JsonValue, SecretStr
 
@@ -115,6 +116,7 @@ _TRANSIENT_TYPES: tuple[type[BaseException], ...] = (
     TimeoutError,
     openai.APIConnectionError,  # includes APITimeoutError (Meta's OpenAI-compatible API)
     anthropic.APIConnectionError,
+    ConnectionError,  # MKC-47: the decision model's `TypeSafeAPIConnectionError` is one
 )
 
 
@@ -153,6 +155,9 @@ def _status(error: Exception) -> int | None:
 
 def _retry_after(error: Exception) -> float | None:
     """`Retry-After` in seconds from the error's response; a date or junk gives None."""
+    milliseconds = getattr(error, "retry_after_ms", None)  # MKC-47: the decision model's 429
+    if isinstance(milliseconds, int | float) and milliseconds >= 0:
+        return milliseconds / 1000
     response = getattr(error, "raw_response", None) or getattr(error, "response", None)
     headers = getattr(response, "headers", None)
     value = headers.get("retry-after") if headers is not None else None
@@ -196,6 +201,19 @@ def build_decision_model(
         timeout=settings.turn_timeout_seconds,
         client=http_client,
     )
+
+
+def classify_decision_error(error: Exception) -> ModelError | None:
+    """`classify_error` for the decision model (MKC-47): transient and auth errors as there;
+    any other TypeSafe API error, a refusal among them (it fails the library's response
+    validation), is a `DecisionError`: the item fails, no retry. The message is the library's
+    own, which leaves out the response body and headers."""
+    from mkc.decision.types import DecisionError
+
+    mapped = classify_error(error)
+    if mapped is None and isinstance(error, TypeSafeAPIError):
+        return DecisionError(f"the decision model call failed: {error}"[:300])
+    return mapped
 
 
 # --- Embeddings (MKC-49) ------------------------------------------------------------------

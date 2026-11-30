@@ -165,6 +165,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **30.11.2026 14:49** Development agent: MKC-46's review findings. `classify_error` (shared code, two small edits named in the PR): builtin `ConnectionError` is transient (`TypeSafeAPIConnectionError` is one) and a `retry_after_ms` attribute becomes `retry_after` in seconds. New in lane C's block: `classify_decision_error` (any other TypeSafe API error, a refusal among them, is a `DecisionError`); `DecisionClient(model, *, classify=None)` raises the mapped error with the cause kept. `uv run pytest tests/decision tests/models -q`: "16 failed, 231 passed, 15 deselected" (15 are MKC-47.2's red tests, 1 is `test_roles_match_the_ticket`); `uv run mypy`: "Success: no issues found in 89 source files".
+
 - **30.11.2026 14:48** Development agent: the LLM fallback `mkc.decision.llm.LlmDecisionModel` (a `BaseDecisionModel`: one `chat_structured` call per request on the role `decide`, `method="json_schema"`, a flat schema with one field per question, numbers clamped in code, the state only in the user message inside `<state>` tags) and `DecisionClient.from_settings(settings, *, model_client=None)`. `uv run pytest tests/decision/test_fallback.py tests/models -q`: "1 failed, 162 passed, 12 deselected" (the one is `test_roles_match_the_ticket`, above).
 
 - **30.11.2026 14:46** Development agent: thresholds as bands, `mkc.decision.thresholds` (`Band`, `DEFAULT_BANDS` for `scope`, `stated`, `injection`, `triage`; documented defaults, MKC-48 tunes them). `uv run pytest tests/decision/test_thresholds.py -q`: "6 passed".
