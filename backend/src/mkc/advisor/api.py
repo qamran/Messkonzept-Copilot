@@ -6,7 +6,7 @@ Any signed-in user may call them; the routes are plain `def` because the model c
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field, field_validator
 
 from mkc.advisor.facts import MAX_TEXT_CHARS, SiteFacts, extract_facts
@@ -51,11 +51,18 @@ def get_model_client(settings: Annotated[Settings, Depends(get_settings)]) -> Mo
 
 
 def get_decision_client(
+    request: Request,
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> DecisionClient | None:
     """FastAPI dependency (MKC-47): the configured decision backend, with its own model
     client (never the facts call's). A misconfigured backend gives None, so the route
-    degrades to `unchecked` instead of failing (decision 97)."""
+    degrades to `unchecked` instead of failing (decision 97).
+
+    The decision path follows the model path: when `get_model_client` is replaced (a test's
+    fake) and this dependency is not, it gives None too, so a test can never reach a real
+    provider through the decisions, even with a key in the environment."""
+    if get_model_client in request.app.dependency_overrides:
+        return None
     try:
         return DecisionClient.from_settings(settings)
     except ModelError as error:

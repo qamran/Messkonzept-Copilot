@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 30.11.2026, 15:06
+**Last updated:** 30.11.2026, 15:11
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-47` (`#47`), DecisionClient and wiring (features 66 and 67): the test agent's red tests are green; the live check passed; docs written (decisions 96 to 98, ADR 004 amendment, status doc section "Decision layer wiring (MKC-47)", backlog). **Blocked:** the gate fails only on `test_roles_match_the_ticket` (lane A's file, open question 2); the new commits are not pushed, no PR, the tickets stay In progress until the coordinator decides.
+- `MKC-47` (`#47`), DecisionClient and wiring (features 66 and 67): the test agent's red tests are green; the live check passed; docs written (decisions 96 to 98, ADR 004 amendment, status doc section "Decision layer wiring (MKC-47)", backlog). The coordinator's rulings 1 and 2 (open questions 2 and 3) are built; next the gate and the PR.
   - Sub-issues (assigned `qamran`, on the board, linked to `#47`, In progress): `MKC-47.1` (`#247`, typed calls, LLM fallback, bands), `MKC-47.2` (`#248`, advisor wiring, seams, retriever hook), `MKC-47.3` (`#249`, advisor notices, live check, docs).
 
 ### Coordinator's answers (MKC-47, 30.11.2026)
@@ -172,17 +172,20 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. Coordinator: resolve open question 2 (the role set). Then the development agent reruns `bash scripts/pre_pr.sh`, pushes, opens the PR and sets `#47` and `#247`–`#249` to Testing.
+1. Development agent: rerun `bash scripts/pre_pr.sh`, push, open the PR and set `#47` and `#247`–`#249` to Testing.
 2. Test agent: the mutation pass on the development agent's code.
 3. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)"). MKC-51: bind the retriever's guard and show the flag.
 
 ### Open questions (MKC-47, for the coordinator)
 
 1. Answered (Q1: degrade; Q2: fail-safe), see "Coordinator's answers (MKC-47)".
-2. **`tests/models/test_config.py::test_roles_match_the_ticket`** (lane A's file) asserts the exact role set, so the new role `decide` fails it on this branch; lane A's `mkc-28-validate-lbs` changes the same line to add `infer_lbs`. The set needs both roles once both lanes merge; this lane does not edit lane A's file.
-3. **Live calls in lane B's route tests:** `get_decision_client` builds the default (`llm`) decision client from the process settings. Without `MKC_OPENROUTER_API_KEY` in the environment (CI) it fails before any request and the route degrades; with the key exported in a shell, MKC-36's route tests would make paid decision calls. `tests/decision/test_advisor_degrade.py` pins its own settings; the advisor tests do not.
+2. Answered (ruling 1): `tests/models/test_config.py` is shared; this branch adds `"decide"` to the exact role set; lane A's branch adds `infer_lbs` to the same line, and the coordinator resolves the line to both roles when the second PR merges.
+3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **30.11.2026 15:11** Development agent: ruling 2 built: `get_decision_client(request, settings)` gives None when `get_model_client` is overridden on the app (the decision path follows the model path). `uv run pytest tests/decision tests/advisor -q`: "160 passed, 3 deselected" (MKC-36's advisor tests unedited); `uv run mypy`: "Success: no issues found in 90 source files".
+- **30.11.2026 15:09** Development agent (`4402cd1`): the coordinator's rulings after the blocker: (1) `tests/models/test_config.py` is shared; this branch adds `"decide"` to the role set (not `infer_lbs`), and the coordinator resolves the line when the second PR merges; (2) close the paid-call risk. Red test `test_a_route_test_with_a_key_exported_builds_no_provider` (fake key in the environment, both backends, provider builders replaced by a failing stub): "AssertionError: a real provider was built"; `test_the_decision_dependency_never_raises` now passes the request: `TypeError`.
 
 - **30.11.2026 15:06** Development agent: `bash scripts/pre_pr.sh` on `bb02f71` (key unset): backend pytest "1 failed, 1665 passed, 2 skipped, 24 deselected, 6 warnings in 238.82s (0:03:58)", the one being `tests/models/test_config.py::test_roles_match_the_ticket`; ruff, format, mypy ("Success: no issues found in 90 source files"), markdownlint, check scripts, deploy tests and the commit check ok; over 200 lines: `ac3181f` (240), `04f72b5` (208). Blocked (open question 2); no push, no PR. `git diff --stat c08c72a..HEAD` over the test agent's files and MKC-36's advisor tests: empty. One more live call on the wired nine-question request (section "Live calls (MKC-47)"). The status doc no longer says a PR is open.
 
