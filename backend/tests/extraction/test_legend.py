@@ -38,6 +38,8 @@ def test_every_label_of_the_legend_page_is_read_with_its_wording() -> None:
             continue  # the LBS line is not a meter or a device (assumption 6)
         assert label in legend.entries, label
         assert legend.entries[label].wording == wording
+    expected = {label for label, _ in LEGEND} - {"LBS"}
+    assert set(legend.entries) - {"LBS"} == expected, "no prose line becomes an entry"
 
 
 @pytest.mark.parametrize("label", ["Z1", "Z2", "Z3", "vZ", "Zsv", "Z", "ZQ"])

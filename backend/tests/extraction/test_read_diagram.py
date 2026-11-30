@@ -25,6 +25,7 @@ Pinned interface (assumptions for the coordinator, numbered in `handoff/lane-a.m
 """
 
 import json
+import shutil
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -208,10 +209,11 @@ def test_the_prompt_dir_setting_is_honoured(
     """Assumption 12: like `MKC_OPERATORS_FILE`, `MKC_PROMPTS_DIR` points at the prompts the
     image ships (the package is installed into the venv, so `parents[3]` is not the repo)."""
     sentinel = "Sentinel line from the prompts folder named by MKC_PROMPTS_DIR, read me."
-    (tmp_path / "read_diagram.v1.md").write_text(
-        PROMPT.read_text(encoding="utf-8") + "\n" + sentinel + "\n", encoding="utf-8"
-    )
-    monkeypatch.setenv("MKC_PROMPTS_DIR", str(tmp_path))
+    folder = tmp_path / "prompts"
+    shutil.copytree(PROMPT.parent, folder)  # the whole folder: the schema may be read too
+    prompt = folder / PROMPT.name
+    prompt.write_text(prompt.read_text(encoding="utf-8") + "\n" + sentinel + "\n", "utf-8")
+    monkeypatch.setenv("MKC_PROMPTS_DIR", str(folder))
     b, _ = one_read(db, reading())
     sent = "\n".join([system_text(b.model.seen[0]), user_text(b.model.seen[0])])
     assert sentinel in sent

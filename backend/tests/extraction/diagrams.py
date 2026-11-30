@@ -101,9 +101,7 @@ def concept_page(
     ]
     items += [Text(72, 124 + 14 * i, line, 10) for i, line in enumerate(extra)]
     items.append(Box(150, 290, 400, 560))
-    items += [
-        Text(160 + 40 * (i % 5), 300 + 30 * (i // 5), lab, 9) for i, lab in enumerate(diagram)
-    ]
+    items += [Text(160, 300 + 20 * i, lab, 9) for i, lab in enumerate(diagram)]
     items += [Text(72, 700 + 14 * i, note, 9) for i, note in enumerate(footnotes)]
     return items
 
@@ -200,7 +198,10 @@ def clean(engine: Engine) -> None:
     """Empty the harness tables (the extraction `engine` fixture empties only its own)."""
     with engine.begin() as conn:
         conn.execute(
-            text("truncate run_log, turn, approval, draft, item, run restart identity cascade")
+            text(
+                "truncate run_log, turn, approval, draft, item, run, tool_cache"
+                " restart identity cascade"
+            )
         )
 
 

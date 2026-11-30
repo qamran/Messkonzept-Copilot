@@ -124,7 +124,7 @@ def test_validation_failure_leads_model_to_rerender_higher_dpi(
     assert item_state(db, item_id) in {"draft_saved", "pending_approval"}
 
     # the model saw the failed validation before it re-rendered
-    (told,) = [m for m in loop.seen[2] if isinstance(m, ToolMessage)]
+    (told,) = [m for m in loop.seen[2] if isinstance(m, ToolMessage) and m.tool_call_id == "d1"]
     assert "dangling_upstream" in str(told.content)
     # each read sent its own image: the low-DPI PNG, then the high-DPI one
     assert len(vision.seen) == 2
