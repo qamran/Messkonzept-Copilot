@@ -2,8 +2,9 @@
 
 Five Berlin concepts are read from their rendered diagrams, one `ModelClient.vision` call
 each (role `extract_vision`), and the topology is compared with a truth sheet drafted by the
-coordinator and verified by the user from the PDF before any call (decision 87). The prompt holds no PDF text: the image is the only input
-from the document. A throwaway check, not the extraction tool (`read_diagram` is MKC-26).
+coordinator and verified by the user from the PDF before any call (decision 87). The prompt
+holds no PDF text: the image is the only input from the document. A throwaway check, not
+the extraction tool (`read_diagram` is MKC-26).
 
     uv run python -m mkc.extraction.vision_check --truth data/go_no_go/truth.yaml
 
