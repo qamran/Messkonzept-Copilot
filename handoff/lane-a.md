@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 14:24
+**Last updated:** 30.11.2026, 14:25
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -45,11 +45,22 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 - `test_validation_fixtures.py` (9 tests, green on purpose): guards that the fixtures say what the red tests assume: `9992000000013` fails the check digit and `9992000000042` is valid and in the Codeliste; the `LBS 9992 00000 013 3` bullet is read as `9992000000133`; a misprinted check digit is read as printed; the ruled table row is read; the region text holds `Z 1`, `Z 2`, `G`, `*2` and none of `Y4`, `SE`, `Summenz`; the umlaut of `Summenzähler` survives the PDF; the legend is read; the baseline draft is a `MesskonzeptDraft`.
 
+- `test_validate_draft.py` (21 tests; 20 red, 1 guard) pins `validate_draft` through `default_registry(sessions=..., documents=DocumentOps(sessions, store, vision=client))`, args `{draft}`, result `data` `errors`, `warnings` (objects with `code`), `candidates`:
+  - baseline: concept 3 drafted correctly (Z1 root, Z2 under it, G and WR on Z2, the printed `9992000000133` `stated`) has `errors == []`, `warnings == []` and makes no model call.
+  - (a) `schema`: no meters, an approval field (`status`), page 0: `invalid_args`, or `ok` with a `schema` error.
+  - (b) `label_not_in_text`: `test_diagram_label_missing_from_text_is_error` (meter `Y4`, printed nowhere, no legend label); concept 3's `Z2` in concept 12's region; component `SE` (in the legend, not on the page); not for `Z1` (printed `Z 1`) nor WR (footnote `*2)` names "Wechselrichter").
+  - (c) `lbs_not_printed`: `test_stated_lbs_not_in_table_is_error` (the wave 4 shift `9992000000013` for the printed `9992 00000 013 3`); a valid Codeliste code printed nowhere (`9992000000042`, and no `lbs_invalid` for it); none for a code printed only in the LBS table (then `errors == []`). `lbs_invalid`: a printed misprint (`...0134`, and no `lbs_not_printed`); a printed valid-digit code outside the Codeliste (`9992000000050`).
+  - (d) `test_topology_incompatible_with_lbs_is_warning`: one `Bezug` meter with `133` gives `topology_lbs_mismatch` in `warnings` naming the code, and `errors == []`.
+  - (e) `dangling_upstream` (`Z9`), `dangling_attached_to` (`Z7`), `root_count` (an error for no root; for two roots only reported, error or warning).
+  - ruling 5: `summenzaehler_missing` in `warnings` when the region prints "Summenzähler" and the draft has none; not when a meter has purpose `Summenzähler`.
+
 ## Next steps
 
 1. Development agent (MKC-28): sub-issues, then make the red tests green.
 
 ## Recent log
+
+- **30.11.2026 14:25** Test agent (MKC-28): red tests `test_validate_draft.py` (21 tests): `20 failed, 1 passed in 9.96s`; every failure is `not_implemented` (`validate_draft` is still the placeholder); the green one is the guard on the tool list and args.
 
 - **30.11.2026 14:24** Test agent (MKC-28): MKC-26 moved to "Done" (PR #244, merge commit `7b1e888`; its sections are in this file at `b452747`); head rewritten for MKC-28 (branch, grants, decisions 93–95, budget). Helpers `tests/extraction/validation.py` and the fixture guards `test_validation_fixtures.py`: `9 passed in 2.37s` (green on purpose). No model calls, no fetches.
 
