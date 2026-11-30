@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 17:00
+**Last updated:** 30.11.2026, 17:01
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -473,6 +473,8 @@ Development agent, 30.11.2026, branch `mkc-29-review-queue`. `main` (PRs #255 an
 - **Own red tests:** `tests/review/test_review_decision_rules.py` (recorded decisions, the unique key, override, `If-Match`, superseded items, the run settled, the client from settings) and `tests/review/test_review_queue_checks.py` (code-only validation, `body_hash`, `unchecked`).
 
 ### Log (MKC-29 development agent, newest first)
+
+- **30.11.2026 17:01** Development agent: `DocumentOps.check_draft`: `validate_draft`'s rules with no inference call (one `_validate` for both); `pytest tests/extraction`: `526 passed, 1 skipped, 7 deselected`.
 
 - **30.11.2026 17:00** Development agent: migration `0016` (`review_decision`, unique index on `idempotency_key`, `down_revision = "0015"`) and `ReviewDecision` at the end of `models.py` (block `MKC-29`); `pytest tests/db`: `26 passed in 15.31s`; `test_the_idempotency_key_is_unique`: 1 passed.
 
