@@ -135,6 +135,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Recent log
 
+- **30.11.2026 13:20** Test agent (MKC-26): mutation follow-up: `test_diagram_wiring_mutants.py` (4 tests, database), green; kills O13, R2, C3, C4. The three files: `19 passed in 2.08s`; the 22 mutants re-applied: 22 killed; full suite `1605 passed, 2 skipped, 22 deselected, 6 warnings in 178.59s (0:02:58)`; `ruff check .` "All checks passed!", `ruff format --check .` "313 files already formatted". No test red on the current code, so no bug found.
+
 - **30.11.2026 13:20** Test agent (MKC-26): mutation follow-up: `test_diagram_mutants.py` (7 tests), green; kills D17, D18, D26, D27, D28, D36, D37, O14, F1.
 
 - **30.11.2026 13:20** Test agent (MKC-26): mutation follow-up: `test_legend_mutants.py` (8 tests), green on the current code; kills L1, L5, L6, L9, L11, L12, L20, L22, L24 (each re-applied: `1 failed`).
