@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from mkc.db.models import Draft, Item, Run
 from mkc.harness.limits import Limits
 from mkc.harness.runner import execute_run
-from mkc.harness.tools import Tool, ToolEnv, ToolRegistry
+from mkc.harness.tools import Tool, ToolEnv, ToolRegistry, ToolTrace
 from mkc.models.types import ModelAuthError, ToolCall, TransientModelError
 from tests.extraction.conftest import MemoryStore
 from tests.extraction.diagrams import (
@@ -86,22 +86,27 @@ def test_a_refused_key_in_read_diagram_stops_the_run(
     assert [t.number for t in turns(engine, item_id)] == [1]
 
 
-def _registry(error: Exception) -> ToolRegistry:
+def _registry(error: Exception, traces: list[ToolTrace] | None = None) -> ToolRegistry:
     def fails(args: object, env: ToolEnv) -> None:
         raise error
 
     tool = Tool("read", "Read.", PageArgs, fails, side_effect=False, deterministic=True)
-    return ToolRegistry(item=[tool], run=[])
+    hooks = () if traces is None else (traces.append,)
+    return ToolRegistry(item=[tool], run=[], tracers=hooks)
 
 
 ENV = ToolEnv(run_id=1, item_id=1, document_hash="d", concept_key="c", step=1)
 
 
-def test_the_registry_lets_a_refused_key_through() -> None:
+def test_the_registry_lets_a_refused_key_through_after_its_trace() -> None:
+    traces: list[ToolTrace] = []
     with pytest.raises(ModelAuthError):
-        _registry(ModelAuthError("HTTP 401")).execute(
+        _registry(ModelAuthError("HTTP 401"), traces).execute(
             ToolCall(id="1", name="read", args={"page": 1}), "item", ENV
         )
+    assert [(t.tool, t.ok, t.error_code, t.item_id, t.step) for t in traces] == [
+        ("read", False, "tool_failed", 1, 1)
+    ]
 
 
 @pytest.mark.parametrize(

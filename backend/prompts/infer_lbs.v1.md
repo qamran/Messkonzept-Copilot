@@ -22,4 +22,4 @@ Write a short rationale for every candidate structure given below, in English, o
 Say which meters of the draft take which MeLo positions of the structure (Netzübergabe at the grid connection, Hinterschaltung or Differenzmessung behind another meter), and what would tell this candidate apart from the others (for example measured or unmeasured generation, a battery, a cascade).
 Base it only on the draft and the structures; never invent a meter, a component or a code.
 `condition` is a short German condition under which this candidate applies, such as "mit gemessener Erzeugung", or null when there is none.
-Reply as {"candidates": [{"code": "<13 digits>", "condition": <string or null>, "rationale": "<text>"}]} with one entry per candidate code and no other codes.
+Reply as {"candidates": [{"code": "the 13 digits", "condition": "the condition or null", "rationale": "the rationale"}]} with one entry per candidate code and no other codes.
