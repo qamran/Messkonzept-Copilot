@@ -222,10 +222,48 @@ User choices:
   - MKC-49 review findings: https-only tests, the `§` heading rule, any cache inside the repo refused, the image ships `corpus_sources.yaml` and `MKC_CORPUS_SOURCES_FILE` (decision 81)
 - **LLM spend (MKC-50):** two live runs of `tests/rag/test_retriever_live.py` (EnWG § 14a and the synthetic law loaded, two query embeddings): run 2 cost EUR 0.0000178 (1,949 tokens); run 1's cost was not printed (the same texts). Logged in `handoff/lane-d.md`.
 
-## Lane A2: SachsenNetze segmentation (MKC-27)
+## Lane A2: SachsenNetze (MKC-27) and gold tooling (MKC-24)
 
 - **State (28.11.2026):** done: PR #214 merged as `3bacfc5` after a review PASS and deployed. The test agent's mutation pass killed 63 of 72 applied mutants; the coordinator accepted the 9 survivors (near-equivalent or not pinned on purpose). Sub-issues MKC-27.1 and 27.2 (`#201`, `#202`).
 - **Built:** `mkc/extraction/sachsen.py` (`segment_sachsen`), registered as `SEGMENTERS["sachsennetze"]`, so `mkc run start --operator sachsennetze` queues one item per concept.
 - **Split method (decision 74):** half page, with the reasons in the plan `docs/superpowers/plans/271120262318-mkc-27-sachsen-segmentation.md`.
 - **Catalogue:** "Standard-Messkonzepte in Niederspannung", 09/2025, 9 landscape pages; 12 halves, of which the placeholder `13 / Nr. (tbd)` is not an item. The live run gives 11 regions on pages 3 to 8.
 - **LLM spend (MKC-27):** none (no model call; one public PDF fetch for the study and the live test).
+
+### MKC-24: gold tooling
+
+- **State (30.11.2026):** in progress on `mkc-24-gold-tooling`: built, tested, and the first Berlin gold batch verified and imported; the PR is next. Sub-issues MKC-24.1 to 24.4 (`#231` to `#234`).
+- **Built:** `mkc/gold/` (split, draft, store, facts-only rule, export and import), table `gold_item` (migration 0015), `mkc gold split|draft|export|import`, `scripts/check_gold.py`.
+- **Split (decision 75):** `backend/data/gold_split.yaml`, 37 keys from one live segmentation: Berlin 13 dev / 13 test, SachsenNetze 6 dev / 5 test. Lane A's 5 MKC-25 concepts (Berlin `3`, `3.3`, `4.2`, `11`, `12`) are pinned to dev.
+- **Independence (decision 88):** `gold_draft` may share neither the model nor the model family of `extract_vision`; the repo uses `anthropic/claude-haiku-5.5` against `google/gemini-3.8-flash`.
+- **Blind mode and provenance (decision 89):** one drafted item and at most one blind label per key; a blind export holds no draft and no drafter; import is all or nothing and sets `verified_by` from `--verified-by`.
+- **Berlin gold batch 1:** 6 concepts verified, 1.5 h of the user's time (30.11.2026; the 1.5 h also covers the MKC-25 truth sheet of 5 concepts, so count them once). Concepts `1.2`, `2.1`, `3.2`, `4`, `5`, `11.1` of the Berlin dev side, drafted by `anthropic/claude-haiku-5.5`, corrected by the coordinator against the diagrams, checked by the user, imported with `--verified-by qamran` (6 verified items).
+- **Left out of batch 1 (coordinator's ruling):** `6`: the model gave a meter the purpose `Summenzähler`, which `MesskonzeptDraft` lacks (logged on MKC-26, `#26`); `7`: the model read a 14-digit LBS code twice.
+- **What the gold model missed:** inverters left out (1.2, 3.2, 4, 5), a sensor taken for a meter (3.2), devices hung on the sensor instead of Z1 (1.2, 2.1), and LBS digits shifted (11.1: `9992000000013` for the printed `9992 00000 013 3`); MKC-28's check of stated codes against the table would catch the last one.
+- **LLM spend (MKC-24):** €0.004432 as printed for the 6 drafts (`anthropic/claude-haiku-5.5`, text plus a 150 dpi image), plus 4 failed calls (concepts `6` and `7`, twice each) with no printed cost; budget €1.50, public PDFs only. Also one in-memory fetch and segmentation of both catalogues for the split keys, no model call.
+
+## Go/no-go vision check (MKC-25)
+
+- **State (30.11.2026):** results in; the user decided go (lane A, branch `mkc-25-vision-check`, sub-issues MKC-25.1 to 25.3, `#228`–`#230`).
+- **Method (decisions 86 and 87):**
+  - 5 Berlin concepts with a spread of diagram types: 12 (page 33), 3 (page 14), 11 (page 31), 3.3 (page 16), 4.2 (page 19); the reasons are in `handoff/lane-a.md`
+  - the truth sheet `backend/data/go_no_go/truth.yaml` (meters with their upstream meter, components with the meter they hang on) was drafted by the coordinator (Claude Opus 5.5, reading the rendered regions, not the `extract_vision` model under test) before any vision call, and verified by the user on 30.11.2026 (1.5 h, shared with the MKC-24 gold batch 1 review); the module refuses an unfilled sheet
+  - `python -m mkc.extraction.vision_check` renders each concept's region at 200 dpi and makes one vision call per concept (role `extract_vision`, `google/gemini-3.8-flash` through OpenRouter); the image is the only input from the PDF
+  - per concept three verdicts, each a set equality with case and spacing ignored (`Z 1` = `Z1`): meters correct (the labels), upstream correct (the label and upstream pairs), components correct (the kind and meter pairs)
+  - lane A recommends go or Berlin only from the table; the user decides
+- **Result (live run 30.11.2026, 09:41 to 09:42, PDF sha256 `4e12c90f…29a18`):**
+
+| concept | meters correct | upstream correct | components correct |
+|---|---|---|---|
+| 12 | yes | yes | yes |
+| 3 | yes | yes | yes |
+| 11 | yes | yes | yes |
+| 3.3 | yes | yes | yes |
+| 4.2 | yes | yes | yes |
+
+- **Recommendation (lane A):** go. Vision read all 5 diagrams exactly, the hardest one (4.2: four meters in a cascade with parallel branches, nine components) included. Limits: one run per concept, 5 concepts of one operator, at 200 dpi; the prompt and the sheet share the labelling rules. MKC-26 adds validation and the re-render on failure.
+
+**Decision:** go (the user, 30.11.2026)
+
+- **Also in MKC-25 (decision 85):** `draft_locked` holds for the whole record key (PR #225 finding 1).
+- **LLM spend (MKC-25):** 5 vision calls, EUR 0.038337 in total (printed per call: 0.003100, 0.005223, 0.006335, 0.009063, 0.014616); one earlier call failed with HTTP 401 (the key was passed with its quotes) and printed no cost. Logged in `handoff/lane-a.md`.

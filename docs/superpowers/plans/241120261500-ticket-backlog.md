@@ -510,6 +510,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Success criteria:**
   - [ ] Split file committed (keys only, no PDF content)
   - [ ] **User task:** the first Berlin gold batch verified; hours logged in the status doc
+- **As built (decisions 75, 88, 89):** `mkc/gold/` with `split_keys` (SHA-256 rank per operator, `ceil(n/2)` to dev, pinned dev keys), `draft_concept` and `ensure_independent` (refuses `extract_vision`'s model and model family), `store_gold_draft`, `export_items` and `import_items`; table `gold_item` (migration 0015; one drafted item and at most one blind label per key); CLI `mkc gold split|draft|export|import`; `backend/data/gold_split.yaml` (37 keys; lane A's 5 MKC-25 concepts pinned to dev); `scripts/check_gold.py` for the user task. The review UI's blind mode (MKC-29) can reuse `export_items(blind=True)`.
 
 ### MKC-25: Go/no-go vision check
 
@@ -518,8 +519,9 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Depends on:** MKC-23 (uses a throwaway vision call through ModelClient).
 - **Test:** 5 Berlin concepts read by vision, compared against user-verified topology.
 - **Success criteria:**
-  - [ ] Result table (concept, meters correct, upstream correct, components correct) in the status doc
-  - [ ] Decision recorded: **go**, or **Berlin only**; the design doc and status doc updated if Berlin only
+  - [x] Result table (concept, meters correct, upstream correct, components correct) in the status doc
+  - [x] Decision recorded: **go**, or **Berlin only**; the design doc and status doc updated if Berlin only
+- **As built (lane A, 28.11.2026 to 30.11.2026):** sub-issues MKC-25.1 to 25.3 (#228–#230). `draft_locked` for the whole record key (PR #225 finding 1, decision 85). `mkc.extraction.vision_check` (`load_truth`, `compare`, `check_concepts`, `results_table`, a CLI): one vision call per concept, the comparison of decision 86. The blank truth sheet `backend/data/go_no_go/truth.yaml` with concepts 12, 3, 11, 3.3 and 4.2; the procedure (user truth first, lane recommends, user decides) is decision 87. The sheet was drafted by the coordinator and verified by the user; it is validated strictly before any call. Live run 30.11.2026: all 5 concepts correct on meters, upstream and components (5 calls, EUR 0.038337); the user decided **go** on 30.11.2026.
 
 ---
 
