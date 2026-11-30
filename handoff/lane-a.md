@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 21:04
+**Last updated:** 30.11.2026, 21:08
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -616,6 +616,7 @@ Development agent, 30.11.2026, same branch and worktree. Coordinator answers to 
 
 ### Log (MKC-30 development agent, newest first)
 
+- **30.11.2026 21:08** `bash scripts/pre_pr.sh` at `b067db1` (21:04:45 to 21:08:26): only the expected reds. pytest `= 1 failed, 1965 passed, 2 skipped, 24 deselected, 6 warnings in 193.75s (0:03:13) =` (the 1 `test_the_repo_passes`); `check_catalogue.py` needs the Berlin line; markdownlint `Summary: 0 error(s)`; everything else ok; `22 commits in origin/main..HEAD`, over 200 lines `1a7a3a3` (354), `b1c3813` (213), `be183cc` (315). Next: the user's blind labels, then the approval pass in `/review` against `mkc_lane_a`; the PR waits.
 - **30.11.2026 21:04** MKC-30.6 full Berlin run (coordinator's GO, `run_max_cost_eur` 1.60, database `mkc_lane_a`, the same settings as step 1): `mkc run start --operator stromnetz-berlin --inline`, 20:47:38 to 21:04:00 (`date`), printed `run 2 created (mode full): 26 items` and `run 2: awaiting_approval`. Items: 19 `pending_approval`, 7 `failed` (all `step_limit`, 12 steps: `1.1`, `4.4`, `6`, `6.1`, `6.3`, `7`, `12`; their tool calls end in a chain of `render_region` calls (and `extract_text` for `12`) with no further `read_diagram`, so the model never reached `save_draft`). Concept 3 (item 8) saved the key again: draft 1's queue row now names item 8; run 1's item 1 stays `pending_approval` and is superseded when the key is decided. No draft decided. SQL over `run_log` (kind `model`, all ok): run 2 `247` calls EUR `1.481080`; run 1 `5` calls EUR `0.033520`; together `252` calls EUR `1.514600` (turn sums: run 2 EUR `1.481083`, run 1 EUR `0.033520`). Every call is a row of `run_log` in `mkc_lane_a`; per item (from SQL):
   - item 2 concept `1`: pending_approval, 8 calls, EUR 0.036034 (`run_log` ids 14 to 27)
   - item 3 concept `1.1`: failed, 13 calls, EUR 0.070588 (`run_log` ids 30 to 53)
