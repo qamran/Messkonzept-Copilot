@@ -267,21 +267,21 @@ def apply_decisions(facts: SiteFacts, decided: Decisions, text: str) -> SiteFact
     return _unstate(facts, unstated).model_copy(update={"flagged": flagged})
 
 
-def _unstate(facts: SiteFacts, keys: list[FactKey]) -> SiteFacts:
-    """Null each fact in `keys` and list it unknown, so `required_questions` asks it."""
+def _unstate(facts: SiteFacts, unstated: list[FactKey]) -> SiteFacts:
+    """Null each fact in `unstated` and list it unknown, so `required_questions` asks it."""
     data: dict[str, Any] = facts.model_dump()
-    for key in keys:
-        if key == "battery.present":
+    for fact in unstated:
+        if fact == "battery.present":
             data["battery"] = None
-        elif key == "extra_households":
+        elif fact == "extra_households":
             data["extra_households"] = None
-        elif key == "sve.modul14a":
+        elif fact == "sve.modul14a":
             for sve in data["sve"]:
                 sve["modul14a"] = None
         else:
-            parent, field = key.split(".")
+            parent, field = fact.split(".")
             if data[parent] is not None:
                 data[parent][field] = None
-    listed = set(facts.unknown) | set(keys)
-    data["unknown"] = [key for key in FACT_KEYS if key in listed]
+    listed = set(facts.unknown) | set(unstated)
+    data["unknown"] = [fact for fact in FACT_KEYS if fact in listed]
     return SiteFacts.model_validate(data)

@@ -1,0 +1,4 @@
+# Reviewed false positives of gitleaks' history scan (CI job `gitleaks`), one fingerprint each.
+# MKC-47: `elif key == "extra_households"` (a fact key, not a secret) in commit bd4233d;
+# the variable is renamed since, so only this commit's line matches.
+bd4233d3583926ab934b26c6c37ffaee251a376c:backend/src/mkc/advisor/facts.py:generic-api-key:278
