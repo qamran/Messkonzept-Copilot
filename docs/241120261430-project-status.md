@@ -296,7 +296,9 @@ User choices:
 | 5 | 21 | yes | `label_not_in_legend` G1, G2 | Z1, Z2a, Z2b (upstream Z1) | WR and G on Z2a, WR and G on Z2b |
 
 - **Findings of the live check:**
+  - the recorded replies (record mode, replies only) show each inverter read with `label` null and `marker` `*2`
   - concept 3 (the `*2` inverter): read as drawn; the inverter's marker matched footnote `*2)` (no `symbol_unmatched`)
   - concept 6 (title "... und Summenzähler"): the model gave Z1 the legend's purpose (Zweirichtung), not `Summenzähler`; the legend defines Z1, the sum role comes from the title. MKC-28's validation and the review decide which a draft keeps
   - concept 5 (two generators): two inverters counted against the two `*2` markers (no `count_mismatch`); Berlin prints the generators `G1` and `G2`, a numeric suffix the legend's rule (`Z2a`, `Z2b`) does not cover, so they are flagged for review, not renamed
+- **Limit:** `count_mismatch` only covers symbols the model tags with a marker; a missed symbol, or one read without its marker, still passes as valid (decision 91).
 - **LLM spend (MKC-26):** 3 vision calls, EUR 0.026506 in total (printed per call: 0.006757, 0.010801, 0.008948); no re-prompt was needed. Logged in `handoff/lane-a.md`.

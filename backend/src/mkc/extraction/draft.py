@@ -5,7 +5,8 @@ The fields are design section 7's Messkonzept without `status`, `approved_by` an
 (document hash, concept key) come from the harness, never from the draft (decision 56).
 `extra="forbid"` at every level, so an unknown field is refused, not dropped.
 
-The JSON schema for the vision prompt (MKC-26) is exported to `SCHEMA_FILE`; a test checks
+The JSON schema of the draft (for prompts that write a draft) is exported to `SCHEMA_FILE`;
+`read_diagram` (MKC-26) sends its own `ReadTopology` schema instead. A test checks
 that the file equals `model_json_schema()`. After a change to the model, run
 `uv run python -m mkc.extraction.draft` to write it again.
 """

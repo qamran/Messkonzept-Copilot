@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 12:24
+**Last updated:** 30.11.2026, 12:29
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -86,6 +86,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 1. Development agent: make the MKC-26 red tests green (MKC-26.1 to 26.4), the live check (MKC-26.5), the docs, the gate and the PR.
 
 ## Recent log
+
+- **30.11.2026 12:29** Development agent: the first `bash scripts/pre_pr.sh` at `3704cb3` failed only on the commit check: `1ed6dde bad trailer: 'Refs: qamra/Messkonzept-Copilot#240'` (my typo; every other step passed). Reworded: the branch reset to `dd15c8b`, `1ed6dde` cherry-picked with `qamran/` (now `35bbcde`), `3704cb3` cherry-picked (now `3d61dac`); the trees are identical (`git diff` against the backup branch: empty); pushed with `--force-with-lease` (`1ed6dde` had been pushed). Earlier commit ids in this file are unchanged. The recorded replies of the live check (replies only, no `base64`) show each inverter read with `label` null and `marker` `*2`, so the matched footnote and the count on p. 21 rest on them; the status doc says so, and decision 91 and the status doc state the limit (the count covers only symbols the model tags with a marker). My `test_diagram_checks.py` (3 tests, the gate on `count_mismatch`): written after the code, `3 passed in 0.41s`; with the gate removed `2 failed, 1 passed in 0.66s`. `draft.py`'s docstring no longer says its schema is the vision prompt's. Clean-up: the scratch copies of both PDFs deleted (12:28); the live check's rows in the local `mkc` database (run 1, items 1 to 3, the cached legend, the source document and the Berlin operator row) deleted. The test agent's files: `git diff c6df974 --stat` over the eight files and `drafts.py`: empty.
 
 - **30.11.2026 12:24** Development agent (MKC-26.5): docs: decisions 90 (the legend), 91 (`read_diagram`) and 92 (`Summenzähler`, the prompts in the image, the pixel cap) in design section 18, none unused; status doc section `## Diagram reading (MKC-26)` (labels without a code of ours: Berlin `vZ`; SachsenNetze `Z`, `GW`, `EMS`; the live check and its findings); the backlog's MKC-26 criteria ticked and its "As built" note. markdownlint (`markdownlint-cli2@0.18.1`) on the five changed Markdown files: "Summary: 0 error(s)"; every `scripts/check_*.py` exits 0.
 
