@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 09:27
+**Last updated:** 30.11.2026, 09:48
 
 This file is how agents resume work after a session restart.
 
@@ -254,6 +254,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **30.11.2026 09:48** The user's go/no-go decision for MKC-25: **go**. Lane A's live run (09:41:30 to 09:42:42, 5 calls `google/gemini-3.8-flash`, "5 calls, total EUR 0.038337"; one earlier attempt failed with HTTP 401, quoted key, no cost printed) matched the truth sheet on all 5 concepts (meters, upstream, components). The user verified the truth sheet and gold batch 1 together (1.5 h). Lane A: head `58df98f`, gate red only on the missing `**Decision:**` line; the development agent writes it after the test agent's mutation pass (running). Lane A2: gold batch 1 imported (6 items, verified by qamran, local `mkc_gold`), gate green at `7dd1a92`, head `e5c7080`; mutation pass running.
 - **30.11.2026 09:27** MKC-26 gets a third new criterion (issue #26 edited, GitHub 08:27:35Z; backlog matches): unlabelled symbols are identified from the image and cross-checked against the text. Berlin's inverter (WR) has no letter and is not in the legend, but its symbol carries the marker *2 and footnote *2 names "Wechselrichter". A symbol with no text match is flagged for review.
 - **30.11.2026 09:22** The user's decision: MKC-26 uses the legend flow. The operator's legend ("Bezeichnungen", Berlin PDF p. 3) is read once per document and passed with every diagram; labelled boxes are classified from it, while unlabelled symbols (WR) and the wiring still come from the image. Found while preparing the MKC-25 truth and MKC-24 gold review sheets: the coordinator had classified labels from our code list, not the operator's legend; the legend agrees with every reading (S = Energieflussrichtungssensor, SV is the operator's code). Issue #26 edited (GitHub 08:22:36Z): scope, `extract_legend`, two new criteria including the "Summenzähler" schema gap from gold batch 1 concept 6. Backlog entry updated to match. MKC-26's lane records it as a decision in its block.
 - **28.11.2026 10:53** Wave 4 started: MKC-227 (#227) created (`date` 10:49:38), `In progress` with #24 and #25 (both assigned to `qamran`; `date` 10:50:16); branch `mkc-227-wave-4-coordinator` from `62d4138`; worktrees `lane-a` (`mkc-25-vision-check`) and `lane-a2` (`mkc-24-gold-tooling`) from `47e110a`, pushed by 10:50:24; Docker Desktop started, Compose db up (10:51:27). Test agents of both lanes started with the briefs under Lanes. `f4039d3` (10:52:40) fixes the flaky `test_retrieval_trace.py:159` (data columns only; `17 passed`). Status doc: decision blocks 85–87 (A) and 88–89 (A2), live-call budgets.
