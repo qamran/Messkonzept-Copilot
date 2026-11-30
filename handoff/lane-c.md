@@ -180,6 +180,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **30.11.2026 14:56** Development agent: red frontend test `frontend/src/components/advisor/DecisionNotices.test.tsx` (flagged text quoted in "Flagged input"; unchecked guards in a separate "Checks not run" region; nothing shown when all ran). `npx vitest run src/components/advisor/DecisionNotices.test.tsx`: "Test Files  1 failed (1)" (the component does not exist).
+
 - **30.11.2026 14:55** Development agent: the guard hook in `mkc/rag/retriever.py`: `retrieve(..., guard=None)` screens each returned chunk once after the trace and sets `RetrievedChunk.flagged` (default False); flagged chunks stay in place. `uv run pytest tests/rag -q`: "171 passed, 2 deselected, 4 warnings".
 
 - **30.11.2026 14:54** Development agent: the advisor's decisions. `extract_facts(..., *, decisions=None)` asks one decision request after the extraction (scope Choice, injection Noul, "is it stated?" per fact key: 9 questions) and applies them with the bands (`apply_decisions`); `SiteFacts.flagged` and `SiteFacts.unchecked`; `get_decision_client` (own model client from settings, never the facts one; a misconfigured backend gives None and the route degrades). `uv run pytest tests/decision tests/advisor -q`: "159 passed, 3 deselected" (MKC-36's advisor tests unedited); `uv run mypy`: "Success: no issues found in 90 source files".
