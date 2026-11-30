@@ -44,6 +44,7 @@ Imports of new code sit inside each test, so every test fails on its own. Each f
   - Red: `classify_error` maps `TypeSafeAPIConnectionError` to `TransientModelError`, and a 429 to `TransientModelError` with `retry_after == 7.0` seconds (`Retry-After: 7`; the library keeps it as `retry_after_ms`); `DecisionClient.from_settings` on `jev` raises the mapped error from a typed call, cause kept; a `{"type": "refusal"}` answer is a `DecisionError`, not transient.
   - Green guards: a one-sided Noul criterion is sent as given (`yes` only or `no` only; MKC-46 survivors 7 and 8), the decision model has `timeout == turn_timeout_seconds` (survivor 12), and `pyproject.toml` lists `langchain-typesafe==0.1.0` (the ticket's criterion).
 - **`frontend/src/pages/AdvisorPage.flagged.test.tsx`** (1 red, 1 green guard): when `/api/advisor/facts` returns `flagged: [{ text, source }]`, the page shows a region with an accessible name matching `/flagged/i` (for example `<section aria-label="Flagged input">`) that contains the flagged text; with `flagged: []` there is no such region (**green now**). The payload is an untyped object, so lint and typecheck stay green until `advisor.ts` gets the type.
+- `tests/decision/test_decide_live.py` (`@pytest.mark.live`, deselected, not run): `DecisionClient.from_settings` on `llm` and `jev`, four typed calls each on a synthetic household (PV yes, wallbox no, segment `household`, a score inside the rubric). For the development agent's budgeted live check.
 
 #### Assumptions (MKC-47)
 
