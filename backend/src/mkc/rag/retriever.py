@@ -30,7 +30,7 @@ import logging
 import re
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sqlalchemy import bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
@@ -97,6 +97,9 @@ class RetrievedChunk:
     source_ref: str
     text: str
     """The stored chunk text, unchanged. Untrusted: use `as_prompt_data()` in a prompt."""
+    flagged: bool = False
+    """MKC-47: the injection guard flagged this text (`retrieve(..., guard=...)`). A flagged
+    chunk is kept, for a human to see (design section 10); MKC-51 shows it."""
 
     def as_prompt_data(self) -> str:
         """The chunk as untrusted data for a prompt: one `<retrieved_passage>` tag around JSON
@@ -146,9 +149,14 @@ def retrieve(
     embedder: QueryEmbedder,
     tracers: Sequence[RetrievalTracer] = (),
     scope: TraceScope | None = None,
+    guard: Callable[[str], bool] | None = None,
 ) -> list[RetrievedChunk]:
     """The `k` chunks that best match `query`, best first. `ValueError` for `k` outside
-    1..`MAX_K` or a blank query, before anything runs (and untraced)."""
+    1..`MAX_K` or a blank query, before anything runs (and untraced).
+
+    MKC-47: with `guard` (True = flagged; e.g. `mkc.decision.wiring.guard_text` bound to a
+    decision client), each returned chunk's text is screened once and flagged chunks are
+    marked, kept in place: never dropped."""
     if not 1 <= k <= MAX_K:
         raise ValueError(f"k must be between 1 and {MAX_K}, not {k}")
     if not query.strip():
@@ -185,6 +193,8 @@ def retrieve(
             ),
             tracers,
         )
+    if guard is not None:
+        found = [replace(chunk, flagged=guard(chunk.text)) for chunk in found]
     return found
 
 
