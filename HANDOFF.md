@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 13:26
+**Last updated:** 30.11.2026, 13:45
 
 This file is how agents resume work after a session restart.
 
@@ -23,7 +23,7 @@ This file is how agents resume work after a session restart.
 - **Remotes:**
   - `origin` = qamran/Messkonzept-Copilot (home, public)
   - `turing` = TuringCollegeSubmissions/qshahz-AE.CAP.AFA.1.1 (code-only mirror, no issues; ADR 005 option (c), decision 35)
-  - Both at `3297e10` (merge of PR #237).
+  - Both at `7b1e888` (merge of PR #244).
 - **`main` is protected:** PRs only, enforced for admins. Required checks: the `ci` jobs `backend`, `frontend`, `gitleaks`, `dependency-scan` and `docs` (since 25.11.2026 09:50, MKC-6.5) `image` (since 13:52, MKC-8) and `kind` (since 15:42, MKC-9); the branch must be up to date with `main`. `publish` is not required (skipped on PRs).
 - **Agent rules:** `AGENTS.md` (CLAUDE.md imports it). The development agent continues without asking and stops only for genuine decisions (decision 36).
 - **Done:**
@@ -61,13 +61,13 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 
 | Lane | Tickets | File | State |
 |---|---|---|---|
-| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-25 done (PR #235, `6a55eff`; the user decided go); MKC-26 in review (PR #244, branch `mkc-26-legend-diagrams`) |
+| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-26 done (PR #244, `7b1e888`); next MKC-28 (wave 6) |
 | A2. SachsenNetze and gold | MKC-27 (after MKC-21) → 24 (after MKC-23) | `handoff/lane-a2.md` | MKC-24 done (PR #236, `28254c4`); the lane's chain is done |
 | B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); paused: MKC-37 waits on MKC-30 |
-| C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-46 done (PR #195, `085323a`); next MKC-47 waits on MKC-36 and MKC-26 |
+| C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-46 done (PR #195, `085323a`); next MKC-47 (wave 6; MKC-36 and MKC-26 are done) |
 | D. RAG | MKC-49 → 50 → (51 after MKC-38) | `handoff/lane-d.md` | MKC-50 done (PR #216, `3636edb`); paused: MKC-51 waits on MKC-38 |
 
-Wave 5 worktree (cut from `origin/main` `3297e10`, branch pushed at 11:24): `<lanes>/lane-a` on `mkc-26-diagram-reading` (`<lanes>` is the folder `mkc-lanes` next to the repo folder). Wave 4's two worktrees were removed after PR #237's merge; wave 3's after `a10d09c`; wave 2's three at 01:31:45 on 28.11.2026.
+No lane worktree is open (`<lanes>` is the folder `mkc-lanes` next to the repo folder). Wave 5's `<lanes>/lane-a` (branch `mkc-26-diagram-reading`, renamed `mkc-26-legend-diagrams`) was removed clean at 13:40 after PR #244's merge; wave 4's two after PR #237's merge; wave 3's after `a10d09c`; wave 2's three at 01:31:45 on 28.11.2026.
 
 Wave 5 grants and rulings beyond AGENTS.md (in the lane A brief, 30.11.2026), for MKC-26:
 
@@ -94,6 +94,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## In progress
 
+- **Wave 5 done (30.11.2026):** MKC-26 (lane A, PR #244, `7b1e888`, decisions 90–92), review PASS, merged and deployed (log below). Mutation pass 87/71/16 tried/killed/survived, all 16 equivalent or near-equivalent and accepted. Spend EUR 0.026506. The coordinator's close-out goes in MKC-238's PR. **Next: wave 6** = MKC-28 (lane A, validation and LBS inference) and MKC-47 (lane C, `DecisionClient` and wiring). Each needs a decision block from 93 and a live-call budget. Recommended: start wave 6 in a fresh session, cutting its coordinator branch from MKC-238's merge.
 - **Wave 5 started (30.11.2026):** MKC-238 (#238, coordinator log; branch `mkc-238-wave-5-coordinator` from `mkc-227-wave-4-closeout`, so the PR #237 post-merge log `9d6c4a4` rides along); MKC-26 (lane A) `In progress`, assigned to `qamran`; the test agent writes the red acceptance tests, then the development agent, then the mutation pass.
 - **Wave 4 done (30.11.2026):** MKC-25 (lane A, PR #235, `6a55eff`, decisions 85–87; the user decided **go**) and MKC-24 (lane A2, PR #236, `28254c4`, decisions 75 and 88–89; Berlin gold batch 1, 6 concepts), each review PASS, merged and deployed (log below). Mutation passes: A 59/51/8, A2 114/108/6 tried/killed/survived; A's V8 fixed, the rest accepted as equivalent or near-equivalent. The user's time: 1.5 h (truth sheet and gold batch 1). The coordinator's close-out goes in MKC-227's PR. **Next: wave 5** = MKC-26 (lane A, diagram reading with the legend flow, issue #26 updated 30.11.2026; it needs a live-call budget and a decision block from 90). Recommended: start wave 5 in a fresh session, cutting its coordinator branch from MKC-227's merge.
 - **Wave 4 started (28.11.2026):** MKC-227 (#227, coordinator log; branch `mkc-227-wave-4-coordinator` from `mkc-218-wave-3-closeout`); MKC-25 (lane A) and MKC-24 (lane A2) `In progress`, assigned to `qamran`; the test agents write the red acceptance tests. The flaky lane D test (`test_retrieval_trace.py:159`) is fixed on this branch (`f4039d3`, data columns only). Both tickets end in user tasks (the MKC-25 truth sheet and go / Berlin only; the first Berlin gold batch); their reviews start only once that evidence is on the branch.
@@ -107,6 +108,22 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 - Process rules after the MKC-20 FAIL round: run CI's exact commands (now `bash scripts/pre_pr.sh`) before any claim; copy numbers from output; times from `date`, git or GitHub; start the review only after `gh pr checks` is green.
 
 ## Next steps
+
+- Wave 5 findings (PR #244 review comment 7278578481; all non-blocking), for the tickets named:
+  - **MKC-28:**
+    - Berlin prints the generators as `G1` and `G2`; they are flagged `label_not_in_legend`.
+    - Concept 6's Z1 was read as Zweirichtung, not `Summenzähler`.
+    - `count_mismatch` covers only symbols the model tags with a marker (decision 91).
+  - **Lane A hardening:**
+    - A provider error inside `read_diagram` comes back as `tool_failed`, with no backoff. A bad key burns steps instead of stopping the run as `setup_error`.
+    - An invalid read can repeat until the step limit.
+    - `_png` accepts any stored PNG by content hash, not only renders of the item's own document.
+    - `charge` relies on tools running in the loop's thread; a tool pool would drop the vision cost silently.
+  - **Evaluation tickets (MKC-31 on):** the legend cache writes `tool_cache` in baseline mode too; decide before E-runs.
+  - **MKC-29:** `select_examples` returns draft bodies; revisit once a reviewer can edit a record.
+  - **Runbook (any later PR):** name `MKC_RENDER_MAX_PIXELS` and `MKC_PROMPTS_DIR`.
+  - **Evidence:** the live check's scratch script and recorded replies are outside the repo.
+  - **Old branch:** `mkc-26-diagram-reading` on `origin` (ends at `1ed6dde`, the `qamra/` trailer) waits for the user's OK to delete.
 
 - Wave 4 findings (review comments, gold batch 1 and the mutation passes; all non-blocking), for the tickets named:
   - **MKC-26:** the go/no-go comparison is a set, so it can't tell one inverter from two on a meter (PR #235 observation 3). MKC-26's validation should count components. The legend flow and the symbol cross-check are already in #26.
@@ -279,6 +296,12 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **30.11.2026 13:45** PR #244 (MKC-26) merged by the review agent (Fable) on PASS: merge commit `7b1e888` (GitHub 12:32:25Z = 13:32:25), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/244#issuecomment-7278578481>. Wave 5 is done.
+  - #26 closed by the PR; #239–#243 closed by the coordinator; all six set to `Done` (13:33).
+  - `turing/main` = `origin/main` = `7b1e888` (13:33).
+  - `cd` run 46419628138: `backend` gate approved (deployment queued 12:37:07Z), smoke "/health ok, /api/version commit 7b1e8883…"; `frontend` gate approved (queued 12:38:26Z), "`https://messkonzept-copilot.vercel.app` and /admin answer"; run success 12:39:40Z.
+  - `main` merged into this branch; the status doc's MKC-26 state line (finding 1) fixed here.
+  - Worktree `<lanes>/lane-a` removed clean (13:40).
 - **30.11.2026 13:26** PR #244 (MKC-26) is under review (review agent Fable) at head `b452747`, CI all green there.
   - **Branch move:** the lane moved from `mkc-26-diagram-reading` to `mkc-26-legend-diagrams`. The pushed commit `1ed6dde` had `Refs: qamra/`, and the force push to reword it was refused by the permission system. The user chose a new branch with a plain push. The old branch still ends at `1ed6dde`; deleting it waits for the user's OK.
   - **Gate:** `bash scripts/pre_pr.sh` at `b452747`: `1605 passed, 2 skipped, 22 deselected`, all steps passed. Four commits over 200 lines (disclosed in the PR).
