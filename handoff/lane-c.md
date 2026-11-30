@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 30.11.2026, 15:57
+**Last updated:** 30.11.2026, 16:12
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,8 +11,8 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-47` (`#47`), DecisionClient and wiring (features 66 and 67): the test agent's red tests are green; the live check passed; docs written (decisions 96 to 98, ADR 004 amendment, status doc section "Decision layer wiring (MKC-47)", backlog). The coordinator's rulings 1 and 2 (open questions 2 and 3) are built; next the gate and the PR.
-  - Sub-issues (assigned `qamran`, on the board, linked to `#47`, In progress): `MKC-47.1` (`#247`, typed calls, LLM fallback, bands), `MKC-47.2` (`#248`, advisor wiring, seams, retriever hook), `MKC-47.3` (`#249`, advisor notices, live check, docs).
+- `MKC-47` (`#47`), DecisionClient and wiring (features 66 and 67): the test agent's red tests are green; the live check passed; docs written (decisions 96 to 98, ADR 004 amendment, status doc section "Decision layer wiring (MKC-47)", backlog). PR #255 is open; its review was **FAIL** (B1: a decision call failing with a provider 4xx or a NaN reply returned 500 on `llm` instead of degrading). Fixing B1 test-first; then the gate, the PR body, Testing.
+  - Sub-issues (assigned `qamran`, on the board, linked to `#47`, back In progress after the FAIL): `MKC-47.1` (`#247`, typed calls, LLM fallback, bands), `MKC-47.2` (`#248`, advisor wiring, seams, retriever hook), `MKC-47.3` (`#249`, advisor notices, live check, docs).
 
 ### Coordinator's answers (MKC-47, 30.11.2026)
 
@@ -215,9 +215,11 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. Development agent: rerun `bash scripts/pre_pr.sh`, push, open the PR and set `#47` and `#247`–`#249` to Testing.
-2. Test agent: the mutation pass is done (section "Mutation pass (MKC-47)"); next the review agent once `gh pr checks` is green.
-3. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)"). MKC-51: bind the retriever's guard and show the flag.
+1. Development agent: fix the review's B1 (red tests `tests/decision/test_advisor_failures.py`), N1, N2, N6; `bash scripts/pre_pr.sh`, push, update PR #255's body, set `#47` and `#247`–`#249` to Testing.
+2. Review agent: re-review PR #255 once `gh pr checks` is green.
+3. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
+4. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
+5. **For MKC-48 (review N4, N5):** the replay key does not include `chat_structured`'s `method` (harmless while `decide` is the only caller that sets one); with the shipped bands, gating nulls an extracted fact on any "stated" below 0.8 (over-asking, the fail-safe side), which MKC-48 tunes.
 
 ### Open questions (MKC-47, for the coordinator)
 
@@ -227,9 +229,11 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **30.11.2026 16:12** Development agent: review of PR #255 at `fd0dc7b`: **FAIL** (B1; non-blocking N1 to N6). Red tests for B1, `tests/decision/test_advisor_failures.py`, through `POST /api/advisor/facts` with the decision clients built by `from_settings`: provider HTTP 400, 403, 404, 422 and a NaN or infinite number on `llm` return 500 ("6 failed, 4 passed"; the 500 is "Internal Server Error"); 400, 403, 422 on `jev` already degrade, and a plain `ValueError` (a bug) still gives 500 (guards). N1 and N3–N5 logged in "In progress" and "Next steps"; N2 corrected in the 15:18 entry (line 278 at `bd4233d` is the `sve.modul14a` branch of the fact comparison).
+
 - **30.11.2026 15:57** Test agent: mutation pass on PR #255 (`a5ddf98`), see "Mutation pass (MKC-47)": run 1 "mutants tried: 82, killed: 53, survived: 29"; 23 survivors were real gaps, each now killed by a new test (run 2: "mutants tried: 29, killed: 23, survived: 6", the 6 equivalent or near-equivalent). No new test is red on the development agent's code. Whole backend suite `uv run pytest -q`: "1686 passed, 2 skipped, 24 deselected, 6 warnings in 146.79s (0:02:26)"; mypy "Success: no issues found in 90 source files"; ruff clean. Frontend `npm test`: "Test Files  13 passed (13)", "Tests  60 passed (60)"; lint and typecheck clean.
 
-- **30.11.2026 15:18** Development agent: PR #255 opened (assigned `qamran`; `#47`, `#247`–`#249` set to Testing). CI's `gitleaks` (full history) failed on one false positive: `generic-api-key` on `elif key == "extra_households"` in `bd4233d`, `backend/src/mkc/advisor/facts.py:278`. History cannot be rewritten (no force push), so: the variable is renamed (`fact`), and a new root `.gitleaksignore` holds that one fingerprint with a comment. Local `gitleaks git . --redact`: "no leaks found"; without the file: "leaks found: 1". `uv run pytest tests/decision tests/advisor -q`: "160 passed, 3 deselected"; every `scripts/check_*.py` exits 0. For the coordinator: the new `.gitleaksignore` is a shared file.
+- **30.11.2026 15:18** Development agent: PR #255 opened (assigned `qamran`; `#47`, `#247`–`#249` set to Testing). CI's `gitleaks` (full history) failed on one false positive: `generic-api-key` on the `sve.modul14a` branch of the fact comparison (corrected 16:12 from the `extra_households` branch, review N2) in `bd4233d`, `backend/src/mkc/advisor/facts.py:278`. History cannot be rewritten (no force push), so: the variable is renamed (`fact`), and a new root `.gitleaksignore` holds that one fingerprint with a comment. Local `gitleaks git . --redact`: "no leaks found"; without the file: "leaks found: 1". `uv run pytest tests/decision tests/advisor -q`: "160 passed, 3 deselected"; every `scripts/check_*.py` exits 0. For the coordinator: the new `.gitleaksignore` is a shared file.
 
 - **30.11.2026 15:15** Development agent: `bash scripts/pre_pr.sh` on `97eb821` exit 0: "1667 passed, 2 skipped, 24 deselected, 6 warnings in 153.18s (0:02:33)"; mypy "Success: no issues found in 90 source files"; "pre-PR gate: all steps passed"; over 200 lines: `ac3181f` (240), `04f72b5` (208), the test agent's. This lane-file entry is the only commit after it. Next: push, PR, Testing.
 
