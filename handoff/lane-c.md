@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 30.11.2026, 15:18
+**Last updated:** 30.11.2026, 15:57
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -86,6 +86,49 @@ A scratch script (not committed) with the synthetic household of `tests/decision
 Six calls, all answered; `json_schema` structured output works on `google/gemini-3.5-flash-lite` through OpenRouter. No retries.
 
 Seventh call, the advisor's wired request (`decide(TEXT, advisor_questions(FACT_TEXT.items()))`, nine questions, `llm` only) on "EFH, 10 kWp PV Ueberschuss, Batterie am gleichen Wechselrichter, Waermepumpe Modul 2", 30.11.2026 15:06:33, `openrouter:google/gemini-3.5-flash-lite`, EUR 0.00092115756. Read with `DEFAULT_BANDS`: injection 0.0 "no" (clean); scope `household`, confidence 1.0 "yes"; stated "yes" (1.0) for `pv.kwp`, `pv.feed_in`, `battery.present`, `battery.inverter`, `sve.modul14a`; "no" (0.0) for `pv.generation_metered` and `extra_households`, which the text does not state, so they are asked.
+
+### Mutation pass (MKC-47, test agent, PR #255 head `a5ddf98`)
+
+One mutant at a time, each against its tests (`uv run pytest -x -q tests/decision tests/advisor`, plus `tests/models` for the provider and `chat_structured` mutants, `tests/rag/test_retriever*.py` for the retriever, `npx vitest run src/pages src/components/advisor` for the frontend), the file restored byte for byte after each; no mutant committed (`git status` clean of source changes after both runs). The script is in the test agent's scratchpad, not the repo.
+
+- **Run 1 (before the new tests):** "mutants tried: 82, killed: 53, survived: 29".
+- **Run 2 (the 29 survivors, with the new tests):** "mutants tried: 29, killed: 23, survived: 6". Every G survivor is killed; no new test is red on the development agent's code (no bug found).
+
+Survivors of run 1 (E equivalent, NE near-equivalent, G real gap):
+
+| Id | File | Mutant | Class | Killed by |
+|---|---|---|---|---|
+| c12 | `decision/client.py` | `choice` sends `'?'` as its question | G | `test_choice_and_score_send_their_question` |
+| t2 | `decision/types.py` | `ScoreAnswer.confidence` without bounds | NE | (LangChain's `ScoreAnswer` already bounds it; MKC-46 survivors 4 and 5) |
+| l3 | `decision/llm.py` | the state sent without its `<state>` wrapper | G | `test_the_state_is_wrapped_and_cannot_close_its_wrapper` |
+| l4 | `decision/llm.py` | `<` in the state not escaped | G | the same |
+| l5 | `decision/llm.py` | a Choice's certainty set to 1.0 | G | `test_a_choice_keeps_the_stated_certainty_and_spreads_the_rest` |
+| l6 | `decision/llm.py` | the other labels get probability 0 | G | the same |
+| l8 | `decision/llm.py` | a Score's mass always on level 0 | G | `test_a_score_puts_its_mass_on_the_nearest_level` |
+| l9 | `decision/llm.py` | a Noul not clamped | G | `test_a_noul_outside_zero_to_one_is_clamped` |
+| l10 | `decision/llm.py` | `_clamp` without the lower bound | G | the same, and `test_a_choice_certainty_outside_zero_to_one_is_clamped` |
+| l11 | `decision/llm.py` | the questions left out of the system prompt | G | `test_the_system_prompt_carries_each_question_and_its_labels_and_levels` |
+| l12 | `decision/llm.py` | a Choice's labels left out | G | the same |
+| l13 | `decision/llm.py` | a Noul's question left out | G | the same |
+| l14 | `decision/llm.py` | a Choice's confidence set to 1.0 | G | `test_a_choice_keeps_the_stated_certainty_and_spreads_the_rest` |
+| h4 | `decision/thresholds.py` | `stated` high 0.8 → 0.99 | NE | (a default's value; MKC-48 tunes and pins the bands) |
+| w6 | `decision/wiring.py` | `Flagged.text` stripped | G | `test_guard_text_returns_the_text_exactly_as_given` |
+| w7 | `decision/wiring.py` | triage reads the `injection` band | E | (both defaults are 0.1/0.9) |
+| f3 | `advisor/facts.py` | the decisions read the raw text, not the stripped text | NE | (differs only in outer whitespace) |
+| f6 | `advisor/facts.py` | a confident label replaces the extraction's own out-of-scope note | G | `test_the_extractions_own_out_of_scope_note_is_kept` |
+| f7 | `advisor/facts.py` | gating runs on an out-of-scope site | G | `test_an_out_of_scope_site_gets_no_unknown_facts` |
+| f9 | `advisor/facts.py` | an unstated `battery.present` not nulled | G | `test_an_unstated_fact_of_each_shape_is_nulled_and_asked` |
+| f10 | `advisor/facts.py` | an unstated `extra_households` not nulled | G | the same |
+| f11 | `advisor/facts.py` | an unstated `sve.modul14a` not nulled | G | the same |
+| f12 | `advisor/facts.py` | the extraction's own `unknown` dropped | G | `test_gating_keeps_what_the_extraction_listed_unknown` |
+| f13 | `advisor/facts.py` | `unknown` sorted by name, not by fact-key order | NE | (a set in meaning; `required_questions` has its own fixed order) |
+| f17 | `advisor/facts.py` | the generation-meter fact text empty | G | `test_each_stated_question_names_its_fact` |
+| p3 | `models/providers.py` | `retry_after_ms > 0` instead of `>= 0` | NE | (a 0 ms delay falls back to the header, which then reads 0 too) |
+| p5 | `models/providers.py` | any TypeSafe API error becomes a `DecisionError`, a 429 too | G | `test_a_rate_limited_decision_is_transient_not_a_decision_error` |
+| m1 | `models/client.py` | `method=None` passed on by default | G | `test_chat_structured_sends_no_method_key_by_default` |
+| u7 | `AdvisorPage.tsx` | `unchecked` not passed to the notices | G | `AdvisorPage.unchecked.test.tsx` |
+
+New test files: `backend/tests/decision/test_fallback_details.py`, `backend/tests/decision/test_mutation_kills.py`, `frontend/src/pages/AdvisorPage.unchecked.test.tsx`.
 
 ### MKC-46 (merged, PR #195)
 
@@ -173,7 +216,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 ## Next steps
 
 1. Development agent: rerun `bash scripts/pre_pr.sh`, push, open the PR and set `#47` and `#247`–`#249` to Testing.
-2. Test agent: the mutation pass on the development agent's code.
+2. Test agent: the mutation pass is done (section "Mutation pass (MKC-47)"); next the review agent once `gh pr checks` is green.
 3. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)"). MKC-51: bind the retriever's guard and show the flag.
 
 ### Open questions (MKC-47, for the coordinator)
@@ -183,6 +226,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **30.11.2026 15:57** Test agent: mutation pass on PR #255 (`a5ddf98`), see "Mutation pass (MKC-47)": run 1 "mutants tried: 82, killed: 53, survived: 29"; 23 survivors were real gaps, each now killed by a new test (run 2: "mutants tried: 29, killed: 23, survived: 6", the 6 equivalent or near-equivalent). No new test is red on the development agent's code. Whole backend suite `uv run pytest -q`: "1686 passed, 2 skipped, 24 deselected, 6 warnings in 146.79s (0:02:26)"; mypy "Success: no issues found in 90 source files"; ruff clean. Frontend `npm test`: "Test Files  13 passed (13)", "Tests  60 passed (60)"; lint and typecheck clean.
 
 - **30.11.2026 15:18** Development agent: PR #255 opened (assigned `qamran`; `#47`, `#247`–`#249` set to Testing). CI's `gitleaks` (full history) failed on one false positive: `generic-api-key` on `elif key == "extra_households"` in `bd4233d`, `backend/src/mkc/advisor/facts.py:278`. History cannot be rewritten (no force push), so: the variable is renamed (`fact`), and a new root `.gitleaksignore` holds that one fingerprint with a comment. Local `gitleaks git . --redact`: "no leaks found"; without the file: "leaks found: 1". `uv run pytest tests/decision tests/advisor -q`: "160 passed, 3 deselected"; every `scripts/check_*.py` exits 0. For the coordinator: the new `.gitleaksignore` is a shared file.
 
