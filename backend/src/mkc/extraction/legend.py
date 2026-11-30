@@ -170,7 +170,7 @@ def _wording(label: _Word, labels: Sequence[_Word], text: Sequence[_Word]) -> st
 # --- kinds and codes ------------------------------------------------------------------------
 
 
-def _fold(text: str) -> str:
+def fold(text: str) -> str:
     text = text.casefold()
     for umlaut, plain in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
         text = text.replace(umlaut, plain)
@@ -178,7 +178,7 @@ def _fold(text: str) -> str:
 
 
 def _is_meter(wording: str) -> bool:
-    folded = _fold(wording)
+    folded = fold(wording)
     return any(word in folded for word in ("messeinrichtung", "messstelle", "zaehler"))
 
 
@@ -203,12 +203,12 @@ _DEVICE_CODES: tuple[tuple[tuple[str, ...], ComponentKind], ...] = (
 
 
 def _meter_code(wording: str) -> str | None:
-    folded = _fold(wording)
+    folded = fold(wording)
     return next((code for words, code in _METER_CODES if any(w in folded for w in words)), None)
 
 
 def _device_code(label: str, wording: str) -> str | None:
     if label in get_args(ComponentKind):
         return label
-    folded = _fold(wording)
+    folded = fold(wording)
     return next((code for words, code in _DEVICE_CODES if any(w in folded for w in words)), None)
