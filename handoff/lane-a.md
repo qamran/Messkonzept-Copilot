@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 14:43
+**Last updated:** 30.11.2026, 14:47
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -113,6 +113,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 2. Development agent (MKC-28): sub-issues, then make the red tests green.
 
 ## Recent log
+
+- **30.11.2026 14:47** Development agent (MKC-28.2): the topology matcher in `mkc/reference/lbs.py` (grant: additions for matching only): `count_range(anzahl)` reads every count of the Codeliste (`1`, `0-1`, `0-N`, `1-N`, `≥0`, `≥1`, `≥2`); `fits(meters, structure, generation=, storage=)` matches meters as (level, direction) to the structure's MeLo objects by count, level 1 being `Netzübergabe` and deeper levels `Hinterschaltung` or `Differenzmessung`. Red first: my `tests/reference/test_lbs_match.py` (18 tests) failed on the import; now `pytest tests/reference`: `35 passed in 0.88s`. Fetch disclosed: the Berlin (sha256 `4e12c90f…29a18`) and SachsenNetze (`7200b472…0bec`) PDFs with `curl` at 14:44 into the session scratchpad outside the repo, to dump the region text lines of Berlin concepts 3, 5, 6, 11.1 and every SachsenNetze concept before fixing rule (b) (no model call): Berlin prints labels as text, several on one line (`Z 2a Z 2b`, `G1 G2 Verbrauchseinrichtungen`, `Z 2 Z Z Z Z`, `SE SV`); SachsenNetze's diagrams carry no text labels, only the `Anforderung:` list, where the digit of `Z1` is a subscript on a line of its own (`Z – Zweirichtungszähler` / `1`).
 
 - **30.11.2026 14:43** Development agent (MKC-28.1): sub-issues MKC-28.1 to 28.5 created (#250 to #254, GitHub `createdAt` 13:41:02Z to 13:41:19Z), linked to #28, on the board `In progress`, assigned to `qamran`; the coordinator's answers recorded above. Ruling 3: `infer_lbs` in `Role` and one line in `models.yaml`; ruling 5: a device label also matches the legend without a numeric suffix (`G1`, `G2` count as `G`; a meter keeps the alphabetic rule, so `Z9` stays flagged); ruling 6: the runbook names `MKC_RENDER_MAX_PIXELS` and `MKC_PROMPTS_DIR`. `pytest tests/extraction/test_mkc28_settings.py tests/models tests/extraction/test_read_diagram.py tests/extraction/test_diagram_mutants.py`: `201 passed, 12 deselected in 34.09s` (red before: 4 of `test_mkc28_settings.py` and `test_roles_match_the_ticket`).
 

@@ -10,6 +10,9 @@ section 8.1), so the loader rejects codes that fail it. That catches typos; it d
 prove a code is in the Codeliste.
 """
 
+import re
+from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -182,6 +185,53 @@ def load_lbs(path: Path = DEFAULT_PATH) -> list[LbsStructure]:
             raise LbsDataError(f"duplicate structure code {structure.code}")
         seen.add(structure.code)
     return structures
+
+
+_RANGE = re.compile(r"^(?:(\d+)|(\d+)-(\d+|N)|≥(\d+))$")
+
+
+def count_range(anzahl: str) -> tuple[int, int | None]:
+    """An object's count (`1`, `0-1`, `0-N`, `1-N`, `≥2`) as (minimum, maximum or None)."""
+    found = _RANGE.match(anzahl)
+    if found is None:
+        raise ValueError(f"no count: {anzahl!r}")
+    exact, low, high, at_least = found.groups()
+    if exact is not None:
+        return int(exact), int(exact)
+    if at_least is not None:
+        return int(at_least), None
+    return int(low), None if high == "N" else int(high)
+
+
+def fits(
+    meters: Sequence[tuple[int, str]],
+    structure: LbsStructure,
+    *,
+    generation: bool = False,
+    storage: bool = False,
+) -> bool:
+    """Whether meters, as (level, direction) pairs, fit the structure's MeLo objects (MKC-28,
+    decision 94). Level 1 is a meter at the grid connection (`Netzübergabe`), a deeper level a
+    meter behind another one (`Hinterschaltung` or `Differenzmessung`: a drawing does not tell
+    them apart). The meters of each level and direction must fit the counts of the MeLo
+    objects of that level and direction. With `generation` the structure needs an object for
+    generation, with `storage` one for a battery. TR and MaLo objects are not matched."""
+    slots: dict[tuple[int, str], list[tuple[int, int | None]]] = {}
+    for obj in structure.objects:
+        if obj.objekt != "MeLo" or obj.richtung is None:
+            continue
+        slots.setdefault((obj.ebene, obj.richtung), []).append(count_range(obj.anzahl))
+    counts = Counter(meters)
+    for key in set(slots) | set(counts):
+        ranges = slots.get(key, [])
+        low = sum(r[0] for r in ranges)
+        high = None if any(r[1] is None for r in ranges) else sum(r[1] or 0 for r in ranges)
+        if counts[key] < low or (high is not None and counts[key] > high):
+            return False
+    directions = [o.richtung or "" for o in structure.objects]
+    if generation and not any("Erzeugung" in d for d in directions):
+        return False
+    return not storage or any("Speicher" in d for d in directions)
 
 
 def load_lbs_source(path: Path = DEFAULT_PATH) -> LbsSource:
