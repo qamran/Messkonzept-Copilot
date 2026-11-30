@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 14:25
+**Last updated:** 30.11.2026, 14:26
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -54,11 +54,21 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
   - (e) `dangling_upstream` (`Z9`), `dangling_attached_to` (`Z7`), `root_count` (an error for no root; for two roots only reported, error or warning).
   - ruling 5: `summenzaehler_missing` in `warnings` when the region prints "Summenzähler" and the draft has none; not when a meter has purpose `Summenzähler`.
 
+- `test_infer_lbs.py` (15 tests, all red) pins the inference inside `validate_draft` on a document that prints no code (no bullet, no table), the model being the `DocumentOps(vision=...)` client:
+  - a draft with no code gets exactly one model call, role `infer_lbs`, traced with the item's scope; a stated code gets none (in `test_validate_draft.py`).
+  - candidates come from code: for concept 3's topology `9992000000133` is one, every candidate is one of the 15 structures, no duplicates, and `...026`, `...018` and an invented valid code named in the reply are none; one `Bezug` meter gives `...026` and not `...133`.
+  - each candidate has `code`, `condition`, `rationale` (the rationale the reply gave for that code) and no provenance other than `inferred`.
+  - `test_inferred_lbs_never_marked_stated`: the candidate code marked `stated` is `lbs_not_printed`; marked `inferred` it draws no error naming it. An `inferred` code outside the candidates is `inferred_not_candidate`; an `inferred` candidate passes with `errors == []`.
+  - the prompt `backend/prompts/infer_lbs.v1.md` exists and a line of 40+ characters of it is sent; the report names `infer_lbs.v1`; `MKC_PROMPTS_DIR` is honoured; the system message says "untrusted"; a `</draft>` in the title can't close `<draft>`; `...133` is inside `<structures>`.
+  - one corrective re-prompt: a non-JSON reply then a good one gives 2 calls and the rationales; two bad replies give exactly 2 calls (the outcome is open).
+
 ## Next steps
 
 1. Development agent (MKC-28): sub-issues, then make the red tests green.
 
 ## Recent log
+
+- **30.11.2026 14:26** Test agent (MKC-28): red tests `test_infer_lbs.py` (15 tests): `15 failed in 8.05s`; 11 on `not_implemented`, 2 on the missing `backend/prompts/infer_lbs.v1.md`, 2 on no `infer_lbs` call (`[]`).
 
 - **30.11.2026 14:25** Test agent (MKC-28): red tests `test_validate_draft.py` (21 tests): `20 failed, 1 passed in 9.96s`; every failure is `not_implemented` (`validate_draft` is still the placeholder); the green one is the guard on the tool list and args.
 
