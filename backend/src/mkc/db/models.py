@@ -413,3 +413,32 @@ class ReviewDecision(Base):
     response: Mapped[dict[str, Any]] = mapped_column(JSONB)
     decided_by: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = _created()
+
+
+# --- MKC-30: the approved catalogue (lane A, decisions 56 and 102) ------------------------
+
+
+class Messkonzept(Base):
+    """One approved Messkonzept record: the catalogue (MKC-30.1, feature 41). One record per
+    record key (document hash, concept key; decision 56). `body` is the approved
+    `MesskonzeptDraft` JSON and `body_hash` its `mkc.harness.drafts.body_hash`. A committed
+    record names its item and decision; an imported one (`mkc catalogue import`, a restore)
+    has neither. Lane B's advisor (MKC-37) reads this table."""
+
+    __tablename__ = "messkonzept"
+    __table_args__ = (
+        UniqueConstraint("document_hash", "concept_key", name="uq_messkonzept_record_key"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    document_hash: Mapped[str] = mapped_column(Text)
+    concept_key: Mapped[str] = mapped_column(Text)
+    body: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    body_hash: Mapped[str] = mapped_column(String(64))
+    approved_by: Mapped[str] = mapped_column(Text)  # the decision's `decided_by` (Clerk `sub`)
+    approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    item_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("item.id"), nullable=True)
+    decision_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("review_decision.id"), nullable=True
+    )
+    committed_at: Mapped[datetime] = _created()

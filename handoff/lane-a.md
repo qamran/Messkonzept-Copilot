@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 20:19
+**Last updated:** 30.11.2026, 20:27
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -607,3 +607,13 @@ Test agent, 30.11.2026, branch `mkc-30-commit-catalogue` (worktree `mkc-lanes/la
 1. The registry's run operation `commit_record` takes `DraftIdArgs` (a placeholder); the ticket names `commit_record(decision_id)`. Should the registry's tool take a decision id and call `mkc.harness.commit.commit_record` (its trace then goes to `run_log`), or does the registry entry stay a placeholder while the worker calls the function directly?
 2. The other crash before the enqueue: an item that still owns the key's draft row but has no queue row (it crashed between `save_draft` and `enqueue_approval`) stays `draft_saved` in an `awaiting_approval` run that `claim_run` never takes, and its draft can't be decided (409, decision 99 (8)). Should the worker's pass run the enqueue for it? Not pinned.
 3. "Berlin fully extracted and approved once": the check needs C >= 1 and every item settled; is it also meant as "no rejected and no failed item"? Pinned loosely (R and F may be above 0).
+
+## MKC-30 (development agent)
+
+Development agent, 30.11.2026, same branch and worktree. Coordinator answers to the test agent: assumptions 1, 2, 4, 5 confirmed; 3 confirmed (the orphaned `draft_saved` item ends `rejected`, superseded; new edge `draft_saved -> rejected`); Q1 the registry's `commit_record` takes `{decision_id}` and calls `mkc.harness.commit.commit_record`, still `side_effect=True`, in no model allow-list; Q2 the worker's pass runs the enqueue for an item that owns its key's draft row but has no queue row; Q3 R and F may be above 0, every item decided (C + R + F = I).
+
+- **Sub-issues** (created 30.11.2026, assigned to `qamran`, linked to #30, on the board `In progress`): MKC-30.1 #265 (table, `0017`), 30.2 #266 (`commit_record`, the pass), 30.3 #267 (carried findings), 30.4 #268 (run report), 30.5 #269 (export, import), 30.6 #270 (Berlin end to end, docs).
+
+### Log (MKC-30 development agent, newest first)
+
+- **30.11.2026 20:27** MKC-30.1: `Messkonzept` at the end of `mkc/db/models.py` and migration `0017_messkonzept.py` (`down_revision = "0016"`, one `create_table`, unique constraint `uq_messkonzept_record_key`; FKs to `item` and `review_decision`, both nullable). `pytest tests/catalogue/test_commit_record.py -k "migration or pinned_columns or second_record"`: `11 passed, 33 deselected` (4 of them the file's tests; red before); `pytest tests/db`: `26 passed in 15.07s`.
