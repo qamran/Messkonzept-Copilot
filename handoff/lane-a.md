@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 13:12
+**Last updated:** 30.11.2026, 13:20
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -125,14 +125,17 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
   37. C5 no `_TOOL_SPEND.reset`. NE: the next step sets a new list; only a `charge` outside the loop after a step would append to a dead list.
   38. F1 the default pixel cap 12 MP -> 50 MP. G (minor): no test pins the default.
 - Tally by survivor number: **E 5** (14 D6, 15 D9, 18 D21, 24 D29, 33 O15); **NE 13** (2, 4, 5, 11, 12, 13, 19, 20, 25, 26, 29, 30, 37); **G 20** (1, 3, 6, 7, 8, 9, 10, 16, 17, 21, 22, 23, 27, 28, 31, 32, 34, 35, 36, 38).
+- Follow-up (the coordinator's ruling, 30.11.2026: close the 20 gaps, tests only): `test_legend_mutants.py` (L1, L5/L9, L6, L11, L12, L20, L22 with `für`/`Verbräuchen`/`Zähler`, L24), `test_diagram_mutants.py` (D17, D18, D26/D27/D36, D28, D37, O14, F1) and `test_diagram_wiring_mutants.py` (O13, R2, C3, C4; database). All 19 tests pass on the current code (`19 passed in 2.08s`), so none marks a bug: O14 and R2 are covered, not broken. Each of the 20 gap mutants and L5, L9 re-applied against the three files: **22 tried, 22 killed**. After it: **87 tried, 71 killed, 16 survived** (5 E, 11 NE: 2 L5 and 5 L9 now killed; the 20 G all killed).
 
 ## Next steps
 
 1. Review agent: PR #244 once its checks are green.
-2. Coordinator: the 20 gaps of the MKC-26 mutation pass: accept, or a test-agent follow-up (tests only) for the ones worth it (L22 umlauts, L12 LBS, L24 Zsv, O14 pixel cap, R2, C3, C4).
+2. Coordinator: the 16 remaining survivors of the MKC-26 mutation pass (5 equivalent, 11 near-equivalent).
 3. Coordinator: the old remote branch `mkc-26-diagram-reading` (it still ends at `1ed6dde`).
 
 ## Recent log
+
+- **30.11.2026 13:20** Test agent (MKC-26): mutation follow-up: `test_legend_mutants.py` (8 tests), green on the current code; kills L1, L5, L6, L9, L11, L12, L20, L22, L24 (each re-applied: `1 failed`).
 
 - **30.11.2026 13:12** Test agent (MKC-26): mutation pass on `2f91ce4` (the run 12:44 to 13:10, times printed by `date`): 87 tried, 49 killed, 38 survived, 0 not applied; 5 equivalent, 13 near-equivalent, 20 real gaps (section "Mutation pass (MKC-26)"). Every mutant restored; `git status` clean before this commit. No production code, no model calls. This commit changes only this file.
 
