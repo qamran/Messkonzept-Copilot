@@ -408,3 +408,7 @@ Test agent, 30.11.2026, branch `mkc-29-review-queue` (worktree `mkc-lanes/lane-a
   - Approve ends `approved` (or `committed`, open question 1); reject needs a non-blank reason (422 otherwise) and ends `rejected`; an unknown action is 422.
   - `test_edit_validates_against_schema`: an edit with no meters, an approval field (`status`) or page 0 is 422 and leaves the body and the state; `edit` without `edited` is 422; a valid edit is approved. An edit that `validate_draft` (MKC-28) finds an error in (`lbs_not_printed`) is 422 and names the code. The approved edit is what `select_examples` returns (PR #244 finding 7).
   - The CORS preflight allows the `Idempotency-Key` header (red now: `Disallowed CORS headers`).
+- `test_review_settle.py` (all red; decision 83 (7), MKC-23 survivors D4 and D5, MKC-25 survivor D6):
+  - After a later item took the key's draft over, approve or reject leaves no item of the key `pending_approval` (the draft's owner ends approved or `rejected`).
+  - A rejected draft saved again (the old queue row, now pointing at the new item) is listed again with the new body and can be approved.
+  - Two sessions: while a save holds the draft row `FOR UPDATE` and writes a new body, the decision POST (in a thread) must not finish; after the save commits it answers 200 or 409.
