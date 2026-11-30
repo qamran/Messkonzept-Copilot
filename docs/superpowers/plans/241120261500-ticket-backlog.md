@@ -545,7 +545,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - [ ] PDF content wrapped as untrusted data in the prompt (asserted on the message)
   - [ ] Few-shot examples come only from approved records of the *other* operator
   - [ ] The operator's legend is in every `read_diagram` prompt, wrapped as untrusted data (asserted on the message); a label missing from the legend is reported, not guessed
-  - [ ] An unlabelled symbol is identified from the image and cross-checked against the text: for example Berlin's inverter (a square split by a diagonal, "=" and "~") carries the marker *2, and footnote *2 names "Wechselrichter"; a symbol with no text match is flagged for review
+  - [ ] An unlabelled symbol is identified from the image and cross-checked against the text: for example Berlin's inverter (a square split by a diagonal, "=" and "~") carries the marker `*2`, and footnote `*2` names "Wechselrichter"; a symbol with no text match is flagged for review
   - [ ] The legend maps operator labels to our codes; a label with no matching code (for example Berlin concept 6's "Summenzähler" meter purpose, found in MKC-24 gold batch 1) is a schema gap the ticket closes or logs
 
 ### MKC-27: SachsenNetze segmentation

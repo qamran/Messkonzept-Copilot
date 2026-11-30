@@ -107,6 +107,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
     - `handoff/lane-a2.md` says the sub-issues are `In progress`.
   - **Facts-only rule (MKC-24):** it checks string values, not dict keys.
   - **Flaky test?** `tests/db/test_migrations.py::test_upgrade_downgrade_roundtrip` failed once in lane A2's mutation pass and passed on a clean re-run, likely contention on the shared Compose DB.
+
 0. Wave 3 review findings (PR #225, MKC-23; comment 28.11.2026 09:45:22; all non-blocking), for the tickets named:
    - **Done in MKC-25 (decision 85, `b7648e3`):** ~~Must fix before MKC-29 can approve anything~~: `draft_locked` reads the state of `draft.item_id` (the last saver), not the queued or approved item: a save by an item that then fails moves `draft.item_id` while the `approval` row still names the older item, so after that older item is approved a third save still replaces the body (reviewer's probe: A pending, B saves `v2` and fails, A approved, C's save is `ok`, body `v3`) (finding 1). This breaks the user's re-save rule; no new decision is needed. Fix: lock on any `approved` or `committed` item of the key (or on the `approval` row's item), and snapshot the approved body.
    - **MKC-29:** a two-session test for the save-versus-decision race (survivors D4, D5 `FOR UPDATE`) (2); an item whose draft row a later item of another run took over stays `draft_saved` if it crashed before its enqueue (8); after a later save the older item stays `pending_approval` with no draft of its own, and a rejected draft saved again keeps its old queue row (decision 83 (7)).
@@ -266,13 +267,13 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
-- **30.11.2026 10:55** PR #236 (MKC-24) merged by the review agent (Fable) on PASS: merge commit `28254c4` (GitHub 09:45:46Z = 10:45:46), verdict https://github.com/qamran/Messkonzept-Copilot/pull/236#issuecomment-7274618535.
+- **30.11.2026 10:55** PR #236 (MKC-24) merged by the review agent (Fable) on PASS: merge commit `28254c4` (GitHub 09:45:46Z = 10:45:46), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/236#issuecomment-7274618535>.
   - The review re-checked the coordinator's merge `87436d9`: nothing lost or altered.
   - Board: #24 closed by the PR; #231–#234 closed; all five set to `Done`.
   - `turing/main` = `origin/main` = `28254c4` (10:46).
-  - `cd` run 46393607379: `backend` gate approved 09:50:30Z, smoke "/health ok, /api/version commit 28254c45…"; `frontend` gate approved 09:51:42Z, "https://messkonzept-copilot.vercel.app and /admin answer"; run success 09:52:41Z.
+  - `cd` run 46393607379: `backend` gate approved 09:50:30Z, smoke "/health ok, /api/version commit 28254c45…"; `frontend` gate approved 09:51:42Z, "`https://messkonzept-copilot.vercel.app` and /admin answer"; run success 09:52:41Z.
   - Wave 4 is done. `main` was merged into this branch (`36badc6`); the status doc and this file are updated for the close-out.
-- **30.11.2026 10:29** PR #235 (MKC-25) merged by the review agent (Fable) on PASS: merge commit `6a55eff` (GitHub 09:21:26Z = 10:21:26), verdict https://github.com/qamran/Messkonzept-Copilot/pull/235#issuecomment-7274088165. Its non-blocking observations:
+- **30.11.2026 10:29** PR #235 (MKC-25) merged by the review agent (Fable) on PASS: merge commit `6a55eff` (GitHub 09:21:26Z = 10:21:26), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/235#issuecomment-7274088165>. Its non-blocking observations:
   1. #230 said "the user fills in" the sheet; the coordinator drafted it and the user verified it (disclosed in decision 87). The module docstring and the sheet's first header line still say "filled in".
   2. #229 said "strip and case-fold"; all whitespace is removed (decision 86).
   3. The set comparison can't tell one inverter from two on a meter; the run's counts matched, but MKC-26 may want a count.
@@ -281,7 +282,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
   Coordinator steps:
   - #228–#230 closed; #25 and #228–#230 set to `Done` (10:22).
   - `turing/main` = `origin/main` = `6a55eff`.
-  - `cd` run 46389744020: `backend` gate approved 09:26:35Z, smoke "/health ok, /api/version commit 6a55eff…"; `frontend` gate approved 09:27:59Z, "https://messkonzept-copilot.vercel.app and /admin answer"; run success 09:29:05Z.
+  - `cd` run 46389744020: `backend` gate approved 09:26:35Z, smoke "/health ok, /api/version commit 6a55eff…"; `frontend` gate approved 09:27:59Z, "`https://messkonzept-copilot.vercel.app` and /admin answer"; run success 09:29:05Z.
   - `main` merged into lane A2 as `87436d9` (10:29:49): the conflicts in the design doc decision log and the status doc were resolved by keeping both sides (85–87 then 88–89; lane A2's MKC-24 part, then lane A's new MKC-25 section). No migration re-chain: `main` ends at `0014`.
 
   Lane A2:
@@ -290,7 +291,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
   Seen in the pass: `tests/db/test_migrations.py::test_upgrade_downgrade_roundtrip` failed once and passed on a clean re-run, likely contention on the shared Compose DB.
 - **30.11.2026 09:48** The user's go/no-go decision for MKC-25: **go**. Lane A's live run (09:41:30 to 09:42:42, 5 calls `google/gemini-3.8-flash`, "5 calls, total EUR 0.038337"; one earlier attempt failed with HTTP 401, quoted key, no cost printed) matched the truth sheet on all 5 concepts (meters, upstream, components). The user verified the truth sheet and gold batch 1 together (1.5 h). Lane A: head `58df98f`, gate red only on the missing `**Decision:**` line; the development agent writes it after the test agent's mutation pass (running). Lane A2: gold batch 1 imported (6 items, verified by qamran, local `mkc_gold`), gate green at `7dd1a92`, head `e5c7080`; mutation pass running.
-- **30.11.2026 09:27** MKC-26 gets a third new criterion (issue #26 edited, GitHub 08:27:35Z; backlog matches): unlabelled symbols are identified from the image and cross-checked against the text. Berlin's inverter (WR) has no letter and is not in the legend, but its symbol carries the marker *2 and footnote *2 names "Wechselrichter". A symbol with no text match is flagged for review.
+- **30.11.2026 09:27** MKC-26 gets a third new criterion (issue #26 edited, GitHub 08:27:35Z; backlog matches): unlabelled symbols are identified from the image and cross-checked against the text. Berlin's inverter (WR) has no letter and is not in the legend, but its symbol carries the marker `*2` and footnote `*2` names "Wechselrichter". A symbol with no text match is flagged for review.
 - **30.11.2026 09:22** The user's decision: MKC-26 uses the legend flow. The operator's legend ("Bezeichnungen", Berlin PDF p. 3) is read once per document and passed with every diagram; labelled boxes are classified from it, while unlabelled symbols (WR) and the wiring still come from the image. Found while preparing the MKC-25 truth and MKC-24 gold review sheets: the coordinator had classified labels from our code list, not the operator's legend; the legend agrees with every reading (S = Energieflussrichtungssensor, SV is the operator's code). Issue #26 edited (GitHub 08:22:36Z): scope, `extract_legend`, two new criteria including the "Summenzähler" schema gap from gold batch 1 concept 6. Backlog entry updated to match. MKC-26's lane records it as a decision in its block.
 - **28.11.2026 10:53** Wave 4 started: MKC-227 (#227) created (`date` 10:49:38), `In progress` with #24 and #25 (both assigned to `qamran`; `date` 10:50:16); branch `mkc-227-wave-4-coordinator` from `62d4138`; worktrees `lane-a` (`mkc-25-vision-check`) and `lane-a2` (`mkc-24-gold-tooling`) from `47e110a`, pushed by 10:50:24; Docker Desktop started, Compose db up (10:51:27). Test agents of both lanes started with the briefs under Lanes. `f4039d3` (10:52:40) fixes the flaky `test_retrieval_trace.py:159` (data columns only; `17 passed`). Status doc: decision blocks 85–87 (A) and 88–89 (A2), live-call budgets.
 
