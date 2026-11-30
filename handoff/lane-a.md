@@ -1,12 +1,12 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 12:13
+**Last updated:** 30.11.2026, 12:24
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30`
 - **Branch and worktree:** `mkc-26-diagram-reading` (worktree `mkc-lanes/lane-a`, cut from `main` `3297e10`)
-- **MKC-26 (wave 5):** decision numbers 90–92; live vision budget €1.00 (role `extract_vision`, public PDFs only), spent so far: nothing.
+- **MKC-26 (wave 5):** decision numbers 90–92; live vision budget €1.00 (role `extract_vision`, public PDFs only), spent so far: EUR 0.026506 (3 calls on 30.11.2026, 12:21 to 12:22).
 - **Owns:** `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`; for MKC-26 (coordinator grants, wave 5): `backend/prompts/` (new files), two lines in `backend/Dockerfile`, one block in `config.py` and `.env.example`, `mkc/harness/loop.py` and `mkc/harness/runner.py` for the wiring, design section 7's purpose list and decisions 90–92, the status doc section `## Diagram reading (MKC-26)`, the backlog's MKC-26 entry. No migration.
 - **Decision numbers:** 90–92 (wave 5; 85–87 used by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
 
@@ -86,6 +86,10 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 1. Development agent: make the MKC-26 red tests green (MKC-26.1 to 26.4), the live check (MKC-26.5), the docs, the gate and the PR.
 
 ## Recent log
+
+- **30.11.2026 12:24** Development agent (MKC-26.5): docs: decisions 90 (the legend), 91 (`read_diagram`) and 92 (`Summenzähler`, the prompts in the image, the pixel cap) in design section 18, none unused; status doc section `## Diagram reading (MKC-26)` (labels without a code of ours: Berlin `vZ`; SachsenNetze `Z`, `GW`, `EMS`; the live check and its findings); the backlog's MKC-26 criteria ticked and its "As built" note. markdownlint (`markdownlint-cli2@0.18.1`) on the five changed Markdown files: "Summary: 0 error(s)"; every `scripts/check_*.py` exits 0.
+
+- **30.11.2026 12:22** Development agent (MKC-26.5): live check under the coordinator's EUR 1.00 (12:21:27 to 12:22:03): a scratch script outside the repo ran `render_region` (200 dpi) and `read_diagram` through the real registry on Berlin concepts 3 (p. 14), 6 (p. 24) and 5 (p. 21), local database, Berlin fetched from its allow-listed URL (sha256 `4e12c90f…29a18`), `MKC_MODEL_MODE=record` with the replay dir in the session scratchpad (replies only), the key passed without quotes. Printed per call: `call: extract_vision vision record openrouter:google/gemini-3.8-flash 5827 ms EUR 0.006757 scope=TraceScope(run_id=1, item_id=1, step=1)`, `... 7939 ms EUR 0.010801 ... item_id=2 ...`, `... 9740 ms EUR 0.008948 ... item_id=3 ...`; total from a script over that output: `3 calls, total EUR 0.026506`. Results: all three `valid`, `legend_page` 3, no re-prompt; concept 3: Z1, Z2 (upstream Z1), WR and G on Z2, no findings; concept 6: Z1, Z2, four `Z`, WR and G on Z2, no findings, Z1 read as Zweirichtung (the legend's code), not `Summenzähler`; concept 5: Z1, Z2a, Z2b, a WR and a G on each, `label_not_in_legend` for `G1` and `G2` (printed so on p. 21; the legend's suffix rule is alphabetic). No count mismatch on p. 21's two `*2`.
 
 - **30.11.2026 12:20** Development agent (MKC-26.2, 26.3): `mkc.extraction.diagram` (prompt loader, reply schema `ReadTopology`, `user_text` with the legend, footnotes and examples as escaped JSON inside `<legend>`, `<page_text>`, `<examples>`; `read_image` with one corrective re-prompt; `check`; `result`; `select_examples`, cap 3, oldest draft first) (`8d1ab2b`, 12:18); `DocumentOps(vision=...)`, `read_diagram` real in the registry, the legend cached in `tool_cache` (`extract_legend`, code version `legend.v1`) (`2baf57c`); `loop.charge` puts a tool's own model cost into its step's turn, and `execute_run` gives `DocumentOps` the run's client (`dd15c8b`). My red tests `test_diagram_cost.py` (4) were `4 failed in 1.71s` before (`1a5fbd1`). Now `pytest tests/extraction tests/harness tests/worker`: `768 passed, 2 skipped, 7 deselected, 2 warnings in 79.92s (0:01:19)`; full suite (`uv run pytest -q`): `1583 passed, 2 skipped, 22 deselected, 6 warnings in 141.66s (0:02:21)`. No test agent test changed. Checked without a model on the real Berlin PDF (scratch copy): the marker counts per region and which footnote names which kind (`*1` names G, `*2` WR on most pages, B on pp. 18 and 22, `*3` B); `count_mismatch` only counts a marker whose footnote names a kind the model read with it and that the page text shows.
 
