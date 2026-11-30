@@ -381,3 +381,35 @@ class GoldItem(Base):
     blind: Mapped[bool] = mapped_column(Boolean)
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = _updated()
+
+
+# --- MKC-29: the human decisions on queued drafts (lane A, decision 99) -------------------
+
+
+class ReviewDecision(Base):
+    """One successful decision on a queued draft (MKC-29.1): approve, edit or reject, by a
+    reviewer (the Clerk `sub` only). The idempotency key is unique: a replay of the same
+    request gets `status_code` and `response` back and changes nothing (migration 0016)."""
+
+    __tablename__ = "review_decision"
+    __table_args__ = (
+        Index("ix_review_decision_idempotency_key", "idempotency_key", unique=True),
+        Index("ix_review_decision_draft_id", "draft_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    idempotency_key: Mapped[str] = mapped_column(Text)
+    draft_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("draft.id"))
+    item_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("item.id"))
+    action: Mapped[str] = mapped_column(String(16))  # `approve`, `edit` or `reject`
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Why the reviewer approved despite `validate_draft` errors (decision 93 (4)).
+    override_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # sha256 of the request (draft, action, reason, edited body, override, If-Match).
+    request_hash: Mapped[str] = mapped_column(String(64))
+    # sha256 of the draft body the decision approved or rejected.
+    body_hash: Mapped[str] = mapped_column(String(64))
+    status_code: Mapped[int] = mapped_column(Integer)
+    response: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    decided_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
