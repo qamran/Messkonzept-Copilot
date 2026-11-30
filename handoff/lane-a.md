@@ -1,11 +1,12 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 10:09
+**Last updated:** 30.11.2026, 11:43
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30`
-- **Branch and worktree:** `mkc-25-vision-check` (worktree `mkc-lanes/lane-a`, cut from `main` `47e110a`)
+- **Branch and worktree:** `mkc-26-diagram-reading` (worktree `mkc-lanes/lane-a`, cut from `main` `3297e10`)
+- **MKC-26 (wave 5):** decision numbers 90–92; live vision budget €1.00 (role `extract_vision`, public PDFs only), spent so far: nothing.
 - **Owns:** `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`; for MKC-25 (coordinator grants, wave 4): `mkc/extraction/vision_check.py`, `mkc/harness/drafts.py`, `mkc/harness/loop.py`, `backend/data/go_no_go/`, the status doc section `## Go/no-go vision check (MKC-25)`, the backlog's MKC-25 entry, decisions 85–87 and, only if the user decides Berlin only, one line in design section 15. No migration in this ticket (ruling 11)
 - **Decision numbers:** 85–87 (wave 4; 82–84 used by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
 - **Budget (MKC-25):** live vision calls €1.00 in total, retries included, public PDFs only; every call logged here with its printed cost. Spent so far: EUR 0.038337 (5 calls on 30.11.2026, 09:41 to 09:42; one 401 before them printed no cost).
@@ -19,6 +20,49 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 ## In progress
 
 - `MKC-25` (`#25`, go/no-go vision check): sub-issues MKC-25.1 (`#228`, `draft_locked`), MKC-25.2 (`#229`, the module), MKC-25.3 (`#230`, sheet and docs). Done: the `draft_locked` fix, the module and CLI, the sheet (drafted by the coordinator, verified by the user), the live run (all 5 concepts correct, EUR 0.038337), the user's decision **go** (30.11.2026), the mutation pass (59 tried, 51 killed, 8 survived; V8 then fixed, the other 7 accepted by the coordinator). PR #235 open (head `3e5770b` at opening), assigned to `qamran`; #25 and #228 to #230 in `Testing`.
+
+### Red tests (MKC-26; test agent, 30.11.2026)
+
+All in `backend/tests/extraction/`; no model calls, no live tests. Shared helpers in `diagrams.py` (the synthetic catalogue, the fake vision replies, the database rows, the `Bench` that renders and reads through the real registry).
+
+- `test_legend.py` pins `mkc.extraction.legend`: `LegendEntry(wording, kind: "meter" | "device", code: str | None)`, `Legend(entries: dict[label, LegendEntry], page: int | None)` (pydantic, JSON round trip), `extract_legend(pdf: bytes) -> Legend`. Reads the `Bezeichnungen` page in the real Berlin layout (label at x 56.6 pt, wording at 85 pt); "Messeinrichtung" in the wording means meter, else device; codes are ours or None; no legend page gives `entries == {}` and `page is None`; a prose mention of "Bezeichnungen" is no legend; no model call.
+- `test_read_diagram.py` pins the item tool through `default_registry(sessions=..., documents=DocumentOps(sessions, store, vision=client))`:
+  - args stay `{image_ref}`, `side_effect=False`; `legend` or `url` arguments are `invalid_args`; a ref not in the store, or the PDF's own ref, is refused with no model call; without a vision client a structured error.
+  - one call, role `extract_vision`, method `vision`, the rendered PNG as the image; the system message says "untrusted"; the legend inside `<legend>...</legend>` in every read; a `</legend>` in the legend or in page text can't close a wrapper.
+  - the prompt file `backend/prompts/read_diagram.v1.md` is used (a line of 40+ characters of it is in the messages), `prompt_version == "read_diagram.v1"`, and `MKC_PROMPTS_DIR` is honoured.
+  - result `data`: `topology` (meters and components in `MesskonzeptDraft`'s shapes; it validates inside a draft), `findings` (objects with `code`), `valid`, `counts`, `prompt_version`.
+  - findings: `label_not_in_legend` (kept as read, not renamed; `Z2a`/`Z2b` count as `Z2`), `label_without_code` (`ZQ`), `dangling_upstream`, `dangling_attached_to`, `symbol_unmatched` (an unlabelled WR on a page with no marker or word for it), none for the WR whose marker `*2` has footnote `*2)` naming "Wechselrichter"; two WR count 2; one WR read where the page shows `*2` twice is `count_mismatch`. The first three structural codes set `valid` false; the review flags leave it true. An invalid result names `render_region` and DPI (description or result); `read_diagram` stores no image itself.
+  - `test_schema_violation_triggers_one_corrective_reprompt`: two bad replies give exactly 2 calls, `tool_failed` with "schema" in the message, the second request longer and naming `label`; a corrected or a non-JSON-then-valid reply succeeds after 2 calls.
+  - the legend is extracted once per document hash, before the first vision call, also across two `DocumentOps` on the same database and store; a document without a legend reports `Z1`, `Z2`, `G` as missing.
+- `test_diagram_examples.py` pins `mkc.extraction.diagram.select_examples(session, operator_id) -> list[dict]` (draft bodies): only items `approved` or `committed`, only documents of the other operator (by `source_document`, not the body's `operator`), 2 or 3, deterministic, `[]` with none; in the prompt only selected drafts appear, inside `<examples>`, and a draft can't close that wrapper.
+- `test_diagram_rerender.py`: `test_validation_failure_leads_model_to_rerender_higher_dpi` (loop and vision models separate: render 100 dpi, read gives `dangling_upstream` and `valid` false, the model sees that finding, renders 200 dpi, reads again, valid, saves; each read sent its own PNG; only two PNGs stored); and `execute_run(..., documents=DocumentOps(db, store))` with no vision client gives `read_diagram` the run's client.
+- `test_purpose_gap.py` and `drafts.py::PURPOSES`: `Summenzähler` in `Purpose`, in the exported schema, in the test list; design section 7's `meters[]` line lists every purpose (green now, red once the purpose is added without the doc).
+- `test_prompts_in_image.py`: the runtime stage has `COPY prompts <dir>` and `MKC_PROMPTS_DIR=<that dir>`; `.dockerignore` does not drop them; both prompt files exist.
+- `test_mkc25_wording.py` (ruling 13): `vision_check.py`'s docstring and the sheet's first two lines say "drafted" and "verified", not "the user filled in".
+- Green now, guards: the `{image_ref}` and `side_effect` pin, the two `invalid_args` cases, the no-vision-client error, the `.dockerignore` check, the design-doc purpose line.
+
+### Assumptions (MKC-26; for the coordinator to confirm)
+
+1. Names: `mkc.extraction.legend` (`Legend`, `LegendEntry`, `extract_legend(pdf)`), `mkc.extraction.diagram.select_examples`, `DocumentOps(..., vision=client)`, the result keys and the six finding codes above. Internals are the development agent's.
+2. The vision reply: meters `{label, purpose, directions, upstream}`, components `{kind, label, marker, attached_to}` (`label` None for an unlabelled symbol). The result's topology drops `label` and `marker`, so it fits `MesskonzeptDraft` (`extra="forbid"`).
+3. `runner.py`: with `documents` and no vision client, `execute_run` wires the run's `ModelClient` into `read_diagram`. That is more than the brief's "legend wiring" grant for `runner.py`.
+4. The legend is extracted lazily by the tool the first time a document hash is read, through the module attribute `mkc.extraction.legend.extract_legend` (the once-only test counts there), and cached durably (`tool_cache` or the store), so a second worker or a resume reuses it. No new table.
+5. The tool finds the page and operator itself: the item's task (`operator_id`, `page`, `bbox`, as `mkc run start` queues it) and the `source_document` row by hash are in the database. `ToolEnv` (`tools.py`, not granted) stays as it is.
+6. Legend codes pinned: `Z1` Zweirichtung, `Z2` Erzeugung, `Z3` Abgrenzung; `S`, `SE`, `SV`, `G`, `B` their own kind. `vZ`, `Zsv`, `Z` only need a valid purpose or None. The `LBS` line is neither meter nor device and is not asserted.
+7. A label with an alphabetic suffix (`Z2a`) counts as its legend label (Berlin's rule under the legend).
+8. `valid` is false only for `dangling_upstream`, `dangling_attached_to` and `count_mismatch` (a re-render can fix them); the review flags do not trigger a re-render, so a missing label can't loop.
+9. The new purpose is exactly `Summenzähler` (the word the model used in gold batch 1).
+10. `count_mismatch`: the number of a marker's occurrences in the region's text (not the footnote line `*2)`) against the components read with that marker. Synthetic pages print `*2`; the real Berlin text gives markers spaced or split (`* 1`), so the matching needs tolerance.
+11. Cross-check: a marker's footnote names the kind's German word (WR: "Wechselrichter"). Pages where `*2)` is about something else (Berlin pp. 18, 22, 27) and "named only in the title" (p. 22) are not pinned.
+12. Prompts in the image: `COPY prompts ./prompts` plus `ENV MKC_PROMPTS_DIR=/app/prompts` in the runtime stage and a setting in the `config.py` block, like `MKC_OPERATORS_FILE`. That is two Dockerfile lines, against the grant's "one line (or the equivalent)". `SCHEMA_FILE` should resolve the same way; not pinned.
+13. A second schema failure is `tool_failed` with "schema" in the message (`ErrorCode` is closed in `tools.py`, not granted).
+14. Tag names pinned: `<legend>` and `<examples>`; any page text sent is only required not to close a wrapper.
+
+### Open questions (MKC-26)
+
+- SachsenNetze has a legend: page 9 "Legende Komponenten" (Z, S, SE, sVE, GW, EMS; landscape, in a table), so ruling 2's "no legend page" example does not hold. Should `extract_legend` read it in this ticket, or give Sachsen an empty legend (all its labels reported missing)? The tests pin only a synthetic document with no legend.
+- Does the vision call inside `read_diagram` count against the item's cost and step limits, and is it traced with the item's scope (`TraceScope`)? Not pinned.
+- A start DPI or a pixel cap (ruling 8) is not pinned; the loop test uses 100 and 200 dpi.
 
 ### Red tests (MKC-25; test agent, 28.11.2026)
 
@@ -87,10 +131,12 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Next steps
 
-1. Coordinator: the review of PR #235 once `gh pr checks` is green.
-2. Development agent: fix any review findings.
+1. Coordinator: confirm or change the MKC-26 assumptions and answer the open questions.
+2. Development agent: sub-issues, make the MKC-26 red tests green, the carried fixes of ruling 13 (including MKC-25 to "Done" and survivor V8's label in this file).
 
 ## Recent log
+
+- **30.11.2026 11:43** Test agent (MKC-26): helpers `tests/extraction/diagrams.py`. Fetch disclosed: the Berlin (sha256 `4e12c90f…29a18`) and SachsenNetze (`7200b472…0bec`) PDFs once with `curl` at 11:26 into the session scratchpad outside the repo, to read the legend pages (Berlin p. 3, Sachsen p. 9) and the `*2)` footnotes; deleted at 11:43. No model calls.
 
 - **30.11.2026 10:09** Development agent: PR #235 opened (createdAt 2026-11-30T09:08:46Z, 10:08:46 CET), head `3e5770b`, assigned to `qamran`; #25 and #228 to #230 moved to `Testing`. The test agent's red and mutation-pass test files are unchanged (`git diff 942bf3a` and `git diff 1937f50` over them: empty). This commit changes only this file.
 
