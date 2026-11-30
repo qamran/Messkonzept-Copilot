@@ -11,6 +11,7 @@
 
 from typing import Any
 
+import pytest
 from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.decision.types import DecisionError
@@ -113,3 +114,35 @@ def test_an_unreadable_region_leaves_its_checks_unchecked(
     [entry] = entries(client(desk.store, StubDecisions()).get(QUEUE, headers=admin()))
     assert {"validation", "injection"} <= set(entry["unchecked"])
     assert entry["flagged"] is None
+
+
+@pytest.mark.parametrize("backend", ["llm", "jev"])
+def test_the_real_decision_client_without_keys_degrades(
+    sessions: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch, backend: str
+) -> None:
+    """No override of `get_decision_client`: the route builds the client from settings, with
+    no provider key and replay mode (no recordings), so no call can reach a provider. The
+    queue still loads and names the checks that did not run (decision 97 (3))."""
+    from fastapi.testclient import TestClient
+
+    from mkc.api import review
+    from mkc.api.app import create_app
+    from mkc.config import Settings
+    from tests.review.desk import ISSUER, KEY, ORIGIN
+
+    for name in ("MKC_OPENROUTER_API_KEY", "MKC_GOOGLE_API_KEY", "MKC_ANTHROPIC_API_KEY",
+                 "MKC_META_API_KEY", "MKC_MODEL_REPLAY_DIR"):  # fmt: skip
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("MKC_MODEL_MODE", "replay")
+    monkeypatch.setenv("MKC_DECISION_BACKEND", backend)
+    desk = Desk(sessions)
+    draft_id, _ = desk.pending("Konzept A")
+    settings = Settings(
+        clerk_issuer=ISSUER, clerk_authorized_parties=[ORIGIN], cors_origins=[ORIGIN]
+    )
+    app = create_app(settings, key_resolver=lambda _t: KEY.public_key())
+    app.dependency_overrides[review.get_blob_store] = lambda: desk.store
+    [entry] = entries(TestClient(app).get(QUEUE, headers=admin()))
+    assert int(entry["draft_id"]) == draft_id
+    assert entry["priority"] is None and entry["flagged"] is None
+    assert set(entry["unchecked"]) >= CHECKS

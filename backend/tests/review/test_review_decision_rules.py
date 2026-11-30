@@ -161,3 +161,26 @@ def test_the_decision_client_comes_from_settings(monkeypatch: pytest.MonkeyPatch
 
     monkeypatch.setattr(DecisionClient, "from_settings", classmethod(broken))
     assert review.get_decision_client(Settings()) is None
+
+
+def test_a_save_not_yet_queued_blocks_the_decision(sessions: sessionmaker[Session]) -> None:
+    """Between a later item's save and its enqueue, the draft row holds the new body while
+    the queue row still points at the older item: a decision then would stamp a body the
+    reviewer never saw on the wrong item, so it is refused (409) until the enqueue."""
+    from mkc.harness.drafts import make_save_draft
+    from mkc.harness.registry import SaveDraftArgs
+    from mkc.harness.tools import ToolEnv
+    from tests.extraction.diagrams import PV_PAGE, add_item, add_run
+
+    desk = Desk(sessions)
+    draft_id, older = desk.pending("Konzept 3", concept_key="3")
+    with sessions.begin() as session:
+        run_id = add_run(session)
+        newer = add_item(session, run_id, desk.digest, desk.operator_id, PV_PAGE,
+                         state="running", concept_key="3").id  # fmt: skip
+    env = ToolEnv(run_id, newer, desk.digest, "3", step=1)
+    make_save_draft(sessions)(SaveDraftArgs.model_validate({"draft": desk.body("Neu")}), env)
+    response = decide(client(desk.store), draft_id, action="approve")
+    assert response.status_code == 409, response.text
+    assert desk.item_state(older) == "pending_approval"
+    assert desk.draft_body(draft_id)["title"] == "Neu"

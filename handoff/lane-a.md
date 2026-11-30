@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 17:19
+**Last updated:** 30.11.2026, 17:22
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -473,6 +473,8 @@ Development agent, 30.11.2026, branch `mkc-29-review-queue`. `main` (PRs #255 an
 - **Own red tests:** `tests/review/test_review_decision_rules.py` (recorded decisions, the unique key, override, `If-Match`, superseded items, the run settled, the client from settings) and `tests/review/test_review_queue_checks.py` (code-only validation, `body_hash`, `unchecked`).
 
 ### Log (MKC-29 development agent, newest first)
+
+- **30.11.2026 17:22** Development agent: tests: the real decision client built from settings with no keys degrades (`llm` and `jev`; green: a guard on existing behaviour, 8 passed); red: a save not yet queued blocks the decision (`1 failed, 9 passed in 4.01s`).
 
 - **30.11.2026 17:19** Development agent: the queue reads a region's text inside a guard: unreadable (or no PDF) names `injection` as not run; `pytest tests/review`: `53 passed in 15.89s`.
 
