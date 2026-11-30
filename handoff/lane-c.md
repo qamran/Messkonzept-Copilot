@@ -128,7 +128,7 @@ Survivors of run 1 (E equivalent, NE near-equivalent, G real gap):
 | m1 | `models/client.py` | `method=None` passed on by default | G | `test_chat_structured_sends_no_method_key_by_default` |
 | u7 | `AdvisorPage.tsx` | `unchecked` not passed to the notices | G | `AdvisorPage.unchecked.test.tsx` |
 
-New test files: `backend/tests/decision/test_fallback_details.py`, `backend/tests/decision/test_mutation_kills.py`, `frontend/src/pages/AdvisorPage.unchecked.test.tsx`.
+New test files: `backend/tests/decision/test_fallback_details.py` (`0f3e49a`), `backend/tests/decision/test_mutation_kills.py` and `frontend/src/pages/AdvisorPage.unchecked.test.tsx` (the commit after it).
 
 ### MKC-46 (merged, PR #195)
 
