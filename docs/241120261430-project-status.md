@@ -98,6 +98,9 @@ This is the living status document. It is updated whenever a decision is made or
   - Spend: MKC-28 EUR 0.020025 (2 `infer_lbs` calls); MKC-47 7 calls on synthetic text, under EUR 0.01.
   - The user chose two speed-ups: pipelining (MKC-29's red tests were written during MKC-28's review, decisions 99–101) and a commit-msg hook for the `Refs:` trailer.
   - MKC-29 (lane A, PR #262, `1b80b65`, decisions 99–101, pipelined) merged and deployed on the same day; migration `0016_review_decision`. Live-call budget €0.50 (role `decide`, only if a live check needed the decision layer); spent EUR 0, no live calls.
+- **Wave 7 started (30.11.2026):** MKC-30 (lane A, decisions 102–104), the only open lane ticket whose dependencies are all done; the coordinator's log is MKC-264 (#264). Lane B waits on MKC-30 (MKC-37), lane C on MKC-31 (MKC-48), lane D on MKC-38 (MKC-51).
+  - Live-call budget: lane A up to €2.00 for the Berlin end-to-end run (public PDF only), in two steps: one item live first, its cost reported to the coordinator, then the full run only after the coordinator's go. Every call is logged in the lane file.
+  - Coordinator rulings: `commit_record` stays harness code run by the worker, never a model tool; `mkc catalogue import` restores only records that already carry an approval and stores nothing when one fails; the end-to-end run is local (Compose DB, local worker, API and review page), not production; it ends in a user task (approving the Berlin drafts in `/review`).
   - **Wave 6 done.** **Next: wave 7** is MKC-30 (lane A: commit on approval, run report, export and import). Lane C's MKC-48 waits on MKC-31, lane B on MKC-30, lane D on MKC-38.
 
 ## Key documents
@@ -176,7 +179,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 93–95 | lane A, extraction (MKC-28 and on) | 6 |
 | 96–98 | lane C, decision layer (MKC-47 and on) | 6 |
 | 99–101 | lane A, extraction (MKC-29, pipelined) | 6 |
-| 102– | later waves: the coordinator assigns blocks when a wave starts | 7 |
+| 102–104 | lane A, extraction (MKC-30) | 7 |
+| 105– | later waves: the coordinator assigns blocks when a wave starts | 8 |
 
 ## Open items
 

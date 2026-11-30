@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 19:16
+**Last updated:** 30.11.2026, 19:52
 
 This file is how agents resume work after a session restart.
 
@@ -61,13 +61,23 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 
 | Lane | Tickets | File | State |
 |---|---|---|---|
-| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-29 done (PR #262, `1b80b65`); next MKC-30 (commit on approval, run report) |
+| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-29 done (PR #262, `1b80b65`); MKC-30 `In progress` (wave 7): the test agent writes the red tests |
 | A2. SachsenNetze and gold | MKC-27 (after MKC-21) → 24 (after MKC-23) | `handoff/lane-a2.md` | MKC-24 done (PR #236, `28254c4`); the lane's chain is done |
 | B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); paused: MKC-37 waits on MKC-30 |
 | C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-47 done (PR #255, `5b3a101`); next MKC-48 waits on MKC-31 |
 | D. RAG | MKC-49 → 50 → (51 after MKC-38) | `handoff/lane-d.md` | MKC-50 done (PR #216, `3636edb`); paused: MKC-51 waits on MKC-38 |
 
-No lane worktree is open. Wave 6's worktrees (cut from `origin/main` `2c5eed5`, branches pushed at 14:11; all removed clean after their merges): `<lanes>/lane-a` on `mkc-28-validate-lbs`, `<lanes>/lane-c` on `mkc-47-decision-wiring` and, pipelined, `<lanes>/lane-a-next` on `mkc-29-review-queue` (`<lanes>` is the folder `mkc-lanes` next to the repo folder). All three shared the Compose DB `qshahz-aecapafa11-db-1` on 5433, started by the coordinator.
+Wave 7's worktree (cut from `origin/main` `77c9128`, branch pushed at 19:48): `<lanes>/lane-a` on `mkc-30-commit-catalogue`. It uses the Compose DB `qshahz-aecapafa11-db-1` on 5433, started by the coordinator.
+
+Wave 7 grants and rulings beyond AGENTS.md (in the lane A brief, 30.11.2026), for MKC-30:
+
+- **Commit:** `commit_record` stays a run-level operation (`side_effect=True`), run by the worker, never in a model allow-list. It commits an `approved` item's approved body (the `review_decision` row, decision 99) to `messkonzept`, unique on `record_key` (decision 56); a second commit of the key is a no-op that leaves one record. `approved -> committed` already exists in `states.py`.
+- **Import:** `mkc catalogue import` is a restore path, not a second door into the catalogue: each record must carry `approved_by` and `approved_at`; it checks every record first and stores nothing when one fails (as decision 89); an existing key with a different body is refused; a re-import changes nothing. Export writes the catalogue as JSON.
+- **Carried findings:** `If-Match` required on the decision API; a replayed decision settles the run; an item that crashed before its enqueue does not leave its run `awaiting_approval` forever (decision 99 (7)); `drafts.py`'s "decision 100 (4)" citation; lane A's "Last updated".
+- **Files:** a table block at the end of `mkc/db/models.py`; migration `0017` (`down_revision = "0016"`, additive, decision 48); `mkc/harness/` (`registry.py`, `queue.py`, `drafts.py`, `states.py` only if an edge is missing); `mkc/worker/`; a new `mkc/api/runs.py` and one `include_router` line in `app.py`; a `catalogue` sub-app appended in `cli.py`; the review page and `src/lib/` for `If-Match`; one append block in `config.py` and `.env.example`; a check script for the end-to-end counts; the status doc section `## Commit and catalogue (MKC-30)`, the runbook (append), the backlog entry, decisions 102–104. Pin the `messkonzept` schema in the lane file: lane B's MKC-37 reads it.
+- **End to end (success criterion 2):** local, not production: Compose DB, local worker, API and review page with `backend/.env`. One Berlin item live first, cost reported to the coordinator; the full run only after the coordinator's go; ceiling €2.00, public PDF only, every call logged. Then the user approves the Berlin drafts in `/review` (user task); the review starts once that evidence is on the branch. Its check script stays red until then.
+
+Wave 6's worktrees (cut from `origin/main` `2c5eed5`, branches pushed at 14:11; all removed clean after their merges): `<lanes>/lane-a` on `mkc-28-validate-lbs`, `<lanes>/lane-c` on `mkc-47-decision-wiring` and, pipelined, `<lanes>/lane-a-next` on `mkc-29-review-queue` (`<lanes>` is the folder `mkc-lanes` next to the repo folder). All three shared the Compose DB `qshahz-aecapafa11-db-1` on 5433, started by the coordinator.
 
 Wave 6 grants and rulings beyond AGENTS.md (in the lane briefs, 30.11.2026):
 
@@ -115,6 +125,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## In progress
 
+- **Wave 7 started (30.11.2026):** MKC-264 (#264, coordinator log; branch `mkc-264-wave-7-coordinator` from `mkc-246-wave-6-closeout`, so the PR #263 post-merge log `61cb5b3` and `8a6c07c` rides along); MKC-30 (lane A, decisions 102–104) `In progress`, assigned to `qamran`; the test agent writes the red acceptance tests, then the development agent, then the mutation pass.
 - **Wave 6 done (30.11.2026):** MKC-47 (lane C, PR #255, `5b3a101`, decisions 96–98, after one FAIL round), MKC-28 (lane A, PR #256, `a2838c8`, decisions 93–95) and, pipelined, MKC-29 (lane A, PR #262, `1b80b65`, decisions 99–101). Each was review PASS, merged and deployed (log below). Mutation passes, tried/killed/survived after the gap-killing tests: C 82/76/6, A 105/90/15, A (MKC-29) 115/103/12; all survivors are E or NE and accepted, and no bug was found. Spend: EUR 0.020025 (MKC-28) plus under EUR 0.01 (MKC-47). The user's speed-ups (pipelining, the commit-msg hook) are in AGENTS.md and ADR 005. The coordinator's close-out goes in MKC-246's PR. **Next: wave 7** = MKC-30 (lane A: commit on approval, run report, export and import), whose findings are listed in "Next steps". Lane B (MKC-37) waits on MKC-30, lane C (MKC-48) on MKC-31, lane D (MKC-51) on MKC-38. Recommended: start wave 7 in a fresh session, cutting its coordinator branch from `mkc-246-wave-6-closeout` (it holds the PR #263 post-merge log).
 - **Wave 6 started (30.11.2026):** MKC-246 (#246, coordinator log; branch `mkc-246-wave-6-coordinator` from `mkc-238-wave-5-closeout`); MKC-28 (lane A) and MKC-47 (lane C) `In progress`, assigned to `qamran`; both test agents write the red acceptance tests.
 - **Wave 5 done (30.11.2026):** MKC-26 (lane A, PR #244, `7b1e888`, decisions 90–92), review PASS, merged and deployed (log below). Mutation pass 87/71/16 tried/killed/survived, all 16 equivalent or near-equivalent and accepted. Spend EUR 0.026506. The coordinator's close-out goes in MKC-238's PR. **Next: wave 6** = MKC-28 (lane A, validation and LBS inference) and MKC-47 (lane C, `DecisionClient` and wiring). Each needs a decision block from 93 and a live-call budget. Recommended: start wave 6 in a fresh session, cutting its coordinator branch from `mkc-238-wave-5-closeout` (it holds the PR #245 post-merge log).
