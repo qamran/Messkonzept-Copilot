@@ -1,14 +1,14 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 16:14
+**Last updated:** 30.11.2026, 17:30
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30`
-- **Branch and worktree:** `mkc-28-validate-lbs` (worktree `mkc-lanes/lane-a`, cut from `main` `2c5eed5`)
-- **MKC-28 (wave 6):** decision numbers 93–95; live-call budget €1.00 (roles `infer_lbs`, and `extract_vision` if a live end-to-end item needs it; public PDFs only), spent so far: EUR 0.020025 (2 live calls, 30.11.2026).
-- **Owns:** `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`; for MKC-28 (coordinator grants, wave 6): `backend/prompts/infer_lbs.v1.md`, one role line in `models.yaml` and the `Role` literal, `mkc/reference/lbs.py` (additions for matching compositions only), `mkc/harness/loop.py` only to reuse the cost path, one append block in `config.py` and `.env.example`, the runbook (append to the extraction settings), the status doc section `## Validation and LBS inference (MKC-28)`, decisions 93–95, the backlog's MKC-28 entry. No migration expected (`0016` only after asking the coordinator).
-- **Decision numbers:** 93–95 (wave 6; 90–92 used by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
+- **Branch and worktree:** `mkc-29-review-queue` (worktree `mkc-lanes/lane-a-next`; `main` merged in at `388cd05`)
+- **MKC-29 (wave 6):** decision numbers 99–101; live-call budget €0.50 (decision layer only, synthetic or public text), spent: EUR 0 (no live call). MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
+- **Owns:** `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`; for MKC-29 (coordinator grants, wave 6): `mkc/api/review.py` and one `include_router` line in `mkc/api/app.py`, `mkc/harness/drafts.py`, `mkc/gold/` as far as blind labelling needs, `backend/Dockerfile` (`gold_split.yaml`, `MKC_GOLD_SPLIT_FILE`), the CORS headers, one append block in `config.py` and `.env.example`, the frontend review page (`src/pages/ReviewPage.tsx`, its route, `src/lib/`, components), migration `0016` (granted 30.11.2026), the status doc section `## Review queue (MKC-29)`, the runbook (append), the backlog entry, decisions 99–101.
+- **Decision numbers:** 99–101 (wave 6, MKC-29; 93–95 used by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
 
 ## Done
 
@@ -17,6 +17,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `MKC-23` (`#23`): merged with PR #225 (merge commit `6208e97`). Its as-built notes, assumptions and mutation pass (9 survivors) are in this file at `47e110a`.
 - `MKC-25` (`#25`): merged with PR #235 (merge commit `6a55eff`); the user decided **go** (30.11.2026). Its red tests, assumptions and notes for the coordinator are in this file at `c6df974`; its mutation pass is below. Spent EUR 0.038337 of its EUR 1.00 (5 live calls).
 - `MKC-26` (`#26`): merged with PR #244 (merge commit `7b1e888`). Its red tests, assumptions, open questions and mutation pass (87 tried, 71 killed, 16 survived: 5 equivalent, 11 near-equivalent) are in this file at `b452747`. Spent EUR 0.026506 of its EUR 1.00 (3 live calls).
+- `MKC-28` (`#28`): merged with PR #256 (merge commit `a2838c8`). Its red tests, coordinator answers, as-built notes and mutation pass are below. Spent EUR 0.020025 of its EUR 1.00 (2 live calls).
 
 ### Mutation pass (MKC-25; test agent, 30.11.2026, head `58df98f`)
 
@@ -37,7 +38,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-28` (`#28`, validation and LBS inference): `In progress`, assigned to `qamran`. The test agent's red tests: see below. Sub-issues MKC-28.1 to 28.5 (#250 to #254), linked to #28, on the board `In progress`, assigned to `qamran`.
+- `MKC-29` (`#29`, review queue and approval): `In progress`, assigned to `qamran`; sub-issues MKC-29.1 to 29.5 (#257 to #261), linked to #29, `In progress`, assigned to `qamran`. Red tests: "Red tests (MKC-29)"; the development agent's work: "MKC-29 (development agent)" at the end of this file. The MKC-28 notes below stay for reference.
 
 ### Coordinator answers (MKC-28, 30.11.2026)
 
@@ -404,3 +405,139 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 - **27.11.2026 20:33** Test agent: commit `c9202aa`. The Storage-only test now also checks that `LOCAL_CACHE_DIR` is unchanged, and the `OPERATORS_YAML` path pin is dropped. Full suite (`uv run pytest -q`): `28 failed, 662 passed, 1 skipped, 13 deselected in 178.42s`; the 28 failures are the extraction tests.
 
 - **27.11.2026 20:28** Test agent: red acceptance tests in `backend/tests/extraction/`. `uv run pytest tests/extraction -q`: `28 failed, 1 deselected` (22 × `No module named 'mkc.extraction'`, 2 × missing `operators.yaml`, 4 × missing tables). `ruff check` and `ruff format --check` pass.
+
+## Red tests (MKC-29)
+
+Test agent, 30.11.2026, branch `mkc-29-review-queue` (worktree `mkc-lanes/lane-a-next`, cut from `mkc-28-validate-lbs` at `b33c081`; MKC-28 is not merged yet). Pipelined: the development agent starts after MKC-28 merges and the coordinator answers the open questions below. No production code, no model calls, no live tests. This section is the MKC-29 test agent's only edit in this file.
+
+### Backend (`backend/tests/review/`)
+
+- `desk.py` holds every guessed name of the HTTP interface, the Clerk token helper and `Desk`: one synthetic catalogue (`tests/extraction/validation.document`, concept 3 printing `9992 00000 013 3`) in a memory store and the database, items `pending_approval` with a draft and an approval row, and `take_over` (a later item of the key saves and queues through the real `make_save_draft` and `make_enqueue_approval`). `conftest.py`: the test database at head, with every table these tests write emptied (`gold_item` too).
+- `test_review_fixtures.py` (guards, green on purpose): the edits the API must refuse are no `MesskonzeptDraft` and the good ones are; `validate_draft` on the desk finds no error in the correct draft and `lbs_not_printed` for an unprinted `stated` code; `take_over` moves the draft and its queue row to the later item, also after a reject.
+- `test_review_api.py` (all red):
+  - `test_non_admin_forbidden` (a token without a role and one with role `member`: 403 on every review route, 401 without a token; the item stays `pending_approval`; anchor: the admin gets the queue).
+  - The queue lists the pending drafts with their body, and leaves out a decided one.
+  - The idempotency key: a decision without `Idempotency-Key` is refused (400, 422 or 428) and changes nothing; a replay with the same key gives the same status and body; a new key on a decided draft is 409; the same key with another body is 409 or 422; an unknown draft is 404.
+  - Approve ends `approved` (or `committed`, open question 1); reject needs a non-blank reason (422 otherwise) and ends `rejected`; an unknown action is 422.
+  - `test_edit_validates_against_schema`: an edit with no meters, an approval field (`status`) or page 0 is 422 and leaves the body and the state; `edit` without `edited` is 422; a valid edit is approved. An edit that `validate_draft` (MKC-28) finds an error in (`lbs_not_printed`) is 422 and names the code. The approved edit is what `select_examples` returns (PR #244 finding 7).
+  - The CORS preflight allows the `Idempotency-Key` header (red now: `Disallowed CORS headers`).
+- `test_review_settle.py` (all red; decision 83 (7), MKC-23 survivors D4 and D5, MKC-25 survivor D6):
+  - After a later item took the key's draft over, approve or reject leaves no item of the key `pending_approval` (the draft's owner ends approved or `rejected`).
+  - A rejected draft saved again (the old queue row, now pointing at the new item) is listed again with the new body and can be approved.
+  - Two sessions: while a save holds the draft row `FOR UPDATE` and writes a new body, the decision POST (in a thread) must not finish; after the save commits it answers 200 or 409.
+- `test_review_region.py` (all red; success criterion "the rendered source region is shown beside each draft"): `GET /api/review/{draft_id}/region` is an `image/png` of the item's task region (its proportions are the bbox's; at the DPI it was drawn at, the bytes match `render_region` of the item's page, not another page's); an unknown draft is 404.
+- `test_review_priority.py` (all red until PR #255 merges; MKC-47's `mkc.decision.wiring` is not on this branch): `review_priority` and `guard_extracted_text` exist; with a stub decision client (only `score` and `decide`, no lane C fakes) the queue is ordered by `priority`, highest first; a draft whose document and title carry an injection sentence stays in the queue with `flagged` = `{text, source: "extracted"}`, and the clean one has `flagged: null`.
+- `test_review_blind.py` (all red; success criterion "blind mode hides the draft and saves the user's labels as gold"): `GET /api/review/blind` lists the blind items (`key`, `split`, `label`) and its bytes hold no drafted title, LBS code or drafter; `POST /api/review/blind/{key}` `{label}` stores the label as the key's blind `gold_item` (`blind` true, `drafted_by` null, `verified_by` the token's `sub`), the drafted item untouched, one blind row after a repeat; a label that is no `MesskonzeptDraft`, breaks the facts-only rule (a data URI) or is null is 422 and stores nothing; a key with only a drafted item gets its blind item on the drafted side; a key with no item takes its side from the file `MKC_GOLD_SPLIT_FILE` names, and a key in neither is 404 or 422.
+- `test_gold_split_in_image.py` (red; PR #236 observation 6): the runtime stage copies `data/gold_split.yaml` and sets `MKC_GOLD_SPLIT_FILE` to the copied path.
+
+### Frontend (`frontend/src/`)
+
+- `pages/ReviewPage.test.tsx` (9 tests, all red: `Cannot find module '/src/pages/ReviewPage'`; the page is imported through a variable inside each test, so each test fails on its own; `npm run typecheck` is red too, `TS2307` for `./ReviewPage`): `ReviewPage` reads `/api/review/queue` once and shows the heading "Review queue"; each draft's region is fetched through `apiFetch` (`/api/review/{id}/region`, the token can't ride on an `<img src>`) and shown as an image named "source region" from an object URL, next to its own draft; the inferred LBS code is marked by visible text "inferred" that the stated code does not share, and no "inferred" text shows when every code is stated; "Reject" sends nothing without a reason, then `POST /api/review/{id}/decision` `{action: "reject", reason}` with an `Idempotency-Key`; "Approve" sends `{action: "approve"}` with a key and, after a failed answer (503), the retry reuses the same key; a flagged draft shows "flagged" and the flagged text and keeps its buttons; the "blind" button loads `/api/review/blind`, shows the key and none of the draft (title, codes), and "Save label" sends `POST /api/review/blind/{key}` (URL-encoded or not) `{label}` with the JSON pasted into the field named "label".
+- `App.review.test.tsx` (2 tests, red): `/review` shows the heading "Review queue" to an admin and "Admin role required" (and no review request) to a signed-in user without the role.
+
+### Runs (MKC-29 red tests, 30.11.2026)
+
+- Backend, CI's command `uv run pytest -v` at `158afd0`: `32 failed, 1699 passed, 2 skipped, 22 deselected, 6 warnings in 179.40s (0:02:59)`; all 32 failures are in `tests/review/` (28 `ImportError: cannot import name 'review' from 'mkc.api'`, 1 `No module named 'mkc.decision.wiring'`, 1 `Disallowed CORS headers`, 2 the Dockerfile checks); the 4 guards in `test_review_fixtures.py` pass. `ruff check` and `ruff format --check` clean on `tests/review`.
+- Frontend: `npm run lint` clean; `npm run typecheck` 1 error (`TS2307` for `./ReviewPage`); `npm test`: `Test Files  2 failed | 10 passed (12)`, `Tests  11 failed | 54 passed (65)`.
+- Commits over 200 lines (tests only): `7cdf091` (615), `158afd0` (292).
+
+### Assumptions (MKC-29; for the coordinator)
+
+1. Names: the routes live in a router module `mkc.api.review` that `create_app` includes; its FastAPI dependencies `get_blob_store` (the document store the PDF is read from, for the region and for `validate_draft` on an edit) and `get_decision_client` (MKC-47's `DecisionClient`, or None) are what the tests replace. The database is the one in `DATABASE_URL` (`mkc.db.session.get_engine`), with no session dependency. All guessed names are in `backend/tests/review/desk.py` and `conftest.py`.
+2. Shapes: the queue answers a JSON list or `{"items": [...]}`; an entry has `draft_id`, `body`, `priority` and `flagged`; a decision answers 200 with `state` (the item's state after it). The decision body is `{action, reason?, edited?}` (the ticket); `edited` is the whole `MesskonzeptDraft`.
+3. The idempotency key is the HTTP header `Idempotency-Key` (so the CORS `allow_headers` gains it). No key: 400, 422 or 428. The same key again: the stored answer, no new change. The same key with another body: 409 or 422. A new key on a draft whose item is no longer `pending_approval`: 409.
+4. Reject needs a reason that is not blank after trimming (422).
+5. A decision settles every `pending_approval` item of the key (decision 83 (7)); the tests pin only that none stays pending and that the draft's owner gets the decision; what the older items become is open (question 2).
+6. An edit is refused (422, the finding code in the answer) when `validate_draft` reports an error on the edited body; checked only with `lbs_not_printed` (a stated code the region does not print). Warnings do not refuse. See question 3 for a human override.
+7. Blind labels: `verified_by` is the token's `sub` (the Clerk user id); `drafted_by` stays null; the label is a `MesskonzeptDraft` and facts only (decision 89 (4)); saving twice keeps one blind row. The blind list's entries have `key`, `split`, `label`.
+8. Blind items: labelling a key without a blind item creates it, on the drafted item's side, else on the split file's side (as `export_items(blind=True)` does); a key in neither is 404 or 422 and nothing is stored.
+9. The image: the runtime stage copies `data/gold_split.yaml` and sets `MKC_GOLD_SPLIT_FILE` to the copy (the pattern of `MKC_OPERATORS_FILE` and `MKC_PROMPTS_DIR`); the API reads the split file from that setting.
+10. The race: a decision locks the key's draft row `FOR UPDATE`; after a save that held it commits, the decision answers 200 or 409 (which one is question 4).
+11. The approved body: after an edit is approved, `mkc.extraction.diagram.select_examples` returns the edited body (in the draft row, or in a snapshot the function reads).
+12. Frontend: `ReviewPage` in `src/pages/ReviewPage.tsx`, heading "Review queue"; the region image comes through `apiFetch` and `URL.createObjectURL`, named "source region"; LBS codes are shown as 13 digits; the inferred mark is the visible word "inferred"; buttons "Approve", "Reject", "blind" and "Save label"; fields named "reason" and "label" (the label as pasted JSON); a flagged draft shows the word "flagged" and the text.
+
+### Open questions (MKC-29)
+
+1. Approve: does MKC-29 run `commit_record` (`approved -> committed`, the brief), or does it stop at `approved` and leave the commit and the `messkonzept` table to MKC-30 (the backlog, `states.py`)? The tests accept both and assert no catalogue table.
+2. After a later save took the draft over, what do the older `pending_approval` items of the key become on approve: `approved` too, or `rejected` (superseded, with a reason)? There is no `pending_approval -> failed` edge.
+3. An edit with a `validate_draft` error: always refused, or may the reviewer override (decision 93 (4): a misread label that is a drawn glyph can't be text in the PDF)? Pinned: refused for `lbs_not_printed`.
+4. Snapshot (MKC-25 assumption 11, decision 85): should a decision carry the body (or its `updated_at`) the reviewer saw, and be refused with 409 when a save changed it meanwhile? That may need migration `0016` (decision columns, a snapshot); not pinned beyond "200 or 409".
+5. The decision layer: is `review_priority` computed when the queue is read (one call per draft per page load) or once at enqueue and stored? Which text do the seams get: the draft body, the region's extracted text, or both? Does the queue still load when the decision layer is not configured (`get_decision_client` None), ordered oldest first with `priority` null? Not pinned.
+6. Not pinned, left to the development agent: an item whose draft row a later item took over and that crashed before its enqueue stays `draft_saved` (decision 83 (7)); whether the blind screen also shows the source region (the pinned keys have no draft, so the region would come from the split key and the segmenter); the edit UI (pinned only in the API).
+
+## MKC-29 (development agent)
+
+Development agent, 30.11.2026, branch `mkc-29-review-queue`. `main` (PRs #255 and #256) was merged in by the coordinator at `388cd05`. Decision numbers 99–101; live budget €0.50 (none planned).
+
+- **Sub-issues:** MKC-29.1 (#257, decisions with an idempotency key), MKC-29.2 (#258, the queue API), MKC-29.3 (#259, blind labelling and the split file in the image), MKC-29.4 (#260, the review page), MKC-29.5 (#261, docs). All linked to #29, assigned `qamran`, `In progress`.
+- **Coordinator rulings used:** Q1 to Q6 above; migration `0016` (`review_decision`, unique `idempotency_key`, `decided_by` = the Clerk `sub` only) granted on 30.11.2026, no `run_log` for decisions; the decision client from `DecisionClient.from_settings`; the queue re-runs `validate_draft`'s code-only rules.
+- **Own red tests:** `tests/review/test_review_decision_rules.py` (recorded decisions, the unique key, override, `If-Match`, superseded items, the run settled, the client from settings) and `tests/review/test_review_queue_checks.py` (code-only validation, `body_hash`, `unchecked`).
+
+### Open points (MKC-29, for the coordinator)
+
+1. `triage_pages` (MKC-47) is not wired: the brief named only `review_priority` and `guard_extracted_text`; `mkc.decision.wiring`'s docstring and decision 98 say MKC-29 calls it. Page triage belongs to extraction (segmenting), not to the review queue.
+2. Decision 89's carried finding (import counts every item left in the file as verified) is not changed: the review screen stores a blind label one key at a time; the CLI import keeps its rule.
+3. An item that a later save took the draft from and that crashed before its enqueue stays `draft_saved`, and its run stays `awaiting_approval` (decision 99 (7)); for MKC-30.
+4. Blind mode fetches one region per listed key when it opens (37 keys), and each request segments the operator's PDF again; fine for the user's batches, a cache would help a larger list.
+5. Migration `0014`'s docstring still says the decision columns come with MKC-29 (a migration is not edited after it ran); the `Approval` docstring now points at `review_decision`.
+6. The CORS grant named `Idempotency-Key`; `If-Match` (decision 99 (4), Q4) is allowed too.
+
+### Log (MKC-29 development agent, newest first)
+
+- **30.11.2026 17:30** Development agent: `bash scripts/pre_pr.sh` at `fa7866d`: exit 0, `1877 passed, 2 skipped, 24 deselected, 6 warnings in 178.67s (0:02:58)`, "pre-PR gate: all steps passed"; frontend: lint and typecheck clean, `Tests  75 passed (75)`, build ok. PR #262 opened (createdAt 2026-11-30T16:30:34Z, 17:30:34 CET), head `fa7866d`, assigned to `qamran`; #29 and #257 to #261 moved to `Testing`. No live call (EUR 0). This commit changes only this file.
+
+- **30.11.2026 17:25** Development agent: the lane file's head names MKC-29 (budget, grants, decisions 99–101, in progress) and MKC-28 as done; open points listed.
+
+- **30.11.2026 17:25** Development agent: a save not yet queued blocks a decision (409; decision 99 (8)); the `Approval` docstring points at `review_decision`; `pytest tests/review tests/harness tests/db`: `413 passed in 60.64s`.
+
+- **30.11.2026 17:22** Development agent: tests: the real decision client built from settings with no keys degrades (`llm` and `jev`; green: a guard on existing behaviour, 8 passed); red: a save not yet queued blocks the decision (`1 failed, 9 passed in 4.01s`).
+
+- **30.11.2026 17:19** Development agent: the queue reads a region's text inside a guard: unreadable (or no PDF) names `injection` as not run; `pytest tests/review`: `53 passed in 15.89s`.
+
+- **30.11.2026 17:18** Development agent: red test `test_an_unreadable_region_leaves_its_checks_unchecked` (a task page past the end made the queue fail): `1 failed, 5 passed in 3.81s`.
+
+- **30.11.2026 17:14** Development agent: docs (MKC-29.5): decisions 99 (decisions with an idempotency key, `review_decision`), 100 (the queue's checks and the override) and 101 (blind labelling and the screen) in design section 18; status doc section `## Review queue (MKC-29)`; runbook section "Review queue (MKC-29)" (with `MKC_GOLD_SPLIT_FILE`); the backlog's MKC-29 "As built"; ADR 001 note. `scripts/check_*.py` pass; markdownlint on the six files: `Summary: 0 error(s)`.
+
+- **30.11.2026 17:12** Development agent: the review page (MKC-29.4): `ReviewPage`, `components/review/` (`EntryCard`, `BlindPanel`, `RegionImage`), `lib/review.ts`, the route `/review` behind `RequireAdmin` and a nav link. `npm run lint` clean, `npm run typecheck` clean, `npm test`: `Test Files  16 passed (16)`, `Tests  75 passed (75)`.
+
+- **30.11.2026 17:09** Development agent: red vitest tests for the rulings on the page, `ReviewPage.rulings.test.tsx` (findings and unchecked shown, `If-Match`, override with a reason after a 422, edit as JSON): `Test Files  1 failed (1)` (no `./ReviewPage`).
+
+- **30.11.2026 17:09** Development agent: correction: `eecd389`'s message names the priority state as sorted JSON, but that edit did not apply; it is in this commit. `pytest tests/review`: `52 passed`.
+
+- **30.11.2026 17:08** Development agent: `GET /api/review/blind/{key}/region` (the operator's latest edition, segmented, the key's concept); the priority's state is the draft as sorted JSON; `pytest tests/review`: `52 passed`.
+
+- **30.11.2026 17:07** Development agent: red tests for the blind screen's source region (Q6), `test_review_blind_region.py`: `2 failed in 1.69s` (no route).
+
+- **30.11.2026 17:06** Development agent: `mkc/api/review.py` (MKC-29.2, 29.3): queue, region, decision, blind list and label; one `include_router` line; CORS allows `Idempotency-Key` and `If-Match`. `pytest tests/harness tests/review tests/db`: `473 passed in 53.62s`; mypy: `Success: no issues found in 93 source files`.
+
+- **30.11.2026 17:06** Development agent: blind labelling's helpers (MKC-29.3): `gold_split_file` (`MKC_GOLD_SPLIT_FILE`, config and `.env.example` append blocks), `split_path`, `natural_order`, `blind_row` made public; the image copies `data/gold_split.yaml` and sets the variable.
+
+- **30.11.2026 17:06** Development agent: `decide_draft` in `mkc/harness/drafts.py` (MKC-29.1): the draft row `FOR UPDATE`, the stored answer for a replayed key, 409 for a key reused, an item no longer pending or a changed body (`If-Match`), the code-only rules with override, older pending items `rejected` (superseded), the runs settled; no new state edge.
+
+- **30.11.2026 17:01** Development agent: `DocumentOps.check_draft`: `validate_draft`'s rules with no inference call (one `_validate` for both); `pytest tests/extraction`: `526 passed, 1 skipped, 7 deselected`.
+
+- **30.11.2026 17:00** Development agent: migration `0016` (`review_decision`, unique index on `idempotency_key`, `down_revision = "0015"`) and `ReviewDecision` at the end of `models.py` (block `MKC-29`); `pytest tests/db`: `26 passed in 15.31s`; `test_the_idempotency_key_is_unique`: 1 passed.
+
+- **30.11.2026 16:58** Development agent: sub-issues #257 to #261 created; own red tests for the rulings (`6e4f6be`): `test_review_decision_rules.py` and `test_review_queue_checks.py`: `14 failed in 2.82s` (no `ReviewDecision`, no `mkc.api.review`).
+
+## Mutation pass (MKC-29; test agent, 30.11.2026, head `0b0fb7d`)
+
+- Method: one hand-written mutant at a time on the development agent's code: `mkc/api/review.py`, `decide_draft` and its helpers in `mkc/harness/drafts.py`, `DocumentOps.check_draft` (`mkc/extraction/operations.py`), the CORS headers (`mkc/api/app.py`), `split_path` (`mkc/gold/split.py`), migration `0016`, and the frontend (`lib/review.ts`, `EntryCard`, `BlindPanel`, `RegionImage`, `ReviewPage`). Exact string replacement (CRLF-aware, applied exactly once, restored byte for byte and checked; `__pycache__` removed, `PYTHONDONTWRITEBYTECODE=1`). Each mutant ran the relevant tests with `-x` (backend: `tests/review`, plus `tests/api`, `tests/gold`, `tests/db` or `test_validate_draft.py` for the files they cover) or vitest with `--bail 1` (`ReviewPage*.test.tsx`, `App.review.test.tsx`). No mutant was committed; no production code changed; no model calls. Logs in the scratchpad folder `mkc29-mutation`.
+- Base runs before the pass: backend `290 passed in 49.43s` (`tests/review tests/api tests/gold tests/db tests/extraction/test_validate_draft.py`); vitest `Tests  15 passed (15)` (the three review files).
+- First run: **115 mutants tried, 64 killed, 51 survived, 0 not applied** (backend 83: 44 killed, 39 survived; frontend 32: 20 killed, 12 survived).
+- New tests, green on the code at `0b0fb7d`: `backend/tests/review/test_review_mutants.py` (19 tests) and `frontend/src/pages/ReviewPage.mutants.test.tsx` (9 tests). The 51 survivors run again: 39 killed, 12 survived. With them: **115 tried, 103 killed, 12 survived**. No test is red on the current code, so the pass found no bug.
+- Killed by the new tests (all 39 classed G): R2 (the guard reads the whole page, not the region), R4 (the priority without the region's text), R15b (warnings dropped), R19 (an entry without a priority sorted first), R20, R21 and R23 (the blind list: no split file, no gold keys, not in natural order), R28 (the blind region from the oldest edition), R32 (no DPI cap), R34 (the last page's box), R35 (unknown fields), R36 and R46 (no 2,000-character cap on the reasons), R37 (`W/` If-Match), R39 (a blank key), R40 (a padded key), R41 (no 503 without the PDF), R47 (no 200-character cap on the key), D1 (no `FOR UPDATE` on the draft: a save that held the row and changed the body passed a stale `If-Match`), D14 (an override reason stored without an override), D15 (the superseded item's run not settled), D24 (the reviewer in the request fingerprint), D26 (a reject checked against `validate_draft`), D27 and D29 (approve took an `edited` body; the answer's hash), D28 (the stored status), O1 and O2 (`check_draft` ran the inference), A1 (CORS without `If-Match`), F3 (no retry after a network error), F4 (`{items}` not read), F5 and F31 (a failed region shown as loading), F8 (a plain-text refusal not shown), F11 (one key for every request), F12 (a blank reason sent), F22 (an edit without the override), F27 (a saved label not shown), F32 (the object URL not released).
+- Survivors (12), file:line, the mutant, why (E equivalent, NE near-equivalent):
+  1. R1 `api/review.py:99` no `len(raw) == 4`. NE: a bbox of another length fails to unpack inside the queue's `try`, so the text is unread and the guard named unchecked; the segmenter always writes four numbers.
+  2. R7 `api/review.py:132` `text.strip()` -> `text`. NE: whitespace-only region text costs one guard call that finds nothing.
+  3. R29 `api/review.py:270` no `not number`. E: a key without a number matches no region and is 404 either way.
+  4. R31 `api/review.py:295` no `isinstance(page, int)`. NE: the task page is always an int (`mkc run start`).
+  5. D2 `harness/drafts.py` no `prior.draft_id == decision.draft_id`. E: the fingerprint holds the draft id, so another draft's request never matches it.
+  6. D10 `harness/drafts.py` no `Item.id != owner.id`. E: the owner is already `approved` or `rejected` in the session (autoflush), so the `pending_approval` filter leaves it out.
+  7. D16 `harness/drafts.py` settles the runs on a replay too. E: `settle_run` is idempotent.
+  8. D18 `harness/drafts.py` the `IntegrityError` re-raised instead of 409. NE: two requests with one new key at the same moment; needs a race on the unique index.
+  9. D20 `harness/drafts.py` no "an edit needs the edited body". E: `check_draft({})` reports a `schema` error, so the edit is refused with 422 anyway (only the message differs).
+  10. D25 `harness/drafts.py` `body_hash` without `sort_keys`. NE: both sides hash the body read back from JSONB, so the order is the same; a client hashing its own JSON would differ.
+  11. F6 `lib/review.ts` the blind key not URL-encoded. E: my red test accepts both (assumption 12); a key is `operator:number`, with no `/` or `?`.
+  12. F28 `BlindPanel.tsx` the blind region path not URL-encoded. E: as F6.
+- Runs after the pass, at `0b0fb7d` plus the two new test files (CI's commands): backend `uv run pytest -v`: `1896 passed, 2 skipped, 24 deselected, 6 warnings in 197.60s (0:03:17)`; `ruff check` and `ruff format --check` on `tests/review` clean; frontend `npm run lint` and `npm run typecheck` clean, `npm test`: `Test Files  17 passed (17)`, `Tests  84 passed (84)`.

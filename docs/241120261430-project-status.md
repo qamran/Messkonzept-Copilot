@@ -346,6 +346,20 @@ User choices:
   - the matcher keeps every structure the meters fit: for 2-3b it keeps the cascade `...167` (one generation meter as the Differenzmessung); its rationale says the draft's meters are parallel, so the reviewer can drop it
 - **LLM spend (MKC-28):** 2 calls, EUR 0.020025 in total (printed per call: 0.008672, 0.011353); no re-prompt. Logged in `handoff/lane-a.md`.
 
+## Review queue (MKC-29)
+
+- **State (30.11.2026):** built in lane A, branch `mkc-29-review-queue`, sub-issues MKC-29.1 to 29.5 (`#257`–`#261`); PR for review. Migration `0016` (`review_decision`), granted by the coordinator.
+- **What it does (decisions 99 to 101):**
+  - `/review` (admins only) lists the drafts waiting for a decision, each beside its rendered source region
+  - each draft shows its LBS codes (an inferred one marked "inferred"), the errors and warnings of `validate_draft`'s code-only rules, the review priority, a flag when the region's text reads like instructions to an AI, and the checks that did not run
+  - approve, edit (the whole draft as JSON) or reject (with a reason); a draft with errors is approved only with an override and its reason
+  - every decision needs an idempotency key: a retry gives the same answer and changes nothing; a decision on a body that changed since it was read is refused
+  - approve stops at `approved`; the commit into the catalogue is MKC-30
+  - blind mode lists the gold keys with their source region and no draft, and saves the user's own label as the key's blind gold item
+- **Without the decision layer:** the queue still loads in creation order and names the checks that did not run.
+- **Open for MKC-30:** an item that a later save took the draft from and that crashed before its enqueue stays `draft_saved`, so its run stays `awaiting_approval`.
+- **LLM spend (MKC-29):** none (no live call).
+
 ## Decision layer wiring (MKC-47)
 
 - **State (30.11.2026):** built in lane C, branch `mkc-47-decision-wiring`, sub-issues MKC-47.1 to 47.3 (`#247`–`#249`); PR for review. The shared role-set test (`tests/models/test_config.py`) gains `decide`; lane A's MKC-28 adds `infer_lbs` to the same line, and the coordinator merges the line to both roles when the second PR lands.

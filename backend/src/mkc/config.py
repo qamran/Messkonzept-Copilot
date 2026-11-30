@@ -211,6 +211,11 @@ class Settings(BaseSettings):
     """The versioned prompts (`read_diagram.v1.md`). Empty = `backend/prompts` next to the
     source; the image sets `/app/prompts` (the package is installed into the venv there)."""
 
+    # MKC-29 (lane A): the gold split file for the review screen's blind mode.
+    gold_split_file: str = ""
+    """The gold dev/test split. Empty = `backend/data/gold_split.yaml` next to the source; the
+    image sets `/app/data/gold_split.yaml`."""
+
     @model_validator(mode="after")
     def _lease_outlives_renewals(self) -> "Settings":
         """A lease must survive two missed renewals, or a slow database loses it."""

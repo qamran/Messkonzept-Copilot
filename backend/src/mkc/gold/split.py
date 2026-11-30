@@ -20,6 +20,8 @@ from typing import Literal
 
 import yaml
 
+from mkc.config import get_settings
+
 Side = Literal["dev", "test"]
 
 GOLD_SPLIT_FILE = Path(__file__).resolve().parents[3] / "data" / "gold_split.yaml"
@@ -54,7 +56,7 @@ def _rank(key: str) -> str:
     return hashlib.sha256(key.encode("utf-8")).hexdigest()
 
 
-def _natural(key: str) -> tuple[object, ...]:
+def natural_order(key: str) -> tuple[object, ...]:
     """Sort order for the file: operator, then the number hint as numbers (`2` before `10`)."""
     operator, _, hint = key.partition(":")
     parts = re.split(r"(\d+)", hint)
@@ -92,9 +94,9 @@ def split_keys(keys: Iterable[str], *, pinned_dev: Iterable[str] = ()) -> GoldSp
 
 def dump_split(split: GoldSplit) -> str:
     """The file text: a header, the pins, then the dev and test keys in natural order."""
-    ordered = sorted(split.assignments, key=_natural)
+    ordered = sorted(split.assignments, key=natural_order)
     body = {
-        "pinned_dev": sorted(split.pinned_dev, key=_natural),
+        "pinned_dev": sorted(split.pinned_dev, key=natural_order),
         "dev": [k for k in ordered if split.assignments[k] == "dev"],
         "test": [k for k in ordered if split.assignments[k] == "test"],
     }
@@ -118,3 +120,9 @@ def load_split(path: Path = GOLD_SPLIT_FILE) -> GoldSplit:
     assignments: dict[str, Side] = {k: "dev" for k in dev}
     assignments.update({k: "test" for k in test})
     return GoldSplit(assignments=assignments, pinned_dev=pins)
+
+
+def split_path() -> Path:
+    """The split file `MKC_GOLD_SPLIT_FILE` names (the image's copy), else the committed one
+    next to the source (MKC-29: the review screen's blind mode reads it)."""
+    return Path(get_settings().gold_split_file or GOLD_SPLIT_FILE)

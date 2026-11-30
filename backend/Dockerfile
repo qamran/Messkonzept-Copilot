@@ -45,9 +45,12 @@ COPY data/operators.yaml ./data/operators.yaml
 COPY data/corpus_sources.yaml ./data/corpus_sources.yaml
 # The versioned prompts (MKC-26), found through MKC_PROMPTS_DIR like the operator list.
 COPY prompts ./prompts
+# The gold split (MKC-29): the review screen's blind mode, through MKC_GOLD_SPLIT_FILE.
+COPY data/gold_split.yaml ./data/gold_split.yaml
 
 ENV MKC_OPERATORS_FILE=/app/data/operators.yaml
 ENV MKC_PROMPTS_DIR=/app/prompts
+ENV MKC_GOLD_SPLIT_FILE=/app/data/gold_split.yaml
 ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
