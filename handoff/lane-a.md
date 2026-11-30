@@ -18,7 +18,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-25` (`#25`, go/no-go vision check): `In progress`; sub-issues MKC-25.1 (`#228`, `draft_locked`), MKC-25.2 (`#229`, the module), MKC-25.3 (`#230`, sheet and docs). The test agent's red tests are `304a81c` to `942bf3a` (unchanged). Done: the `draft_locked` fix, the module and CLI, the blank sheet, the docs that can be written now. Waiting: the user fills in the sheet; then the live run (EUR 1.00, the coordinator's go), the table, a recommendation and the user's decision.
+- `MKC-25` (`#25`, go/no-go vision check): sub-issues MKC-25.1 (`#228`, `draft_locked`), MKC-25.2 (`#229`, the module), MKC-25.3 (`#230`, sheet and docs). Done: the `draft_locked` fix, the module and CLI, the sheet (drafted by the coordinator, verified by the user), the live run (all 5 concepts correct, EUR 0.038337), the user's decision **go** (30.11.2026), the mutation pass (59 tried, 51 killed, 8 survived; V8 then fixed, the other 7 accepted by the coordinator). Next: the gate and the PR.
 
 ### Red tests (MKC-25; test agent, 28.11.2026)
 
@@ -87,12 +87,12 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Next steps
 
-1. Coordinator: confirm the 5 concepts and the labelling rules ("For the coordinator"), then give the sheet to the user.
-2. The user fills in `backend/data/go_no_go/truth.yaml`.
-3. Development agent, on the coordinator's go: the live run (EUR 1.00), the result table, a recommendation, the user's decision through the coordinator; then the gate and the PR.
-4. Test agent: the mutation pass, done (59 tried, 51 killed, 8 survived; section "Mutation pass (MKC-25)"). Then the user's decision line, the gate and the PR.
+1. Development agent: the gate, the PR, #25 and its sub-issues to `Testing`.
+2. Coordinator: the review once `gh pr checks` is green.
 
 ## Recent log
+
+- **30.11.2026 10:04** Development agent: the user's decision in the status doc: `**Decision:** go (the user, 30.11.2026)` (nothing in design section 15); backlog criteria ticked and the "As built" note completed. `python scripts/check_go_no_go.py`: exit 0.
 
 - **30.11.2026 10:04** Development agent: V8 fixed: `require_filled` validates each truth entry with the strict `TruthEntry` (no unknown keys, every key present, `kind` from `ComponentKind`, `page` a strict int, labels not blank), so the CLI refuses a malformed sheet before any call. `pytest tests/extraction -k vision`: `53 passed, 264 deselected in 3.58s`; with V8 re-applied `test_vision_check_rules.py`: `4 failed, 3 passed in 1.15s` (killed); the repo sheet: "5 entries ok". mypy "Success: no issues found in 78 source files".
 
