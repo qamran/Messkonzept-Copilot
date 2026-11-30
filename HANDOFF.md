@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 19:52
+**Last updated:** 30.11.2026, 19:58
 
 This file is how agents resume work after a session restart.
 
@@ -75,7 +75,7 @@ Wave 7 grants and rulings beyond AGENTS.md (in the lane A brief, 30.11.2026), fo
 - **Import:** `mkc catalogue import` is a restore path, not a second door into the catalogue: each record must carry `approved_by` and `approved_at`; it checks every record first and stores nothing when one fails (as decision 89); an existing key with a different body is refused; a re-import changes nothing. Export writes the catalogue as JSON.
 - **Carried findings:** `If-Match` required on the decision API; a replayed decision settles the run; an item that crashed before its enqueue does not leave its run `awaiting_approval` forever (decision 99 (7)); `drafts.py`'s "decision 100 (4)" citation; lane A's "Last updated".
 - **Files:** a table block at the end of `mkc/db/models.py`; migration `0017` (`down_revision = "0016"`, additive, decision 48); `mkc/harness/` (`registry.py`, `queue.py`, `drafts.py`, `states.py` only if an edge is missing); `mkc/worker/`; a new `mkc/api/runs.py` and one `include_router` line in `app.py`; a `catalogue` sub-app appended in `cli.py`; the review page and `src/lib/` for `If-Match`; one append block in `config.py` and `.env.example`; a check script for the end-to-end counts; the status doc section `## Commit and catalogue (MKC-30)`, the runbook (append), the backlog entry, decisions 102–104. Pin the `messkonzept` schema in the lane file: lane B's MKC-37 reads it.
-- **End to end (success criterion 2):** local, not production: Compose DB, local worker, API and review page with `backend/.env`. One Berlin item live first, cost reported to the coordinator; the full run only after the coordinator's go; ceiling €2.00, public PDF only, every call logged. Then the user approves the Berlin drafts in `/review` (user task); the review starts once that evidence is on the branch. Its check script stays red until then.
+- **End to end (success criterion 2):** local, not production: Compose DB, local worker, API and review page with `backend/.env`. One Berlin item live first, cost reported to the coordinator; the full run only after the coordinator's go; ceiling €2.00, public PDF only, every call logged. Then the user approves the Berlin drafts in `/review` (user task). **The user's ruling (30.11.2026):** first the 13 Berlin test-split concepts (1, 1.1, 2, 2.2, 4.1, 4.4, 5.1, 5.2, 6.1 to 6.3, 7.1, 8) are labelled blind in `/review`, so the extraction drafts can't anchor the test gold; then the approval pass. The review starts once that evidence is on the branch. Its check script stays red until then.
 
 Wave 6's worktrees (cut from `origin/main` `2c5eed5`, branches pushed at 14:11; all removed clean after their merges): `<lanes>/lane-a` on `mkc-28-validate-lbs`, `<lanes>/lane-c` on `mkc-47-decision-wiring` and, pipelined, `<lanes>/lane-a-next` on `mkc-29-review-queue` (`<lanes>` is the folder `mkc-lanes` next to the repo folder). All three shared the Compose DB `qshahz-aecapafa11-db-1` on 5433, started by the coordinator.
 

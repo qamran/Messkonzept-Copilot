@@ -101,6 +101,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **Wave 7 started (30.11.2026):** MKC-30 (lane A, decisions 102–104), the only open lane ticket whose dependencies are all done; the coordinator's log is MKC-264 (#264). Lane B waits on MKC-30 (MKC-37), lane C on MKC-31 (MKC-48), lane D on MKC-38 (MKC-51).
   - Live-call budget: lane A up to €2.00 for the Berlin end-to-end run (public PDF only), in two steps: one item live first, its cost reported to the coordinator, then the full run only after the coordinator's go. Every call is logged in the lane file.
   - Coordinator rulings: `commit_record` stays harness code run by the worker, never a model tool; `mkc catalogue import` restores only records that already carry an approval and stores nothing when one fails; the end-to-end run is local (Compose DB, local worker, API and review page), not production; it ends in a user task (approving the Berlin drafts in `/review`).
+  - The user's ruling: the 13 Berlin test-split concepts are labelled blind before the approval pass, so the drafts can't anchor the test gold.
   - **Wave 6 done.** **Next: wave 7** is MKC-30 (lane A: commit on approval, run report, export and import). Lane C's MKC-48 waits on MKC-31, lane B on MKC-30, lane D on MKC-38.
 
 ## Key documents
