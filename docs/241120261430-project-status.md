@@ -314,3 +314,47 @@ User choices:
   - concept 5 (two generators): two inverters counted against the two `*2` markers (no `count_mismatch`); Berlin prints the generators `G1` and `G2`, a numeric suffix the legend's rule (`Z2a`, `Z2b`) does not cover, so they are flagged for review, not renamed
 - **Limit:** `count_mismatch` only covers symbols the model tags with a marker; a missed symbol, or one read without its marker, still passes as valid (decision 91).
 - **LLM spend (MKC-26):** 3 vision calls, EUR 0.026506 in total (printed per call: 0.006757, 0.010801, 0.008948); no re-prompt was needed. Logged in `handoff/lane-a.md`.
+
+## Validation and LBS inference (MKC-28)
+
+- **State (30.11.2026):** built in lane A, branch `mkc-28-validate-lbs`, sub-issues MKC-28.1 to 28.5 (`#250`–`#254`); in review.
+- **What it does (decisions 93 to 95):**
+  - `validate_draft` checks a draft by code against what the item prints: its region's text (diagram labels, `LBS` bullets, footnotes), the document's legend and LBS table (the item's own row), and the object compositions of the Codeliste
+  - errors: schema, labels the region does not print, stated codes invalid or not printed, dangling or cyclic wiring, no meter at the grid connection, an inferred code outside the candidates
+  - warnings: two or more meters at the grid connection, a topology that fits none of the stated codes (Berlin prints alternatives), a component no label or word of the region names, a Summenzähler the region names and the draft lacks
+  - when the operator prints no code for the concept, code computes the candidate structures and one model call (role `infer_lbs`, prompt `infer_lbs.v1`) writes a rationale per candidate; the draft carries the chosen one with provenance `inferred`, never `stated`
+  - `save_draft` does not refuse a draft with errors; the report goes back to the model and every record still needs a human approval
+  - a refused key inside a tool's model call stops the run as `setup_error`; `read_diagram` takes only renders of the item's own document
+- **What SachsenNetze prints:** its diagrams carry no text labels; only the `Anforderung:` list names the meters, with the digit as a subscript (`Z` over `1`), which the label rule joins.
+- **Checked without a model (30.11.2026):** the five concepts of the user-verified truth sheet with the codes Berlin prints, and Berlin 5, 6 and 11.1 (two codes each) drafted by hand: no errors and no rule (d) warnings after four fixes (alternatives, two bundles, cascade levels, labels printed in pieces); the meter labels are found on all 26 Berlin and 11 SachsenNetze regions.
+- **Live check (30.11.2026, 15:00:20 to 15:01:18, both PDFs fetched from their allow-listed URLs, `validate_draft` through the real registry, record mode, a throwaway local database):**
+
+| concept | draft | model calls | result |
+|---|---|---|---|
+| Berlin 3 (p. 14) | Z1, Z2 under Z1, G and WR on Z2; stated `9992000000133` | 0 | valid, no findings; printed `9992000000133` |
+| Berlin 3 (p. 14) | the same, stated `9992000000013` (the wave 4 digit shift) | 0 | `lbs_invalid` and `lbs_not_printed` |
+| SachsenNetze 2-2 (p. 4) | Z1 at the grid connection, G on Z1; no code | 1 | valid; candidates `...034`, `...042`, `...117`, each with a rationale |
+| SachsenNetze 2-3b (p. 6) | Z1, Z2 and Z3 under Z1, a G on each; no code | 1 | valid; candidates `...133`, `...125`, `...167`, each with a rationale |
+
+- **Findings of the live check:**
+  - the drafts were written by hand from the printed requirements, not read by the vision model, so the check covers the rules and the inference, not a read
+  - the SachsenNetze labels `Z1` to `Z3` were found only through the joined subscripts
+  - the matcher keeps every structure the meters fit: for 2-3b it keeps the cascade `...167` (one generation meter as the Differenzmessung); its rationale says the draft's meters are parallel, so the reviewer can drop it
+- **LLM spend (MKC-28):** 2 calls, EUR 0.020025 in total (printed per call: 0.008672, 0.011353); no re-prompt. Logged in `handoff/lane-a.md`.
+
+## Decision layer wiring (MKC-47)
+
+- **State (30.11.2026):** built in lane C, branch `mkc-47-decision-wiring`, sub-issues MKC-47.1 to 47.3 (`#247`–`#249`); PR for review. The shared role-set test (`tests/models/test_config.py`) gains `decide`; lane A's MKC-28 adds `infer_lbs` to the same line, and the coordinator merges the line to both roles when the second PR lands.
+- **What it does (decisions 96 to 98, ADR 004 amendment):**
+  - `DecisionClient` gives `noul`, `choice` and `score`; `MKC_DECISION_BACKEND` picks `llm` (default) or `jev`
+  - the LLM fallback answers a whole decision request with one structured-output call (role `decide`, `json_schema`)
+  - thresholds are bands (yes, unsure, no); "unsure" is always read fail-safe
+  - the advisor asks the scope guard, the injection guard and "is it stated?" per fact in one request after the extraction; flagged input comes back with its text and the page shows it; a failed decision call degrades to a "Checks not run" notice
+  - the retriever takes a guard hook that marks flagged passages and keeps them
+- **Seams for lane A's MKC-29 (call sites not built here):**
+  - `mkc.decision.wiring.guard_extracted_text(decisions, text) -> Flagged | None`: the injection guard on text extracted from an operator PDF
+  - `triage_pages(decisions, pages) -> list[bool]`: which pages to extract; only a confident no skips a page
+  - `review_priority(decisions, text) -> float`: 0 to 2, sort the review queue highest first
+- **For MKC-51:** bind `retrieve(..., guard=lambda t: guard_text(decisions, t, "retrieved") is not None)` and show `RetrievedChunk.flagged`.
+- **Not built:** the Noul `confidence` the pinned library drops (it cannot be read without changing the library).
+- **LLM spend (MKC-47):** 7 live calls on synthetic text: `llm` EUR 0.00018238788, 0.00027802629, 0.00018452781 and the advisor's nine-question request EUR 0.00092115756; `jev` USD 1.3356e-05, 1.6884e-05, 1.4826e-05. Logged in `handoff/lane-c.md`.

@@ -11,6 +11,7 @@ PNG into the same store and returns its ref (`image_ref`, for `read_diagram` in 
 """
 
 import math
+from collections.abc import Callable
 from typing import Any
 
 from pydantic import BaseModel
@@ -18,12 +19,12 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.config import get_settings
 from mkc.db.models import Item
-from mkc.extraction import diagram
+from mkc.extraction import diagram, infer, validate
 from mkc.extraction import legend as legend_module
 from mkc.extraction.fetch import Getter, document_by_hash, fetch_document
 from mkc.extraction.legend import Legend
 from mkc.extraction.operators import OperatorConfig
-from mkc.extraction.render import RegionOutsidePage, render_region
+from mkc.extraction.render import RegionOutsidePage, render_region, rendered_from
 from mkc.extraction.segment import segment_document
 from mkc.extraction.tables import extract_tables
 from mkc.extraction.text import fields_of, page_lines, read_page
@@ -33,10 +34,13 @@ from mkc.harness.loop import charge
 from mkc.harness.tools import ToolEnv, ToolRefused
 from mkc.models.client import ModelClient, TraceScope
 from mkc.models.types import Message
+from mkc.reference.lbs import load_lbs
 
 PNG_MAGIC = b"\x89PNG"
 LEGEND_VERSION = "legend.v1"
 """The legend's cache key in `tool_cache`; raise it when `extract_legend` changes."""
+TABLES_VERSION = "lbs_table.v1"
+"""The LBS table's cache key for `validate_draft`; raise it when `extract_tables` changes."""
 
 
 class UnknownDocument(LookupError):
@@ -148,7 +152,7 @@ class DocumentOps:
         the item's page text (MKC-26, decision 91). The legend is the harness's: extracted once
         per document hash and cached in `tool_cache`; the model can't name or change it."""
         ref = str(args.model_dump()["image_ref"])
-        png = self._png(ref)
+        png = self._png(ref, env)
         if self.vision is None:
             raise RuntimeError("read_diagram has no vision client (DocumentOps(vision=...))")
         pdf = self._pdf(env)
@@ -170,13 +174,82 @@ class DocumentOps:
         findings = diagram.check(read, legend, lines, footnotes)
         return diagram.result(read, findings, legend, len(examples))
 
-    def _png(self, ref: str) -> bytes:
-        """The stored PNG of `ref`; refused when it is no stored PNG (a made-up ref, the PDF)."""
+    def validate_draft(self, args: BaseModel, env: ToolEnv) -> dict[str, Any]:
+        """Rules (a) to (e) on the draft (MKC-28, decision 93), and the LBS inference when it
+        states no code or the document prints none for the concept (decision 94). The region
+        and the concept number come from the item, never from the draft."""
+        draft, errors = validate.schema_errors(dict(args.model_dump()["draft"]))
+        if draft is None:
+            return {"valid": False, "errors": errors, "warnings": [], "candidates": []}
+        pdf = self._pdf(env)
+        with self.sessions() as session:
+            item = session.get(Item, env.item_id) if env.item_id is not None else None
+            task: dict[str, Any] = dict(item.task) if item is not None else {}
+        region = validate.read_region(pdf, task)
+        rows = self._cached(env, "extract_tables", {"kind": "lbs"}, TABLES_VERSION,
+                            lambda: [r.model_dump(mode="json")
+                                     for r in extract_tables(pdf, "lbs")])  # fmt: skip
+        printed = set(region.stated) | {
+            str(r["code"]) for r in rows if env.concept_key in r.get("concepts", [])
+        }
+        structures = {s.code: s for s in load_lbs()}
+        errors, warnings = validate.label_findings(draft, region, self._legend(env, pdf))
+        errors += validate.lbs_errors(draft, printed, structures)
+        wiring_errors, wiring_warnings = validate.wiring(draft)
+        errors += wiring_errors
+        warnings += wiring_warnings
+        warnings += validate.summenzaehler_warnings(draft, region)
+        fitting = []
+        if not wiring_errors:
+            warnings += validate.topology_warnings(draft, structures)
+            fitting = [s for s in structures.values() if validate.fitting(draft, s)]
+        report: dict[str, Any] = {"printed_lbs": sorted(printed)}
+        candidates: list[infer.LbsCandidate] = []
+        stated = any(e.provenance == "stated" for e in draft.lbs)
+        if fitting and not (stated and printed):
+            if self.vision is None:
+                raise RuntimeError("validate_draft has no model client (DocumentOps(vision=...))")
+            scope = None if env.item_id is None else TraceScope(env.run_id, env.item_id, env.step)
+            candidates, failed = infer.infer_lbs(self.vision, draft, fitting, scope=scope,
+                                                 charge=charge)  # fmt: skip
+            warnings += failed
+            report["prompt_version"] = infer.PROMPT_VERSION
+        codes = {s.code for s in fitting}
+        errors += [
+            validate.finding("inferred_not_candidate", f"{code} is inferred but none of the"
+                             f" candidates {sorted(codes)}", lbs=code)
+            for code in dict.fromkeys(e.code for e in draft.lbs if e.provenance == "inferred")
+            if code not in codes
+        ]  # fmt: skip
+        return {"valid": not errors, "errors": errors, "warnings": warnings,
+                "candidates": infer.as_json(candidates), **report}  # fmt: skip
+
+    def _cached(
+        self, env: ToolEnv, tool: str, key: dict[str, Any], version: str, make: Callable[[], Any]
+    ) -> Any:
+        """`make()`'s JSON result for the item's document, from `tool_cache` or made (and
+        stored) once."""
+        cache = ToolCache(self.sessions, version)
+        digest = str(env.document_hash)
+        hit = cache.get(tool, key, digest)
+        if hit is not None:
+            return hit.data
+        data = make()
+        cache.put(tool, key, digest, data)
+        return data
+
+    def _png(self, ref: str, env: ToolEnv) -> bytes:
+        """The stored PNG of `ref`; refused when it is no render of the item's own document
+        (a made-up ref, the PDF, another document's render; MKC-28)."""
         try:
             data = self.store.get(ref) if ref.startswith(PREFIX) else None
         except KeyError:
             data = None
-        if data is None or not data.startswith(PNG_MAGIC):
+        if (
+            data is None
+            or not data.startswith(PNG_MAGIC)
+            or rendered_from(data) != env.document_hash
+        ):
             raise ToolRefused(
                 "invalid_args", f"{ref[:80]!r} is no rendered image: call render_region first"
             )

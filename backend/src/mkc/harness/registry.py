@@ -130,8 +130,11 @@ ITEM_TOOLS: tuple[Tool, ...] = (
          " `valid` is false, call render_region again on the region at a higher dpi (up to the"
          " cap) and read_diagram on the new image_ref.", ImageArgs,
          _placeholder("MKC-26"), side_effect=False, deterministic=False),
-    Tool("validate_draft", "Check a draft; returns errors and warnings.", DraftArgs,
-         _placeholder("MKC-28"), side_effect=False, deterministic=True),
+    Tool("validate_draft", "Check a draft against the region's text, the legend, the LBS"
+         " table and the LBS structures; returns errors and warnings. When the operator prints"
+         " no code for the concept it also returns LBS candidates with a rationale each: put"
+         " one into the draft's lbs with provenance inferred, never stated.", DraftArgs,
+         _placeholder("MKC-28"), side_effect=False, deterministic=False),
     Tool("save_draft", "Save this item's draft (idempotent).", SaveDraftArgs,
          _placeholder("MKC-23"), side_effect=False, deterministic=False),
 )  # fmt: skip
@@ -179,6 +182,7 @@ def default_registry(
             "extract_tables": documents.extract_tables,
             "render_region": documents.render_region,
             "read_diagram": documents.read_diagram,
+            "validate_draft": documents.validate_draft,
         }
     item = tuple(replace(t, fn=real[t.name]) if t.name in real else t for t in ITEM_TOOLS)
     run = tuple(replace(t, fn=real[t.name]) if t.name in real else t for t in RUN_OPERATIONS)

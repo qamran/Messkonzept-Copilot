@@ -574,8 +574,9 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - `test_topology_incompatible_with_lbs_is_warning`
   - `test_inferred_lbs_never_marked_stated`
 - **Success criteria:**
-  - [ ] Every rule in design 8 step 4 implemented and tested
-  - [ ] The inference prompt is versioned; the rationale is stored per candidate
+  - [x] Every rule in design 8 step 4 implemented and tested
+  - [x] The inference prompt is versioned; the rationale is stored per candidate
+- **As built (MKC-28, decisions 93 to 95):** `validate_draft` is real (code checks against the item's region, the legend, its own LBS table row and the Codeliste's compositions); `infer_lbs` runs inside it, not as a model tool: candidates from code, one `infer_lbs` call with `infer_lbs.v1.md` writes a rationale per candidate, the report returns them with provenance `inferred`. Also: a refused key inside a tool stops the run as `setup_error`; `read_diagram` takes only renders of the item's own document; `G1`, `G2` count as the legend's `G`. Live check: 2 calls, EUR 0.020025.
 
 ### MKC-29: Review queue (API + UI)
 
@@ -840,6 +841,10 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Success criteria:**
   - [ ] Flagged injection content is shown to a human, never silently dropped (test)
   - [ ] `langchain-typesafe` pinned
+- **As built (decisions 96 to 98):**
+  - `DecisionClient.from_settings(settings, *, model_client=None)`; `decide(state, questions)` also takes Score questions; the LLM fallback runs on the role `decide`.
+  - `mkc.decision.thresholds.Band`, `DEFAULT_BANDS`.
+  - `mkc.decision.wiring`: `guard_text`, `guard_extracted_text`, `triage_pages`, `review_priority` (lane A's MKC-29 calls the last three); the advisor's scope guard, gating and injection guard; `retrieve(..., guard=None)` for MKC-51.
 
 ### MKC-48: E8, decision-layer evaluation
 

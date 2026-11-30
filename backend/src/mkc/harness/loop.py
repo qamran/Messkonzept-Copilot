@@ -71,7 +71,15 @@ from mkc.harness.states import ItemState, transition
 from mkc.harness.storage import LayeredBlobStore
 from mkc.harness.tools import ToolEnv, ToolRegistry
 from mkc.models.client import ModelClient, TraceScope
-from mkc.models.types import Message, ModelConfigError, ModelReply, ReplayMiss, Role, ToolCall
+from mkc.models.types import (
+    Message,
+    ModelAuthError,
+    ModelConfigError,
+    ModelReply,
+    ReplayMiss,
+    Role,
+    ToolCall,
+)
 
 ROLE: Role = "extract_vision"
 """The extraction model in `models.yaml`."""
@@ -241,6 +249,11 @@ def run_item(
             results, saved = _run_calls(registry, calls, replace(env, step=step), cache, faults)
         except _ToolErrorEscaped as escaped:
             step_cost, cost = step_cost + sum(spend, Decimal(0)), cost + sum(spend, Decimal(0))
+            if isinstance(escaped.error, ModelAuthError):
+                # a tool's own model call had its key refused (MKC-28, decision 95): stop the
+                # run as for the loop's call; the turn is not stored, so a resume repeats it
+                return ctx.stop(StopReason.SETUP_ERROR, type(escaped.error).__name__, step - 1,
+                                cost)  # fmt: skip
             answered = _answer_the_rest(calls, escaped)
             turn = _turn(item_id, step, assistant, answered, step_cost)
             name = type(escaped.error).__name__

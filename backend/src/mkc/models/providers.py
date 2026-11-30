@@ -20,6 +20,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_openai import ChatOpenAI
 from langchain_openrouter import ChatOpenRouter
 from langchain_typesafe import TypeSafeClassifier
+from langchain_typesafe.client import TypeSafeAPIError
 from openrouter.utils import BackoffStrategy, RetryConfig
 from pydantic import JsonValue, SecretStr
 
@@ -115,6 +116,7 @@ _TRANSIENT_TYPES: tuple[type[BaseException], ...] = (
     TimeoutError,
     openai.APIConnectionError,  # includes APITimeoutError (Meta's OpenAI-compatible API)
     anthropic.APIConnectionError,
+    ConnectionError,  # MKC-47: the decision model's `TypeSafeAPIConnectionError` is one
 )
 
 
@@ -153,6 +155,9 @@ def _status(error: Exception) -> int | None:
 
 def _retry_after(error: Exception) -> float | None:
     """`Retry-After` in seconds from the error's response; a date or junk gives None."""
+    milliseconds = getattr(error, "retry_after_ms", None)  # MKC-47: the decision model's 429
+    if isinstance(milliseconds, int | float) and milliseconds >= 0:
+        return milliseconds / 1000
     response = getattr(error, "raw_response", None) or getattr(error, "response", None)
     headers = getattr(response, "headers", None)
     value = headers.get("retry-after") if headers is not None else None
@@ -196,6 +201,27 @@ def build_decision_model(
         timeout=settings.turn_timeout_seconds,
         client=http_client,
     )
+
+
+def classify_decision_error(error: Exception) -> ModelError | None:
+    """`classify_error` for the decision layer, both backends (MKC-47): transient and auth
+    errors as there; any other TypeSafe API error, a refusal among them (it fails the
+    library's response validation), is a `DecisionError` with the library's own message (it
+    leaves out the body and headers); any other provider error with an HTTP status (a 400,
+    403, 404 or 422 from a chat model on the `llm` backend) is a `DecisionError` naming only
+    the status and the class. The item fails, no retry; the advisor degrades (decision 97).
+    An error without a status (a bug in our code) stays as it is."""
+    from mkc.decision.types import DecisionError
+
+    mapped = classify_error(error)
+    if mapped is not None:
+        return mapped
+    if isinstance(error, TypeSafeAPIError):
+        return DecisionError(f"the decision model call failed: {error}"[:300])
+    status = _status(error)
+    if status is not None:
+        return DecisionError(f"the decision call failed: HTTP {status} ({type(error).__name__})")
+    return None
 
 
 # --- Embeddings (MKC-49) ------------------------------------------------------------------
