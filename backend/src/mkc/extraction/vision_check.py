@@ -8,7 +8,8 @@ from the document. A throwaway check, not the extraction tool (`read_diagram` is
     uv run python -m mkc.extraction.vision_check --truth data/go_no_go/truth.yaml
 
 The comparison (decision 86): per concept three booleans, each a set equality after the same
-normalisation of both sides (strip, case-fold), so order and duplicates do not matter:
+normalisation of both sides (all whitespace removed, case-fold: "Z 1" = "z1", the ruling of
+30.11.2026), so order and duplicates do not matter:
 meters = the labels; upstream = the (label, upstream) pairs, a root meter's upstream `null`;
 components = the (kind, attached_to) pairs. An unreadable reply is three `no`.
 """
@@ -138,7 +139,7 @@ def require_filled(entry: dict[str, Any]) -> None:
 
 
 def _norm(value: Any) -> str | None:
-    return None if value is None else str(value).strip().casefold()
+    return None if value is None else "".join(str(value).split()).casefold()
 
 
 def _sets(topology: ReadTopology) -> tuple[set[Any], set[Any], set[Any]]:

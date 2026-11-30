@@ -77,6 +77,8 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **30.11.2026 09:40** Development agent: labels compare without any whitespace (`_norm`: whitespace removed, case-folded), the coordinator's ruling; decision 86 and the status section say so. `pytest tests/extraction/test_vision_check_rules.py tests/extraction/test_vision_check.py`: `32 passed in 3.23s`.
+
 - **30.11.2026 09:40** Development agent: red test for the label ruling: `tests/extraction/test_vision_check_rules.py`: `1 failed, 1 passed in 1.25s` (inner spaces still count).
 
 - **30.11.2026 09:39** Development agent: the filled truth sheet committed as received (MKC-25.3): drafted by the coordinator (Claude Opus 5.5, reading the rendered regions, not the `extract_vision` model) before any vision call, verified by the user on 30.11.2026 ("both ok"; 1.5 h shared with the MKC-24 gold batch 1 review). Coordinator rulings: labels compare without inner spaces (`Z 1` = `Z1`); go for the live run (5 calls, cap EUR 1.00, record mode, replay dir outside the repo).

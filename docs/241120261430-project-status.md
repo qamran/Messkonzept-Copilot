@@ -234,7 +234,7 @@ User choices:
   - 5 Berlin concepts with a spread of diagram types: 12 (page 33), 3 (page 14), 11 (page 31), 3.3 (page 16), 4.2 (page 19); the reasons are in `handoff/lane-a.md`
   - the user fills in `backend/data/go_no_go/truth.yaml` (meters with their upstream meter, components with the meter they hang on) from the PDF **before** any vision call; the module refuses an unfilled sheet
   - `python -m mkc.extraction.vision_check` renders each concept's region and makes one vision call per concept (role `extract_vision`); the image is the only input from the PDF
-  - per concept three verdicts, each a set equality after strip and case-fold: meters correct (the labels), upstream correct (the label and upstream pairs), components correct (the kind and meter pairs)
+  - per concept three verdicts, each a set equality with case and spacing ignored (`Z 1` = `Z1`): meters correct (the labels), upstream correct (the label and upstream pairs), components correct (the kind and meter pairs)
   - lane A recommends go or Berlin only from the table; the user decides
 - **Also in MKC-25 (decision 85):** `draft_locked` holds for the whole record key (PR #225 finding 1).
 - **LLM spend (MKC-25):** none yet; the live run has a budget of EUR 1.00, logged per call in `handoff/lane-a.md`.
