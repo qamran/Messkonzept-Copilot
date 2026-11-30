@@ -28,6 +28,7 @@ roles:
   explain: {provider: openrouter, model: google/gemini-3.5-flash-lite}
   judge: {provider: openrouter, model: meta-llama/llama-4-maverick}
   gold_draft: {provider: openrouter, model: anthropic/claude-haiku-5.5}
+  decide: {provider: openrouter, model: google/gemini-3.5-flash-lite}  # MKC-47: the decision layer's LLM fallback
 
 # One cheap model per provider for the live contract tests (MKC-13.6).
 contract_models:

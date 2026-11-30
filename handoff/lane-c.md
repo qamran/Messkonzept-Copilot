@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 30.11.2026, 14:24
+**Last updated:** 30.11.2026, 14:45
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,16 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-47` (`#47`), DecisionClient and wiring (features 66 and 67): the test agent writes the red acceptance tests (section "Red tests (MKC-47)"); then the development agent. No live call yet.
+- `MKC-47` (`#47`), DecisionClient and wiring (features 66 and 67): the test agent's red tests are in (section "Red tests (MKC-47)"); the development agent makes them green.
+  - Sub-issues (assigned `qamran`, on the board, linked to `#47`, In progress): `MKC-47.1` (`#247`, typed calls, LLM fallback, bands), `MKC-47.2` (`#248`, advisor wiring, seams, retriever hook), `MKC-47.3` (`#249`, advisor notices, live check, docs).
+
+### Coordinator's answers (MKC-47, 30.11.2026)
+
+- **Assumptions 1 to 12:** confirmed. On 8: flagged input is still extracted; the flag is shown with the facts (never dropped, never silently passed).
+- **Q1, a decision call that fails in the advisor:** degrade, no 503. The facts still come back; `SiteFacts.unchecked` names the guards that could not run, and the advisor page shows it as a visible notice. An injection guard that could not run is never "clean". MKC-36's advisor tests stay green unedited. Pinned with a test; recorded in a decision.
+- **Q2, unsure verdicts:** fail-safe. Unsure scope keeps the extraction's scope; unsure "is it stated?" asks the question; unsure injection flags the input. Each pinned with a test.
+- **Q3:** the new file in `tests/rag/` is fine (no edits to lane D's files). **Q4:** fine.
+- **Live check:** under EUR 0.50, synthetic input only: one `noul`, one `choice` and one `score` through `llm` (role `decide`), and the same through `jev`; each call logged here with its printed cost.
 
 ### Red tests (MKC-47)
 
@@ -155,6 +164,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 2. **Unsure verdicts in the advisor** (scope, gating, injection) are not pinned (assumption 7); the fail-safe reading is ask, keep, flag.
 
 ## Recent log
+
+- **30.11.2026 14:45** Development agent: sub-issues `#247`–`#249` created, assigned, on the board, linked to `#47`, In progress. The role `decide` (`openrouter`, `google/gemini-3.5-flash-lite`) in `Role` and `models.yaml`; `chat_structured(..., method=None)`. `tests/models/test_config.py::test_roles_match_the_ticket` (lane A's file, an exact role set) now fails on this branch: for the coordinator (lane A adds `infer_lbs` to the same set).
 
 - **30.11.2026 14:35** Test agent: red tests for MKC-47 committed (`446848a`, `ac3181f`, `ad335b9`, `4068a04`, `04f72b5`, `bf623fd`, `7a3f181`, `296177c`, `034ad1c`; `ac3181f` (240 lines) and `04f72b5` (208) are over 200). Whole backend suite `uv run pytest -q`: "42 failed, 1611 passed, 2 skipped, 24 deselected, 6 warnings in 226.98s (0:03:46)"; the 42 are this lane's new tests, red on missing interfaces (`from_settings`, typed calls, `ScoreQuestion`, `mkc.decision.thresholds`, `mkc.decision.wiring`, `extract_facts(decisions=)`, `get_decision_client`, `retrieve(guard=)`, `RetrievedChunk.flagged`, `chat_structured(method=)`, the `decide` role) or wrong behaviour (`classify_error`: `isinstance(None, TransientModelError)`, `retry_after` None). `uv run mypy`: "Success: no issues found in 87 source files"; ruff check and format clean; every `scripts/check_*.py` exits 0. Frontend `npm test`: "Tests  1 failed | 55 passed (56)"; `npm run lint` and `npm run typecheck` clean. No live call.
 

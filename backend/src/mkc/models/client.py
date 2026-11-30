@@ -212,13 +212,17 @@ class ModelClient:
         schema: type[BaseModel],
         *,
         scope: TraceScope | None = None,
+        method: str | None = None,
     ) -> ModelReply:
-        """A reply whose `parsed` field is `schema`, validated, as a plain dict."""
+        """A reply whose `parsed` field is `schema`, validated, as a plain dict. `method` is
+        LangChain's structured-output method (MKC-47: `json_schema` for the decision layer's
+        fallback, ADR 004); None keeps the chat model's default."""
+        extra: dict[str, Any] = {} if method is None else {"method": method}
         return self._call(
             role,
             "chat_structured",
             messages,
-            lambda model: model.with_structured_output(schema, include_raw=True),
+            lambda model: model.with_structured_output(schema, include_raw=True, **extra),
             schema=schema,
             scope=scope,
         )
