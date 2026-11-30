@@ -102,6 +102,7 @@ This is the living status document. It is updated whenever a decision is made or
   - Live-call budget: lane A up to €2.00 for the Berlin end-to-end run (public PDF only), in two steps: one item live first, its cost reported to the coordinator, then the full run only after the coordinator's go. Every call is logged in the lane file.
   - Coordinator rulings: `commit_record` stays harness code run by the worker, never a model tool; `mkc catalogue import` restores only records that already carry an approval and stores nothing when one fails; the end-to-end run is local (Compose DB, local worker, API and review page), not production; it ends in a user task (approving the Berlin drafts in `/review`).
   - The user's ruling: the 13 Berlin test-split concepts are labelled blind before the approval pass, so the drafts can't anchor the test gold.
+  - The Berlin run (local): 252 live calls, EUR 1.514600 of the €2.00; 19 of 26 concepts drafted, 7 failed on the step limit. The user's ruling: no repeated live test runs; the 7 are not retried in MKC-30, and live testing is done once, in full, at the end of development.
   - **Wave 6 done.** **Next: wave 7** is MKC-30 (lane A: commit on approval, run report, export and import). Lane C's MKC-48 waits on MKC-31, lane B on MKC-30, lane D on MKC-38.
 
 ## Key documents
