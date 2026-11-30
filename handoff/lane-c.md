@@ -180,6 +180,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **30.11.2026 14:57** Development agent: `DecisionNotices` (a "Flagged input" region quoting each flagged text; a "Checks not run" region naming the unchecked guards) above the facts card on the advisor page; `SiteFacts.flagged?` and `unchecked?` in `advisor.ts` (optional, assumption 12). CI's frontend commands: `npm run lint` and `npm run typecheck` clean; `npm test`: "Tests  59 passed (59)"; `npm run build`: "built in 1.35s".
+
 - **30.11.2026 14:56** Development agent: red frontend test `frontend/src/components/advisor/DecisionNotices.test.tsx` (flagged text quoted in "Flagged input"; unchecked guards in a separate "Checks not run" region; nothing shown when all ran). `npx vitest run src/components/advisor/DecisionNotices.test.tsx`: "Test Files  1 failed (1)" (the component does not exist).
 
 - **30.11.2026 14:55** Development agent: the guard hook in `mkc/rag/retriever.py`: `retrieve(..., guard=None)` screens each returned chunk once after the trace and sets `RetrievedChunk.flagged` (default False); flagged chunks stay in place. `uv run pytest tests/rag -q`: "171 passed, 2 deselected, 4 warnings".

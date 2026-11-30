@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 
+import { DecisionNotices } from '@/components/advisor/DecisionNotices'
 import { FactsCard } from '@/components/advisor/FactsCard'
 import { Button } from '@/components/ui/button'
 import { MAX_TEXT_CHARS, extractFacts, requiredQuestions, type Question, type SiteFacts } from '@/lib/advisor'
@@ -94,6 +95,7 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
           {error}
         </p>
       )}
+      {facts !== null && <DecisionNotices flagged={facts.flagged} unchecked={facts.unchecked} />}
       {facts !== null && <FactsCard facts={facts} onConfirm={onConfirm} />}
       {questions !== null &&
         (questions.length === 0 ? (
