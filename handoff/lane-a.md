@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 09:43
+**Last updated:** 30.11.2026, 09:46
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -76,6 +76,8 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 4. Test agent: the mutation pass on `draft_locked` and `vision_check`.
 
 ## Recent log
+
+- **30.11.2026 09:46** Development agent: `bash scripts/pre_pr.sh` at `2cd8fad`: exit 1, "pre-PR gate FAILED: backend: pytest docs: check scripts"; pytest `1 failed, 1334 passed, 2 skipped, 20 deselected, 6 warnings in 143.74s (0:02:23)`, the 1 being `tests/test_check_go_no_go.py::test_the_repo_passes`; check scripts: only `check_go_no_go.py`, "status doc: needs one '**Decision:**' line, has 0". Everything else ok; commits over 200 lines `64d0eb2` (421), `097de14` (367), `951e40f` (281). The decision line is the user's; with it the gate should pass. This commit changes only this file.
 
 - **30.11.2026 09:43** Development agent: live run (the coordinator's go): `MKC_MODEL_MODE=record`, replay dir in the session scratchpad outside the repo (5 recordings, replies only, no `base64`), `uv run python -m mkc.extraction.vision_check` (default sheet, Berlin fetched, sha256 `4e12c90f…29a18`, 200 dpi). First attempt 09:40:58 to 09:41:13: exit 1, `ModelAuthError: ... HTTP 401`, printed "call: extract_vision record openrouter:google/gemini-3.8-flash 840 ms failed" (no cost; the key had been passed with the quotes it has in `.env`). Second attempt 09:41:30 to 09:42:42, exit 0; printed per call (concepts 12, 3, 11, 3.3, 4.2 in order): `4074 ms EUR 0.003100`, `6226 ms EUR 0.005223`, `5860 ms EUR 0.006335`, `10811 ms EUR 0.009063`, `33791 ms EUR 0.014616`; total from a script over that output: `5 calls, total EUR 0.038337`. Result: every concept `yes` on meters, upstream and components. Status doc: the table and the recommendation (go); decision 87 names who drafted and verified the sheet. `python scripts/check_go_no_go.py`: exit 1, only "status doc: needs one '**Decision:**' line, has 0" (the user's decision).
 
