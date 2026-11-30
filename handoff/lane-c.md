@@ -19,10 +19,18 @@ Imports of new code sit inside each test, so every test fails on its own. Each f
 
 - **`tests/decision/test_typed_calls.py`** (red): `DecisionClient.noul(q, state) -> float`, `.choice(q, criteria, state) -> ChoiceAnswer`, `.score(q, rubric, state) -> ScoreAnswer`, one request with one question each (`Noul`, `Choice`, `Score` of `langchain_core.decisions`). New types in `mkc.decision.types`: `ScoreQuestion(instructions, criteria: list[str])` (at least two levels, `ValueError` otherwise) and `ScoreAnswer(score: float, probabilities: dict[int, float], confidence: float)`; `decide` takes `ScoreQuestion` too and fills `Decisions.scores` (empty `choices`/`scores` are `{}`). A wrong answer type or a label outside the criteria stays a `DecisionError`.
 - `tests/decision/fakes.py`: `ScriptedDecisionModel(answer=(state, qid, question) -> body)` answers every question asked and records `seen`; `score(...)` builds a Score answer body.
+- **`tests/decision/test_fallback.py`** (red but one): `DecisionClient.from_settings(settings, *, model_client: ModelClient | None = None)`.
+  - `test_fallback_switch_routes_to_llm`: `decision_backend="llm"` answers through `ModelClient.chat_structured` on the role `decide` (one `CallTrace` with role `decide`, method `chat_structured`) and never builds the Jev model; `"jev"` calls `mkc.models.providers.build_decision_model(settings)` (looked up at call time, so the test can replace it) and the chat model sees nothing.
+  - `Settings()` without `MKC_DECISION_BACKEND` takes the LLM path (decision 69).
+  - The fallback calls `chat_structured(..., method="json_schema")` (ADR 004), answers `choice` with a label from the criteria and `score` with a level inside the rubric, and puts the state only in a user message, never in the system prompt.
+  - Ruling 2: `ModelClient.chat_structured` takes `method`; without it no `method` reaches `with_structured_output` (`test_chat_structured_keeps_its_default_method`, **green now**, a guard). The role `decide` is in `ROLES` and `models.yaml` maps it to `openrouter` / `google/gemini-3.5-flash-lite`.
+- `tests/decision/llm_fakes.py`: `EchoStructuredChatModel` answers with a tool call named after the bound tool and fills its top-level properties by JSON type (assumption 2); it records `with_structured_output`'s keyword arguments. `llm_client(number, label)` gives a real `ModelClient` over it plus its traces.
 
 #### Assumptions (MKC-47)
 
 1. **Typed-call questions:** each typed call sends exactly one question; its id is the development agent's choice (the tests never read it).
+2. **The fallback's schema is free:** the echo fake does not pin the model-facing schema's name or field names. It needs a flat object whose top-level properties hold the answers: a `number` (Noul probability or Score level), an `integer` (rounded), a `boolean` (`number >= 0.5`) or a `string` enum (the label). A nested schema needs the fake extended, with a reason in the PR.
+3. **Fallback probabilities:** the tests ask only that a "yes" Noul comes back above 0.5 and a "no" below it, so the fallback may answer a Noul as a boolean (1.0 or 0.0) or as a number.
 
 ### MKC-46 (merged, PR #195)
 
