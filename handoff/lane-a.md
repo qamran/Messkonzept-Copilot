@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 12:41
+**Last updated:** 30.11.2026, 13:12
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -81,13 +81,60 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 - **Vision call and the limits:** it counts against the item's and the run's cost limits and is traced in the item's scope (the existing tracer and `ModelClient` cost path). Its retry is the one corrective re-prompt, not an extra loop step. Pinned with a test.
 - **Start DPI or pixel cap:** the development agent's choice; a pixel cap in the `config.py` block is welcome (PR #225 finding 7), pinned with a test if added.
 
+### Mutation pass (MKC-26; test agent, 30.11.2026, head `2f91ce4`)
+
+- Method: one hand-written mutant at a time on `extraction/legend.py` (L), `extraction/diagram.py` (D), `extraction/operations.py` (`read_diagram`, the legend cache, the pixel cap; O), `harness/runner.py` (R), `harness/loop.py` (`charge`; C) and `config.py` (F). Exact string replacement, CRLF-aware, checked as applied exactly once, restored byte for byte and checked; `PYTHONDONTWRITEBYTECODE=1`. Tests per mutant (`-x`, non-live): `tests/extraction`, `tests/harness/test_loop.py`, `test_run_documents.py`, `test_item_limits.py`, `test_registry.py`. Unmutated base run: `450 passed, 1 skipped, 7 deselected, 2 warnings in 25.59s`. No mutant committed, no production code changed, no model calls; `git status` clean afterwards.
+- Result: **87 tried, 49 killed, 38 survived, 0 not applied** (26 L, 37 D, 16 O, 2 R, 5 C, 1 F). No new tests written in this pass (the coordinator asked for the classification).
+- Survivors, the mutant, and the verdict (E equivalent, NE near-equivalent, G real gap in the tests):
+  1. L1 `HEADING` without `^`/`$`. G: a prose line that starts with "Bezeichnungen" or "Legende" opens a legend; the prose test's line starts with "Die".
+  2. L5 `HEADING_SHARE` 0.9 -> 2.0 (the legend never ends at the next heading). NE on the synthetic and Berlin pages (no label-shaped word after `Messtechnik`); G for a page with a table after its legend.
+  3. L6 a heading with no entries keeps its page number. G: no test has a legend heading without labels (`page` should then be None).
+  4. L7 `LINE_TOLERANCE` 0 in `_lines`. NE: synthetic words share exact tops; real PDFs jitter, untested.
+  5. L9 `_below` keeps every word under the heading. NE, like L5.
+  6. L11 the label gap checked on the right side only. G: a short word ending a running-text line counts as a label; untested.
+  7. L12 the `LBS` line not skipped. G: `test_legend.py` excludes `LBS` from its assertions (my assumption 6); add `"LBS" not in entries`.
+  8. L20 the `summe` -> `Summenzähler` meter code removed. G: no legend wording names a Summe.
+  9. L22 `fold` without umlauts. G: the synthetic wording is ASCII (`fuer`, `Verbraeuchen`); the real Berlin legend has `für`, `Verbräuchen`, and Sachsen's `Zähler`. An umlaut wording test would kill it.
+  10. L24 the `sVE` meter code removed (Zsv then maps to `Bezug`). G: assumption 6 left Zsv open; pin `Zsv` -> `sVE`.
+  11. L26 the generator wording code removed. NE: a `G` label returns its own code first; it matters only for an unknown label with generator wording.
+  12. D4 no `Draft.document_hash.in_(other)`. NE: `not_in(own)` alone differs only for a draft whose document has no `source_document` row.
+  13. D5 no `not_in(own)`. NE: differs only for the same bytes registered by two operators.
+  14. D6 `order_by(Draft.id.desc())`. E: still deterministic; the order is the development agent's.
+  15. D9 two attempts -> three. E: `if attempt:` raises on the second failure anyway.
+  16. D17 labelled components cross-checked too. G: no test has a labelled component whose kind the page text doesn't name (it would be flagged wrongly).
+  17. D18 the marker's footnote ignored (the whole page searched). G: the page where `*2)` is about something else (Berlin pp. 18, 22) is not tested (assumption 11).
+  18. D21 footnote lines counted for markers. E: `_MARKER`'s lookahead already skips `*2)`.
+  19. D22 `_MARKER` without its lookaheads. NE: `_FOOTNOTE` filtering already drops footnote lines; but a reference like `PV-Anlagen *2)` on a continuation line (Berlin p. 22) would count, untested.
+  20. D24 no `next_step` on an invalid result. NE: the tool description already names `render_region` and dpi, which the test accepts.
+  21. D26 meter labels not de-spaced (`Z 1`). G: no reply with inner spaces.
+  22. D27 `upstream` not de-spaced. G: as D26.
+  23. D28 no ```json fence parsing. G: no fenced reply in the tests (it would cost a re-prompt).
+  24. D29 no "one JSON object" check. E: a list fails `model_validate` as `ValueError` anyway.
+  25. D31 no check of the prompt's sections. NE: a missing section raises `KeyError` -> `tool_failed`; only the message differs.
+  26. D33 the footnotes not sent to the model. NE: page text in the prompt is optional (assumption 14); nothing asserts it.
+  27. D36 `attached_to` not de-spaced. G: as D26.
+  28. D37 the `SV` kind words removed. G: no unlabelled SV in the cross-check tests.
+  29. O2 a ref without `blob:sha256:` still goes to `store.get`. NE: the memory store raises `KeyError`; a Storage store would ask its own bucket, never a model URL.
+  30. O5 operator from the task instead of the document row. NE in the tests (task and document agree); the selector itself is tested on the document rule.
+  31. O13 the whole page's text instead of the region's. G: no sidebar or neighbouring-concept text with a marker or kind word on the synthetic pages (SachsenNetze has two concepts per page).
+  32. O14 `with_vision` drops `render_max_pixels`. G (a real bug class): a `DocumentOps` with its own pixel cap loses it when the runner adds the vision client.
+  33. O15 no "no vision client" check. E: `None.vision` gives `tool_failed` anyway; only the message differs.
+  34. R2 the runner always replaces the vision client. G: no test passes `DocumentOps(vision=...)` to `execute_run` without a registry.
+  35. C3 the item's running cost leaves out the tool spend (the turn's cost keeps it). G: the item cost limit with a vision call is untested (the run limit test passes).
+  36. C4 no charge when a tool error escapes the step. G: untested.
+  37. C5 no `_TOOL_SPEND.reset`. NE: the next step sets a new list; only a `charge` outside the loop after a step would append to a dead list.
+  38. F1 the default pixel cap 12 MP -> 50 MP. G (minor): no test pins the default.
+- Tally by survivor number: **E 5** (14 D6, 15 D9, 18 D21, 24 D29, 33 O15); **NE 13** (2, 4, 5, 11, 12, 13, 19, 20, 25, 26, 29, 30, 37); **G 20** (1, 3, 6, 7, 8, 9, 10, 16, 17, 21, 22, 23, 27, 28, 31, 32, 34, 35, 36, 38).
+
 ## Next steps
 
 1. Review agent: PR #244 once its checks are green.
-2. Test agent: the mutation pass.
+2. Coordinator: the 20 gaps of the MKC-26 mutation pass: accept, or a test-agent follow-up (tests only) for the ones worth it (L22 umlauts, L12 LBS, L24 Zsv, O14 pixel cap, R2, C3, C4).
 3. Coordinator: the old remote branch `mkc-26-diagram-reading` (it still ends at `1ed6dde`).
 
 ## Recent log
+
+- **30.11.2026 13:12** Test agent (MKC-26): mutation pass on `2f91ce4` (the run 12:44 to 13:10, times printed by `date`): 87 tried, 49 killed, 38 survived, 0 not applied; 5 equivalent, 13 near-equivalent, 20 real gaps (section "Mutation pass (MKC-26)"). Every mutant restored; `git status` clean before this commit. No production code, no model calls. This commit changes only this file.
 
 - **30.11.2026 12:41** Development agent: `bash scripts/pre_pr.sh` at `e6e43d2`: exit 0, "pre-PR gate: all steps passed"; pytest `1586 passed, 2 skipped, 22 deselected, 6 warnings in 139.78s (0:02:19)`; `27 commits in origin/main..HEAD`; commits over 200 lines `fd02812` (484), `0f71616` (422), `25b204a` (224), `8d1ab2b` (321). PR #244 opened from `mkc-26-legend-diagrams` (createdAt 2026-11-30T11:41:08Z, 12:41:08 CET), head `e6e43d2`, assigned to `qamran`; #26 and #239 to #243 moved to `Testing`. This commit changes only this file.
 
