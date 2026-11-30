@@ -16,6 +16,7 @@ through `ModelClient.chat_structured` on the role `decide`, with `method="json_s
   a Score gets its level with probability 1 on the nearest level and confidence 1.
 """
 
+import math
 from collections.abc import Mapping
 from typing import Any, Literal
 
@@ -28,8 +29,9 @@ from langchain_core.decisions import (
     Score,
     State,
 )
-from pydantic import BaseModel, ConfigDict, Field, create_model
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model
 
+from mkc.decision.types import DecisionError
 from mkc.models.client import ModelClient
 from mkc.models.types import Message, Role
 
@@ -71,7 +73,12 @@ class LlmDecisionModel(BaseDecisionModel):
         reply = self.client.chat_structured(ROLE, messages, schema, method="json_schema")
         parsed = reply.parsed or {}
         answers = {qid: _answer(q, parsed, fields[qid]) for qid, q in questions.items()}
-        return ClassifierResponse.model_validate({"model": reply.model_id, "answers": answers})
+        try:
+            return ClassifierResponse.model_validate({"model": reply.model_id, "answers": answers})
+        except ValidationError as error:
+            # The reply cannot be read (review B1); the field names only, never the values.
+            fields_failed = sorted({".".join(map(str, e["loc"])) for e in error.errors()})
+            raise DecisionError(f"the fallback's reply is not valid: {fields_failed}") from error
 
 
 def _as_data(text: str) -> str:
@@ -109,7 +116,11 @@ def _schema(questions: Mapping[str, Question], fields: Mapping[str, str]) -> typ
 
 
 def _clamp(value: Any, high: float = 1.0) -> float:
-    return min(max(float(value), 0.0), high)
+    """`value` into 0..`high`; a NaN or an infinity is no answer (review B1)."""
+    number = float(value)
+    if not math.isfinite(number):
+        raise DecisionError("the fallback's reply holds a number that is not finite")
+    return min(max(number, 0.0), high)
 
 
 def _answer(question: Question, parsed: Mapping[str, Any], field: str) -> dict[str, Any]:

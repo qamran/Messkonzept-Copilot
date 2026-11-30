@@ -60,16 +60,17 @@ class DecisionClient:
     ) -> "DecisionClient":
         """The backend `MKC_DECISION_BACKEND` names: `llm` (the default, decision 69) answers
         through `model_client` (or one built from `settings`) on the role `decide`; `jev`
-        through `build_decision_model` (looked up when called)."""
-        if settings.decision_backend == "jev":
-            from mkc.models import providers  # provider packages stay in the factory
+        through `build_decision_model` (looked up when called). Both map provider errors with
+        `classify_decision_error`, so every failed call leaves as a `ModelError`."""
+        from mkc.models import providers  # provider packages stay in the factory
 
+        if settings.decision_backend == "jev":
             model = providers.build_decision_model(settings)
             return cls(model, classify=providers.classify_decision_error)
         from mkc.decision.llm import LlmDecisionModel
 
         client = model_client if model_client is not None else ModelClient.from_settings(settings)
-        return cls(LlmDecisionModel(client=client))
+        return cls(LlmDecisionModel(client=client), classify=providers.classify_decision_error)
 
     def decide(self, state: str, questions: Mapping[str, Question]) -> Decisions:
         """Ask every question about `state` in one request."""

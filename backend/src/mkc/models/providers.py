@@ -204,16 +204,24 @@ def build_decision_model(
 
 
 def classify_decision_error(error: Exception) -> ModelError | None:
-    """`classify_error` for the decision model (MKC-47): transient and auth errors as there;
-    any other TypeSafe API error, a refusal among them (it fails the library's response
-    validation), is a `DecisionError`: the item fails, no retry. The message is the library's
-    own, which leaves out the response body and headers."""
+    """`classify_error` for the decision layer, both backends (MKC-47): transient and auth
+    errors as there; any other TypeSafe API error, a refusal among them (it fails the
+    library's response validation), is a `DecisionError` with the library's own message (it
+    leaves out the body and headers); any other provider error with an HTTP status (a 400,
+    403, 404 or 422 from a chat model on the `llm` backend) is a `DecisionError` naming only
+    the status and the class. The item fails, no retry; the advisor degrades (decision 97).
+    An error without a status (a bug in our code) stays as it is."""
     from mkc.decision.types import DecisionError
 
     mapped = classify_error(error)
-    if mapped is None and isinstance(error, TypeSafeAPIError):
+    if mapped is not None:
+        return mapped
+    if isinstance(error, TypeSafeAPIError):
         return DecisionError(f"the decision model call failed: {error}"[:300])
-    return mapped
+    status = _status(error)
+    if status is not None:
+        return DecisionError(f"the decision call failed: HTTP {status} ({type(error).__name__})")
+    return None
 
 
 # --- Embeddings (MKC-49) ------------------------------------------------------------------
