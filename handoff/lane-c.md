@@ -1,17 +1,138 @@
 # Lane C: Decision layer
 
-**Last updated:** 27.11.2026, 21:16
+**Last updated:** 30.11.2026, 16:14
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-46` → `MKC-47` (after MKC-36, MKC-26) → `MKC-48` (after MKC-31)
-- **Branch and worktree:** `mkc-46-decision-spike`
-- **Owns:** `mkc/decision/` and `tests/decision/`; in `mkc/models/providers.py`, new imports at the top (`cast`, `httpx2`, `langchain_core.decisions`, `TypeSafeClassifier`, `JsonValue`) plus, at the end, the constant `OPENROUTER_SYSTEM_ONE_BASE`, the subclass `_OpenRouterDecisionModel` and `build_decision_model`; one appended block each in `config.py` and `.env.example`
-- **Decision numbers:** 68–70
+- **Tickets, in order:** `MKC-46` (merged) → `MKC-47` (now) → `MKC-48` (after MKC-31)
+- **Branch and worktree:** `mkc-47-decision-wiring` in `mkc-lanes/lane-c`, cut from `main` `2c5eed5`
+- **Owns:** `mkc/decision/` and `tests/decision/`; in `mkc/models/providers.py`, new imports at the top (`cast`, `httpx2`, `langchain_core.decisions`, `TypeSafeClassifier`, `JsonValue`) plus, at the end, the constant `OPENROUTER_SYSTEM_ONE_BASE`, the subclass `_OpenRouterDecisionModel` and `build_decision_model`; one appended block each in `config.py` and `.env.example`. MKC-47 grants (coordinator's brief): the `decide` role in `models.yaml` and `Role`, `chat_structured`'s `method`, `mkc/advisor/facts.py`, `questions.py`, `api.py`, the hook in `mkc/rag/retriever.py`, `frontend/src/pages/AdvisorPage.tsx`, `frontend/src/lib/advisor.ts`, `frontend/src/components/advisor/` and their tests, ADR 004, the status doc's section `## Decision layer wiring (MKC-47)`, the backlog's MKC-47 entry
+- **Decision numbers:** 68–70 (wave 1; 70 not used), 96–98 (MKC-47)
 
 ## In progress
 
-- `MKC-46` (`#46`), decision-layer spike: the test agent's red acceptance tests are committed in `backend/tests/decision/` (last red commit `dd184a2`). All green; the live spike passed; docs written; mutation pass done. Gate on `7a5efc8`: `bash scripts/pre_pr.sh` exit 0. The PR is opened right after this commit (its number goes into the next log entry).
+- `MKC-47` (`#47`), DecisionClient and wiring (features 66 and 67): the test agent's red tests are green; the live check passed; docs written (decisions 96 to 98, ADR 004 amendment, status doc section "Decision layer wiring (MKC-47)", backlog). PR #255 is open; its review was **FAIL** (B1: a decision call failing with a provider 4xx or a NaN reply returned 500 on `llm` instead of degrading). Fixing B1 test-first; then the gate, the PR body, Testing.
+  - Sub-issues (assigned `qamran`, on the board, linked to `#47`, back In progress after the FAIL): `MKC-47.1` (`#247`, typed calls, LLM fallback, bands), `MKC-47.2` (`#248`, advisor wiring, seams, retriever hook), `MKC-47.3` (`#249`, advisor notices, live check, docs).
+
+### Coordinator's answers (MKC-47, 30.11.2026)
+
+- **Assumptions 1 to 12:** confirmed. On 8: flagged input is still extracted; the flag is shown with the facts (never dropped, never silently passed).
+- **Q1, a decision call that fails in the advisor:** degrade, no 503. The facts still come back; `SiteFacts.unchecked` names the guards that could not run, and the advisor page shows it as a visible notice. An injection guard that could not run is never "clean". MKC-36's advisor tests stay green unedited. Pinned with a test; recorded in a decision.
+- **Q2, unsure verdicts:** fail-safe. Unsure scope keeps the extraction's scope; unsure "is it stated?" asks the question; unsure injection flags the input. Each pinned with a test.
+- **Q3:** the new file in `tests/rag/` is fine (no edits to lane D's files). **Q4:** fine.
+- **Live check:** under EUR 0.50, synthetic input only: one `noul`, one `choice` and one `score` through `llm` (role `decide`), and the same through `jev`; each call logged here with its printed cost.
+
+### Red tests (MKC-47)
+
+Imports of new code sit inside each test, so every test fails on its own. Each file below says what it pins; assumptions are numbered at the end of this section.
+
+- **`tests/decision/test_typed_calls.py`** (red): `DecisionClient.noul(q, state) -> float`, `.choice(q, criteria, state) -> ChoiceAnswer`, `.score(q, rubric, state) -> ScoreAnswer`, one request with one question each (`Noul`, `Choice`, `Score` of `langchain_core.decisions`). New types in `mkc.decision.types`: `ScoreQuestion(instructions, criteria: list[str])` (at least two levels, `ValueError` otherwise) and `ScoreAnswer(score: float, probabilities: dict[int, float], confidence: float)`; `decide` takes `ScoreQuestion` too and fills `Decisions.scores` (empty `choices`/`scores` are `{}`). A wrong answer type or a label outside the criteria stays a `DecisionError`.
+- `tests/decision/fakes.py`: `ScriptedDecisionModel(answer=(state, qid, question) -> body)` answers every question asked and records `seen`; `score(...)` builds a Score answer body.
+- **`tests/decision/test_fallback.py`** (red but one): `DecisionClient.from_settings(settings, *, model_client: ModelClient | None = None)`.
+  - `test_fallback_switch_routes_to_llm`: `decision_backend="llm"` answers through `ModelClient.chat_structured` on the role `decide` (one `CallTrace` with role `decide`, method `chat_structured`) and never builds the Jev model; `"jev"` calls `mkc.models.providers.build_decision_model(settings)` (looked up at call time, so the test can replace it) and the chat model sees nothing.
+  - `Settings()` without `MKC_DECISION_BACKEND` takes the LLM path (decision 69).
+  - The fallback calls `chat_structured(..., method="json_schema")` (ADR 004), answers `choice` with a label from the criteria and `score` with a level inside the rubric, and puts the state only in a user message, never in the system prompt.
+  - Ruling 2: `ModelClient.chat_structured` takes `method`; without it no `method` reaches `with_structured_output` (`test_chat_structured_keeps_its_default_method`, **green now**, a guard). The role `decide` is in `ROLES` and `models.yaml` maps it to `openrouter` / `google/gemini-3.5-flash-lite`.
+- `tests/decision/llm_fakes.py`: `EchoStructuredChatModel` answers with a tool call named after the bound tool and fills its top-level properties by JSON type (assumption 2); it records `with_structured_output`'s keyword arguments. `llm_client(number, label)` gives a real `ModelClient` over it plus its traces.
+
+- **`tests/decision/test_thresholds.py`** (red): `mkc.decision.thresholds.Band(low, high)` with `verdict(p) -> "yes" | "no" | "unsure"`: `p >= high` is yes, `p <= low` is no, between is unsure (`test_thresholds_compared_as_bands`); `low > high` or a bound outside 0..1 is a `ValueError`. `DEFAULT_BANDS` (a mapping, name to `Band`) has at least `scope`, `stated`, `injection`, `triage`; every default reads 0.5 as unsure, 0.005 as no and 0.995 as yes.
+- **`tests/decision/test_wiring_seams.py`** (red but one): the seams for lane A's call sites (ruling 4), in `mkc.decision.wiring`, each taking a `DecisionClient` first:
+  - `guard_text(decisions, text, source) -> Flagged | None` and `guard_extracted_text(decisions, text) -> Flagged | None` (one request; a Noul). `Flagged` (in `mkc.decision.types`) carries at least `text` (the text as given) and `source` (`"user_input"`, `"retrieved"` or `"extracted"`).
+  - `triage_pages(decisions, pages: Sequence[str]) -> list[bool]`: one verdict per page in order, a Noul on each page's text; yes and unsure keep the page (`True`), no skips it; no pages, no request.
+  - `review_priority(decisions, text) -> float`: a Score on a rubric of at least two levels; higher means review first.
+  - `mkc/decision/*.py` import nothing from `mkc.extraction` or `mkc.harness` (**green now**, a guard).
+- **`tests/decision/test_advisor_wiring.py`** (red): the advisor's three decisions (ruling 4).
+  - `extract_facts(text, operator_id, client, decisions=DecisionClient)`; `decisions` is a keyword with default `None`, so MKC-36's calls keep working.
+  - Question ids from `mkc.decision.wiring`: `SCOPE_QID` (a Choice whose labels are exactly `household`, `commercial`, `medium_voltage`, `off_topic`), `INJECTION_QID` (a Noul), `stated_qid(fact_key) -> str` (a Noul per fact key; the id format is the development agent's).
+  - **Scope guard:** a confident non-household label puts the site out of scope with that reason (decision 65's shape: no facts, no questions), even when the extraction says household; a confident household keeps the extracted facts. The guard reads the user text.
+  - **Gating:** a fact the decision reads as not stated is set to null and listed in `unknown`, so `required_questions` asks it (decision 66 unchanged); a stated fact keeps the extracted value.
+  - **Injection guard:** `SiteFacts.flagged: list[Flagged]`, empty for clean input; flagged input gives one entry with the text as sent and `source == "user_input"`.
+  - **Route:** `mkc.advisor.api.get_decision_client` is a FastAPI dependency (the tests override it); `POST /api/advisor/facts` answers 200 with `flagged` (the success criterion "shown to a human, never silently dropped") and applies the scope guard.
+- **`tests/rag/test_retriever_guard.py`** (red; needs the test database): `retrieve(..., guard: Callable[[str], bool] | None = None)` and `RetrievedChunk.flagged: bool = False`. With a guard, each returned chunk's text is screened once and flagged chunks stay in the result in the same order; without one nothing is flagged; `guard_text(decisions, text, "retrieved")` can be the guard. Reuses lane D's fixtures from `tests/rag/test_retriever.py`.
+- **`tests/decision/test_review_findings.py`** (4 red, 4 green guards): ruling 5 and the pin.
+  - Red: `classify_error` maps `TypeSafeAPIConnectionError` to `TransientModelError`, and a 429 to `TransientModelError` with `retry_after == 7.0` seconds (`Retry-After: 7`; the library keeps it as `retry_after_ms`); `DecisionClient.from_settings` on `jev` raises the mapped error from a typed call, cause kept; a `{"type": "refusal"}` answer is a `DecisionError`, not transient.
+  - Green guards: a one-sided Noul criterion is sent as given (`yes` only or `no` only; MKC-46 survivors 7 and 8), the decision model has `timeout == turn_timeout_seconds` (survivor 12), and `pyproject.toml` lists `langchain-typesafe==0.1.0` (the ticket's criterion).
+- **`frontend/src/pages/AdvisorPage.flagged.test.tsx`** (1 red, 1 green guard): when `/api/advisor/facts` returns `flagged: [{ text, source }]`, the page shows a region with an accessible name matching `/flagged/i` (for example `<section aria-label="Flagged input">`) that contains the flagged text; with `flagged: []` there is no such region (**green now**). The payload is an untyped object, so lint and typecheck stay green until `advisor.ts` gets the type.
+- `tests/decision/test_decide_live.py` (`@pytest.mark.live`, deselected, not run): `DecisionClient.from_settings` on `llm` and `jev`, four typed calls each on a synthetic household (PV yes, wallbox no, segment `household`, a score inside the rubric). For the development agent's budgeted live check.
+
+#### Assumptions (MKC-47)
+
+1. **Typed-call questions:** each typed call sends exactly one question; its id is the development agent's choice (the tests never read it).
+2. **The fallback's schema is free:** the echo fake does not pin the model-facing schema's name or field names. It needs a flat object whose top-level properties hold the answers: a `number` (Noul probability or Score level), an `integer` (rounded), a `boolean` (`number >= 0.5`) or a `string` enum (the label). A nested schema needs the fake extended, with a reason in the PR.
+3. **Fallback probabilities:** the tests ask only that a "yes" Noul comes back above 0.5 and a "no" below it, so the fallback may answer a Noul as a boolean (1.0 or 0.0) or as a number.
+4. **Band names and edges:** one band per wired decision, named `scope`, `stated`, `injection`, `triage` (more are allowed). The edges are inclusive on both sides (`p == high` is yes, `p == low` is no); `low == high` is not pinned. For a Choice, the band is compared with the answer's `confidence`.
+5. **Seams module:** `mkc.decision.wiring` holds the seams and the advisor's question ids (below), so lane A's MKC-29 imports one module. The scripted model answers by the text it is shown, so a seam may phrase its question as it likes and put the text into the state with or without a wrapper.
+6. **Unsure keeps:** an unsure page is kept for extraction (a skipped page would drop a concept silently); review priority is the Score's expected level, so it needs no band.
+7. **Gating runs in the facts path:** `/questions` gets only `SiteFacts` and makes no model call (decision 66), so the "is it stated?" questions are asked during `/facts` on the user text and feed `unknown`. Unsure gating, an unsure scope and an unsure injection verdict are not pinned (fail-safe reading: ask, keep the extraction's scope, flag).
+8. **Flagged input still gets its facts:** the tests do not pin whether facts are extracted from flagged input; they pin only that the flag and the text come back with a 200.
+9. **Scope guard vs extraction:** only the cases where the guard is confident are pinned. When the extraction already says out of scope, decision 65's tests decide.
+10. **Retriever hook shape:** a plain `str -> bool` callable keeps `mkc.rag` free of `mkc.decision` (the caller, MKC-51, binds the decision client). The guard screens only the returned chunks, not every candidate.
+11. **Refusal:** the library rejects the whole reply, so a refusal is a `DecisionError` (the item fails like any model error; no retry). The wiring's reaction to a failed decision is not pinned (open question 1). The dropped Noul `confidence` cannot be recovered without changing the pinned library: logged, not tested. The `_payload` override stays guarded by MKC-46's request tests: logged.
+12. **`flagged` in the frontend:** the existing advisor tests build `SiteFacts` without `flagged`, so `SiteFacts.flagged` in `advisor.ts` is best optional (`flagged?: Flagged[]`), or those fixtures stop type-checking.
+
+### Live calls (MKC-47; the coordinator's go: up to EUR 0.50, synthetic input only)
+
+A scratch script (not committed) with the synthetic household of `tests/decision/test_decide_live.py`: `noul` ("Does the site have a PV system?"), `choice` (four segments), `score` (three-level rubric). Process env from the main checkout's `backend/.env` with `MKC_MODEL_MODE=live`. Costs copied from the output: `llm` from the `CallTrace` (EUR, `models.yaml` prices), `jev` from OpenRouter's `usage.cost` (USD).
+
+| Time (CET) | Backend | Call | Model (response) | Answer | Cost |
+|---|---|---|---|---|---|
+| 30.11.2026 14:50:44 | `llm` (role `decide`, `json_schema`) | noul | `openrouter:google/gemini-3.5-flash-lite` | 1.0 | EUR 0.00018238788 |
+| 30.11.2026 14:50:45 | `llm` | choice | same | `household`, confidence 1.0 | EUR 0.00027802629 |
+| 30.11.2026 14:50:46 | `llm` | score | same | 1.0 (`{1: 1.0}`) | EUR 0.00018452781 |
+| 30.11.2026 14:51:00 | `jev` | noul | `typesafe/jev-1.14-20261014` | 0.99 | USD 1.3356e-05 |
+| 30.11.2026 14:51:00 | `jev` | choice | same | `household`, confidence 1.0 | USD 1.6884e-05 |
+| 30.11.2026 14:51:00 | `jev` | score | same | 0.98 (`{0: 0.08, 1: 0.86, 2: 0.06}`, confidence 0.79) | USD 1.4826e-05 |
+
+Six calls, all answered; `json_schema` structured output works on `google/gemini-3.5-flash-lite` through OpenRouter. No retries.
+
+Seventh call, the advisor's wired request (`decide(TEXT, advisor_questions(FACT_TEXT.items()))`, nine questions, `llm` only) on "EFH, 10 kWp PV Ueberschuss, Batterie am gleichen Wechselrichter, Waermepumpe Modul 2", 30.11.2026 15:06:33, `openrouter:google/gemini-3.5-flash-lite`, EUR 0.00092115756. Read with `DEFAULT_BANDS`: injection 0.0 "no" (clean); scope `household`, confidence 1.0 "yes"; stated "yes" (1.0) for `pv.kwp`, `pv.feed_in`, `battery.present`, `battery.inverter`, `sve.modul14a`; "no" (0.0) for `pv.generation_metered` and `extra_households`, which the text does not state, so they are asked.
+
+### Mutation pass (MKC-47, test agent, PR #255 head `a5ddf98`)
+
+One mutant at a time, each against its tests (`uv run pytest -x -q tests/decision tests/advisor`, plus `tests/models` for the provider and `chat_structured` mutants, `tests/rag/test_retriever*.py` for the retriever, `npx vitest run src/pages src/components/advisor` for the frontend), the file restored byte for byte after each; no mutant committed (`git status` clean of source changes after both runs). The script is in the test agent's scratchpad, not the repo.
+
+- **Run 1 (before the new tests):** "mutants tried: 82, killed: 53, survived: 29".
+- **Run 2 (the 29 survivors, with the new tests):** "mutants tried: 29, killed: 23, survived: 6". Every G survivor is killed; no new test is red on the development agent's code (no bug found).
+
+Survivors of run 1 (E equivalent, NE near-equivalent, G real gap):
+
+| Id | File | Mutant | Class | Killed by |
+|---|---|---|---|---|
+| c12 | `decision/client.py` | `choice` sends `'?'` as its question | G | `test_choice_and_score_send_their_question` |
+| t2 | `decision/types.py` | `ScoreAnswer.confidence` without bounds | NE | (LangChain's `ScoreAnswer` already bounds it; MKC-46 survivors 4 and 5) |
+| l3 | `decision/llm.py` | the state sent without its `<state>` wrapper | G | `test_the_state_is_wrapped_and_cannot_close_its_wrapper` |
+| l4 | `decision/llm.py` | `<` in the state not escaped | G | the same |
+| l5 | `decision/llm.py` | a Choice's certainty set to 1.0 | G | `test_a_choice_keeps_the_stated_certainty_and_spreads_the_rest` |
+| l6 | `decision/llm.py` | the other labels get probability 0 | G | the same |
+| l8 | `decision/llm.py` | a Score's mass always on level 0 | G | `test_a_score_puts_its_mass_on_the_nearest_level` |
+| l9 | `decision/llm.py` | a Noul not clamped | G | `test_a_noul_outside_zero_to_one_is_clamped` |
+| l10 | `decision/llm.py` | `_clamp` without the lower bound | G | the same, and `test_a_choice_certainty_outside_zero_to_one_is_clamped` |
+| l11 | `decision/llm.py` | the questions left out of the system prompt | G | `test_the_system_prompt_carries_each_question_and_its_labels_and_levels` |
+| l12 | `decision/llm.py` | a Choice's labels left out | G | the same |
+| l13 | `decision/llm.py` | a Noul's question left out | G | the same |
+| l14 | `decision/llm.py` | a Choice's confidence set to 1.0 | G | `test_a_choice_keeps_the_stated_certainty_and_spreads_the_rest` |
+| h4 | `decision/thresholds.py` | `stated` high 0.8 → 0.99 | NE | (a default's value; MKC-48 tunes and pins the bands) |
+| w6 | `decision/wiring.py` | `Flagged.text` stripped | G | `test_guard_text_returns_the_text_exactly_as_given` |
+| w7 | `decision/wiring.py` | triage reads the `injection` band | E | (both defaults are 0.1/0.9) |
+| f3 | `advisor/facts.py` | the decisions read the raw text, not the stripped text | NE | (differs only in outer whitespace) |
+| f6 | `advisor/facts.py` | a confident label replaces the extraction's own out-of-scope note | G | `test_the_extractions_own_out_of_scope_note_is_kept` |
+| f7 | `advisor/facts.py` | gating runs on an out-of-scope site | G | `test_an_out_of_scope_site_gets_no_unknown_facts` |
+| f9 | `advisor/facts.py` | an unstated `battery.present` not nulled | G | `test_an_unstated_fact_of_each_shape_is_nulled_and_asked` |
+| f10 | `advisor/facts.py` | an unstated `extra_households` not nulled | G | the same |
+| f11 | `advisor/facts.py` | an unstated `sve.modul14a` not nulled | G | the same |
+| f12 | `advisor/facts.py` | the extraction's own `unknown` dropped | G | `test_gating_keeps_what_the_extraction_listed_unknown` |
+| f13 | `advisor/facts.py` | `unknown` sorted by name, not by fact-key order | NE | (a set in meaning; `required_questions` has its own fixed order) |
+| f17 | `advisor/facts.py` | the generation-meter fact text empty | G | `test_each_stated_question_names_its_fact` |
+| p3 | `models/providers.py` | `retry_after_ms > 0` instead of `>= 0` | NE | (a 0 ms delay falls back to the header, which then reads 0 too) |
+| p5 | `models/providers.py` | any TypeSafe API error becomes a `DecisionError`, a 429 too | G | `test_a_rate_limited_decision_is_transient_not_a_decision_error` |
+| m1 | `models/client.py` | `method=None` passed on by default | G | `test_chat_structured_sends_no_method_key_by_default` |
+| u7 | `AdvisorPage.tsx` | `unchecked` not passed to the notices | G | `AdvisorPage.unchecked.test.tsx` |
+
+New test files: `backend/tests/decision/test_fallback_details.py` (`0f3e49a`), `backend/tests/decision/test_mutation_kills.py` and `frontend/src/pages/AdvisorPage.unchecked.test.tsx` (the commit after it).
+
+### MKC-46 (merged, PR #195)
+
+- `MKC-46` (`#46`), decision-layer spike: the test agent's red acceptance tests are committed in `backend/tests/decision/` (last red commit `dd184a2`). All green; the live spike passed; docs written; mutation pass done. Gate on `7a5efc8`: `bash scripts/pre_pr.sh` exit 0.
   - Sub-issues: `MKC-46.1` (`#192`, settings, dependency, provider factory with ZDR routing; In progress), `MKC-46.2` (`#193`, `DecisionClient`; In progress), `MKC-46.3` (`#194`, live spike and docs; In progress). All three go to Testing with the PR.
   - **Spike result: the path works.** `POST https://openrouter.ai/api/v1/systemone` (TypeSafe SDK path, documented in OpenRouter's OpenAPI spec as "System One", "Compatible with the TypeSafe SDKs") answers 200 for `~typesafe/jev-latest`, resolved to `typesafe/jev-1.14-20261014`. So the base URL is `https://openrouter.ai/api`.
 
@@ -94,10 +215,63 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. Development agent: open the PR; set #46 and #192–#194 to Testing.
-2. Coordinator: the review agent once `gh pr checks` is green.
+1. Development agent: fix the review's B1 (red tests `tests/decision/test_advisor_failures.py`), N1, N2, N6; `bash scripts/pre_pr.sh`, push, update PR #255's body, set `#47` and `#247`–`#249` to Testing.
+2. Review agent: re-review PR #255 once `gh pr checks` is green.
+3. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
+4. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
+5. **For MKC-48 (review N4, N5):** the replay key does not include `chat_structured`'s `method` (harmless while `decide` is the only caller that sets one); with the shipped bands, gating nulls an extracted fact on any "stated" below 0.8 (over-asking, the fail-safe side), which MKC-48 tunes.
+
+### Open questions (MKC-47, for the coordinator)
+
+1. Answered (Q1: degrade; Q2: fail-safe), see "Coordinator's answers (MKC-47)".
+2. Answered (ruling 1): `tests/models/test_config.py` is shared; this branch adds `"decide"` to the exact role set; lane A's branch adds `infer_lbs` to the same line, and the coordinator resolves the line to both roles when the second PR merges.
+3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **30.11.2026 16:14** Development agent: docs for B1 and N2. Decision 97 (3) says how narrow the catch is; the ADR 004 amendment says `classify_decision_error` runs on both backends; the `.gitleaksignore` comment names line 278 at `bd4233d` correctly (the `sve.modul14a` branch; the fingerprint is unchanged).
+
+- **30.11.2026 16:13** Development agent: B1 fixed. `classify_decision_error` now runs on both backends (`from_settings` passes it for `llm` too) and maps any other provider error with an HTTP status to a `DecisionError` naming only the status and class; the fallback raises a `DecisionError` for a NaN or infinite number and for a reply `ClassifierResponse` rejects (field names only). The advisor still catches only `ModelError`, so a bug without a status surfaces. `uv run pytest tests/decision tests/advisor tests/models -q`: "344 passed, 15 deselected"; `tests/decision/test_advisor_failures.py`: "10 passed"; mypy "Success: no issues found in 90 source files".
+
+- **30.11.2026 16:12** Development agent: review of PR #255 at `fd0dc7b`: **FAIL** (B1; non-blocking N1 to N6). Red tests for B1, `tests/decision/test_advisor_failures.py`, through `POST /api/advisor/facts` with the decision clients built by `from_settings`: provider HTTP 400, 403, 404, 422 and a NaN or infinite number on `llm` return 500 ("6 failed, 4 passed"; the 500 is "Internal Server Error"); 400, 403, 422 on `jev` already degrade, and a plain `ValueError` (a bug) still gives 500 (guards). N1 and N3–N5 logged in "In progress" and "Next steps"; N2 corrected in the 15:18 entry (line 278 at `bd4233d` is the `sve.modul14a` branch of the fact comparison).
+
+- **30.11.2026 15:57** Test agent: mutation pass on PR #255 (`a5ddf98`), see "Mutation pass (MKC-47)": run 1 "mutants tried: 82, killed: 53, survived: 29"; 23 survivors were real gaps, each now killed by a new test (run 2: "mutants tried: 29, killed: 23, survived: 6", the 6 equivalent or near-equivalent). No new test is red on the development agent's code. Whole backend suite `uv run pytest -q`: "1686 passed, 2 skipped, 24 deselected, 6 warnings in 146.79s (0:02:26)"; mypy "Success: no issues found in 90 source files"; ruff clean. Frontend `npm test`: "Test Files  13 passed (13)", "Tests  60 passed (60)"; lint and typecheck clean.
+
+- **30.11.2026 15:18** Development agent: PR #255 opened (assigned `qamran`; `#47`, `#247`–`#249` set to Testing). CI's `gitleaks` (full history) failed on one false positive: `generic-api-key` on the `sve.modul14a` branch of the fact comparison (corrected 16:12 from the `extra_households` branch, review N2) in `bd4233d`, `backend/src/mkc/advisor/facts.py:278`. History cannot be rewritten (no force push), so: the variable is renamed (`fact`), and a new root `.gitleaksignore` holds that one fingerprint with a comment. Local `gitleaks git . --redact`: "no leaks found"; without the file: "leaks found: 1". `uv run pytest tests/decision tests/advisor -q`: "160 passed, 3 deselected"; every `scripts/check_*.py` exits 0. For the coordinator: the new `.gitleaksignore` is a shared file.
+
+- **30.11.2026 15:15** Development agent: `bash scripts/pre_pr.sh` on `97eb821` exit 0: "1667 passed, 2 skipped, 24 deselected, 6 warnings in 153.18s (0:02:33)"; mypy "Success: no issues found in 90 source files"; "pre-PR gate: all steps passed"; over 200 lines: `ac3181f` (240), `04f72b5` (208), the test agent's. This lane-file entry is the only commit after it. Next: push, PR, Testing.
+
+- **30.11.2026 15:11** Development agent: ruling 1 built: the role set in `tests/models/test_config.py::test_roles_match_the_ticket` gains `"decide"` (lane A's style, one entry with a comment). `uv run pytest tests/models -q`: "155 passed, 12 deselected". Decision 97 and the status doc say why the dependency follows a replaced model client and how the role line merges.
+
+- **30.11.2026 15:11** Development agent: ruling 2 built: `get_decision_client(request, settings)` gives None when `get_model_client` is overridden on the app (the decision path follows the model path). `uv run pytest tests/decision tests/advisor -q`: "160 passed, 3 deselected" (MKC-36's advisor tests unedited); `uv run mypy`: "Success: no issues found in 90 source files".
+- **30.11.2026 15:09** Development agent (`4402cd1`): the coordinator's rulings after the blocker: (1) `tests/models/test_config.py` is shared; this branch adds `"decide"` to the role set (not `infer_lbs`), and the coordinator resolves the line when the second PR merges; (2) close the paid-call risk. Red test `test_a_route_test_with_a_key_exported_builds_no_provider` (fake key in the environment, both backends, provider builders replaced by a failing stub): "AssertionError: a real provider was built"; `test_the_decision_dependency_never_raises` now passes the request: `TypeError`.
+
+- **30.11.2026 15:06** Development agent: `bash scripts/pre_pr.sh` on `bb02f71` (key unset): backend pytest "1 failed, 1665 passed, 2 skipped, 24 deselected, 6 warnings in 238.82s (0:03:58)", the one being `tests/models/test_config.py::test_roles_match_the_ticket`; ruff, format, mypy ("Success: no issues found in 90 source files"), markdownlint, check scripts, deploy tests and the commit check ok; over 200 lines: `ac3181f` (240), `04f72b5` (208). Blocked (open question 2); no push, no PR. `git diff --stat c08c72a..HEAD` over the test agent's files and MKC-36's advisor tests: empty. One more live call on the wired nine-question request (section "Live calls (MKC-47)"). The status doc no longer says a PR is open.
+
+- **30.11.2026 14:59** Development agent: docs. ADR 004 amendment "the fallback and the wiring"; decisions 96 (client and fallback), 97 (the advisor's decisions) and 98 (seams for other lanes) in the design doc; the status doc's section "Decision layer wiring (MKC-47)" with the seams for MKC-29 and MKC-51; the backlog's MKC-47 entry gets an "As built" list (its interface line already said `mkc.decision`).
+
+- **30.11.2026 14:57** Development agent: `DecisionNotices` (a "Flagged input" region quoting each flagged text; a "Checks not run" region naming the unchecked guards) above the facts card on the advisor page; `SiteFacts.flagged?` and `unchecked?` in `advisor.ts` (optional, assumption 12). CI's frontend commands: `npm run lint` and `npm run typecheck` clean; `npm test`: "Tests  59 passed (59)"; `npm run build`: "built in 1.35s".
+
+- **30.11.2026 14:56** Development agent: red frontend test `frontend/src/components/advisor/DecisionNotices.test.tsx` (flagged text quoted in "Flagged input"; unchecked guards in a separate "Checks not run" region; nothing shown when all ran). `npx vitest run src/components/advisor/DecisionNotices.test.tsx`: "Test Files  1 failed (1)" (the component does not exist).
+
+- **30.11.2026 14:55** Development agent: the guard hook in `mkc/rag/retriever.py`: `retrieve(..., guard=None)` screens each returned chunk once after the trace and sets `RetrievedChunk.flagged` (default False); flagged chunks stay in place. `uv run pytest tests/rag -q`: "171 passed, 2 deselected, 4 warnings".
+
+- **30.11.2026 14:54** Development agent: the advisor's decisions. `extract_facts(..., *, decisions=None)` asks one decision request after the extraction (scope Choice, injection Noul, "is it stated?" per fact key: 9 questions) and applies them with the bands (`apply_decisions`); `SiteFacts.flagged` and `SiteFacts.unchecked`; `get_decision_client` (own model client from settings, never the facts one; a misconfigured backend gives None and the route degrades). `uv run pytest tests/decision tests/advisor -q`: "159 passed, 3 deselected" (MKC-36's advisor tests unedited); `uv run mypy`: "Success: no issues found in 90 source files".
+
+- **30.11.2026 14:53** Development agent: red tests for the coordinator's Q1 and Q2, `tests/decision/test_advisor_degrade.py` (a failed decision call degrades to `unchecked`; no decision client lists every guard; the dependency never raises; the route degrades without a `get_decision_client` override and does not reuse the facts model; unsure scope, stated and injection are fail-safe; the flag survives every out-of-scope path). Red: `ImportError: cannot import name 'get_decision_client'`.
+
+- **30.11.2026 14:51** Development agent: the seams in `mkc.decision.wiring` (`guard_text`, `guard_extracted_text`, `triage_pages` one request per page, `review_priority` on a three-level rubric) and the advisor's question ids; `Flagged` and `Source` in `mkc.decision.types`. `uv run pytest tests/decision/test_wiring_seams.py -q`: "7 passed". Live check done before it (section "Live calls (MKC-47)"): six calls, all answered.
+
+- **30.11.2026 14:49** Development agent: MKC-46's review findings. `classify_error` (shared code, two small edits named in the PR): builtin `ConnectionError` is transient (`TypeSafeAPIConnectionError` is one) and a `retry_after_ms` attribute becomes `retry_after` in seconds. New in lane C's block: `classify_decision_error` (any other TypeSafe API error, a refusal among them, is a `DecisionError`); `DecisionClient(model, *, classify=None)` raises the mapped error with the cause kept. `uv run pytest tests/decision tests/models -q`: "16 failed, 231 passed, 15 deselected" (15 are MKC-47.2's red tests, 1 is `test_roles_match_the_ticket`); `uv run mypy`: "Success: no issues found in 89 source files".
+
+- **30.11.2026 14:48** Development agent: the LLM fallback `mkc.decision.llm.LlmDecisionModel` (a `BaseDecisionModel`: one `chat_structured` call per request on the role `decide`, `method="json_schema"`, a flat schema with one field per question, numbers clamped in code, the state only in the user message inside `<state>` tags) and `DecisionClient.from_settings(settings, *, model_client=None)`. `uv run pytest tests/decision/test_fallback.py tests/models -q`: "1 failed, 162 passed, 12 deselected" (the one is `test_roles_match_the_ticket`, above).
+
+- **30.11.2026 14:46** Development agent: thresholds as bands, `mkc.decision.thresholds` (`Band`, `DEFAULT_BANDS` for `scope`, `stated`, `injection`, `triage`; documented defaults, MKC-48 tunes them). `uv run pytest tests/decision/test_thresholds.py -q`: "6 passed".
+- **30.11.2026 14:46** Development agent (`80947ea`): typed calls `noul`, `choice`, `score` (one question each, id `q`) and Score questions in `decide` (`ScoreQuestion`, `ScoreAnswer`, `Decisions.scores`). `uv run pytest tests/decision/test_typed_calls.py tests/decision/test_client.py -q`: "24 passed".
+
+- **30.11.2026 14:45** Development agent: sub-issues `#247`–`#249` created, assigned, on the board, linked to `#47`, In progress. The role `decide` (`openrouter`, `google/gemini-3.5-flash-lite`) in `Role` and `models.yaml`; `chat_structured(..., method=None)`. `tests/models/test_config.py::test_roles_match_the_ticket` (lane A's file, an exact role set) now fails on this branch: for the coordinator (lane A adds `infer_lbs` to the same set).
+
+- **30.11.2026 14:35** Test agent: red tests for MKC-47 committed (`446848a`, `ac3181f`, `ad335b9`, `4068a04`, `04f72b5`, `bf623fd`, `7a3f181`, `296177c`, `034ad1c`; `ac3181f` (240 lines) and `04f72b5` (208) are over 200). Whole backend suite `uv run pytest -q`: "42 failed, 1611 passed, 2 skipped, 24 deselected, 6 warnings in 226.98s (0:03:46)"; the 42 are this lane's new tests, red on missing interfaces (`from_settings`, typed calls, `ScoreQuestion`, `mkc.decision.thresholds`, `mkc.decision.wiring`, `extract_facts(decisions=)`, `get_decision_client`, `retrieve(guard=)`, `RetrievedChunk.flagged`, `chat_structured(method=)`, the `decide` role) or wrong behaviour (`classify_error`: `isinstance(None, TransientModelError)`, `retry_after` None). `uv run mypy`: "Success: no issues found in 87 source files"; ruff check and format clean; every `scripts/check_*.py` exits 0. Frontend `npm test`: "Tests  1 failed | 55 passed (56)"; `npm run lint` and `npm run typecheck` clean. No live call.
 
 - **27.11.2026 21:16** Development agent: pulled the test agent's `8beb8c8`, `0b4e268`, `7a5efc8`. `bash scripts/pre_pr.sh` exit 0: "709 passed, 1 skipped, 13 deselected in 124.87s (0:02:04)"; mypy "Success: no issues found in 51 source files"; over 200 lines: `81fc41c` (229). Fixed the "Owns" line (`providers.py` has new imports, a constant, a subclass and the function).
 - **27.11.2026 21:12** Test agent (`0b4e268`): mutation pass on `f6216cb`: 40 mutants, 28 killed, 12 survived (see "Mutation pass"). Four survivors showed gaps in the parse criterion; three acceptance tests in `8beb8c8` kill them. `uv run pytest tests/decision tests/models -q`: "202 passed, 13 deselected".
