@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 14:14
+**Last updated:** 30.11.2026, 15:41
 
 This file is how agents resume work after a session restart.
 
@@ -318,7 +318,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
-- **30.11.2026 15:45** Two speed-ups the user chose (items 1 and 4 of the coordinator's list):
+- **30.11.2026 15:41** Two speed-ups the user chose (items 1 and 4 of the coordinator's list):
   - **Commit-msg hook (4):** `scripts/commit_msg_hook.py` with tests (`0716652` red, `3a6ee0e` green). It is a local pre-commit hook at the `commit-msg` stage, with `default_stages: [pre-commit]` for the rest. On this PC it is installed as a plain git hook in the shared `.git/hooks/commit-msg`. Worktrees whose branch lacks the script use the main checkout's copy. Probe: `Refs: qamra/...` refused (exit 1) in the main checkout and in `<lanes>/lane-c`. The `qamra/` typo reached pushed commits three times, and wave 5 needed a branch move for it.
   - **Pipelining (1):** AGENTS.md "Parallel lanes" now allows the next ticket's red tests while the current one is in mutation or review. MKC-29 (#29, assigned to `qamran`, `In progress`) got worktree `<lanes>/lane-a-next` on `mkc-29-review-queue`, cut from `mkc-28-validate-lbs` `b33c081` and pushed at 15:40. Its test agent started; its development agent waits for PRs #256 and #255 to merge.
   - Decision block 99–101 is reserved for MKC-29.
