@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 11:46
+**Last updated:** 30.11.2026, 11:49
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -136,6 +136,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Recent log
 
+- **30.11.2026 11:49** Test agent (MKC-26): full suite at `af4f21d` (`uv run pytest -q`): `68 failed, 1503 passed, 2 skipped, 20 deselected, 6 warnings in 148.06s (0:02:28)`; the 68 are exactly the new red tests (22 legend, 30 `read_diagram`, 5 examples, 2 re-render, 3 purpose, 3 image, 2 wording) and `test_draft_model.py`'s purpose loop. `ruff check .` "All checks passed!", `ruff format --check .` "303 files already formatted", `check_handoff.py` exit 0, markdownlint on this file "Summary: 0 error(s)". Commits over 200 lines: `fd02812` (480), `0f71616` (421), test files and this file only.
+
 - **30.11.2026 11:46** Test agent (MKC-26): red tests `test_mkc25_wording.py` (2 tests): `2 failed` (the docstring and the sheet header still say the user filled the sheet in).
 
 - **30.11.2026 11:46** Test agent (MKC-26): red tests `test_prompts_in_image.py` (4 tests): `3 failed, 1 passed` (no `COPY prompts`, no `MKC_PROMPTS_DIR`, no `read_diagram.v1.md`; the `.dockerignore` guard green).
@@ -146,7 +148,7 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 - **30.11.2026 11:46** Test agent (MKC-26): red tests `test_diagram_examples.py` (5 tests): `5 failed` (4 `No module named 'mkc.extraction.diagram'`, 1 the `vision` keyword).
 
-- **30.11.2026 11:46** Test agent (MKC-26): red tests `test_read_diagram.py` (34 tests): `30 failed, 4 passed`. Red: 27 on `DocumentOps.__init__() got an unexpected keyword argument 'vision'`, 2 on the missing `read_diagram.v1.md` (the prompt-file test and the `MKC_PROMPTS_DIR` test; corrected at 11:47 from a per-reason count, it said 28 and 1), the once-only legend test on `No module named 'mkc.extraction.legend'`. Green guards: args `{image_ref}` and `side_effect`, the two `invalid_args` cases, the no-vision-client error.
+- **30.11.2026 11:46** Test agent (MKC-26): red tests `test_read_diagram.py` (34 tests): `30 failed, 4 passed`. Red: 27 on `DocumentOps.__init__() got an unexpected keyword argument 'vision'`, 2 on the missing `read_diagram.v1.md` (the prompt-file test and the `MKC_PROMPTS_DIR` test; corrected at 11:46 from a per-reason count, it said 28 and 1), the once-only legend test on `No module named 'mkc.extraction.legend'`. Green guards: args `{image_ref}` and `side_effect`, the two `invalid_args` cases, the no-vision-client error.
 
 - **30.11.2026 11:44** Test agent (MKC-26): red tests `test_legend.py` (22 tests): `22 failed`, each `No module named 'mkc.extraction.legend'`.
 
