@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 30.11.2026, 16:13
+**Last updated:** 30.11.2026, 16:14
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -228,6 +228,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **30.11.2026 16:14** Development agent: docs for B1 and N2. Decision 97 (3) says how narrow the catch is; the ADR 004 amendment says `classify_decision_error` runs on both backends; the `.gitleaksignore` comment names line 278 at `bd4233d` correctly (the `sve.modul14a` branch; the fingerprint is unchanged).
 
 - **30.11.2026 16:13** Development agent: B1 fixed. `classify_decision_error` now runs on both backends (`from_settings` passes it for `llm` too) and maps any other provider error with an HTTP status to a `DecisionError` naming only the status and class; the fallback raises a `DecisionError` for a NaN or infinite number and for a reply `ClassifierResponse` rejects (field names only). The advisor still catches only `ModelError`, so a bug without a status surfaces. `uv run pytest tests/decision tests/advisor tests/models -q`: "344 passed, 15 deselected"; `tests/decision/test_advisor_failures.py`: "10 passed"; mypy "Success: no issues found in 90 source files".
 
