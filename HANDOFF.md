@@ -23,7 +23,7 @@ This file is how agents resume work after a session restart.
 - **Remotes:**
   - `origin` = qamran/Messkonzept-Copilot (home, public)
   - `turing` = TuringCollegeSubmissions/qshahz-AE.CAP.AFA.1.1 (code-only mirror, no issues; ADR 005 option (c), decision 35)
-  - Both at `2c5eed5` (merge of PR #245).
+  - Both at `1b80b65` (merge of PR #262).
 - **`main` is protected:** PRs only, enforced for admins. Required checks: the `ci` jobs `backend`, `frontend`, `gitleaks`, `dependency-scan` and `docs` (since 25.11.2026 09:50, MKC-6.5) `image` (since 13:52, MKC-8) and `kind` (since 15:42, MKC-9); the branch must be up to date with `main`. `publish` is not required (skipped on PRs).
 - **Agent rules:** `AGENTS.md` (CLAUDE.md imports it). The development agent continues without asking and stops only for genuine decisions (decision 36).
 - **Done:**
@@ -67,7 +67,7 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 | C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-47 done (PR #255, `5b3a101`); next MKC-48 waits on MKC-31 |
 | D. RAG | MKC-49 → 50 → (51 after MKC-38) | `handoff/lane-d.md` | MKC-50 done (PR #216, `3636edb`); paused: MKC-51 waits on MKC-38 |
 
-No lane worktree is open. Wave 6's worktrees (cut from `origin/main` `2c5eed5`, branches pushed at 14:11; all removed clean after their merges): `<lanes>/lane-a` on `mkc-28-validate-lbs`, `<lanes>/lane-c` on `mkc-47-decision-wiring` and, pipelined, `<lanes>/lane-a-next` on `mkc-29-review-queue` (`<lanes>` is the folder `mkc-lanes` next to the repo folder). Both share the Compose DB `qshahz-aecapafa11-db-1` on 5433, started by the coordinator.
+No lane worktree is open. Wave 6's worktrees (cut from `origin/main` `2c5eed5`, branches pushed at 14:11; all removed clean after their merges): `<lanes>/lane-a` on `mkc-28-validate-lbs`, `<lanes>/lane-c` on `mkc-47-decision-wiring` and, pipelined, `<lanes>/lane-a-next` on `mkc-29-review-queue` (`<lanes>` is the folder `mkc-lanes` next to the repo folder). All three shared the Compose DB `qshahz-aecapafa11-db-1` on 5433, started by the coordinator.
 
 Wave 6 grants and rulings beyond AGENTS.md (in the lane briefs, 30.11.2026):
 
@@ -86,7 +86,7 @@ Wave 6 grants and rulings beyond AGENTS.md (in the lane briefs, 30.11.2026):
   - Extracted-text guard, page triage and review priority: functions with seams only; MKC-29 wires them.
   - Grants: the advisor backend files, three frontend paths, `retriever.py`, ADR 004.
 - **Shared:** both lanes add a `models.yaml` role line and a config block; the coordinator resolves the expected text conflicts. Migrations only after asking (`0016`, `down_revision = "0015"`; the second to merge is re-chained).
-- **Budgets and blocks:** lane A €1.00 and 93–95; lane C €0.50 and 96–98.
+- **Budgets and blocks:** lane A €1.00 and 93–95; lane C €0.50 and 96–98; MKC-29 (pipelined) €0.50 and 99–101 (spent EUR 0).
 
 No lane worktree was open between waves 5 and 6. Wave 5's `<lanes>/lane-a` (branch `mkc-26-diagram-reading`, renamed `mkc-26-legend-diagrams`) was removed clean at 13:40 after PR #244's merge; wave 4's two after PR #237's merge; wave 3's after `a10d09c`; wave 2's three at 01:31:45 on 28.11.2026.
 
@@ -344,6 +344,15 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **30.11.2026 19:10** PR #263 (this wave's coordinator log) got FAIL in round 1: <https://github.com/qamran/Messkonzept-Copilot/pull/263#issuecomment-7287295396>.
+  - **B1:** MKC-29's live-call budget (€0.50, spent EUR 0) was missing from the status doc and HANDOFF's budgets line.
+  - **N1:** the remotes line still named `2c5eed5`.
+  - **N4:** "Both share the Compose DB" was said of three worktrees.
+  - All three are fixed here.
+  - Left for wave 7:
+    - **N2:** the hook refuses two valid `Refs:` lines that `commit_report.py` would accept, any subject starting `Merge ` skips every check, and with `git commit -v` a diff line ` Refs: …` would count.
+    - **N3:** the `uvx pre-commit install --hook-type commit-msg` path is not exercised yet.
+    - **N5:** the backlog's lane C "waits on" cell is stale.
 - **30.11.2026 18:49** PR #262 (MKC-29) merged by the review agent (Fable) on PASS: merge commit `1b80b65` (GitHub 17:41:20Z = 18:41:20), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/262#issuecomment-7286694484>. It is the first pipelined ticket: its red tests were written during MKC-28's review, and `main` was merged in (`388cd05`) before its development agent started.
   - Mutation pass: 115 tried. The first run killed 64 and 51 survived. New tests (`a4059a9`) killed 39 gaps, including D1, the `FOR UPDATE` lock. It now stands at 103 killed and 12 survived (6 E, 6 NE, accepted). Gate at `a4059a9`: `1896 passed, 2 skipped`; vitest `84 passed`. No live calls.
   - Migration `0016_review_decision`, approved by the coordinator, ran in the deploy.
