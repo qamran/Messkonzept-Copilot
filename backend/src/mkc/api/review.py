@@ -19,7 +19,6 @@ import json
 import logging
 from typing import Annotated, Any, Literal
 
-import pypdfium2 as pdfium  # type: ignore[import-untyped]  # no py.typed; comes with pdfplumber
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select
@@ -35,7 +34,7 @@ from mkc.decision.wiring import guard_extracted_text, review_priority
 from mkc.extraction.draft import MesskonzeptDraft
 from mkc.extraction.fetch import document_by_hash
 from mkc.extraction.operations import DocumentOps
-from mkc.extraction.render import RegionOutsidePage, render_region
+from mkc.extraction.render import RegionOutsidePage, page_size, render_region
 from mkc.extraction.segment import NoSegmenter, segment_document
 from mkc.extraction.storage import LOCAL_CACHE_DIR
 from mkc.extraction.text import page_lines
@@ -311,14 +310,10 @@ def _png(
 
 
 def _page_box(pdf: bytes, page: int) -> tuple[float, float, float, float]:
-    document = pdfium.PdfDocument(pdf)
-    try:
-        if not 1 <= page <= len(document):
-            return 0.0, 0.0, 0.0, 0.0
-        width, height = document[page - 1].get_size()
-        return 0.0, 0.0, float(width), float(height)
-    finally:
-        document.close()
+    size = page_size(pdf, page)  # under the process's PDFium lock (MKC-30.7)
+    if size is None:
+        return 0.0, 0.0, 0.0, 0.0
+    return 0.0, 0.0, size[0], size[1]
 
 
 class DecisionBody(BaseModel):
