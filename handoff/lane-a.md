@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 17:01
+**Last updated:** 30.11.2026, 17:06
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -473,6 +473,8 @@ Development agent, 30.11.2026, branch `mkc-29-review-queue`. `main` (PRs #255 an
 - **Own red tests:** `tests/review/test_review_decision_rules.py` (recorded decisions, the unique key, override, `If-Match`, superseded items, the run settled, the client from settings) and `tests/review/test_review_queue_checks.py` (code-only validation, `body_hash`, `unchecked`).
 
 ### Log (MKC-29 development agent, newest first)
+
+- **30.11.2026 17:06** Development agent: `decide_draft` in `mkc/harness/drafts.py` (MKC-29.1): the draft row `FOR UPDATE`, the stored answer for a replayed key, 409 for a key reused, an item no longer pending or a changed body (`If-Match`), the code-only rules with override, older pending items `rejected` (superseded), the runs settled; no new state edge.
 
 - **30.11.2026 17:01** Development agent: `DocumentOps.check_draft`: `validate_draft`'s rules with no inference call (one `_validate` for both); `pytest tests/extraction`: `526 passed, 1 skipped, 7 deselected`.
 

@@ -10,20 +10,32 @@ harness's `ToolEnv`, never from the model's arguments. It writes only when its i
   (decision 85; the body that stays is the body at the time of the refused save).
 
 `enqueue_approval` is the run-level operation the harness runs on a saved draft (decision
-53); it upserts the draft's one `approval` row. `commit_record` (MKC-29/30) uses the same
+53); it upserts the draft's one `approval` row. `commit_record` (MKC-30) uses the same
 `record_key`. A draft row can outlive a failed item: go by the item state, not the row.
+
+`decide_draft` is the human decision on a queued draft (MKC-29, decisions 99 and 100): it
+takes the key's draft row `FOR UPDATE` (so it waits for a save that holds it), answers a
+replayed idempotency key with the stored answer, and moves the item the queue row points at
+`pending_approval -> approved | rejected`. Older pending items of the key become `rejected`
+(superseded). An item that a later save took the draft from and that crashed before its
+enqueue stays `draft_saved` (it owns no draft row; decision 100 (4)).
 """
 
+import hashlib
+import json
 from collections.abc import Callable
-from typing import Any
+from dataclasses import asdict, dataclass
+from typing import Any, Literal
 
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from mkc.db.models import Approval, Draft, Item
-from mkc.harness.states import ItemState
+from mkc.db.models import Approval, Draft, Item, ReviewDecision
+from mkc.harness.queue import settle_run
+from mkc.harness.states import ItemState, transition
 from mkc.harness.tools import ToolEnv, ToolRefused
 
 LOCKED = frozenset({ItemState.APPROVED.value, ItemState.COMMITTED.value})
@@ -134,3 +146,156 @@ def make_enqueue_approval(
         return {"approval_id": approval_id}
 
     return enqueue_approval
+
+
+# --- MKC-29: the human decision -----------------------------------------------------------
+
+Action = Literal["approve", "edit", "reject"]
+Checker = Callable[[dict[str, Any], ToolEnv], dict[str, Any]]
+"""The code-only rules of `validate_draft` (`DocumentOps.check_draft`): a report with
+`errors` and `warnings`."""
+
+SUPERSEDED = "superseded"
+
+
+def body_hash(body: Any) -> str:
+    """sha256 of a draft body as canonical JSON: what the reviewer saw (`If-Match`, Q4)."""
+    text = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class Decision:
+    """One decision request. `edited` is the reviewer's whole body (action `edit`), already
+    a `MesskonzeptDraft` as JSON; `if_match` the body hash the reviewer saw, or None."""
+
+    draft_id: int
+    action: Action
+    idempotency_key: str
+    decided_by: str
+    reason: str | None = None
+    edited: dict[str, Any] | None = None
+    override: bool = False
+    override_reason: str | None = None
+    if_match: str | None = None
+
+    def fingerprint(self) -> str:
+        """sha256 of everything but the key and the reviewer: the same key with another
+        request is refused."""
+        fields = asdict(self)
+        del fields["idempotency_key"], fields["decided_by"]
+        return body_hash(fields)
+
+
+class DecisionRefused(Exception):
+    """The decision is not taken; `status` is the HTTP status, `detail` the answer."""
+
+    def __init__(self, status: int, detail: Any) -> None:
+        super().__init__(f"{status}: {detail}")
+        self.status = status
+        self.detail = detail
+
+
+def decide_draft(
+    sessions: sessionmaker[Session], decision: Decision, check: Checker
+) -> dict[str, Any]:
+    """Take `decision` once and return the answer; a replay of the same request returns the
+    stored answer and changes nothing. Raises `DecisionRefused`: 404 unknown draft; 409 a key
+    used for another request, an item no longer pending, or a body changed since `if_match`;
+    422 a reject without a reason, an edit without a body, or `validate_draft` errors without
+    an override and its reason. A refusal leaves the database as it was."""
+    try:
+        with sessions.begin() as session:
+            replayed, answer, runs = _decide(session, decision, check)
+    except IntegrityError as error:  # the same key, taken by a parallel request
+        raise DecisionRefused(409, "the idempotency key was used by another request") from error
+    if not replayed:
+        for run_id in runs:
+            with sessions.begin() as session:
+                settle_run(session, run_id)
+    return answer
+
+
+def _decide(
+    session: Session, decision: Decision, check: Checker
+) -> tuple[bool, dict[str, Any], list[int]]:
+    draft = session.scalars(
+        select(Draft).where(Draft.id == decision.draft_id).with_for_update()
+    ).first()
+    if draft is None:
+        raise DecisionRefused(404, f"no draft {decision.draft_id}")
+    prior = session.scalars(
+        select(ReviewDecision).where(ReviewDecision.idempotency_key == decision.idempotency_key)
+    ).first()
+    if prior is not None:
+        if prior.draft_id == decision.draft_id and prior.request_hash == decision.fingerprint():
+            return True, dict(prior.response), []
+        raise DecisionRefused(409, "the idempotency key was used for another request")
+    owner_id = session.scalar(select(Approval.item_id).where(Approval.draft_id == draft.id))
+    owner = session.get(Item, owner_id) if owner_id is not None else None
+    if owner is None or owner.state != ItemState.PENDING_APPROVAL.value:
+        state = owner.state if owner is not None else "not queued"
+        raise DecisionRefused(409, f"draft {draft.id} is {state}, not pending_approval")
+    if decision.if_match is not None and decision.if_match != body_hash(draft.body):
+        raise DecisionRefused(409, f"draft {draft.id} changed since it was read; reload it")
+    _check_request(decision, draft, owner, check)
+    if decision.action == "edit" and decision.edited is not None:
+        draft.body = decision.edited
+    target = ItemState.REJECTED if decision.action == "reject" else ItemState.APPROVED
+    owner.state = transition(ItemState(owner.state), target).value
+    older = list(
+        session.scalars(
+            select(Item)
+            .where(
+                Item.document_hash == draft.document_hash,
+                Item.concept_key == draft.concept_key,
+                Item.state == ItemState.PENDING_APPROVAL.value,
+                Item.id != owner.id,
+            )
+            .order_by(Item.id)
+        )
+    )
+    for item in older:
+        item.state = transition(ItemState(item.state), ItemState.REJECTED).value
+    final = body_hash(draft.body)
+    answer = {
+        "draft_id": draft.id,
+        "item_id": owner.id,
+        "action": decision.action,
+        "state": owner.state,
+        "body_hash": final,
+        SUPERSEDED: [item.id for item in older],
+    }
+    session.add(
+        ReviewDecision(
+            idempotency_key=decision.idempotency_key, draft_id=draft.id, item_id=owner.id,
+            action=decision.action, reason=decision.reason,
+            override_reason=decision.override_reason if decision.override else None,
+            request_hash=decision.fingerprint(), body_hash=final, status_code=200,
+            response=answer, decided_by=decision.decided_by,
+        )
+    )  # fmt: skip
+    session.flush()
+    return False, answer, sorted({owner.run_id, *(item.run_id for item in older)})
+
+
+def _blank(text: str | None) -> bool:
+    return text is None or not text.strip()
+
+
+def _check_request(decision: Decision, draft: Draft, owner: Item, check: Checker) -> None:
+    """The request's own rules, and `validate_draft`'s errors on the body to approve."""
+    if decision.action == "reject":
+        if _blank(decision.reason):
+            raise DecisionRefused(422, "a reject needs a reason")
+        return
+    if decision.action == "edit" and decision.edited is None:
+        raise DecisionRefused(422, "an edit needs the edited body")
+    if decision.override and _blank(decision.override_reason):
+        raise DecisionRefused(422, "an override needs a reason")
+    body = decision.edited if decision.action == "edit" else draft.body
+    env = ToolEnv(owner.run_id, owner.id, draft.document_hash, draft.concept_key)
+    errors = list(check(dict(body or {}), env).get("errors", []))
+    if errors and not decision.override:
+        message = "validate_draft finds errors; correct the draft or override with a reason"
+        raise DecisionRefused(422, {"message": message, "errors": errors})
