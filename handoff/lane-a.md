@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 10:03
+**Last updated:** 30.11.2026, 10:04
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -93,6 +93,8 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 4. Test agent: the mutation pass, done (59 tried, 51 killed, 8 survived; section "Mutation pass (MKC-25)"). Then the user's decision line, the gate and the PR.
 
 ## Recent log
+
+- **30.11.2026 10:04** Development agent: V8 fixed: `require_filled` validates each truth entry with the strict `TruthEntry` (no unknown keys, every key present, `kind` from `ComponentKind`, `page` a strict int, labels not blank), so the CLI refuses a malformed sheet before any call. `pytest tests/extraction -k vision`: `53 passed, 264 deselected in 3.58s`; with V8 re-applied `test_vision_check_rules.py`: `4 failed, 3 passed in 1.15s` (killed); the repo sheet: "5 entries ok". mypy "Success: no issues found in 78 source files".
 
 - **30.11.2026 10:03** Development agent: pulled `1937f50` (the test agent's mutation pass). The user decided go on 30.11.2026 (through the coordinator). Survivor V8, red tests first: `test_vision_check_rules.py::test_the_cli_refuses_a_malformed_entry_before_any_call` (5 cases, a fake client, no call allowed): `3 failed, 4 passed in 1.42s`; red: a typo key (`upsteam`), an unknown kind (`PV`), a component without `attached_to`, all accepted by the lenient read model.
 
