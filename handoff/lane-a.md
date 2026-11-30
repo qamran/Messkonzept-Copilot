@@ -1,12 +1,12 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 14:57
+**Last updated:** 30.11.2026, 15:03
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30`
 - **Branch and worktree:** `mkc-28-validate-lbs` (worktree `mkc-lanes/lane-a`, cut from `main` `2c5eed5`)
-- **MKC-28 (wave 6):** decision numbers 93–95; live-call budget €1.00 (roles `infer_lbs`, and `extract_vision` if a live end-to-end item needs it; public PDFs only), spent so far: EUR 0.
+- **MKC-28 (wave 6):** decision numbers 93–95; live-call budget €1.00 (roles `infer_lbs`, and `extract_vision` if a live end-to-end item needs it; public PDFs only), spent so far: EUR 0.020025 (2 live calls, 30.11.2026).
 - **Owns:** `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`; for MKC-28 (coordinator grants, wave 6): `backend/prompts/infer_lbs.v1.md`, one role line in `models.yaml` and the `Role` literal, `mkc/reference/lbs.py` (additions for matching compositions only), `mkc/harness/loop.py` only to reuse the cost path, one append block in `config.py` and `.env.example`, the runbook (append to the extraction settings), the status doc section `## Validation and LBS inference (MKC-28)`, decisions 93–95, the backlog's MKC-28 entry. No migration expected (`0016` only after asking the coordinator).
 - **Decision numbers:** 93–95 (wave 6; 90–92 used by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
 
@@ -109,10 +109,13 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Next steps
 
-1. Coordinator: answer the open questions (MKC-28) and confirm or change the assumptions.
-2. Development agent (MKC-28): sub-issues, then make the red tests green.
+1. Development agent (MKC-28): the pre-PR gate, push, the PR; #28 and #250 to #254 to `Testing`.
+2. Test agent (MKC-28): the mutation pass on the development agent's code.
+3. Review agent: the verdict once `gh pr checks` is green.
 
 ## Recent log
+
+- **30.11.2026 15:03** Development agent (MKC-28.5): live check under the coordinator's EUR 1.00 (15:00:20 to 15:01:18; a dry run without model calls at 14:59:40 to 15:00:10): a scratch script outside the repo ran `validate_draft` through the real registry (`DocumentOps(vision=ModelClient.from_settings(...))`), `MKC_MODEL_MODE=record` with the replay dir in the session scratchpad (replies only), the OpenRouter key read from the main repo's `backend/.env` without quotes and never printed, a throwaway database `mkc_mkc28_live` on the local server (created, migrated to head, dropped with `WITH (FORCE)` at the end; the shared `mkc` database and lane C's test databases untouched), both PDFs from the 14:44 fetch. Drafts written by hand (no vision call). Printed per call: `call: infer_lbs chat record openrouter:google/gemini-3.8-flash 12401 ms EUR 0.008672 scope=TraceScope(run_id=4, item_id=3, step=1)` (SachsenNetze 2-2), `... 14881 ms EUR 0.011353 scope=TraceScope(run_id=5, item_id=4, step=1)` (2-3b); total printed by the script: `2 calls, total EUR 0.020025`. Reports: Berlin 3 with the printed `9992000000133` stated: valid, no findings, no call; with the shifted `9992000000013`: `lbs_invalid` and `lbs_not_printed`, no call; SachsenNetze 2-2 (Z1, G on Z1, no code): valid, candidates `9992000000034`, `...042`, `...117`, each with a rationale; 2-3b (Z1, Z2 and Z3 under it, a G on each): valid, candidates `...133`, `...125`, `...167` (the rationale of `...167` says the draft's generation meters are parallel). The SachsenNetze labels were backed only through the joined subscripts. Timing (no model): the Berlin LBS table takes 4.04 s once per document (then `tool_cache`), the region 0.11 s, the legend 0.26 s. Docs: decisions 93 to 95 in design section 18 (none unused), the `validate_draft` bullet of design 8.1, ADR 001's consequences (MKC-28), the status doc section `## Validation and LBS inference (MKC-28)`, the backlog's MKC-28 criteria ticked and its "As built" note.
 
 - **30.11.2026 14:57** Development agent (MKC-28.4): Q1: `ToolRegistry.execute` lets a `ModelAuthError` from a tool through (after emitting its `ToolTrace`, as `tool_failed`); `run_item` turns it into a `setup_error` stop, the turn not stored (a resume repeats the step, no later call of the turn runs); every other tool exception stays `tool_failed`; it covers the inference call and `read_diagram`'s vision call. Q5: `render_region`'s PNG names its document's sha256 in a text chunk (`mkc-document`) and `read_diagram` refuses (`invalid_args`, no model call) a PNG that does not name the item's document; stateless, so it holds across restarts. My `test_tool_setup_errors.py` (6 tests): red first, 3 failed (no setup stop in `read_diagram`, `DID NOT RAISE ModelAuthError`, the other document's render; the last one first failed on a fixture bug, a second item with the same concept key, fixed; with the document check removed it fails, `1 failed, 5 passed in 3.42s`). Now `pytest tests/extraction tests/harness tests/worker` before the fix of that fixture: `1 failed, 854 passed, 2 skipped, 7 deselected, 2 warnings in 105.76s (0:01:45)` (that test); after: `test_tool_setup_errors.py`, `test_infer_lbs_run.py`, `tests/harness/test_tools.py`, `test_tools_hardening.py`: `39 passed in 5.02s`.
 
