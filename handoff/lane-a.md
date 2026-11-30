@@ -392,3 +392,19 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 - **27.11.2026 20:33** Test agent: commit `c9202aa`. The Storage-only test now also checks that `LOCAL_CACHE_DIR` is unchanged, and the `OPERATORS_YAML` path pin is dropped. Full suite (`uv run pytest -q`): `28 failed, 662 passed, 1 skipped, 13 deselected in 178.42s`; the 28 failures are the extraction tests.
 
 - **27.11.2026 20:28** Test agent: red acceptance tests in `backend/tests/extraction/`. `uv run pytest tests/extraction -q`: `28 failed, 1 deselected` (22 × `No module named 'mkc.extraction'`, 2 × missing `operators.yaml`, 4 × missing tables). `ruff check` and `ruff format --check` pass.
+
+## Red tests (MKC-29)
+
+Test agent, 30.11.2026, branch `mkc-29-review-queue` (worktree `mkc-lanes/lane-a-next`, cut from `mkc-28-validate-lbs` at `b33c081`; MKC-28 is not merged yet). Pipelined: the development agent starts after MKC-28 merges and the coordinator answers the open questions below. No production code, no model calls, no live tests. This section is the MKC-29 test agent's only edit in this file.
+
+### Backend (`backend/tests/review/`)
+
+- `desk.py` holds every guessed name of the HTTP interface, the Clerk token helper and `Desk`: one synthetic catalogue (`tests/extraction/validation.document`, concept 3 printing `9992 00000 013 3`) in a memory store and the database, items `pending_approval` with a draft and an approval row, and `take_over` (a later item of the key saves and queues through the real `make_save_draft` and `make_enqueue_approval`). `conftest.py`: the test database at head, with every table these tests write emptied (`gold_item` too).
+- `test_review_fixtures.py` (guards, green on purpose): the edits the API must refuse are no `MesskonzeptDraft` and the good ones are; `validate_draft` on the desk finds no error in the correct draft and `lbs_not_printed` for an unprinted `stated` code; `take_over` moves the draft and its queue row to the later item, also after a reject.
+- `test_review_api.py` (all red):
+  - `test_non_admin_forbidden` (a token without a role and one with role `member`: 403 on every review route, 401 without a token; the item stays `pending_approval`; anchor: the admin gets the queue).
+  - The queue lists the pending drafts with their body, and leaves out a decided one.
+  - The idempotency key: a decision without `Idempotency-Key` is refused (400, 422 or 428) and changes nothing; a replay with the same key gives the same status and body; a new key on a decided draft is 409; the same key with another body is 409 or 422; an unknown draft is 404.
+  - Approve ends `approved` (or `committed`, open question 1); reject needs a non-blank reason (422 otherwise) and ends `rejected`; an unknown action is 422.
+  - `test_edit_validates_against_schema`: an edit with no meters, an approval field (`status`) or page 0 is 422 and leaves the body and the state; `edit` without `edited` is 422; a valid edit is approved. An edit that `validate_draft` (MKC-28) finds an error in (`lbs_not_printed`) is 422 and names the code. The approved edit is what `select_examples` returns (PR #244 finding 7).
+  - The CORS preflight allows the `Idempotency-Key` header (red now: `Disallowed CORS headers`).
