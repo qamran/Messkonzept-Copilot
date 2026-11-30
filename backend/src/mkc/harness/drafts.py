@@ -236,6 +236,8 @@ def _decide(
     if owner is None or owner.state != ItemState.PENDING_APPROVAL.value:
         state = owner.state if owner is not None else "not queued"
         raise DecisionRefused(409, f"draft {draft.id} is {state}, not pending_approval")
+    if draft.item_id != owner.id:  # a later save, not queued yet: its body is not decidable
+        raise DecisionRefused(409, f"draft {draft.id} has a newer save waiting to be queued")
     if decision.if_match is not None and decision.if_match != body_hash(draft.body):
         raise DecisionRefused(409, f"draft {draft.id} changed since it was read; reload it")
     _check_request(decision, draft, owner, check)

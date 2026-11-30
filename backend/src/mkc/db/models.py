@@ -343,8 +343,8 @@ class Chunk(Base):
 class Approval(Base):
     """A saved draft queued for human approval (MKC-23.3): one row per draft, written by the
     harness's `enqueue_approval`, never by `save_draft` (decision 53). A later save of the
-    same key while it waits keeps this row and points it at the newest item. The decision
-    columns come with the review queue (MKC-29)."""
+    same key while it waits keeps this row and points it at the newest item. The human
+    decisions are rows of `review_decision` (MKC-29, migration 0016)."""
 
     __tablename__ = "approval"
 
