@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 21:08
+**Last updated:** 30.11.2026, 22:01
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -655,3 +655,56 @@ Development agent, 30.11.2026, same branch and worktree. Coordinator answers to 
 - **30.11.2026 20:36** MKC-30.3: the edge `draft_saved -> rejected` in `states.py` (the worker's pass rejects a superseded `draft_saved` item once its key's draft owner is decided, coordinator ruling on assumption 3); `POST /api/review/{draft_id}/decision` answers 428 without `If-Match` (finding 1); `decide_draft` settles the runs of a replay too, read from the stored answer (item and superseded items, finding 2); `drafts.py` cites decision 99 (7), not 100 (4). Tests changed (reasons for the PR body): `tests/harness/test_states.py` (the design's edge table gains `draft_saved -> rejected`; the refused-pair count is `8 * 8 - 8`), `tests/harness/test_baseline.py::test_execute_run_differs_by_mode_only_in_the_switches` (`commit_record` is built from each run's `sessions` in both modes: the same spec in a new closure, so it compares unequal like `enqueue_approval`). The review page already sends `If-Match` with the `body_hash` the queue always serves (`ReviewPage.rulings.test.tsx` "sends the body hash it showed in If-Match"), so no frontend change. `pytest tests/harness tests/review tests/catalogue/test_commit_record.py`: `427 passed in 56.61s`.
 - **30.11.2026 20:31** MKC-30.2: `mkc/harness/commit.py` (`commit_record(sessions, decision_id)`: locks the key's draft row, then the item; the record from the draft body only if its hash is the decision's `body_hash`; `INSERT ... ON CONFLICT DO NOTHING` on `uq_messkonzept_record_key`; an existing record of the same hash returns its id and finishes `approved -> committed`; then `settle_run`. `commit_approved(sessions)`: enqueue, commit, supersede, settle, each step logged and skipped on its own error). The registry's run operation `commit_record` takes `{decision_id}` (`DecisionIdArgs`) and is real with `sessions` (a refused commit is `tool_failed`, never `invalid_args`, so the run report's validation failures stay clean). `Executor.run_once` runs the pass before the claim; a database error goes to `_database_error` and `run_once` returns False. Test changed (reason for the PR body): `tests/harness/test_registry.py` `VALID_ARGS["commit_record"]` is `{"decision_id": "1"}` (coordinator Q1). `pytest tests/worker tests/catalogue/test_commit_record.py tests/test_cli.py`: `2 failed, 72 passed, 1 skipped in 45.15s`; the 2 are the orphan tests, red until the `draft_saved -> rejected` edge (MKC-30.3). `ruff check` clean, `mypy src` "Success: no issues found in 94 source files".
 - **30.11.2026 20:27** MKC-30.1: `Messkonzept` at the end of `mkc/db/models.py` and migration `0017_messkonzept.py` (`down_revision = "0016"`, one `create_table`, unique constraint `uq_messkonzept_record_key`; FKs to `item` and `review_decision`, both nullable). `pytest tests/catalogue/test_commit_record.py -k "migration or pinned_columns or second_record"`: `11 passed, 33 deselected` (4 of them the file's tests; red before); `pytest tests/db`: `26 passed in 15.07s`.
+
+## Mutation pass (MKC-30; test agent, 30.11.2026, head `741c7a1`)
+
+- Method: one hand-written mutant at a time on the development agent's code: `mkc/harness/commit.py`, the MKC-30 changes in `mkc/harness/drafts.py`, `states.py` and `registry.py`, the commit pass in `mkc/worker/executor.py`, `mkc/api/runs.py`, the `If-Match` check in `mkc/api/review.py`, `mkc/extraction/catalogue.py`, the `mkc catalogue` commands in `mkc/cli.py`, and `scripts/check_catalogue.py`. `queue.py` has no MKC-30 change, so it has no mutant. Each mutant is an exact string replacement (CRLF-aware, applied exactly once, restored byte for byte and checked; `__pycache__` removed, `PYTHONDONTWRITEBYTECODE=1`). Each one ran the relevant tests with `-x`, `test_the_repo_passes` deselected, on throwaway `mkc_test_*` databases created through `mkc` on 5433 (`mkc_lane_a` never touched). No mutant was committed, no production code changed, no model calls. Script and logs are in the scratchpad folder `mkc30-mutation`.
+- Base run before the pass (`tests/catalogue tests/review tests/harness tests/worker tests/test_check_catalogue.py tests/db tests/test_cli.py`): `545 passed, 1 skipped, 1 deselected in 126.57s (0:02:06)`.
+- First run (21:28 to 21:44): **90 mutants tried, 50 killed, 40 survived, 0 not applied**.
+- New tests, green on the code at `741c7a1`:
+  - `cf873a8` `backend/tests/catalogue/test_commit_mutants.py` (12 tests);
+  - `ebef1d2` `backend/tests/catalogue/test_catalogue_mutants.py` (10 tests).
+- Re-run of the 40 survivors (21:45 to 21:55): 16 killed, 24 survived. With the new tests: **90 tried, 66 killed, 24 survived**. No new test is red on the current code, so the pass found no bug.
+- Killed by the new tests (all classed G):
+  - C1: a reject answered by the stored-record branch.
+  - C2: an unknown decision raised `AttributeError`, not `CommitRefused`.
+  - C5b: no check of a stored record's body.
+  - C17: the pass's enqueue step removed.
+  - C21: a step's error stops the pass.
+  - C22: the pass settled runs that do not await approval.
+  - D2: a replay did not settle the superseded item's run.
+  - V2: an empty `If-Match` was accepted.
+  - K4: an unknown field accepted.
+  - K5 and K6: no or a blank concept key.
+  - K8: a time without an offset.
+  - K11: one key twice with two bodies.
+  - K16: a record that is not an object.
+  - K19: `approved_at` written with `str()`.
+  - G2: a non-numeric decision id became `tool_failed`.
+- Survivors (24): file:line, the mutant, and why (E equivalent, NE near-equivalent).
+  1. C3 `harness/commit.py:72`: no `FOR UPDATE` on the draft row. NE: the item lock (line 74) still serialises two commits of one decision. Needs a save racing the commit, which `draft_locked` already refuses.
+  2. C4 `harness/commit.py:74`: no `FOR UPDATE` on the item. NE: the draft lock serialises the same callers. Each lock covers the other (`test_two_workers_commit_one_decision_once` passes with either one).
+  3. C7 `harness/commit.py:89`: no "item must be approved" check. NE: an approve or edit decision's item is `approved` or `committed`, and a committed one has its record, so the stored-record branch answers it first.
+  4. C10 `harness/commit.py:104`: no `ON CONFLICT DO NOTHING`. NE: only an import storing the key between the read and the insert reaches it. It then raises `IntegrityError` instead of `CommitRefused`, and the pass logs both.
+  5. C11 `harness/commit.py:106`: no check of the `None` id. NE: the same import race.
+  6. C15 `harness/commit.py:113`: `_mark_committed` always writes. E: it writes the fixed `APPROVED -> COMMITTED` target, so a committed item stays committed.
+  7. C23 `harness/commit.py:162`: `_unqueued` without the run-state filter. E alone: the fence (line 178) refuses a run that is not `awaiting_approval`. `test_the_pass_leaves_a_running_run_to_its_worker` guards C23 and C24 together.
+  8. C24 `harness/commit.py:178`: no fence check. E alone: `_unqueued` picks only `awaiting_approval` runs. NE in a race with a claim between the read and the enqueue.
+  9. C25 `harness/commit.py:183`: no settle after the enqueue. E: step 4 settles every `awaiting_approval` run.
+  10. C26 `harness/commit.py:195`: `_approved` without the `approved` filter. E: a committed item's decision is answered by the stored-record branch (the same id). A rejected item has no approve decision.
+  11. C27 `harness/commit.py:196`: `_approved` without the action filter. E: an `approved` item's decisions are all approve or edit.
+  12. C28 `harness/commit.py:223`: `_orphans` without the owner's state. E alone: `_supersede` checks the owner's state again under the lock (line 251). `test_an_orphan_waits_while_the_key_is_undecided` guards C28 and C31 together.
+  13. C29 `harness/commit.py:222`: `_orphans` without `Draft.item_id != Item.id`. E: the owner is then the item itself, `draft_saved`, which is not in `DECIDED`.
+  14. C30 `harness/commit.py:221`: `_orphans` without the run-state filter. NE: an orphan in a `running` run would be rejected by the pass and not left to the run's own settle. The loop never queues it either (it owns no draft row).
+  15. C31 `harness/commit.py:251`: no owner-state check under the lock. E alone: `_orphans` filters it (C28). NE in a race.
+  16. C32 `harness/commit.py:249`: no item-state check under the lock. NE: the item was `draft_saved` when listed. Only a concurrent change between the list and the lock reaches it, and `transition` would then raise.
+  17. C33 `harness/commit.py:257`: no settle after a supersede. E: step 4 settles.
+  18. K14 `extraction/catalogue.py:142`: no `ON CONFLICT DO NOTHING` on import. NE: only a commit storing the key between the check and the insert. It raises `IntegrityError`, and the transaction rolls back (nothing stored) either way.
+  19. K15 `extraction/catalogue.py:112`: no check that `records` is a list. E: a string's characters are not objects, so the import is still refused with exit 2.
+  20. K18 `extraction/catalogue.py:145`: no check of the `None` id. NE: the same race as K14.
+  21. W4 `worker/executor.py:197`: an error other than a database error leaves `run_once`. NE: `commit_approved` catches every step's error itself, so only its listing queries can raise, and they raise `SQLAlchemyError`.
+  22. P1 `scripts/check_catalogue.py:45`: no `items >= 1`. E: `committed >= 1` and `C + R + F = I` imply it.
+  23. P5 `scripts/check_catalogue.py:33`: the heading matched anywhere in a line. NE: only a `### Commit and catalogue (MKC-30)` heading or a quote of it would pass.
+  24. P6 `scripts/check_catalogue.py:25`: no word end after `failed`. NE: only a line like `1 failedX` would pass.
+- Runs after the pass, at `ebef1d2`, CI's command `uv run pytest -v` (21:56 to 22:00, times printed by `date`): `1 failed, 1987 passed, 2 skipped, 24 deselected, 6 warnings in 255.02s (0:04:15)`. The 1 is `test_check_catalogue.py::test_the_repo_passes`, which waits for the user's Berlin pass. `ruff check .` "All checks passed!", `ruff format --check .` "377 files already formatted".
+- Commits over 200 lines: `cf873a8` (228, tests only).
