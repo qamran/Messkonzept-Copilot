@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 10:55
+**Last updated:** 30.11.2026, 11:15
 
 This file is how agents resume work after a session restart.
 
@@ -96,7 +96,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Next steps
 
-- Wave 4 review findings (all non-blocking), for the tickets named:
+- Wave 4 findings (review comments, gold batch 1 and the mutation passes; all non-blocking), for the tickets named:
   - **MKC-26:** the go/no-go comparison is a set, so it can't tell one inverter from two on a meter (PR #235 observation 3). MKC-26's validation should count components. The legend flow and the symbol cross-check are already in #26.
   - **MKC-26, schema gap:** Berlin concept 6's meter purpose `Summenzähler` is not in `MesskonzeptDraft` (gold batch 1; named in #26).
   - **MKC-28:** a stated LBS code must appear in the document's text. Haiku shifted 11.1's digits (`9992000000013` for the printed `9992 00000 013 3`); `test_stated_lbs_not_in_table_is_error` should cover it.
@@ -267,11 +267,23 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
-- **30.11.2026 10:55** PR #236 (MKC-24) merged by the review agent (Fable) on PASS: merge commit `28254c4` (GitHub 09:45:46Z = 10:45:46), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/236#issuecomment-7274618535>.
+- **30.11.2026 11:15** PR #237 (MKC-227, wave 4 coordinator log) merged by the review agent (Fable) on PASS: merge commit `3297e10` (GitHub 10:08:51Z = 11:08:51), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/237#issuecomment-7275190865>.
+  - #227 closed by the PR and set to `Done`.
+  - `turing/main` = `origin/main` = `3297e10` (11:09).
+  - `cd` run 46397227738: `backend` gate approved (deployment queued 10:12:45Z), smoke "/health ok, /api/version commit 3297e107…"; `frontend` gate approved (queued 10:13:35Z), "`https://messkonzept-copilot.vercel.app` and /admin answer"; run success 10:14:22Z.
+  - The review's observations are fixed on this close-out branch (`mkc-227-wave-4-closeout`, from `3297e10`):
+    - The gate approval times of PRs #235 and #236 now use the deployment's `queued` time, as in wave 3: the approvals API gives no time, and the logged times had been when the gates opened.
+    - The 10:55 entry is now 10:53, its commit's time.
+    - The findings heading names its sources.
+    - The status doc header is updated.
+  - Known small gaps, left as logged: #227 was created at 09:49:35Z (logged from `date` as 10:49:38), and the lane A2 mutation entry says 10:16 (commit `78e02a8` is 10:15:26).
+  - Wave 4 worktrees `lane-a` and `lane-a2` removed after this merge.
+  - **Next: wave 5** (MKC-26, lane A) in a fresh session. Cut its coordinator branch from this close-out branch.
+- **30.11.2026 10:53** PR #236 (MKC-24) merged by the review agent (Fable) on PASS: merge commit `28254c4` (GitHub 09:45:46Z = 10:45:46), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/236#issuecomment-7274618535>.
   - The review re-checked the coordinator's merge `87436d9`: nothing lost or altered.
   - Board: #24 closed by the PR; #231–#234 closed; all five set to `Done`.
   - `turing/main` = `origin/main` = `28254c4` (10:46).
-  - `cd` run 46393607379: `backend` gate approved 09:50:30Z, smoke "/health ok, /api/version commit 28254c45…"; `frontend` gate approved 09:51:42Z, "`https://messkonzept-copilot.vercel.app` and /admin answer"; run success 09:52:41Z.
+  - `cd` run 46393607379: `backend` gate approved 09:50:38Z, smoke "/health ok, /api/version commit 28254c45…"; `frontend` gate approved 09:52:02Z, "`https://messkonzept-copilot.vercel.app` and /admin answer"; run success 09:52:41Z.
   - Wave 4 is done. `main` was merged into this branch (`36badc6`); the status doc and this file are updated for the close-out.
 - **30.11.2026 10:29** PR #235 (MKC-25) merged by the review agent (Fable) on PASS: merge commit `6a55eff` (GitHub 09:21:26Z = 10:21:26), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/235#issuecomment-7274088165>. Its non-blocking observations:
   1. #230 said "the user fills in" the sheet; the coordinator drafted it and the user verified it (disclosed in decision 87). The module docstring and the sheet's first header line still say "filled in".
@@ -282,7 +294,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
   Coordinator steps:
   - #228–#230 closed; #25 and #228–#230 set to `Done` (10:22).
   - `turing/main` = `origin/main` = `6a55eff`.
-  - `cd` run 46389744020: `backend` gate approved 09:26:35Z, smoke "/health ok, /api/version commit 6a55eff…"; `frontend` gate approved 09:27:59Z, "`https://messkonzept-copilot.vercel.app` and /admin answer"; run success 09:29:05Z.
+  - `cd` run 46389744020: `backend` gate approved 09:26:58Z, smoke "/health ok, /api/version commit 6a55eff…"; `frontend` gate approved 09:28:20Z, "`https://messkonzept-copilot.vercel.app` and /admin answer"; run success 09:29:05Z.
   - `main` merged into lane A2 as `87436d9` (10:29:49): the conflicts in the design doc decision log and the status doc were resolved by keeping both sides (85–87 then 88–89; lane A2's MKC-24 part, then lane A's new MKC-25 section). No migration re-chain: `main` ends at `0014`.
 
   Lane A2:
