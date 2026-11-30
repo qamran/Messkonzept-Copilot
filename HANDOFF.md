@@ -61,13 +61,34 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 
 | Lane | Tickets | File | State |
 |---|---|---|---|
-| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-26 done (PR #244, `7b1e888`); next MKC-28 (wave 6) |
+| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-26 done (PR #244, `7b1e888`); MKC-28 in progress (wave 6): red tests |
 | A2. SachsenNetze and gold | MKC-27 (after MKC-21) → 24 (after MKC-23) | `handoff/lane-a2.md` | MKC-24 done (PR #236, `28254c4`); the lane's chain is done |
 | B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); paused: MKC-37 waits on MKC-30 |
-| C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-46 done (PR #195, `085323a`); next MKC-47 (wave 6; MKC-36 and MKC-26 are done) |
+| C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-46 done (PR #195, `085323a`); MKC-47 in progress (wave 6): red tests |
 | D. RAG | MKC-49 → 50 → (51 after MKC-38) | `handoff/lane-d.md` | MKC-50 done (PR #216, `3636edb`); paused: MKC-51 waits on MKC-38 |
 
-No lane worktree is open (`<lanes>` is the folder `mkc-lanes` next to the repo folder). Wave 5's `<lanes>/lane-a` (branch `mkc-26-diagram-reading`, renamed `mkc-26-legend-diagrams`) was removed clean at 13:40 after PR #244's merge; wave 4's two after PR #237's merge; wave 3's after `a10d09c`; wave 2's three at 01:31:45 on 28.11.2026.
+Wave 6 worktrees (cut from `origin/main` `2c5eed5`, branches pushed at 14:11): `<lanes>/lane-a` on `mkc-28-validate-lbs` and `<lanes>/lane-c` on `mkc-47-decision-wiring` (`<lanes>` is the folder `mkc-lanes` next to the repo folder). Both share the Compose DB `qshahz-aecapafa11-db-1` on 5433, started by the coordinator.
+
+Wave 6 grants and rulings beyond AGENTS.md (in the lane briefs, 30.11.2026):
+
+- **Lane A (MKC-28):**
+  - `validate_draft` checks the schema, the labels against the text and legend, stated codes against the printed text, the topology against the LBS structure, and dangling links.
+  - A stated code must appear as printed, spaces ignored; this covers the wave 4 digit shift.
+  - `infer_lbs` is not a new model tool: it runs inside `validate_draft`. The candidates come from code (topology against `lbs_structures.yaml`); the rationale per candidate comes from one call (role `infer_lbs`, `backend/prompts/infer_lbs.v1.md`), counted against the cost limits. An inferred code is never `stated`.
+  - Carried: `G1`/`G2` numeric suffixes; the `Summenzähler` warning; an auth error stops the run.
+  - Grants: one role line in `models.yaml`, `mkc/reference/lbs.py` additions, `loop.py` for the cost path, a config block, the runbook's extraction settings.
+- **Lane C (MKC-47):**
+  - `noul`, `choice` and `score` on `mkc.decision.DecisionClient`. The default stays `llm`, because ZDR on `/v1/systemone` is not proven, so Jev sees only synthetic input.
+  - Fallback: role `decide` and a `method` keyword on `chat_structured`.
+  - Thresholds as bands, with documented defaults.
+  - Wired in the advisor (lane B is paused): the scope guard, follow-up gating and the injection guard on user input. Flagged text is shown on the advisor page.
+  - Retrieved text: a flag hook in `mkc/rag/retriever.py` (lane D is paused).
+  - Extracted-text guard, page triage and review priority: functions with seams only; MKC-29 wires them.
+  - Grants: the advisor backend files, three frontend paths, `retriever.py`, ADR 004.
+- **Shared:** both lanes add a `models.yaml` role line and a config block; the coordinator resolves the expected text conflicts. Migrations only after asking (`0016`, `down_revision = "0015"`; the second to merge is re-chained).
+- **Budgets and blocks:** lane A €1.00 and 93–95; lane C €0.50 and 96–98.
+
+No lane worktree was open between waves 5 and 6. Wave 5's `<lanes>/lane-a` (branch `mkc-26-diagram-reading`, renamed `mkc-26-legend-diagrams`) was removed clean at 13:40 after PR #244's merge; wave 4's two after PR #237's merge; wave 3's after `a10d09c`; wave 2's three at 01:31:45 on 28.11.2026.
 
 Wave 5 grants and rulings beyond AGENTS.md (in the lane A brief, 30.11.2026), for MKC-26:
 
@@ -94,6 +115,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## In progress
 
+- **Wave 6 started (30.11.2026):** MKC-246 (#246, coordinator log; branch `mkc-246-wave-6-coordinator` from `mkc-238-wave-5-closeout`); MKC-28 (lane A) and MKC-47 (lane C) `In progress`, assigned to `qamran`; both test agents write the red acceptance tests.
 - **Wave 5 done (30.11.2026):** MKC-26 (lane A, PR #244, `7b1e888`, decisions 90–92), review PASS, merged and deployed (log below). Mutation pass 87/71/16 tried/killed/survived, all 16 equivalent or near-equivalent and accepted. Spend EUR 0.026506. The coordinator's close-out goes in MKC-238's PR. **Next: wave 6** = MKC-28 (lane A, validation and LBS inference) and MKC-47 (lane C, `DecisionClient` and wiring). Each needs a decision block from 93 and a live-call budget. Recommended: start wave 6 in a fresh session, cutting its coordinator branch from `mkc-238-wave-5-closeout` (it holds the PR #245 post-merge log).
 - **Wave 5 started (30.11.2026):** MKC-238 (#238, coordinator log; branch `mkc-238-wave-5-coordinator` from `mkc-227-wave-4-closeout`, so the PR #237 post-merge log `9d6c4a4` rides along); MKC-26 (lane A) `In progress`, assigned to `qamran`; the test agent writes the red acceptance tests, then the development agent, then the mutation pass.
 - **Wave 4 done (30.11.2026):** MKC-25 (lane A, PR #235, `6a55eff`, decisions 85–87; the user decided **go**) and MKC-24 (lane A2, PR #236, `28254c4`, decisions 75 and 88–89; Berlin gold batch 1, 6 concepts), each review PASS, merged and deployed (log below). Mutation passes: A 59/51/8, A2 114/108/6 tried/killed/survived; A's V8 fixed, the rest accepted as equivalent or near-equivalent. The user's time: 1.5 h (truth sheet and gold batch 1). The coordinator's close-out goes in MKC-227's PR. **Next: wave 5** = MKC-26 (lane A, diagram reading with the legend flow, issue #26 updated 30.11.2026; it needs a live-call budget and a decision block from 90). Recommended: start wave 5 in a fresh session, cutting its coordinator branch from MKC-227's merge.
@@ -296,6 +318,12 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **30.11.2026 14:20** Wave 6 started.
+  - #246 (MKC-246, wave 6 coordinator log) created, assigned to `qamran`, added to the board and set to `In progress`, with #28 and #47 (both assigned to `qamran`).
+  - Coordinator branch `mkc-246-wave-6-coordinator` cut from `mkc-238-wave-5-closeout` (`f24b4d1`) and pushed.
+  - Worktrees `<lanes>/lane-a` on `mkc-28-validate-lbs` and `<lanes>/lane-c` on `mkc-47-decision-wiring`, from `origin/main` `2c5eed5`, pushed by 14:11.
+  - Docker Desktop and the Compose DB were started by the coordinator for both lanes.
+  - Both test agents started with the briefs above.
 - **30.11.2026 13:59** PR #245 (MKC-238, wave 5 coordinator log) merged by the review agent (Fable) on PASS: merge commit `2c5eed5` (GitHub 12:52:42Z = 13:52:42), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/245#issuecomment-7279044806>.
   - #238 closed by the PR and set to `Done`.
   - `turing/main` = `origin/main` = `2c5eed5` (13:53).
