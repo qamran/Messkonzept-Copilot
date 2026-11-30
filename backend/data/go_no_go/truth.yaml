@@ -1,5 +1,5 @@
-# Go/no-go vision check (MKC-25, decision 87): the user's truth, filled in from the Berlin
-# PDF ("Messkonzepte", September 2026) BEFORE any vision call. Facts and page numbers only.
+# Go/no-go vision check (MKC-25, decision 87): the truth, drafted by the coordinator and verified
+# by the user from the Berlin PDF ("Messkonzepte", September 2026) BEFORE any vision call.
 #
 # How to fill in an entry (the same rules the vision prompt states):
 # - meters: one {label, upstream} per meter box. label as printed without inner spaces
