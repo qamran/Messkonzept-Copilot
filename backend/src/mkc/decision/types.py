@@ -38,6 +38,26 @@ class ChoiceQuestion(BaseModel):
         return criteria
 
 
+class ScoreQuestion(BaseModel):
+    """Rate on a rubric (MKC-47): `criteria` lists the levels in order, level 0 first (at
+    least two)."""
+
+    model_config = _FROZEN
+
+    instructions: str = Field(min_length=1)
+    criteria: list[str]
+
+    @field_validator("criteria")
+    @classmethod
+    def _two_levels(cls, criteria: list[str]) -> list[str]:
+        if len(criteria) < 2:
+            raise ValueError("a score question needs at least two levels")
+        return criteria
+
+
+Question = NoulQuestion | ChoiceQuestion | ScoreQuestion
+
+
 class NoulAnswer(BaseModel):
     """The probability that the answer is yes."""
 
@@ -57,6 +77,17 @@ class ChoiceAnswer(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
 
 
+class ScoreAnswer(BaseModel):
+    """The expected level (0 to the last level, not rounded), the distribution over the
+    levels, and how concentrated it is (MKC-47)."""
+
+    model_config = _FROZEN
+
+    score: float
+    probabilities: dict[int, float]
+    confidence: float = Field(ge=0.0, le=1.0)
+
+
 class Decisions(BaseModel):
     """The answers of one request, keyed by question id; `model_id` is the model that
     answered (thresholds are pinned per model id, ADR 004)."""
@@ -65,6 +96,7 @@ class Decisions(BaseModel):
 
     nouls: dict[str, NoulAnswer]
     choices: dict[str, ChoiceAnswer]
+    scores: dict[str, ScoreAnswer] = Field(default_factory=dict)
     model_id: str
 
 

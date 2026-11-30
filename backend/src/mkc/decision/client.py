@@ -1,12 +1,14 @@
-"""`DecisionClient` (MKC-46): one request per call, typed answers back.
+"""`DecisionClient` (MKC-46, MKC-47): one request per call, typed answers back.
 
 It takes any `langchain_core.decisions.BaseDecisionModel` (Jev on OpenRouter from
 `mkc.models.providers.build_decision_model`, or a fake in tests) and imports no provider
 package. Every question about one state goes in one request; the reply is checked against
 the questions and converted into `mkc.decision.types`.
+
+`decide` asks up to 32 questions at once; `noul`, `choice` and `score` (MKC-47) ask one.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from langchain_core.decisions import (
     BaseDecisionModel,
@@ -14,10 +16,12 @@ from langchain_core.decisions import (
     ClassifierResponse,
     Noul,
     NoulCriteria,
-    Question,
+    Score,
 )
 from langchain_core.decisions import ChoiceAnswer as LcChoiceAnswer
 from langchain_core.decisions import NoulAnswer as LcNoulAnswer
+from langchain_core.decisions import Question as LcQuestion
+from langchain_core.decisions import ScoreAnswer as LcScoreAnswer
 
 from mkc.decision.types import (
     ChoiceAnswer,
@@ -26,19 +30,23 @@ from mkc.decision.types import (
     Decisions,
     NoulAnswer,
     NoulQuestion,
+    Question,
+    ScoreAnswer,
+    ScoreQuestion,
 )
 
 MAX_QUESTIONS = 32
 """The most questions one request may carry (the decision API's limit)."""
+
+_ONE = "q"
+"""The question id of a typed call's single question."""
 
 
 class DecisionClient:
     def __init__(self, decision_model: BaseDecisionModel) -> None:
         self._model = decision_model
 
-    def decide(
-        self, state: str, questions: Mapping[str, NoulQuestion | ChoiceQuestion]
-    ) -> Decisions:
+    def decide(self, state: str, questions: Mapping[str, Question]) -> Decisions:
         """Ask every question about `state` in one request."""
         if not questions:
             raise ValueError("a decision request needs at least one question")
@@ -50,21 +58,37 @@ class DecisionClient:
         response = self._model.invoke({"state": state, "questions": sent})
         return _parse(response, questions)
 
+    def noul(self, question: str, state: str) -> float:
+        """The probability that the answer to the yes/no `question` about `state` is yes."""
+        asked = NoulQuestion(instructions=question)
+        return self.decide(state, {_ONE: asked}).nouls[_ONE].probability
 
-def _to_langchain(question: NoulQuestion | ChoiceQuestion) -> Question:
+    def choice(self, question: str, criteria: Mapping[str, str], state: str) -> ChoiceAnswer:
+        """One label of `criteria` (label -> what it means) for `state`."""
+        asked = ChoiceQuestion(instructions=question, criteria=dict(criteria))
+        return self.decide(state, {_ONE: asked}).choices[_ONE]
+
+    def score(self, question: str, rubric: Sequence[str], state: str) -> ScoreAnswer:
+        """The level of `state` on `rubric` (the levels in order, level 0 first)."""
+        asked = ScoreQuestion(instructions=question, criteria=list(rubric))
+        return self.decide(state, {_ONE: asked}).scores[_ONE]
+
+
+def _to_langchain(question: Question) -> LcQuestion:
     if isinstance(question, ChoiceQuestion):
         return Choice(instructions=question.instructions, criteria=dict(question.criteria))
+    if isinstance(question, ScoreQuestion):
+        return Score(instructions=question.instructions, criteria=list(question.criteria))
     criteria = (
         NoulCriteria(true=question.yes, false=question.no) if question.yes or question.no else None
     )
     return Noul(instructions=question.instructions, criteria=criteria)
 
 
-def _parse(
-    response: ClassifierResponse, questions: Mapping[str, NoulQuestion | ChoiceQuestion]
-) -> Decisions:
+def _parse(response: ClassifierResponse, questions: Mapping[str, Question]) -> Decisions:
     nouls: dict[str, NoulAnswer] = {}
     choices: dict[str, ChoiceAnswer] = {}
+    scores: dict[str, ScoreAnswer] = {}
     for qid, question in questions.items():
         answer = response.answers.get(qid)
         if answer is None:
@@ -83,10 +107,20 @@ def _parse(
                 probabilities=dict(answer.probabilities),
                 confidence=answer.confidence,
             )
+        elif isinstance(question, ScoreQuestion):
+            if not isinstance(answer, LcScoreAnswer):
+                raise DecisionError(
+                    f"question {qid!r} asked for a score, the answer is {answer.type!r}"
+                )
+            scores[qid] = ScoreAnswer(
+                score=answer.score,
+                probabilities=dict(answer.probabilities),
+                confidence=answer.confidence,
+            )
         else:
             if not isinstance(answer, LcNoulAnswer):
                 raise DecisionError(
                     f"question {qid!r} asked for a noul, the answer is {answer.type!r}"
                 )
             nouls[qid] = NoulAnswer(probability=answer.noul)
-    return Decisions(nouls=nouls, choices=choices, model_id=response.model)
+    return Decisions(nouls=nouls, choices=choices, scores=scores, model_id=response.model)
