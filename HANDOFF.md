@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 16:38
+**Last updated:** 30.11.2026, 16:56
 
 This file is how agents resume work after a session restart.
 
@@ -318,7 +318,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
-- **30.11.2026 17:00** PR #256 (MKC-28) merged by the review agent (Fable) on PASS: merge commit `a2838c8` (GitHub 15:48:07Z = 16:48:07), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/256#issuecomment-7283609459>. The review re-checked the coordinator's merge `0c7475a`: nothing was lost on either side.
+- **30.11.2026 16:56** PR #256 (MKC-28) merged by the review agent (Fable) on PASS: merge commit `a2838c8` (GitHub 15:48:07Z = 16:48:07), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/256#issuecomment-7283609459>. The review re-checked the coordinator's merge `0c7475a`: nothing was lost on either side.
   - Mutation pass: 105 tried. The first run killed 54 and 51 survived. 35 new tests killed 36 gaps, so it now stands at 90 killed and 15 survived (12 E, 3 NE, accepted). Gate at `ea7d4e9`: `1730 passed, 2 skipped`. Live spend EUR 0.020025.
   - #28 closed by the PR and #250–#254 by the coordinator; all six set to `Done`. `turing/main` = `origin/main` = `a2838c8` (16:49).
   - `cd` run 46454504128:
