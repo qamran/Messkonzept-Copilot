@@ -10,6 +10,7 @@ The coordinator's rulings (lane file, "Coordinator's answers (MKC-47)"):
 """
 
 from collections.abc import Iterator
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -89,7 +90,17 @@ def test_the_decision_dependency_never_raises() -> None:
         Settings(decision_backend="jev", openrouter_api_key=SecretStr("")),
         Settings(decision_backend="llm", model_mode="replay", model_replay_dir=""),
     ):
-        assert get_decision_client(settings) is None
+        assert get_decision_client(_request(), settings) is None
+
+
+def _returning(value: Any) -> Any:
+    """A dependency override without parameters (FastAPI would read a default as a query)."""
+    return lambda: value
+
+
+def _request() -> Any:
+    """A stand-in for the FastAPI request: an app with no dependency overrides."""
+    return SimpleNamespace(app=SimpleNamespace(dependency_overrides={}))
 
 
 @pytest.fixture
@@ -123,6 +134,38 @@ def test_the_route_degrades_when_the_decisions_fail(
     assert body["flagged"] == []
     assert body["pv"]["feed_in"] == "surplus"
     assert len(model.seen) == 1, "the decision call does not reuse the facts model"
+
+
+def test_a_route_test_with_a_key_exported_builds_no_provider(
+    key: Any,  # noqa: F811
+    token: str,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Coordinator's ruling 2: a route test that replaces only `get_model_client`, as MKC-36's
+    do, can never reach a real provider through the decision path, even with a key in the
+    environment and the real `get_settings`. The guards are then unchecked."""
+    from mkc.models import providers
+
+    def refuse(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("a real provider was built")
+
+    monkeypatch.setenv("MKC_OPENROUTER_API_KEY", "sk-or-synthetic-not-a-key")
+    monkeypatch.setattr(providers, "build_chat_model", refuse)
+    monkeypatch.setattr(providers, "build_decision_model", refuse)
+    for backend in ("llm", "jev"):
+        monkeypatch.setenv("MKC_DECISION_BACKEND", backend)
+        settings = Settings(clerk_issuer=ISSUER, clerk_authorized_parties=[ORIGIN])
+        app = create_app(settings, key_resolver=lambda _token: key.public_key())
+        client, model = facts_client(household())
+        app.dependency_overrides[get_model_client] = _returning(client)
+        response = TestClient(app).post(
+            "/api/advisor/facts",
+            json={"text": TEXT, "operator_id": "stromnetz-berlin"},
+            headers=_auth(token),
+        )
+        assert response.status_code == 200, backend
+        assert response.json()["unchecked"] == GUARDS, backend
+        assert len(model.seen) == 1, backend
 
 
 # --- Q2: unsure verdicts are fail-safe ------------------------------------------------
