@@ -36,6 +36,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.db.models import Approval, Draft, Item, ReviewDecision
+from mkc.gold.facts import facts_only_problems
 from mkc.harness.queue import settle_run
 from mkc.harness.states import ItemState, transition
 from mkc.harness.tools import ToolEnv, ToolRefused
@@ -300,6 +301,10 @@ def _check_request(decision: Decision, draft: Draft, owner: Item, check: Checker
     if decision.override and _blank(decision.override_reason):
         raise DecisionRefused(422, "an override needs a reason")
     body = decision.edited if decision.action == "edit" else draft.body
+    problems = facts_only_problems(body)
+    if problems:  # MKC-30, decision 104: never approve what the catalogue can't export
+        message = "the body is not facts only (decision 89 (4)); remove the image or text block"
+        raise DecisionRefused(422, {"message": message, "problems": problems})
     env = ToolEnv(owner.run_id, owner.id, draft.document_hash, draft.concept_key)
     errors = list(check(dict(body or {}), env).get("errors", []))
     if errors and not decision.override:

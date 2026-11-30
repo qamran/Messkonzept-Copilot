@@ -4,7 +4,8 @@
 never a model tool. It turns one stored approve or edit decision into one catalogue record:
 
 - the body is the key's draft row body; its hash must still be the decision's `body_hash`
-  (decision 99 (2)), else nothing is committed (`CommitRefused`);
+  (decision 99 (2)) and it must be facts only (decision 104), else nothing is committed
+  (`CommitRefused`) and the item stays `approved`;
 - the record key (document hash, concept key) is unique (decision 56): a second call, a
   concurrent call or a call after a crash that left the record in returns the same id;
 - the item moves `approved -> committed` and its run is settled.
@@ -34,6 +35,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.db.models import Draft, Item, Messkonzept, ReviewDecision, Run
+from mkc.gold.facts import facts_only_problems
 from mkc.harness.drafts import body_hash
 from mkc.harness.queue import settle_run
 from mkc.harness.states import ItemState, RunState, transition
@@ -90,6 +92,9 @@ def _commit(session: Session, decision_id: int) -> tuple[int, int]:
         raise CommitRefused(
             f"draft {draft.id} no longer has the body decision {decision_id} approved"
         )
+    problems = facts_only_problems(draft.body)
+    if problems:  # decision 104: the decision checks it too; a record must stay exportable
+        raise CommitRefused(f"draft {draft.id} is not facts only: " + "; ".join(problems))
     new = insert(Messkonzept).values(
         document_hash=key[0], concept_key=key[1], body=draft.body,
         body_hash=decision.body_hash, approved_by=decision.decided_by,
