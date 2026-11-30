@@ -101,6 +101,7 @@ Full rules: decision 61, ADR 005 (amendment of 27.11.2026) and the plan `docs/su
 - OpenRouter is the default route, with zero-data-retention routing. The Gemini free tier is used only for public or synthetic input.
 - LangChain is used only for model and tool plumbing (chat models, tool schemas, structured output). The loop and all control logic are our own. No LangGraph in the build (only in optional MKC-55), no Streamlit.
 - Budgets: LLM spend €20–30 in total; the user's verification time 10–12 h in total. Every evaluation ticket records its spend in the status doc.
+- **Minimal live calls during development (the user, 30.11.2026):** tickets are built and checked with replay, fakes and synthetic tests. A live call is a single smoke check, only when the code can't be checked otherwise and only with the coordinator's go; failed live items are not retried, they go to a later ticket. The extensive evals and the full live test run once, after the product is built. Evaluation tickets build their runners and test them on fixtures and replay until then.
 
 ## Safety rules
 
