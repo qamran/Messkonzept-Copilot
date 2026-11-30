@@ -841,6 +841,10 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Success criteria:**
   - [ ] Flagged injection content is shown to a human, never silently dropped (test)
   - [ ] `langchain-typesafe` pinned
+- **As built (decisions 96 to 98):**
+  - `DecisionClient.from_settings(settings, *, model_client=None)`; `decide(state, questions)` also takes Score questions; the LLM fallback runs on the role `decide`.
+  - `mkc.decision.thresholds.Band`, `DEFAULT_BANDS`.
+  - `mkc.decision.wiring`: `guard_text`, `guard_extracted_text`, `triage_pages`, `review_priority` (lane A's MKC-29 calls the last three); the advisor's scope guard, gating and injection guard; `retrieve(..., guard=None)` for MKC-51.
 
 ### MKC-48: E8, decision-layer evaluation
 

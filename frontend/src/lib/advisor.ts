@@ -41,6 +41,15 @@ export interface ScopeNote {
   message: string
 }
 
+/** MKC-47: text the injection guard flagged, with the text as sent (backend `Flagged`). */
+export interface Flagged {
+  text: string
+  source: 'user_input' | 'retrieved' | 'extracted'
+}
+
+/** MKC-47: a decision that guards the advisor (backend `Guard`). */
+export type Guard = 'scope' | 'stated' | 'injection'
+
 export interface SiteFacts {
   operator_id: string
   pv: Pv | null
@@ -49,6 +58,10 @@ export interface SiteFacts {
   extra_households: number | null
   unknown: FactKey[]
   out_of_scope: ScopeNote[]
+  /** MKC-47: flagged input, shown in a notice, never dropped. */
+  flagged?: Flagged[]
+  /** MKC-47: the guards that could not run, shown in a notice. */
+  unchecked?: Guard[]
 }
 
 export interface Question {

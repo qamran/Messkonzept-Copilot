@@ -335,3 +335,20 @@ User choices:
   - the SachsenNetze labels `Z1` to `Z3` were found only through the joined subscripts
   - the matcher keeps every structure the meters fit: for 2-3b it keeps the cascade `...167` (one generation meter as the Differenzmessung); its rationale says the draft's meters are parallel, so the reviewer can drop it
 - **LLM spend (MKC-28):** 2 calls, EUR 0.020025 in total (printed per call: 0.008672, 0.011353); no re-prompt. Logged in `handoff/lane-a.md`.
+
+## Decision layer wiring (MKC-47)
+
+- **State (30.11.2026):** built in lane C, branch `mkc-47-decision-wiring`, sub-issues MKC-47.1 to 47.3 (`#247`–`#249`); PR for review. The shared role-set test (`tests/models/test_config.py`) gains `decide`; lane A's MKC-28 adds `infer_lbs` to the same line, and the coordinator merges the line to both roles when the second PR lands.
+- **What it does (decisions 96 to 98, ADR 004 amendment):**
+  - `DecisionClient` gives `noul`, `choice` and `score`; `MKC_DECISION_BACKEND` picks `llm` (default) or `jev`
+  - the LLM fallback answers a whole decision request with one structured-output call (role `decide`, `json_schema`)
+  - thresholds are bands (yes, unsure, no); "unsure" is always read fail-safe
+  - the advisor asks the scope guard, the injection guard and "is it stated?" per fact in one request after the extraction; flagged input comes back with its text and the page shows it; a failed decision call degrades to a "Checks not run" notice
+  - the retriever takes a guard hook that marks flagged passages and keeps them
+- **Seams for lane A's MKC-29 (call sites not built here):**
+  - `mkc.decision.wiring.guard_extracted_text(decisions, text) -> Flagged | None`: the injection guard on text extracted from an operator PDF
+  - `triage_pages(decisions, pages) -> list[bool]`: which pages to extract; only a confident no skips a page
+  - `review_priority(decisions, text) -> float`: 0 to 2, sort the review queue highest first
+- **For MKC-51:** bind `retrieve(..., guard=lambda t: guard_text(decisions, t, "retrieved") is not None)` and show `RetrievedChunk.flagged`.
+- **Not built:** the Noul `confidence` the pinned library drops (it cannot be read without changing the library).
+- **LLM spend (MKC-47):** 7 live calls on synthetic text: `llm` EUR 0.00018238788, 0.00027802629, 0.00018452781 and the advisor's nine-question request EUR 0.00092115756; `jev` USD 1.3356e-05, 1.6884e-05, 1.4826e-05. Logged in `handoff/lane-c.md`.

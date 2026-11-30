@@ -41,6 +41,7 @@ def test_roles_match_the_ticket() -> None:
     assert set(get_args(Role)) == {
         "extract_vision", "facts", "explain", "judge", "gold_draft",
         "infer_lbs",  # MKC-28, coordinator ruling 3
+        "decide",  # MKC-47, coordinator ruling 2 (lane C)
     }  # fmt: skip
     assert set(ROLES) == set(get_args(Role))
     assert set(PROVIDERS) == {"openrouter", "gemini", "anthropic", "meta"}

@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 15:23
+**Last updated:** 30.11.2026, 16:14
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -109,13 +109,25 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 5. Not pinned (ruling 6, "take what's cheap"): backoff for a provider error inside `read_diagram`, `read_diagram` stopping the run on a refused key, `_png` accepting only renders of the item's document. The development agent takes them or logs them.
 6. I changed one existing test outside lane A's folders: `tests/models/test_config.py::test_roles_match_the_ticket` (the role set gains `infer_lbs`, ruling 3). Lane C works in `mkc/models/client.py`; a text conflict there is unlikely but possible.
 
+### Mutation pass (MKC-28; test agent, 30.11.2026, head `b33c081`)
+
+- Method: one hand-written mutant at a time on `extraction/validate.py` (V), `extraction/operations.py` (`validate_draft`, the render-hash check in `_png`; O), `extraction/infer.py` (I), `extraction/diagram.py` (the G1/G2 suffix; D), `extraction/render.py` (the document hash in the PNG; R), `harness/tools.py` (T) and `harness/loop.py` (the `ModelAuthError` pass-through; L), `reference/lbs.py` (the matcher; B). Exact string replacement, CRLF-aware, applied exactly once, restored byte for byte and checked; `PYTHONDONTWRITEBYTECODE=1`; per mutant the relevant tests with `-x`, non-live (`test_validate_*`, `test_infer_lbs*`, `test_tool_setup_errors.py`, `test_read_diagram.py`, `test_render_*`, `test_mkc28_settings.py`, `tests/harness/test_tools*.py`, `test_model_stops.py`, `test_registry.py`, `tests/reference/test_lbs_match.py`). Unmutated base run of those files: `208 passed, 2 warnings in 43.35s`. No mutant committed, no production code changed, no model calls; `git status` clean after each run. The run's raw log was partly overwritten by another agent's file of the same name in the shared scratchpad, so V1 to V10 and O1 (its first pattern matched nothing) were run again.
+- First pass: **105 tried, 54 killed, 51 survived, 0 not applied** (46 V, 18 O, 18 I, 4 D, 3 R, 2 T, 2 L, 12 B).
+- Survivors and verdicts (E equivalent, NE near-equivalent, G real gap in the tests):
+  - G (36), all killed by the new tests: V1 (subscript size check), V2 (subscript gap), V3 (subscript must be lower), V6 (a long word starts a chain), V9 (one size for a chain), V11 (spaces inside a label), V12 (a number after a meter label), V13 and V14 (word boundaries), V15 (case), V16 (only device labels back a kind), V17 (the kind printed itself), V31, V44, V45 (directions by purpose, then both directions), V34 and V35 (generation and storage flags), V39 (every bundle must fit), O3 (no inference with wiring errors), O4 (inference when the stated code is printed nowhere), O5 (inference when the draft omits a printed code), O6 (no call without a fitting structure), O8 (`inference_failed`), O11 (`valid`), I2 (blank rationale), I3 (condition kept), I4 (missing candidate is a schema failure), I8 (the re-prompt carries the reply), I13 (fence), I14 (strip), I15 (candidates kept after two failures), I16 (objects in `<structures>`), I17 (draft fields only), D4 (`G12`), L2 (steps of the stop), B1 (Ebene 3).
+  - E (12): V21 (`code not in structures` alone: a code failing the check digit is in no structure anyway); V36 (`level or 1`: levels are None only for a cycle, which is a wiring error, so the topology is never checked); V40 (`len(parts) > 1` dropped: one root gives one part equal to the draft); O12 (the table cache bypassed: only speed); I1 (a code outside the candidates kept in `found`: the candidates come from the structures); I5 (`range(3)`: `if attempt:` returns on the second failure); I10 (the structures not escaped: the Codeliste data has no `<` or `>`); R3 (PIL text values are always `str`); D1 and D3 (the `device` flag dropped or always true: the legend entry's `kind == "device"` check still refuses `Z9` -> `Z`); B3 (a MeLo always has a direction); B12 (`"Erzeugung" == d`: every structure with generation also has a plain `Erzeugung` object).
+  - NE (3): V30 (a duplicate meter label: the last one's upstream wins instead of the first's); I9 (the correction not escaped: parse errors name codes and JSON messages, no `<`); D2 (the device check dropped but the flag kept: differs only for a component labelled with a meter's label plus digits).
+- New tests (35, all green on the code as built, so no real bug found): `test_validate_mutants.py` (20, `8223ddd`) and `test_infer_mutants.py` (15, database, `0401333`). Re-run of the 51 survivors with them: **36 killed, 15 survived**. After the pass: **105 tried, 90 killed, 15 survived** (12 E, 3 NE).
+
 ## Next steps
 
 1. Done: PR #256 open, #28 and #250 to #254 in `Testing`.
-2. Test agent (MKC-28): the mutation pass on the development agent's code.
+2. Done: the test agent's mutation pass (90 of 105 killed; 15 survivors, 12 equivalent and 3 near-equivalent, for the coordinator).
 3. Review agent: the verdict once `gh pr checks` is green.
 
 ## Recent log
+
+- **30.11.2026 16:14** Test agent (MKC-28): mutation pass on `b33c081` (15:26 to 16:10, times printed by `date`): first pass 105 tried, 54 killed, 51 survived, 0 not applied; 36 real gaps closed by `test_validate_mutants.py` (20, `8223ddd`) and `test_infer_mutants.py` (15, `0401333`), all green on the code as built (no bug found); after them 105 tried, 90 killed, 15 survived (12 equivalent, 3 near-equivalent; section "Mutation pass (MKC-28)"). Full suite at `0401333` (`uv run pytest -q`): `1730 passed, 2 skipped, 22 deselected, 6 warnings in 161.94s (0:02:41)`; `ruff check .` "All checks passed!", `ruff format --check .` "329 files already formatted". No production code changed, no model calls.
 
 - **30.11.2026 15:23** Development agent: `bash scripts/pre_pr.sh` at `2870ea5`: exit 0, "pre-PR gate: all steps passed"; pytest `1695 passed, 2 skipped, 22 deselected, 6 warnings in 253.35s (0:04:13)`; `15 commits in origin/main..HEAD`; commits over 200 lines `1ffbf9e` (395), `2ad6761` (270), `b96b7ae` (243), `3ee8bcb` (364), `f3e2564` (239), `ccfff1e` (204), `e1c7b75` (323). Every `Refs:` line reads `qamran/`. Pushed `7b4de15..2870ea5` (plain push). PR #256 opened (createdAt 2026-11-30T14:22:24Z, 15:22:24 CET), head `2870ea5`, assigned to `qamran`; #28 and #250 to #254 moved to `Testing`. This commit changes only this file.
 
