@@ -64,11 +64,15 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 - `test_infer_lbs_run.py` (4 tests, all red; rulings 4 and 6) runs one item through `execute_run` (loop: `validate_draft` on a draft with no code, then `save_draft`): the inference cost joins step 1 (turn costs `[2 * STEP_COST, STEP_COST]`); its one trace is `("infer_lbs", TraceScope(run, item, 1))`; it counts against the run cost limit (EUR 0.0005: `stopped`, `cost_limit`, one turn); `ModelAuthError("HTTP 401")` from the inference model stops the run as `setup_error`.
 
+- `test_mkc28_settings.py` (5 tests; 4 red, 1 guard) and one edited existing test: ruling 3, `infer_lbs` in `ROLES` and the packaged `models.yaml` routes it to `openrouter` `google/gemini-3.8-flash`; `tests/models/test_config.py::test_roles_match_the_ticket` now expects the six roles (edited by the test agent, red now); ruling 5, `diagram.check` flags neither `G1` nor `G2` (`label_not_in_legend`) with the synthetic legend, `Z2a`/`Z2b` still count (guard); ruling 6, the runbook names `MKC_RENDER_MAX_DPI`, `MKC_RENDER_MAX_PIXELS` and `MKC_PROMPTS_DIR`.
+
 ## Next steps
 
 1. Development agent (MKC-28): sub-issues, then make the red tests green.
 
 ## Recent log
+
+- **30.11.2026 14:27** Test agent (MKC-28): red tests `test_mkc28_settings.py` (5 tests) and the role set in `tests/models/test_config.py::test_roles_match_the_ticket`: `5 failed, 21 passed in 1.38s` over both files; red: `infer_lbs` not in `ROLES`, `KeyError: 'infer_lbs'` in the packaged models file, `G1` and `G2` flagged `label_not_in_legend`, the runbook lacks `MKC_RENDER_MAX_PIXELS`, the role set; green: the `Z2a`/`Z2b` guard.
 
 - **30.11.2026 14:27** Test agent (MKC-28): red tests `test_infer_lbs_run.py` (4 tests, database, `execute_run`): `4 failed in 3.88s`; the run itself works (validate then save, the run ends `awaiting_approval`), but no inference call is made, so the turn costs are `[0.0003, 0.0003]`, no trace, no `cost_limit` and no `setup_error`.
 
