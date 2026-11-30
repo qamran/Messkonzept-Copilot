@@ -143,10 +143,14 @@ def test_each_candidate_carries_its_own_rationale(db: sessionmaker[Session]) -> 
 
 
 def test_inferred_lbs_never_marked_stated(db: sessionmaker[Session]) -> None:
-    """The operator prints no code: the draft may carry the candidate only as `inferred`."""
-    _, as_stated = infer(db, lbs=[lbs(CODE, "stated")])
+    """The operator prints no code: the draft may carry the candidate only as `inferred`.
+    Both calls share one bench (a second bench would insert the same document again)."""
+    b = bench(db, vision_model(rationale_reply(), rationale_reply()), UNPRINTED)
+    env = b.item_env(PV_PAGE)
+    as_stated = b.call(env, "validate_draft", draft=draft(b.digest, codes=[lbs(CODE, "stated")]))
     assert naming(errors(as_stated), LBS_NOT_PRINTED, CODE), as_stated.data
-    _, as_inferred = infer(db, lbs=[lbs(CODE, "inferred")])
+    body = draft(b.digest, codes=[lbs(CODE, "inferred")])
+    as_inferred = b.call(env, "validate_draft", draft=body)
     assert not [e for e in errors(as_inferred) if CODE in json.dumps(e)], as_inferred.data
 
 

@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 14:52
+**Last updated:** 30.11.2026, 14:53
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -113,6 +113,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 2. Development agent (MKC-28): sub-issues, then make the red tests green.
 
 ## Recent log
+
+- **30.11.2026 14:53** Development agent (MKC-28.3): the inference in `mkc/extraction/infer.py` and `validate_draft` real in the registry (`DocumentOps.validate_draft`, `deterministic=False` now: it may call a model). The region and the concept number come from the item (task page and bbox, `concept_key`), never from the draft; the LBS table is read once per document and cached in `tool_cache` (`lbs_table.v1`). Inference runs when the draft states no code or the document prints none for the concept (assumption 11), the wiring has no error and code finds candidates: one `chat` call, role `infer_lbs`, prompt `backend/prompts/infer_lbs.v1.md` (draft and structures as escaped JSON in `<draft>` and `<structures>`), one corrective re-prompt, after a second failure the candidates without a rationale and the warning `inference_failed`; its cost goes through `loop.charge`. The report holds `printed_lbs`, `candidates` (code, Bezeichnung, condition, rationale, provenance `inferred`) and `prompt_version`. Test changed (reason in the PR body): `test_infer_lbs.py::test_inferred_lbs_never_marked_stated` built two benches in one test, so the second inserted the same source document again (`UniqueViolation` on `uq_source_document_edition`); it now makes both calls in one bench and one item, same assertions. `pytest tests/extraction/test_validate_draft.py tests/extraction/test_infer_lbs.py tests/extraction/test_validate_rulings.py`: `41 passed in 16.95s`; `test_infer_lbs_run.py`: 3 of 4 pass, the auth test waits for MKC-28.4.
 
 - **30.11.2026 14:52** Development agent (MKC-28.2): the rules in `mkc/extraction/validate.py`: (a) `schema`; (b) `label_not_in_text` (a meter label must be printed in the item's region, spaces between its characters allowed and never inside another word; a component's kind is backed by a printed legend label of that kind, with a number too (`G1`), the kind itself, or a word naming it; SachsenNetze's subscript digits joined: a word with a smaller word right after it and lower, `Z` over `1` = `Z1`); (c) `lbs_invalid`, `lbs_not_printed`; (d) `topology_lbs_mismatch` (a warning, only when the wiring has no error); (e) `dangling_upstream`, `dangling_attached_to`, `upstream_cycle`, `root_count` (no root an error, two or more a warning, Q4); `summenzaehler_missing` (a warning). My red tests `test_validate_rulings.py` (5: Q2 `Z3`, Q3 another concept's table row, Q4 two roots, a cycle, the subscript label) are wired in the next commit; with it they pass (`41 passed in 16.95s` over `test_validate_draft.py`, `test_infer_lbs.py` and this file).
 
