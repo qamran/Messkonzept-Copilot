@@ -1,11 +1,11 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 12:33
+**Last updated:** 30.11.2026, 12:37
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30`
-- **Branch and worktree:** `mkc-26-diagram-reading` (worktree `mkc-lanes/lane-a`, cut from `main` `3297e10`)
+- **Branch and worktree:** `mkc-26-legend-diagrams` (worktree `mkc-lanes/lane-a`, cut from `main` `3297e10`; renamed from `mkc-26-diagram-reading`, see the log of 30.11.2026)
 - **MKC-26 (wave 5):** decision numbers 90–92; live vision budget €1.00 (role `extract_vision`, public PDFs only), spent so far: EUR 0.026506 (3 calls on 30.11.2026, 12:21 to 12:22).
 - **Owns:** `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`; for MKC-26 (coordinator grants, wave 5): `backend/prompts/` (new files), two lines in `backend/Dockerfile`, one block in `config.py` and `.env.example`, `mkc/harness/loop.py` and `mkc/harness/runner.py` for the wiring, design section 7's purpose list and decisions 90–92, the status doc section `## Diagram reading (MKC-26)`, the backlog's MKC-26 entry. No migration.
 - **Decision numbers:** 90–92 (wave 5; 85–87 used by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
@@ -83,10 +83,13 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Next steps
 
-1. Coordinator: allow the force push of `mkc-26-diagram-reading` (the reworded `1ed6dde`), or decide another way; then the development agent pushes, opens the PR (body drafted), and moves #26 and #239 to #243 to `Testing`.
+1. Development agent: open the PR from `mkc-26-legend-diagrams`, move #26 and #239 to #243 to `Testing`.
 2. Test agent: the mutation pass.
+3. Coordinator: the old remote branch `mkc-26-diagram-reading` (it still ends at `1ed6dde`).
 
 ## Recent log
+
+- **30.11.2026 12:37** Development agent: new branch `mkc-26-legend-diagrams` (local branch renamed, plain push, no force). Reason: `1ed6dde`'s trailer typo (`qamra/`) failed the commit check; the reworded history needed a force push of `mkc-26-diagram-reading`, which the permission system refused; the user chose a new branch (through the coordinator). The old remote branch is left for the coordinator. Every `Refs:` line of the 26 commits in `origin/main..HEAD` reads `qamran/`.
 
 - **30.11.2026 12:33** Development agent: `bash scripts/pre_pr.sh` at `495a37d` (local, not pushed): exit 0, "pre-PR gate: all steps passed"; pytest `1586 passed, 2 skipped, 22 deselected, 6 warnings in 137.38s (0:02:17)`; `25 commits in origin/main..HEAD`; commits over 200 lines `fd02812` (484), `0f71616` (422), `25b204a` (224), `8d1ab2b` (321); every `Refs:` line reads `qamran/`. This commit changes only this file.
 
