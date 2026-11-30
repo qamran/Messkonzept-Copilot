@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 14:26
+**Last updated:** 30.11.2026, 14:27
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -62,11 +62,15 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
   - the prompt `backend/prompts/infer_lbs.v1.md` exists and a line of 40+ characters of it is sent; the report names `infer_lbs.v1`; `MKC_PROMPTS_DIR` is honoured; the system message says "untrusted"; a `</draft>` in the title can't close `<draft>`; `...133` is inside `<structures>`.
   - one corrective re-prompt: a non-JSON reply then a good one gives 2 calls and the rationales; two bad replies give exactly 2 calls (the outcome is open).
 
+- `test_infer_lbs_run.py` (4 tests, all red; rulings 4 and 6) runs one item through `execute_run` (loop: `validate_draft` on a draft with no code, then `save_draft`): the inference cost joins step 1 (turn costs `[2 * STEP_COST, STEP_COST]`); its one trace is `("infer_lbs", TraceScope(run, item, 1))`; it counts against the run cost limit (EUR 0.0005: `stopped`, `cost_limit`, one turn); `ModelAuthError("HTTP 401")` from the inference model stops the run as `setup_error`.
+
 ## Next steps
 
 1. Development agent (MKC-28): sub-issues, then make the red tests green.
 
 ## Recent log
+
+- **30.11.2026 14:27** Test agent (MKC-28): red tests `test_infer_lbs_run.py` (4 tests, database, `execute_run`): `4 failed in 3.88s`; the run itself works (validate then save, the run ends `awaiting_approval`), but no inference call is made, so the turn costs are `[0.0003, 0.0003]`, no trace, no `cost_limit` and no `setup_error`.
 
 - **30.11.2026 14:26** Test agent (MKC-28): red tests `test_infer_lbs.py` (15 tests): `15 failed in 8.05s`; 11 on `not_implemented`, 2 on the missing `backend/prompts/infer_lbs.v1.md`, 2 on no `infer_lbs` call (`[]`).
 
