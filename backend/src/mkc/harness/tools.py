@@ -3,7 +3,8 @@
 The model only sees the item context's tools. Run-level operations live in the same
 registry so they get the same validation and tracing, but `execute` refuses them in the
 item context without calling them. Every failure is a structured `ToolError` that goes
-back to the model; nothing raises out of `execute`.
+back to the model; nothing raises out of `execute` but a `ModelAuthError` from a tool's own
+model call (a refused key), which the loop turns into a `setup_error` stop (MKC-28).
 
 `side_effect` (decision 53): the tool reaches outside its own item (network, catalogue,
 approval queue, or state a re-run with the same arguments cannot overwrite by key). Such a
@@ -22,7 +23,7 @@ from typing import Any, Literal, Protocol, get_args
 
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
-from mkc.models.types import ToolCall, ToolSpec
+from mkc.models.types import ModelAuthError, ToolCall, ToolSpec
 
 log = logging.getLogger(__name__)
 
@@ -179,14 +180,24 @@ class ToolRegistry:
         """Run `call` in `ctx` with the harness's `env`, or return the error that says why not.
 
         Nothing the model sends makes this raise. An item-context call whose `env` lacks the
-        item's ids is a harness bug and raises `ValueError` before any tool runs.
+        item's ids is a harness bug and raises `ValueError` before any tool runs. A
+        `ModelAuthError` raised by the tool (its own model call's key was refused) passes
+        through, after the trace, so the loop stops the run (MKC-28, decision 95).
         """
         if ctx == "item" and None in (env.item_id, env.document_hash, env.concept_key):
             raise ValueError(
                 f"the item context needs item_id, document_hash and concept_key: {env}"
             )
         start = time.perf_counter()
-        result, cached = self._cached_run(call, ctx, env, cache)
+        try:
+            result, cached = self._cached_run(call, ctx, env, cache)
+        except ModelAuthError:
+            latency_ms = round((time.perf_counter() - start) * 1000)
+            self._trace(
+                ToolTrace(call.name, ctx, False, "tool_failed", False, latency_ms,
+                          run_id=env.run_id, item_id=env.item_id, step=env.step)
+            )  # fmt: skip
+            raise
         code = result.error.code if result.error else None
         latency_ms = round((time.perf_counter() - start) * 1000)
         trace = ToolTrace(
@@ -252,6 +263,8 @@ class ToolRegistry:
         except NotImplementedError as error:
             built = f"tool {call.name!r} is not built yet: {_message(error)}"
             return _fail("not_implemented", built)
+        except ModelAuthError:
+            raise  # a refused key fails every item alike: the loop stops the run (MKC-28)
         except Exception as error:
             return _fail("tool_failed", _text(error))
 

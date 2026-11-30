@@ -4,14 +4,20 @@ The bbox is `x0, top, x1, bottom` in PDF points from the top left of the page as
 convention of `extract_text` and of the items' regions). The page and the bbox are checked
 against the document before anything is drawn; the DPI cap is the caller's (the setting
 `render_max_dpi`). PDFium crops on the bitmap, after the page's rotation, so the region is
-the one pdfplumber reads. The same bytes, page, bbox and DPI give the same PNG.
+the one pdfplumber reads. The same bytes, page, bbox and DPI give the same PNG. The PNG names
+its document's sha256 in a text chunk (`mkc-document`, MKC-28), so `read_diagram` can refuse
+a render of another document.
 """
 
+import hashlib
 import io
 from dataclasses import dataclass
 
 import pypdfium2 as pdfium  # type: ignore[import-untyped]  # no py.typed; comes with pdfplumber
+from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 
+DOCUMENT_KEY = "mkc-document"
 TOLERANCE_PT = 0.01
 """How far past the page edge a bbox may reach (float noise from the segmenter)."""
 
@@ -54,6 +60,19 @@ def render_region(
             pdf_page.close()
     finally:
         document.close()
+    info = PngInfo()
+    info.add_text(DOCUMENT_KEY, hashlib.sha256(pdf).hexdigest())
     buffer = io.BytesIO()
-    image.save(buffer, format="PNG")
+    image.save(buffer, format="PNG", pnginfo=info)
     return Rendered(buffer.getvalue(), image.width, image.height)
+
+
+def rendered_from(png: bytes) -> str | None:
+    """The hash of the document a PNG of `render_region` was drawn from; None for any other
+    image (MKC-28: `read_diagram` takes only renders of the item's own document)."""
+    try:
+        with Image.open(io.BytesIO(png)) as image:
+            value = getattr(image, "text", {}).get(DOCUMENT_KEY)
+    except (OSError, ValueError):
+        return None
+    return value if isinstance(value, str) else None

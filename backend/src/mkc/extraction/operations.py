@@ -24,7 +24,7 @@ from mkc.extraction import legend as legend_module
 from mkc.extraction.fetch import Getter, document_by_hash, fetch_document
 from mkc.extraction.legend import Legend
 from mkc.extraction.operators import OperatorConfig
-from mkc.extraction.render import RegionOutsidePage, render_region
+from mkc.extraction.render import RegionOutsidePage, render_region, rendered_from
 from mkc.extraction.segment import segment_document
 from mkc.extraction.tables import extract_tables
 from mkc.extraction.text import fields_of, page_lines, read_page
@@ -152,7 +152,7 @@ class DocumentOps:
         the item's page text (MKC-26, decision 91). The legend is the harness's: extracted once
         per document hash and cached in `tool_cache`; the model can't name or change it."""
         ref = str(args.model_dump()["image_ref"])
-        png = self._png(ref)
+        png = self._png(ref, env)
         if self.vision is None:
             raise RuntimeError("read_diagram has no vision client (DocumentOps(vision=...))")
         pdf = self._pdf(env)
@@ -237,13 +237,18 @@ class DocumentOps:
         cache.put(tool, key, digest, data)
         return data
 
-    def _png(self, ref: str) -> bytes:
-        """The stored PNG of `ref`; refused when it is no stored PNG (a made-up ref, the PDF)."""
+    def _png(self, ref: str, env: ToolEnv) -> bytes:
+        """The stored PNG of `ref`; refused when it is no render of the item's own document
+        (a made-up ref, the PDF, another document's render; MKC-28)."""
         try:
             data = self.store.get(ref) if ref.startswith(PREFIX) else None
         except KeyError:
             data = None
-        if data is None or not data.startswith(PNG_MAGIC):
+        if (
+            data is None
+            or not data.startswith(PNG_MAGIC)
+            or rendered_from(data) != env.document_hash
+        ):
             raise ToolRefused(
                 "invalid_args", f"{ref[:80]!r} is no rendered image: call render_region first"
             )

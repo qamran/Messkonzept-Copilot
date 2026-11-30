@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 14:53
+**Last updated:** 30.11.2026, 14:57
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -113,6 +113,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 2. Development agent (MKC-28): sub-issues, then make the red tests green.
 
 ## Recent log
+
+- **30.11.2026 14:57** Development agent (MKC-28.4): Q1: `ToolRegistry.execute` lets a `ModelAuthError` from a tool through (after emitting its `ToolTrace`, as `tool_failed`); `run_item` turns it into a `setup_error` stop, the turn not stored (a resume repeats the step, no later call of the turn runs); every other tool exception stays `tool_failed`; it covers the inference call and `read_diagram`'s vision call. Q5: `render_region`'s PNG names its document's sha256 in a text chunk (`mkc-document`) and `read_diagram` refuses (`invalid_args`, no model call) a PNG that does not name the item's document; stateless, so it holds across restarts. My `test_tool_setup_errors.py` (6 tests): red first, 3 failed (no setup stop in `read_diagram`, `DID NOT RAISE ModelAuthError`, the other document's render; the last one first failed on a fixture bug, a second item with the same concept key, fixed; with the document check removed it fails, `1 failed, 5 passed in 3.42s`). Now `pytest tests/extraction tests/harness tests/worker` before the fix of that fixture: `1 failed, 854 passed, 2 skipped, 7 deselected, 2 warnings in 105.76s (0:01:45)` (that test); after: `test_tool_setup_errors.py`, `test_infer_lbs_run.py`, `tests/harness/test_tools.py`, `test_tools_hardening.py`: `39 passed in 5.02s`.
 
 - **30.11.2026 14:53** Development agent (MKC-28.3): the inference in `mkc/extraction/infer.py` and `validate_draft` real in the registry (`DocumentOps.validate_draft`, `deterministic=False` now: it may call a model). The region and the concept number come from the item (task page and bbox, `concept_key`), never from the draft; the LBS table is read once per document and cached in `tool_cache` (`lbs_table.v1`). Inference runs when the draft states no code or the document prints none for the concept (assumption 11), the wiring has no error and code finds candidates: one `chat` call, role `infer_lbs`, prompt `backend/prompts/infer_lbs.v1.md` (draft and structures as escaped JSON in `<draft>` and `<structures>`), one corrective re-prompt, after a second failure the candidates without a rationale and the warning `inference_failed`; its cost goes through `loop.charge`. The report holds `printed_lbs`, `candidates` (code, Bezeichnung, condition, rationale, provenance `inferred`) and `prompt_version`. Test changed (reason in the PR body): `test_infer_lbs.py::test_inferred_lbs_never_marked_stated` built two benches in one test, so the second inserted the same source document again (`UniqueViolation` on `uq_source_document_edition`); it now makes both calls in one bench and one item, same assertions. `pytest tests/extraction/test_validate_draft.py tests/extraction/test_infer_lbs.py tests/extraction/test_validate_rulings.py`: `41 passed in 16.95s`; `test_infer_lbs_run.py`: 3 of 4 pass, the auth test waits for MKC-28.4.
 
