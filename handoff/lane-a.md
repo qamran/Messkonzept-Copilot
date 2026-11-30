@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 17:07
+**Last updated:** 30.11.2026, 17:08
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -473,6 +473,8 @@ Development agent, 30.11.2026, branch `mkc-29-review-queue`. `main` (PRs #255 an
 - **Own red tests:** `tests/review/test_review_decision_rules.py` (recorded decisions, the unique key, override, `If-Match`, superseded items, the run settled, the client from settings) and `tests/review/test_review_queue_checks.py` (code-only validation, `body_hash`, `unchecked`).
 
 ### Log (MKC-29 development agent, newest first)
+
+- **30.11.2026 17:08** Development agent: `GET /api/review/blind/{key}/region` (the operator's latest edition, segmented, the key's concept); the priority's state is the draft as sorted JSON; `pytest tests/review`: `52 passed`.
 
 - **30.11.2026 17:07** Development agent: red tests for the blind screen's source region (Q6), `test_review_blind_region.py`: `2 failed in 1.69s` (no route).
 

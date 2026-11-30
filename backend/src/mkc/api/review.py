@@ -26,13 +26,15 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.api.auth import User, require_admin
 from mkc.config import Settings, get_settings
-from mkc.db.models import Approval, Draft, GoldItem, Item
+from mkc.db.models import Approval, Draft, GoldItem, Item, SourceDocument
 from mkc.db.session import get_engine
 from mkc.decision.client import DecisionClient
 from mkc.decision.wiring import guard_extracted_text, review_priority
 from mkc.extraction.draft import MesskonzeptDraft
+from mkc.extraction.fetch import document_by_hash
 from mkc.extraction.operations import DocumentOps
 from mkc.extraction.render import RegionOutsidePage, render_region
+from mkc.extraction.segment import NoSegmenter, segment_document
 from mkc.extraction.storage import LOCAL_CACHE_DIR
 from mkc.extraction.text import page_lines
 from mkc.gold.exchange import KIND, GoldFileError, blind_row
@@ -243,6 +245,31 @@ def save_blind_label(key: str, body: BlindLabel, admin: Admin) -> dict[str, Any]
     return {"key": key, "split": split, "label": body.label}
 
 
+@router.get("/blind/{key}/region")
+def blind_region(key: str, _admin: Admin, store: Store) -> Response:
+    """The source region of a blind key (coordinator Q6): the operator's latest edition,
+    segmented, the concept whose number is the key's. A blind key has no draft to read it
+    from, and the labeller needs the drawing, never a draft."""
+    operator_id, _, number = key.partition(":")
+    with _sessions()() as session:
+        latest = session.scalars(
+            select(SourceDocument.sha256)
+            .where(SourceDocument.operator_id == operator_id)
+            .order_by(SourceDocument.edition.desc())
+        ).first()
+        doc = document_by_hash(session, latest) if latest is not None else None
+    if doc is None or not number:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no document for {key}")
+    try:
+        regions = segment_document(doc, store=store)
+    except (KeyError, NoSegmenter):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no regions for {key}") from None
+    found = next((r for r in regions if r.number_hint == number), None)
+    if found is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no concept {number} in {key}")
+    return _png(_pdf(store, doc.sha256), found.page, found.bbox)
+
+
 # --- one draft ------------------------------------------------------------------------------
 
 
@@ -255,13 +282,19 @@ def region(draft_id: int, _admin: Admin, store: Store) -> Response:
         if draft is None or item is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no draft {draft_id}")
         task, document_hash = dict(item.task), draft.document_hash
-    pdf = _pdf(store, document_hash)
     page = task.get("page")
-    if pdf is None or not isinstance(page, int):
+    return _png(_pdf(store, document_hash), page if isinstance(page, int) else None, _bbox(task))
+
+
+def _png(
+    pdf: bytes | None, page: int | None, bbox: tuple[float, float, float, float] | None
+) -> Response:
+    """The region as a PNG answer; 404 when the PDF, the page or the region is missing."""
+    if pdf is None or page is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="the source region is unavailable")
-    bbox = _bbox(task) or _page_box(pdf, page)
     try:
-        image = render_region(pdf, page, bbox, min(REGION_DPI, get_settings().render_max_dpi))
+        box = bbox or _page_box(pdf, page)
+        image = render_region(pdf, page, box, min(REGION_DPI, get_settings().render_max_dpi))
     except RegionOutsidePage as error:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=str(error)) from None
     return Response(content=image.png, media_type="image/png")
