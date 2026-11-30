@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 11:15
+**Last updated:** 30.11.2026, 11:30
 
 This file is how agents resume work after a session restart.
 
@@ -23,7 +23,7 @@ This file is how agents resume work after a session restart.
 - **Remotes:**
   - `origin` = qamran/Messkonzept-Copilot (home, public)
   - `turing` = TuringCollegeSubmissions/qshahz-AE.CAP.AFA.1.1 (code-only mirror, no issues; ADR 005 option (c), decision 35)
-  - Both at `28254c4` (merge of PR #236).
+  - Both at `3297e10` (merge of PR #237).
 - **`main` is protected:** PRs only, enforced for admins. Required checks: the `ci` jobs `backend`, `frontend`, `gitleaks`, `dependency-scan` and `docs` (since 25.11.2026 09:50, MKC-6.5) `image` (since 13:52, MKC-8) and `kind` (since 15:42, MKC-9); the branch must be up to date with `main`. `publish` is not required (skipped on PRs).
 - **Agent rules:** `AGENTS.md` (CLAUDE.md imports it). The development agent continues without asking and stops only for genuine decisions (decision 36).
 - **Done:**
@@ -61,13 +61,24 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 
 | Lane | Tickets | File | State |
 |---|---|---|---|
-| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-25 done (PR #235, `6a55eff`; the user decided go); next MKC-26 (wave 5, legend flow) |
+| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-25 done (PR #235, `6a55eff`; the user decided go); MKC-26 in progress (wave 5, legend flow): the test agent writes the red tests |
 | A2. SachsenNetze and gold | MKC-27 (after MKC-21) → 24 (after MKC-23) | `handoff/lane-a2.md` | MKC-24 done (PR #236, `28254c4`); the lane's chain is done |
 | B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); paused: MKC-37 waits on MKC-30 |
 | C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-46 done (PR #195, `085323a`); next MKC-47 waits on MKC-36 and MKC-26 |
 | D. RAG | MKC-49 → 50 → (51 after MKC-38) | `handoff/lane-d.md` | MKC-50 done (PR #216, `3636edb`); paused: MKC-51 waits on MKC-38 |
 
-Wave 4 worktrees (removed in the close-out once this PR's gate passes; cut from `origin/main` `47e110a` at 10:50, branches pushed by 10:50:24): `<lanes>/lane-a` on `mkc-25-vision-check` and `<lanes>/lane-a2` on `mkc-24-gold-tooling` (`<lanes>` is the folder `mkc-lanes` next to the repo folder). Wave 3's worktree was removed clean after `a10d09c`; wave 2's three at 01:31:45 on 28.11.2026.
+Wave 5 worktree (cut from `origin/main` `3297e10`, branch pushed at 11:24): `<lanes>/lane-a` on `mkc-26-diagram-reading` (`<lanes>` is the folder `mkc-lanes` next to the repo folder). Wave 4's two worktrees were removed after PR #237's merge; wave 3's after `a10d09c`; wave 2's three at 01:31:45 on 28.11.2026.
+
+Wave 5 grants and rulings beyond AGENTS.md (in the lane A brief, 30.11.2026), for MKC-26:
+
+- **Legend:** `extract_legend` is harness code, run once per document and cached by document hash; `read_diagram` attaches the document's legend itself, so the model can't omit or change it. Code over a model call for the legend (Berlin p. 3 "Bezeichnungen"); an operator without a legend page gets an empty legend and its labels are reported as missing.
+- **Decision 53:** `read_diagram` stays an item tool (`side_effect=False`): its one vision call goes through `ModelClient` (role `extract_vision`) to the configured provider, never to a URL the model chose.
+- **Few-shot:** only approved or committed records of the other operator; tested on synthetic rows; a live run with zero examples is fine (no approvals exist before MKC-29).
+- **Schema:** one corrective re-prompt on a `Topology` schema violation, then a structured tool error; the result reports labels missing from the legend, unmatched unlabelled symbols, dangling links and component counts (PR #235 observation 3); the model, not code, re-renders at a higher DPI.
+- **`Summenzähler`:** closed in this ticket (a `Purpose` value in `MesskonzeptDraft`, the schema file re-exported, design section 7); `mkc/gold/` stays untouched and green.
+- **Files:** `backend/prompts/` (new files), one `COPY` line in `backend/Dockerfile` for the prompts (PR #225 finding 5), one append block in `config.py` and `.env.example` (a pixel cap is welcome, PR #225 finding 7), `loop.py` and `runner.py` only to wire the legend in, the status doc section `## Diagram reading (MKC-26)`, design section 7's purpose list. Migration `0016` (`down_revision = "0015"`) only after asking the coordinator. No new model role.
+- **Carried fixes:** the "filled in" wording in `vision_check.py` and `truth.yaml`; survivor V8's label in `handoff/lane-a.md`.
+- **Budget and numbers:** live calls up to €1.00, public PDFs only, logged per call; decision block 90–92.
 
 Wave 4 grants beyond AGENTS.md (in the lane briefs): **lane A (MKC-25)** a small vision-check module in `mkc/extraction/` (one `extract_vision` call per concept through `ModelClient.vision`, compared with a truth sheet), the blank truth sheet under `backend/data/` (facts and page references only), `scripts/check_go_no_go.py`, and for the `draft_locked` fix (PR #225 finding 1, a sub-issue) `mkc/harness/drafts.py`, `loop.py` and, only if a snapshot column is needed, migration `0015` with `down_revision = "0014"`. **Lane A2 (MKC-24)** the package `mkc/gold/`, the `gold_item` table at the end of `mkc/db/models.py`, the `gold` sub-app appended in `mkc/cli.py`, migration `0015_gold_item.py` (`down_revision = "0014"`; the coordinator re-chains whichever PR merges second), one append block in `config.py` and `.env.example`, `scripts/check_gold.py`; it imports `MesskonzeptDraft` read-only and changes no lane A file; blind mode is backend-only (the UI comes in MKC-29). Rulings: the user fills MKC-25's truth sheet before any vision call; lane A proposes the 5 Berlin concepts and the coordinator confirms them; those 5 keys are pinned to `dev` in lane A2's split; no go/no-go threshold is in the design, so the lane recommends (default: go if at least 4 of 5 have meters and upstream correct) and the user decides. Live calls: lane A up to €1.00, lane A2 up to €1.50, public PDFs only, logged per call in the lane file. Decision blocks: lane A 85–87, lane A2 75 and 88–89.
 
@@ -83,6 +94,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## In progress
 
+- **Wave 5 started (30.11.2026):** MKC-238 (#238, coordinator log; branch `mkc-238-wave-5-coordinator` from `mkc-227-wave-4-closeout`, so the PR #237 post-merge log `9d6c4a4` rides along); MKC-26 (lane A) `In progress`, assigned to `qamran`; the test agent writes the red acceptance tests, then the development agent, then the mutation pass.
 - **Wave 4 done (30.11.2026):** MKC-25 (lane A, PR #235, `6a55eff`, decisions 85–87; the user decided **go**) and MKC-24 (lane A2, PR #236, `28254c4`, decisions 75 and 88–89; Berlin gold batch 1, 6 concepts), each review PASS, merged and deployed (log below). Mutation passes: A 59/51/8, A2 114/108/6 tried/killed/survived; A's V8 fixed, the rest accepted as equivalent or near-equivalent. The user's time: 1.5 h (truth sheet and gold batch 1). The coordinator's close-out goes in MKC-227's PR. **Next: wave 5** = MKC-26 (lane A, diagram reading with the legend flow, issue #26 updated 30.11.2026; it needs a live-call budget and a decision block from 90). Recommended: start wave 5 in a fresh session, cutting its coordinator branch from MKC-227's merge.
 - **Wave 4 started (28.11.2026):** MKC-227 (#227, coordinator log; branch `mkc-227-wave-4-coordinator` from `mkc-218-wave-3-closeout`); MKC-25 (lane A) and MKC-24 (lane A2) `In progress`, assigned to `qamran`; the test agents write the red acceptance tests. The flaky lane D test (`test_retrieval_trace.py:159`) is fixed on this branch (`f4039d3`, data columns only). Both tickets end in user tasks (the MKC-25 truth sheet and go / Berlin only; the first Berlin gold batch); their reviews start only once that evidence is on the branch.
 - **Wave 3 done (28.11.2026):** MKC-23 (lane A, PR #225, `6208e97`, decisions 82–84), review PASS, merged and deployed (log 10:04). **Next: wave 4** = MKC-25 (lane A; live vision calls need a budget from the coordinator) and MKC-24 (lane A2, decision 75 reserved). Recommended: start wave 4 in a fresh session. Open wave 4's coordinator issue and cut its branch from this closeout branch `mkc-218-wave-3-closeout` (it holds the post-merge log of PR #226), give each lane its decision block from 85, and set lane A's live-call budget for MKC-25 before its agents start.
@@ -267,6 +279,12 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **30.11.2026 11:30** Wave 5 started.
+  - #238 (MKC-238, wave 5 coordinator log) created at 11:23, assigned to `qamran`, added to the board, `In progress` (11:24).
+  - #26 (MKC-26) assigned to `qamran` and set `In progress` (11:24).
+  - Coordinator branch `mkc-238-wave-5-coordinator` cut from `mkc-227-wave-4-closeout` (`9d6c4a4`) and pushed.
+  - Worktree `<lanes>/lane-a` on `mkc-26-diagram-reading` from `origin/main` `3297e10`, pushed at 11:24.
+  - Lane A's test agent started with the brief above (decision block 90–92, live budget €1.00).
 - **30.11.2026 11:15** PR #237 (MKC-227, wave 4 coordinator log) merged by the review agent (Fable) on PASS: merge commit `3297e10` (GitHub 10:08:51Z = 11:08:51), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/237#issuecomment-7275190865>.
   - #227 closed by the PR and set to `Done`.
   - `turing/main` = `origin/main` = `3297e10` (11:09).

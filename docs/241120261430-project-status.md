@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 30.11.2026, 10:53
+**Last updated:** 30.11.2026, 11:30
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -86,6 +86,7 @@ This is the living status document. It is updated whenever a decision is made or
   - Spend: MKC-25 EUR 0.038337; MKC-24 €0.004432 printed, plus 4 failed calls with no printed cost.
   - The user also decided that MKC-26 uses the operator's legend flow (issue #26 and the backlog updated).
   - **Next: wave 5** is MKC-26 (lane A, diagram reading). Lane A2's chain is done. Lane B waits on MKC-30 (MKC-37), lane C on MKC-26 (MKC-47), lane D on MKC-38 (MKC-51).
+- **Wave 5 started (30.11.2026):** MKC-26 (lane A, decisions 90–92); the coordinator's log is MKC-238 (#238). Live-call budget: lane A up to €1.00 (role `extract_vision`), public PDFs only, every call logged in the lane file. Coordinator rulings: the harness extracts the legend once per document and `read_diagram` attaches it itself; the `Summenzähler` schema gap is closed in this ticket; the image ships `backend/prompts/`.
 
 ## Key documents
 
@@ -159,7 +160,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 82–84 | lane A, extraction (MKC-23 and on) | 3 |
 | 85–87 | lane A, extraction (MKC-25 and on) | 4 |
 | 88–89 | lane A2, gold (MKC-24, with 75) | 4 |
-| 90– | later waves: the coordinator assigns blocks when a wave starts | 5 |
+| 90–92 | lane A, extraction (MKC-26 and on) | 5 |
+| 93– | later waves: the coordinator assigns blocks when a wave starts | 6 |
 
 ## Open items
 
