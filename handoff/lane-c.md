@@ -165,7 +165,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
-- **30.11.2026 14:52** Development agent: typed calls `noul`, `choice`, `score` (one question each, id `q`) and Score questions in `decide` (`ScoreQuestion`, `ScoreAnswer`, `Decisions.scores`). `uv run pytest tests/decision/test_typed_calls.py tests/decision/test_client.py -q`: "24 passed".
+- **30.11.2026 14:46** Development agent: thresholds as bands, `mkc.decision.thresholds` (`Band`, `DEFAULT_BANDS` for `scope`, `stated`, `injection`, `triage`; documented defaults, MKC-48 tunes them). `uv run pytest tests/decision/test_thresholds.py -q`: "6 passed".
+- **30.11.2026 14:46** Development agent (`80947ea`): typed calls `noul`, `choice`, `score` (one question each, id `q`) and Score questions in `decide` (`ScoreQuestion`, `ScoreAnswer`, `Decisions.scores`). `uv run pytest tests/decision/test_typed_calls.py tests/decision/test_client.py -q`: "24 passed".
 
 - **30.11.2026 14:45** Development agent: sub-issues `#247`–`#249` created, assigned, on the board, linked to `#47`, In progress. The role `decide` (`openrouter`, `google/gemini-3.5-flash-lite`) in `Role` and `models.yaml`; `chat_structured(..., method=None)`. `tests/models/test_config.py::test_roles_match_the_ticket` (lane A's file, an exact role set) now fails on this branch: for the coordinator (lane A adds `infer_lbs` to the same set).
 
