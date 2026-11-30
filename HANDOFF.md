@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 13:59
+**Last updated:** 30.11.2026, 14:05
 
 This file is how agents resume work after a session restart.
 
@@ -123,7 +123,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
   - **MKC-29:** `select_examples` returns draft bodies; revisit once a reviewer can edit a record.
   - **Runbook (any later PR):** name `MKC_RENDER_MAX_PIXELS` and `MKC_PROMPTS_DIR`.
   - **Evidence:** the live check's scratch script and recorded replies are outside the repo.
-  - **Old branch:** `mkc-26-diagram-reading` on `origin` (ends at `1ed6dde`, the `qamra/` trailer) waits for the user's OK to delete.
+  - **Old branch:** `mkc-26-diagram-reading` (ended at `1ed6dde`, the `qamra/` trailer) deleted from `origin` at 14:05 with the user's OK.
 
 - Wave 4 findings (review comments, gold batch 1 and the mutation passes; all non-blocking), for the tickets named:
   - **MKC-26:** the go/no-go comparison is a set, so it can't tell one inverter from two on a meter (PR #235 observation 3). MKC-26's validation should count components. The legend flow and the symbol cross-check are already in #26.
