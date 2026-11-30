@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 16:56
+**Last updated:** 30.11.2026, 18:49
 
 This file is how agents resume work after a session restart.
 
@@ -344,7 +344,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
-- **30.11.2026 18:50** PR #262 (MKC-29) merged by the review agent (Fable) on PASS: merge commit `1b80b65` (GitHub 17:41:20Z = 18:41:20), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/262#issuecomment-7286694484>. It is the first pipelined ticket: its red tests were written during MKC-28's review, and `main` was merged in (`388cd05`) before its development agent started.
+- **30.11.2026 18:49** PR #262 (MKC-29) merged by the review agent (Fable) on PASS: merge commit `1b80b65` (GitHub 17:41:20Z = 18:41:20), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/262#issuecomment-7286694484>. It is the first pipelined ticket: its red tests were written during MKC-28's review, and `main` was merged in (`388cd05`) before its development agent started.
   - Mutation pass: 115 tried. The first run killed 64 and 51 survived. New tests (`a4059a9`) killed 39 gaps, including D1, the `FOR UPDATE` lock. It now stands at 103 killed and 12 survived (6 E, 6 NE, accepted). Gate at `a4059a9`: `1896 passed, 2 skipped`; vitest `84 passed`. No live calls.
   - Migration `0016_review_decision`, approved by the coordinator, ran in the deploy.
   - #29 closed by the PR and #257–#261 by the coordinator; all six set to `Done`. `turing/main` = `origin/main` = `1b80b65` (18:42).
