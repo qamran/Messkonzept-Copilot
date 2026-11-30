@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 30.11.2026, 17:18
+**Last updated:** 30.11.2026, 17:19
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -473,6 +473,8 @@ Development agent, 30.11.2026, branch `mkc-29-review-queue`. `main` (PRs #255 an
 - **Own red tests:** `tests/review/test_review_decision_rules.py` (recorded decisions, the unique key, override, `If-Match`, superseded items, the run settled, the client from settings) and `tests/review/test_review_queue_checks.py` (code-only validation, `body_hash`, `unchecked`).
 
 ### Log (MKC-29 development agent, newest first)
+
+- **30.11.2026 17:19** Development agent: the queue reads a region's text inside a guard: unreadable (or no PDF) names `injection` as not run; `pytest tests/review`: `53 passed in 15.89s`.
 
 - **30.11.2026 17:18** Development agent: red test `test_an_unreadable_region_leaves_its_checks_unchecked` (a task page past the end made the queue fail): `1 failed, 5 passed in 3.81s`.
 

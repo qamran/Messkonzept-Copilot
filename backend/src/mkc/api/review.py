@@ -111,22 +111,25 @@ def _region_text(pdf: bytes, task: dict[str, Any]) -> str:
 
 
 def _decision_checks(
-    decisions: DecisionClient | None, body: dict[str, Any], text: str
+    decisions: DecisionClient | None, body: dict[str, Any], text: str | None
 ) -> tuple[float | None, dict[str, Any] | None, list[Check]]:
     """Priority (the draft and its region's text) and the injection guard (the region's
-    text); a check that can't run is named, never fatal (decision 97 (3))."""
+    text, None when it could not be read); a check that can't run is named, never fatal
+    (decision 97 (3))."""
     if decisions is None:
         return None, None, ["priority", "injection"]
     unchecked: list[Check] = []
     priority = flagged = None
     try:
         record = json.dumps(body, ensure_ascii=False, sort_keys=True)
-        state = f"Draft record (JSON):\n{record}\n\nSource region text:\n{text}"
+        state = f"Draft record (JSON):\n{record}\n\nSource region text:\n{text or ''}"
         priority = float(review_priority(decisions, state))
     except ModelError as error:
         log.warning("review priority unavailable: %s", type(error).__name__)
         unchecked.append("priority")
-    if text.strip():
+    if text is None:
+        unchecked.append("injection")
+    elif text.strip():
         try:
             found = guard_extracted_text(decisions, text)
             flagged = found.model_dump(mode="json") if found is not None else None
@@ -148,9 +151,9 @@ def _entry(
     errors: list[Any] = []
     warnings: list[Any] = []
     unchecked: list[Check] = []
+    text: str | None = None
     if pdf is None:
         unchecked.append("validation")
-        text = ""
     else:
         env = ToolEnv(item.run_id, item.id, draft.document_hash, draft.concept_key)
         try:
@@ -159,7 +162,11 @@ def _entry(
         except Exception as error:  # the queue still loads; the check is named as not run
             log.warning("review validation failed for draft %s: %s", draft.id, error)
             unchecked.append("validation")
-        text = _region_text(pdf, task)
+        try:
+            text = _region_text(pdf, task)
+        except Exception as error:  # an unread text is never "clean": the guard is not run
+            log.warning("review region text failed for draft %s: %s", draft.id, error)
+            text = None
     priority, flagged, more = _decision_checks(decisions, body, text)
     return {
         "draft_id": draft.id,
