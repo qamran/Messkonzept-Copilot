@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 01.12.2026, 13:07
+**Last updated:** 01.12.2026, 13:40
 
 This file is how agents resume work after a session restart.
 
@@ -357,6 +357,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **01.12.2026 13:40** MKC-30.17 (#281, lane A, 9 commits to `f6b12cb`): a design pass after the user's screenshots ("terrible design", "one extremely long page"): the review page uses the window width; one item at a time with a list, progress, Previous/Next, j/k, the item in the URL, next-after-verify; the drawing sticky and enlargeable; collapsible sections with summaries; growing textareas; plain red second-opinion lines (no strike on whole lines); no LBS rationale diff; "you" instead of the Clerk id. Coordinator checks: the agent's harness screenshots looked at (1600 light, 1600 light scrolled, 390 dark; fixture data, outside the repo); frontend `30 passed`, `162 passed`; 9 commits `Refs: …#281`; no backend change; `927397c` is 897 lines (the form rewritten whole), for the PR's disclosure. Vite restarted.
 - **01.12.2026 13:07** MKC-30.16 (#280, lane A, `d12fbbb` to `5582c19`): word-level marks inside differing text in the gold check (own LCS token diff, no dependency; list items paired by marker, then by Dice similarity >= 0.5). The user's amendment: MKC-30.15's field colours, badges and legend removed as more confusing than plain lines; the only colour is on the differing words and values. Coordinator checks: `ReviewPage.gold.diff`, `ReviewPage.gold.hints`, `compare` tests `17 passed`; 7 commits `Refs: …#280`; no backend change. Vite restarted.
 - **01.12.2026 12:46** MKC-30.15 (#279, lane A, `f85a067` to `a1dcc86`): the gold check colours the second-opinion differences (amber differs, green only here, red missing with Add; text badges; a legend with counts; live as the user edits). Coordinator checks: backend `7 passed`, frontend `10 passed` (`compare.test.ts`, `ReviewPage.gold.hints.test.tsx`); 6 commits `Refs: …#279`. API and Vite restarted; the user starts the gold check.
 - **01.12.2026 12:31** MKC-30.14 (#278, lane A, `75d137f` to `c182789`): prompt `gold_draft.v2` (the user's footnote rule: one entry per marked footnote with its continuation lines, marker kept, one per unmarked note paragraph, verbatim; and the inverter rule), form help texts, footnotes compared by marker in the gold-check hints; `read_diagram.v1` unchanged. Coordinator checks: `test_gold_draft_v2.py` `4 passed`, `LabelForm.help.test.tsx` `2 passed`; 6 commits `Refs: …#278`. Re-draft of the Berlin test side with Muse Wonder and v2, `--max-eur 1.00`, 12:24:37 to 12:31:08: `1` skipped (verified), 12 stored with `draft_prompt` `gold_draft.v2`, printed `total: 0.830483 EUR for 13 keys, 0 failed calls`; Haiku's second opinions kept on 10. v1 vs v2 (scratch comparison): `WR` now on every drawn inverter (e.g. 5.2 0 to 4), footnotes split by marker with the unmarked note paragraphs as their own entries, LBS codes unchanged. The v1 export is kept outside the repo.
