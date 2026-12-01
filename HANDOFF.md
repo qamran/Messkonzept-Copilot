@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 30.11.2026, 21:23
+**Last updated:** 01.12.2026, 10:35
 
 This file is how agents resume work after a session restart.
 
@@ -356,6 +356,10 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 - **The user's PC:** it went down without a clean shutdown on 23.11 and 26.11.2026 (cause not found; graphics-driver hang reports on both days; a memory test is not done yet). Commit and push often. Two files exist only on the PC: the VM's admin SSH key and `backend/.env` (runbook "Only on the PC"); the user was advised to copy them into a password manager.
 
 ## Recent log
+
+- **01.12.2026 10:35** Berlin test-side gold drafts (the user's ruling of 01.12, option B: "you fill in, I review"; it replaces "blind labels first" of 30.11 for the Berlin test side; the user's go for 13 live calls, cap EUR 0.30). `mkc gold draft --operator stromnetz-berlin --side test --max-eur 0.30` in the lane A worktree against `mkc_lane_a` (`MKC_MODEL_MODE=live`, `DATABASE_URL` set to the Compose DB, Storage and Langfuse off), 10:33:49 to 10:34:57: printed `total: 0.008140 EUR for 13 keys, 2 failed calls`. 11 stored unverified, drafted by `openrouter:anthropic/claude-haiku-5.5`, all on document `4e12c90f…`; `2.2` failed (`components.2.kind` `SP`, not a schema kind) and `6.1` failed (`meters.*.types` null), cost unknown, not retried (the 30.11 rule). The user verifies in the review page's gold-check mode (MKC-30.11, lane A, in progress). Before it: the user had begun blind labelling and had seen concept 1's extraction draft once on the draft list; no blind label was saved.
+- **01.12.2026 10:22** Lane A on MKC-30, after the user's `/review` session (commit times from git): MKC-30.8 (#272, `c0d8297` 09:06 to `7b31cea` 09:22: blind regions came back 401; segmentation cached per document, region work off the threadpool, lazy capped image loads with one fresh-token retry), MKC-30.9 (#273, `c83f736` 09:29 to `0a7386e` 09:38: label templates, placeholders refused), MKC-30.10 (#274, `2cb554e` 10:13 to `7af983c` 10:22: the label as a form). Coordinator checks: each sub-issue's new tests re-run green; every commit `Refs:` its sub-issue.
+- **01.12.2026 03:29** The PC restarted for a planned Windows Update (`MoUsoCoreWorker.exe`, event 1074, clean shutdown at 03:30:08); no work lost (both branches clean and pushed). The coordinator restarted Docker, the Compose DB, the API (lane A, `mkc_lane_a`, replay) and Vite.
 
 - **30.11.2026 19:16** PR #263 (MKC-246, wave 6 coordinator log) merged by the review agent (Fable) on PASS in round 2: merge commit `77c9128` (GitHub 18:10:26Z = 19:10:26), verdict <https://github.com/qamran/Messkonzept-Copilot/pull/263#issuecomment-7287454456>.
   - #246 closed by the PR and set to `Done`. `turing/main` = `origin/main` = `77c9128` (19:10).
