@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 21:08
+**Last updated:** 01.12.2026, 21:16
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ## In progress
 
-- `MKC-37` (`#37`): the test agent's red tests are committed and pushed (`42a1abe` to `79fe97b`, adjusted for the new ruling 1 in `2bf320a` to `5e7e837`). The development agent builds against the interfaces below.
+- `MKC-37` (`#37`): the test agent's red tests are committed and pushed (`42a1abe` to `79fe97b`, adjusted for the new ruling 1 in `2bf320a` to `5e7e837`, tightened in `12fb59c`). The development agent builds against the interfaces below.
 - **Changed success criterion (the user, 01.12.2026):** "User task: only rows the two models disagree on are verified by the user; hours logged." (replaces "rule table verified; hours logged").
 
 ### Coordinator rulings (wave 8; the development agent records them in decisions 108+)
@@ -43,12 +43,14 @@ Backend, `backend/tests/advisor/`:
 
 Frontend: `src/lib/advisorRules.test.ts`, `src/pages/AdvisorRulesPage.test.tsx` (lists only `needs_review` rows).
 
-Red state at 21:08 (backend with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b`):
+Red state at 21:16 (backend with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b`):
 
-- `uv run pytest tests/advisor -q`: `8 errors in 0.76s`, each a `ModuleNotFoundError`: `mkc.advisor.match` (4 files), `mkc.advisor.rules` (2), `mkc.advisor.derive` (1), `mkc.advisor.drafting` (1); collection errors stop the run. With `--continue-on-collection-errors`: `54 passed, 8 errors in 13.48s` (MKC-36 stays green).
+- `uv run pytest tests/advisor -q`: `8 errors in 0.68s`, each a `ModuleNotFoundError`: `mkc.advisor.match` (4 files), `mkc.advisor.rules` (2), `mkc.advisor.derive` (1), `mkc.advisor.drafting` (1); collection errors stop the run. With `--continue-on-collection-errors`: `54 passed, 8 errors in 11.25s` (MKC-36 stays green).
 - `npx vitest run src/lib/advisorRules.test.ts src/pages/AdvisorRulesPage.test.tsx`: `Test Files  2 failed (2)`, `Tests  no tests` (failed to resolve `./advisorRules` and `./AdvisorRulesPage`).
 - `npm run typecheck`: 3 errors, all TS2307 for the missing modules.
 - `ruff check`, `ruff format --check`, `uv run mypy` and `npm run lint` pass.
+- The fixtures were checked once from a scratch script (stub `match` and `rules` modules, nothing committed): the 9 concept bodies validate as `MesskonzeptDraft`, the 10 scenarios as `SiteFacts`, every fixture LBS code is in the Codeliste.
+- `python scripts/commit_report.py origin/main`: commits over 200 lines, to disclose in the PR: `42a1abe` 253, `df5bd73` 201, `79fe97b` 220, `4637793` 272, `5e7e837` 227.
 - Full `npx vitest run` at 21:00: `Test Files  4 failed | 31 passed (35)`, `Tests  2 failed | 170 passed (172)`: the 2 new files plus two 5 s timeouts (`ReviewPage.gold.diff.test.tsx`, `BlindPanel.test.tsx`), load-dependent (alone on this branch: failed once, passed once; passed on `106c99a`); not lane B's files.
 
 ### Pinned interfaces (the development agent follows these)
@@ -66,7 +68,9 @@ Red state at 21:08 (backend with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:54
 
 `mkc/advisor/derive.py` (no LLM): `derive_rules(concepts, structures) -> list[Rule]` (mapping in the test file's docstring).
 
-`mkc/advisor/drafting.py`: roles `rule_draft`, `rule_check` (in `Role` and `models.yaml`); `DraftedCondition(when, page, quote)`, `ConditionCheck(supported, reason)`; `draft_rule(concept, pages, client) -> Rule`; `ensure_rule_checker_independent(config)` (`ModelConfigError`).
+`mkc/advisor/drafting.py`: roles `rule_draft`, `rule_check` (in `Role` and `models.yaml`); `DraftedCondition(when, page, quote)`, `ConditionCheck(supported, reason)`; `draft_rule(concept, pages, client) -> Rule` (refuses a same-family checker before any call); `ensure_rule_checker_independent(config)` (`ModelConfigError`).
+
+Files outside lane B's package the development agent must edit (shared-file rules apply): `mkc/models/types.py` (`Role`), `mkc/models/models.yaml` (two roles), `mkc/db/models.py` (the `advisor_rule` model), a new migration, `mkc/api/app.py` (if a new router), `frontend/src/App.tsx` (the `/advisor/rules` route).
 
 `mkc/advisor/match.py` (no LLM): `Concept(id, concept_key, body: MesskonzeptDraft)`; `MatchedRule(id, status, provenance)`; `RankedConcept(concept_id, concept_key, number, title, lbs_code, lbs_provenance, score, rules: list[MatchedRule], document, page)`; `MatchResult(status, candidates)`; `match(facts, operator_id, *, rules, concepts)`; `load_concepts(session, operator_id)`; `match_site(session, facts, operator_id)`.
 
@@ -76,6 +80,7 @@ Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLb
 
 ### Questions for the coordinator (pinned as above until ruled)
 
+0. **First: a drafted prose condition can't narrow its concept's derived row.** C4 ("PV mit Speicher am gemeinsamen Wechselrichter") gets a derived rule with `battery_inverter` unset, and `draft_rule` gives a separate row with `battery_inverter: shared`. A PV site whose battery has a separate inverter then still matches C4 through the derived row, where the hand-written dev scenario `pv-battery-separate-inverter` expects `none`. And a `needs_review` prose row excludes nothing while it waits. Should a prose row replace (or narrow) its concept's derived row, and should a concept whose prose row is `needs_review` be left out of matching until it is reviewed? The test agent pinned neither.
 1. Signature: `match(facts, operator_id, *, rules, concepts)` keeps the matcher pure; `match_site(session, facts, operator_id)` is the ticket's `match(facts, operator_id)` over the database.
 2. Human verification lives in the database (`advisor_rule`), not in `rules.yaml`; the file holds derived, machine-verified and needs_review rows. Is an export back to the file wanted?
 3. Ranking by rule specificity and the drawing-to-condition mapping in `derive_rules` are the test agent's choices.
@@ -91,6 +96,7 @@ Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLb
 
 ## Recent log
 
+- **01.12.2026 21:16** Test agent: `12fb59c` mints tokens per request in `test_rules_api.py`, makes the missing-page case real, keys the system-message check on a marker, and refuses a same-family checker in `draft_rule`. Backend `8 errors in 0.68s`; with `--continue-on-collection-errors` `54 passed, 8 errors in 11.25s`. Branch pushed.
 - **01.12.2026 21:08** Test agent: red tests adjusted for the new ruling 1, `2bf320a` to `5e7e837` (6 commits; new `test_derive.py`, `test_drafting.py`). Backend `8 errors in 0.76s` (missing `match`, `rules`, `derive`, `drafting`); frontend `Test Files  2 failed (2)`; typecheck 3 TS2307.
 - **01.12.2026 21:00** Test agent: MKC-37 red tests committed, `42a1abe` to `79fe97b` (8 commits). `scenarios.py` is over 200 lines (fixtures in one file).
 - **27.11.2026 21:23** Development agent: pulled the test agent's `ac30db9` and `f75c9fa`; on `f75c9fa` `bash scripts/pre_pr.sh` exits 0 (`716 passed, 1 skipped, 12 deselected in 128.09s (0:02:08)`, `pre-PR gate: all steps passed`) and CI's frontend commands exit 0 (`Test Files  10 passed (10)`, `Tests  54 passed (54)`). Opening the PR; tickets to `Testing`.
