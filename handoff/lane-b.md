@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 22:41
+**Last updated:** 01.12.2026, 22:46
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -157,6 +157,7 @@ The 19 approved Berlin records' `body.source.document` holds no document hash: `
 
 ## Recent log
 
+- **01.12.2026 22:46** Development agent: `bash scripts/pre_pr.sh` on `6374776`: exit 0, `2208 passed, 5 skipped, 24 deselected, 6 warnings in 218.66s (0:03:38)`, `pre-PR gate: all steps passed`. Ready for the test agent's mutation pass.
 - **01.12.2026 22:41** Development agent: `test_rules_file.py`: the test agent's non-empty check restored (the file now holds 12 rows); `tests/advisor`: `235 passed in 13.49s`.
 - **01.12.2026 22:41** Development agent: live drafting run logged (the coordinator ran it 22:36:48 to 22:39:33; EUR 0.125892; 7 `machine_verified`, 5 `needs_review`); `rules.yaml` checked (UTF-8, quotes at most 215 characters) and committed; the 5 `needs_review` rows investigated from stored data: no code bug; three findings for a later ticket (checker glossary `rule_check.v2`, reason before verdict, interleaved header words in quotes).
 - **01.12.2026 22:36** Development agent: `bash scripts/pre_pr.sh` on `221a35a`: exit 0, `2208 passed, 5 skipped, 24 deselected, 6 warnings in 231.16s (0:03:51)`, `pre-PR gate: all steps passed`. Pushed; the coordinator starts the live run.
