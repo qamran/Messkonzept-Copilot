@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 01.12.2026, 21:34
+**Last updated:** 01.12.2026, 21:59
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -127,10 +127,12 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 ## Next steps
 
 1. Done: MKC-31 red acceptance tests; the coordinator's rulings 1 to 8; the development agent's code, green, decisions 105 to 107.
-2. MKC-31 test agent: the mutation pass (the coordinator starts it).
+2. Done: MKC-31 mutation pass on `9978268` (90 tried, 84 killed, 6 survived: 5 E, 1 NE; tests `3c6e718`, `1fdb9ac`); the FP check of the real E1 report (FP 0 is true; section "Mutation pass (MKC-31)").
 3. MKC-31 development agent: open the PR after the mutation pass; then the review agent.
 
 ## Recent log
+
+- **01.12.2026 21:59** Test agent (MKC-31): mutation pass on `9978268`: first run 90 tried, 65 killed, 25 survived; 19 real gaps closed by `test_eval_mutants.py` (12, `3c6e718`) and `test_eval_runner_mutants.py` (6, `1fdb9ac`), green on the code as built; after them 90 tried, 84 killed, 6 survived (5 E, 1 NE). The real E1 report's FP 0 checked read-only against `mkc_lane_a`: true (run 2's drafts are subsets of the gold); finding: sets collapse repeated identical components (2.2's two `WR` on `Z1`). The development agent's three test changes hold. Section "Mutation pass (MKC-31)".
 
 - **01.12.2026 21:34** Development agent (MKC-31): `bash scripts/pre_pr.sh` at `57ca7b7` (21:26:29 to 21:31:54, times printed by `date`): exit 0, "pre-PR gate: all steps passed"; pytest `2087 passed, 5 skipped, 24 deselected, 6 warnings in 281.99s (0:04:41)`; `23 commits in origin/main..HEAD`; commits over 200 lines `33fd5e4` (253), `9b893fe` (310), `2f60e30` (309), `c18ea33` (453, the two reports). Every `Refs:` line reads `qamran/`. Pushed to `origin/mkc-31-eval-runner`. No PR yet: the coordinator runs the mutation pass first. Read-only spot check on `mkc_lane_a` (scratch script): for `5.1` and `2.2` the footnote and application misses are entries absent from the draft (no split pieces), so the zero false positives are real; the `read_diagram.v1` differences decision 102 (20) expected (split footnotes, missing `WR`, `S` as a meter) did not show on these 9 drafts. This commit changes only this file.
 
@@ -851,3 +853,60 @@ Development agent, 01.12.2026, branch `mkc-31-eval-runner`. Coordinator rulings 
 - The E2 model call changes no score: the candidates come from code (`validate.fitting`), the model writes rationales. E2 measures the fitting rules on the masked gold topology.
 - On the bench topology (Z1 over Z2, G on Z2) the fitting set is 133, 125 and 159, so top-1 and top-2 are 0 there; on Berlin's real gold the same may hold for concepts whose drawing fits more than two structures.
 - `metrics.top_k` and `top_k_accuracy` (pinned, ranked) are kept for ranked suites; E2 does not use them.
+
+## Mutation pass (MKC-31; test agent, 01.12.2026, head `9978268`)
+
+- Method: one hand-written mutant at a time on `backend/src/mkc/eval/` (`metrics.py`, `e1.py`, `e2.py`, `e9.py`, `report.py`, `runner.py`) and the `mkc eval` block of `cli.py`. Each mutant is an exact string replacement, CRLF-aware, checked as applied once and restored byte for byte, with `PYTHONDONTWRITEBYTECODE=1`. The scratch script lives outside the repo. After each mutant `uv run pytest tests/eval -x -q -p no:cacheprovider` runs. No mutant was committed, no production code changed, no model call made.
+- Unmodified base run: `60 passed in 7.52s`.
+- First run (21:37:57 to 21:50:30, times printed by `date`): `tried 90 killed 65 survived 25 not applied 1`. The one not applied (Q24) was a typo in the mutant; it was dropped.
+- New tests, all green on the code as built (no bug found):
+  - `3c6e718` `test_eval_mutants.py`, 12 tests.
+  - `1fdb9ac` `test_eval_runner_mutants.py`, 6 tests (database).
+  - The eval suite is now `78 passed in 7.71s`.
+- Re-run of the 25 survivors with them: `tried 25 killed 19 survived 6 not applied 0`. After the pass: **90 tried, 84 killed, 6 survived** (5 E, 1 NE).
+- Killed by the new tests:
+  - Q8, Q11: whitespace not removed from applications or upstream labels.
+  - Q17: the exact match ignored false positives.
+  - Q19: the summary dropped false positives.
+  - Q20, Q25: the values for no score and for no pair.
+  - A5: the baseline counted inferred gold codes.
+  - B2: the code mask cut 13 digits out of a longer number.
+  - B11: repeated candidates counted twice.
+  - B13: the model id was listed once per call.
+  - B15: an inference call despite a wiring error.
+  - B16: an inference call with no fitting structure.
+  - N5: steps counted as calls.
+  - U2: a blind label joined the gold.
+  - U7: tool rows were named as models.
+  - U11: the E2 gold size equalled the case count.
+  - U13: misses were listed for undrafted cases.
+  - U17: a missing PDF crashed the report.
+  - C5: `eval diff` on an unreadable report.
+- Survivors (6), with file, mutant and reason (E equivalent, NE near-equivalent):
+  1. Q14 `metrics.py`: an LBS code not normalised. E: the schema allows only 13 digits without spaces (`Lbs.code` pattern).
+  2. Q16 `metrics.py`: `predicted is not None and` dropped from `exact`. E: `meters` has `min_length=1`, so a missing draft always has a false negative.
+  3. Q23 `metrics.py`: upstream `None` compared as the text `"None"`. NE: it differs only for a meter whose upstream label is literally `None`.
+  4. A4 `e1.py`: `if row.code` always true. E: `naive_tables(pdf, "lbs")` rows always carry a code.
+  5. U5 `runner.py`: items ordered newest first. E: the unique constraint `uq_item_run_concept` allows one item per key in a run; the test that tried it hit that constraint.
+  6. U9 `runner.py`: drafts ordered oldest first. E: an item owns at most one draft row.
+
+### The coordinator's check: false positives in the real E1 report
+
+- Read only against `mkc_lane_a` (`set default_transaction_read_only = on`). The verified Berlin test gold was scored with the code as built against run 2's drafts. Per key, with (tp, fp, fn) for each field that is not perfect:
+  - `1` exact; `1.1` no draft; `2` exact; `2.2` `{'footnotes': (3, 0, 1)}`; `4.1` `{'footnotes': (2, 0, 1)}`; `4.4` no draft
+  - `5.1` `{'applications': (3, 0, 2), 'footnotes': (2, 0, 1)}`; `5.2` `{'footnotes': (2, 0, 1)}`; `6.1` no draft
+  - `6.2` `{'meters': (2, 0, 1), 'upstream': (2, 0, 1)}`; `6.3` no draft; `7.1` exact; `8` `{'footnotes': (0, 0, 1)}`
+- By hand for 2.2, 5.1 and 6.2, field by field (title, applications, footnotes, meters with upstream, component multiset, LBS codes): no entry is in a draft and missing from the gold.
+  - 2.2 lacks the gold's unmarked note "Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage. …".
+  - 5.1 lacks the two gold applications `LBS 9992 00000 008 4 (mit Anlagenzusammenfassung)` and `LBS 9992 00000 013 3 (ohne Anlagenzusammenfassung)`, and the unmarked Speicher note.
+  - 6.2 lacks meter `Z` under `vZ1`.
+  - Meters, component multisets and codes are otherwise identical.
+- Raw text versus normalised text: the only entries that match only after whitespace removal are footnote `*1)` in 1, 5.1, 5.2 and 6.2. They differ in line breaks (`\n- ` against ` - `), which decision 102 (18) rules out as a difference.
+- So FP 0 is true for run 2: its drafts are subsets of the gold. The FP path itself is pinned by `test_every_extra_entry_is_a_false_positive`, `test_an_extra_alone_fails_the_exact_match` and `test_the_summary_keeps_the_false_positives` (a real-shaped 6.2 with an extra meter, component, footnote, application and code). These tests kill Q17 and Q19, which had survived the first run: before them, no test would have caught a false positive that was never counted.
+- Finding (no test: it is a scoring-design choice): fields are compared as sets, so repeated identical facts collapse. Berlin 2.2's gold has two `WR` on `Z1` (rule B: one per symbol). A draft with only one would score that field perfect. Decision 102 (20) says repeated identical *meter* labels are recorded once; it says nothing about components.
+
+### The development agent's changes to the red tests
+
+- `test_top1_and_top2` rewritten for an unranked set (`2b984b8`): holds. Decision 106 and coordinator ruling 2 score `infer_lbs`'s candidate set as code computes it: top-1 is the set equal to the printed codes, top-2 a printed code in a set of at most 2. My ranked version assumed an order that `infer_lbs` does not produce. The new version also checks that reordering changes nothing.
+- The printed-code check narrowed to the `<draft>` block (`2b984b8`, `504f1e1`): holds. `infer.user_text` puts the candidate structures, with their codes, in `<structures>`. Those come from the masked topology, so a printed code that fits is rightly there; the mask applies to the draft. The test also requires the `<draft>` block to be present and to keep its text (`Anlagenzusammenfassung`), so an empty match cannot pass it.
+- `.ranked` renamed to `.candidates`: holds. It follows the unranked ruling, and the assertions are otherwise unchanged.
