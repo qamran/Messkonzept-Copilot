@@ -188,3 +188,20 @@ def test_draft_refuses_an_unknown_key(
     result = RUNNER.invoke(app, [*args, "--out", str(tmp_path / "rules.yaml")])
 
     assert result.exit_code == 2
+
+
+def test_draft_without_a_usable_client_exits_2(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from mkc.models.types import ModelConfigError
+
+    def broken() -> None:
+        raise ModelConfigError("mode 'replay' needs MKC_MODEL_REPLAY_DIR")
+
+    monkeypatch.setattr(advisor_cli, "make_client", broken)
+    args = ["advisor", "rules", "draft", "--operator", "musterstadt-netz"]
+
+    result = RUNNER.invoke(app, [*args, "--out", str(tmp_path / "rules.yaml")])
+
+    assert result.exit_code == 2
+    assert "MKC_MODEL_REPLAY_DIR" in result.output

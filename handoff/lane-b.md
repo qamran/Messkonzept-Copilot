@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 22:21
+**Last updated:** 01.12.2026, 22:28
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -115,6 +115,7 @@ Derived rows alone over the 19 local Berlin records before the rulings (`mkc_lan
 
 ## Recent log
 
+- **01.12.2026 22:28** Development agent: gate on `2a`-series head: `2205 passed, 5 skipped, 24 deselected, 6 warnings in 292.40s (0:04:52)`, `pre-PR gate: all steps passed`. Catalogue backup `011220262025-catalogue-lane-a.json` imported into `mkc_lane_b` at 22:26: `19 records imported, 0 already stored`. Live drafting run started 22:27:04 and stopped before any model call: `ModelConfigError: mode 'replay' needs MKC_MODEL_REPLAY_DIR` (lane B's worktree has no `backend/.env`, so no live mode and no OpenRouter key; reading another checkout's `.env` was refused). No call, EUR 0. `draft` now exits 2 with the message instead of a traceback (`test_draft_without_a_usable_client_exits_2`, seen red).
 - **01.12.2026 22:21** Development agent: gate on `bc495d2`: `2205 passed, 5 skipped, 24 deselected, 6 warnings in 290.04s (0:04:50)`, markdownlint failed (MD033 on `<n>`, `<field>`, `<reason>` placeholders); placeholders put in code spans, `markdownlint-cli2@0.18.1`: `Summary: 0 error(s)`.
 - **01.12.2026 22:14** Development agent: live-run estimate recomputed (read-only, `mkc_lane_a` and lane A's cached PDF): 12 concepts (`1`, `1.2`, `2.1`, `2.2`, `3.2`, `3.3`, `4.1`, `4.2`, `5.1`, `5.2`, `11`, `11.1`; `1` added because its stated `9992000000034` leaves the feed-in open), at most 24 calls; about 6,900–9,200 drafter and 4,300–5,700 checker input tokens; EUR 0.03196–0.03493 expected, EUR 0.171 if every call spends 2,000 output tokens; cap EUR 0.30.
 - **01.12.2026 22:14** Development agent: found while recomputing the live-run list: the catalogue stores the bare concept number (`1.2`), so two operators' rows would share a binding and an id. Rows now bind by `Concept.record_key` (`<operator>:<number>`); `test_record_keys.py` seen red (`3 failed`), now `tests/advisor`: `232 passed`.

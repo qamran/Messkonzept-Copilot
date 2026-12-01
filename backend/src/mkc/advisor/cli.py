@@ -198,8 +198,8 @@ def draft(
     consumer, or whose derived row leaves the feed-in open. Rows already in --out for other
     concepts stay."""
     out = out or rules_path()
-    client = make_client()
     try:
+        client = make_client()
         ensure_rule_checker_independent(client.config)
         existing = load_rules_file(out) if out.is_file() else []
     except (ModelError, RulesFileError) as error:
