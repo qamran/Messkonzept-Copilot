@@ -16,7 +16,8 @@ Pinned (`mkc.advisor.drafting`; every call through `ModelClient`, tests use fake
   the concept's document, the cited page and the quote, `sources` name the record key.
   `lbs`: the concept's codes. The id is stable for the same concept.
 - `ensure_rule_checker_independent(config: ModelsConfig)`: `ModelConfigError` when
-  `rule_check` is `rule_draft`'s model or of its family (`mkc.gold.draft.model_family`).
+  `rule_check` is `rule_draft`'s model or of its family (`mkc.gold.draft.model_family`);
+  `draft_rule` checks its client's config first and refuses (no model call).
 """
 
 from typing import Any
@@ -38,8 +39,10 @@ from tests.models.fakes import FakeChatModel, ai, fake
 from tests.models.test_client import Built, config
 
 PAGE = 6  # C4's source page (number 4 + 2)
+MARKER = "QX7-PAGE-MARKER"
+"""A token only the page text holds, so a prompt's own words can't trip the check."""
 PAGE_TEXT = (
-    "Messkonzept 4: PV-Anlage mit Batteriespeicher.\n"
+    f"Messkonzept 4 ({MARKER}): PV-Anlage mit Batteriespeicher.\n"
     "Der Speicher ist am  gemeinsamen Wechselrichter\nder PV-Anlage angeschlossen."
 )
 QUOTE = "Der Speicher ist am gemeinsamen Wechselrichter der PV-Anlage angeschlossen."
@@ -55,12 +58,14 @@ def models(
     return cfg
 
 
-def client(drafted: dict[str, Any], check: dict[str, Any]) -> tuple[ModelClient, FakeChatModel]:
+def client(
+    drafted: dict[str, Any], check: dict[str, Any], cfg: ModelsConfig | None = None
+) -> tuple[ModelClient, FakeChatModel]:
     model = fake(
         ai("", tool_calls=[{"id": "d-1", "name": DraftedCondition.__name__, "args": drafted}]),
         ai("", tool_calls=[{"id": "c-1", "name": ConditionCheck.__name__, "args": check}]),
     )
-    return ModelClient(models(), Built(model), mode="live"), model
+    return ModelClient(cfg or models(), Built(model), mode="live"), model
 
 
 def drafted(**overrides: Any) -> dict[str, Any]:
@@ -100,18 +105,27 @@ def test_disagreement_needs_review() -> None:
 
 
 @pytest.mark.parametrize(
-    "overrides",
+    ("overrides", "pages"),
     [
         pytest.param(
-            {"quote": "Der Speicher hat einen eigenen Wechselrichter."}, id="quote-not-on-page"
+            {"quote": "Der Speicher hat einen eigenen Wechselrichter."},
+            {PAGE: PAGE_TEXT},
+            id="quote-not-on-page",
         ),
-        pytest.param({"page": PAGE + 1}, id="page-not-given"),
+        pytest.param(
+            {"quote": "Inhaltsverzeichnis"},
+            {PAGE: PAGE_TEXT, PAGE + 1: "Inhaltsverzeichnis"},
+            id="quote-on-another-page",
+        ),
+        pytest.param({"page": PAGE + 1}, {PAGE: PAGE_TEXT}, id="page-not-given"),
     ],
 )
-def test_failed_citation_check_needs_review(overrides: dict[str, Any]) -> None:
+def test_failed_citation_check_needs_review(
+    overrides: dict[str, Any], pages: dict[int, str]
+) -> None:
     api, _model = client(drafted(**overrides), AGREE)
 
-    rule = draft_rule(C4, {PAGE: PAGE_TEXT, PAGE + 1: "Inhaltsverzeichnis"}, api)
+    rule = draft_rule(C4, pages, api)
 
     assert rule.status == "needs_review"
 
@@ -134,7 +148,8 @@ def test_page_text_never_goes_into_the_system_message() -> None:
     for request in model.seen:
         for message in request:
             if isinstance(message, SystemMessage):
-                assert "Wechselrichter" not in str(message.content)
+                assert MARKER not in str(message.content)
+    assert any(MARKER in str(m.content) for request in model.seen for m in request)
 
 
 def test_same_concept_same_id() -> None:
@@ -158,3 +173,11 @@ def test_different_family_checker_is_accepted() -> None:
 def test_same_family_checker_is_refused(check: tuple[str, str]) -> None:
     with pytest.raises(ModelConfigError):
         ensure_rule_checker_independent(models(check=check))
+
+
+def test_draft_rule_refuses_a_same_family_checker() -> None:
+    api, model = client(drafted(), AGREE, models(check=("openrouter", "a/other")))
+
+    with pytest.raises(ModelConfigError):
+        draft_rule(C4, {PAGE: PAGE_TEXT}, api)
+    assert model.seen == []

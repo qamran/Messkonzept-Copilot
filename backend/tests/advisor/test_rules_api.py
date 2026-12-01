@@ -69,8 +69,13 @@ def _token(role: str | None, sub: str) -> str:
     return jwt.encode(claims, KEY, algorithm="RS256")
 
 
-ADMIN = {"Authorization": f"Bearer {_token('admin', ADMIN_ID)}"}
-USER = {"Authorization": f"Bearer {_token('', 'user_2')}"}
+def admin() -> dict[str, str]:
+    """Fresh per request: a token minted at import could expire within a long run."""
+    return {"Authorization": f"Bearer {_token('admin', ADMIN_ID)}"}
+
+
+def user() -> dict[str, str]:
+    return {"Authorization": f"Bearer {_token('', 'user_2')}"}
 
 
 @pytest.fixture
@@ -99,11 +104,11 @@ def body(**changes: Any) -> dict[str, Any]:
 
 
 def stored(api: TestClient, rule_id: str = "pv-speicher-getrennt") -> dict[str, Any]:
-    return {r["id"]: r for r in api.get(RULES, headers=ADMIN).json()}[rule_id]
+    return {r["id"]: r for r in api.get(RULES, headers=admin()).json()}[rule_id]
 
 
 def test_list_rules_with_status_and_provenance(api: TestClient) -> None:
-    response = api.get(RULES, headers=ADMIN)
+    response = api.get(RULES, headers=admin())
 
     assert response.status_code == 200
     rows = response.json()
@@ -129,7 +134,7 @@ def test_list_rules_with_status_and_provenance(api: TestClient) -> None:
 def test_verify_marks_the_admin_and_the_time(api: TestClient) -> None:
     before = datetime.now(UTC)
 
-    response = api.post(REVIEW, json=body(), headers=ADMIN)
+    response = api.post(REVIEW, json=body(), headers=admin())
 
     assert response.status_code == 200
     row = response.json()
@@ -143,7 +148,7 @@ def test_verify_marks_the_admin_and_the_time(api: TestClient) -> None:
 
 def test_edit_keeps_provenance(api: TestClient) -> None:
     when = PENDING.when.model_dump() | {"battery_inverter": "shared"}
-    response = api.post(REVIEW, json=body(title="Corrected", when=when), headers=ADMIN)
+    response = api.post(REVIEW, json=body(title="Corrected", when=when), headers=admin())
 
     assert response.status_code == 200
     row = response.json()
@@ -156,7 +161,7 @@ def test_edit_keeps_provenance(api: TestClient) -> None:
 
 @pytest.mark.parametrize("rule_id", ["bezug", "pv-ueberschuss"])
 def test_only_needs_review_rows_are_reviewed(api: TestClient, rule_id: str) -> None:
-    response = api.post(f"{RULES}/{rule_id}", json=body(), headers=ADMIN)
+    response = api.post(f"{RULES}/{rule_id}", json=body(), headers=admin())
 
     assert response.status_code == 409
     assert stored(api, rule_id)["verified_by"] is None
@@ -175,7 +180,7 @@ def test_only_needs_review_rows_are_reviewed(api: TestClient, rule_id: str) -> N
 def test_body_cannot_set_status_verifier_or_provenance(
     api: TestClient, extra: dict[str, Any]
 ) -> None:
-    response = api.post(REVIEW, json=body() | extra, headers=ADMIN)
+    response = api.post(REVIEW, json=body() | extra, headers=admin())
 
     assert response.status_code == 422
     assert stored(api)["status"] == "needs_review"
@@ -190,13 +195,13 @@ def test_body_cannot_set_status_verifier_or_provenance(
     ],
 )
 def test_invalid_body_is_422(api: TestClient, changes: dict[str, Any]) -> None:
-    response = api.post(REVIEW, json=body(**changes), headers=ADMIN)
+    response = api.post(REVIEW, json=body(**changes), headers=admin())
 
     assert response.status_code == 422
 
 
 def test_unknown_rule_is_404(api: TestClient) -> None:
-    response = api.post(f"{RULES}/no-such-rule", json=body(), headers=ADMIN)
+    response = api.post(f"{RULES}/no-such-rule", json=body(), headers=admin())
 
     assert response.status_code == 404
 
@@ -206,15 +211,15 @@ def test_rule_routes_need_an_admin(api: TestClient, method: str, path: str) -> N
     kwargs: dict[str, Any] = {"json": body()} if method == "post" else {}
 
     anonymous = getattr(api, method)(path, **kwargs)
-    user = getattr(api, method)(path, headers=USER, **kwargs)
+    signed_in = getattr(api, method)(path, headers=user(), **kwargs)
 
     assert anonymous.status_code == 401
-    assert user.status_code == 403
+    assert signed_in.status_code == 403
     assert stored(api)["status"] == "needs_review"
 
 
 def test_lbs_options_for_the_form(api: TestClient) -> None:
-    response = api.get("/api/advisor/lbs", headers=USER)
+    response = api.get("/api/advisor/lbs", headers=user())
 
     assert response.status_code == 200
     assert response.json() == [{"code": s.code, "bezeichnung": s.bezeichnung} for s in load_lbs()]
