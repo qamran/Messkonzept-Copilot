@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 01.12.2026, 15:07
+**Last updated:** 01.12.2026, 15:16
 
 This file is how agents resume work after a session restart.
 
@@ -357,6 +357,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **01.12.2026 15:16** The user verified all 13 Berlin test-side gold items in the gold check (`gold_item`: 13 rows, 13 verified, in `mkc_lane_a`). From the stored payloads: 6.1 one `Z` (Bezug, upstream Z1; ruling A), Z1 kept `Zweirichtung`; 6.2 upstream of Z2 and `Z` is the virtual sum meter `vZ1` (accounting structure; the coordinator's suggestion, the user's choice); 6.3 `Z2` and `Z` at the grid connection. Still open: concept 1's footnote `*1)` keeps a `;` and a trailing `,` the PDF does not print, and 1 and 1.1 have no line breaks in `*1)` (whitespace is ignored in scoring; the punctuation is not). Next: the approval pass on the extraction drafts in `/review`, then the worker's commit pass and the Berlin end-to-end line.
 - **01.12.2026 15:07** Servers switched to the serving worktree `<lanes>/review-serve` at `526bd2d` (API and Vite; the lane's PDF cache `backend/.cache/blobs` copied over, gitignored). The user's ruling for Berlin 6.1 (option A): a label printed for a group of identical meters (four `Z`, "Messeinrichtungen der Anschlussnutzer") is recorded once (`Z`, Bezug, upstream Z1), since the drawing shows an example count; numbering them (`Za`..`Zd`) was refused (not printed), and a repeat or count field is a later schema finding (with customer loads). For lane A's decision log and the MKC-31 scoring note.
 - **01.12.2026 15:03** MKC-30.18 (#282: `docs/011220261446-messkonzept-vocabulary.md`, meanings under the purpose and kind selects, decision 102 (17) with the inverter ruling and the customer-loads finding) and MKC-30.19 (#283: long text stored as typed with line breaks, comparisons ignore whitespace, decision 102 (18)); branch at `526bd2d`. Coordinator checks: `test_vocabulary_doc.py` and `test_review_line_breaks.py` `6 passed`, the two new frontend files `5 passed`; commits `Refs:` #282 (4) and #283 (5). Setup change: the page had been served from lane A's working tree, so the user saw MKC-30.18 half-built; a detached serving worktree `<lanes>/review-serve` now holds only checked commits (now `526bd2d`), and the servers switch to it at the user's next save.
 - **01.12.2026 14:42** Schema finding from the user's gold check (Berlin 2, 8 and other Überschusseinspeisung drawings): the customer's loads ("Verbrauchseinrichtungen des Anschlussnehmers") cannot be recorded; `ComponentKind` has `SV`/`sVE` (controllable loads, §14a) but no kind for ordinary consumption. The user's ruling: not recorded in this gold pass (it would change the shared `MesskonzeptDraft` schema the extractor under test uses); a later extraction ticket updates the schema, the extractor, the gold and SachsenNetze together. For lane A's decision log at the next MKC-30 docs commit.
