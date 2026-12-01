@@ -305,6 +305,9 @@ def test_e2_runs_on_the_test_split_with_codes_masked(
     assert {"top1", "top2"} <= set(report["metrics"])
     assert Decimal(str(report["spend_eur"])) == Decimal("0.0003") * len(model.seen)
     for messages in model.seen:
-        sent = re.sub(r"\s", "", user_text(messages))
+        # the <draft> block only: <structures> lists the candidates code computed (133 fits)
+        drafts = "".join(re.findall(r"<draft>(.*?)</draft>", user_text(messages), re.S))
+        assert drafts
+        sent = re.sub(r"\s", "", drafts)
         for code in (GENERATION, CASCADE_A, CASCADE_B):
             assert code not in sent
