@@ -4,7 +4,7 @@ import { apiFetch } from '@/lib/api'
 
 import { listLbs, listRules, verifyRule, type RuleBody, type RuleRow } from './advisorRules'
 
-// MKC-37 (coordinator ruling 1): the rule table is verified in the product. These helpers
+// MKC-37 (new ruling 1, 01.12.2026): the user reviews only `needs_review` rows, in the product. These helpers
 // talk to `GET /api/advisor/rules`, `POST /api/advisor/rules/{id}` and `GET /api/advisor/lbs`.
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
@@ -30,7 +30,13 @@ const BODY: RuleBody = {
 const ROW: RuleRow = {
   id: 'pv-ueberschuss',
   ...BODY,
-  provenance: { drafted_by: 'openrouter:some/model', sources: ['BDEW Codeliste LBS 1.0, p. 23'] },
+  status: 'needs_review',
+  provenance: {
+    sources: ['musterstadt-netz:2'],
+    drafted_by: 'openrouter:a/cheap',
+    checked_by: 'anthropic:c-haiku',
+    citation: { document: 'd'.repeat(64), page: 4, quote: 'Speicher mit eigenem Wechselrichter' },
+  },
   verified_by: null,
   verified_at: null,
   edited: false,
@@ -76,7 +82,12 @@ describe('listLbs (MKC-37)', () => {
 
 describe('verifyRule (MKC-37)', () => {
   it('posts the corrected body as JSON and returns the verified row', async () => {
-    const verified = { ...ROW, verified_by: 'user_admin_1', verified_at: '2026-12-01T10:00:00Z' }
+    const verified: RuleRow = {
+      ...ROW,
+      status: 'human_verified',
+      verified_by: 'user_admin_1',
+      verified_at: '2026-12-01T10:00:00Z',
+    }
     vi.mocked(apiFetch).mockResolvedValue(Response.json(verified))
 
     const row = await verifyRule('pv-ueberschuss', BODY)
