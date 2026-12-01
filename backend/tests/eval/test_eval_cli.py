@@ -224,7 +224,7 @@ def test_e1_report_names_models_prompts_spend_and_set_sizes(bench: dict[str, Any
     assert EXTRACTOR in report["models"]
     assert "read_diagram.v1" in report["prompt_versions"]
     assert Decimal(str(report["spend_eur"])) == TEST_SPEND
-    assert report["set_sizes"] == {"gold": 3, "drafted": 2}
+    assert report["set_sizes"] == {"gold": 3, "drafted": 2, "edited": 0}
 
 
 def test_e1_counts_a_failed_extraction_as_a_miss(bench: dict[str, Any]) -> None:

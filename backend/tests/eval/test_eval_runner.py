@@ -64,7 +64,7 @@ def test_e1_names_an_operator_without_verified_gold(bench: dict[str, Any], tmp_p
     report = written(bench["out"], "e1")
     assert report["operators"]["sachsennetze"] == {"gold": 0, "drafted": 0}
     assert report["operators"]["stromnetz-berlin"] == {"gold": 3, "drafted": 2}
-    assert report["set_sizes"] == {"gold": 3, "drafted": 2}
+    assert report["set_sizes"] == {"gold": 3, "drafted": 2, "edited": 0}
     assert not [c for c in report["cases"] if c["key"].startswith("sachsennetze:")]
     assert "sachsennetze: no verified gold" in markdown(bench["out"], "e1")
 
