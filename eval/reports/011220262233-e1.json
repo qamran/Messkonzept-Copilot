@@ -12,7 +12,8 @@
   "run_spend_eur": "1.481083",
   "set_sizes": {
     "gold": 13,
-    "drafted": 9
+    "drafted": 9,
+    "edited": 0
   },
   "operators": {
     "sachsennetze": {
@@ -27,6 +28,7 @@
   "notes": [
     "sachsennetze: no verified gold on the test side; set size 0, no cases (not an error)."
   ],
+  "excluded": [],
   "metrics": {
     "exact_match": 0.23076923076923078,
     "count": 13,
@@ -99,24 +101,28 @@
       "key": "stromnetz-berlin:1",
       "drafted": true,
       "passed": true,
+      "edited": false,
       "misses": {}
     },
     {
       "key": "stromnetz-berlin:1.1",
       "drafted": false,
       "passed": false,
+      "edited": false,
       "misses": {}
     },
     {
       "key": "stromnetz-berlin:2",
       "drafted": true,
       "passed": true,
+      "edited": false,
       "misses": {}
     },
     {
       "key": "stromnetz-berlin:2.2",
       "drafted": true,
       "passed": false,
+      "edited": false,
       "misses": {
         "footnotes": {
           "fp": 0,
@@ -128,6 +134,7 @@
       "key": "stromnetz-berlin:4.1",
       "drafted": true,
       "passed": false,
+      "edited": false,
       "misses": {
         "footnotes": {
           "fp": 0,
@@ -139,12 +146,14 @@
       "key": "stromnetz-berlin:4.4",
       "drafted": false,
       "passed": false,
+      "edited": false,
       "misses": {}
     },
     {
       "key": "stromnetz-berlin:5.1",
       "drafted": true,
       "passed": false,
+      "edited": false,
       "misses": {
         "applications": {
           "fp": 0,
@@ -160,6 +169,7 @@
       "key": "stromnetz-berlin:5.2",
       "drafted": true,
       "passed": false,
+      "edited": false,
       "misses": {
         "footnotes": {
           "fp": 0,
@@ -171,12 +181,14 @@
       "key": "stromnetz-berlin:6.1",
       "drafted": false,
       "passed": false,
+      "edited": false,
       "misses": {}
     },
     {
       "key": "stromnetz-berlin:6.2",
       "drafted": true,
       "passed": false,
+      "edited": false,
       "misses": {
         "meters": {
           "fp": 0,
@@ -192,18 +204,21 @@
       "key": "stromnetz-berlin:6.3",
       "drafted": false,
       "passed": false,
+      "edited": false,
       "misses": {}
     },
     {
       "key": "stromnetz-berlin:7.1",
       "drafted": true,
       "passed": true,
+      "edited": false,
       "misses": {}
     },
     {
       "key": "stromnetz-berlin:8",
       "drafted": true,
       "passed": false,
+      "edited": false,
       "misses": {
         "footnotes": {
           "fp": 0,
