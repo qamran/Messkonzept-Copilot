@@ -611,6 +611,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - [ ] The run reaches `done` only when every item is committed, rejected or failed
   - [ ] Berlin fully extracted and approved once, end to end (counts in the status doc)
 - **Note (decision 56):** the commit key is `mkc.harness.drafts.record_key` (document hash, concept key). `messkonzept` must have a unique constraint on it, and a test must show that a double commit leaves one record.
+- **As built (decisions 102 to 104):** table `messkonzept` (migration `0017`, unique on the record key); `mkc.harness.commit.commit_record(sessions, decision_id)` (draft row locked, hash checked against the decision, insert on conflict do nothing, `approved -> committed`, run settled) and the worker's pass `commit_approved` in `Executor.run_once` (enqueue after a crash, commit, reject a superseded `draft_saved` item through the new edge `draft_saved -> rejected`, settle); the registry's `commit_record` takes a decision id; `GET /api/runs/{id}/report` in `mkc/api/runs.py`; `mkc catalogue export|import` (`mkc/extraction/catalogue.py`); `If-Match` required on decisions, a replay settles its runs. `scripts/check_catalogue.py` checks the Berlin counts.
 
 ---
 

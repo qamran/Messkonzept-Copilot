@@ -38,6 +38,7 @@ EDGES: frozenset[tuple[ItemState, ItemState] | tuple[RunState, RunState]] = froz
         (_I.RUNNING, _I.DRAFT_SAVED),  # loop: save_draft returned ok
         (_I.RUNNING, _I.FAILED),  # loop: model or tool error, no tool call, step cap
         (_I.DRAFT_SAVED, _I.PENDING_APPROVAL),  # harness: enqueue_approval (MKC-23)
+        (_I.DRAFT_SAVED, _I.REJECTED),  # worker: superseded before its enqueue (MKC-30)
         (_I.PENDING_APPROVAL, _I.APPROVED),  # human (MKC-29/30)
         (_I.PENDING_APPROVAL, _I.REJECTED),  # human (MKC-29/30)
         (_I.APPROVED, _I.COMMITTED),  # worker: commit_record (MKC-30)

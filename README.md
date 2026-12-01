@@ -14,6 +14,7 @@ The code is pushed to two repos: [qamran/Messkonzept-Copilot](https://github.com
 - **Architecture Decision Records:** [docs/adr/](docs/adr/)
 - **Agent restart file** (what is done, in progress and next): [HANDOFF.md](HANDOFF.md)
 - **Project status:** [docs/241120261430-project-status.md](docs/241120261430-project-status.md)
+- **Messkonzept vocabulary** (meter purposes, directions, component kinds): [docs/011220261446-messkonzept-vocabulary.md](docs/011220261446-messkonzept-vocabulary.md)
 - **Course brief:** [AE.CAP_afa.md](AE.CAP_afa.md)
 
 Every commit message starts with its ticket key (`MKC-<n>: …`), so each commit in either repo leads back to its ticket.

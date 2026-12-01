@@ -130,11 +130,18 @@ describe('ReviewPage rulings (MKC-29)', () => {
     render(<ReviewPage />)
     await screen.findByText(TITLE)
     await userEvent.click(screen.getByRole('button', { name: /^edit$/i }))
-    const field = screen.getByLabelText(/edited draft/i)
-    const edited = { ...body(), title: 'Konzept 3 (corrected)' }
+    // MKC-30.20: the edit is the label form (no JSON box); the whole draft is sent as the form
+    // gives it back (types and formulas filled in as empty lists)
+    const field = screen.getByLabelText(/^title$/i)
+    const draft = body()
+    const edited = {
+      ...draft,
+      title: 'Konzept 3 (corrected)',
+      meters: draft.meters.map((m) => ({ ...m, types: [] })),
+      formulas: [],
+    }
     await userEvent.clear(field)
-    await userEvent.click(field)
-    await userEvent.paste(JSON.stringify(edited))
+    await userEvent.type(field, edited.title)
     await userEvent.click(screen.getByRole('button', { name: /save edit/i }))
     await vi.waitFor(() => expect(decisions()).toHaveLength(1))
     const [, init] = decisions()[0]

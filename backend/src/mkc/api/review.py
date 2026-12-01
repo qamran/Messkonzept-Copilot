@@ -7,18 +7,32 @@
   and `unchecked` names the checks that did not run (decision 97 (3)).
 - `GET /api/review/{draft_id}/region`: the item's source region as a PNG.
 - `POST /api/review/{draft_id}/decision`: approve, edit or reject, with the header
-  `Idempotency-Key` (required) and optionally `If-Match: "<body_hash>"` (decision 99).
+  `Idempotency-Key` and `If-Match: "<body_hash>"` (both required, 428 without; decisions
+  99 and 102).
 - `GET /api/review/blind`, `POST /api/review/blind/{key}`: blind labelling (MKC-24,
-  decision 89); the list never shows a drafted value.
+  decision 89); the list never shows a drafted value. Each key comes with a label `template`
+  of facts the harness knows without a model (MKC-30.9), and a label that still holds one of
+  its `TODO:` placeholders is refused.
+- `GET /api/review/gold`, `POST /api/review/gold/{key}`: the gold check (MKC-30.11): the
+  drafted gold items, verified in the review page through the import path (`import_items`),
+  with `If-Match: "<version>"`.
 
-Routes are plain `def`: the database, the PDF and the decision calls block.
+Routes are plain `def`: the database, the PDF and the decision calls block. The two region
+routes are the exception (MKC-30.8, decision 102 (7)): the page asks for every region at once,
+so their work runs on a small executor of its own (`REGION_POOL`), never on the threadpool the
+sync auth check needs, and a document's segmentation is kept in the process (`regions_of`).
 """
 
+import asyncio
+import functools
 import json
 import logging
+import threading
+from collections import OrderedDict
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated, Any, Literal
 
-import pypdfium2 as pdfium  # type: ignore[import-untyped]  # no py.typed; comes with pdfplumber
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select
@@ -32,14 +46,23 @@ from mkc.db.session import get_engine
 from mkc.decision.client import DecisionClient
 from mkc.decision.wiring import guard_extracted_text, review_priority
 from mkc.extraction.draft import MesskonzeptDraft
+from mkc.extraction.fetch import SourceDocument as FetchedDocument
 from mkc.extraction.fetch import document_by_hash
 from mkc.extraction.operations import DocumentOps
-from mkc.extraction.render import RegionOutsidePage, render_region
-from mkc.extraction.segment import NoSegmenter, segment_document
+from mkc.extraction.render import RegionOutsidePage, page_size, render_region
+from mkc.extraction.segment import ConceptRegion, NoSegmenter, segment_document
 from mkc.extraction.storage import LOCAL_CACHE_DIR
 from mkc.extraction.text import page_lines
-from mkc.gold.exchange import KIND, GoldFileError, blind_row
+from mkc.gold.exchange import (
+    KIND,
+    GoldFileError,
+    blind_row,
+    drafted_item,
+    drafted_items,
+    import_items,
+)
 from mkc.gold.facts import facts_only_problems
+from mkc.gold.second import differences
 from mkc.gold.split import load_split, natural_order, split_path
 from mkc.harness.blobs import PREFIX, BlobStore
 from mkc.harness.drafts import Decision, DecisionRefused, body_hash, decide_draft
@@ -56,6 +79,46 @@ REGION_DPI = 150
 """The source region's resolution on the review screen (small print stays legible)."""
 MAX_TEXT = 2_000
 Check = Literal["priority", "injection", "validation"]
+REGION_WORKERS = 4
+"""Threads for the region routes' work (MKC-30.8); the renders queue here, not in FastAPI's
+threadpool, so a burst of region requests never delays another request's auth check."""
+REGION_POOL = ThreadPoolExecutor(REGION_WORKERS, thread_name_prefix="mkc-region")
+SEGMENTED_DOCUMENTS = 8
+"""How many documents' segmentations the process keeps (a few KB each)."""
+
+_segmented: OrderedDict[tuple[str, str], list[ConceptRegion]] = OrderedDict()
+_segmenting: dict[tuple[str, str], threading.Lock] = {}
+_segmented_lock = threading.Lock()
+
+
+async def _off_pool[T](work: Callable[..., T], *args: Any) -> T:
+    """`work(*args)` on `REGION_POOL`; its HTTPException reaches FastAPI as raised."""
+    return await asyncio.get_running_loop().run_in_executor(
+        REGION_POOL, functools.partial(work, *args)
+    )
+
+
+def regions_of(doc: FetchedDocument, store: BlobStore) -> list[ConceptRegion]:
+    """The document's concept regions, segmented once per process (MKC-30.8). The key is the
+    operator (its segmenter) and the document's hash, so a new edition is segmented anew; a
+    request that arrives while the document is being segmented waits for that result."""
+    key = (doc.operator_id, doc.sha256)
+    with _segmented_lock:
+        if key in _segmented:
+            _segmented.move_to_end(key)
+            return _segmented[key]
+        lock = _segmenting.setdefault(key, threading.Lock())
+    with lock:
+        with _segmented_lock:
+            if key in _segmented:
+                return _segmented[key]
+        regions = segment_document(doc, store=store)  # KeyError, NoSegmenter: not kept
+        with _segmented_lock:
+            _segmented[key] = regions
+            _segmenting.pop(key, None)
+            while len(_segmented) > SEGMENTED_DOCUMENTS:
+                _segmented.popitem(last=False)
+    return regions
 
 
 def get_blob_store() -> BlobStore:
@@ -211,10 +274,82 @@ class BlindLabel(BaseModel):
     label: dict[str, Any]
 
 
+TEMPLATE_MARK = "TODO:"
+"""Starts every placeholder of a blind template; a label holding one is refused (MKC-30.9)."""
+
+
+def _latest_document(session: Session, operator_id: str) -> FetchedDocument | None:
+    """The operator's latest fetched edition, the one the blind screen shows."""
+    latest = session.scalars(
+        select(SourceDocument.sha256)
+        .where(SourceDocument.operator_id == operator_id)
+        .order_by(SourceDocument.edition.desc())
+    ).first()
+    return document_by_hash(session, latest) if latest is not None else None
+
+
+def blind_template(
+    key: str, doc: FetchedDocument | None, regions: list[ConceptRegion]
+) -> dict[str, Any]:
+    """A label skeleton for `key` (MKC-30.9, decision 102 (8)): only what the harness knows
+    without a model, never a drafted value (decision 89). `operator` and `number` come from
+    the key; `source` is the latest edition's hash and the page of the key's concept in its
+    segmentation, left out when either is unknown. What the user reads off the drawing is a
+    `TODO:` placeholder or an empty list; one example meter, since a label needs one."""
+    operator_id, _, number = key.partition(":")
+    template: dict[str, Any] = {
+        "operator": operator_id,
+        "number": number,
+        "title": f"{TEMPLATE_MARK} the title as printed",
+        "applications": [],
+        "meters": [
+            {
+                "label": f"{TEMPLATE_MARK} Z1",
+                "purpose": "Bezug",
+                "directions": ["Bezug"],
+                "upstream": None,
+                "types": [],
+            }
+        ],
+        "components": [],
+        "formulas": [],
+        "lbs": [],
+        "footnotes": [],
+    }
+    page = next((r.page for r in regions if r.number_hint == number), None)
+    if doc is not None and page is not None:
+        template["source"] = {"document": doc.sha256, "page": page}
+    return template
+
+
+def _placeholders(value: Any, path: str = "label") -> list[str]:
+    """The fields of `value` that still hold a template placeholder."""
+    if isinstance(value, str):
+        return [path] if value.lstrip().startswith(TEMPLATE_MARK) else []
+    if isinstance(value, dict):
+        return [p for k, v in value.items() for p in _placeholders(v, f"{path}.{k}")]
+    if isinstance(value, list):
+        return [p for i, v in enumerate(value) for p in _placeholders(v, f"{path}[{i}]")]
+    return []
+
+
+def _operator_regions(
+    session: Session, store: BlobStore, operator_id: str
+) -> tuple[FetchedDocument | None, list[ConceptRegion]]:
+    doc = _latest_document(session, operator_id)
+    if doc is None:
+        return None, []
+    try:
+        return doc, regions_of(doc, store)
+    except (KeyError, NoSegmenter):
+        return doc, []
+
+
 @router.get("/blind")
-def blind_items(_admin: Admin) -> list[dict[str, Any]]:
-    """Every key to label blind: the split file's and the gold table's, with its side and
-    the user's own label (null until labelled). Never a drafted value or drafter."""
+def blind_items(_admin: Admin, store: Store) -> list[dict[str, Any]]:
+    """Every key to label blind: the split file's and the gold table's, with its side, the
+    user's own label (null until labelled) and a label template (MKC-30.9). Never a drafted
+    value or drafter."""
     path = split_path()
     sides: dict[str, str] = dict(load_split(path).assignments) if path.is_file() else {}
     labels: dict[str, Any] = {}
@@ -224,23 +359,44 @@ def blind_items(_admin: Admin) -> list[dict[str, Any]]:
             sides[row.key] = row.split
             if row.blind:
                 labels[row.key] = row.payload
+        operators = {key.partition(":")[0] for key in sides}
+        found = {op: _operator_regions(session, store, op) for op in sorted(operators)}
     return [
-        {"key": key, "split": sides[key], "label": labels.get(key)}
+        {
+            "key": key,
+            "split": sides[key],
+            "label": labels.get(key),
+            "template": blind_template(key, *found[key.partition(":")[0]]),
+        }
         for key in sorted(sides, key=natural_order)
     ]
+
+
+def _check_gold(payload: dict[str, Any], field: str) -> None:
+    """422 unless `payload` may be gold: a `MesskonzeptDraft` (each error's `loc` starts with
+    `body`, `field`, so the page shows it at its field, MKC-30.10), facts only, and no
+    template placeholder left."""
+    try:
+        MesskonzeptDraft.model_validate(payload)
+    except ValidationError as error:
+        detail = [
+            {**e, "loc": ["body", field, *e["loc"]]}
+            for e in error.errors(include_url=False, include_input=False)
+        ]
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=detail) from None
+    problems = facts_only_problems(payload)
+    if problems:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=problems)
+    left = _placeholders(payload, field)
+    if left:  # an untouched template is never gold (MKC-30.9)
+        message = f"replace every {TEMPLATE_MARK} placeholder first: {', '.join(left)}"
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=message)
 
 
 @router.post("/blind/{key}")
 def save_blind_label(key: str, body: BlindLabel, admin: Admin) -> dict[str, Any]:
     """The user's label for `key`, stored as its blind gold item, verified by the admin."""
-    try:
-        MesskonzeptDraft.model_validate(body.label)
-    except ValidationError as error:
-        detail = error.errors(include_url=False, include_input=False)
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=detail) from None
-    problems = facts_only_problems(body.label)
-    if problems:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=problems)
+    _check_gold(body.label, "label")
     try:
         with _sessions().begin() as session:
             row = blind_row(session, key, split_path())
@@ -254,23 +410,107 @@ def save_blind_label(key: str, body: BlindLabel, admin: Admin) -> dict[str, Any]
     return {"key": key, "split": split, "label": body.label}
 
 
+# --- the gold check (MKC-30.11) --------------------------------------------------------------
+
+
+class GoldVerification(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    payload: dict[str, Any]
+
+
+def _second_opinion(row: GoldItem) -> dict[str, Any] | None:
+    """Another gold drafter's reading as hints (MKC-30.12): its drafter and the fields where
+    it differs, with its values; never the extractor's drafts."""
+    if row.second_payload is None:
+        return None
+    return {
+        "drafted_by": row.second_drafted_by,
+        "differences": differences(row.payload, row.second_payload),
+        "payload": row.second_payload,  # MKC-30.15: compared with the user's form as it changes
+    }
+
+
+@router.get("/gold")
+def gold_items(_admin: Admin) -> list[dict[str, Any]]:
+    """The drafted gold items (never a blind label, never an extractor draft), unverified
+    first, each with its `version` (the payload's `body_hash`) for `If-Match`."""
+    with _sessions()() as session:
+        rows = drafted_items(session)
+        items = [
+            {
+                "key": row.key,
+                "split": row.split,
+                "drafted_by": row.drafted_by,
+                "verified_by": row.verified_by,
+                "payload": row.payload,
+                "version": body_hash(row.payload),
+                "second_opinion": _second_opinion(row),
+            }
+            for row in rows
+        ]
+    return sorted(items, key=lambda i: (i["verified_by"] is not None, natural_order(i["key"])))
+
+
+@router.post("/gold/{key}")
+def verify_gold(
+    key: str,
+    body: GoldVerification,
+    admin: Admin,
+    if_match: Annotated[str | None, Header(max_length=200)] = None,
+) -> dict[str, Any]:
+    """Store the user's checked payload for the drafted item of `key` and mark it verified
+    by the admin, through `import_items` (the CLI's verify path: `drafted_by` stays, no blind
+    row is written). `If-Match` must name the version the user read: 428 without, 412 when
+    the item changed in the meantime (another tab or an import)."""
+    seen = _etag(if_match)
+    if seen is None:
+        raise HTTPException(
+            status.HTTP_428_PRECONDITION_REQUIRED, detail="the If-Match header is required"
+        )
+    _check_gold(body.payload, "payload")
+    with _sessions().begin() as session:
+        row = drafted_item(session, key, lock=True)
+        if row is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no drafted gold item {key}")
+        if body_hash(row.payload) != seen:
+            raise HTTPException(
+                status.HTTP_412_PRECONDITION_FAILED,
+                detail="the item changed since it was read; reload it",
+            )
+        try:
+            import_items(
+                session, {"items": [{"key": key, "payload": body.payload}]}, verified_by=admin.id
+            )
+        except GoldFileError as error:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, error.problems) from None
+        result = {
+            "key": key,
+            "split": row.split,
+            "drafted_by": row.drafted_by,
+            "verified_by": row.verified_by,
+            "payload": row.payload,
+            "version": body_hash(row.payload),
+            "second_opinion": _second_opinion(row),
+        }
+    return result
+
+
 @router.get("/blind/{key}/region")
-def blind_region(key: str, _admin: Admin, store: Store) -> Response:
+async def blind_region(key: str, _admin: Admin, store: Store) -> Response:
     """The source region of a blind key (coordinator Q6): the operator's latest edition,
     segmented, the concept whose number is the key's. A blind key has no draft to read it
     from, and the labeller needs the drawing, never a draft."""
+    return await _off_pool(_blind_region, key, store)
+
+
+def _blind_region(key: str, store: BlobStore) -> Response:
     operator_id, _, number = key.partition(":")
     with _sessions()() as session:
-        latest = session.scalars(
-            select(SourceDocument.sha256)
-            .where(SourceDocument.operator_id == operator_id)
-            .order_by(SourceDocument.edition.desc())
-        ).first()
-        doc = document_by_hash(session, latest) if latest is not None else None
+        doc = _latest_document(session, operator_id)
     if doc is None or not number:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no document for {key}")
     try:
-        regions = segment_document(doc, store=store)
+        regions = regions_of(doc, store)
     except (KeyError, NoSegmenter):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no regions for {key}") from None
     found = next((r for r in regions if r.number_hint == number), None)
@@ -283,8 +523,12 @@ def blind_region(key: str, _admin: Admin, store: Store) -> Response:
 
 
 @router.get("/{draft_id}/region")
-def region(draft_id: int, _admin: Admin, store: Store) -> Response:
+async def region(draft_id: int, _admin: Admin, store: Store) -> Response:
     """The source region of the draft's item, rendered as a PNG."""
+    return await _off_pool(_draft_region, draft_id, store)
+
+
+def _draft_region(draft_id: int, store: BlobStore) -> Response:
     with _sessions()() as session:
         draft = session.get(Draft, draft_id)
         item = session.get(Item, draft.item_id) if draft is not None else None
@@ -310,14 +554,10 @@ def _png(
 
 
 def _page_box(pdf: bytes, page: int) -> tuple[float, float, float, float]:
-    document = pdfium.PdfDocument(pdf)
-    try:
-        if not 1 <= page <= len(document):
-            return 0.0, 0.0, 0.0, 0.0
-        width, height = document[page - 1].get_size()
-        return 0.0, 0.0, float(width), float(height)
-    finally:
-        document.close()
+    size = page_size(pdf, page)  # under the process's PDFium lock (MKC-30.7)
+    if size is None:
+        return 0.0, 0.0, 0.0, 0.0
+    return 0.0, 0.0, size[0], size[1]
 
 
 class DecisionBody(BaseModel):
@@ -351,6 +591,10 @@ def decide(
     if not idempotency_key or not idempotency_key.strip():
         raise HTTPException(
             status.HTTP_428_PRECONDITION_REQUIRED, detail="the Idempotency-Key header is required"
+        )
+    if _etag(if_match) is None:  # MKC-30: the body hash the reviewer saw (decision 102)
+        raise HTTPException(
+            status.HTTP_428_PRECONDITION_REQUIRED, detail="the If-Match header is required"
         )
     sessions = _sessions()
     ops = DocumentOps(sessions, store)

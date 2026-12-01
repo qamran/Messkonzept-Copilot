@@ -369,6 +369,11 @@ class GoldItem(Base):
         UniqueConstraint("kind", "key", "blind", name="uq_gold_item_kind_key_blind"),
         CheckConstraint("split IN ('dev', 'test')", name="ck_gold_item_split"),
         CheckConstraint("NOT blind OR drafted_by IS NULL", name="ck_gold_item_blind_no_drafter"),
+        CheckConstraint(
+            "(second_payload IS NULL) = (second_drafted_by IS NULL)"
+            " AND (NOT blind OR second_payload IS NULL)",
+            name="ck_gold_item_second_opinion",
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -379,6 +384,12 @@ class GoldItem(Base):
     drafted_by: Mapped[str | None] = mapped_column(Text, nullable=True)
     verified_by: Mapped[str | None] = mapped_column(Text, nullable=True)
     blind: Mapped[bool] = mapped_column(Boolean)
+    # MKC-30.12 (migration 0018): another gold drafter's reading of a drafted item, shown as
+    # hints in the Gold check; never the item's payload, drafter or verifier.
+    second_payload: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    second_drafted_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # MKC-30.13 (migration 0019): the prompt version of a gold draft; null before the legend.
+    draft_prompt: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = _updated()
 
@@ -413,3 +424,32 @@ class ReviewDecision(Base):
     response: Mapped[dict[str, Any]] = mapped_column(JSONB)
     decided_by: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = _created()
+
+
+# --- MKC-30: the approved catalogue (lane A, decisions 56 and 102) ------------------------
+
+
+class Messkonzept(Base):
+    """One approved Messkonzept record: the catalogue (MKC-30.1, feature 41). One record per
+    record key (document hash, concept key; decision 56). `body` is the approved
+    `MesskonzeptDraft` JSON and `body_hash` its `mkc.harness.drafts.body_hash`. A committed
+    record names its item and decision; an imported one (`mkc catalogue import`, a restore)
+    has neither. Lane B's advisor (MKC-37) reads this table."""
+
+    __tablename__ = "messkonzept"
+    __table_args__ = (
+        UniqueConstraint("document_hash", "concept_key", name="uq_messkonzept_record_key"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    document_hash: Mapped[str] = mapped_column(Text)
+    concept_key: Mapped[str] = mapped_column(Text)
+    body: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    body_hash: Mapped[str] = mapped_column(String(64))
+    approved_by: Mapped[str] = mapped_column(Text)  # the decision's `decided_by` (Clerk `sub`)
+    approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    item_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("item.id"), nullable=True)
+    decision_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("review_decision.id"), nullable=True
+    )
+    committed_at: Mapped[datetime] = _created()

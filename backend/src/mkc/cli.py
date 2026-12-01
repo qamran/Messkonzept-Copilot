@@ -319,3 +319,46 @@ app.add_typer(corpus_app, name="corpus")
 from mkc.gold.cli import gold_app  # noqa: E402  (kept with its mount for parallel lanes)
 
 app.add_typer(gold_app, name="gold")
+
+# --- MKC-30: `mkc catalogue` (lane A) -----------------------------------------------------
+from mkc.extraction.catalogue import (  # noqa: E402  (kept with its mount for parallel lanes)
+    CatalogueError,
+    export_records,
+    import_records,
+)
+
+catalogue_app = typer.Typer(no_args_is_help=True, help="Export and import the catalogue.")
+app.add_typer(catalogue_app, name="catalogue")
+
+
+@catalogue_app.command("export")
+def catalogue_export(
+    out: Annotated[Path, typer.Option("--out", help="The JSON file to write.")],
+) -> None:
+    """Write every catalogue record as JSON (exit 1, no file, when one is not facts only)."""
+    import json
+
+    with _sessions()() as session:
+        try:
+            data = export_records(session)
+        except CatalogueError as error:
+            raise _fail("export refused: " + "; ".join(error.problems), 1) from error
+    out.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    typer.echo(f"{len(data['records'])} records written to {out}")
+
+
+@catalogue_app.command("import")
+def catalogue_import(path: Path) -> None:
+    """Restore records from an export: all checked first, nothing stored when one fails."""
+    import json
+
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise _fail(f"catalogue file {path}: {error}", 2) from error
+    try:
+        with _sessions().begin() as session:
+            added = import_records(session, data)
+    except CatalogueError as error:
+        raise _fail("import refused, nothing stored: " + "; ".join(error.problems), 2) from error
+    typer.echo(f"{added} records imported, {len(data['records']) - added} already stored")

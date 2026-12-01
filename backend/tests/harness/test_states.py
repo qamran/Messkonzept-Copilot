@@ -20,6 +20,7 @@ DESIGN_EDGES: set[tuple[str, str]] = {
     ("running", "draft_saved"),
     ("running", "failed"),
     ("draft_saved", "pending_approval"),
+    ("draft_saved", "rejected"),  # MKC-30: superseded before its enqueue, decision 102
     ("pending_approval", "approved"),
     ("pending_approval", "rejected"),
     ("approved", "committed"),
@@ -86,7 +87,7 @@ def test_every_pair_not_in_the_table_is_refused() -> None:
             with pytest.raises(InvalidTransition):
                 transition(a, b)
             refused += 1
-    assert refused == 8 * 8 - 7 + 5 * 5 - 7
+    assert refused == 8 * 8 - 8 + 5 * 5 - 7  # 8 item edges since MKC-30
 
 
 def test_item_and_run_states_do_not_mix() -> None:

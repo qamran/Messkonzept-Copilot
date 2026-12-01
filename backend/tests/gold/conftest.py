@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from sqlalchemy import Engine, text
 
+from mkc.extraction.legend import Legend, LegendEntry
 from tests.harness.conftest import engine
 
 __all__ = ["engine"]
@@ -20,6 +21,12 @@ checked on its raw bytes: the word must not appear anywhere in it."""
 
 SENTINEL_LBS = "9907654321098"
 """The draft's LBS code: 13 digits, so it cannot carry the sentinel word."""
+
+GOLD_LEGEND = Legend(
+    page=3,
+    entries={"Z1": LegendEntry(wording="Messeinrichtungen", kind="meter", code="Zweirichtung")},
+)
+"""MKC-30.13: the gold drafter needs the operator's legend; these tests use a small one."""
 
 
 def draft_payload(**overrides: Any) -> dict[str, Any]:

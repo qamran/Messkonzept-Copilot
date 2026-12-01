@@ -1,7 +1,17 @@
 import { useId, useRef, useState } from 'react'
 
-import { RegionImage } from '@/components/review/RegionImage'
+import { LabelForm } from '@/components/review/LabelForm'
+import { ReviewCard } from '@/components/review/ReviewCard'
 import { Button } from '@/components/ui/button'
+import {
+  checkForm,
+  type FieldErrors,
+  LabelRefused,
+  type LabelFormState,
+  serverErrors,
+  toForm,
+  toLabel,
+} from '@/lib/messkonzept'
 import {
   type DecisionRequest,
   type Finding,
@@ -16,6 +26,9 @@ import {
 // MKC-29: one draft beside its source region, with its findings and the decision controls.
 // An inferred LBS code is marked (it was never printed by the operator); flagged text and
 // checks that did not run are shown, never hidden (decision 97).
+// MKC-30.20 (the user's approval pass, 01.12.2026): "Edit" opens the label form filled with the
+// draft (no raw JSON); "Save edit" checks the form, then sends it as the edit; the decision
+// API's 422 shows at its field. No second reading, gold item or blind label is shown here.
 
 function Findings({ title, findings }: { title: string; findings: Finding[] }) {
   if (findings.length === 0) return null
@@ -55,12 +68,12 @@ function LbsCodes({ codes }: { codes: LbsEntry[] }) {
 
 export function EntryCard({ entry, onDecided }: { entry: QueueEntry; onDecided: (draftId: number) => void }) {
   const reasonId = useId()
-  const editId = useId()
   const overrideId = useId()
   const keys = useRef(new Map<string, string>())
   const [reason, setReason] = useState('')
   const [editing, setEditing] = useState(false)
-  const [editText, setEditText] = useState('')
+  const [form, setForm] = useState<LabelFormState | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [override, setOverride] = useState(false)
   const [overrideReason, setOverrideReason] = useState('')
   const [refused, setRefused] = useState<Finding[]>([])
@@ -93,7 +106,8 @@ export function EntryCard({ entry, onDecided }: { entry: QueueEntry; onDecided: 
         return
       }
       setRefused(refusalFindings(answer.detail))
-      setMessage(refusalMessage(answer))
+      setFieldErrors(Array.isArray(answer.detail) ? serverErrors(new LabelRefused(answer.status, answer.detail)) : {})
+      setMessage(Array.isArray(answer.detail) ? 'The server refused the edit; see the marked fields.' : refusalMessage(answer))
     } finally {
       setBusy(false)
     }
@@ -108,34 +122,36 @@ export function EntryCard({ entry, onDecided }: { entry: QueueEntry; onDecided: 
   }
 
   function onSaveEdit() {
-    let edited: unknown
-    try {
-      edited = JSON.parse(editText)
-    } catch {
-      setMessage('The edited draft is not valid JSON.')
+    if (!form) return
+    const found = checkForm(form)
+    setFieldErrors(found)
+    if (Object.keys(found).length > 0) {
+      setMessage('Fix the marked fields first.')
       return
     }
-    void decide(withOverride({ action: 'edit', edited }))
+    void decide(withOverride({ action: 'edit', edited: toLabel(form) }))
   }
 
   function onEdit() {
-    setEditText(JSON.stringify(body, null, 2))
+    setForm((current) => current ?? toForm(body))
     setEditing((open) => !open)
   }
 
   return (
-    <article className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
-      <div>
-        <RegionImage path={`/api/review/${entry.draft_id}/region`} alt={`Source region of draft ${entry.draft_id}`} />
-      </div>
+    <ReviewCard
+      heading={body.title}
+      regionPath={`/api/review/${entry.draft_id}/region`}
+      regionAlt={`Source region of draft ${entry.draft_id}`}
+      meta={
+        <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted-foreground">
+          <span>Concept {body.number}</span>
+          <span>Page {body.source?.page}</span>
+          <span>{body.operator}</span>
+          {entry.priority !== null && entry.priority !== undefined ? <span>Priority {entry.priority.toFixed(2)}</span> : null}
+        </p>
+      }
+    >
       <div className="space-y-3">
-        <div>
-          <h2 className="font-heading text-lg font-semibold">{body.title}</h2>
-          <p className="text-sm text-muted-foreground">
-            Concept {body.number} · page {body.source?.page} · {body.operator}
-            {entry.priority !== null && entry.priority !== undefined ? ` · priority ${entry.priority.toFixed(2)}` : ''}
-          </p>
-        </div>
         {entry.flagged ? (
           <div role="alert" className="space-y-1 rounded-md border border-destructive p-2 text-sm">
             <p className="font-medium">Flagged: the source text may hold instructions aimed at an AI. Check it before you decide.</p>
@@ -174,23 +190,6 @@ export function EntryCard({ entry, onDecided }: { entry: QueueEntry; onDecided: 
             className="w-full rounded-md border p-2 text-sm"
           />
         </div>
-        {editing ? (
-          <div className="space-y-1">
-            <label htmlFor={editId} className="block text-sm font-medium">
-              Edited draft (JSON)
-            </label>
-            <textarea
-              id={editId}
-              value={editText}
-              onChange={(event) => setEditText(event.target.value)}
-              rows={12}
-              className="w-full rounded-md border p-2 font-mono text-xs"
-            />
-            <Button type="button" size="sm" onClick={onSaveEdit} disabled={busy}>
-              Save edit
-            </Button>
-          </div>
-        ) : null}
         {refused.length > 0 ? (
           <div className="space-y-2 rounded-md border border-destructive p-2">
             <Findings title="Refused for these errors" findings={refused} />
@@ -214,7 +213,7 @@ export function EntryCard({ entry, onDecided }: { entry: QueueEntry; onDecided: 
             ) : null}
           </div>
         ) : null}
-        {message ? <p className="text-sm text-destructive">{message}</p> : null}
+        {message && !editing ? <p className="text-sm text-destructive">{message}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Button type="button" onClick={() => void decide(withOverride({ action: 'approve' }))} disabled={busy}>
             Approve
@@ -226,7 +225,19 @@ export function EntryCard({ entry, onDecided }: { entry: QueueEntry; onDecided: 
             Reject
           </Button>
         </div>
+        {editing && form ? (
+          <div className="space-y-4 rounded-lg border p-3">
+            <h3 className="text-base font-semibold">Edit the draft</h3>
+            <LabelForm value={form} onChange={setForm} errors={fieldErrors} />
+            <div className="flex flex-wrap items-center gap-3 border-t pt-3">
+              <Button type="button" onClick={onSaveEdit} disabled={busy}>
+                Save edit
+              </Button>
+              {message ? <p className="text-sm text-destructive">{message}</p> : null}
+            </div>
+          </div>
+        ) : null}
       </div>
-    </article>
+    </ReviewCard>
   )
 }

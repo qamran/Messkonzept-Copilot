@@ -4,12 +4,13 @@ Item tools are the only tools the model sees. Run-level operations are harness c
 are registered here only so they get the same validation and tracing.
 
 The functions are placeholders until a factory makes them real; the owning tickets replace
-the rest: `validate_draft` (MKC-28), `commit_record` (MKC-29). A
-placeholder returns the structured error `not_implemented`; none fakes success.
+the rest. A placeholder returns the structured error `not_implemented`; none fakes success.
 `fetch_document`, `segment_document` (MKC-21), `extract_text`, `extract_tables` (MKC-22) and
 `render_region` (MKC-23) and `read_diagram` (MKC-26) are real when `default_registry` gets a
 `DocumentOps`; `save_draft`
-and `enqueue_approval` (MKC-23) when it gets `sessions` (or the baseline's memory). The item
+and `enqueue_approval` (MKC-23) when it gets `sessions` (or the baseline's memory), and
+`commit_record` (MKC-30: a decision id, `mkc.harness.commit.commit_record`) with `sessions`
+only. The item
 tools read the PDF by the item's document hash; the model never names a document.
 
 `save_draft` writes only its own item's draft, idempotently by (document hash, concept
@@ -34,8 +35,9 @@ from sqlalchemy.orm import Session, sessionmaker
 from mkc.extraction.draft import MesskonzeptDraft
 from mkc.extraction.operations import DocumentOps
 from mkc.harness.baseline import RunMemory, make_memory_enqueue, make_memory_save_draft
+from mkc.harness.commit import commit_record
 from mkc.harness.drafts import make_enqueue_approval, make_save_draft
-from mkc.harness.tools import Tool, ToolEnv, ToolRegistry, ToolTracer
+from mkc.harness.tools import Tool, ToolEnv, ToolRefused, ToolRegistry, ToolTracer
 
 
 class _Args(BaseModel):
@@ -110,6 +112,25 @@ class DraftIdArgs(_Args):
     draft_id: str = Field(min_length=1)
 
 
+class DecisionIdArgs(_Args):
+    decision_id: str = Field(min_length=1)
+
+
+def make_commit_record(sessions: sessionmaker[Session]) -> Any:
+    """`commit_record` as a run-level operation (MKC-30, decision 53): `{"record_id": id}`.
+    The worker's pass calls `mkc.harness.commit` directly; this entry gives the same call
+    the registry's validation and tracing."""
+
+    def commit(args: BaseModel, env: ToolEnv) -> Any:
+        raw = str(args.model_dump()["decision_id"])
+        if not (raw.isascii() and raw.isdigit()):
+            raise ToolRefused("invalid_args", f"decision_id {raw!r} is not a decision row id")
+        # A refused commit (`CommitRefused`) is `tool_failed`, not a validation failure.
+        return {"record_id": commit_record(sessions, int(raw))}
+
+    return commit
+
+
 def _placeholder(ticket: str) -> Any:
     def not_built(args: BaseModel, env: ToolEnv) -> Any:
         raise NotImplementedError(f"comes in {ticket}")
@@ -146,8 +167,8 @@ RUN_OPERATIONS: tuple[Tool, ...] = (
          _placeholder("MKC-21"), side_effect=False, deterministic=True),
     Tool("enqueue_approval", "Queue a saved draft for human approval.", DraftIdArgs,
          _placeholder("MKC-23"), side_effect=True, deterministic=False),
-    Tool("commit_record", "Commit an approved draft to the catalogue.", DraftIdArgs,
-         _placeholder("MKC-29"), side_effect=True, deterministic=False),
+    Tool("commit_record", "Commit an approved decision's draft to the catalogue.",
+         DecisionIdArgs, _placeholder("MKC-30"), side_effect=True, deterministic=False),
 )  # fmt: skip
 
 
@@ -174,6 +195,8 @@ def default_registry(
     elif sessions is not None:
         real |= {"save_draft": make_save_draft(sessions),
                  "enqueue_approval": make_enqueue_approval(sessions)}  # fmt: skip
+    if sessions is not None:
+        real["commit_record"] = make_commit_record(sessions)
     if documents is not None:
         real |= {
             "fetch_document": documents.fetch,

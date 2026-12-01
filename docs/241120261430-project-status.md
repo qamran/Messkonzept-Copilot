@@ -365,8 +365,43 @@ User choices:
   - approve stops at `approved`; the commit into the catalogue is MKC-30
   - blind mode lists the gold keys with their source region and no draft, and saves the user's own label as the key's blind gold item
 - **Without the decision layer:** the queue still loads in creation order and names the checks that did not run.
-- **Open for MKC-30:** an item that a later save took the draft from and that crashed before its enqueue stays `draft_saved`, so its run stays `awaiting_approval`.
+- **Closed in MKC-30:** an item that a later save took the draft from and that crashed before its enqueue no longer holds its run: the worker's pass rejects it once the key is decided (decision 102).
 - **LLM spend (MKC-29):** none (no live call).
+
+## Commit and catalogue (MKC-30)
+
+- **State (01.12.2026):** built in lane A, branch `mkc-30-commit-catalogue`, sub-issues MKC-30.1 to 30.20 (`#265`–`#284`); the user's approval pass and the commit pass are done; PR for review. Earlier state (30.11.2026): sub-issues MKC-30.1 to 30.6 (`#265`–`#270`). Migration `0017` (`messkonzept`), granted by the coordinator. The PR waits for the user's blind labels and approval pass.
+- **What it does (decisions 102 to 104):**
+  - an approved draft becomes one record in the catalogue table `messkonzept`, once per concept of a document, also after a crash or two approvals at once
+  - the worker commits approvals on its own, between runs, with no model call
+  - a run is `done` only when every item is committed, rejected or failed
+  - every run has a report: items per state, cost, retries and validation failures (`GET /api/runs/{id}/report`, admins only)
+  - `mkc catalogue export` and `import` move the catalogue as JSON; import only restores approved records and stores nothing when one record fails
+  - carried from MKC-29: a decision needs `If-Match`; a retried decision settles its run; an item that crashed before its enqueue no longer holds its run
+  - the review page's source regions load in parallel again: PDFium calls are serialised by one lock (MKC-30.7)
+  - blind labelling shows every source region without 401s: the API segments a document once and keeps the result, region work runs off the auth check's threadpool, and the page loads regions near the view, four at a time, retrying a 401 once with a fresh token (MKC-30.8). On the real Berlin PDF a blind region request took about 2 s each time before and about 0.04 s after the first; a burst of 56 region requests over 6 connections with a token 30 s from expiry gave 26 × 401 in 40.41 s before and none in 2.93 s after
+  - each blind label box opens with a template of facts the harness knows (operator, number, the latest edition's hash and page), with `TODO:` placeholders for what the user reads off the drawing; a label that still holds a placeholder is refused, so an untouched template is never gold (MKC-30.9)
+  - the blind label is a form: fields, dropdowns and checkboxes instead of JSON; LBS codes typed as printed are saved as 13 digits; problems and the server's refusals show next to their field (MKC-30.10)
+  - the gold check: the review page's third mode lists the drafted gold items, unverified first; the user corrects each in the form beside its source region and saves it as verified (the import path: `verified_by` set, `drafted_by` kept); two tabs can't overwrite each other (MKC-30.11)
+  - the user's ruling (01.12.2026): the Berlin test side's gold is drafted by `gold_draft` and verified in the form, with no blind subset, so no blind-agreement number is reported for it (decision 102 (10))
+  - second opinions: another gold drafter's reading (loaded with `mkc gold second-opinion` from an export file; migration `0018`) shows in the Gold check as hints next to the fields where it differs, with a count per card; the user's value is what is saved (MKC-30.12)
+  - the gold drafter gets the operator's legend, as `read_diagram` does: without it the earlier drafts read the sensor `S` as a meter; a catalogue without a legend drafts nothing; each draft records its prompt (`gold_draft.v1`, migration `0019`) (MKC-30.13)
+  - the user's footnote and inverter rules (01.12.2026) for all gold: the gold prompt `gold_draft.v2` states them, new drafts record it, and the label form shows them as help; the Gold check compares marked footnotes by marker (MKC-30.14, decision 102 (13))
+  - the Gold check showed the second opinion's differences as coloured fields with badges and a legend (MKC-30.15, decision 102 (14)); the user found that more confusing and it was taken out in MKC-30.16
+  - the Gold check now marks only words and values: under a differing text field a plain "claude-haiku-5.5 read:" line with the differing words coloured (this draft's own green, the second reading's red and struck through, shared words plain; whitespace is no difference); a differing value is shown struck through in red; an item only here gets a plain note; an item only in the second reading a plain line with "Add"; two readings of one footnote or application pair by word overlap (MKC-30.16, decision 102 (15))
+  - the review page shows one item at a time beside a list with status and progress, uses the window's width, keeps the drawing in view beside the form, and has compact collapsible sections, growing text fields and Previous/Next with j and k; the mode and item are in the URL (MKC-30.17, decision 102 (16))
+  - for the evaluation (MKC-31): compare marked footnotes by marker and unmarked notes by whitespace-collapsed text (line breaks included: gold keeps the user's line breaks since MKC-30.19); a drawn inverter missing from an extraction is a miss
+  - long text keeps the user's line breaks: the form saves footnotes, applications, titles, conditions and rationales as typed, and a difference only in line breaks is no difference (MKC-30.19, decision 102 (18); the footnote rule's point 4 is now "line breaks kept as printed")
+  - the review queue's Edit opens the label form with the draft's values instead of a JSON box; the edit is checked first and the server's refusals show at their fields (MKC-30.20, decision 102 (19))
+  - the vocabulary of meter purposes, directions and component kinds, with typical uses and both operators' legends mapped to our codes: `docs/011220261446-messkonzept-vocabulary.md`; the label form shows each purpose's and kind's meaning (MKC-30.18, decision 102 (17))
+  - later extraction finding (not fixed here): the customer's ordinary loads ("Verbrauchseinrichtungen des Anschlussnehmers") have no component kind; not recorded in this gold pass (the user's ruling, 01.12.2026); a later extraction ticket changes the schema, the extractor, the gold and SachsenNetze together (decision 102 (17))
+  - later extraction finding (not fixed here): the extractor's prompt `read_diagram.v1.md` does not carry the footnote and inverter rules; it is left unchanged so the measured extractor stays the one that ran, and a later extraction ticket decides on a `read_diagram.v2`
+- **End to end (success criterion 2):** one Berlin item live first (local Compose database and worker); the full Berlin run after the coordinator's go; then the user's approval pass in `/review`. The counts go into the line `Berlin end to end` here once the pass is done.
+- **Berlin end to end:** 26 items, 19 committed, 0 rejected, 7 failed
+  - run 2 (01.12.2026): the user approved all 19 drafts in `/review` (19 `approve` decisions, 18:43:11 to 18:43:32), the worker's commit pass committed them (19 records in `messkonzept`), the run is `done`
+  - the 7 failed items (`step_limit`: `1.1`, `4.4`, `6`, `6.1`, `6.3`, `7`, `12`) are not retried (minimal live calls during development); they go to a later ticket
+  - open item: the user approved the 19 drafts quickly to keep the work moving and will revisit them if they turn out wrong; the catalogue records were not compared one by one against the drawings
+- **LLM spend (MKC-30):** see the lane file's live log; the ceiling is EUR 2.00.
 
 ## Decision layer wiring (MKC-47)
 

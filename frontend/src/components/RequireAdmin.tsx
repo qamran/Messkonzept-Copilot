@@ -2,6 +2,7 @@ import { useUser } from '@clerk/react'
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 
+import { CurrentUser } from '@/lib/currentUser'
 import { isAdmin } from '@/lib/roles'
 
 /**
@@ -28,5 +29,7 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
       </section>
     )
   }
-  return <>{children}</>
+  // MKC-30.17: the review page names the signed-in verifier "you"
+  const me = user ? { id: user.id, name: user.fullName ?? null } : null
+  return <CurrentUser.Provider value={me}>{children}</CurrentUser.Provider>
 }

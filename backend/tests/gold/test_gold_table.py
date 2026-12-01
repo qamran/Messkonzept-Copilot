@@ -19,7 +19,7 @@ from sqlalchemy import Engine, inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from tests.gold.conftest import draft_payload
+from tests.gold.conftest import GOLD_LEGEND, draft_payload
 from tests.gold.test_gold_draft import TEXT, Recorder, custom_config
 
 KEY = "stromnetz-berlin:4.1"
@@ -29,7 +29,8 @@ def _gold_draft(payload: dict[str, Any], key: str = KEY) -> Any:
     from mkc.gold.draft import draft_concept
 
     config = custom_config(gold="y/gold")
-    return draft_concept(Recorder(payload).client(config), config, key=key, text=TEXT)
+    return draft_concept(Recorder(payload).client(config), config, key=key, text=TEXT,
+                         legend=GOLD_LEGEND)  # fmt: skip
 
 
 def _rows(engine: Engine) -> list[Any]:

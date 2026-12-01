@@ -241,4 +241,7 @@ def test_execute_run_differs_by_mode_only_in_the_switches(
     assert changed == {"save_draft"}
     runs = [r.for_context("run") for r in (full["registry"], baseline["registry"])]
     assert [t.to_spec() for t in runs[0]] == [t.to_spec() for t in runs[1]]
-    assert {a.name for a, b in zip(*runs, strict=True) if a != b} == {"enqueue_approval"}
+    # MKC-30: `commit_record` is built from each run's `sessions` in both modes, the same
+    # operation (its spec is equal above) in a new closure, so it compares unequal too.
+    changed_runs = {a.name for a, b in zip(*runs, strict=True) if a != b}
+    assert changed_runs == {"enqueue_approval", "commit_record"}

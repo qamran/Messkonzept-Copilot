@@ -26,11 +26,13 @@ def store_gold_draft(session: Session, draft: GoldDraft, *, split: str) -> None:
     if row is None:
         session.add(
             GoldItem(kind="concept", key=draft.key, split=split, blind=False,
-                     payload=draft.payload, drafted_by=draft.drafted_by)
+                     payload=draft.payload, drafted_by=draft.drafted_by,
+                     draft_prompt=draft.prompt)
         )  # fmt: skip
         return
     if row.verified_by is not None:
         raise VerifiedItem(f"{draft.key} is verified by {row.verified_by}; not overwritten")
     row.payload = draft.payload
     row.drafted_by = draft.drafted_by
+    row.draft_prompt = draft.prompt
     row.split = split

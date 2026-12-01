@@ -26,8 +26,13 @@ function apiBase(): URL {
  * `path` must start with a single `/` (e.g. `/api/me`) and is appended to `VITE_API_URL`.
  * The final URL must stay on the API origin, so the token never goes to another host.
  * When the user is signed out, the request goes out without an Authorization header.
+ * `freshToken` skips Clerk's token cache (a retry after a 401, MKC-30.8).
  */
-export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+export async function apiFetch(
+  path: string,
+  init: RequestInit = {},
+  { freshToken = false }: { freshToken?: boolean } = {},
+): Promise<Response> {
   if (!path.startsWith('/') || path.startsWith('//') || UNSAFE_PATH.test(path)) {
     throw new Error(`apiFetch needs a plain path starting with "/", got ${JSON.stringify(path)}`)
   }
@@ -38,7 +43,7 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   }
 
   const headers = new Headers(init.headers)
-  const token = await getToken()
+  const token = await (freshToken ? getToken({ skipCache: true }) : getToken())
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)
   }
