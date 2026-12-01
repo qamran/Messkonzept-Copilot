@@ -35,6 +35,7 @@ def test_the_gold_list_carries_the_second_opinions_differences(
     assert listed["stromnetz-berlin:3"]["second_opinion"] == {
         "drafted_by": HAIKU,
         "differences": [{"path": "title", "value": SECOND_TITLE}],
+        "payload": second,  # MKC-30.15: the page compares it with the user's current form
     }
     assert listed["stromnetz-berlin:3"]["payload"] == drafted, "the hint never fills the payload"
     assert listed["stromnetz-berlin:4"]["second_opinion"] is None

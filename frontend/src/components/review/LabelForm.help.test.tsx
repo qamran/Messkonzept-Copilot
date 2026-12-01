@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { hintsFor, toForm } from '@/lib/messkonzept'
+import { toForm } from '@/lib/messkonzept'
 
 import { LabelForm } from './LabelForm'
 
@@ -40,16 +40,4 @@ describe('LabelForm help (MKC-30.14)', () => {
   })
 })
 
-describe('hintsFor footnotes by marker (MKC-30.14)', () => {
-  it('puts a marked footnote difference under Footnotes', () => {
-    const notes = hintsFor(
-      [
-        { path: 'footnotes[*1)]', value: '*1) Erzeugung' },
-        { path: 'footnotes[*2)]', value: null },
-      ],
-      toForm(LABEL),
-      'claude-haiku-5.5',
-    )
-    expect(notes.footnotes).toEqual(['claude-haiku-5.5 read: *1) Erzeugung', 'claude-haiku-5.5 read: no footnote *2)'])
-  })
-})
+// MKC-30.15: the footnote hints by marker moved into `compareWithSecond` (src/lib/compare.test.ts).
