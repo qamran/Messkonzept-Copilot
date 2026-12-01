@@ -1,0 +1,11 @@
+# The advisor's drafted prose rule rows (MKC-37, decisions 108 and 109).
+#
+# Only rows drafted by the `rule_draft` role and checked by `rule_check` (another model family)
+# live here, with their provenance and status as the drafting run produced them:
+# `machine_verified` (both models agree and the quote is on the cited page) or `needs_review`.
+# Derived rows are not stored here: `mkc advisor rules sync` computes them from each
+# environment's own approved catalogue. A human verifies `needs_review` rows in the product
+# (`/advisor/rules`); the database keeps that, never this file.
+#
+# Written by `mkc advisor rules draft`; empty until the one live drafting run.
+rules: []

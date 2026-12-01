@@ -1,8 +1,10 @@
 """MKC-37: the real `backend/data/rules.yaml` (provenance per row).
 
-Structural checks only. The file holds rows derived from the approved catalogue and the
-Codeliste, plus AI-drafted prose conditions from one live run after the coordinator's go
-(new ruling 1 (b), (f)); a human verifies `needs_review` rows in the product, never in it.
+Structural checks only. Coordinator ruling E (01.12.2026): the file holds only the
+AI-drafted prose rows from one live run after the coordinator's go (new ruling 1 (b), (f)),
+with their status and provenance; derived rows are computed at sync time from each
+environment's own catalogue, so none is in the file. A human verifies `needs_review` rows in
+the product, never in it. Until the live run the file is empty (`rules: []`).
 """
 
 from mkc.advisor.rules import RULES_FILE, load_rules_file
@@ -15,18 +17,15 @@ def test_rules_file_exists() -> None:
 
 
 def test_every_row_has_a_source() -> None:
-    rules = load_rules_file()
-
-    assert rules, "the rule table is empty"
-    for rule in rules:
+    for rule in load_rules_file():
         assert rule.provenance.sources, rule.id
         assert all(s.strip() for s in rule.provenance.sources), rule.id
 
 
-def test_derived_rows_cite_an_lbs_structure() -> None:
+def test_the_file_holds_only_drafted_rows() -> None:
     for rule in load_rules_file():
-        if rule.status == "derived":
-            assert any(code in " ".join(rule.provenance.sources) for code in rule.lbs), rule.id
+        assert rule.status in ("machine_verified", "needs_review"), rule.id
+        assert rule.concept_key, rule.id
 
 
 def test_machine_verified_rows_name_two_model_families() -> None:

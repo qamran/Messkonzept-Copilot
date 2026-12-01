@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 21:28
+**Last updated:** 01.12.2026, 21:29
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -96,6 +96,7 @@ Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLb
 
 ## Recent log
 
+- **01.12.2026 21:29** Development agent: `mkc/advisor/rules.py` (row, statuses, `concept_key`, file loader, `sync_rules`, `load_rules`, `verify_rule`, `send_to_review`); `rules.yaml` holds only drafted rows (ruling E), empty until the live run; the test agent's `test_rules_file.py` changed for ruling E (no non-empty check, no derived rows in the file); own tests `test_rules_review.py` (11 passed).
 - **01.12.2026 21:28** Development agent: `advisor_rule` table: ORM model and migration 0020 (down_revision 0019, main's head).
 - **01.12.2026 21:28** Development agent: sub-issues #296 to #303 (MKC-37.1 to .8) created, assigned to `qamran`, linked to #37; roles `rule_draft` (google/gemini-3.8-flash) and `rule_check` (anthropic/claude-haiku-5.5) added.
 - **01.12.2026 21:16** Test agent: `12fb59c` mints tokens per request in `test_rules_api.py`, makes the missing-page case real, keys the system-message check on a marker, and refuses a same-family checker in `draft_rule`. Backend `8 errors in 0.68s`; with `--continue-on-collection-errors` `54 passed, 8 errors in 11.25s`. Branch pushed.
