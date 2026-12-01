@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 21:39
+**Last updated:** 01.12.2026, 21:44
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -94,6 +94,7 @@ Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLb
 ### Open questions for the coordinator
 
 1. **Berlin's full feed-in concepts derive `feed_in: surplus`.** Berlin draws concepts 1 and 1.2 ("Volleinspeisung") with a `Zweirichtung` meter, so the pinned mapping (decision 109 (2)) gives `surplus`: a full feed-in site then matches neither, and a surplus site gets 1, 1.2 and 2 as candidates. A fix from verified data: read `feed_in` from the LBS structure where the drawing is ambiguous (`9992000000034` has an optional Verbrauch MaLo, `0-1`; `9992000000042` a required one). Not built: it changes the test agent's mapping. Should it be?
+
 ## Next steps
 
 1. Test agent: mutation pass on the branch head.
@@ -103,6 +104,7 @@ Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLb
 
 ## Recent log
 
+- **01.12.2026 21:44** Development agent: pre-PR gate run 1 failed: `tests/models/test_config.py::test_roles_match_the_ticket` (the role list did not name the two new roles; appended as earlier lanes did) and markdownlint MD032/MD022 in this file; both fixed.
 - **01.12.2026 21:39** Development agent: decisions 108–110 in design section 18, status doc (MKC-37 line, decision block 108–110), lane file (answers A to H, open question on Berlin's full feed-in, live-run request).
 - **01.12.2026 21:36** Development agent: `AdvisorRulesPage.tsx` and the `/advisor/rules` route under `RequireAdmin` (one route in `App.tsx`); machine-verified rows listed with "Send to review"; `npx vitest run src/lib/advisorRules src/pages/AdvisorRulesPage`: `Test Files  4 passed (4)`, `Tests  20 passed (20)`; lint and typecheck pass.
 - **01.12.2026 21:36** Development agent: `frontend/src/lib/advisorRules.ts` (`listRules`, `listLbs`, `verifyRule`, `sendToReview`); `npx vitest run src/lib/advisorRules` green.
