@@ -13,7 +13,7 @@ from typer.testing import CliRunner
 from mkc.cli import app
 from mkc.models.client import ModelClient
 from tests.extraction.conftest import make_pdf
-from tests.gold.conftest import draft_payload
+from tests.gold.conftest import GOLD_LEGEND, draft_payload
 from tests.gold.test_gold_draft import Recorder
 
 runner = CliRunner()
@@ -42,6 +42,7 @@ def fake(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[Recorder, Pat
 
     monkeypatch.setattr("mkc.gold.cli.make_client", client)
     monkeypatch.setattr("mkc.gold.cli.fetch_catalogue", lambda operator: PDF)
+    monkeypatch.setattr("mkc.gold.cli.extract_legend", lambda pdf: GOLD_LEGEND)  # MKC-30.13
     return recorder, split
 
 

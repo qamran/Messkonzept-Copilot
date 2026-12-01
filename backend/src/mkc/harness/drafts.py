@@ -18,7 +18,9 @@ takes the key's draft row `FOR UPDATE` (so it waits for a save that holds it), a
 replayed idempotency key with the stored answer, and moves the item the queue row points at
 `pending_approval -> approved | rejected`. Older pending items of the key become `rejected`
 (superseded). An item that a later save took the draft from and that crashed before its
-enqueue stays `draft_saved` (it owns no draft row; decision 100 (4)).
+enqueue stays `draft_saved` here (it owns no draft row; decision 99 (7)); the worker's commit
+pass rejects it once the key is decided (MKC-30, `mkc.harness.commit`, decision 102). A
+replayed decision settles its runs again, so a crash before `settle_run` heals on the retry.
 """
 
 import hashlib
@@ -34,6 +36,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.db.models import Approval, Draft, Item, ReviewDecision
+from mkc.gold.facts import facts_only_problems
 from mkc.harness.queue import settle_run
 from mkc.harness.states import ItemState, transition
 from mkc.harness.tools import ToolEnv, ToolRefused
@@ -206,13 +209,12 @@ def decide_draft(
     an override and its reason. A refusal leaves the database as it was."""
     try:
         with sessions.begin() as session:
-            replayed, answer, runs = _decide(session, decision, check)
+            _replayed, answer, runs = _decide(session, decision, check)
     except IntegrityError as error:  # the same key, taken by a parallel request
         raise DecisionRefused(409, "the idempotency key was used by another request") from error
-    if not replayed:
-        for run_id in runs:
-            with sessions.begin() as session:
-                settle_run(session, run_id)
+    for run_id in runs:  # a replay too: a crash may have cut the first settle (MKC-30)
+        with sessions.begin() as session:
+            settle_run(session, run_id)
     return answer
 
 
@@ -229,7 +231,10 @@ def _decide(
     ).first()
     if prior is not None:
         if prior.draft_id == decision.draft_id and prior.request_hash == decision.fingerprint():
-            return True, dict(prior.response), []
+            answer = dict(prior.response)
+            touched = [prior.item_id, *answer.get(SUPERSEDED, [])]
+            runs = session.scalars(select(Item.run_id).where(Item.id.in_(touched)).distinct())
+            return True, answer, sorted(runs)
         raise DecisionRefused(409, "the idempotency key was used for another request")
     owner_id = session.scalar(select(Approval.item_id).where(Approval.draft_id == draft.id))
     owner = session.get(Item, owner_id) if owner_id is not None else None
@@ -296,6 +301,10 @@ def _check_request(decision: Decision, draft: Draft, owner: Item, check: Checker
     if decision.override and _blank(decision.override_reason):
         raise DecisionRefused(422, "an override needs a reason")
     body = decision.edited if decision.action == "edit" else draft.body
+    problems = facts_only_problems(body)
+    if problems:  # MKC-30, decision 104: never approve what the catalogue can't export
+        message = "the body is not facts only (decision 89 (4)); remove the image or text block"
+        raise DecisionRefused(422, {"message": message, "problems": problems})
     env = ToolEnv(owner.run_id, owner.id, draft.document_hash, draft.concept_key)
     errors = list(check(dict(body or {}), env).get("errors", []))
     if errors and not decision.override:

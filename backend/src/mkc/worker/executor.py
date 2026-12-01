@@ -1,6 +1,9 @@
 """The run executor (MKC-17.2, decision 57): claims a run with a lease and processes it.
 
 - `run_once` claims one run (`claim_run`), runs `process_run` on it and releases the lease.
+  Before the claim it runs the commit pass (`commit_approved`, MKC-30, feature 41): approved
+  decisions become catalogue records, also when no run is claimable (a run that awaits
+  approval is never claimed). The pass needs no model client and no lease.
 - Two threads run while the executor is open (`with Executor(...)`): one touches the heartbeat
   file every `worker_poll_seconds`, so the liveness probe stays green during a long model call
   or a hanging database; the other renews the lease every `worker_lease_renew_seconds`. A
@@ -40,6 +43,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from mkc.config import Settings
 from mkc.extraction.operations import DocumentOps
 from mkc.extraction.storage import LOCAL_CACHE_DIR
+from mkc.harness.commit import commit_approved
 from mkc.harness.faults import FaultInjector
 from mkc.harness.limits import Limits, StopReason, run_usage, stop_run
 from mkc.harness.loop import SETUP_ERRORS
@@ -155,6 +159,8 @@ class Executor:
         was no run to claim."""
         if self._stop.is_set():
             return False
+        if not self._commit_pass():
+            return False
         try:
             run_id = self._claim(run_id)
         except SQLAlchemyError as error:
@@ -177,6 +183,18 @@ class Executor:
                 self._held = None
             if self.tracer is not None:
                 self.tracer.flush()  # bounded by the export timeout; never raises
+        return True
+
+    def _commit_pass(self) -> bool:
+        """Run `commit_approved`. False after a database error (handled like any other);
+        any other error is logged and the claim goes on."""
+        try:
+            commit_approved(self._sessions)
+        except SQLAlchemyError as error:
+            self._database_error(None, error)
+            return False
+        except Exception:
+            log.exception("commit pass failed")
         return True
 
     def _claim(self, run_id: int | None = None) -> int | None:

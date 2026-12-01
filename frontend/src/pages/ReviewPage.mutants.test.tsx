@@ -178,6 +178,7 @@ describe('ReviewPage mutation pass (MKC-29)', () => {
     await open()
     await userEvent.click(screen.getByRole('button', { name: /blind/i }))
     await screen.findByText(KEY)
-    expect((screen.getByLabelText(/label/i) as HTMLTextAreaElement).value).toContain('Meine Beschriftung')
+    // MKC-30.10: the label is a form; the saved title is in its title field.
+    expect((screen.getByLabelText(/^title$/i) as HTMLInputElement).value).toBe('Meine Beschriftung')
   })
 })

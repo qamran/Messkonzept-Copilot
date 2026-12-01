@@ -7,10 +7,15 @@ against the document before anything is drawn; the DPI cap is the caller's (the 
 the one pdfplumber reads. The same bytes, page, bbox and DPI give the same PNG. The PNG names
 its document's sha256 in a text chunk (`mkc-document`, MKC-28), so `read_diagram` can refuse
 a render of another document.
+
+PDFium is not thread-safe (MKC-30.7): the API renders regions on FastAPI's threadpool, and
+parallel use failed with "Data format error" or crashed the process. Every pypdfium2 use in
+the process holds `PDFIUM_LOCK` from opening the document to closing it.
 """
 
 import hashlib
 import io
+import threading
 from dataclasses import dataclass
 
 import pypdfium2 as pdfium  # type: ignore[import-untyped]  # no py.typed; comes with pdfplumber
@@ -20,6 +25,9 @@ from PIL.PngImagePlugin import PngInfo
 DOCUMENT_KEY = "mkc-document"
 TOLERANCE_PT = 0.01
 """How far past the page edge a bbox may reach (float noise from the segmenter)."""
+
+PDFIUM_LOCK = threading.Lock()
+"""The one lock for every pypdfium2 call in the process (PDFium is not thread-safe)."""
 
 
 class RegionOutsidePage(ValueError):
@@ -37,6 +45,19 @@ def render_region(
     pdf: bytes, page: int, bbox: tuple[float, float, float, float], dpi: int
 ) -> Rendered:
     """The region of `page` (1-based) inside `bbox`, rendered at `dpi`, as a PNG."""
+    with PDFIUM_LOCK:
+        image = _render(pdf, page, bbox, dpi)
+    info = PngInfo()
+    info.add_text(DOCUMENT_KEY, hashlib.sha256(pdf).hexdigest())
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG", pnginfo=info)
+    return Rendered(buffer.getvalue(), image.width, image.height)
+
+
+def _render(
+    pdf: bytes, page: int, bbox: tuple[float, float, float, float], dpi: int
+) -> Image.Image:
+    """The cropped page as a PIL image; the caller holds `PDFIUM_LOCK`."""
     x0, top, x1, bottom = bbox
     document = pdfium.PdfDocument(pdf)
     try:
@@ -55,16 +76,32 @@ def render_region(
                 )
             crop = (max(x0, 0.0), max(height - bottom, 0.0), max(width - x1, 0.0), max(top, 0.0))
             bitmap = pdf_page.render(scale=dpi / 72, crop=crop)
-            image = bitmap.to_pil()
+            try:  # a copy, so the image never points into a bitmap freed outside the lock
+                image: Image.Image = bitmap.to_pil().copy()
+            finally:
+                bitmap.close()
         finally:
             pdf_page.close()
     finally:
         document.close()
-    info = PngInfo()
-    info.add_text(DOCUMENT_KEY, hashlib.sha256(pdf).hexdigest())
-    buffer = io.BytesIO()
-    image.save(buffer, format="PNG", pnginfo=info)
-    return Rendered(buffer.getvalue(), image.width, image.height)
+    return image
+
+
+def page_size(pdf: bytes, page: int) -> tuple[float, float] | None:
+    """The size of `page` (1-based) as shown, in points; None past the end."""
+    with PDFIUM_LOCK:
+        document = pdfium.PdfDocument(pdf)
+        try:
+            if not 1 <= page <= len(document):
+                return None
+            pdf_page = document[page - 1]
+            try:
+                width, height = pdf_page.get_size()
+            finally:
+                pdf_page.close()
+            return float(width), float(height)
+        finally:
+            document.close()
 
 
 def rendered_from(png: bytes) -> str | None:

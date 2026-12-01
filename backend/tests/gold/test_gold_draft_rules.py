@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from typer.testing import CliRunner, Result
 
 from mkc.cli import app
-from tests.gold.conftest import draft_payload
+from tests.gold.conftest import GOLD_LEGEND, draft_payload
 from tests.gold.test_gold_cli_draft import _rows, fake
 from tests.gold.test_gold_draft import Recorder, custom_config
 
@@ -28,7 +28,7 @@ def _user_message(**kwargs: Any) -> str:
 
     config = custom_config(gold="y/gold")
     recorder = Recorder(draft_payload())
-    draft_concept(recorder.client(config), config, key=KEY, **kwargs)
+    draft_concept(recorder.client(config), config, key=KEY, legend=GOLD_LEGEND, **kwargs)
     [sent] = recorder.model.seen
     return str(next(m for m in sent if m.type == "human").content)
 
@@ -53,7 +53,8 @@ def _draft(model: str) -> Any:
     from mkc.gold.draft import draft_concept
 
     config = custom_config(gold=model)
-    return draft_concept(Recorder(draft_payload()).client(config), config, key=KEY, text="Z1")
+    return draft_concept(Recorder(draft_payload()).client(config), config, key=KEY, text="Z1",
+                         legend=GOLD_LEGEND)  # fmt: skip
 
 
 def test_a_new_draft_updates_the_drafter_and_the_side(gold_engine: Engine) -> None:

@@ -1,17 +1,20 @@
 import { Show, SignInButton, UserButton } from '@clerk/react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { VersionWarning } from '@/components/VersionWarning'
 
 /** Page frame: app name, navigation and the Clerk sign-in or user button. */
 export function AppShell({ children }: { children: ReactNode }) {
+  // MKC-30.17: the review page uses the window's width; the other pages keep a reading column.
+  const wide = useLocation().pathname.startsWith('/review')
+  const frame = wide ? 'mx-auto max-w-[1800px] px-4 sm:px-6' : 'mx-auto max-w-4xl px-4'
   return (
     <div className="min-h-svh bg-background text-foreground">
       <VersionWarning />
       <header className="border-b">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3">
+        <div className={`${frame} flex items-center justify-between gap-4 py-3`}>
           <Link to="/" className="font-heading text-lg font-semibold">
             Messkonzept-Copilot
           </Link>
@@ -33,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-4xl px-4 py-8">{children}</main>
+      <main className={`${frame} py-8`}>{children}</main>
     </div>
   )
 }

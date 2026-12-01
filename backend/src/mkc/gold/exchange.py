@@ -71,6 +71,18 @@ def _row(session: Session, key: str, *, blind: bool, lock: bool = False) -> Gold
     return session.scalars(query.with_for_update() if lock else query).first()
 
 
+def drafted_item(session: Session, key: str, *, lock: bool = False) -> GoldItem | None:
+    """The key's drafted item (`blind` false), locked for an update when `lock` (MKC-30.11:
+    the review page's gold check reads its version under the lock before `import_items`)."""
+    return _row(session, key, blind=False, lock=lock)
+
+
+def drafted_items(session: Session) -> list[GoldItem]:
+    """Every drafted item (`blind` false) of the kind; never a blind label (MKC-30.11)."""
+    query = select(GoldItem).where(GoldItem.kind == KIND, GoldItem.blind.is_(False))
+    return list(session.scalars(query.order_by(GoldItem.key)))
+
+
 def export_items(
     session: Session,
     *,

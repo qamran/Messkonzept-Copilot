@@ -31,6 +31,7 @@ from tests.review.desk import (
     entries,
     new_key,
     region_path,
+    seen_hash,
     token,
 )
 
@@ -43,8 +44,12 @@ def _rows(sessions: sessionmaker[Session]) -> list[Any]:
 
 
 def _post(api: Any, draft_id: int, key: str, body: dict[str, Any], **headers: str) -> Any:
+    """A decision POST; `If-Match` is the body hash the reviewer saw unless given (MKC-30)."""
+    seen = {} if "If-Match" in headers else {"If-Match": f'"{seen_hash(draft_id, key)}"'}
     return api.post(
-        decision_path(draft_id), headers=admin() | {"Idempotency-Key": key} | headers, json=body
+        decision_path(draft_id),
+        headers=admin() | {"Idempotency-Key": key} | seen | headers,
+        json=body,
     )
 
 
@@ -316,7 +321,11 @@ def test_another_reviewer_replaying_a_key_gets_the_answer(sessions: sessionmaker
     api = client(desk.store)
     key = new_key()
     first = _post(api, draft_id, key, {"action": "approve"})
-    other = {"Authorization": f"Bearer {token(sub='user_admin_2')}", "Idempotency-Key": key}
+    other = {
+        "Authorization": f"Bearer {token(sub='user_admin_2')}",
+        "Idempotency-Key": key,
+        "If-Match": f'"{seen_hash(draft_id, key)}"',
+    }
     again = api.post(decision_path(draft_id), headers=other, json={"action": "approve"})
     assert first.status_code == again.status_code == 200
     assert again.json() == first.json()

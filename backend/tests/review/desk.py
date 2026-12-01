@@ -26,7 +26,8 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.db.models import Approval, Draft, Item
-from mkc.harness.drafts import make_enqueue_approval, make_save_draft
+from mkc.db.session import get_engine
+from mkc.harness.drafts import body_hash, make_enqueue_approval, make_save_draft
 from mkc.harness.registry import DraftIdArgs, SaveDraftArgs
 from mkc.harness.tools import ToolEnv
 from tests.extraction.conftest import MemoryStore
@@ -94,9 +95,38 @@ def client(store: MemoryStore | None = None, decisions: Any = None) -> TestClien
     return TestClient(app)
 
 
-def decide(api: TestClient, draft_id: int, key: str | None = None, **body: Any) -> Any:
-    """POST a decision with a fresh idempotency key (or `key`)."""
-    headers = admin() | {"Idempotency-Key": key or new_key()}
+_SEEN: dict[str, str] = {}
+"""The `If-Match` sent with each idempotency key, so a retry of a key sends the same one."""
+
+
+def seen_hash(draft_id: int, key: str) -> str:
+    """The body hash a reviewer sends in `If-Match`: the draft's body as read before the first
+    try of `key`, and the same hash on every retry of that key, as the review page does
+    (decision 99 (4); MKC-30 makes the header required). An unknown draft gets a dummy."""
+    key = key.strip()
+    if key not in _SEEN:
+        with Session(get_engine()) as session:
+            row = session.get(Draft, draft_id)
+            _SEEN[key] = body_hash(row.body) if row is not None else "0" * 64
+    return _SEEN[key]
+
+
+def decide(
+    api: TestClient,
+    draft_id: int,
+    key: str | None = None,
+    *,
+    if_match: str | bool = True,
+    **body: Any,
+) -> Any:
+    """POST a decision with a fresh idempotency key (or `key`). `If-Match` is the body hash
+    the reviewer saw (`seen_hash`), a given value, or left out with `if_match=False`."""
+    key = key or new_key()
+    headers = admin() | {"Idempotency-Key": key}
+    if if_match is True:
+        headers["If-Match"] = f'"{seen_hash(draft_id, key)}"'
+    elif if_match:
+        headers["If-Match"] = str(if_match)
     return api.post(decision_path(draft_id), headers=headers, json=body)
 
 
