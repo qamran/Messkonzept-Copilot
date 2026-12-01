@@ -15,8 +15,9 @@ Pinned (`mkc.advisor.derive`, no LLM, no database):
   feed-in (a `Zweirichtung` meter is drawn for surplus and full feed-in alike), so `feed_in`
   comes only from the concept's stated (`provenance: stated`) Codeliste structures: "surplus"
   when, with PV, every stated structure with an Erzeugung MaLo also has a required (minimum 1)
-  Verbrauch MaLo; else `None` (an optional Verbrauch MaLo, `0-1`, or no stated structure). `battery_inverter`, `sve_modul14a` and
-  `extra_households` stay `None`: the drawing does not show them (prose, ruling 1 (b)).
+  Verbrauch MaLo; else `None` (an optional Verbrauch MaLo, `0-1`, or no stated structure).
+  `battery_inverter`, `sve_modul14a` and `extra_households` stay `None`: the
+  drawing does not show them (prose, ruling 1 (b)).
 - `concept`: needs the concept itself meets (its own rule never excludes it).
 """
 
