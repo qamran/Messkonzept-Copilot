@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 01.12.2026, 20:47
+**Last updated:** 01.12.2026, 21:06
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -42,7 +42,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-31` (`#31`, eval runner, E1 and E2): the test agent writes the red acceptance tests (section "Red tests (MKC-31)" at the end of this file). The MKC-28 and MKC-29 notes below stay for reference.
+- `MKC-31` (`#31`, eval runner, E1 and E2): the test agent's red acceptance tests are committed (`d34b640` to `6966951`; section "Red tests (MKC-31)" at the end of this file); the development agent starts from them. The MKC-28 and MKC-29 notes below stay for reference.
 
 ### Coordinator answers (MKC-28, 30.11.2026)
 
@@ -126,7 +126,7 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Next steps
 
-1. MKC-31 test agent: red acceptance tests for every criterion of #31 on `mkc-31-eval-runner`.
+1. Done: MKC-31 red acceptance tests (49 red, 1 green guard); the coordinator answers the open questions.
 2. MKC-31 development agent: sub-issues, then make the red tests green (decisions 105 onwards).
 3. MKC-31 test agent: the mutation pass; then the review agent.
 
@@ -622,7 +622,7 @@ Development agent, 30.11.2026, same branch and worktree. Coordinator answers to 
 - **01.12.2026 19:39** PR #285 opened (assigned to `qamran`, `Closes #30`, on the board) at `389fd1d`, after `bash scripts/pre_pr.sh` exited 0 (19:33:00 to 19:38:01: `2027 passed, 5 skipped, 24 deselected, 6 warnings in 271.26s (0:04:31)`, every step ok); #30 set to `Testing`.
 - **01.12.2026 19:32** MKC-30 finished for its PR (the coordinator's facts, checked read-only against `mkc_lane_a` with `SET TRANSACTION READ ONLY`): runs `[(1, 'done'), (2, 'done')]`; items by run and state `[(1, 'rejected', 1), (2, 'committed', 19), (2, 'failed', 7)]`; `messkonzept 19`; decisions `[('approve', 19)]`, created 17:43:11 to 17:43:32 UTC (18:43 CET); run 2's failed concepts `['1.1', '4.4', '6', '6.1', '6.3', '7', '12']`. Status doc: `- **Berlin end to end:** 26 items, 19 committed, 0 rejected, 7 failed`, the 7 failed not retried (later ticket), the open item that the 19 approvals were not compared one by one; `python scripts/check_catalogue.py` exits 0. Decision 102 (20): the user's rulings on 6.1 (repeated labels once) and 6.2 (`vZ1`), the MKC-31 scoring note (gold follows `gold_draft.v2`, the extractor's `read_diagram.v1` does not yet), the run's counts and the open item.
 - **01.12.2026 16:02** `bash scripts/pre_pr.sh` at `8651864` (15:57:58 to 16:01:51): only the expected reds. pytest `= 1 failed, 2026 passed, 5 skipped, 24 deselected, 6 warnings in 201.85s (0:03:21) =` (the 1 `test_the_repo_passes`); `check_catalogue.py` needs the Berlin line; markdownlint `Summary: 0 error(s)`; everything else ok; `109 commits in origin/main..HEAD`, over 200 lines `1a7a3a3` (354), `b1c3813` (213), `be183cc` (315), `cf873a8` (228), `c83f736` (215), `2cb554e` (208), `cb20bf8` (269), `f95bf84` (447), `2f6113b` (327), `b11d4aa` (226), `32a9672` (213), `f85a067` (228), `78cd6f1` (226), `d12fbbb` (232), `e0c738a` (241), `b383184` (222), `6d64c1c` (207), `dc7ae3e` (278), `96c4733` (374), `927397c` (897); none from 30.20. For the coordinator: frontend only; move `review-serve` to the new head when checked.
-- **01.12.2026 15:57** MKC-30.20 green (`4ac5995`): `EntryCard` uses `ReviewCard`; Edit fills `LabelForm` with the draft; Save edit checks the form, then sends `toLabel`'s value as the edit with `If-Match` and the key; a 422 list shows at its fields (`serverErrors` reads `body.edited`); approve, reject and override unchanged; the decision buttons above the form, the edit message under Save edit. Frontend `Test Files  33 passed (33)`, `Tests  172 passed (172)`; lint and build ok. Visual check with the scratch harness (a queue entry shaped like Berlin 1.1, Edit clicked): `<scratchpad>/shot/out\queue-edit-1600-light.png` (and `-full`), `scrollWidth` 1600; the first shot had the decision buttons below the whole form, moved above it. Decision 102 (19); the status doc and the runbook's Decide step.
+- **01.12.2026 15:57** MKC-30.20 green (`4ac5995`): `EntryCard` uses `ReviewCard`; Edit fills `LabelForm` with the draft; Save edit checks the form, then sends `toLabel`'s value as the edit with `If-Match` and the key; a 422 list shows at its fields (`serverErrors` reads `body.edited`); approve, reject and override unchanged; the decision buttons above the form, the edit message under Save edit. Frontend `Test Files  33 passed (33)`, `Tests  172 passed (172)`; lint and build ok. Visual check with the scratch harness (a queue entry shaped like Berlin 1.1, Edit clicked): `<scratchpad>/shot/out/queue-edit-1600-light.png` (and `-full`), `scrollWidth` 1600; the first shot had the decision buttons below the whole form, moved above it. Decision 102 (19); the status doc and the runbook's Decide step.
 - **01.12.2026 15:55** MKC-30.20 (#284, assigned, on the board `In progress`, linked to #30; created 15:54): the queue's Edit as the label form. Red tests `ed2cac1`: `src/pages/ReviewPage.edit.test.tsx`: `Tests  4 failed | 1 passed (5)` (the "never asks for gold or blind" check passed already, a guard); the test agent's MKC-29 `ReviewPage.rulings.test.tsx` "sends an edit as the whole draft" now edits the title through the form and expects the draft as the form returns it (types and formulas as empty lists), the reason for changing it; F22 (the overridden edit) unchanged and green.
 - **01.12.2026 15:02** `bash scripts/pre_pr.sh` at `1c30c6d` (14:57:23 to 15:01:44, covering MKC-30.18 and 30.19): only the expected reds. pytest `= 1 failed, 2026 passed, 5 skipped, 24 deselected, 6 warnings in 225.46s (0:03:45) =` (the 1 `test_the_repo_passes`); `check_catalogue.py` needs the Berlin line; markdownlint `Summary: 0 error(s)`; everything else ok; `105 commits in origin/main..HEAD`, over 200 lines `1a7a3a3` (354), `b1c3813` (213), `be183cc` (315), `cf873a8` (228), `c83f736` (215), `2cb554e` (208), `cb20bf8` (269), `f95bf84` (447), `2f6113b` (327), `b11d4aa` (226), `32a9672` (213), `f85a067` (228), `78cd6f1` (226), `d12fbbb` (232), `e0c738a` (241), `b383184` (222), `6d64c1c` (207), `dc7ae3e` (278), `96c4733` (374), `927397c` (897); none from 30.18 or 30.19. For the coordinator: no migration; restart the API (comparisons) and Vite.
 - **01.12.2026 14:57** MKC-30.19 green. `14a63ef`: `mkc.gold.second` compares every string with its whitespace collapsed (`_spaced`: the title, the sets, meter types; footnotes already were). `4b6369f`: `toLabel` trims only the whole textarea value (`asTyped`), so line breaks stay; the footnote Rule reads "line breaks kept as printed"; the typing test gets 20 s (it types a long footnote key by key and hit the 5 s default in the full run). `pytest tests/review tests/gold`: `237 passed, 3 skipped in 49.02s`; ruff and mypy clean. Frontend `Test Files  32 passed (32)`, `Tests  167 passed (167)`; lint and build ok. No earlier test pinned the one-line save (MKC-30.17 added it untested), so no test changed for it. Decision 102 (18) (`gold_draft.v2.md` unchanged, no re-draft); the status doc (the MKC-31 note, the change) and the runbook.
@@ -757,3 +757,62 @@ Development agent, 30.11.2026, same branch and worktree. Coordinator answers to 
   24. P6 `scripts/check_catalogue.py:25`: no word end after `failed`. NE: only a line like `1 failedX` would pass.
 - Runs after the pass, at `ebef1d2`, CI's command `uv run pytest -v` (21:56 to 22:00, times printed by `date`): `1 failed, 1987 passed, 2 skipped, 24 deselected, 6 warnings in 255.02s (0:04:15)`. The 1 is `test_check_catalogue.py::test_the_repo_passes`, which waits for the user's Berlin pass. `ruff check .` "All checks passed!", `ruff format --check .` "377 files already formatted".
 - Commits over 200 lines: `cf873a8` (228, tests only).
+
+## Red tests (MKC-31)
+
+Test agent, 01.12.2026, branch `mkc-31-eval-runner` (worktree `mkc-lanes/lane-a`, cut from `origin/main` `106c99a`). No production code, no model calls, no live tests, no read of the local `mkc_lane_a` database by any test (every row is synthetic). Sub-issues are the development agent's. All tests are in `backend/tests/eval/`; the modules are imported lazily (`bench.module`), so each test fails on its own.
+
+### Commits (MKC-31 test agent)
+
+- `5563b68` (20:45) this file set to MKC-31 (the two local scratchpad paths replaced by `<scratchpad>`), the status doc's MKC-30 line to 30.21.
+- `d34b640` (20:57) `conftest.py` (the test database emptied) and `bench.py` (hand-made gold and drafts; the pinned names in its docstring).
+- `33fd5e4` (20:57) `test_metrics.py`, 18 tests (1 green guard); `cc0a5ef` (20:57) `test_e1_score.py`, 7; `34804a8` (20:57) `test_e2.py`, 5; `65f671f` (20:57) `test_e9.py`, 4; `cffdc05` (20:57) `test_reports.py`, 7; `9b893fe` (20:57) `test_eval_cli.py`, 7 (database); `6966951` (20:57) `test_eval_docs.py`, 2.
+- Commits over 200 lines (tests only; `scripts/commit_report.py origin/main`): `33fd5e4` (253), `9b893fe` (310).
+
+### Tests
+
+- `test_metrics.py`: `test_the_fixtures_are_drafts` (guard, green); `test_an_identical_concept_is_an_exact_match`; `test_operator_source_and_rationale_are_not_scored`; `test_whitespace_and_line_breaks_are_ignored`; `test_lists_match_in_any_order`; `test_a_missing_inverter_is_a_components_miss_only`; `test_a_sensor_drawn_as_a_meter_shows_in_meters_and_components`; `test_a_split_footnote_is_a_footnotes_miss_only`; `test_precision_and_recall_of_meter_labels`; `test_a_wrong_upstream_link_is_an_upstream_miss`; `test_lbs_is_compared_by_code`; `test_a_missing_application_lowers_applications_recall`; `test_a_missing_draft_scores_zero_recall`; `test_a_field_empty_in_gold_and_draft_has_no_recall`; `test_aggregate_is_micro_averaged_over_every_gold_key`; `test_aggregate_exact_match_counts_partial_records_as_failed`; `test_top_k`; `test_top_k_accuracy`.
+- `test_e1_score.py`: `test_a_failed_extraction_is_a_miss_not_an_exclusion` (ruling 2: set sizes 3 and 2, exact match 1/3, recall over all 3 keys); `test_every_gold_key_is_a_case_with_pass_or_fail`; `test_drafts_of_keys_outside_the_gold_are_ignored`; `test_no_draft_at_all_scores_zero`; `test_the_naive_baseline_reads_the_lbs_table` (the MKC-22 synthetic table: 4.4 and 7.1 paired, 5.1 lost); `test_the_baseline_is_scored_on_the_lbs_field_of_the_gold_keys` (tp 3, fp 0, fn 1); `test_the_baseline_counts_a_wrong_code_as_a_false_positive`.
+- `test_e2.py`: `test_e2_masks_berlin_printed_codes`; `test_mask_printed_codes_keeps_everything_else`; `test_the_model_never_sees_a_printed_code` (through `infer_lbs` with a scripted fake model; the codes in spaced and unspaced form in the title, the applications and a footnote); `test_top1_and_top2`; `test_a_concept_with_no_printed_code_is_no_e2_case`.
+- `test_e9.py`: `test_a_completed_item`; `test_an_unknown_tool_is_a_refusal`; `test_an_item_that_never_saved_is_not_completed`; `test_a_refused_save_is_not_completed`.
+- `test_reports.py`: `test_write_report_names_both_files_by_minute_and_suite`; `test_write_report_creates_the_folder`; `test_the_markdown_report_names_models_prompts_spend_and_set_sizes`; `test_regressions_are_cases_that_passed_before_and_fail_now`; `test_no_regression_when_nothing_got_worse`; `test_eval_diff_lists_the_regressed_cases_and_exits_1`; `test_eval_diff_exits_0_without_a_regression`.
+- `test_eval_cli.py` (a synthetic done run in the test database: gold 4.4, 5.1, 7.1 verified on the test side, 5 verified on the dev side, 8 unverified on the test side; 4.4 drafted exactly, 5.1 failed at the step limit, 7.1 drafted without its inverter, 5 drafted; turn costs 0.01, 0.02, 0.04, 0.08; `run_log` model `openrouter:vendor/extractor-x`, not in `models.yaml`): `test_e1_writes_a_versioned_report`; `test_e1_report_names_models_prompts_spend_and_set_sizes`; `test_e1_counts_a_failed_extraction_as_a_miss`; `test_e1_test_report_holds_no_dev_key`; `test_e1_reports_the_naive_baseline`; `test_e1_refuses_an_unknown_run` (anchor: a good run exits 0); `test_e2_runs_on_the_test_split_with_codes_masked`.
+- `test_eval_docs.py`: `test_the_status_doc_summarises_the_results`; `test_the_iteration_log_is_started`.
+
+### Pinned interfaces
+
+- **`mkc.eval.metrics`:** `score_concept(gold, predicted or None) -> ConceptScore` (`fields[name]` with `tp`, `fp`, `fn`, `precision`, `recall`; `exact`); `aggregate(scores) -> Summary` (`fields`, `exact_match`, `count`); `top_k(ranked, truth, k) -> bool`; `top_k_accuracy(pairs, k) -> float`. Scored fields at least `title`, `applications`, `meters` (labels), `upstream`, `components`, `lbs` (codes), `footnotes`.
+- **`mkc.eval.e1`:** `score_e1(gold, drafts) -> E1Result` (`set_sizes` `{"gold", "drafted"}`, `cases` with `key`, `drafted`, `passed`; `summary`); `naive_lbs(pdf, operator_id) -> {key: set of codes}`; `score_lbs(gold, found) -> FieldScore`.
+- **`mkc.eval.e2`:** `mask_printed_codes(payload) -> dict`; `e2_cases(gold) -> [E2Case(key, draft, truth)]`; `run_e2(cases, infer) -> E2Result(top1, top2, cases[key, ranked, passed])`, `infer` taking a `MesskonzeptDraft`; `model_infer(client) -> infer`.
+- **`mkc.eval.e9`:** `trajectory(turns, *, expected_tools) -> Trajectory(completed, steps, cost_eur, tool_choice_accuracy, valid_args_rate, refused)`.
+- **`mkc.eval.report`:** `write_report(report, out_dir, *, now) -> (json_path, md_path)`, named `<ddMMyyyyHHmm>-<suite>.json` and `.md`, the folder created; `regressions(previous, current) -> [keys]`.
+- **Report JSON:** `suite`, `split`, `models`, `prompt_versions`, `spend_eur` (a number or a decimal string), `set_sizes`, `metrics` (`exact_match`, `fields.<name>.{tp, fp, fn, precision, recall}`; E2: `top1`, `top2`), `cases` (`key`, `passed`; E1 also `drafted`), E1 `baseline.fields.lbs`.
+- **CLI:** `mkc eval run --suite e1|e2 --split test [--run ID] [--out DIR]` (an unknown run: exit not 0, the id named, no report); `mkc eval diff PREVIOUS CURRENT` (exit 1 and the keys when a case regressed, else 0). Seams the tests patch: `mkc.cli.make_documents` (the baseline's PDF, by the items' document hash, `PREFIX + hash`) and `mkc.cli.make_client` (E2's model).
+
+### Runs (MKC-31 red tests, 01.12.2026)
+
+- `uv run pytest tests/eval -q --tb=no -rfp` at `6966951`: `49 failed, 1 passed in 9.80s`. Reasons, copied from its summary: 38 `ModuleNotFoundError: No module named 'mkc.eval'` (`test_metrics.py` 17, `test_e1_score.py` 7, `test_e2.py` 5, `test_e9.py` 4, `test_reports.py` 5); 9 `AssertionError: Usage: root [OPTIONS] COMMAND [ARGS]...` (Typer's `No such command 'eval'`, exit 2: `test_eval_cli.py` 7, `test_reports.py` 2 diff tests); `test_the_status_doc_summarises_the_results`: `AssertionError: assert '## Evaluation (MKC-31)' in '# Project status: ...`; `test_the_iteration_log_is_started`: `AssertionError: assert False` (no `eval/iterations.md`). The one pass is the guard `test_the_fixtures_are_drafts`.
+- Backend, CI's command `uv run pytest -v` at `6966951` (20:57:54 to 21:04:20, times printed by `date`): `49 failed, 2028 passed, 5 skipped, 24 deselected, 6 warnings in 366.65s (0:06:06)`. All 49 failures are in `tests/eval/` (the ones above); no test that was green before is red.
+- The `test_eval_cli.py` fixtures ran (migrations, the synthetic rows), so those tests fail at the CLI, not in setup.
+- Every red test stops at its first missing name, so the assertions after it have not run yet; they were checked by hand against the fixtures. No stub was built to try them.
+- `ruff check` "All checks passed!", `ruff format --check .` "403 files already formatted"; `scripts/check_handoff.py`, `check_agents.py`, `check_text_files.py` exit 0; `scripts/commit_report.py origin/main` exit 0.
+
+### Assumptions (MKC-31; for the coordinator)
+
+1. Not scored: `operator`, `number`, `source` and an LBS entry's `rationale` (its `condition` is not pinned). Run 2's drafts write the operator id and `source.document = "stromnetz-berlin"` where the gold has "Stromnetz Berlin" and the document hash, and their own rationale; scoring those would fail every exact match by construction.
+2. Lists are sets of facts: `meters` the labels, `upstream` each meter's parent, `components` a kind on a meter, `lbs` the codes; text, labels and codes are compared with all whitespace ignored (decision 102 (11), (18)). Precision is `None` when nothing was predicted, recall `None` when the gold has no fact; the summary is micro-averaged over every gold key of the report (ruling 2).
+3. A report's gold: kind `concept`, not blind, verified (`verified_by` set), on the report's side of the split file (`split_path()`, `MKC_GOLD_SPLIT_FILE`). An unverified test key is in neither set size.
+4. E1's drafts: `--run ID`; an item's gold key is `<task.operator_id>:<concept_key>`; its draft is the `draft` row whose `item_id` is that item. Models: the run's `run_log` model names; prompt versions: the `prompt_version` in its stored tool results; spend: the turn costs of the report's items, the failed ones included (EUR 0.07 in the test), not the whole run.
+5. E1's baseline: `naive_tables(pdf, "lbs")` only, scored on the `lbs` field; the PDF comes from the blob store through `mkc.cli.make_documents`.
+6. E2's input: the verified gold payload with its printed codes masked; truth: its `stated` codes; a key with none is no case. Spend from the model client's calls (the scripted fake costs EUR 0.0003 per reply).
+7. E9 is pinned as a function only (no CLI suite in the tests): `valid_args_rate` = calls not refused with `invalid_args` / all calls; refusals = `unknown_tool` and `tool_not_allowed`; completed = an ok `save_draft`.
+8. The two doc tests stay red until the development agent writes the status doc section `## Evaluation (MKC-31)` (E1, E2, E9, baseline, EUR, test split) and starts `eval/iterations.md`; E1's numbers there come from the stored run 2, with no live call.
+
+### Open questions (MKC-31)
+
+1. E2 top-k needs a ranking: `infer_lbs` takes its candidates from code (`fitting`, in Codeliste order) and the model writes only rationales. Which order is top-1 (the model's, code's, another)? The tests pin only that `infer` returns ranked codes, all from the Codeliste.
+2. E2's input: the gold topology (measures inference alone; pinned) or the extractor's draft (end to end)?
+3. A marked footnote whose marker matches but whose wording differs is pinned nowhere. The tests compare whole text (a split footnote is a miss). Is "compared by marker" (design 11.1) meant as a match on the marker alone?
+4. Spend: the report's items (pinned) or the whole run (EUR 1.481083 for run 2)?
+5. Scope: decision 55's criteria (E9, per-case pass or fail with `mkc eval diff`, `eval/iterations.md`) are in the backlog and the issue comment but not in the coordinator's task list; they sit in their own files (`test_e9.py`, `test_reports.py`, `test_eval_docs.py`) so they can be dropped cheaply.
+6. SachsenNetze in E2: no verified SachsenNetze gold exists yet; the runner takes whatever verified test gold has a stated code.
