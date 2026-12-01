@@ -116,6 +116,7 @@ Derived rows alone over the 19 local Berlin records (`mkc_lane_a`, read-only, 01
 
 ## Recent log
 
+- **01.12.2026 22:09** Development agent: `prose_candidates` adds PV concepts whose derived row leaves the feed-in open.
 - **01.12.2026 22:09** Development agent: rulings 2 and 3 built: drafted rows drop values the derived row repeats, a contradiction is `needs_review` with `review_reason` "contradicts derived <field>", every `needs_review` row says why, quotes capped at 300 characters (`cap_quote`, `Citation` max 300); `feed_in` added to the drafted fields; column `review_reason` added to migration 0020 (not merged yet); `tests/advisor`: `229 passed`.
 - **01.12.2026 22:09** Development agent: ruling 1 built: `derive.py` takes `feed_in` only from stated Codeliste structures (surplus when every stated structure with an Erzeugung MaLo has a required Verbrauch MaLo); `test_match_bound.py` expectation now `match ['2', '7', '8']` (C7 and C8 leave the feed-in open).
 - **01.12.2026 22:05** Development agent: coordinator rulings 1 to 3 received (feed-in only from a stated LBS structure; drafted rows only narrow; quotes capped at 300 characters) and the live-run go once they are built and green. Red tests: `test_derive.py` changed (C3 and C7 `feed_in` now unset; a new stated/inferred/optional case), `test_match_bound.py` (C8's inferred code now makes [2, 8] a `match`), new `test_drafting_rulings.py`: `14 failed, 13 passed in 1.09s`.

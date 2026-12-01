@@ -95,12 +95,19 @@ def page_texts(pdf: bytes, pages: Sequence[int]) -> dict[int, str]:
 
 
 def prose_candidates(concepts: Sequence[Concept]) -> list[Concept]:
-    """Concepts whose drawing has a battery or a controllable consumer."""
+    """Concepts whose drawing has a battery or a controllable consumer, or a PV whose
+    derived row leaves the feed-in open (coordinator ruling 1)."""
+    open_feed_in = {
+        r.concept_key
+        for r in derive_rules(concepts, load_lbs(lbs_path()))
+        if r.when.pv and r.when.feed_in is None
+    }
     return [
         c
         for c in concepts
         if {k.kind for k in c.body.components} & PROSE_COMPONENTS
         or any(m.purpose == "sVE" for m in c.body.meters)
+        or c.concept_key in open_feed_in
     ]
 
 
@@ -188,7 +195,8 @@ def draft(
     """Draft and cross-check the prose conditions of --operator's concepts (live calls).
 
     Without --key: every approved concept whose drawing has a battery or a controllable
-    consumer. Rows already in --out for other concepts stay."""
+    consumer, or whose derived row leaves the feed-in open. Rows already in --out for other
+    concepts stay."""
     out = out or rules_path()
     client = make_client()
     try:

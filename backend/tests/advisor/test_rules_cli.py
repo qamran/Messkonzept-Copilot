@@ -81,8 +81,10 @@ def test_the_written_file_loads_back(tmp_path: Path) -> None:
     assert path.read_text(encoding="utf-8").startswith("# The advisor's drafted")
 
 
-def test_prose_candidates_have_a_battery_or_a_controllable_consumer() -> None:
-    assert [c.body.number for c in prose_candidates(CATALOGUE)] == ["4", "5", "6"]
+def test_prose_candidates() -> None:
+    """A battery or a controllable consumer (4, 5, 6), or PV whose derived row leaves the
+    feed-in open (3 and 8 inferred codes, 7 an optional Verbrauch MaLo; ruling 1)."""
+    assert [c.body.number for c in prose_candidates(CATALOGUE)] == ["3", "4", "5", "6", "7", "8"]
 
 
 def test_draft_rows_reports_each_concept_and_stops_at_the_limit() -> None:
