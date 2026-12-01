@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 22:31
+**Last updated:** 01.12.2026, 22:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -119,6 +119,7 @@ The 19 approved Berlin records' `body.source.document` holds no document hash: `
 
 ## Recent log
 
+- **01.12.2026 22:36** Development agent: `bash scripts/pre_pr.sh` on `221a35a`: exit 0, `2208 passed, 5 skipped, 24 deselected, 6 warnings in 231.16s (0:03:51)`, `pre-PR gate: all steps passed`. Pushed; the coordinator starts the live run.
 - **01.12.2026 22:31** Development agent: the coordinator's live run at 22:29:45 stopped before any call (EUR 0): `the PDF 4e12c90faeb3 is not the approved records' document`. Cause: the guard read `body.source.document`, which holds the operator id or a placeholder in the real catalogue. `Concept` now carries the record's `document_hash` (from `load_concepts`); the guard, the candidates and the citations use it. Fixtures made realistic (`_store` puts the operator id in the body); `test_document_hash.py`, `test_rules_cli.py::test_draft_writes_the_rows` and `test_rules_db.py::test_load_concepts_keeps_the_operators_records` seen red (`4 failed, 21 passed`); `tests/advisor`: `235 passed in 14.24s`. Data-quality finding recorded.
 - **01.12.2026 22:29** Development agent: `mkc advisor rules sync` into `mkc_lane_b` (derived rows only, no drafted rows yet): `19 derived, 0 drafted: 19 added, 0 replaced, 0 kept`. Status counts: `derived` 19, others 0. `feed_in` open: `stromnetz-berlin:1`, `stromnetz-berlin:1.2`. Matching on the synced rows: no PV `none []`; PV surplus, no generation meter `ambiguous ['2', '8', '1']`; with a generation meter `ambiguous ['3', '4', '5', '6.2', '7.1']`; PV full feed-in `match ['1']`; PV surplus, battery shared `ambiguous ['2.1', '2.2', '1.2']`; generation meter, battery separate `ambiguous ['3.2', '3.3', '4.1', '4.2', '5.1', '5.2']`; heat pump Modul 2 `match ['11']`; PV, generation meter, heat pump `match ['11.1']`; `pending_review` empty everywhere. Live run waits for a live model configuration in this worktree.
 - **01.12.2026 22:28** Development agent: gate on `3986cd6`: `2205 passed, 5 skipped, 24 deselected, 6 warnings in 292.40s (0:04:52)`, `pre-PR gate: all steps passed`. Catalogue backup `011220262025-catalogue-lane-a.json` imported into `mkc_lane_b` at 22:26: `19 records imported, 0 already stored`. Live drafting run started 22:27:04 and stopped before any model call: `ModelConfigError: mode 'replay' needs MKC_MODEL_REPLAY_DIR` (lane B's worktree has no `backend/.env`, so no live mode and no OpenRouter key; reading another checkout's `.env` was refused). No call, EUR 0. `draft` now exits 2 with the message instead of a traceback (`test_draft_without_a_usable_client_exits_2`, seen red).
