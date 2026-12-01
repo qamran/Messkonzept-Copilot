@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 01.12.2026, 10:52
+**Last updated:** 01.12.2026, 10:58
 
 This file is how agents resume work after a session restart.
 
@@ -356,6 +356,8 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 - **The user's PC:** it went down without a clean shutdown on 23.11 and 26.11.2026 (cause not found; graphics-driver hang reports on both days; a memory test is not done yet). Commit and push often. Two files exist only on the PC: the VM's admin SSH key and `backend/.env` (runbook "Only on the PC"); the user was advised to copy them into a password manager.
 
 ## Recent log
+
+- **01.12.2026 10:58** The user's go: concept `8` re-drafted with Muse Wonder (`--max-eur 0.20`, 10:57:34 to 10:58:01): printed `total: 0.037718 EUR for 1 keys, 0 failed calls`. All 13 Berlin test-side gold drafts in `mkc_lane_a` are now `meta:muse-wonder-1.0`, none verified. Against Haiku, `8` differs in the title's ending and a `WR` only Wonder lists. The user also chose second-opinion hints (Haiku's differing values) in the gold check: sent to lane A as MKC-30.12.
 
 - **01.12.2026 10:52** The user's ruling: Muse Wonder (Meta API, budget available) drafts the Berlin test gold too, compared against Haiku's work. Haiku's drafts kept first: `mkc gold export` to a scratch file outside the repo (13 items). `mkc gold draft` with the scratch Wonder models file, 11 keys, `--max-eur 0.70`, 10:46:42 to 10:52:29: 10 stored (`1`, `1.1`, `2`, `4.1`, `4.4`, `5.1`, `5.2`, `6.2`, `6.3`, `7.1`), printed `total: 0.739578 EUR` and `stopped: spend 0.739578 EUR reached --max-eur 0.7`; `8` not drafted (still Haiku). Field comparison of the 10 pairs (scratch script): 0 agree in full; recurring differences: Haiku lists `S` as a meter where Wonder has it as a component, Haiku's `Z1` is `Einspeisung` with both directions where Wonder says `Zweirichtung`, Wonder adds inverters (`WR`) Haiku leaves out; `7.1`'s code differs (Haiku `9992000000013`, which fails the check digit (MKC-28 fixtures); Wonder `9992000000133`). The user decides every value in the gold check.
 
