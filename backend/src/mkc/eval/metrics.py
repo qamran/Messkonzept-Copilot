@@ -6,7 +6,10 @@ included, decision 102 (18)):
 - `title`: the title; `applications`, `footnotes`: each entry's whole text (a footnote is
   paired by its whole text, marker included, so marker-only agreement is no match, decision
   105); `meters`: the labels; `upstream`: each meter's (label, upstream label);
-  `components`: each (kind, meter it hangs on); `lbs`: the codes.
+  `components`: each (kind, meter it hangs on), counted: a multiset, because the gold
+  records `WR` wherever it is drawn (decision 102 (13)), so two on one meter against one
+  read is a miss (decision 107 (7)); `lbs`: the codes. Meters stay a set: repeated
+  identical labels are recorded once (decision 102 (20)).
 - Not scored: `operator`, `number`, `source` and an LBS entry's `condition` and `rationale`.
   The extractor writes the operator id, its own source and rationale where the gold has the
   printed name and the document hash, so they would differ by construction.
@@ -16,7 +19,8 @@ A missing draft (a failed extraction) scores every gold fact as a miss (coordina
 """
 
 import re
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections import Counter
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -48,9 +52,10 @@ class FieldScore:
 
 
 def compare(gold: Iterable[object], predicted: Iterable[object]) -> FieldScore:
-    """Two sets of facts as true positives, false positives and false negatives."""
-    g, p = set(gold), set(predicted)
-    return FieldScore(tp=len(g & p), fp=len(p - g), fn=len(g - p))
+    """Two collections of facts as true positives, false positives and false negatives;
+    each fact counts as often as it occurs (pass a set to count it once)."""
+    g, p = Counter(gold), Counter(predicted)
+    return FieldScore(tp=sum((g & p).values()), fp=sum((p - g).values()), fn=sum((g - p).values()))
 
 
 @dataclass(frozen=True)
@@ -70,7 +75,7 @@ def _meters(body: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     return list(body.get("meters") or [])
 
 
-_FACTS: dict[str, Callable[[Mapping[str, Any]], set[object]]] = {
+_FACTS: dict[str, Callable[[Mapping[str, Any]], Collection[object]]] = {
     "title": lambda b: {norm(b["title"])} if b.get("title") else set(),
     "applications": lambda b: {norm(a) for a in b.get("applications") or []},
     "meters": lambda b: {norm(m["label"]) for m in _meters(b)},
@@ -78,15 +83,15 @@ _FACTS: dict[str, Callable[[Mapping[str, Any]], set[object]]] = {
         (norm(m["label"]), None if m.get("upstream") is None else norm(m["upstream"]))
         for m in _meters(b)
     },
-    "components": lambda b: {
+    "components": lambda b: [
         (str(c["kind"]), norm(c["attached_to"])) for c in b.get("components") or []
-    },
+    ],
     "lbs": lambda b: {norm(e["code"]) for e in b.get("lbs") or []},
     "footnotes": lambda b: {norm(f) for f in b.get("footnotes") or []},
 }
 
 
-def facts(body: Mapping[str, Any], name: str) -> set[object]:
+def facts(body: Mapping[str, Any], name: str) -> Collection[object]:
     """The facts of one scored field of a draft-shaped dict."""
     return _FACTS[name](body)
 
