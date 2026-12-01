@@ -96,6 +96,7 @@ Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLb
 
 ## Recent log
 
+- **01.12.2026 21:36** Development agent: `AdvisorRulesPage.tsx` and the `/advisor/rules` route under `RequireAdmin` (one route in `App.tsx`); machine-verified rows listed with "Send to review"; `npx vitest run src/lib/advisorRules src/pages/AdvisorRulesPage`: `Test Files  4 passed (4)`, `Tests  20 passed (20)`; lint and typecheck pass.
 - **01.12.2026 21:36** Development agent: `frontend/src/lib/advisorRules.ts` (`listRules`, `listLbs`, `verifyRule`, `sendToReview`); `npx vitest run src/lib/advisorRules` green.
 - **01.12.2026 21:33** Development agent: rule routes in `mkc/advisor/api.py` (the existing advisor router, so no `app.py` change): list, verify, send to review, LBS options; `test_rules_api.py`, `test_rules_api_review.py`: 24 passed.
 - **01.12.2026 21:32** Development agent: CLI `mkc advisor rules sync|draft` (`mkc/advisor/cli.py`, mounted in `mkc/cli.py` as an appended block); `test_rules_cli.py`: 9 passed.
