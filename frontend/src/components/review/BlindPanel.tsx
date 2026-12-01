@@ -6,10 +6,22 @@ import { type BlindItem, loadBlind, saveBlindLabel } from '@/lib/review'
 
 // MKC-29 (MKC-24, decision 89): blind labelling. The user labels a concept from its source
 // region alone; no drafted value is loaded or shown. The label is a whole draft as JSON.
+// MKC-30.9: an unlabelled key opens with the API's template (no drafted value either); the
+// `TODO:` placeholders must be replaced before the label is sent.
+
+/** Starts every placeholder of a blind template (the API's `TEMPLATE_MARK`); the API refuses
+ * a label holding one. */
+const TEMPLATE_MARK = 'TODO:'
+
+function startText(item: BlindItem): string {
+  const start = item.label ?? item.template
+  return start ? JSON.stringify(start, null, 2) : ''
+}
 
 function BlindCard({ item }: { item: BlindItem }) {
   const fieldId = useId()
-  const [text, setText] = useState(item.label ? JSON.stringify(item.label, null, 2) : '')
+  const [text, setText] = useState(() => startText(item))
+  const noSource = !item.label && item.template != null && !('source' in item.template)
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -19,6 +31,10 @@ function BlindCard({ item }: { item: BlindItem }) {
       label = JSON.parse(text)
     } catch {
       setMessage('The label is not valid JSON.')
+      return
+    }
+    if (text.includes(TEMPLATE_MARK)) {
+      setMessage(`Replace every ${TEMPLATE_MARK} placeholder before saving.`)
       return
     }
     setBusy(true)
@@ -46,6 +62,11 @@ function BlindCard({ item }: { item: BlindItem }) {
         <p className="text-sm text-muted-foreground">
           {item.split} split · {item.label ? 'labelled' : 'not labelled yet'}
         </p>
+        {noSource ? (
+          <p className="text-sm text-muted-foreground">
+            No source document is stored for this key: add `source` (document hash and page) by hand.
+          </p>
+        ) : null}
         <label htmlFor={fieldId} className="block text-sm font-medium">
           Label (JSON)
         </label>
@@ -89,7 +110,7 @@ export function BlindPanel() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Label each concept from its source region alone. Paste the whole draft as JSON.
+        Label each concept from its source region alone. Each box opens with a template; fill in its TODO: fields.
       </p>
       {items.map((item) => (
         <BlindCard key={item.key} item={item} />

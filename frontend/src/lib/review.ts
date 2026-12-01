@@ -57,6 +57,9 @@ export interface BlindItem {
   key: string
   split: 'dev' | 'test'
   label: DraftBody | null
+  /** MKC-30.9: the label skeleton (facts the harness knows, `TODO:` placeholders); no
+   * `source` when the key has no document or concept. */
+  template?: Record<string, unknown> | null
 }
 
 export type DecisionRequest =
