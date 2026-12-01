@@ -78,11 +78,39 @@ export async function loadBlind(): Promise<BlindItem[]> {
   return (await response.json()) as BlindItem[]
 }
 
-/** An image the API serves with the token (an `<img src>` can't carry it), as an object URL. */
-export async function loadImage(path: string): Promise<string | null> {
-  const response = await apiFetch(path)
-  if (!response.ok) return null
-  return URL.createObjectURL(await response.blob())
+/**
+ * How many region images are in flight at once (MKC-30.8). The rest wait here, not in the
+ * browser's connection queue, so each request reads its token when it goes out; a token read
+ * early expired (60 s) while the request waited, and the API answered 401.
+ */
+export const MAX_PARALLEL_IMAGES = 4
+
+let inFlight = 0
+const waiting: Array<() => void> = []
+
+async function inSlot<T>(work: () => Promise<T>): Promise<T> {
+  if (inFlight >= MAX_PARALLEL_IMAGES) await new Promise<void>((resolve) => waiting.push(resolve))
+  else inFlight += 1
+  try {
+    return await work()
+  } finally {
+    const next = waiting.shift()
+    if (next) next()
+    else inFlight -= 1
+  }
+}
+
+/**
+ * An image the API serves with the token (an `<img src>` can't carry it), as an object URL;
+ * null when the API refuses it. A 401 is retried once with a fresh token (MKC-30.8).
+ */
+export function loadImage(path: string): Promise<string | null> {
+  return inSlot(async () => {
+    let response = await apiFetch(path)
+    if (response.status === 401) response = await apiFetch(path, {}, { freshToken: true })
+    if (!response.ok) return null
+    return URL.createObjectURL(await response.blob())
+  })
 }
 
 export function newKey(): string {

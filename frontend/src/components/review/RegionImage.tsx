@@ -1,13 +1,38 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { loadImage } from '@/lib/review'
 
-/** The rendered source region, fetched with the token and shown from an object URL. */
+/** How far below the view a card starts loading its region (MKC-30.8). */
+const NEAR_VIEW = '400px'
+
+/**
+ * The rendered source region, fetched with the token and shown from an object URL. It loads
+ * when the card comes near the view (MKC-30.8), or at once where there is no
+ * IntersectionObserver.
+ */
 export function RegionImage({ path, alt }: { path: string; alt: string }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined')
   const [src, setSrc] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
+    if (near || !box.current || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect()
+          setNear(true)
+        }
+      },
+      { rootMargin: NEAR_VIEW },
+    )
+    observer.observe(box.current)
+    return () => observer.disconnect()
+  }, [near])
+
+  useEffect(() => {
+    if (!near) return
     let active = true
     let url: string | null = null
     loadImage(path)
@@ -27,9 +52,11 @@ export function RegionImage({ path, alt }: { path: string; alt: string }) {
       active = false
       if (url) URL.revokeObjectURL(url)
     }
-  }, [path])
+  }, [path, near])
 
-  if (failed) return <p className="text-sm text-muted-foreground">The source region is not available.</p>
-  if (!src) return <p className="text-sm text-muted-foreground">Loading the source region…</p>
-  return <img src={src} alt={alt} className="w-full rounded-md border bg-white" />
+  let body
+  if (failed) body = <p className="text-sm text-muted-foreground">The source region is not available.</p>
+  else if (!src) body = <p className="text-sm text-muted-foreground">Loading the source region…</p>
+  else body = <img src={src} alt={alt} className="w-full rounded-md border bg-white" />
+  return <div ref={box}>{body}</div>
 }
