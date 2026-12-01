@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 01.12.2026, 20:49
+**Last updated:** 01.12.2026, 22:56
 
 This file is how agents resume work after a session restart.
 
@@ -23,7 +23,7 @@ This file is how agents resume work after a session restart.
 - **Remotes:**
   - `origin` = qamran/Messkonzept-Copilot (home, public)
   - `turing` = TuringCollegeSubmissions/qshahz-AE.CAP.AFA.1.1 (code-only mirror, no issues; ADR 005 option (c), decision 35)
-  - Both at `106c99a` (merge of PR #287).
+  - Both at `8258214` (merge of PR #304).
 - **`main` is protected:** PRs only, enforced for admins. Required checks: the `ci` jobs `backend`, `frontend`, `gitleaks`, `dependency-scan` and `docs` (since 25.11.2026 09:50, MKC-6.5) `image` (since 13:52, MKC-8) and `kind` (since 15:42, MKC-9); the branch must be up to date with `main`. `publish` is not required (skipped on PRs).
 - **Agent rules:** `AGENTS.md` (CLAUDE.md imports it). The development agent continues without asking and stops only for genuine decisions (decision 36).
 - **Done:**
@@ -61,9 +61,9 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 
 | Lane | Tickets | File | State |
 |---|---|---|---|
-| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-30 done (PR #285, `c4f35ae`); MKC-31 `In progress` (wave 8, branch `mkc-31-eval-runner`, decisions 105–107): the test agent writes the red tests |
+| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-30 done (PR #285, `c4f35ae`); MKC-31 done (PR #304, `8258214`, deployed 01.12.2026) |
 | A2. SachsenNetze and gold | MKC-27 (after MKC-21) → 24 (after MKC-23) | `handoff/lane-a2.md` | MKC-24 done (PR #236, `28254c4`); the lane's chain is done |
-| B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); MKC-37 `In progress` (wave 8, branch `mkc-37-rule-matching`, worktree `<lanes>/lane-b`, DB `mkc_lane_b`, decisions 108–110): the test agent writes the red tests |
+| B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); MKC-37 `In progress` (wave 8, branch `mkc-37-rule-matching`, worktree `<lanes>/lane-b`, DB `mkc_lane_b`, decisions 108–110): built; live drafting run done; mutation pass running |
 | C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-47 done (PR #255, `5b3a101`); next MKC-48 waits on MKC-31 |
 | D. RAG | MKC-49 → 50 → (51 after MKC-38) | `handoff/lane-d.md` | MKC-50 done (PR #216, `3636edb`); paused: MKC-51 waits on MKC-38 |
 
@@ -359,6 +359,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **01.12.2026 22:56** MKC-31 done. PR #304 (sub-issues #290–#295) review FAIL twice (round 1: lane-file times after their commits, a test count, and the coordinator's ruling that E1 never scores a reviewer's edit as extractor output; round 2: a status-doc time after its commit), PASS in round 3, merged as `8258214`; #31 and #290–#295 closed. `main` pushed to `turing`: both `8258214`. `cd` run 46752911801: gates approved backend 22:54:21, frontend 22:55:47; smoke test success; run `success`. E1 on run 2 (report `eval/reports/011220262233-e1`): gold 13, drafted 9, edited 0; exact match 0.231; precision 1.000 in every field (checked by hand by the test agent: drafts are subsets of the gold); recall title 0.692, applications 0.649, meters 0.679, upstream 0.679, components 0.800, lbs 0.706, footnotes 0.633; naive baseline lbs recall 0.765. Mutation pass 90/84/6 (5 E, 1 NE). Spend EUR 0. Follow-up MKC-305 (a check that written times are not later than their commits; three review FAILs today on it). MKC-37: the coordinator ran the one live drafting run (lane B has no key) from `<lanes>/lane-b` at `f2a1cda` against `mkc_lane_b`, 22:36:48–22:39:33: printed `total: 0.125892 EUR; 12 rows`; 7 `machine_verified`, 5 `needs_review` (1, 11, 11.1: the checker reads field names literally; 1.2: verdict before reasoning; 2.2: quote not verbatim); fixes for a later run in decision 108 (11). An earlier attempt at 22:29:45 stopped before any call on a guard bug (record body's `source.document` instead of the record's hash), fixed in `221a35a`.
 - **01.12.2026 20:49** PR #287 (MKC-264, wave 7 log) review FAIL twice (B1/B2: HANDOFF state and the gold-draft spend; B3: an estimated "Last updated"), fixed, PASS in round 3 and merged as `106c99a`; #264 closed. `main` pushed to `turing`: both `106c99a`. `cd` run 46729288071: gates approved backend 20:47:07, frontend 20:48:33; smoke test success; run `success`. MKC-30 sub-issues #265–#284 and #286 closed by REST (board moves blocked by GitHub's secondary rate limit). Wave 8 started (MKC-289).
 - **01.12.2026 20:14** MKC-30 done. PR #285 (head `4330229`, CI green after MKC-30.21 #286, the lockfile-only `npm audit fix` for GHSA-ghv9-86vm-4v8m and GHSA-g3hv-75wg-m249, new advisories that would fail any PR) reviewed PASS (comment 7322081879) and merged as `c4f35ae`; #30 closed. `main` pushed to `turing`: both `c4f35ae`. `cd` run 46721928688: production gates approved by the coordinator, backend 20:09:38 (deploy, smoke test: success), frontend 20:12:37; run `success`. Review notes (non-blocking): `handoff/lane-a.md` lines 623 and 631 carry a local scratchpad path (lane A removes them in its next commit); three changed tests (`test_states.py`, `test_baseline.py`, `test_registry.py`) had their reasons only in the lane file (now in the review comment); the mutation pass covered 30.1–30.6 only; `gold_draft.v2` says line breaks become spaces while the form keeps them (a v3 at the next re-draft); the status doc's state line says 30.1–30.20; sub-issues #265–#284 and #286 still open, board moves blocked by GitHub's secondary rate limit. Next: wave 8, MKC-31 (lane A) and MKC-37 (lane B).
 - **01.12.2026 19:31** Approval pass and commit pass done in `mkc_lane_a`. `review_decision`: 19 rows, all `approve`, 18:43:11–18:43:32 (no edits, no rejects; the user approved to keep things moving and will revisit if the records turn out bad, so the catalogue was not compared draft by draft against the drawings). The coordinator ran `commit_approved` once from `review-serve` (`0795fe3`): `committed 19`; `messkonzept` 19 rows. Berlin run 2 `done`: 19 `committed`, 7 `failed`, 0 rejected. Lane A asked to write the Berlin end-to-end line, record the 6.1/vZ1 rulings and MKC-31 scoring notes in decision 102, and open the MKC-30 PR.
