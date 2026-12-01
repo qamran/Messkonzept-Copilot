@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 21:44
+**Last updated:** 01.12.2026, 21:50
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -104,6 +104,7 @@ Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLb
 
 ## Recent log
 
+- **01.12.2026 21:50** Development agent: `bash scripts/pre_pr.sh` on `7e1a596`: exit 0, `2187 passed, 5 skipped, 24 deselected, 6 warnings in 245.03s (0:04:05)`, `pre-PR gate: all steps passed`. CI frontend commands: lint and typecheck pass, `npx vitest run` `Test Files  37 passed (37)`, `Tests  192 passed (192)` (no timeout flake this run), build passes. Branch pushed; PR waits for the mutation pass.
 - **01.12.2026 21:44** Development agent: pre-PR gate run 1 failed: `tests/models/test_config.py::test_roles_match_the_ticket` (the role list did not name the two new roles; appended as earlier lanes did) and markdownlint MD032/MD022 in this file; both fixed.
 - **01.12.2026 21:39** Development agent: decisions 108–110 in design section 18, status doc (MKC-37 line, decision block 108–110), lane file (answers A to H, open question on Berlin's full feed-in, live-run request).
 - **01.12.2026 21:36** Development agent: `AdvisorRulesPage.tsx` and the `/advisor/rules` route under `RequireAdmin` (one route in `App.tsx`); machine-verified rows listed with "Send to review"; `npx vitest run src/lib/advisorRules src/pages/AdvisorRulesPage`: `Test Files  4 passed (4)`, `Tests  20 passed (20)`; lint and typecheck pass.
