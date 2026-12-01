@@ -378,6 +378,7 @@ User choices:
   - the gold check: the review page's third mode lists the drafted gold items, unverified first; the user corrects each in the form beside its source region and saves it as verified (the import path: `verified_by` set, `drafted_by` kept); two tabs can't overwrite each other (MKC-30.11)
   - the user's ruling (01.12.2026): the Berlin test side's gold is drafted by `gold_draft` and verified in the form, with no blind subset, so no blind-agreement number is reported for it (decision 102 (10))
   - second opinions: another gold drafter's reading (loaded with `mkc gold second-opinion` from an export file; migration `0018`) shows in the Gold check as hints next to the fields where it differs, with a count per card; the user's value is what is saved (MKC-30.12)
+  - the gold drafter gets the operator's legend, as `read_diagram` does: without it the earlier drafts read the sensor `S` as a meter; a catalogue without a legend drafts nothing; each draft records its prompt (`gold_draft.v1`, migration `0019`) (MKC-30.13)
 - **End to end (success criterion 2):** one Berlin item live first (local Compose database and worker); the full Berlin run after the coordinator's go; then the user's approval pass in `/review`. The counts go into the line `Berlin end to end` here once the pass is done.
 - **LLM spend (MKC-30):** see the lane file's live log; the ceiling is EUR 2.00.
 
