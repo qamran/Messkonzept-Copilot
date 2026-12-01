@@ -1,0 +1,215 @@
+{
+  "suite": "e1",
+  "split": "test",
+  "run_id": 2,
+  "models": [
+    "openrouter:google/gemini-3.8-flash"
+  ],
+  "prompt_versions": [
+    "read_diagram.v1"
+  ],
+  "spend_eur": "0.765968",
+  "run_spend_eur": "1.481083",
+  "set_sizes": {
+    "gold": 13,
+    "drafted": 9
+  },
+  "operators": {
+    "sachsennetze": {
+      "gold": 0,
+      "drafted": 0
+    },
+    "stromnetz-berlin": {
+      "gold": 13,
+      "drafted": 9
+    }
+  },
+  "notes": [
+    "sachsennetze: no verified gold on the test side; set size 0, no cases (not an error)."
+  ],
+  "metrics": {
+    "exact_match": 0.23076923076923078,
+    "count": 13,
+    "fields": {
+      "title": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 4,
+        "precision": 1.0,
+        "recall": 0.6923076923076923
+      },
+      "applications": {
+        "tp": 24,
+        "fp": 0,
+        "fn": 13,
+        "precision": 1.0,
+        "recall": 0.6486486486486487
+      },
+      "meters": {
+        "tp": 19,
+        "fp": 0,
+        "fn": 9,
+        "precision": 1.0,
+        "recall": 0.6785714285714286
+      },
+      "upstream": {
+        "tp": 19,
+        "fp": 0,
+        "fn": 9,
+        "precision": 1.0,
+        "recall": 0.6785714285714286
+      },
+      "components": {
+        "tp": 37,
+        "fp": 0,
+        "fn": 10,
+        "precision": 1.0,
+        "recall": 0.7872340425531915
+      },
+      "lbs": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 5,
+        "precision": 1.0,
+        "recall": 0.7058823529411765
+      },
+      "footnotes": {
+        "tp": 19,
+        "fp": 0,
+        "fn": 11,
+        "precision": 1.0,
+        "recall": 0.6333333333333333
+      }
+    }
+  },
+  "baseline": {
+    "method": "naive_tables (MKC-22, pdftotext-style lines), lbs field only",
+    "fields": {
+      "lbs": {
+        "tp": 13,
+        "fp": 0,
+        "fn": 4,
+        "precision": 1.0,
+        "recall": 0.7647058823529411
+      }
+    }
+  },
+  "cases": [
+    {
+      "key": "stromnetz-berlin:1",
+      "drafted": true,
+      "passed": true,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:1.1",
+      "drafted": false,
+      "passed": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:2",
+      "drafted": true,
+      "passed": true,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:2.2",
+      "drafted": true,
+      "passed": false,
+      "misses": {
+        "footnotes": {
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "key": "stromnetz-berlin:4.1",
+      "drafted": true,
+      "passed": false,
+      "misses": {
+        "footnotes": {
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "key": "stromnetz-berlin:4.4",
+      "drafted": false,
+      "passed": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:5.1",
+      "drafted": true,
+      "passed": false,
+      "misses": {
+        "applications": {
+          "fp": 0,
+          "fn": 2
+        },
+        "footnotes": {
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "key": "stromnetz-berlin:5.2",
+      "drafted": true,
+      "passed": false,
+      "misses": {
+        "footnotes": {
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "key": "stromnetz-berlin:6.1",
+      "drafted": false,
+      "passed": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:6.2",
+      "drafted": true,
+      "passed": false,
+      "misses": {
+        "meters": {
+          "fp": 0,
+          "fn": 1
+        },
+        "upstream": {
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "key": "stromnetz-berlin:6.3",
+      "drafted": false,
+      "passed": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:7.1",
+      "drafted": true,
+      "passed": true,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:8",
+      "drafted": true,
+      "passed": false,
+      "misses": {
+        "footnotes": {
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    }
+  ]
+}
