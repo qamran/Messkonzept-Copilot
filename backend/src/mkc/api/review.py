@@ -62,6 +62,7 @@ from mkc.gold.exchange import (
     import_items,
 )
 from mkc.gold.facts import facts_only_problems
+from mkc.gold.second import differences
 from mkc.gold.split import load_split, natural_order, split_path
 from mkc.harness.blobs import PREFIX, BlobStore
 from mkc.harness.drafts import Decision, DecisionRefused, body_hash, decide_draft
@@ -417,6 +418,17 @@ class GoldVerification(BaseModel):
     payload: dict[str, Any]
 
 
+def _second_opinion(row: GoldItem) -> dict[str, Any] | None:
+    """Another gold drafter's reading as hints (MKC-30.12): its drafter and the fields where
+    it differs, with its values; never the extractor's drafts."""
+    if row.second_payload is None:
+        return None
+    return {
+        "drafted_by": row.second_drafted_by,
+        "differences": differences(row.payload, row.second_payload),
+    }
+
+
 @router.get("/gold")
 def gold_items(_admin: Admin) -> list[dict[str, Any]]:
     """The drafted gold items (never a blind label, never an extractor draft), unverified
@@ -431,6 +443,7 @@ def gold_items(_admin: Admin) -> list[dict[str, Any]]:
                 "verified_by": row.verified_by,
                 "payload": row.payload,
                 "version": body_hash(row.payload),
+                "second_opinion": _second_opinion(row),
             }
             for row in rows
         ]
@@ -476,6 +489,7 @@ def verify_gold(
             "verified_by": row.verified_by,
             "payload": row.payload,
             "version": body_hash(row.payload),
+            "second_opinion": _second_opinion(row),
         }
     return result
 

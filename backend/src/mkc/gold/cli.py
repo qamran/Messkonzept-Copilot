@@ -6,6 +6,8 @@
 - `export` writes gold items as JSON for the user to verify; `--blind` writes empty blind
   items for the given keys, with no draft in them.
 - `import` reads that file back; `--verified-by` names the person who verified it.
+- `second-opinion` stores another drafter's readings from an export file as hints for the
+  review page's Gold check (MKC-30.12); it never changes a drafted payload or its verifier.
 
 Exit codes: 0 done, 1 refused (a data rule, a spend cap), 2 bad input.
 """
@@ -32,13 +34,16 @@ from mkc.extraction.segment import SEGMENTERS, ConceptRegion
 from mkc.gold.draft import draft_concept, ensure_independent
 from mkc.gold.exchange import GoldFileError, export_items, import_items
 from mkc.gold.facts import FactsOnlyError
+from mkc.gold.second import load_second_opinions
 from mkc.gold.split import GOLD_SPLIT_FILE, concept_key, dump_split, load_split, split_keys
 from mkc.gold.store import VerifiedItem, store_gold_draft
 from mkc.models.client import ModelClient
 from mkc.models.config import DEFAULT_MODELS_FILE, ModelsConfig, load_models_config
 from mkc.models.types import Image, ModelError
 
-gold_app = typer.Typer(no_args_is_help=True, help="Gold data: split, draft, export, import.")
+gold_app = typer.Typer(
+    no_args_is_help=True, help="Gold data: split, draft, export, import, second-opinion."
+)
 
 Side = Literal["dev", "test"]
 
@@ -261,3 +266,21 @@ def import_(
         raise _fail("import refused, nothing stored: " + "; ".join(error.problems), 2) from error
     typer.echo(f"{result.verified} items verified by {verified_by}, "
                f"{result.skipped} blind items without a label skipped")  # fmt: skip
+
+
+@gold_app.command("second-opinion")
+def second_opinion(file: Path) -> None:
+    """Store FILE's payloads (an `mkc gold export` file) as second opinions of the drafted
+    items: only where FILE's drafter differs from the item's own; all or nothing."""
+    try:
+        document: Any = json.loads(file.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise _fail(f"{file}: {error}", 2) from error
+    try:
+        with _sessions().begin() as session:
+            result = load_second_opinions(session, document)
+    except GoldFileError as error:
+        raise _fail("second opinions refused, nothing stored: " + "; ".join(error.problems),
+                    2) from error  # fmt: skip
+    typer.echo(f"{result.stored} second opinions stored, {result.skipped} skipped "
+               "(blind items or the item's own drafter)")  # fmt: skip
