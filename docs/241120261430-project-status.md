@@ -374,6 +374,7 @@ User choices:
   - the review page's source regions load in parallel again: PDFium calls are serialised by one lock (MKC-30.7)
   - blind labelling shows every source region without 401s: the API segments a document once and keeps the result, region work runs off the auth check's threadpool, and the page loads regions near the view, four at a time, retrying a 401 once with a fresh token (MKC-30.8). On the real Berlin PDF a blind region request took about 2 s each time before and about 0.04 s after the first; a burst of 56 region requests over 6 connections with a token 30 s from expiry gave 26 × 401 in 40.41 s before and none in 2.93 s after
   - each blind label box opens with a template of facts the harness knows (operator, number, the latest edition's hash and page), with `TODO:` placeholders for what the user reads off the drawing; a label that still holds a placeholder is refused, so an untouched template is never gold (MKC-30.9)
+  - the blind label is a form: fields, dropdowns and checkboxes instead of JSON; LBS codes typed as printed are saved as 13 digits; problems and the server's refusals show next to their field (MKC-30.10)
 - **End to end (success criterion 2):** one Berlin item live first (local Compose database and worker); the full Berlin run after the coordinator's go; then the user's approval pass in `/review`. The counts go into the line `Berlin end to end` here once the pass is done.
 - **LLM spend (MKC-30):** see the lane file's live log; the ceiling is EUR 2.00.
 
