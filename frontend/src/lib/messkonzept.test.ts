@@ -94,7 +94,7 @@ describe('toForm and toLabel', () => {
     const form = toForm(LABEL)
     form.lbs[0].code = '9992 00000 003 4'
     form.lbs[0].condition = '  '
-    expect(toLabel(form).lbs[0]).toEqual(LABEL.lbs[0])
+    expect((toLabel(form).lbs as unknown[])[0]).toEqual(LABEL.lbs[0])
   })
 
   it('leaves out source when the template has none', () => {

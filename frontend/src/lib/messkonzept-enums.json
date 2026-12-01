@@ -1,0 +1,15 @@
+{
+  "purpose": ["Bezug", "Einspeisung", "Zweirichtung", "Erzeugung", "Abgrenzung", "sVE", "Summenzähler"],
+  "direction": ["Bezug", "Einspeisung"],
+  "component_kind": {
+    "G": "generator",
+    "B": "battery",
+    "WR": "inverter",
+    "SE": "control unit",
+    "SV": "SV",
+    "sVE": "sVE",
+    "S": "sensor"
+  },
+  "formula_provenance": ["printed", "derived"],
+  "lbs_provenance": ["stated", "inferred"]
+}
