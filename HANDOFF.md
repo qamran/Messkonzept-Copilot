@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 01.12.2026, 20:37
+**Last updated:** 01.12.2026, 20:49
 
 This file is how agents resume work after a session restart.
 
@@ -23,7 +23,7 @@ This file is how agents resume work after a session restart.
 - **Remotes:**
   - `origin` = qamran/Messkonzept-Copilot (home, public)
   - `turing` = TuringCollegeSubmissions/qshahz-AE.CAP.AFA.1.1 (code-only mirror, no issues; ADR 005 option (c), decision 35)
-  - Both at `c4f35ae` (merge of PR #285).
+  - Both at `106c99a` (merge of PR #287).
 - **`main` is protected:** PRs only, enforced for admins. Required checks: the `ci` jobs `backend`, `frontend`, `gitleaks`, `dependency-scan` and `docs` (since 25.11.2026 09:50, MKC-6.5) `image` (since 13:52, MKC-8) and `kind` (since 15:42, MKC-9); the branch must be up to date with `main`. `publish` is not required (skipped on PRs).
 - **Agent rules:** `AGENTS.md` (CLAUDE.md imports it). The development agent continues without asking and stops only for genuine decisions (decision 36).
 - **Done:**
@@ -61,9 +61,9 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 
 | Lane | Tickets | File | State |
 |---|---|---|---|
-| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-30 done (PR #285, `c4f35ae`, deployed 01.12.2026); next MKC-31 (wave 8) |
+| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-30 done (PR #285, `c4f35ae`); MKC-31 `In progress` (wave 8, branch `mkc-31-eval-runner`, decisions 105–107): the test agent writes the red tests |
 | A2. SachsenNetze and gold | MKC-27 (after MKC-21) → 24 (after MKC-23) | `handoff/lane-a2.md` | MKC-24 done (PR #236, `28254c4`); the lane's chain is done |
-| B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); MKC-37 unblocked by MKC-30 (wave 8) |
+| B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); MKC-37 `In progress` (wave 8, branch `mkc-37-rule-matching`, worktree `<lanes>/lane-b`, DB `mkc_lane_b`, decisions 108–110): the test agent writes the red tests |
 | C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-47 done (PR #255, `5b3a101`); next MKC-48 waits on MKC-31 |
 | D. RAG | MKC-49 → 50 → (51 after MKC-38) | `handoff/lane-d.md` | MKC-50 done (PR #216, `3636edb`); paused: MKC-51 waits on MKC-38 |
 
@@ -127,6 +127,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## In progress
 
+- **Wave 8 started (01.12.2026):** MKC-289 (#289, coordinator log; branch `mkc-289-wave-8-coordinator` from `main` `106c99a`); MKC-31 (lane A) and MKC-37 (lane B) assigned to `qamran`, both cut from `106c99a`; the test agents write the red tests. Coordinator rulings: MKC-31 makes no live calls (E1 scores run 2's stored drafts against the 13 verified test gold items; 9 drafted, 4 failed `1.1`, `4.4`, `6.1`, `6.3` count as misses; both set sizes reported; E2 built and tested on replay, run live in the final eval); MKC-37's rule table is verified in the product (a form page, not YAML), drafted in one live run on the coordinator's go (EUR 0.30), matching tested on fixtures, not the 19 unchecked records. Backups of the verified gold and the catalogue are in the gitignored `internal/data-backups/`. Follow-up MKC-288 (revise a committed record).
 - **Wave 7 done (01.12.2026):** MKC-30 (lane A, PR #285, `c4f35ae`, decisions 102–104, sub-issues MKC-30.1 to 30.21) review PASS, merged and deployed (log below). Mutation pass on 30.1–30.6 only (the review UI sub-issues 30.7–30.20 have the development agent's tests). Spend: the Berlin run EUR 1.514600 (252 calls, of the €2.00); the gold drafts of 01.12 (the user's go each time) EUR 0.008140, 0.114441, 0.739578, 0.037718, 0.733049 and 0.830483 as printed. The user verified the 13 Berlin test-side gold items and approved the 19 drafts; 19 records committed locally. The coordinator's close-out goes in MKC-264's PR (#287). **Next: wave 8** = MKC-31 (lane A, eval runner E1/E2) and MKC-37 (lane B, rule table and matching); lane C (MKC-48) waits on MKC-31, lane D (MKC-51) on MKC-38. Follow-up MKC-288 (revise a committed record) after MKC-31.
 - **Wave 7 started (30.11.2026):** MKC-264 (#264, coordinator log; branch `mkc-264-wave-7-coordinator` from `mkc-246-wave-6-closeout`, so the PR #263 post-merge log `61cb5b3` and `8a6c07c` rides along); MKC-30 (lane A, decisions 102–104) `In progress`, assigned to `qamran`; the test agent writes the red acceptance tests, then the development agent, then the mutation pass.
 - **Wave 6 done (30.11.2026):** MKC-47 (lane C, PR #255, `5b3a101`, decisions 96–98, after one FAIL round), MKC-28 (lane A, PR #256, `a2838c8`, decisions 93–95) and, pipelined, MKC-29 (lane A, PR #262, `1b80b65`, decisions 99–101). Each was review PASS, merged and deployed (log below). Mutation passes, tried/killed/survived after the gap-killing tests: C 82/76/6, A 105/90/15, A (MKC-29) 115/103/12; all survivors are E or NE and accepted, and no bug was found. Spend: EUR 0.020025 (MKC-28) plus under EUR 0.01 (MKC-47). The user's speed-ups (pipelining, the commit-msg hook) are in AGENTS.md and ADR 005. The coordinator's close-out goes in MKC-246's PR. **Next: wave 7** = MKC-30 (lane A: commit on approval, run report, export and import), whose findings are listed in "Next steps". Lane B (MKC-37) waits on MKC-30, lane C (MKC-48) on MKC-31, lane D (MKC-51) on MKC-38. Recommended: start wave 7 in a fresh session, cutting its coordinator branch from `mkc-246-wave-6-closeout` (it holds the PR #263 post-merge log).
@@ -358,6 +359,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **01.12.2026 20:49** PR #287 (MKC-264, wave 7 log) review FAIL twice (B1/B2: HANDOFF state and the gold-draft spend; B3: an estimated "Last updated"), fixed, PASS in round 3 and merged as `106c99a`; #264 closed. `main` pushed to `turing`: both `106c99a`. `cd` run 46729288071: gates approved backend 20:47:07, frontend 20:48:33; smoke test success; run `success`. MKC-30 sub-issues #265–#284 and #286 closed by REST (board moves blocked by GitHub's secondary rate limit). Wave 8 started (MKC-289).
 - **01.12.2026 20:14** MKC-30 done. PR #285 (head `4330229`, CI green after MKC-30.21 #286, the lockfile-only `npm audit fix` for GHSA-ghv9-86vm-4v8m and GHSA-g3hv-75wg-m249, new advisories that would fail any PR) reviewed PASS (comment 7322081879) and merged as `c4f35ae`; #30 closed. `main` pushed to `turing`: both `c4f35ae`. `cd` run 46721928688: production gates approved by the coordinator, backend 20:09:38 (deploy, smoke test: success), frontend 20:12:37; run `success`. Review notes (non-blocking): `handoff/lane-a.md` lines 623 and 631 carry a local scratchpad path (lane A removes them in its next commit); three changed tests (`test_states.py`, `test_baseline.py`, `test_registry.py`) had their reasons only in the lane file (now in the review comment); the mutation pass covered 30.1–30.6 only; `gold_draft.v2` says line breaks become spaces while the form keeps them (a v3 at the next re-draft); the status doc's state line says 30.1–30.20; sub-issues #265–#284 and #286 still open, board moves blocked by GitHub's secondary rate limit. Next: wave 8, MKC-31 (lane A) and MKC-37 (lane B).
 - **01.12.2026 19:31** Approval pass and commit pass done in `mkc_lane_a`. `review_decision`: 19 rows, all `approve`, 18:43:11–18:43:32 (no edits, no rejects; the user approved to keep things moving and will revisit if the records turn out bad, so the catalogue was not compared draft by draft against the drawings). The coordinator ran `commit_approved` once from `review-serve` (`0795fe3`): `committed 19`; `messkonzept` 19 rows. Berlin run 2 `done`: 19 `committed`, 7 `failed`, 0 rejected. Lane A asked to write the Berlin end-to-end line, record the 6.1/vZ1 rulings and MKC-31 scoring notes in decision 102, and open the MKC-30 PR.
 - **01.12.2026 16:03** MKC-30.20 (#284, lane A, to `0795fe3`): Edit on an extraction draft opens `LabelForm` (no JSON box). Coordinator checks: the harness screenshot `queue-edit-1600-light.png` looked at; `ReviewPage.edit` and `ReviewPage.rulings` tests `9 passed`; 4 commits `Refs: …#284`; frontend only. `review-serve` moved to `0795fe3`. Concept 1's gold footnote fixed by the user (saved 1 at the second try; the first edits had gone to 1.1). The user starts Part B, the approval pass.
