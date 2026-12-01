@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 01.12.2026, 21:27
+**Last updated:** 01.12.2026, 21:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -131,6 +131,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. MKC-31 development agent: open the PR after the mutation pass; then the review agent.
 
 ## Recent log
+
+- **01.12.2026 21:36** Development agent (MKC-31): `bash scripts/pre_pr.sh` at `57ca7b7` (21:26:29 to 21:31:54, times printed by `date`): exit 0, "pre-PR gate: all steps passed"; pytest `2087 passed, 5 skipped, 24 deselected, 6 warnings in 281.99s (0:04:41)`; `23 commits in origin/main..HEAD`; commits over 200 lines `33fd5e4` (253), `9b893fe` (310), `2f60e30` (309), `c18ea33` (453, the two reports). Every `Refs:` line reads `qamran/`. Pushed to `origin/mkc-31-eval-runner`. No PR yet: the coordinator runs the mutation pass first. Read-only spot check on `mkc_lane_a` (scratch script): for `5.1` and `2.2` the footnote and application misses are entries absent from the draft (no split pieces), so the zero false positives are real; the `read_diagram.v1` differences decision 102 (20) expected (split footnotes, missing `WR`, `S` as a meter) did not show on these 9 drafts. This commit changes only this file.
 
 - **01.12.2026 21:27** Development agent (MKC-31): sub-issues `#290`–`#295` created (REST), assigned to `qamran`, linked to `#31` and set to `In progress` on the board (`#31` too). Code in 12 commits, `4e8b26c` (21:13) to `caab609` (21:25), all tests in `tests/eval` green (`60 passed in 8.26s`). Real runs on the local lane database, read only, no model call: E1 (21:22) and E9 (21:23) on run 2, test split, reports committed (`c18ea33`). Section "Development (MKC-31)" below.
 
