@@ -197,7 +197,7 @@ export interface GoldItem {
   /** The payload's hash; sent back as `If-Match`, so another tab's change is never overwritten. */
   version: string
   /** MKC-30.12: another gold drafter's reading, as hints; null without one. */
-  second_opinion?: { drafted_by: string | null; differences: Difference[] } | null
+  second_opinion?: { drafted_by: string | null; differences: Difference[]; payload?: unknown } | null
 }
 
 export async function loadGold(): Promise<GoldItem[]> {

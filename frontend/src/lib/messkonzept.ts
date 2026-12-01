@@ -285,36 +285,3 @@ export function describeValue(value: unknown): string {
   if ('expression' in v) return `${describeValue(v.expression)} (${describeValue(v.provenance)})`
   return JSON.stringify(value)
 }
-
-/** A marked footnote compared by its marker (MKC-30.14): `footnotes[*1)]`. */
-const FOOTNOTE_PATH = /^footnotes\[(.*)\]$/
-
-const METER_PATH = /^meters\[(.*)\](?:\.(purpose|directions|upstream|types))?$/
-
-/** The hints by the form's field paths or sections; a meter is found by its label (spaces
- * ignored) in the current form, else the hint goes to the meters section. */
-export function hintsFor(differences: Difference[], form: LabelFormState, drafter: string): Record<string, string[]> {
-  const notes: Record<string, string[]> = {}
-  const add = (path: string, text: string) => {
-    notes[path] = [...(notes[path] ?? []), `${drafter} read: ${text}`]
-  }
-  const labels = form.meters.map((m) => m.label.replace(/\s/g, ''))
-  for (const { path, value } of differences) {
-    const footnote = FOOTNOTE_PATH.exec(path)
-    if (footnote) {
-      add('footnotes', value === null ? `no footnote ${footnote[1]}` : describeValue(value))
-      continue
-    }
-    const meter = METER_PATH.exec(path)
-    if (meter) {
-      const [, label, field] = meter
-      const index = labels.indexOf(label.replace(/\s/g, ''))
-      if (!field) add('meters', value === null ? `no meter ${label}` : describeValue(value))
-      else if (index < 0) add('meters', `${label} ${field} ${describeValue(value)}`)
-      else add(`meters.${index}.${field}`, describeValue(value))
-      continue
-    }
-    add(path, describeValue(value))
-  }
-  return notes
-}

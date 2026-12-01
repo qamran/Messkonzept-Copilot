@@ -1,6 +1,8 @@
 import { createContext, type ReactNode, useContext, useId } from 'react'
 
+import { DIFF_STYLE, type DiffKind } from '@/components/review/diffStyle'
 import { Button } from '@/components/ui/button'
+import type { Ghost, Mark } from '@/lib/compare'
 import {
   COMPONENT_KINDS,
   DIRECTIONS,
@@ -27,9 +29,12 @@ interface Props {
   value: LabelFormState
   onChange: (next: LabelFormState) => void
   errors: FieldErrors
-  /** MKC-30.12: hints by field path or section (`title`, `meters.0.purpose`, `components`):
-   * another reading shown next to the field; a hint never changes the value. */
-  notes?: Record<string, string[]>
+  /** MKC-30.15: a second opinion's differences by form path (a field or a row), coloured
+   * with a badge; the Gold check only. */
+  marks?: Record<string, Mark>
+  /** MKC-30.15: what the second opinion has and this label lacks, by section; "Add" copies
+   * it in (the only way a second value enters the form, on the user's click). */
+  ghosts?: Record<string, Ghost[]>
 }
 
 type Change = (draft: LabelFormState) => void
@@ -43,14 +48,53 @@ function Hidden({ children }: { children: ReactNode }) {
   )
 }
 
-function Notes({ notes }: { notes?: string[] }) {
-  if (!notes || notes.length === 0) return null
+function Badge({ kind, note }: { kind: DiffKind; note?: string }) {
+  const style = DIFF_STYLE[kind]
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span className={`rounded px-1 text-[10px] font-semibold uppercase ${style.badge}`} title={note}>
+        {style.label}
+      </span>
+      {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
+    </span>
+  )
+}
+
+/** The mark of `path` as box attributes: its kind and colour, else nothing. */
+function markProps(mark: Mark | undefined, className = '') {
+  if (!mark) return { className }
+  return { className: `${className} ${DIFF_STYLE[mark.kind].box}`, 'data-diff': mark.kind }
+}
+
+/** A highlighted wrapper for a row or group (`meters.0.types`, `components.1`). */
+function Marked({ path, className = '', children }: { path: string; className?: string; children: ReactNode }) {
+  const { marks } = useContext(FormContext)
+  const mark = marks[path]
+  return (
+    <div {...markProps(mark, className)}>
+      {children}
+      {mark ? <Badge kind={mark.kind} note={mark.note} /> : null}
+    </div>
+  )
+}
+
+/** The second opinion's items this label lacks, as red ghost rows with "Add". */
+function Ghosts({ section }: { section: string }) {
+  const { ghosts, update } = useContext(FormContext)
   return (
     <>
-      {notes.map((note) => (
-        <p key={note} className="text-xs text-amber-700 dark:text-amber-400">
-          {note}
-        </p>
+      {(ghosts[section] ?? []).map((ghost) => (
+        <div
+          key={ghost.text}
+          data-diff="missing"
+          className={`flex flex-wrap items-center gap-2 py-1 text-sm ${DIFF_STYLE.missing.box}`}
+        >
+          <Badge kind="missing" />
+          <span>{ghost.text}</span>
+          <Button type="button" variant="outline" size="sm" aria-label={`Add ${ghost.text}`} onClick={() => update(ghost.add)}>
+            Add
+          </Button>
+        </div>
       ))}
     </>
   )
@@ -68,7 +112,8 @@ function ErrorText({ id, error }: { id: string; error?: string }) {
 interface FormContextValue {
   value: LabelFormState
   errors: FieldErrors
-  notes: Record<string, string[]>
+  marks: Record<string, Mark>
+  ghosts: Record<string, Ghost[]>
   id: (path: string) => string
   invalid: (path: string) => { 'aria-invalid': boolean | undefined; 'aria-describedby': string | undefined }
   update: (change: Change) => void
@@ -91,9 +136,10 @@ function Text({
   onText: (text: string) => void
   placeholder?: string
 }) {
-  const { value, errors, notes, id, invalid } = useContext(FormContext)
+  const { value, errors, marks, id, invalid } = useContext(FormContext)
+  const mark = marks[path]
   return (
-    <div className="min-w-0 flex-1 space-y-1">
+    <div {...markProps(mark, 'min-w-0 flex-1 space-y-1')}>
       <label htmlFor={id(path)} className="block text-xs font-medium">
         {hidden ? <Hidden>{hidden} </Hidden> : null}
         {name}
@@ -106,7 +152,7 @@ function Text({
         onChange={(event) => onText(event.target.value)}
         {...invalid(path)}
       />
-      <Notes notes={notes[path]} />
+      {mark ? <Badge kind={mark.kind} note={mark.note} /> : null}
       <ErrorText id={`${id(path)}-error`} error={errors[path]} />
     </div>
   )
@@ -129,9 +175,10 @@ function Choice({
   options: ReadonlyArray<{ value: string; name: string }>
   empty: string
 }) {
-  const { errors, notes, id, invalid } = useContext(FormContext)
+  const { errors, marks, id, invalid } = useContext(FormContext)
+  const mark = marks[path]
   return (
-    <div className="min-w-0 flex-1 space-y-1">
+    <div {...markProps(mark, 'min-w-0 flex-1 space-y-1')}>
       <label htmlFor={id(path)} className="block text-xs font-medium">
         <Hidden>{hidden} </Hidden>
         {name}
@@ -150,7 +197,7 @@ function Choice({
           </option>
         ))}
       </select>
-      <Notes notes={notes[path]} />
+      {mark ? <Badge kind={mark.kind} note={mark.note} /> : null}
       <ErrorText id={`${id(path)}-error`} error={errors[path]} />
     </div>
   )
@@ -190,14 +237,13 @@ function Help({ children }: { children: ReactNode }) {
 }
 
 function TextList({ field, noun }: { field: 'applications' | 'footnotes'; noun: string }) {
-  const { value, notes, update } = useContext(FormContext)
+  const { value, update } = useContext(FormContext)
   const items = value[field]
   const Noun = noun[0].toUpperCase() + noun.slice(1)
   return (
     <section className={SECTION}>
       <h3 className="text-sm font-semibold">{Noun}s</h3>
       <Help>{HELP[field]}</Help>
-      <Notes notes={notes[field]} />
       {items.length === 0 ? <p className="text-xs text-muted-foreground">None yet.</p> : null}
       {items.map((item, i) => (
         <div key={i} className="flex items-end gap-2">
@@ -210,12 +256,13 @@ function TextList({ field, noun }: { field: 'applications' | 'footnotes'; noun: 
           <Remove what={`${noun} ${i + 1}`} onRemove={() => update((d) => void d[field].splice(i, 1))} />
         </div>
       ))}
+      <Ghosts section={field} />
       <Add what={noun} onAdd={() => update((d) => void d[field].push(''))} />
     </section>
   )
 }
 
-export function LabelForm({ value, onChange, errors, notes = {} }: Props) {
+export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {} }: Props) {
   const base = useId()
   const id = (path: string) => `${base}-${path.replace(/\./g, '-')}`
   const update = (change: Change) => {
@@ -235,7 +282,7 @@ export function LabelForm({ value, onChange, errors, notes = {} }: Props) {
   const shortHash = value.source ? value.source.document.slice(0, 12) : null
 
   return (
-    <FormContext.Provider value={{ value, errors, notes, id, invalid, update }}>
+    <FormContext.Provider value={{ value, errors, marks, ghosts, id, invalid, update }}>
     <div className="space-y-3">
       <dl data-testid="label-source" className="grid grid-cols-[auto_1fr] gap-x-3 text-xs text-muted-foreground">
         <dt>Operator</dt>
@@ -254,14 +301,15 @@ export function LabelForm({ value, onChange, errors, notes = {} }: Props) {
 
       <section className={SECTION}>
         <h3 className="text-sm font-semibold">Meters</h3>
-        <Notes notes={notes.meters} />
         <ErrorText id={`${id('meters')}-error`} error={errors.meters} />
         {value.meters.map((meter, i) => {
           const at = `meters.${i}`
           const name = `Meter ${i + 1}`
           return (
-            <fieldset key={i} className="space-y-2 rounded-md border p-2">
-              <legend className="px-1 text-xs font-semibold">{name}</legend>
+            <fieldset key={i} {...markProps(marks[at], 'space-y-2 rounded-md border p-2')}>
+              <legend className="px-1 text-xs font-semibold">
+                {name} {marks[at] ? <Badge kind={marks[at].kind} note={marks[at].note} /> : null}
+              </legend>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Text
                   path={`${at}.label`}
@@ -289,7 +337,7 @@ export function LabelForm({ value, onChange, errors, notes = {} }: Props) {
                   empty="grid connection"
                 />
               </div>
-              <div className="flex flex-wrap items-center gap-3 text-sm">
+              <Marked path={`${at}.directions`} className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="text-xs font-medium">Directions</span>
                 {DIRECTIONS.map((direction) => (
                   <label key={direction} className="flex items-center gap-1">
@@ -308,10 +356,9 @@ export function LabelForm({ value, onChange, errors, notes = {} }: Props) {
                     {direction}
                   </label>
                 ))}
-              </div>
-              <Notes notes={notes[`${at}.directions`]} />
+              </Marked>
               <ErrorText id={`${id(`${at}.directions`)}-error`} error={errors[`${at}.directions`]} />
-              <Notes notes={notes[`${at}.types`]} />
+              <Marked path={`${at}.types`} className="space-y-2">
               {meter.types.map((type, j) => (
                 <div key={j} className="flex flex-col gap-2 sm:flex-row sm:items-end">
                   <Text
@@ -335,6 +382,7 @@ export function LabelForm({ value, onChange, errors, notes = {} }: Props) {
                   />
                 </div>
               ))}
+              </Marked>
               <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
@@ -349,17 +397,17 @@ export function LabelForm({ value, onChange, errors, notes = {} }: Props) {
             </fieldset>
           )
         })}
+        <Ghosts section="meters" />
         <Add what="meter" onAdd={() => update((d) => void d.meters.push(emptyMeter()))} />
       </section>
 
       <section className={SECTION}>
         <h3 className="text-sm font-semibold">Components</h3>
         <Help>{HELP.components}</Help>
-        <Notes notes={notes.components} />
         {value.components.map((component, i) => {
           const name = `Component ${i + 1}`
           return (
-            <div key={i} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <Marked key={i} path={`components.${i}`} className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <Choice
                 path={`components.${i}.kind`}
                 name="kind"
@@ -382,19 +430,19 @@ export function LabelForm({ value, onChange, errors, notes = {} }: Props) {
                 empty="choose a meter…"
               />
               <Remove what={`component ${i + 1}`} onRemove={() => update((d) => void d.components.splice(i, 1))} />
-            </div>
+            </Marked>
           )
         })}
+        <Ghosts section="components" />
         <Add what="component" onAdd={() => update((d) => void d.components.push({ kind: '', attached_to: '' }))} />
       </section>
 
       <section className={SECTION}>
         <h3 className="text-sm font-semibold">Formulas</h3>
-        <Notes notes={notes.formulas} />
         {value.formulas.map((formula, i) => {
           const name = `Formula ${i + 1}`
           return (
-            <div key={i} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <Marked key={i} path={`formulas.${i}`} className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <Text
                 path={`formulas.${i}.expression`}
                 name="expression"
@@ -412,20 +460,23 @@ export function LabelForm({ value, onChange, errors, notes = {} }: Props) {
                 empty="choose…"
               />
               <Remove what={`formula ${i + 1}`} onRemove={() => update((d) => void d.formulas.splice(i, 1))} />
-            </div>
+            </Marked>
           )
         })}
+        <Ghosts section="formulas" />
         <Add what="formula" onAdd={() => update((d) => void d.formulas.push({ expression: '', provenance: '' }))} />
       </section>
 
       <section className={SECTION}>
         <h3 className="text-sm font-semibold">LBS codes</h3>
-        <Notes notes={notes.lbs} />
         {value.lbs.map((lbs, i) => {
           const name = `LBS ${i + 1}`
           return (
-            <fieldset key={i} className="space-y-2 rounded-md border p-2">
-              <legend className="px-1 text-xs font-semibold">{name}</legend>
+            <fieldset key={i} {...markProps(marks[`lbs.${i}`], 'space-y-2 rounded-md border p-2')}>
+              <legend className="px-1 text-xs font-semibold">
+                {name}{' '}
+                {marks[`lbs.${i}`] ? <Badge kind={marks[`lbs.${i}`].kind} note={marks[`lbs.${i}`].note} /> : null}
+              </legend>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Text
                   path={`lbs.${i}.code`}
@@ -464,6 +515,7 @@ export function LabelForm({ value, onChange, errors, notes = {} }: Props) {
             </fieldset>
           )
         })}
+        <Ghosts section="lbs" />
         <Add
           what="LBS code"
           onAdd={() => update((d) => void d.lbs.push({ code: '', condition: '', provenance: '', rationale: '' }))}

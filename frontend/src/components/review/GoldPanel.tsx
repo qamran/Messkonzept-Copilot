@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 
+import { DIFF_STYLE, type DiffKind } from '@/components/review/diffStyle'
 import { LabelForm } from '@/components/review/LabelForm'
 import { RegionImage } from '@/components/review/RegionImage'
 import { Button } from '@/components/ui/button'
+import { type Comparison, compareWithSecond } from '@/lib/compare'
 import {
   checkForm,
   type FieldErrors,
-  hintsFor,
   LabelRefused,
   serverErrors,
   shortDrafter,
@@ -18,8 +19,25 @@ import { type GoldItem, loadGold, verifyGold } from '@/lib/review'
 // MKC-30.11 (the user's ruling, 01.12.2026): the gold check. Each drafted gold item (drafted by
 // the `gold_draft` model, never the extractor) opens in the label form beside its source region;
 // "Save and verify" stores the checked payload and marks it verified by the signed-in admin.
-// MKC-30.12: where a second gold drafter read a field differently, its value shows as a hint
-// next to the field; a hint never fills the field.
+// MKC-30.12: where a second gold drafter read a field differently, the card shows it; a second
+// value never fills a field by itself. MKC-30.15: the differences are colours with a badge
+// (amber differs, green only here, red missing with "Add"), counted in a legend, and computed
+// from the current form, so they follow the user's edits.
+
+function Legend({ comparison, drafter }: { comparison: Comparison; drafter: string }) {
+  const { differs, only, missing } = comparison.counts
+  const kinds: DiffKind[] = ['differs', 'only', 'missing']
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      {kinds.map((kind) => (
+        <span key={kind} aria-hidden="true" className={`inline-block h-3 w-3 rounded-sm ${DIFF_STYLE[kind].chip}`} />
+      ))}
+      <p className="font-medium">
+        {differs} differ · {only} only here · {missing} missing vs {drafter}
+      </p>
+    </div>
+  )
+}
 
 const CHANGED = 'This item was changed elsewhere since it was loaded; reload the page to see it.'
 
@@ -31,8 +49,7 @@ function GoldCard({ item }: { item: GoldItem }) {
   const [busy, setBusy] = useState(false)
   const second = current.second_opinion
   const drafter = shortDrafter(second?.drafted_by)
-  const differing = second?.differences ?? []
-  const notes = second ? hintsFor(differing, form, drafter) : {}
+  const comparison = second?.payload ? compareWithSecond(form, second.payload, drafter) : null
 
   async function onVerify() {
     const found = checkForm(form)
@@ -72,12 +89,14 @@ function GoldCard({ item }: { item: GoldItem }) {
           {item.split} split · drafted by {current.drafted_by ?? 'unknown'} ·{' '}
           {current.verified_by ? `verified by ${current.verified_by}` : 'not verified yet'}
         </p>
-        {differing.length > 0 ? (
-          <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
-            {differing.length} {differing.length === 1 ? 'field differs' : 'fields differ'} from {drafter}
-          </p>
-        ) : null}
-        <LabelForm value={form} onChange={setForm} errors={errors} notes={notes} />
+        {comparison ? <Legend comparison={comparison} drafter={drafter} /> : null}
+        <LabelForm
+          value={form}
+          onChange={setForm}
+          errors={errors}
+          marks={comparison?.marks}
+          ghosts={comparison?.ghosts}
+        />
         {message ? (
           <p className="text-sm" role="status">
             {message}
