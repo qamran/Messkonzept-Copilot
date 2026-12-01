@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from mkc.eval.metrics import FieldScore, Summary, aggregate, compare, score_concept
+from mkc.eval.metrics import ConceptScore, FieldScore, Summary, aggregate, compare, score_concept
 from mkc.extraction.naive import naive_tables
 from mkc.gold.split import concept_key
 
@@ -22,6 +22,7 @@ class E1Case:
     key: str
     drafted: bool
     passed: bool
+    score: ConceptScore
 
 
 @dataclass(frozen=True)
@@ -38,7 +39,7 @@ def score_e1(gold: Mapping[str, Mapping[str, Any]], drafts: Mapping[str, Any]) -
         draft = drafts.get(key)
         score = score_concept(payload, draft)
         scores.append(score)
-        cases.append(E1Case(key=key, drafted=draft is not None, passed=score.exact))
+        cases.append(E1Case(key=key, drafted=draft is not None, passed=score.exact, score=score))
     drafted = sum(1 for c in cases if c.drafted)
     return E1Result(
         set_sizes={"gold": len(cases), "drafted": drafted}, cases=cases, summary=aggregate(scores)

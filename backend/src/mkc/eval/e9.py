@@ -30,6 +30,8 @@ class Trajectory:
     steps: int
     cost_eur: Decimal
     calls: int
+    chosen_well: int  # calls to an expected tool
+    valid_calls: int  # calls not refused with `invalid_args`
     tool_choice_accuracy: float | None
     valid_args_rate: float | None
     refused: int
@@ -55,12 +57,16 @@ def trajectory(
             if entry.get("name") == "save_draft" and result.get("ok"):
                 completed = True
     calls = len(names)
+    chosen = sum(n in expected_tools for n in names)
+    valid = sum(e != "invalid_args" for e in errors)
     return Trajectory(
         completed=completed,
         steps=len(turns),
         cost_eur=sum((Decimal(str(t.get("cost_eur") or 0)) for t in turns), Decimal(0)),
         calls=calls,
-        tool_choice_accuracy=sum(n in expected_tools for n in names) / calls if calls else None,
-        valid_args_rate=sum(e != "invalid_args" for e in errors) / calls if calls else None,
+        chosen_well=chosen,
+        valid_calls=valid,
+        tool_choice_accuracy=chosen / calls if calls else None,
+        valid_args_rate=valid / calls if calls else None,
         refused=sum(e in REFUSALS for e in errors),
     )
