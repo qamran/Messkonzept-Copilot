@@ -286,6 +286,9 @@ export function describeValue(value: unknown): string {
   return JSON.stringify(value)
 }
 
+/** A marked footnote compared by its marker (MKC-30.14): `footnotes[*1)]`. */
+const FOOTNOTE_PATH = /^footnotes\[(.*)\]$/
+
 const METER_PATH = /^meters\[(.*)\](?:\.(purpose|directions|upstream|types))?$/
 
 /** The hints by the form's field paths or sections; a meter is found by its label (spaces
@@ -297,6 +300,11 @@ export function hintsFor(differences: Difference[], form: LabelFormState, drafte
   }
   const labels = form.meters.map((m) => m.label.replace(/\s/g, ''))
   for (const { path, value } of differences) {
+    const footnote = FOOTNOTE_PATH.exec(path)
+    if (footnote) {
+      add('footnotes', value === null ? `no footnote ${footnote[1]}` : describeValue(value))
+      continue
+    }
     const meter = METER_PATH.exec(path)
     if (meter) {
       const [, label, field] = meter

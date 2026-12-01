@@ -172,6 +172,23 @@ function Add({ what, onAdd }: { what: string; onAdd: () => void }) {
   )
 }
 
+/** MKC-30.14: the user's rulings (01.12.2026) on how to enter these fields, for every label. */
+const HELP = {
+  applications: 'One entry per bullet, verbatim as printed.',
+  components:
+    'Record a WR wherever the drawing shows the inverter symbol (a square split by a diagonal, with = and ~), ' +
+    'one per symbol, even when the legend has no WR label.',
+  footnotes:
+    'One entry per marked footnote: the marker and all its continuation lines (the - bullets) in one entry, ' +
+    'the marker (*1), *2)) at the start exactly as printed. One entry per unmarked note paragraph under the ' +
+    'drawing. Verbatim: as printed, line breaks become single spaces. Not footnotes: the title, the ' +
+    'Anwendung bullets, the LBS line and labels inside the drawing.',
+} as const
+
+function Help({ children }: { children: ReactNode }) {
+  return <p className="text-xs text-muted-foreground">{children}</p>
+}
+
 function TextList({ field, noun }: { field: 'applications' | 'footnotes'; noun: string }) {
   const { value, notes, update } = useContext(FormContext)
   const items = value[field]
@@ -179,6 +196,7 @@ function TextList({ field, noun }: { field: 'applications' | 'footnotes'; noun: 
   return (
     <section className={SECTION}>
       <h3 className="text-sm font-semibold">{Noun}s</h3>
+      <Help>{HELP[field]}</Help>
       <Notes notes={notes[field]} />
       {items.length === 0 ? <p className="text-xs text-muted-foreground">None yet.</p> : null}
       {items.map((item, i) => (
@@ -336,6 +354,7 @@ export function LabelForm({ value, onChange, errors, notes = {} }: Props) {
 
       <section className={SECTION}>
         <h3 className="text-sm font-semibold">Components</h3>
+        <Help>{HELP.components}</Help>
         <Notes notes={notes.components} />
         {value.components.map((component, i) => {
           const name = `Component ${i + 1}`
