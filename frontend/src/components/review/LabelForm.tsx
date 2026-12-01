@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useContext, useId } from 'react'
 
-import { DIFF_STYLE, DIFF_TOKEN, type DiffKind } from '@/components/review/diffStyle'
+import { DIFF_TOKEN } from '@/components/review/diffStyle'
 import { Button } from '@/components/ui/button'
 import type { Ghost, Mark } from '@/lib/compare'
 import type { DiffPart } from '@/lib/textDiff'
@@ -30,8 +30,8 @@ interface Props {
   value: LabelFormState
   onChange: (next: LabelFormState) => void
   errors: FieldErrors
-  /** MKC-30.15: a second opinion's differences by form path (a field or a row), coloured
-   * with a badge; the Gold check only. */
+  /** MKC-30.15/30.16: a second opinion's differences by form path (a field or a row), shown
+   * as a plain line under it, the differing words or value coloured; the Gold check only. */
   marks?: Record<string, Mark>
   /** MKC-30.15: what the second opinion has and this label lacks, by section; "Add" copies
    * it in (the only way a second value enters the form, on the user's click). */
@@ -49,13 +49,22 @@ function Hidden({ children }: { children: ReactNode }) {
   )
 }
 
+/** A value of the second reading this draft lacks: red, struck through, read as "removed". */
+function Removed({ children }: { children: ReactNode }) {
+  return (
+    <del className={DIFF_TOKEN.missing}>
+      <span className="sr-only">removed: </span>
+      {children}
+    </del>
+  )
+}
+
 /** MKC-30.16: this draft's text against the second reading, word by word: its own tokens
- * `ins` ("only here"), the second's missing tokens `del` ("missing here"), shared ones plain;
- * visually hidden markers say so, so colour is never the only sign. */
+ * `ins` (green, "added"), the second's missing ones `del` (red, struck through, "removed"),
+ * shared ones plain; visually hidden markers, so colour is never the only sign. */
 function InlineDiff({ parts }: { parts: DiffPart[] }) {
   return (
-    <p data-testid="inline-diff" className="text-xs leading-relaxed">
-      <span className="sr-only">Word by word against the second reading: </span>
+    <span data-testid="inline-diff" className="leading-relaxed">
       {parts.map((part, n) => {
         const gap = n > 0 ? ' ' : ''
         if (part.kind === 'same') return <span key={n}>{gap}{part.token}</span>
@@ -64,7 +73,7 @@ function InlineDiff({ parts }: { parts: DiffPart[] }) {
             <span key={n}>
               {gap}
               <ins data-token={part.token} className={DIFF_TOKEN.only}>
-                <span className="sr-only">only here: </span>
+                <span className="sr-only">added: </span>
                 {part.token}
               </ins>
             </span>
@@ -74,63 +83,68 @@ function InlineDiff({ parts }: { parts: DiffPart[] }) {
           <span key={n}>
             {gap}
             <del data-token={part.token} className={DIFF_TOKEN.missing}>
-              <span className="sr-only">missing here: </span>
+              <span className="sr-only">removed: </span>
               {part.token}
             </del>
           </span>
         )
       })}
-    </p>
-  )
-}
-
-function Badge({ kind, note, diff }: { kind: DiffKind; note?: string; diff?: DiffPart[] }) {
-  const style = DIFF_STYLE[kind]
-  return (
-    <span className="block">
-      <span className={`rounded px-1 text-[10px] font-semibold uppercase ${style.badge}`} title={note}>
-        {style.label}
-      </span>
-      {diff ? <InlineDiff parts={diff} /> : note ? <span className="ml-1 text-xs text-muted-foreground">{note}</span> : null}
     </span>
   )
 }
 
-/** The mark of `path` as box attributes: its kind and colour, else nothing. */
-function markProps(mark: Mark | undefined, className = '') {
-  if (!mark) return { className }
-  return { className: `${className} ${DIFF_STYLE[mark.kind].box}`, 'data-diff': mark.kind }
+/** The plain line under a marked field or row (MKC-30.16, the user's amendment): the second
+ * reading's words or value, coloured where they differ; no colour on the field itself. */
+function MarkLine({ mark }: { mark?: Mark }) {
+  if (!mark) return null
+  return (
+    <p className="text-xs text-muted-foreground">
+      <span>{mark.lead}</span>
+      {mark.diff ? (
+        <>
+          {' '}
+          <InlineDiff parts={mark.diff} />
+        </>
+      ) : mark.value !== undefined ? (
+        <>
+          {' '}
+          <Removed>{mark.value}</Removed>
+        </>
+      ) : null}
+    </p>
+  )
 }
 
-/** A highlighted wrapper for a row or group (`meters.0.types`, `components.1`). */
+/** The mark of `path` as attributes: its kind as `data-diff` (no colour). */
+function markProps(mark: Mark | undefined, className = '') {
+  return mark ? { className, 'data-diff': mark.kind } : { className }
+}
+
+/** A marked row or group (`meters.0.types`, `components.1`) with its plain line. */
 function Marked({ path, className = '', children }: { path: string; className?: string; children: ReactNode }) {
   const { marks } = useContext(FormContext)
-  const mark = marks[path]
   return (
-    <div {...markProps(mark, className)}>
+    <div {...markProps(marks[path], className)}>
       {children}
-      {mark ? <Badge kind={mark.kind} note={mark.note} diff={mark.diff} /> : null}
+      <MarkLine mark={marks[path]} />
     </div>
   )
 }
 
-/** The second opinion's items this label lacks, as red ghost rows with "Add". */
+/** The second reading's items this label lacks: one plain line each, the value red and struck
+ * through, with "Add" (the only way a second value enters the form, on the user's click). */
 function Ghosts({ section }: { section: string }) {
   const { ghosts, update } = useContext(FormContext)
   return (
     <>
       {(ghosts[section] ?? []).map((ghost) => (
-        <div
-          key={ghost.text}
-          data-diff="missing"
-          className={`flex flex-wrap items-center gap-2 py-1 text-sm ${DIFF_STYLE.missing.box}`}
-        >
-          <Badge kind="missing" />
-          <span>{ghost.text}</span>
+        <p key={ghost.text} data-diff="missing" className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span>{ghost.lead}</span>
+          <Removed>{ghost.value}</Removed>
           <Button type="button" variant="outline" size="sm" aria-label={`Add ${ghost.text}`} onClick={() => update(ghost.add)}>
             Add
           </Button>
-        </div>
+        </p>
       ))}
     </>
   )
@@ -188,7 +202,7 @@ function Text({
         onChange={(event) => onText(event.target.value)}
         {...invalid(path)}
       />
-      {mark ? <Badge kind={mark.kind} note={mark.note} diff={mark.diff} /> : null}
+      <MarkLine mark={mark} />
       <ErrorText id={`${id(path)}-error`} error={errors[path]} />
     </div>
   )
@@ -233,7 +247,7 @@ function Choice({
           </option>
         ))}
       </select>
-      {mark ? <Badge kind={mark.kind} note={mark.note} diff={mark.diff} /> : null}
+      <MarkLine mark={mark} />
       <ErrorText id={`${id(path)}-error`} error={errors[path]} />
     </div>
   )
@@ -343,9 +357,8 @@ export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {} }: 
           const name = `Meter ${i + 1}`
           return (
             <fieldset key={i} {...markProps(marks[at], 'space-y-2 rounded-md border p-2')}>
-              <legend className="px-1 text-xs font-semibold">
-                {name} {marks[at] ? <Badge kind={marks[at].kind} note={marks[at].note} /> : null}
-              </legend>
+              <legend className="px-1 text-xs font-semibold">{name}</legend>
+              <MarkLine mark={marks[at]} />
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Text
                   path={`${at}.label`}
@@ -509,10 +522,8 @@ export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {} }: 
           const name = `LBS ${i + 1}`
           return (
             <fieldset key={i} {...markProps(marks[`lbs.${i}`], 'space-y-2 rounded-md border p-2')}>
-              <legend className="px-1 text-xs font-semibold">
-                {name}{' '}
-                {marks[`lbs.${i}`] ? <Badge kind={marks[`lbs.${i}`].kind} note={marks[`lbs.${i}`].note} /> : null}
-              </legend>
+              <legend className="px-1 text-xs font-semibold">{name}</legend>
+              <MarkLine mark={marks[`lbs.${i}`]} />
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Text
                   path={`lbs.${i}.code`}

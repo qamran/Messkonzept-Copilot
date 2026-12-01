@@ -24,12 +24,17 @@ export type MarkKind = 'differs' | 'only'
 
 export interface Mark {
   kind: MarkKind
-  note: string
+  /** The plain line under the field: "claude-haiku-5.5 read:" or "not in …'s reading". */
+  lead: string
+  /** The second reading's value (a "differs" mark). */
+  value?: string
   /** MKC-30.16: this draft's text against the second's, token by token (text fields only). */
   diff?: DiffPart[]
 }
 
 export interface Ghost {
+  lead: string
+  value: string
   text: string
   add: (form: LabelFormState) => void
 }
@@ -77,18 +82,22 @@ export function compareWithSecond(form: LabelFormState, secondPayload: unknown, 
   const second = toForm(secondPayload)
   const marks: Record<string, Mark> = {}
   const ghosts: Record<string, Ghost[]> = {}
+  const read = `${drafter} read:`
   const differs = (path: string, value: unknown) => {
-    marks[path] = { kind: 'differs', note: `${drafter} read: ${describeValue(value)}` }
+    marks[path] = { kind: 'differs', lead: read, value: describeValue(value) }
   }
   const differsText = (path: string, here: string, there: string) => {
     if (sameTokens(here, there)) return
-    marks[path] = { kind: 'differs', note: `${drafter} read: ${describeValue(there)}`, diff: diffTokens(here, there) }
+    marks[path] = { kind: 'differs', lead: read, value: describeValue(there), diff: diffTokens(here, there) }
   }
-  const only = (path: string, what: string) => {
-    marks[path] = { kind: 'only', note: `${drafter} has no ${what}` }
+  // MKC-30.16 (the user's amendment): what only this draft has gets a plain note, nothing more
+  const only = (path: string, _what: string) => {
+    void _what
+    marks[path] = { kind: 'only', lead: `not in ${drafter}'s reading` }
   }
   const ghost = (section: string, what: string, add: Ghost['add']) => {
-    ghosts[section] = [...(ghosts[section] ?? []), { text: `${drafter} also read: ${what}`, add }]
+    const lead = `${drafter} also read:`
+    ghosts[section] = [...(ghosts[section] ?? []), { lead, value: what, text: `${lead} ${what}`, add }]
   }
   const indices = (n: number) => Array.from({ length: n }, (_, i) => i)
 
