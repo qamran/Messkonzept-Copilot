@@ -901,7 +901,7 @@ Development agent, 01.12.2026, branch `mkc-31-eval-runner`. Coordinator rulings 
   - 5.1 lacks the two gold applications `LBS 9992 00000 008 4 (mit Anlagenzusammenfassung)` and `LBS 9992 00000 013 3 (ohne Anlagenzusammenfassung)`, and the unmarked Speicher note.
   - 6.2 lacks meter `Z` under `vZ1`.
   - Meters, component multisets and codes are otherwise identical.
-- Raw text versus normalised text: the only entries that match only after whitespace removal are footnote `*1)` in 1, 5.1, 5.2 and 6.2. They differ in line breaks (`\n- ` against ` - `), which decision 102 (18) rules out as a difference.
+- Raw text versus normalised text: the only entries that match only after whitespace removal are footnote `*1)` in 1, 5.1, 5.2 and 6.2. They differ in line breaks (a line break before each `-` bullet against a space), which decision 102 (18) rules out as a difference.
 - So FP 0 is true for run 2: its drafts are subsets of the gold. The FP path itself is pinned by `test_every_extra_entry_is_a_false_positive`, `test_an_extra_alone_fails_the_exact_match` and `test_the_summary_keeps_the_false_positives` (a real-shaped 6.2 with an extra meter, component, footnote, application and code). These tests kill Q17 and Q19, which had survived the first run: before them, no test would have caught a false positive that was never counted.
 - Finding (no test: it is a scoring-design choice): fields are compared as sets, so repeated identical facts collapse. Berlin 2.2's gold has two `WR` on `Z1` (rule B: one per symbol). A draft with only one would score that field perfect. Decision 102 (20) says repeated identical *meter* labels are recorded once; it says nothing about components.
 
