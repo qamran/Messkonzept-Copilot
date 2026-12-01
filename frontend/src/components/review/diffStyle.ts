@@ -24,3 +24,10 @@ export const DIFF_STYLE: Record<DiffKind, { box: string; badge: string; chip: st
     label: 'missing',
   },
 }
+
+/** MKC-30.16: the word diff's tokens: this draft's own (green) and the second's missing ones
+ * (red, struck through), with dark-mode variants. */
+export const DIFF_TOKEN = {
+  only: 'rounded bg-emerald-200 px-0.5 text-emerald-950 no-underline dark:bg-emerald-800 dark:text-emerald-50',
+  missing: 'rounded bg-red-200 px-0.5 text-red-950 line-through dark:bg-red-800 dark:text-red-50',
+} as const

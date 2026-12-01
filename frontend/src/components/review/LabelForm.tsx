@@ -1,8 +1,9 @@
 import { createContext, type ReactNode, useContext, useId } from 'react'
 
-import { DIFF_STYLE, type DiffKind } from '@/components/review/diffStyle'
+import { DIFF_STYLE, DIFF_TOKEN, type DiffKind } from '@/components/review/diffStyle'
 import { Button } from '@/components/ui/button'
 import type { Ghost, Mark } from '@/lib/compare'
+import type { DiffPart } from '@/lib/textDiff'
 import {
   COMPONENT_KINDS,
   DIRECTIONS,
@@ -48,14 +49,49 @@ function Hidden({ children }: { children: ReactNode }) {
   )
 }
 
-function Badge({ kind, note }: { kind: DiffKind; note?: string }) {
+/** MKC-30.16: this draft's text against the second reading, word by word: its own tokens
+ * `ins` ("only here"), the second's missing tokens `del` ("missing here"), shared ones plain;
+ * visually hidden markers say so, so colour is never the only sign. */
+function InlineDiff({ parts }: { parts: DiffPart[] }) {
+  return (
+    <p data-testid="inline-diff" className="text-xs leading-relaxed">
+      <span className="sr-only">Word by word against the second reading: </span>
+      {parts.map((part, n) => {
+        const gap = n > 0 ? ' ' : ''
+        if (part.kind === 'same') return <span key={n}>{gap}{part.token}</span>
+        if (part.kind === 'only') {
+          return (
+            <span key={n}>
+              {gap}
+              <ins data-token={part.token} className={DIFF_TOKEN.only}>
+                <span className="sr-only">only here: </span>
+                {part.token}
+              </ins>
+            </span>
+          )
+        }
+        return (
+          <span key={n}>
+            {gap}
+            <del data-token={part.token} className={DIFF_TOKEN.missing}>
+              <span className="sr-only">missing here: </span>
+              {part.token}
+            </del>
+          </span>
+        )
+      })}
+    </p>
+  )
+}
+
+function Badge({ kind, note, diff }: { kind: DiffKind; note?: string; diff?: DiffPart[] }) {
   const style = DIFF_STYLE[kind]
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="block">
       <span className={`rounded px-1 text-[10px] font-semibold uppercase ${style.badge}`} title={note}>
         {style.label}
       </span>
-      {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
+      {diff ? <InlineDiff parts={diff} /> : note ? <span className="ml-1 text-xs text-muted-foreground">{note}</span> : null}
     </span>
   )
 }
@@ -73,7 +109,7 @@ function Marked({ path, className = '', children }: { path: string; className?: 
   return (
     <div {...markProps(mark, className)}>
       {children}
-      {mark ? <Badge kind={mark.kind} note={mark.note} /> : null}
+      {mark ? <Badge kind={mark.kind} note={mark.note} diff={mark.diff} /> : null}
     </div>
   )
 }
@@ -152,7 +188,7 @@ function Text({
         onChange={(event) => onText(event.target.value)}
         {...invalid(path)}
       />
-      {mark ? <Badge kind={mark.kind} note={mark.note} /> : null}
+      {mark ? <Badge kind={mark.kind} note={mark.note} diff={mark.diff} /> : null}
       <ErrorText id={`${id(path)}-error`} error={errors[path]} />
     </div>
   )
@@ -197,7 +233,7 @@ function Choice({
           </option>
         ))}
       </select>
-      {mark ? <Badge kind={mark.kind} note={mark.note} /> : null}
+      {mark ? <Badge kind={mark.kind} note={mark.note} diff={mark.diff} /> : null}
       <ErrorText id={`${id(path)}-error`} error={errors[path]} />
     </div>
   )
