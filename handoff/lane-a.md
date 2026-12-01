@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 01.12.2026, 22:11
+**Last updated:** 01.12.2026, 22:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -128,9 +128,11 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 1. Done: MKC-31 red acceptance tests; the coordinator's rulings 1 to 8; the development agent's code, green, decisions 105 to 107.
 2. Done: MKC-31 mutation pass on `9978268` (90 tried, 84 killed, 6 survived: 5 E, 1 NE; tests `3c6e718`, `1fdb9ac`); the FP check of the real E1 report (FP 0 is true; section "Mutation pass (MKC-31)").
-3. MKC-31 development agent: open the PR after the mutation pass; then the review agent.
+3. Done: PR #304 opened (MKC-31 in `Testing`); next: the review agent once `gh pr checks` is green.
 
 ## Recent log
+
+- **01.12.2026 22:17** Development agent (MKC-31): `bash scripts/pre_pr.sh` at `bcddbcb` (22:11:32 to 22:16:16): exit 0, "pre-PR gate: all steps passed"; pytest `2109 passed, 5 skipped, 24 deselected, 6 warnings in 243.63s (0:04:03)`; `34 commits in origin/main..HEAD`; commits over 200 lines `33fd5e4` (253), `9b893fe` (310), `2f60e30` (309), `c18ea33` (453). Every `Refs:` line reads `qamran/`. Pushed; PR #304 opened over REST (createdAt 2026-12-01T21:17:32Z, 22:17:32 CET), head `bcddbcb`, assigned to `qamran`; #31 and #290 to #295 moved to `Testing`. This commit changes only this file.
 
 - **01.12.2026 22:11** Development agent (MKC-31): the coordinator's ruling after the mutation pass: components are compared as a multiset (decision 107 (7)), meters stay a set. Red first: `test_components_multiset.py` (4 tests, `e9f855d`; `2 failed, 2 passed in 0.21s`), then `faa1539` (`compare` counts facts; components keep repeats); eval suite `82 passed in 8.99s`. E1 re-run on run 2 at 22:10 (read only, no model call): `eval/reports/011220262210-e1.*` replaces the 21:22 report (`5281d07`); only components change: TP 40, FP 0, FN 10, precision 1.000, recall 0.800 (before TP 37, FN 10, recall 0.787); every other number unchanged. Decision 107 (7), the status doc and `eval/iterations.md` updated (`8eb5694`).
 
