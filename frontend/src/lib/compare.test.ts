@@ -58,13 +58,13 @@ describe('compareWithSecond (MKC-30.15)', () => {
     })
     const found = compareWithSecond(toForm(label()), second, DRAFTER)
     expect(found.marks).toEqual({
-      title: { kind: 'differs', note: 'claude-haiku-5.5 read: Speicher mit Erzeugung' },
+      title: { kind: 'differs', note: 'claude-haiku-5.5 read: Speicher mit Erzeugung', diff: expect.any(Array) },
       'meters.0.purpose': { kind: 'differs', note: 'claude-haiku-5.5 read: Einspeisung' },
       'meters.0.directions': { kind: 'differs', note: 'claude-haiku-5.5 read: Einspeisung' },
       'meters.1': { kind: 'only', note: 'claude-haiku-5.5 has no meter Z2' },
       'components.0': { kind: 'only', note: 'claude-haiku-5.5 has no G on Z2' },
       'lbs.0': { kind: 'only', note: 'claude-haiku-5.5 has no 9992000000034' },
-      'footnotes.0': { kind: 'differs', note: 'claude-haiku-5.5 read: *1) Erzeugung' },
+      'footnotes.0': { kind: 'differs', note: 'claude-haiku-5.5 read: *1) Erzeugung', diff: expect.any(Array) },
     })
     expect(Object.fromEntries(Object.entries(found.ghosts).map(([k, v]) => [k, v.map((g) => g.text)]))).toEqual({
       meters: ['claude-haiku-5.5 also read: meter S Erzeugung (Einspeisung), upstream Z1'],
@@ -75,12 +75,55 @@ describe('compareWithSecond (MKC-30.15)', () => {
     expect(found.counts).toEqual({ differs: 4, only: 3, missing: 4 })
   })
 
-  it('pairs differing applications by position; the rest are only here or missing', () => {
-    const here = toForm(label({ applications: ['PV-Anlagen', 'Speicher', 'KWK'] }))
-    const found = compareWithSecond(here, label({ applications: ['PV', 'Speicher'] }), DRAFTER)
-    expect(found.marks['applications.0']).toEqual({ kind: 'differs', note: 'claude-haiku-5.5 read: PV' })
+  it('pairs differing applications by similarity (MKC-30.16); the rest are only here or missing', () => {
+    const here = toForm(label({ applications: ['PV-Anlagen mit Speicher', 'Speicher', 'KWK'] }))
+    const found = compareWithSecond(here, label({ applications: ['Speicher', 'PV-Anlagen mit Batteriespeicher'] }), DRAFTER)
+    expect(found.marks['applications.0']).toMatchObject({
+      kind: 'differs',
+      note: 'claude-haiku-5.5 read: PV-Anlagen mit Batteriespeicher',
+    })
     expect(found.marks['applications.1']).toBeUndefined()
     expect(found.marks['applications.2']).toEqual({ kind: 'only', note: 'claude-haiku-5.5 has no KWK' })
+    expect(found.ghosts.applications).toBeUndefined()
+  })
+
+  it("pairs the user's footnote example into one differing item with a word diff (MKC-30.16)", () => {
+    const wonder =
+      '*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen'
+    const haiku =
+      'Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei Anlagenzusammenfassungen nach KWKG, Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen.'
+    const found = compareWithSecond(toForm(label({ footnotes: [wonder] })), label({ footnotes: [haiku] }), DRAFTER)
+    const mark = found.marks['footnotes.0']
+    expect(mark?.kind).toBe('differs')
+    expect(mark?.diff?.filter((p) => p.kind === 'only').map((p) => p.token)).toEqual(['*1)', ':', '-', '-'])
+    expect(mark?.diff?.filter((p) => p.kind === 'missing').map((p) => p.token)).toEqual([',', '.'])
+    expect(found.ghosts.footnotes).toBeUndefined()
+  })
+
+  it('keeps an unrelated pair apart (MKC-30.16)', () => {
+    const found = compareWithSecond(
+      toForm(label({ footnotes: ['*1) Der Anschluss weiterer Anlagen ist möglich.'] })),
+      label({ footnotes: ['Wechselrichter mit eigenem Zähler.'] }),
+      DRAFTER,
+    )
+    expect(found.marks['footnotes.0']?.kind).toBe('only')
+    expect(found.ghosts.footnotes?.map((g) => g.text)).toEqual(['claude-haiku-5.5 also read: Wechselrichter mit eigenem Zähler.'])
+  })
+
+  it('compares the condition and rationale of an LBS code both have (MKC-30.16)', () => {
+    const lbs = (condition: string | null, rationale: string) => [
+      { code: '9992000000034', condition, provenance: 'stated', rationale },
+    ]
+    const found = compareWithSecond(
+      toForm(label({ lbs: lbs('mit gemessener Erzeugung', 'printed in the bullet') })),
+      label({ lbs: lbs(null, 'printed in the LBS bullet') }),
+      DRAFTER,
+    )
+    expect(found.marks['lbs.0.condition']).toMatchObject({ kind: 'differs' })
+    expect(found.marks['lbs.0.rationale']?.diff?.filter((p) => p.kind === 'missing').map((p) => p.token)).toEqual([
+      'LBS',
+    ])
+    expect(found.marks['lbs.0']).toBeUndefined()
   })
 
   it("adds a ghost row's value to the form on request", () => {

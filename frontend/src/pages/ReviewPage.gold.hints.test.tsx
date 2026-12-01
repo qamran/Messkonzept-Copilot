@@ -113,7 +113,10 @@ describe('Gold check highlights (MKC-30.15)', () => {
     expect(title?.className).toMatch(/bg-amber-50/)
     expect(title?.className).toMatch(/dark:bg-amber-950/)
     expect(within(title as HTMLElement).getByText('differs')).toBeInTheDocument()
-    expect(within(title as HTMLElement).getByText('claude-haiku-5.5 read: Haiku Titel')).toBeInTheDocument()
+    // MKC-30.16: a text field shows a word diff instead of the hint line
+    const diff = within(title as HTMLElement).getByTestId('inline-diff')
+    expect([...diff.querySelectorAll('ins')].map((n) => n.getAttribute('data-token'))).toEqual(['Wonder'])
+    expect([...diff.querySelectorAll('del')].map((n) => n.getAttribute('data-token'))).toEqual(['Haiku'])
 
     const purpose = box(within(first).getByLabelText(/meter 1 purpose/i))
     expect(purpose).toHaveAttribute('data-diff', 'differs')
