@@ -139,13 +139,17 @@ export function normaliseCode(typed: string): string | null {
   return digits.length === 13 ? digits : null
 }
 
+/** A text typed into a growing textarea as one line: line breaks and runs of spaces become one
+ * space (the user's footnote rule, MKC-30.14; MKC-30.17's textareas). */
+const oneLine = (text: string) => text.split(/\s+/).filter(Boolean).join(' ')
+
 /** The label to send: trimmed texts, codes as 13 digits, an empty condition as null. */
 export function toLabel(form: LabelFormState): Record<string, unknown> {
   const label: Record<string, unknown> = {
     operator: form.operator,
     number: form.number,
-    title: form.title.trim(),
-    applications: form.applications.map((a) => a.trim()),
+    title: oneLine(form.title),
+    applications: form.applications.map(oneLine),
     meters: form.meters.map((m) => ({
       label: m.label.trim(),
       purpose: m.purpose,
@@ -157,11 +161,11 @@ export function toLabel(form: LabelFormState): Record<string, unknown> {
     formulas: form.formulas.map((f) => ({ expression: f.expression.trim(), provenance: f.provenance })),
     lbs: form.lbs.map((l) => ({
       code: normaliseCode(l.code) ?? l.code.trim(),
-      condition: l.condition.trim() || null,
+      condition: oneLine(l.condition) || null,
       provenance: l.provenance,
       rationale: l.rationale.trim(),
     })),
-    footnotes: form.footnotes.map((f) => f.trim()),
+    footnotes: form.footnotes.map(oneLine),
   }
   if (form.source) label.source = { ...form.source }
   return label

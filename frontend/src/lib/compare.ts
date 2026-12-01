@@ -185,7 +185,8 @@ export function compareWithSecond(form: LabelFormState, secondPayload: unknown, 
     ghost('formulas', describeValue(f), (d) => void d.formulas.push(structuredClone(f)))
   }
 
-  // LBS entries by code; a code both have compares its condition and rationale.
+  // LBS entries by code; a code both have compares its condition. The rationale is the drafter's
+  // own explanation, not a printed fact, so it is never compared (MKC-30.17, the user's amendment).
   const code = (value: string) => normaliseCode(value) ?? value.trim()
   const theirLbs = new Map(second.lbs.map((l) => [code(l.code), l]))
   const ourCodes = new Set(form.lbs.map((l) => code(l.code)))
@@ -193,7 +194,6 @@ export function compareWithSecond(form: LabelFormState, secondPayload: unknown, 
     const other = theirLbs.get(code(l.code))
     if (!other) return only(`lbs.${i}`, code(l.code))
     differsText(`lbs.${i}.condition`, l.condition, other.condition)
-    differsText(`lbs.${i}.rationale`, l.rationale, other.rationale)
   })
   for (const [k, l] of theirLbs) {
     if (!ourCodes.has(k)) ghost('lbs', k, (d) => void d.lbs.push(structuredClone(l)))
