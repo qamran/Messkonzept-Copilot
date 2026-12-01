@@ -58,13 +58,14 @@ describe('compareWithSecond (MKC-30.15)', () => {
     })
     const found = compareWithSecond(toForm(label()), second, DRAFTER)
     expect(found.marks).toEqual({
-      title: { kind: 'differs', note: 'claude-haiku-5.5 read: Speicher mit Erzeugung', diff: expect.any(Array) },
-      'meters.0.purpose': { kind: 'differs', note: 'claude-haiku-5.5 read: Einspeisung' },
-      'meters.0.directions': { kind: 'differs', note: 'claude-haiku-5.5 read: Einspeisung' },
-      'meters.1': { kind: 'only', note: 'claude-haiku-5.5 has no meter Z2' },
-      'components.0': { kind: 'only', note: 'claude-haiku-5.5 has no G on Z2' },
-      'lbs.0': { kind: 'only', note: 'claude-haiku-5.5 has no 9992000000034' },
-      'footnotes.0': { kind: 'differs', note: 'claude-haiku-5.5 read: *1) Erzeugung', diff: expect.any(Array) },
+      // MKC-30.16 (the user's amendment): a plain lead line and the value; no "has no" wording
+      title: { kind: 'differs', lead: 'claude-haiku-5.5 read:', value: 'Speicher mit Erzeugung', diff: expect.any(Array) },
+      'meters.0.purpose': { kind: 'differs', lead: 'claude-haiku-5.5 read:', value: 'Einspeisung' },
+      'meters.0.directions': { kind: 'differs', lead: 'claude-haiku-5.5 read:', value: 'Einspeisung' },
+      'meters.1': { kind: 'only', lead: "not in claude-haiku-5.5's reading" },
+      'components.0': { kind: 'only', lead: "not in claude-haiku-5.5's reading" },
+      'lbs.0': { kind: 'only', lead: "not in claude-haiku-5.5's reading" },
+      'footnotes.0': { kind: 'differs', lead: 'claude-haiku-5.5 read:', value: '*1) Erzeugung', diff: expect.any(Array) },
     })
     expect(Object.fromEntries(Object.entries(found.ghosts).map(([k, v]) => [k, v.map((g) => g.text)]))).toEqual({
       meters: ['claude-haiku-5.5 also read: meter S Erzeugung (Einspeisung), upstream Z1'],
@@ -80,10 +81,10 @@ describe('compareWithSecond (MKC-30.15)', () => {
     const found = compareWithSecond(here, label({ applications: ['Speicher', 'PV-Anlagen mit Batteriespeicher'] }), DRAFTER)
     expect(found.marks['applications.0']).toMatchObject({
       kind: 'differs',
-      note: 'claude-haiku-5.5 read: PV-Anlagen mit Batteriespeicher',
+      value: 'PV-Anlagen mit Batteriespeicher',
     })
     expect(found.marks['applications.1']).toBeUndefined()
-    expect(found.marks['applications.2']).toEqual({ kind: 'only', note: 'claude-haiku-5.5 has no KWK' })
+    expect(found.marks['applications.2']).toEqual({ kind: 'only', lead: "not in claude-haiku-5.5's reading" })
     expect(found.ghosts.applications).toBeUndefined()
   })
 

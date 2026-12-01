@@ -8,9 +8,9 @@ import { ReviewPage } from './ReviewPage'
 
 // MKC-30.12: the Gold check shows where a second gold drafter read a field differently; a
 // second value never fills a field by itself, and Blind labelling shows nothing of it.
-// MKC-30.15 (the user's request, 01.12.2026): the differences are colours with a badge:
-// amber "differs", green "only here", red "missing" (a ghost row with "Add"), a legend with
-// the counts, computed from the current form, so a field edited to match loses its highlight.
+// MKC-30.15 (the user's request, 01.12.2026) coloured whole fields; the user's amendment in
+// MKC-30.16 took that out: plain lines under a field, the differing words or value coloured,
+// a ghost line with "Add" for what only the second reading has, computed from the current form.
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
 
@@ -105,61 +105,59 @@ afterEach(() => {
   vi.resetAllMocks()
 })
 
-describe('Gold check highlights (MKC-30.15)', () => {
-  it('colours each kind and labels it with a badge', async () => {
+describe('Gold check marks (MKC-30.15, as amended in MKC-30.16)', () => {
+  // The user's amendment (01.12.2026): no field tints, borders, badges or legend; only plain
+  // lines under a field, with the differing words or value coloured.
+  it('marks each kind with a plain line, no field colouring', async () => {
     const first = await openGold()
-    const title = box(within(first).getByLabelText(/^title$/i))
+    const title = box(within(first).getByLabelText(/^title$/i)) as HTMLElement
     expect(title).toHaveAttribute('data-diff', 'differs')
-    expect(title?.className).toMatch(/bg-amber-50/)
-    expect(title?.className).toMatch(/dark:bg-amber-950/)
-    expect(within(title as HTMLElement).getByText('differs')).toBeInTheDocument()
-    // MKC-30.16: a text field shows a word diff instead of the hint line
-    const diff = within(title as HTMLElement).getByTestId('inline-diff')
+    expect(within(title).getByText('claude-haiku-5.5 read:')).toBeInTheDocument()
+    const diff = within(title).getByTestId('inline-diff')
     expect([...diff.querySelectorAll('ins')].map((n) => n.getAttribute('data-token'))).toEqual(['Wonder'])
     expect([...diff.querySelectorAll('del')].map((n) => n.getAttribute('data-token'))).toEqual(['Haiku'])
 
-    const purpose = box(within(first).getByLabelText(/meter 1 purpose/i))
-    expect(purpose).toHaveAttribute('data-diff', 'differs')
+    const purpose = box(within(first).getByLabelText(/meter 1 purpose/i)) as HTMLElement
+    expect(within(purpose).getByText('claude-haiku-5.5 read:')).toBeInTheDocument()
+    expect(within(purpose).getByText('Einspeisung', { selector: 'del' }).className).toMatch(/line-through/)
 
-    const lbs = box(within(first).getByLabelText(/lbs 1 code/i))
-    expect(lbs).toHaveAttribute('data-diff', 'only')
-    expect(lbs?.className).toMatch(/bg-emerald-50/)
-    expect(within(lbs as HTMLElement).getByText('only here')).toBeInTheDocument()
+    const lbs = box(within(first).getByLabelText(/lbs 1 code/i)) as HTMLElement
+    expect(within(lbs).getByText("not in claude-haiku-5.5's reading")).toBeInTheDocument()
 
-    const ghost = box(within(first).getByText('claude-haiku-5.5 also read: S on Z1'))
+    const ghost = box(within(first).getByText('S on Z1', { selector: 'del' })) as HTMLElement
     expect(ghost).toHaveAttribute('data-diff', 'missing')
-    expect(ghost?.className).toMatch(/bg-red-50/)
-    expect(within(ghost as HTMLElement).getByText('missing')).toBeInTheDocument()
-    expect(within(ghost as HTMLElement).getByRole('button', { name: /add/i })).toBeInTheDocument()
+    expect(within(ghost).getByText('claude-haiku-5.5 also read:')).toBeInTheDocument()
+    expect(within(ghost).getByRole('button', { name: /add/i })).toBeInTheDocument()
+
+    for (const removed of ['bg-amber', 'bg-emerald-50', 'bg-red-50', 'border-l-4']) {
+      expect(first.querySelector(`[class*="${removed}"]`)).toBeNull()
+    }
+    expect(within(first).queryByText(/^(differs|only here|missing)$/)).not.toBeInTheDocument()
+    expect(within(first).queryByText(/ vs /)).not.toBeInTheDocument()
   })
 
-  it('counts the kinds in a legend and leaves agreeing fields plain', async () => {
+  it('leaves agreeing fields alone', async () => {
     const first = await openGold()
-    expect(within(first).getByText('2 differ · 1 only here · 1 missing vs claude-haiku-5.5')).toBeInTheDocument()
     expect(box(within(first).getByLabelText(/meter 2 purpose/i))).toBeNull()
     expect(box(within(first).getByLabelText(/application 1/i))).toBeNull()
     expect(box(within(first).getByLabelText(/component 1 kind/i))).toBeNull()
-    const plain = card('stromnetz-berlin:5')
-    expect(plain.querySelector('[data-diff]')).toBeNull()
-    expect(within(plain).queryByText(/ vs /)).not.toBeInTheDocument()
+    expect(card('stromnetz-berlin:5').querySelector('[data-diff]')).toBeNull()
   })
 
   it('copies a ghost row into the form only on "Add"', async () => {
     const first = await openGold()
     expect(within(first).queryByLabelText(/component 2 kind/i)).not.toBeInTheDocument()
-    const ghost = box(within(first).getByText('claude-haiku-5.5 also read: S on Z1')) as HTMLElement
+    const ghost = box(within(first).getByText('S on Z1', { selector: 'del' })) as HTMLElement
     await userEvent.click(within(ghost).getByRole('button', { name: /add/i }))
     expect((within(first).getByLabelText(/component 2 kind/i) as HTMLSelectElement).value).toBe('S')
     expect((within(first).getByLabelText(/component 2 attached to/i) as HTMLSelectElement).value).toBe('Z1')
-    expect(within(first).queryByText('claude-haiku-5.5 also read: S on Z1')).not.toBeInTheDocument()
-    expect(within(first).getByText('2 differ · 1 only here · 0 missing vs claude-haiku-5.5')).toBeInTheDocument()
+    expect(within(first).queryByText('S on Z1', { selector: 'del' })).not.toBeInTheDocument()
   })
 
-  it('clears a highlight when the user edits the field to match', async () => {
+  it('clears the marks when the user edits the field to match', async () => {
     const first = await openGold()
     await userEvent.selectOptions(within(first).getByLabelText(/meter 1 purpose/i), 'Einspeisung')
     expect(box(within(first).getByLabelText(/meter 1 purpose/i))).toBeNull()
-    expect(within(first).getByText('1 differ · 1 only here · 1 missing vs claude-haiku-5.5')).toBeInTheDocument()
   })
 
   it('saves the user’s values, never a second value', async () => {
