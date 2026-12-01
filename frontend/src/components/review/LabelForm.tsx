@@ -69,7 +69,7 @@ const RULES = {
     full:
       'One entry per marked footnote: the marker and all its continuation lines (the - bullets) in one entry, ' +
       'the marker (*1), *2)) at the start exactly as printed. One entry per unmarked note paragraph under the ' +
-      'drawing. Verbatim: as printed, line breaks become single spaces. Not footnotes: the title, the ' +
+      'drawing. Verbatim: as printed, line breaks kept as printed. Not footnotes: the title, the ' +
       'Anwendung bullets, the LBS line and labels inside the drawing.',
   },
 } as const

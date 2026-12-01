@@ -143,17 +143,17 @@ export function normaliseCode(typed: string): string | null {
   return digits.length === 13 ? digits : null
 }
 
-/** A text typed into a growing textarea as one line: line breaks and runs of spaces become one
- * space (the user's footnote rule, MKC-30.14; MKC-30.17's textareas). */
-const oneLine = (text: string) => text.split(/\s+/).filter(Boolean).join(' ')
+/** A text typed into a growing textarea, as typed: only the whole value is trimmed, so the
+ * user's line breaks stay (MKC-30.19, the user's ruling of 01.12.2026). */
+const asTyped = (text: string) => text.trim()
 
 /** The label to send: trimmed texts, codes as 13 digits, an empty condition as null. */
 export function toLabel(form: LabelFormState): Record<string, unknown> {
   const label: Record<string, unknown> = {
     operator: form.operator,
     number: form.number,
-    title: oneLine(form.title),
-    applications: form.applications.map(oneLine),
+    title: asTyped(form.title),
+    applications: form.applications.map(asTyped),
     meters: form.meters.map((m) => ({
       label: m.label.trim(),
       purpose: m.purpose,
@@ -165,11 +165,11 @@ export function toLabel(form: LabelFormState): Record<string, unknown> {
     formulas: form.formulas.map((f) => ({ expression: f.expression.trim(), provenance: f.provenance })),
     lbs: form.lbs.map((l) => ({
       code: normaliseCode(l.code) ?? l.code.trim(),
-      condition: oneLine(l.condition) || null,
+      condition: asTyped(l.condition) || null,
       provenance: l.provenance,
       rationale: l.rationale.trim(),
     })),
-    footnotes: form.footnotes.map(oneLine),
+    footnotes: form.footnotes.map(asTyped),
   }
   if (form.source) label.source = { ...form.source }
   return label

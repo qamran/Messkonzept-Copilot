@@ -67,7 +67,7 @@ describe('line breaks in long text (MKC-30.19)', () => {
     render(<ReviewPage />)
     const reloaded = (await screen.findByLabelText(/^footnote 1$/i)) as HTMLTextAreaElement
     expect(reloaded.value).toBe(TYPED)
-  })
+  }, 20_000) // typing a long footnote key by key is slow when the whole suite runs
 
   it('shows no mark where the readings differ only in line breaks', () => {
     const form = toForm({ ...DRAFT, footnotes: [TYPED], title: 'Speicher mit\nErzeugung' })
