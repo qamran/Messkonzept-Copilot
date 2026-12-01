@@ -69,7 +69,7 @@ def test_the_effective_rule_counts_every_condition_once() -> None:
 def test_a_prose_row_never_qualifies_another_concept() -> None:
     rules = [*DERIVED, prose("machine_verified")]
 
-    assert numbers(facts(pv=pv()), rules) == ("ambiguous", ["2", "8"], [])
+    assert numbers(facts(pv=pv()), rules) == ("match", ["2", "8"], [])
 
 
 def test_a_needs_review_prose_row_holds_its_concept_back() -> None:
@@ -83,7 +83,7 @@ def test_pending_review_names_only_concepts_the_facts_fit() -> None:
     rules = [*DERIVED, prose("needs_review")]
 
     assert numbers(facts(), rules) == ("match", ["1"], [])
-    assert numbers(facts(pv=pv()), rules) == ("ambiguous", ["2", "8"], [])
+    assert numbers(facts(pv=pv()), rules) == ("match", ["2", "8"], [])
 
 
 def test_out_of_scope_names_no_pending_concept() -> None:

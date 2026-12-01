@@ -10,9 +10,12 @@ Pinned (`mkc.advisor.derive`, no LLM, no database):
   (`concept_key`) and every LBS code with its Bezeichnung; no model ids, no citation.
 - `when`, read from the drawing (the test agent's assumption, design 9's attributes):
   `pv` = a `G` component; `battery` = a `B` component; `sve` = an `sVE` meter or an `SV` or
-  `sVE` component; with PV, `generation_metered` = an `Erzeugung` meter and `feed_in` =
-  "surplus" with a `Zweirichtung` meter, "full" with an `Einspeisung` meter and no
-  `Zweirichtung` one; without PV both are `None`. `battery_inverter`, `sve_modul14a` and
+  `sVE` component; with PV, `generation_metered` = an `Erzeugung` meter; without PV it is
+  `None`. Coordinator ruling 1 (01.12.2026, decision 109): the drawing does not decide the
+  feed-in (a `Zweirichtung` meter is drawn for surplus and full feed-in alike), so `feed_in`
+  comes only from the concept's stated (`provenance: stated`) Codeliste structures: "surplus"
+  when, with PV, every stated structure with an Erzeugung MaLo also has a required (minimum 1)
+  Verbrauch MaLo; else `None` (an optional Verbrauch MaLo, `0-1`, or no stated structure). `battery_inverter`, `sve_modul14a` and
   `extra_households` stay `None`: the drawing does not show them (prose, ruling 1 (b)).
 - `concept`: needs the concept itself meets (its own rule never excludes it).
 """
@@ -95,7 +98,8 @@ def test_conditions_read_from_the_drawing() -> None:
     assert (household.feed_in, household.generation_metered) == (None, None)
 
     metered = rules[C3.concept_key].when
-    assert (metered.pv, metered.feed_in, metered.generation_metered) == (True, "surplus", True)
+    # C3's code is inferred, so it decides nothing (ruling 1)
+    assert (metered.pv, metered.feed_in, metered.generation_metered) == (True, None, True)
 
     surplus = rules[C2.concept_key].when
     assert (surplus.pv, surplus.feed_in, surplus.generation_metered) == (True, "surplus", False)
@@ -103,7 +107,9 @@ def test_conditions_read_from_the_drawing() -> None:
 
     assert rules[C4.concept_key].when.battery is True
     assert rules[C5.concept_key].when.sve is True
-    assert rules[C7.concept_key].when.feed_in == "full"
+    # 9992000000034 has an optional Verbrauch MaLo (0-1): the feed-in stays open (ruling 1)
+    assert rules[C7.concept_key].when.feed_in is None
+    assert rules[C4.concept_key].when.feed_in == "surplus"
     for rule in rules.values():
         assert rule.when.battery_inverter is None
         assert rule.when.sve_modul14a is None
@@ -165,3 +171,23 @@ def test_derived_rules_alone_match_the_drawn_scenarios() -> None:
     assert [
         c.number for c in match(heat_pump, OPERATOR, rules=rules, concepts=CATALOGUE).candidates
     ] == ["5"]
+
+
+def test_feed_in_comes_only_from_a_stated_structure() -> None:
+    """Ruling 1: the same drawing with the stated, the inferred and the optional-Verbrauch code."""
+    meters = C2.body.model_dump()["meters"]
+    parts = [("G", "Z1"), ("WR", "Z1")]
+    stated = concept(311, "11", "Stated", meters, parts, [("9992000000042", "stated")])
+    inferred = concept(312, "12", "Inferred", meters, parts, [("9992000000042", "inferred")])
+    optional = concept(313, "13", "Optional", meters, parts, [("9992000000034", "stated")])
+    mixed = concept(
+        314, "14", "Mixed", meters, parts,
+        [("9992000000042", "stated"), ("9992000000034", "stated")],
+    )  # fmt: skip
+
+    rules = _by_key([stated, inferred, optional, mixed])
+
+    assert rules[stated.concept_key].when.feed_in == "surplus"
+    assert rules[inferred.concept_key].when.feed_in is None
+    assert rules[optional.concept_key].when.feed_in is None
+    assert rules[mixed.concept_key].when.feed_in is None

@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 22:02
+**Last updated:** 01.12.2026, 22:05
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -116,6 +116,7 @@ Derived rows alone over the 19 local Berlin records (`mkc_lane_a`, read-only, 01
 
 ## Recent log
 
+- **01.12.2026 22:05** Development agent: coordinator rulings 1 to 3 received (feed-in only from a stated LBS structure; drafted rows only narrow; quotes capped at 300 characters) and the live-run go once they are built and green. Red tests: `test_derive.py` changed (C3 and C7 `feed_in` now unset; a new stated/inferred/optional case), `test_match_bound.py` (C8's inferred code now makes [2, 8] a `match`), new `test_drafting_rulings.py`: `14 failed, 13 passed in 1.09s`.
 - **01.12.2026 22:02** Development agent: `bash scripts/pre_pr.sh` on `3e3378e`: exit 0, `2190 passed, 5 skipped, 24 deselected, 6 warnings in 246.13s (0:04:06)`, `pre-PR gate: all steps passed`. Branch pushed; PR waits for the mutation pass; live run waits for questions 1 to 3 and the go.
 - **01.12.2026 21:58** Development agent: decision 108 (4) wording (a general row's score is the largest condition count), 108 (7) and 109 (6); lane file: board done, tests never seen red named, interfaces beyond the pinned ones, real-catalogue match output and open questions 1 to 3, live-run figures for own pages.
 - **01.12.2026 21:58** Development agent: fixes after self-review: `draft` now sends only the concept's own page (the next page is often another concept's; `test_draft_writes_the_rows` asserts it, seen red on the old code); the image ships `rules.yaml` and `lbs_structures.yaml` with `MKC_RULES_FILE` and `MKC_LBS_FILE` (`test_rules_in_image.py`, seen red); `tests/advisor`: `217 passed in 17.43s`.
