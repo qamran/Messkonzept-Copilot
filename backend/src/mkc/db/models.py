@@ -388,6 +388,8 @@ class GoldItem(Base):
     # hints in the Gold check; never the item's payload, drafter or verifier.
     second_payload: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     second_drafted_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # MKC-30.13 (migration 0019): the prompt version of a gold draft; null before the legend.
+    draft_prompt: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = _updated()
 

@@ -28,6 +28,7 @@ from mkc.config import Settings, get_settings
 from mkc.db.models import GoldItem
 from mkc.db.session import get_engine
 from mkc.extraction.fetch import http_get
+from mkc.extraction.legend import extract_legend
 from mkc.extraction.operators import load_operators
 from mkc.extraction.render import render_region
 from mkc.extraction.segment import SEGMENTERS, ConceptRegion
@@ -176,6 +177,11 @@ def draft(
     missing = [k for k in wanted if k not in regions]
     if missing:
         raise _fail(f"not in the catalogue {digest[:12]}: {', '.join(missing)}", 2)
+    legend = extract_legend(pdf)  # MKC-30.13: the gold drafter gets the operator's legend
+    if not legend.entries:
+        message = (f"no legend in the catalogue {digest[:12]}: the gold drafter needs the "
+                   "operator's legend to tell meters from devices; nothing drafted")  # fmt: skip
+        raise _fail(message, 2)
     client = make_client(settings)
     sessions = _sessions()
     verified = _verified(sessions, wanted)
@@ -194,7 +200,8 @@ def draft(
             images = (Image(media_type="image/png", data=png),)
         try:
             made = draft_concept(client, config, key=k, text=region_text(pdf, region),
-                                 images=images, document=digest, page=region.page)  # fmt: skip
+                                 legend=legend, images=images, document=digest,
+                                 page=region.page)  # fmt: skip
         except (ModelError, ValueError) as error:  # the provider may still have charged
             failed += 1
             typer.echo(f"{k}: failed, cost unknown: {type(error).__name__}: {error}"[:500])
