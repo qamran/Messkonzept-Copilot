@@ -12,11 +12,20 @@
 - `GET /api/review/blind`, `POST /api/review/blind/{key}`: blind labelling (MKC-24,
   decision 89); the list never shows a drafted value.
 
-Routes are plain `def`: the database, the PDF and the decision calls block.
+Routes are plain `def`: the database, the PDF and the decision calls block. The two region
+routes are the exception (MKC-30.8, decision 102 (7)): the page asks for every region at once,
+so their work runs on a small executor of its own (`REGION_POOL`), never on the threadpool the
+sync auth check needs, and a document's segmentation is kept in the process (`regions_of`).
 """
 
+import asyncio
+import functools
 import json
 import logging
+import threading
+from collections import OrderedDict
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
@@ -32,10 +41,11 @@ from mkc.db.session import get_engine
 from mkc.decision.client import DecisionClient
 from mkc.decision.wiring import guard_extracted_text, review_priority
 from mkc.extraction.draft import MesskonzeptDraft
+from mkc.extraction.fetch import SourceDocument as FetchedDocument
 from mkc.extraction.fetch import document_by_hash
 from mkc.extraction.operations import DocumentOps
 from mkc.extraction.render import RegionOutsidePage, page_size, render_region
-from mkc.extraction.segment import NoSegmenter, segment_document
+from mkc.extraction.segment import ConceptRegion, NoSegmenter, segment_document
 from mkc.extraction.storage import LOCAL_CACHE_DIR
 from mkc.extraction.text import page_lines
 from mkc.gold.exchange import KIND, GoldFileError, blind_row
@@ -56,6 +66,46 @@ REGION_DPI = 150
 """The source region's resolution on the review screen (small print stays legible)."""
 MAX_TEXT = 2_000
 Check = Literal["priority", "injection", "validation"]
+REGION_WORKERS = 4
+"""Threads for the region routes' work (MKC-30.8); the renders queue here, not in FastAPI's
+threadpool, so a burst of region requests never delays another request's auth check."""
+REGION_POOL = ThreadPoolExecutor(REGION_WORKERS, thread_name_prefix="mkc-region")
+SEGMENTED_DOCUMENTS = 8
+"""How many documents' segmentations the process keeps (a few KB each)."""
+
+_segmented: OrderedDict[tuple[str, str], list[ConceptRegion]] = OrderedDict()
+_segmenting: dict[tuple[str, str], threading.Lock] = {}
+_segmented_lock = threading.Lock()
+
+
+async def _off_pool[T](work: Callable[..., T], *args: Any) -> T:
+    """`work(*args)` on `REGION_POOL`; its HTTPException reaches FastAPI as raised."""
+    return await asyncio.get_running_loop().run_in_executor(
+        REGION_POOL, functools.partial(work, *args)
+    )
+
+
+def regions_of(doc: FetchedDocument, store: BlobStore) -> list[ConceptRegion]:
+    """The document's concept regions, segmented once per process (MKC-30.8). The key is the
+    operator (its segmenter) and the document's hash, so a new edition is segmented anew; a
+    request that arrives while the document is being segmented waits for that result."""
+    key = (doc.operator_id, doc.sha256)
+    with _segmented_lock:
+        if key in _segmented:
+            _segmented.move_to_end(key)
+            return _segmented[key]
+        lock = _segmenting.setdefault(key, threading.Lock())
+    with lock:
+        with _segmented_lock:
+            if key in _segmented:
+                return _segmented[key]
+        regions = segment_document(doc, store=store)  # KeyError, NoSegmenter: not kept
+        with _segmented_lock:
+            _segmented[key] = regions
+            _segmenting.pop(key, None)
+            while len(_segmented) > SEGMENTED_DOCUMENTS:
+                _segmented.popitem(last=False)
+    return regions
 
 
 def get_blob_store() -> BlobStore:
@@ -255,10 +305,14 @@ def save_blind_label(key: str, body: BlindLabel, admin: Admin) -> dict[str, Any]
 
 
 @router.get("/blind/{key}/region")
-def blind_region(key: str, _admin: Admin, store: Store) -> Response:
+async def blind_region(key: str, _admin: Admin, store: Store) -> Response:
     """The source region of a blind key (coordinator Q6): the operator's latest edition,
     segmented, the concept whose number is the key's. A blind key has no draft to read it
     from, and the labeller needs the drawing, never a draft."""
+    return await _off_pool(_blind_region, key, store)
+
+
+def _blind_region(key: str, store: BlobStore) -> Response:
     operator_id, _, number = key.partition(":")
     with _sessions()() as session:
         latest = session.scalars(
@@ -270,7 +324,7 @@ def blind_region(key: str, _admin: Admin, store: Store) -> Response:
     if doc is None or not number:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no document for {key}")
     try:
-        regions = segment_document(doc, store=store)
+        regions = regions_of(doc, store)
     except (KeyError, NoSegmenter):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no regions for {key}") from None
     found = next((r for r in regions if r.number_hint == number), None)
@@ -283,8 +337,12 @@ def blind_region(key: str, _admin: Admin, store: Store) -> Response:
 
 
 @router.get("/{draft_id}/region")
-def region(draft_id: int, _admin: Admin, store: Store) -> Response:
+async def region(draft_id: int, _admin: Admin, store: Store) -> Response:
     """The source region of the draft's item, rendered as a PNG."""
+    return await _off_pool(_draft_region, draft_id, store)
+
+
+def _draft_region(draft_id: int, store: BlobStore) -> Response:
     with _sessions()() as session:
         draft = session.get(Draft, draft_id)
         item = session.get(Item, draft.item_id) if draft is not None else None
