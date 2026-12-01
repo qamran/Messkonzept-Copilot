@@ -128,10 +128,14 @@ class RuleBody(_Strict):
         return RuleBody.model_validate(self.model_dump(include=set(RuleBody.model_fields)))
 
 
+QUOTE_MAX = 300
+"""The longest stored quote (coordinator ruling 3: facts with page references, as for gold)."""
+
+
 class Citation(_Strict):
     document: str = Field(min_length=1)
     page: int = Field(ge=1)
-    quote: str = Field(min_length=1)
+    quote: str = Field(min_length=1, max_length=QUOTE_MAX)
 
 
 class Provenance(_Strict):
@@ -168,6 +172,9 @@ class Rule(RuleBody):
     edited: bool = False
     review_requested_by: str | None = None
     review_requested_at: datetime | None = None
+    review_reason: str | None = None
+    """Why a drafted row needs review (the checker's reason, a failed citation, a
+    contradiction with the derived row); kept after a human verifies it."""
 
     @model_validator(mode="after")
     def _status_rules(self) -> Self:
@@ -191,6 +198,8 @@ class Rule(RuleBody):
                 raise ValueError("a review request needs who and when")
             if self.status not in ("needs_review", "human_verified"):
                 raise ValueError("only a row in or after review records a review request")
+        if self.review_reason is not None and self.status not in ("needs_review", "human_verified"):
+            raise ValueError("only a row in or after review has a review reason")
         return self
 
     @property
@@ -250,6 +259,7 @@ def _to_row(rule: Rule, row: AdvisorRule) -> AdvisorRule:
     row.edited = rule.edited
     row.review_requested_by = rule.review_requested_by
     row.review_requested_at = rule.review_requested_at
+    row.review_reason = rule.review_reason
     return row
 
 
@@ -266,6 +276,7 @@ def _from_row(row: AdvisorRule) -> Rule:
             "edited": row.edited,
             "review_requested_by": row.review_requested_by,
             "review_requested_at": row.review_requested_at,
+            "review_reason": row.review_reason,
         }
     )
 
