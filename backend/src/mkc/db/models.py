@@ -369,6 +369,11 @@ class GoldItem(Base):
         UniqueConstraint("kind", "key", "blind", name="uq_gold_item_kind_key_blind"),
         CheckConstraint("split IN ('dev', 'test')", name="ck_gold_item_split"),
         CheckConstraint("NOT blind OR drafted_by IS NULL", name="ck_gold_item_blind_no_drafter"),
+        CheckConstraint(
+            "(second_payload IS NULL) = (second_drafted_by IS NULL)"
+            " AND (NOT blind OR second_payload IS NULL)",
+            name="ck_gold_item_second_opinion",
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -379,6 +384,10 @@ class GoldItem(Base):
     drafted_by: Mapped[str | None] = mapped_column(Text, nullable=True)
     verified_by: Mapped[str | None] = mapped_column(Text, nullable=True)
     blind: Mapped[bool] = mapped_column(Boolean)
+    # MKC-30.12 (migration 0018): another gold drafter's reading of a drafted item, shown as
+    # hints in the Gold check; never the item's payload, drafter or verifier.
+    second_payload: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    second_drafted_by: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = _updated()
 
