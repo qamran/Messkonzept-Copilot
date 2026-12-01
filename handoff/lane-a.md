@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 01.12.2026, 16:02
+**Last updated:** 01.12.2026, 19:32
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -40,7 +40,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-30` (`#30`, commit on approval, run report, export/import): `In progress`, assigned to `qamran`. Red tests: "Red tests (MKC-30)" at the end of this file; the development agent starts from them. The MKC-28 and MKC-29 notes below stay for reference.
+- `MKC-30` (`#30`, commit on approval, run report, export/import): the Berlin approval and commit pass done (01.12.2026); PR open, `Testing`, assigned to `qamran`. Red tests: "Red tests (MKC-30)" at the end of this file; the development agent starts from them. The MKC-28 and MKC-29 notes below stay for reference.
 
 ### Coordinator answers (MKC-28, 30.11.2026)
 
@@ -616,6 +616,7 @@ Development agent, 30.11.2026, same branch and worktree. Coordinator answers to 
 
 ### Log (MKC-30 development agent, newest first)
 
+- **01.12.2026 19:32** MKC-30 finished for its PR (the coordinator's facts, checked read-only against `mkc_lane_a` with `SET TRANSACTION READ ONLY`): runs `[(1, 'done'), (2, 'done')]`; items by run and state `[(1, 'rejected', 1), (2, 'committed', 19), (2, 'failed', 7)]`; `messkonzept 19`; decisions `[('approve', 19)]`, created 17:43:11 to 17:43:32 UTC (18:43 CET); run 2's failed concepts `['1.1', '4.4', '6', '6.1', '6.3', '7', '12']`. Status doc: `- **Berlin end to end:** 26 items, 19 committed, 0 rejected, 7 failed`, the 7 failed not retried (later ticket), the open item that the 19 approvals were not compared one by one; `python scripts/check_catalogue.py` exits 0. Decision 102 (20): the user's rulings on 6.1 (repeated labels once) and 6.2 (`vZ1`), the MKC-31 scoring note (gold follows `gold_draft.v2`, the extractor's `read_diagram.v1` does not yet), the run's counts and the open item.
 - **01.12.2026 16:02** `bash scripts/pre_pr.sh` at `8651864` (15:57:58 to 16:01:51): only the expected reds. pytest `= 1 failed, 2026 passed, 5 skipped, 24 deselected, 6 warnings in 201.85s (0:03:21) =` (the 1 `test_the_repo_passes`); `check_catalogue.py` needs the Berlin line; markdownlint `Summary: 0 error(s)`; everything else ok; `109 commits in origin/main..HEAD`, over 200 lines `1a7a3a3` (354), `b1c3813` (213), `be183cc` (315), `cf873a8` (228), `c83f736` (215), `2cb554e` (208), `cb20bf8` (269), `f95bf84` (447), `2f6113b` (327), `b11d4aa` (226), `32a9672` (213), `f85a067` (228), `78cd6f1` (226), `d12fbbb` (232), `e0c738a` (241), `b383184` (222), `6d64c1c` (207), `dc7ae3e` (278), `96c4733` (374), `927397c` (897); none from 30.20. For the coordinator: frontend only; move `review-serve` to the new head when checked.
 - **01.12.2026 15:57** MKC-30.20 green (`4ac5995`): `EntryCard` uses `ReviewCard`; Edit fills `LabelForm` with the draft; Save edit checks the form, then sends `toLabel`'s value as the edit with `If-Match` and the key; a 422 list shows at its fields (`serverErrors` reads `body.edited`); approve, reject and override unchanged; the decision buttons above the form, the edit message under Save edit. Frontend `Test Files  33 passed (33)`, `Tests  172 passed (172)`; lint and build ok. Visual check with the scratch harness (a queue entry shaped like Berlin 1.1, Edit clicked): `C:\Users\qamra\AppData\Local\Temp\claude\664277223e593cb4\42221bfa-d1b7-4f42-bc43-8ba867e8c2e0\scratchpad\shot\out\queue-edit-1600-light.png` (and `-full`), `scrollWidth` 1600; the first shot had the decision buttons below the whole form, moved above it. Decision 102 (19); the status doc and the runbook's Decide step.
 - **01.12.2026 15:55** MKC-30.20 (#284, assigned, on the board `In progress`, linked to #30; created 15:54): the queue's Edit as the label form. Red tests `ed2cac1`: `src/pages/ReviewPage.edit.test.tsx`: `Tests  4 failed | 1 passed (5)` (the "never asks for gold or blind" check passed already, a guard); the test agent's MKC-29 `ReviewPage.rulings.test.tsx` "sends an edit as the whole draft" now edits the title through the form and expects the draft as the form returns it (types and formulas as empty lists), the reason for changing it; F22 (the overridden edit) unchanged and green.

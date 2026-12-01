@@ -363,7 +363,7 @@ User choices:
 
 ## Commit and catalogue (MKC-30)
 
-- **State (30.11.2026):** built in lane A, branch `mkc-30-commit-catalogue`, sub-issues MKC-30.1 to 30.6 (`#265`–`#270`). Migration `0017` (`messkonzept`), granted by the coordinator. The PR waits for the user's blind labels and approval pass.
+- **State (01.12.2026):** built in lane A, branch `mkc-30-commit-catalogue`, sub-issues MKC-30.1 to 30.20 (`#265`–`#284`); the user's approval pass and the commit pass are done; PR for review. Earlier state (30.11.2026): sub-issues MKC-30.1 to 30.6 (`#265`–`#270`). Migration `0017` (`messkonzept`), granted by the coordinator. The PR waits for the user's blind labels and approval pass.
 - **What it does (decisions 102 to 104):**
   - an approved draft becomes one record in the catalogue table `messkonzept`, once per concept of a document, also after a crash or two approvals at once
   - the worker commits approvals on its own, between runs, with no model call
@@ -390,6 +390,10 @@ User choices:
   - later extraction finding (not fixed here): the customer's ordinary loads ("Verbrauchseinrichtungen des Anschlussnehmers") have no component kind; not recorded in this gold pass (the user's ruling, 01.12.2026); a later extraction ticket changes the schema, the extractor, the gold and SachsenNetze together (decision 102 (17))
   - later extraction finding (not fixed here): the extractor's prompt `read_diagram.v1.md` does not carry the footnote and inverter rules; it is left unchanged so the measured extractor stays the one that ran, and a later extraction ticket decides on a `read_diagram.v2`
 - **End to end (success criterion 2):** one Berlin item live first (local Compose database and worker); the full Berlin run after the coordinator's go; then the user's approval pass in `/review`. The counts go into the line `Berlin end to end` here once the pass is done.
+- **Berlin end to end:** 26 items, 19 committed, 0 rejected, 7 failed
+  - run 2 (01.12.2026): the user approved all 19 drafts in `/review` (19 `approve` decisions, 18:43:11 to 18:43:32), the worker's commit pass committed them (19 records in `messkonzept`), the run is `done`
+  - the 7 failed items (`step_limit`: `1.1`, `4.4`, `6`, `6.1`, `6.3`, `7`, `12`) are not retried (minimal live calls during development); they go to a later ticket
+  - open item: the user approved the 19 drafts quickly to keep the work moving and will revisit them if they turn out wrong; the catalogue records were not compared one by one against the drawings
 - **LLM spend (MKC-30):** see the lane file's live log; the ceiling is EUR 2.00.
 
 ## Decision layer wiring (MKC-47)
