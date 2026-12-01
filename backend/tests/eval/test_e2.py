@@ -31,6 +31,8 @@ from tests.harness.test_loop import client_for
 from tests.models.fakes import ai, fake
 
 PRINTED = (GENERATION, PLANT_GROUP)
+Z2_ALONE = {"label": "Z2", "purpose": "Erzeugung", "directions": ["Einspeisung"],
+            "upstream": "Z9", "types": []}  # fmt: skip
 
 
 def berlin_concept() -> dict[str, Any]:
@@ -95,6 +97,13 @@ def test_mask_printed_codes_keeps_everything_else() -> None:
     assert masked["meters"] == berlin_concept()["meters"]
 
 
+def drafts_sent(messages: Any) -> str:
+    """The `<draft>` blocks of the user messages. The `<structures>` block lists the candidate
+    codes computed from the topology (`infer.user_text`), so a printed code that also fits is
+    rightly there; the mask is on the draft (coordinator ruling 3)."""
+    return "".join(re.findall(r"<draft>(.*?)</draft>", user_text(messages), re.S))
+
+
 def test_the_model_never_sees_a_printed_code() -> None:
     """Through the real inference (`infer_lbs`, role `infer_lbs`) with a scripted model."""
     model = fake(*(ai(rationale_reply()) for _ in range(3)))
@@ -103,14 +112,19 @@ def test_the_model_never_sees_a_printed_code() -> None:
     result = e2.run_e2(cases, e2.model_infer(client_for(model)))
     assert model.seen, "the inference made no model call"
     for messages in model.seen:
+        sent = drafts_sent(messages)
+        assert "Anlagenzusammenfassung" in sent  # the draft is there, only its codes are gone
         for code in PRINTED:
-            assert code not in digits(user_text(messages)), code
-    ranked = result.cases[0].ranked
-    assert GENERATION in ranked  # Z1 with Z2 under it, G on Z2: 133 fits (MKC-28)
-    assert set(ranked) <= {s.code for s in load_lbs()}
+            assert code not in digits(sent), code
+    candidates = result.cases[0].candidates
+    assert GENERATION in candidates  # Z1 with Z2 under it, G on Z2: 133 fits (MKC-28)
+    assert set(candidates) <= {s.code for s in load_lbs()}
 
 
 def test_top1_and_top2() -> None:
+    """Coordinator ruling 2 (decision 106): `infer_lbs` returns an unranked candidate set, so
+    top-1 is the set being exactly the printed codes and top-2 a printed code in a set of at
+    most 2. The order of the candidates never matters."""
     e2 = module("e2")
     gold = {
         key("5.1"): concept("5.1", lbs=[stated(GENERATION)]),
@@ -118,15 +132,62 @@ def test_top1_and_top2() -> None:
         key("4.4"): concept("4.4", lbs=[stated(CASCADE_A)]),
     }
     answers = {
-        "5.1": [GENERATION, NO_GENERATION_METER],
+        "5.1": [GENERATION],
         "7.1": [NO_GENERATION_METER, GENERATION],
-        "4.4": [GENERATION, NO_GENERATION_METER],
+        "4.4": [GENERATION, NO_GENERATION_METER, CASCADE_A],
     }
     result = e2.run_e2(e2.e2_cases(gold), lambda draft: answers[draft.number])
     assert result.top1 == pytest.approx(1 / 3)
     assert result.top2 == pytest.approx(2 / 3)
+    assert result.recall == 1.0
+    assert result.mean_set_size == pytest.approx(2.0)
     passed = {c.key: c.passed for c in result.cases}
     assert passed == {key("5.1"): True, key("7.1"): False, key("4.4"): False}
+    reordered = {**answers, "7.1": [GENERATION, NO_GENERATION_METER]}
+    again = e2.run_e2(e2.e2_cases(gold), lambda draft: reordered[draft.number])
+    assert (again.top1, again.top2) == (result.top1, result.top2)
+
+
+def test_two_printed_alternatives_are_top1_only_as_the_whole_set() -> None:
+    """Berlin prints two codes as alternatives for one drawing (5.1: 084 and 133). Top-1 is
+    the set equal to the printed codes; one of them alone is a top-2 hit, not top-1."""
+    e2 = module("e2")
+    cases = e2.e2_cases({key("5.1"): berlin_concept()})
+    both = e2.run_e2(cases, lambda draft: [GENERATION, PLANT_GROUP])
+    assert (both.top1, both.top2, both.recall) == (1.0, 1.0, 1.0)
+    one = e2.run_e2(cases, lambda draft: [GENERATION])
+    assert (one.top1, one.top2, one.recall) == (0.0, 1.0, 1.0)
+
+
+def test_a_set_without_a_printed_code_is_a_miss() -> None:
+    e2 = module("e2")
+    cases = e2.e2_cases({key("4.4"): concept("4.4", lbs=[stated(CASCADE_A)])})
+    result = e2.run_e2(cases, lambda draft: [])
+    assert (result.top1, result.top2, result.recall, result.mean_set_size) == (0.0, 0.0, 0.0, 0.0)
+    assert result.cases[0].passed is False
+
+
+def test_no_case_gives_no_rate() -> None:
+    """An operator without verified gold (SachsenNetze for now) gives no case: no error, no
+    rate (coordinator ruling 7)."""
+    result = module("e2").run_e2([], lambda draft: [GENERATION])
+    assert result.cases == []
+    assert (result.top1, result.top2, result.recall, result.mean_set_size) == (
+        None,
+        None,
+        None,
+        None,
+    )
+
+
+def test_no_candidate_makes_no_model_call() -> None:
+    """A topology with no candidate (here: Z2 hangs on a meter not drawn) needs no rationale."""
+    model = fake()
+    e2 = module("e2")
+    lone = concept("5.1", meters=[{**Z2_ALONE}], components=[], lbs=[stated(GENERATION)])
+    result = e2.run_e2(e2.e2_cases({key("5.1"): lone}), e2.model_infer(client_for(model)))
+    assert model.seen == []
+    assert result.cases[0].candidates == []
 
 
 def test_a_concept_with_no_printed_code_is_no_e2_case() -> None:
