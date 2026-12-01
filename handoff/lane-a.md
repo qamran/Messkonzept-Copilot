@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 01.12.2026, 22:34
+**Last updated:** 01.12.2026, 22:43
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -131,6 +131,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Done: PR #304 opened (MKC-31 in `Testing`); next: the review agent once `gh pr checks` is green.
 
 ## Recent log
+
+- **01.12.2026 22:43** Development agent (MKC-31): review round 2 (FAIL, comment 7326692440), B2: the status doc's "Last updated" read 22:35, later than every commit on the branch (`e1b339d` 22:34:09, `9f1761e` 22:34:27); it and this file now carry 22:43, read from `date` just before this commit. This commit changes only the two time stamps and this entry.
 
 - **01.12.2026 22:34** Development agent (MKC-31): review round 1 of PR #304 (FAIL, comment 7326378893) fixed. B1: two log entries were stamped after the commit that added them; now 21:26 (`57ca7b7`, committed 21:26:28) and 21:58 (`8cc605c`, committed 21:58:00); each entry's time is now taken from `date` just before its commit. N1: `test_eval_runner.py` has 6 tests, not 7. N2 (coordinator ruling), red first: `test_eval_edits.py` (3 tests, `941f1b8`; red: `KeyError: 'edited'`, 7.1 still a case, `| stromnetz-berlin:5.1 | no | fail | none |`), and the two pinned set-size equalities in `test_eval_cli.py` and `test_eval_runner.py` gain `"edited": 0` (the report's new field); `2ac9517`: an item with a stored `edit` decision is scored from its last ok `save_draft` call, or left out with the reason; `set_sizes.edited`, an `edited` flag per case. N3: an undrafted case reads "not drafted". Eval suite `85 passed in 7.38s`. E1 re-run on run 2 at 22:33 (read only, no model call): `eval/reports/011220262233-e1.*` replaces the 22:10 report (`cc75a71`); set sizes gold 13, drafted 9, edited 0; every number unchanged. N4: decision 105 (3) says whole texts, no pairing by marker; 105 (1) records N2 (`e1b339d`).
 
