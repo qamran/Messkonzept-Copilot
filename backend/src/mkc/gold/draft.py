@@ -9,8 +9,8 @@ The draft goes through `ModelClient.chat_structured` with `MesskonzeptDraft` as 
 The region's text (and its rendered image, when given) and the operator's legend (MKC-30.13,
 from `mkc.extraction.legend`, the reader `read_diagram` uses) are untrusted data: they travel
 in the user message, each wrapped in a tag as JSON with no `<`, never in the system prompt.
-The prompt's text is `backend/prompts/gold_draft.v1.md` (`PROMPT_VERSION`); each drafted row
-records it.
+The prompt's text is `backend/prompts/<PROMPT_VERSION>.md` (now `gold_draft.v2`); each
+drafted row records it.
 """
 
 import json
@@ -31,8 +31,9 @@ DIRECT_VENDORS: dict[Provider, str] = {"gemini": "google", "anthropic": "anthrop
 VENDOR_ALIASES = {"meta-llama": "meta"}
 """OpenRouter's vendor prefixes that name the same vendor as a direct provider."""
 
-PROMPT_VERSION = "gold_draft.v1"
-"""The prompt file in `backend/prompts`; the first with the operator's legend (MKC-30.13)."""
+PROMPT_VERSION = "gold_draft.v2"
+"""The prompt file in `backend/prompts`: v1 brought the operator's legend (MKC-30.13), v2 the
+user's footnote and inverter rules (MKC-30.14)."""
 
 
 class NoLegend(ValueError):

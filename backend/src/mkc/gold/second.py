@@ -12,10 +12,13 @@ next to the field; the drafted payload stays what the user edits and saves.
   are never touched.
 - `differences(drafted, second)`: the fields where the second opinion differs, each with the
   second opinion's value. Meters are matched by label (spaces ignored); applications,
-  components, formulas, LBS codes and footnotes are compared as sorted sets.
+  components, formulas and LBS codes are compared as sorted sets. Marked footnotes (`*1)`)
+  are matched by their marker (`footnotes[*1)]`), unmarked notes compared as a set, both
+  with whitespace collapsed (the user's footnote rule, MKC-30.14).
 """
 
 import json
+import re
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -129,6 +132,42 @@ def _codes(payload: dict[str, Any]) -> list[Any]:
     })  # fmt: skip
 
 
+MARKER = re.compile(r"^\s*(\*\d+\))")
+"""A footnote's marker at its start, as printed: `*1)`."""
+
+
+def _footnotes(values: Any) -> tuple[dict[str, str], dict[str, str]]:
+    """Marked footnotes by marker and unmarked notes by text, each whitespace-collapsed,
+    mapped to the entry as given."""
+    marked: dict[str, str] = {}
+    unmarked: dict[str, str] = {}
+    for value in values if isinstance(values, list) else []:
+        text = " ".join(str(value).split())
+        found = MARKER.match(text)
+        if found:
+            marked.setdefault(found.group(1), str(value))
+        else:
+            unmarked.setdefault(text, str(value))
+    return marked, unmarked
+
+
+def _footnote_differences(drafted: Any, second: Any) -> list[dict[str, Any]]:
+    """`footnotes[*1)]` for a marked footnote that differs or is on one side only (the
+    second's entry, None when it lacks it); `footnotes` with the second's unmarked notes
+    when those differ."""
+    ma, ua = _footnotes(drafted)
+    mb, ub = _footnotes(second)
+    found: list[dict[str, Any]] = []
+    for marker in sorted({*ma, *mb}, key=lambda m: int(m[1:-1])):
+        a = " ".join(ma[marker].split()) if marker in ma else None
+        b = " ".join(mb[marker].split()) if marker in mb else None
+        if a != b:
+            found.append({"path": f"footnotes[{marker}]", "value": mb.get(marker)})
+    if set(ua) != set(ub):
+        found.append({"path": "footnotes", "value": list(ub.values())})
+    return found
+
+
 def differences(drafted: Any, second: Any) -> list[dict[str, Any]]:
     """The fields where `second` reads `drafted` differently, with the second value."""
     a = drafted if isinstance(drafted, dict) else {}
@@ -155,6 +194,5 @@ def differences(drafted: Any, second: Any) -> list[dict[str, Any]]:
         found.append({"path": "formulas", "value": b.get("formulas")})
     if _codes(a) != _codes(b):
         found.append({"path": "lbs", "value": _codes(b)})
-    if _as_set(a.get("footnotes")) != _as_set(b.get("footnotes")):
-        found.append({"path": "footnotes", "value": b.get("footnotes")})
+    found += _footnote_differences(a.get("footnotes"), b.get("footnotes"))
     return found
