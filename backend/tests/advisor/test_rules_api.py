@@ -1,14 +1,16 @@
-"""MKC-37 (ruling 1): the rule table's admin API, behind the verification page.
+"""MKC-37 (new ruling 1 (d)): the rule table's admin API, behind the review page.
 
 Pinned HTTP interface:
 
 - `GET /api/advisor/rules` (admin): every rule row as JSON, ordered by id: `id`, `title`,
-  `when`, `lbs`, `concept`, `provenance` (`drafted_by`, `sources`), `verified_by`,
-  `verified_at` (ISO 8601 or null), `edited`.
+  `when`, `lbs`, `concept`, `status`, `provenance` (`sources`, `drafted_by`, `checked_by`,
+  `citation` {`document`, `page`, `quote`} or null), `verified_by`, `verified_at` (ISO 8601
+  or null), `edited`. The page shows only the `needs_review` rows.
 - `POST /api/advisor/rules/{rule_id}` (admin), body a `RuleBody` (`title`, `when`, `lbs`,
-  `concept`; any other field is a 422): stores the corrected row and marks it verified by the
-  signed-in admin (the token's `sub`) now; returns the row. 404 for an unknown id; 422 for an
-  LBS code outside the Codeliste or a rule without a condition.
+  `concept`; any other field is a 422): only for a `needs_review` row (409 otherwise);
+  stores the corrected row as `human_verified` by the signed-in admin (the token's `sub`) now;
+  returns the row. 404 for an unknown id; 422 for an LBS code outside the Codeliste or a
+  rule without a condition.
 - `GET /api/advisor/lbs` (any signed-in user): the Codeliste structures for the form's
   checkboxes, `[{code, bezeichnung}]` in file order.
 - No token: 401; a signed-in user without the admin role: 403 on the rule routes.
@@ -33,7 +35,7 @@ from sqlalchemy.orm import sessionmaker
 from mkc.api.app import create_app
 from mkc.config import Settings
 from mkc.reference.lbs import load_lbs
-from tests.advisor.scenarios import R_BEZUG, R_PV
+from tests.advisor.scenarios import DRAFTER, R_BEZUG, R_PV, rule
 
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 ISSUER = "https://example-instance.clerk.accounts.dev"
@@ -41,6 +43,15 @@ ORIGIN = "http://localhost:5173"
 ADMIN_ID = "user_admin_1"
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 RULES = "/api/advisor/rules"
+
+PENDING = rule(
+    "pv-speicher-getrennt",
+    {"pv": True, "battery": True, "battery_inverter": "separate"},
+    R_PV.lbs,
+    {"components": ["G", "B"]},
+    status="needs_review",
+)
+REVIEW = f"{RULES}/pv-speicher-getrennt"
 
 
 def _token(role: str | None, sub: str) -> str:
@@ -64,7 +75,8 @@ USER = {"Authorization": f"Bearer {_token('', 'user_2')}"}
 
 @pytest.fixture
 def api(database_env: URL) -> Iterator[TestClient]:
-    """The app over the test database, with the rule table holding two drafted rows."""
+    """The app over the test database; the rule table holds a derived, a machine-verified and
+    a `needs_review` row."""
     from mkc.advisor.rules import sync_rules
 
     command.upgrade(Config(str(ALEMBIC_INI)), "head")
@@ -72,11 +84,9 @@ def api(database_env: URL) -> Iterator[TestClient]:
     with eng.begin() as conn:
         if conn.execute(text("select to_regclass('advisor_rule')")).scalar() is not None:
             conn.execute(text("truncate advisor_rule"))
-    drafted = [
-        r.model_copy(update={"verified_by": None, "verified_at": None}) for r in (R_PV, R_BEZUG)
-    ]
+    machine = rule("pv-ueberschuss", R_PV.when.model_dump(), R_PV.lbs, status="machine_verified")
     with sessionmaker(eng).begin() as session:
-        sync_rules(session, drafted)
+        sync_rules(session, [R_BEZUG, machine, PENDING])
     eng.dispose()
     settings = Settings(clerk_issuer=ISSUER, clerk_authorized_parties=[ORIGIN])
     app = create_app(settings, key_resolver=lambda _t: KEY.public_key())
@@ -84,72 +94,91 @@ def api(database_env: URL) -> Iterator[TestClient]:
 
 
 def body(**changes: Any) -> dict[str, Any]:
-    raw = R_PV.model_dump(mode="json", include={"title", "when", "lbs", "concept"})
+    raw = PENDING.model_dump(mode="json", include={"title", "when", "lbs", "concept"})
     return raw | changes
 
 
-def test_list_rules_with_provenance(api: TestClient) -> None:
+def stored(api: TestClient, rule_id: str = "pv-speicher-getrennt") -> dict[str, Any]:
+    return {r["id"]: r for r in api.get(RULES, headers=ADMIN).json()}[rule_id]
+
+
+def test_list_rules_with_status_and_provenance(api: TestClient) -> None:
     response = api.get(RULES, headers=ADMIN)
 
     assert response.status_code == 200
     rows = response.json()
-    assert [r["id"] for r in rows] == ["bezug", "pv-ueberschuss"]
-    pv = rows[1]
-    assert pv["provenance"] == {"drafted_by": "fixture", "sources": ["synthetic test fixture"]}
-    assert pv["verified_by"] is None
-    assert pv["verified_at"] is None
-    assert pv["edited"] is False
-    assert pv["lbs"] == R_PV.lbs
-    assert pv["when"]["feed_in"] == "surplus"
+    assert [(r["id"], r["status"]) for r in rows] == [
+        ("bezug", "derived"),
+        ("pv-speicher-getrennt", "needs_review"),
+        ("pv-ueberschuss", "machine_verified"),
+    ]
+    pending = rows[1]
+    assert pending["provenance"]["drafted_by"] == DRAFTER
+    assert pending["provenance"]["citation"] == {
+        "document": "d" * 64,
+        "page": 3,
+        "quote": "nur mit Speicher",
+    }
+    assert pending["provenance"]["sources"] == ["synthetic fixture pv-speicher-getrennt"]
+    assert pending["verified_by"] is None
+    assert pending["verified_at"] is None
+    assert pending["edited"] is False
+    assert pending["when"]["battery_inverter"] == "separate"
 
 
 def test_verify_marks_the_admin_and_the_time(api: TestClient) -> None:
     before = datetime.now(UTC)
 
-    response = api.post(f"{RULES}/pv-ueberschuss", json=body(), headers=ADMIN)
+    response = api.post(REVIEW, json=body(), headers=ADMIN)
 
     assert response.status_code == 200
     row = response.json()
+    assert row["status"] == "human_verified"
     assert row["verified_by"] == ADMIN_ID
     at = datetime.fromisoformat(row["verified_at"])
     assert before - timedelta(seconds=5) <= at <= datetime.now(UTC) + timedelta(seconds=5)
     assert row["edited"] is False
-    listed = {r["id"]: r for r in api.get(RULES, headers=ADMIN).json()}
-    assert listed["pv-ueberschuss"]["verified_by"] == ADMIN_ID
-    assert listed["bezug"]["verified_by"] is None
+    assert stored(api)["status"] == "human_verified"
 
 
 def test_edit_keeps_provenance(api: TestClient) -> None:
-    response = api.post(
-        f"{RULES}/pv-ueberschuss",
-        json=body(title="PV surplus, corrected", when=R_PV.when.model_dump() | {"battery": None}),
-        headers=ADMIN,
-    )
+    when = PENDING.when.model_dump() | {"battery_inverter": "shared"}
+    response = api.post(REVIEW, json=body(title="Corrected", when=when), headers=ADMIN)
 
     assert response.status_code == 200
     row = response.json()
     assert row["edited"] is True
-    assert row["title"] == "PV surplus, corrected"
-    assert row["when"]["battery"] is None
-    assert row["provenance"] == {"drafted_by": "fixture", "sources": ["synthetic test fixture"]}
-    assert row["id"] == "pv-ueberschuss"
+    assert row["title"] == "Corrected"
+    assert row["when"]["battery_inverter"] == "shared"
+    assert row["provenance"] == PENDING.model_dump(mode="json")["provenance"]
+    assert row["id"] == "pv-speicher-getrennt"
+
+
+@pytest.mark.parametrize("rule_id", ["bezug", "pv-ueberschuss"])
+def test_only_needs_review_rows_are_reviewed(api: TestClient, rule_id: str) -> None:
+    response = api.post(f"{RULES}/{rule_id}", json=body(), headers=ADMIN)
+
+    assert response.status_code == 409
+    assert stored(api, rule_id)["verified_by"] is None
 
 
 @pytest.mark.parametrize(
     "extra",
     [
+        pytest.param({"status": "human_verified"}, id="status"),
         pytest.param({"verified_by": "someone_else"}, id="verifier"),
         pytest.param({"verified_at": "2026-01-01T00:00:00Z"}, id="time"),
-        pytest.param({"provenance": {"drafted_by": "me", "sources": ["x"]}}, id="provenance"),
+        pytest.param({"provenance": {"sources": ["x"]}}, id="provenance"),
         pytest.param({"edited": False}, id="edited"),
     ],
 )
-def test_body_cannot_set_verifier_or_provenance(api: TestClient, extra: dict[str, Any]) -> None:
-    response = api.post(f"{RULES}/pv-ueberschuss", json=body() | extra, headers=ADMIN)
+def test_body_cannot_set_status_verifier_or_provenance(
+    api: TestClient, extra: dict[str, Any]
+) -> None:
+    response = api.post(REVIEW, json=body() | extra, headers=ADMIN)
 
     assert response.status_code == 422
-    row = {r["id"]: r for r in api.get(RULES, headers=ADMIN).json()}["pv-ueberschuss"]
-    assert row["verified_by"] is None
+    assert stored(api)["status"] == "needs_review"
 
 
 @pytest.mark.parametrize(
@@ -161,7 +190,7 @@ def test_body_cannot_set_verifier_or_provenance(api: TestClient, extra: dict[str
     ],
 )
 def test_invalid_body_is_422(api: TestClient, changes: dict[str, Any]) -> None:
-    response = api.post(f"{RULES}/pv-ueberschuss", json=body(**changes), headers=ADMIN)
+    response = api.post(REVIEW, json=body(**changes), headers=ADMIN)
 
     assert response.status_code == 422
 
@@ -172,10 +201,7 @@ def test_unknown_rule_is_404(api: TestClient) -> None:
     assert response.status_code == 404
 
 
-@pytest.mark.parametrize(
-    ("method", "path"),
-    [("get", RULES), ("post", f"{RULES}/pv-ueberschuss")],
-)
+@pytest.mark.parametrize(("method", "path"), [("get", RULES), ("post", REVIEW)])
 def test_rule_routes_need_an_admin(api: TestClient, method: str, path: str) -> None:
     kwargs: dict[str, Any] = {"json": body()} if method == "post" else {}
 
@@ -184,8 +210,7 @@ def test_rule_routes_need_an_admin(api: TestClient, method: str, path: str) -> N
 
     assert anonymous.status_code == 401
     assert user.status_code == 403
-    row = {r["id"]: r for r in api.get(RULES, headers=ADMIN).json()}["pv-ueberschuss"]
-    assert row["verified_by"] is None
+    assert stored(api)["status"] == "needs_review"
 
 
 def test_lbs_options_for_the_form(api: TestClient) -> None:
