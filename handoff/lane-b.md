@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 22:14
+**Last updated:** 01.12.2026, 22:21
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -95,7 +95,7 @@ Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLb
 ### Coordinator rulings on the open questions (01.12.2026; decisions 108 (8) to (10), 109 (2))
 
 1. The drawing doesn't decide the feed-in: derived rows set `feed_in` only from a stated LBS structure that decides it (required Verbrauch MaLo: `surplus`); otherwise unset, and a drafted row may state it. Built (`ecff6bf`, test changed test-first in `d1fcfd6`).
-2. Drafted rows only narrow: a contradiction with the derived row is `needs_review` with "contradicts derived <field>". Built (`5fc6e0f`).
+2. Drafted rows only narrow: a contradiction with the derived row is `needs_review` with `contradicts derived <field>`. Built (`5fc6e0f`).
 3. Quotes: verbatim, at most 300 characters with the page, cut at a sentence boundary with "…". Built (`5fc6e0f`).
 4. Ambiguous results with several Berlin concepts are fine; MKC-38 asks follow-up questions.
 5. Live drafting go granted once 1 to 3 are built and the gate exits 0: one run, failed items not retried, cap EUR 0.30, own page only; then `mkc advisor rules sync` into `mkc_lane_b` after importing the catalogue backup.
@@ -115,12 +115,13 @@ Derived rows alone over the 19 local Berlin records before the rulings (`mkc_lan
 
 ## Recent log
 
+- **01.12.2026 22:21** Development agent: gate on `bc495d2`: `2205 passed, 5 skipped, 24 deselected, 6 warnings in 290.04s (0:04:50)`, markdownlint failed (MD033 on `<n>`, `<field>`, `<reason>` placeholders); placeholders put in code spans, `markdownlint-cli2@0.18.1`: `Summary: 0 error(s)`.
 - **01.12.2026 22:14** Development agent: live-run estimate recomputed (read-only, `mkc_lane_a` and lane A's cached PDF): 12 concepts (`1`, `1.2`, `2.1`, `2.2`, `3.2`, `3.3`, `4.1`, `4.2`, `5.1`, `5.2`, `11`, `11.1`; `1` added because its stated `9992000000034` leaves the feed-in open), at most 24 calls; about 6,900–9,200 drafter and 4,300–5,700 checker input tokens; EUR 0.03196–0.03493 expected, EUR 0.171 if every call spends 2,000 output tokens; cap EUR 0.30.
 - **01.12.2026 22:14** Development agent: found while recomputing the live-run list: the catalogue stores the bare concept number (`1.2`), so two operators' rows would share a binding and an id. Rows now bind by `Concept.record_key` (`<operator>:<number>`); `test_record_keys.py` seen red (`3 failed`), now `tests/advisor`: `232 passed`.
 - **01.12.2026 22:09** Development agent: coordinator rulings recorded: decisions 108 (8) to (10), 109 (2) rewritten (feed-in), 110 (review reason), status doc.
-- **01.12.2026 22:09** Development agent: the review page shows "Why it needs review: <reason>"; `npx vitest run src/pages/AdvisorRulesPage src/lib/advisorRules`: `Tests  20 passed (20)`.
+- **01.12.2026 22:09** Development agent: the review page shows `Why it needs review: REASON`; `npx vitest run src/pages/AdvisorRulesPage src/lib/advisorRules`: `Tests  20 passed (20)`.
 - **01.12.2026 22:09** Development agent: `prose_candidates` adds PV concepts whose derived row leaves the feed-in open.
-- **01.12.2026 22:09** Development agent: rulings 2 and 3 built: drafted rows drop values the derived row repeats, a contradiction is `needs_review` with `review_reason` "contradicts derived <field>", every `needs_review` row says why, quotes capped at 300 characters (`cap_quote`, `Citation` max 300); `feed_in` added to the drafted fields; column `review_reason` added to migration 0020 (not merged yet); `tests/advisor`: `229 passed`.
+- **01.12.2026 22:09** Development agent: rulings 2 and 3 built: drafted rows drop values the derived row repeats, a contradiction is `needs_review` with `review_reason` `contradicts derived <field>`, every `needs_review` row says why, quotes capped at 300 characters (`cap_quote`, `Citation` max 300); `feed_in` added to the drafted fields; column `review_reason` added to migration 0020 (not merged yet); `tests/advisor`: `229 passed`.
 - **01.12.2026 22:09** Development agent: ruling 1 built: `derive.py` takes `feed_in` only from stated Codeliste structures (surplus when every stated structure with an Erzeugung MaLo has a required Verbrauch MaLo); `test_match_bound.py` expectation now `match ['2', '7', '8']` (C7 and C8 leave the feed-in open).
 - **01.12.2026 22:05** Development agent: coordinator rulings 1 to 3 received (feed-in only from a stated LBS structure; drafted rows only narrow; quotes capped at 300 characters) and the live-run go once they are built and green. Red tests: `test_derive.py` changed (C3 and C7 `feed_in` now unset; a new stated/inferred/optional case), `test_match_bound.py` (C8's inferred code now makes [2, 8] a `match`), new `test_drafting_rulings.py`: `14 failed, 13 passed in 1.09s`.
 - **01.12.2026 22:02** Development agent: `bash scripts/pre_pr.sh` on `3e3378e`: exit 0, `2190 passed, 5 skipped, 24 deselected, 6 warnings in 246.13s (0:04:06)`, `pre-PR gate: all steps passed`. Branch pushed; PR waits for the mutation pass; live run waits for questions 1 to 3 and the go.
