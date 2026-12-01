@@ -21,7 +21,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from mkc.db.models import Draft, GoldItem, Item, Run, RunLog, Turn
+from mkc.db.models import Draft, GoldItem, Item, ReviewDecision, Run, RunLog, Turn
 from mkc.eval import e1, e2, e9
 from mkc.eval.metrics import FIELDS
 from mkc.gold.split import Side, concept_key, load_split, natural_order, operator_of, split_path
@@ -153,21 +153,62 @@ def _stored_run(
     return items, turns, facts
 
 
+EDITED_UNSCORED = "edited by a reviewer; no save_draft call in its turns"
+
+
+def _edited(session: Session, items: Mapping[str, Item]) -> set[str]:
+    """The keys whose item has a stored `edit` decision: its `Draft.body` is the reviewer's."""
+    by_id = {item.id: k for k, item in items.items()}
+    if not by_id:
+        return set()
+    rows = session.scalars(
+        select(ReviewDecision.item_id).where(
+            ReviewDecision.item_id.in_(by_id), ReviewDecision.action == "edit"
+        )
+    )
+    return {by_id[i] for i in rows}
+
+
+def _saved_draft(turns: Iterable[Mapping[str, Any]]) -> dict[str, Any] | None:
+    """The draft of the item's last successful `save_draft` call: the extractor's output."""
+    saved = None
+    for turn in turns:
+        calls = {c.get("id"): c for c in (turn.get("assistant") or {}).get("tool_calls") or []}
+        for entry in turn.get("tool_results") or []:
+            call = calls.get(entry.get("tool_call_id"))
+            ok = (entry.get("result") or {}).get("ok")
+            if entry.get("name") == "save_draft" and ok and call is not None:
+                draft = (call.get("args") or {}).get("draft")
+                if isinstance(draft, dict):
+                    saved = draft
+    return saved
+
+
 def e1_report(
     session: Session, run_id: int, side: Side, get_pdf: Callable[[str], bytes]
 ) -> dict[str, Any]:
     """E1 of a stored run against the verified gold of `side`, with the naive baseline."""
     gold = verified_gold(session, side)
-    items, _, facts = _stored_run(session, run_id, gold)
+    items, turns, facts = _stored_run(session, run_id, gold)
+    edited = _edited(session, items)
     drafts: dict[str, Any] = {}
+    excluded = []
     for k, item in items.items():
         body = session.scalars(
             select(Draft.body).where(Draft.item_id == item.id).order_by(Draft.id.desc())
         ).first()
+        if k in edited:
+            body = _saved_draft(turns[k])
+            if body is None:
+                excluded.append({"key": k, "reason": EDITED_UNSCORED})
+                continue
         if body is not None:
             drafts[k] = body
-    result = e1.score_e1(gold, drafts)
+    left_out = {e["key"] for e in excluded}
     notes = _no_gold_notes(_operators(side, gold), side)
+    notes += [f"{e['key']}: left out of the metrics ({e['reason']})." for e in excluded]
+    gold = {k: v for k, v in gold.items() if k not in left_out}
+    result = e1.score_e1(gold, drafts)
     baseline: dict[str, Any] = {"method": BASELINE_METHOD}
     found: dict[str, set[str]] = {}
     documents = {(i.document_hash, str(i.task.get("operator_id"))) for i in items.values()}
@@ -187,9 +228,10 @@ def e1_report(
         "suite": "e1",
         "split": side,
         **facts,
-        "set_sizes": result.set_sizes,
+        "set_sizes": {**result.set_sizes, "edited": len(edited)},
         "operators": operators,
         "notes": notes,
+        "excluded": excluded,
         "metrics": {
             "exact_match": result.summary.exact_match,
             "count": result.summary.count,
@@ -201,6 +243,7 @@ def e1_report(
                 "key": c.key,
                 "drafted": c.drafted,
                 "passed": c.passed,
+                "edited": c.key in edited,
                 "misses": {
                     n: {"fp": f.fp, "fn": f.fn}
                     for n, f in c.score.fields.items()

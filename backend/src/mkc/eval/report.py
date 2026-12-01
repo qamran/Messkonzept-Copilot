@@ -99,7 +99,11 @@ def markdown(report: Mapping[str, Any], *, now: datetime) -> str:
         lines.append("| Key | " + " | ".join(columns) + " |")
         lines.append("| --- |" + " --- |" * len(columns))
         for case in cases:
-            cells = [_cell(c, case.get(c)) for c in columns]
+            cells = [
+                "not drafted" if c == "misses" and case.get("drafted") is False
+                else _cell(c, case.get(c))
+                for c in columns
+            ]  # fmt: skip
             lines.append(f"| {case['key']} | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
