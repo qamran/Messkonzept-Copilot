@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 01.12.2026, 13:40
+**Last updated:** 01.12.2026, 14:42
 
 This file is how agents resume work after a session restart.
 
@@ -357,6 +357,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **01.12.2026 14:42** Schema finding from the user's gold check (Berlin 2, 8 and other Überschusseinspeisung drawings): the customer's loads ("Verbrauchseinrichtungen des Anschlussnehmers") cannot be recorded; `ComponentKind` has `SV`/`sVE` (controllable loads, §14a) but no kind for ordinary consumption. The user's ruling: not recorded in this gold pass (it would change the shared `MesskonzeptDraft` schema the extractor under test uses); a later extraction ticket updates the schema, the extractor, the gold and SachsenNetze together. For lane A's decision log at the next MKC-30 docs commit.
 - **01.12.2026 13:40** MKC-30.17 (#281, lane A, 9 commits to `f6b12cb`): a design pass after the user's screenshots ("terrible design", "one extremely long page"): the review page uses the window width; one item at a time with a list, progress, Previous/Next, j/k, the item in the URL, next-after-verify; the drawing sticky and enlargeable; collapsible sections with summaries; growing textareas; plain red second-opinion lines (no strike on whole lines); no LBS rationale diff; "you" instead of the Clerk id. Coordinator checks: the agent's harness screenshots looked at (1600 light, 1600 light scrolled, 390 dark; fixture data, outside the repo); frontend `30 passed`, `162 passed`; 9 commits `Refs: …#281`; no backend change; `927397c` is 897 lines (the form rewritten whole), for the PR's disclosure. Vite restarted.
 - **01.12.2026 13:07** MKC-30.16 (#280, lane A, `d12fbbb` to `5582c19`): word-level marks inside differing text in the gold check (own LCS token diff, no dependency; list items paired by marker, then by Dice similarity >= 0.5). The user's amendment: MKC-30.15's field colours, badges and legend removed as more confusing than plain lines; the only colour is on the differing words and values. Coordinator checks: `ReviewPage.gold.diff`, `ReviewPage.gold.hints`, `compare` tests `17 passed`; 7 commits `Refs: …#280`; no backend change. Vite restarted.
 - **01.12.2026 12:46** MKC-30.15 (#279, lane A, `f85a067` to `a1dcc86`): the gold check colours the second-opinion differences (amber differs, green only here, red missing with Add; text badges; a legend with counts; live as the user edits). Coordinator checks: backend `7 passed`, frontend `10 passed` (`compare.test.ts`, `ReviewPage.gold.hints.test.tsx`); 6 commits `Refs: …#279`. API and Vite restarted; the user starts the gold check.
