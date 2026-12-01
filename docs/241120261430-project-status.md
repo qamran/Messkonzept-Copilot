@@ -379,6 +379,9 @@ User choices:
   - the user's ruling (01.12.2026): the Berlin test side's gold is drafted by `gold_draft` and verified in the form, with no blind subset, so no blind-agreement number is reported for it (decision 102 (10))
   - second opinions: another gold drafter's reading (loaded with `mkc gold second-opinion` from an export file; migration `0018`) shows in the Gold check as hints next to the fields where it differs, with a count per card; the user's value is what is saved (MKC-30.12)
   - the gold drafter gets the operator's legend, as `read_diagram` does: without it the earlier drafts read the sensor `S` as a meter; a catalogue without a legend drafts nothing; each draft records its prompt (`gold_draft.v1`, migration `0019`) (MKC-30.13)
+  - the user's footnote and inverter rules (01.12.2026) for all gold: the gold prompt `gold_draft.v2` states them, new drafts record it, and the label form shows them as help; the Gold check compares marked footnotes by marker (MKC-30.14, decision 102 (13))
+  - for the evaluation (MKC-31): compare marked footnotes by marker and unmarked notes by whitespace-collapsed text; a drawn inverter missing from an extraction is a miss
+  - later extraction finding (not fixed here): the extractor's prompt `read_diagram.v1.md` does not carry the footnote and inverter rules; it is left unchanged so the measured extractor stays the one that ran, and a later extraction ticket decides on a `read_diagram.v2`
 - **End to end (success criterion 2):** one Berlin item live first (local Compose database and worker); the full Berlin run after the coordinator's go; then the user's approval pass in `/review`. The counts go into the line `Berlin end to end` here once the pass is done.
 - **LLM spend (MKC-30):** see the lane file's live log; the ceiling is EUR 2.00.
 
