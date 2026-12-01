@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 21:32
+**Last updated:** 01.12.2026, 21:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -96,6 +96,7 @@ Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLb
 
 ## Recent log
 
+- **01.12.2026 21:33** Development agent: rule routes in `mkc/advisor/api.py` (the existing advisor router, so no `app.py` change): list, verify, send to review, LBS options; `test_rules_api.py`, `test_rules_api_review.py`: 24 passed.
 - **01.12.2026 21:32** Development agent: CLI `mkc advisor rules sync|draft` (`mkc/advisor/cli.py`, mounted in `mkc/cli.py` as an appended block); `test_rules_cli.py`: 9 passed.
 - **01.12.2026 21:32** Development agent: `mkc/advisor/drafting.py` (`draft_rule`, `draft_with_cost`, `NoProseCondition`, `ensure_rule_checker_independent` also refuses `-contributor` models) and a read-only `ModelClient.config` property (shared file `mkc/models/client.py`, 5 lines); `test_drafting.py`, `test_drafting_more.py`, `test_rules_file.py`: 26 passed.
 - **01.12.2026 21:29** Development agent: `mkc/advisor/match.py` (match, `pending_review`, `load_concepts`, `match_site`) and `test_match_bound.py` for ruling A; `test_match.py`, `test_derive.py`, `test_match_bound.py`: 40 passed.

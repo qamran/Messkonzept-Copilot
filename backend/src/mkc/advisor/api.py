@@ -1,21 +1,40 @@
 """Advisor routes (MKC-36): site facts from free text and the follow-up questions.
 
 Any signed-in user may call them; the routes are plain `def` because the model call blocks.
+
+MKC-37 (decisions 108 to 110): the rule table, admin only: `GET /api/advisor/rules` lists
+every row; `POST /api/advisor/rules/{rule_id}` verifies a `needs_review` row (409 otherwise);
+`POST /api/advisor/rules/{rule_id}/review` sends a `machine_verified` row back to review.
+`GET /api/advisor/lbs` gives any signed-in user the Codeliste structures for the form.
 """
 
 import logging
+from collections.abc import Iterator
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field, field_validator
+from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.advisor.facts import MAX_TEXT_CHARS, SiteFacts, extract_facts
 from mkc.advisor.questions import Question, required_questions
-from mkc.api.auth import User, require_user
+from mkc.advisor.rules import (
+    NotReviewableError,
+    Rule,
+    RuleBody,
+    UnknownRuleError,
+    load_rules,
+    send_to_review,
+    verify_rule,
+)
+from mkc.api.auth import User, require_admin, require_user
 from mkc.config import Settings, get_settings
+from mkc.db.session import get_engine
 from mkc.decision.client import DecisionClient
 from mkc.models.client import ModelClient
 from mkc.models.types import ModelError
+from mkc.reference.lbs import load_lbs
 
 log = logging.getLogger("mkc.advisor")
 
@@ -86,3 +105,53 @@ def facts(
 @router.post("/questions")
 def questions(body: SiteFacts, _user: Annotated[User, Depends(require_user)]) -> list[Question]:
     return required_questions(body)
+
+
+# --- MKC-37: the rule table (admin) ---------------------------------------------------------
+
+
+def get_session() -> Iterator[Session]:
+    """FastAPI dependency: one transaction per request, committed when the route returns."""
+    with sessionmaker(get_engine()).begin() as session:
+        yield session
+
+
+Db = Annotated[Session, Depends(get_session)]
+Admin = Annotated[User, Depends(require_admin)]
+
+
+class LbsOption(BaseModel):
+    code: str
+    bezeichnung: str
+
+
+def _rule_error(error: UnknownRuleError | NotReviewableError) -> HTTPException:
+    if isinstance(error, UnknownRuleError):
+        return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such rule")
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error))
+
+
+@router.get("/rules")
+def rules(_admin: Admin, session: Db) -> list[Rule]:
+    return load_rules(session)
+
+
+@router.post("/rules/{rule_id}")
+def verify(rule_id: str, body: RuleBody, admin: Admin, session: Db) -> Rule:
+    try:
+        return verify_rule(session, rule_id, body, admin.id, datetime.now(UTC))
+    except (UnknownRuleError, NotReviewableError) as error:
+        raise _rule_error(error) from None
+
+
+@router.post("/rules/{rule_id}/review")
+def review(rule_id: str, admin: Admin, session: Db) -> Rule:
+    try:
+        return send_to_review(session, rule_id, admin.id, datetime.now(UTC))
+    except (UnknownRuleError, NotReviewableError) as error:
+        raise _rule_error(error) from None
+
+
+@router.get("/lbs")
+def lbs(_user: Annotated[User, Depends(require_user)]) -> list[LbsOption]:
+    return [LbsOption(code=s.code, bezeichnung=s.bezeichnung) for s in load_lbs()]
