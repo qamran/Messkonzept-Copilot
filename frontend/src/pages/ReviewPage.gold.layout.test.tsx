@@ -73,7 +73,9 @@ describe('Gold check card layout (MKC-30.17)', () => {
     expect(grids.size).toBe(1)
     expect([...grids][0]).toMatch(/grid-cols-/)
     const remove = within(components).getByRole('button', { name: 'Remove component 4' })
-    expect(remove).toHaveTextContent(/^$/)
+    // an icon button: its only text is the screen-reader name
+    expect(remove.querySelector('svg')).not.toBeNull()
+    expect(remove.querySelector('.sr-only')).toHaveTextContent('Remove component 4')
     const meters = section(card, 'Meters')
     for (const heading of ['Label', 'Purpose', 'Upstream']) {
       expect(within(meters).getAllByText(heading, { exact: true })).toHaveLength(1)

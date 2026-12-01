@@ -1,9 +1,9 @@
-import { createContext, type ReactNode, useContext, useId } from 'react'
+import { ChevronRight, X } from 'lucide-react'
+import { createContext, type ReactNode, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 
-import { DIFF_TOKEN } from '@/components/review/diffStyle'
+import { DIFF_TOKEN, SECOND_VALUE } from '@/components/review/diffStyle'
 import { Button } from '@/components/ui/button'
 import type { Ghost, Mark } from '@/lib/compare'
-import type { DiffPart } from '@/lib/textDiff'
 import {
   COMPONENT_KINDS,
   DIRECTIONS,
@@ -15,16 +15,62 @@ import {
   PURPOSES,
   toLabel,
 } from '@/lib/messkonzept'
+import { type SectionName, SECTIONS, sectionOf } from '@/lib/sections'
+import type { DiffPart } from '@/lib/textDiff'
 
-// MKC-30.10: a Messkonzept label as a form (the blind card; built so EntryCard's Edit can use it
-// later). Controlled: the caller keeps the state, the errors (by field path) and the save.
+// MKC-30.10: a Messkonzept label as a form (Blind labelling and the Gold check; built so
+// EntryCard's Edit can use it later). Controlled: the caller keeps the state, the errors (by
+// field path) and the save.
+// MKC-30.17 (the user's verdict on the page): collapsible sections with a one-line summary,
+// one grid per repeated section with its column headings once, growing textareas for long
+// text, an icon Remove, a short rule line with a "Rule" disclosure, plain second-opinion lines.
 
-const INPUT = 'w-full rounded-md border bg-background px-2 py-1 text-sm aria-[invalid=true]:border-destructive'
-const SECTION = 'space-y-2 rounded-lg border p-3'
+const FIELD =
+  'w-full min-w-0 rounded-md border bg-background px-2.5 py-1.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 aria-[invalid=true]:border-destructive'
+const TEXTAREA = `${FIELD} field-sizing-content min-h-9 resize-none leading-snug`
+const HEAD = 'gap-2 text-xs font-medium text-muted-foreground'
+/** A small visible label for narrow screens, where the column headings are hidden; its text
+ * comes from `data-label`, so the heading row stays the only text of each column. */
+const NARROW = 'text-xs font-medium text-muted-foreground before:content-[attr(data-label)] sm:hidden'
+
+const ROW = {
+  meters:
+    'grid grid-cols-[4.5rem_minmax(0,1fr)_2rem] items-start gap-2 sm:grid-cols-[5rem_minmax(9.5rem,1fr)_minmax(9.5rem,1fr)_2rem]',
+  metersHead: 'hidden sm:grid sm:grid-cols-[5rem_minmax(9.5rem,1fr)_minmax(9.5rem,1fr)_2rem]',
+  components:
+    'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] items-start gap-2 sm:grid-cols-[minmax(10rem,1fr)_minmax(8rem,1fr)_2rem]',
+  componentsHead: 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] sm:grid-cols-[minmax(10rem,1fr)_minmax(8rem,1fr)_2rem]',
+  formulas: 'grid grid-cols-[minmax(0,1fr)_minmax(0,8rem)_2rem] items-start gap-2',
+  formulasHead: 'grid grid-cols-[minmax(0,1fr)_minmax(0,8rem)_2rem]',
+  lbs: 'grid grid-cols-[minmax(0,1fr)_minmax(0,8rem)_2rem] items-start gap-2 sm:grid-cols-[minmax(11rem,1fr)_9rem_2rem]',
+  lbsHead: 'hidden sm:grid sm:grid-cols-[minmax(11rem,1fr)_9rem_2rem]',
+  text: 'grid grid-cols-[minmax(0,1fr)_2rem] items-start gap-2',
+  types: 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] items-start gap-2',
+} as const
 
 /** Field paths the form shows next to a field; any other error is listed at the end. */
 const SHOWN =
   /^(title|meters|(applications|footnotes)\.\d+|meters\.\d+\.(label|purpose|directions|upstream|types\.\d+\.(band|type))|components\.\d+\.(kind|attached_to)|formulas\.\d+\.(expression|provenance)|lbs\.\d+\.(code|condition|provenance|rationale))$/
+
+/** MKC-30.14: the user's rulings (01.12.2026) on how to enter these fields; MKC-30.17: one
+ * short line, the full rule in a disclosure. */
+const RULES = {
+  applications: { short: 'One entry per bullet.', full: 'One entry per bullet, verbatim as printed.' },
+  components: {
+    short: 'Every drawn inverter is a WR.',
+    full:
+      'Record a WR wherever the drawing shows the inverter symbol (a square split by a diagonal, with = and ~), ' +
+      'one per symbol, even when the legend has no WR label.',
+  },
+  footnotes: {
+    short: 'Each footnote and note paragraph as printed.',
+    full:
+      'One entry per marked footnote: the marker and all its continuation lines (the - bullets) in one entry, ' +
+      'the marker (*1), *2)) at the start exactly as printed. One entry per unmarked note paragraph under the ' +
+      'drawing. Verbatim: as printed, line breaks become single spaces. Not footnotes: the title, the ' +
+      'Anwendung bullets, the LBS line and labels inside the drawing.',
+  },
+} as const
 
 interface Props {
   value: LabelFormState
@@ -33,9 +79,11 @@ interface Props {
   /** MKC-30.15/30.16: a second opinion's differences by form path (a field or a row), shown
    * as a plain line under it, the differing words or value coloured; the Gold check only. */
   marks?: Record<string, Mark>
-  /** MKC-30.15: what the second opinion has and this label lacks, by section; "Add" copies
-   * it in (the only way a second value enters the form, on the user's click). */
+  /** What the second opinion has and this label lacks, by section; "Add" copies it in (the
+   * only way a second value enters the form, on the user's click). */
   ghosts?: Record<string, Ghost[]>
+  /** MKC-30.17: the sections open when the form is shown (the others show a summary line). */
+  initiallyOpen?: SectionName[]
 }
 
 type Change = (draft: LabelFormState) => void
@@ -49,24 +97,17 @@ function Hidden({ children }: { children: ReactNode }) {
   )
 }
 
-/** A value of the second reading this draft lacks: red, struck through, read as "removed". */
-function Removed({ children }: { children: ReactNode }) {
-  return (
-    <del className={DIFF_TOKEN.missing}>
-      <span className="sr-only">removed: </span>
-      {children}
-    </del>
-  )
-}
+/** Punctuation set close to the word before it, as printed. */
+const TIGHT_AFTER = /^[,.;:!?)\]]$/
 
 /** MKC-30.16: this draft's text against the second reading, word by word: its own tokens
  * `ins` (green, "added"), the second's missing ones `del` (red, struck through, "removed"),
  * shared ones plain; visually hidden markers, so colour is never the only sign. */
 function InlineDiff({ parts }: { parts: DiffPart[] }) {
   return (
-    <span data-testid="inline-diff" className="leading-relaxed">
+    <span data-testid="inline-diff" className="leading-relaxed text-foreground">
       {parts.map((part, n) => {
-        const gap = n > 0 ? ' ' : ''
+        const gap = n > 0 && !TIGHT_AFTER.test(part.token) && parts[n - 1].token !== '(' ? ' ' : ''
         if (part.kind === 'same') return <span key={n}>{gap}{part.token}</span>
         if (part.kind === 'only') {
           return (
@@ -93,12 +134,12 @@ function InlineDiff({ parts }: { parts: DiffPart[] }) {
   )
 }
 
-/** The plain line under a marked field or row (MKC-30.16, the user's amendment): the second
- * reading's words or value, coloured where they differ; no colour on the field itself. */
+/** The plain line under a marked field or row: the second reading's words or value, coloured
+ * where they differ; never a colour on the field itself. */
 function MarkLine({ mark }: { mark?: Mark }) {
   if (!mark) return null
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       <span>{mark.lead}</span>
       {mark.diff ? (
         <>
@@ -108,56 +149,16 @@ function MarkLine({ mark }: { mark?: Mark }) {
       ) : mark.value !== undefined ? (
         <>
           {' '}
-          <Removed>{mark.value}</Removed>
+          <span data-second-value className={SECOND_VALUE}>
+            {mark.value}
+          </span>
         </>
       ) : null}
     </p>
   )
 }
 
-/** The mark of `path` as attributes: its kind as `data-diff` (no colour). */
-function markProps(mark: Mark | undefined, className = '') {
-  return mark ? { className, 'data-diff': mark.kind } : { className }
-}
-
-/** A marked row or group (`meters.0.types`, `components.1`) with its plain line. */
-function Marked({ path, className = '', children }: { path: string; className?: string; children: ReactNode }) {
-  const { marks } = useContext(FormContext)
-  return (
-    <div {...markProps(marks[path], className)}>
-      {children}
-      <MarkLine mark={marks[path]} />
-    </div>
-  )
-}
-
-/** The second reading's items this label lacks: one plain line each, the value red and struck
- * through, with "Add" (the only way a second value enters the form, on the user's click). */
-function Ghosts({ section }: { section: string }) {
-  const { ghosts, update } = useContext(FormContext)
-  return (
-    <>
-      {(ghosts[section] ?? []).map((ghost) => (
-        <p key={ghost.text} data-diff="missing" className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>{ghost.lead}</span>
-          <Removed>{ghost.value}</Removed>
-          <Button type="button" variant="outline" size="sm" aria-label={`Add ${ghost.text}`} onClick={() => update(ghost.add)}>
-            Add
-          </Button>
-        </p>
-      ))}
-    </>
-  )
-}
-
-function ErrorText({ id, error }: { id: string; error?: string }) {
-  if (!error) return null
-  return (
-    <p id={id} className="text-xs text-destructive">
-      {error}
-    </p>
-  )
-}
+const diffProps = (mark: Mark | undefined) => (mark ? { 'data-diff': mark.kind } : {})
 
 interface FormContextValue {
   value: LabelFormState
@@ -167,41 +168,74 @@ interface FormContextValue {
   id: (path: string) => string
   invalid: (path: string) => { 'aria-invalid': boolean | undefined; 'aria-describedby': string | undefined }
   update: (change: Change) => void
+  isOpen: (section: SectionName) => boolean
+  toggle: (section: SectionName) => void
 }
 
 const FormContext = createContext<FormContextValue>(null as unknown as FormContextValue)
 
+function ErrorText({ id, error }: { id: string; error?: string }) {
+  if (!error) return null
+  return (
+    <p id={id} className="text-sm text-destructive">
+      {error}
+    </p>
+  )
+}
+
+/** A growing textarea: `field-sizing: content` where the browser has it, else its height
+ * follows its content, so a long footnote is never cut off. */
+function GrowingTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const node = ref.current
+    const supported =
+      typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('field-sizing', 'content')
+    if (!node || supported) return
+    node.style.height = 'auto'
+    node.style.height = `${node.scrollHeight}px`
+  }, [props.value])
+  return <textarea ref={ref} rows={1} {...props} />
+}
+
 function Text({
   path,
   name,
-  hidden,
+  narrow,
   text,
   onText,
   placeholder,
+  multiline = false,
 }: {
   path: string
+  /** The accessible name ("Meter 1 label"). */
   name: string
-  hidden?: string
+  /** The visible label on narrow screens, where the column headings are hidden. */
+  narrow?: string
   text: string
   onText: (text: string) => void
   placeholder?: string
+  multiline?: boolean
 }) {
   const { value, errors, marks, id, invalid } = useContext(FormContext)
   const mark = marks[path]
+  const common = {
+    id: id(path),
+    value: text,
+    placeholder: placeholder ?? value.hints[path],
+    ...invalid(path),
+  }
   return (
-    <div {...markProps(mark, 'min-w-0 flex-1 space-y-1')}>
-      <label htmlFor={id(path)} className="block text-xs font-medium">
-        {hidden ? <Hidden>{hidden} </Hidden> : null}
+    <div className="min-w-0 space-y-1" {...diffProps(mark)}>
+      <label htmlFor={id(path)} className="sr-only">
         {name}
       </label>
-      <input
-        id={id(path)}
-        className={INPUT}
-        value={text}
-        placeholder={placeholder ?? value.hints[path]}
-        onChange={(event) => onText(event.target.value)}
-        {...invalid(path)}
-      />
+      {narrow ? <span aria-hidden="true" data-label={narrow} className={NARROW} /> : null}
+      {multiline ? (
+        <GrowingTextarea className={TEXTAREA} onChange={(event) => onText(event.target.value)} {...common} />
+      ) : (
+        <input className={FIELD} onChange={(event) => onText(event.target.value)} {...common} />
+      )}
       <MarkLine mark={mark} />
       <ErrorText id={`${id(path)}-error`} error={errors[path]} />
     </div>
@@ -211,7 +245,7 @@ function Text({
 function Choice({
   path,
   name,
-  hidden,
+  narrow,
   choice,
   onChoice,
   options,
@@ -219,7 +253,7 @@ function Choice({
 }: {
   path: string
   name: string
-  hidden: string
+  narrow?: string
   choice: string
   onChoice: (choice: string) => void
   options: ReadonlyArray<{ value: string; name: string }>
@@ -228,14 +262,14 @@ function Choice({
   const { errors, marks, id, invalid } = useContext(FormContext)
   const mark = marks[path]
   return (
-    <div {...markProps(mark, 'min-w-0 flex-1 space-y-1')}>
-      <label htmlFor={id(path)} className="block text-xs font-medium">
-        <Hidden>{hidden} </Hidden>
+    <div className="min-w-0 space-y-1" {...diffProps(mark)}>
+      <label htmlFor={id(path)} className="sr-only">
         {name}
       </label>
+      {narrow ? <span aria-hidden="true" data-label={narrow} className={NARROW} /> : null}
       <select
         id={id(path)}
-        className={INPUT}
+        className={FIELD}
         value={choice}
         onChange={(event) => onChoice(event.target.value)}
         {...invalid(path)}
@@ -253,10 +287,18 @@ function Choice({
   )
 }
 
-function Remove({ what, onRemove }: { what: string; onRemove: () => void }) {
+function Remove({ what, onRemove, className = '' }: { what: string; onRemove: () => void; className?: string }) {
   return (
-    <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
-      Remove<Hidden> {what}</Hidden>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      title={`Remove ${what}`}
+      className={`mt-0.5 text-muted-foreground hover:text-foreground ${className}`}
+      onClick={onRemove}
+    >
+      <X aria-hidden="true" />
+      <span className="sr-only">Remove {what}</span>
     </Button>
   )
 }
@@ -269,21 +311,103 @@ function Add({ what, onAdd }: { what: string; onAdd: () => void }) {
   )
 }
 
-/** MKC-30.14: the user's rulings (01.12.2026) on how to enter these fields, for every label. */
-const HELP = {
-  applications: 'One entry per bullet, verbatim as printed.',
-  components:
-    'Record a WR wherever the drawing shows the inverter symbol (a square split by a diagonal, with = and ~), ' +
-    'one per symbol, even when the legend has no WR label.',
-  footnotes:
-    'One entry per marked footnote: the marker and all its continuation lines (the - bullets) in one entry, ' +
-    'the marker (*1), *2)) at the start exactly as printed. One entry per unmarked note paragraph under the ' +
-    'drawing. Verbatim: as printed, line breaks become single spaces. Not footnotes: the title, the ' +
-    'Anwendung bullets, the LBS line and labels inside the drawing.',
-} as const
+function Rule({ rule }: { rule: { short: string; full: string } }) {
+  return (
+    <div className="text-sm text-muted-foreground">
+      <p>{rule.short}</p>
+      <details className="mt-0.5">
+        <summary className="w-fit cursor-pointer font-medium text-foreground underline-offset-4 hover:underline">
+          Rule
+        </summary>
+        <p className="mt-1 max-w-prose">{rule.full}</p>
+      </details>
+    </div>
+  )
+}
 
-function Help({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-muted-foreground">{children}</p>
+/** The second reading's items this label lacks: one plain line each, the value in red, with
+ * "Add" (the only way a second value enters the form, on the user's click). */
+function Ghosts({ section }: { section: string }) {
+  const { ghosts, update } = useContext(FormContext)
+  return (
+    <>
+      {(ghosts[section] ?? []).map((ghost) => (
+        <div key={ghost.text} data-diff="missing" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <span className="text-muted-foreground">{ghost.lead}</span>
+          <span data-second-value className={SECOND_VALUE}>
+            {ghost.value}
+          </span>
+          <Button type="button" variant="outline" size="xs" aria-label={`Add ${ghost.text}`} onClick={() => update(ghost.add)}>
+            Add
+          </Button>
+        </div>
+      ))}
+    </>
+  )
+}
+
+/** A marked row: the row's grid, then its plain line underneath. */
+function Row({ path, grid, kind, children }: { path: string; grid: string; kind: string; children: ReactNode }) {
+  const { marks } = useContext(FormContext)
+  return (
+    <div className="space-y-1" {...diffProps(marks[path])}>
+      <div data-row={kind} className={grid}>
+        {children}
+      </div>
+      <MarkLine mark={marks[path]} />
+    </div>
+  )
+}
+
+/** A group with its own mark (`meters.0.directions`, `meters.0.types`). */
+function Marked({ path, className = '', children }: { path: string; className?: string; children: ReactNode }) {
+  const { marks } = useContext(FormContext)
+  return (
+    <div className="space-y-1" {...diffProps(marks[path])}>
+      <div className={className}>{children}</div>
+      <MarkLine mark={marks[path]} />
+    </div>
+  )
+}
+
+function Section({
+  name,
+  title,
+  summary,
+  children,
+}: {
+  name: SectionName
+  title: string
+  summary: string
+  children: ReactNode
+}) {
+  const { isOpen, toggle, id } = useContext(FormContext)
+  const open = isOpen(name)
+  return (
+    <section className="space-y-3 border-t pt-4 first:border-t-0 first:pt-0" data-section={name}>
+      <div className="flex min-w-0 items-baseline gap-3">
+        <h3 className="shrink-0 text-base font-semibold">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={id(`section-${name}`)}
+            className="-ml-1 flex items-center gap-1 rounded-sm px-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+            onClick={() => toggle(name)}
+          >
+            <ChevronRight
+              aria-hidden="true"
+              className={`size-4 transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`}
+            />
+            {title}
+          </button>
+        </h3>
+        {open ? null : <p className="min-w-0 truncate text-sm text-muted-foreground">{summary}</p>}
+      </div>
+      <div id={id(`section-${name}`)} hidden={!open} className="space-y-3">
+        {children}
+      </div>
+    </section>
+  )
 }
 
 function TextList({ field, noun }: { field: 'applications' | 'footnotes'; noun: string }) {
@@ -291,29 +415,31 @@ function TextList({ field, noun }: { field: 'applications' | 'footnotes'; noun: 
   const items = value[field]
   const Noun = noun[0].toUpperCase() + noun.slice(1)
   return (
-    <section className={SECTION}>
-      <h3 className="text-sm font-semibold">{Noun}s</h3>
-      <Help>{HELP[field]}</Help>
-      {items.length === 0 ? <p className="text-xs text-muted-foreground">None yet.</p> : null}
+    <>
+      <Rule rule={RULES[field]} />
       {items.map((item, i) => (
-        <div key={i} className="flex items-end gap-2">
+        <Row key={i} path={`${field}.${i}.row`} grid={ROW.text} kind={field}>
           <Text
             path={`${field}.${i}`}
             name={`${Noun} ${i + 1}`}
             text={item}
+            multiline
             onText={(text) => update((d) => void (d[field][i] = text))}
           />
           <Remove what={`${noun} ${i + 1}`} onRemove={() => update((d) => void d[field].splice(i, 1))} />
-        </div>
+        </Row>
       ))}
       <Ghosts section={field} />
       <Add what={noun} onAdd={() => update((d) => void d[field].push(''))} />
-    </section>
+    </>
   )
 }
 
-export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {} }: Props) {
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+
+export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {}, initiallyOpen = SECTIONS }: Props) {
   const base = useId()
+  const [open, setOpen] = useState(() => new Set<SectionName>(initiallyOpen))
   const id = (path: string) => `${base}-${path.replace(/\./g, '-')}`
   const update = (change: Change) => {
     const next = structuredClone(value)
@@ -324,268 +450,319 @@ export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {} }: 
     'aria-invalid': errors[path] ? true : undefined,
     'aria-describedby': errors[path] ? `${id(path)}-error` : undefined,
   })
+  const withErrors = new Set(Object.keys(errors).map(sectionOf))
+  const isOpen = (section: SectionName) => open.has(section) || withErrors.has(section)
+  const toggle = (section: SectionName) =>
+    setOpen((current) => {
+      const next = new Set(current)
+      if (isOpen(section)) next.delete(section)
+      else next.add(section)
+      return next
+    })
 
   const meterLabels = value.meters.map((m) => m.label.trim()).filter(Boolean)
   const meterOptions = (except?: string) =>
     meterLabels.filter((label) => label !== except).map((label) => ({ value: label, name: label }))
   const others = Object.entries(errors).filter(([path]) => !SHOWN.test(path))
   const shortHash = value.source ? value.source.document.slice(0, 12) : null
+  const none = (list: string[]) => (list.length ? list.join(', ') : 'none')
 
   return (
-    <FormContext.Provider value={{ value, errors, marks, ghosts, id, invalid, update }}>
-    <div className="space-y-3">
-      <dl data-testid="label-source" className="grid grid-cols-[auto_1fr] gap-x-3 text-xs text-muted-foreground">
-        <dt>Operator</dt>
-        <dd className="font-mono">{value.operator}</dd>
-        <dt>Number</dt>
-        <dd className="font-mono">{value.number}</dd>
-        <dt>Source</dt>
-        <dd className="font-mono" title={value.source?.document}>
-          {value.source ? `${shortHash}…, page ${value.source.page}` : 'none'}
-        </dd>
-      </dl>
+    <FormContext.Provider value={{ value, errors, marks, ghosts, id, invalid, update, isOpen, toggle }}>
+      <div className="space-y-4">
+        <dl data-testid="label-source" className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm">
+          <dt className="text-muted-foreground">Operator</dt>
+          <dd className="min-w-0 break-words">{value.operator}</dd>
+          <dt className="text-muted-foreground">Concept</dt>
+          <dd>{value.number}</dd>
+          <dt className="text-muted-foreground">Source</dt>
+          <dd className="min-w-0" title={value.source?.document}>
+            {value.source ? `${shortHash}…, page ${value.source.page}` : 'none'}
+          </dd>
+        </dl>
 
-      <Text path="title" name="Title" text={value.title} onText={(text) => update((d) => void (d.title = text))} />
+        <Section name="title" title="Title" summary={value.title || 'none'}>
+          <Text path="title" name="Title" text={value.title} multiline onText={(text) => update((d) => void (d.title = text))} />
+        </Section>
 
-      <TextList field="applications" noun="application" />
+        <Section name="applications" title="Applications" summary={none(value.applications)}>
+          <TextList field="applications" noun="application" />
+        </Section>
 
-      <section className={SECTION}>
-        <h3 className="text-sm font-semibold">Meters</h3>
-        <ErrorText id={`${id('meters')}-error`} error={errors.meters} />
-        {value.meters.map((meter, i) => {
-          const at = `meters.${i}`
-          const name = `Meter ${i + 1}`
-          return (
-            <fieldset key={i} {...markProps(marks[at], 'space-y-2 rounded-md border p-2')}>
-              <legend className="px-1 text-xs font-semibold">{name}</legend>
-              <MarkLine mark={marks[at]} />
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Text
-                  path={`${at}.label`}
-                  name="label"
-                  hidden={name}
-                  text={meter.label}
-                  onText={(text) => update((d) => void (d.meters[i].label = text))}
-                />
-                <Choice
-                  path={`${at}.purpose`}
-                  name="purpose"
-                  hidden={name}
-                  choice={meter.purpose}
-                  onChoice={(choice) => update((d) => void (d.meters[i].purpose = choice))}
-                  options={PURPOSES.map((p) => ({ value: p, name: p }))}
-                  empty="choose…"
-                />
-                <Choice
-                  path={`${at}.upstream`}
-                  name="upstream"
-                  hidden={name}
-                  choice={meter.upstream ?? ''}
-                  onChoice={(choice) => update((d) => void (d.meters[i].upstream = choice || null))}
-                  options={meterOptions(meter.label.trim())}
-                  empty="grid connection"
-                />
-              </div>
-              <Marked path={`${at}.directions`} className="flex flex-wrap items-center gap-3 text-sm">
-                <span className="text-xs font-medium">Directions</span>
-                {DIRECTIONS.map((direction) => (
-                  <label key={direction} className="flex items-center gap-1">
-                    <input
-                      type="checkbox"
-                      checked={meter.directions.includes(direction)}
-                      onChange={(event) =>
-                        update((d) => {
-                          const kept = d.meters[i].directions.filter((x) => x !== direction)
-                          d.meters[i].directions = event.target.checked ? [...kept, direction] : kept
-                        })
-                      }
-                      {...invalid(`${at}.directions`)}
-                    />
-                    <Hidden>{name} </Hidden>
-                    {direction}
-                  </label>
-                ))}
-              </Marked>
-              <ErrorText id={`${id(`${at}.directions`)}-error`} error={errors[`${at}.directions`]} />
-              <Marked path={`${at}.types`} className="space-y-2">
-              {meter.types.map((type, j) => (
-                <div key={j} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <Section
+          name="meters"
+          title="Meters"
+          summary={none(value.meters.map((m) => `${m.label || '?'} ${m.purpose || '?'}`))}
+        >
+          <ErrorText id={`${id('meters')}-error`} error={errors.meters} />
+          {value.meters.length ? (
+            <div aria-hidden="true" className={`${ROW.metersHead} ${HEAD} px-2`}>
+              <span>Label</span>
+              <span>Purpose</span>
+              <span>Upstream</span>
+              <span />
+            </div>
+          ) : null}
+          {value.meters.map((meter, i) => {
+            const at = `meters.${i}`
+            const name = `Meter ${i + 1}`
+            return (
+              <div key={i} className="space-y-2 rounded-md bg-muted/50 p-2">
+                <Row path={at} grid={ROW.meters} kind="meters">
                   <Text
-                    path={`${at}.types.${j}.band`}
-                    name={`type ${j + 1} band`}
-                    hidden={name}
-                    text={type.band}
-                    placeholder="<= 100 kW"
-                    onText={(text) => update((d) => void (d.meters[i].types[j].band = text))}
+                    path={`${at}.label`}
+                    name={`${name} label`}
+                    narrow="Label"
+                    text={meter.label}
+                    onText={(text) => update((d) => void (d.meters[i].label = text))}
                   />
-                  <Text
-                    path={`${at}.types.${j}.type`}
-                    name={`type ${j + 1} type`}
-                    hidden={name}
-                    text={type.type}
-                    onText={(text) => update((d) => void (d.meters[i].types[j].type = text))}
+                  <Choice
+                    path={`${at}.purpose`}
+                    name={`${name} purpose`}
+                    narrow="Purpose"
+                    choice={meter.purpose}
+                    onChoice={(choice) => update((d) => void (d.meters[i].purpose = choice))}
+                    options={PURPOSES.map((p) => ({ value: p, name: p }))}
+                    empty="Choose…"
                   />
                   <Remove
-                    what={`type ${j + 1} of meter ${i + 1}`}
-                    onRemove={() => update((d) => void d.meters[i].types.splice(j, 1))}
+                    what={`meter ${i + 1}`}
+                    className="col-start-3 row-start-1 sm:col-start-4"
+                    onRemove={() => update((d) => void d.meters.splice(i, 1))}
                   />
-                </div>
-              ))}
-              </Marked>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => update((d) => void d.meters[i].types.push({ band: '', type: '' }))}
-                >
-                  Add type<Hidden> to meter {i + 1}</Hidden>
-                </Button>
-                <Remove what={`meter ${i + 1}`} onRemove={() => update((d) => void d.meters.splice(i, 1))} />
+                  <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-3 sm:row-start-1">
+                    <Choice
+                      path={`${at}.upstream`}
+                      name={`${name} upstream`}
+                      narrow="Upstream"
+                      choice={meter.upstream ?? ''}
+                      onChoice={(choice) => update((d) => void (d.meters[i].upstream = choice || null))}
+                      options={meterOptions(meter.label.trim())}
+                      empty="Grid connection"
+                    />
+                  </div>
+                </Row>
+                <Marked path={`${at}.directions`} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                  <span className="text-muted-foreground">Directions</span>
+                  {DIRECTIONS.map((direction) => (
+                    <label key={direction} className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-primary"
+                        checked={meter.directions.includes(direction)}
+                        onChange={(event) =>
+                          update((d) => {
+                            const kept = d.meters[i].directions.filter((x) => x !== direction)
+                            d.meters[i].directions = event.target.checked ? [...kept, direction] : kept
+                          })
+                        }
+                        {...invalid(`${at}.directions`)}
+                      />
+                      <Hidden>{name}</Hidden>
+                      {direction}
+                    </label>
+                  ))}
+                </Marked>
+                <ErrorText id={`${id(`${at}.directions`)}-error`} error={errors[`${at}.directions`]} />
+                <Marked path={`${at}.types`} className="space-y-2">
+                  {meter.types.map((type, j) => (
+                    <div key={j} className={ROW.types}>
+                      <Text
+                        path={`${at}.types.${j}.band`}
+                        name={`${name} type ${j + 1} band`}
+                        narrow="Band"
+                        text={type.band}
+                        placeholder="Band, e.g. <= 100 kW"
+                        onText={(text) => update((d) => void (d.meters[i].types[j].band = text))}
+                      />
+                      <Text
+                        path={`${at}.types.${j}.type`}
+                        name={`${name} type ${j + 1} type`}
+                        narrow="Meter type"
+                        text={type.type}
+                        placeholder="Meter type"
+                        onText={(text) => update((d) => void (d.meters[i].types[j].type = text))}
+                      />
+                      <Remove
+                        what={`type ${j + 1} of meter ${i + 1}`}
+                        onRemove={() => update((d) => void d.meters[i].types.splice(j, 1))}
+                      />
+                    </div>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => update((d) => void d.meters[i].types.push({ band: '', type: '' }))}
+                  >
+                    Add type<Hidden> to meter {i + 1}</Hidden>
+                  </Button>
+                </Marked>
               </div>
-            </fieldset>
-          )
-        })}
-        <Ghosts section="meters" />
-        <Add what="meter" onAdd={() => update((d) => void d.meters.push(emptyMeter()))} />
-      </section>
+            )
+          })}
+          <Ghosts section="meters" />
+          <Add what="meter" onAdd={() => update((d) => void d.meters.push(emptyMeter()))} />
+        </Section>
 
-      <section className={SECTION}>
-        <h3 className="text-sm font-semibold">Components</h3>
-        <Help>{HELP.components}</Help>
-        {value.components.map((component, i) => {
-          const name = `Component ${i + 1}`
-          return (
-            <Marked key={i} path={`components.${i}`} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-              <Choice
-                path={`components.${i}.kind`}
-                name="kind"
-                hidden={name}
-                choice={component.kind}
-                onChoice={(choice) => update((d) => void (d.components[i].kind = choice))}
-                options={COMPONENT_KINDS.map((k) => ({
-                  value: k.value,
-                  name: k.name === k.value ? k.value : `${k.value} – ${k.name}`,
-                }))}
-                empty="choose…"
-              />
-              <Choice
-                path={`components.${i}.attached_to`}
-                name="attached to"
-                hidden={name}
-                choice={component.attached_to}
-                onChoice={(choice) => update((d) => void (d.components[i].attached_to = choice))}
-                options={meterOptions()}
-                empty="choose a meter…"
-              />
-              <Remove what={`component ${i + 1}`} onRemove={() => update((d) => void d.components.splice(i, 1))} />
-            </Marked>
-          )
-        })}
-        <Ghosts section="components" />
-        <Add what="component" onAdd={() => update((d) => void d.components.push({ kind: '', attached_to: '' }))} />
-      </section>
-
-      <section className={SECTION}>
-        <h3 className="text-sm font-semibold">Formulas</h3>
-        {value.formulas.map((formula, i) => {
-          const name = `Formula ${i + 1}`
-          return (
-            <Marked key={i} path={`formulas.${i}`} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-              <Text
-                path={`formulas.${i}.expression`}
-                name="expression"
-                hidden={name}
-                text={formula.expression}
-                onText={(text) => update((d) => void (d.formulas[i].expression = text))}
-              />
-              <Choice
-                path={`formulas.${i}.provenance`}
-                name="provenance"
-                hidden={name}
-                choice={formula.provenance}
-                onChoice={(choice) => update((d) => void (d.formulas[i].provenance = choice))}
-                options={FORMULA_PROVENANCES.map((p) => ({ value: p, name: p }))}
-                empty="choose…"
-              />
-              <Remove what={`formula ${i + 1}`} onRemove={() => update((d) => void d.formulas.splice(i, 1))} />
-            </Marked>
-          )
-        })}
-        <Ghosts section="formulas" />
-        <Add what="formula" onAdd={() => update((d) => void d.formulas.push({ expression: '', provenance: '' }))} />
-      </section>
-
-      <section className={SECTION}>
-        <h3 className="text-sm font-semibold">LBS codes</h3>
-        {value.lbs.map((lbs, i) => {
-          const name = `LBS ${i + 1}`
-          return (
-            <fieldset key={i} {...markProps(marks[`lbs.${i}`], 'space-y-2 rounded-md border p-2')}>
-              <legend className="px-1 text-xs font-semibold">{name}</legend>
-              <MarkLine mark={marks[`lbs.${i}`]} />
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Text
-                  path={`lbs.${i}.code`}
-                  name="code"
-                  hidden={name}
-                  text={lbs.code}
-                  placeholder="as printed, e.g. 9992 00000 003 4"
-                  onText={(text) => update((d) => void (d.lbs[i].code = text))}
+        <Section
+          name="components"
+          title="Components"
+          summary={none(value.components.map((c) => `${c.kind || '?'} on ${c.attached_to || '?'}`))}
+        >
+          <Rule rule={RULES.components} />
+          {value.components.length ? (
+            <div aria-hidden="true" className={`${ROW.componentsHead} ${HEAD}`}>
+              <span>Kind</span>
+              <span>Attached to</span>
+              <span />
+            </div>
+          ) : null}
+          {value.components.map((component, i) => {
+            const name = `Component ${i + 1}`
+            return (
+              <Row key={i} path={`components.${i}`} grid={ROW.components} kind="components">
+                <Choice
+                  path={`components.${i}.kind`}
+                  name={`${name} kind`}
+                  choice={component.kind}
+                  onChoice={(choice) => update((d) => void (d.components[i].kind = choice))}
+                  options={COMPONENT_KINDS.map((k) => ({
+                    value: k.value,
+                    name: k.name === k.value ? k.value : `${k.value} – ${k.name}`,
+                  }))}
+                  empty="Choose…"
                 />
                 <Choice
-                  path={`lbs.${i}.provenance`}
-                  name="provenance"
-                  hidden={name}
-                  choice={lbs.provenance}
-                  onChoice={(choice) => update((d) => void (d.lbs[i].provenance = choice))}
-                  options={LBS_PROVENANCES.map((p) => ({ value: p, name: p }))}
-                  empty="choose…"
+                  path={`components.${i}.attached_to`}
+                  name={`${name} attached to`}
+                  choice={component.attached_to}
+                  onChoice={(choice) => update((d) => void (d.components[i].attached_to = choice))}
+                  options={meterOptions()}
+                  empty="Choose a meter…"
                 />
+                <Remove what={`component ${i + 1}`} onRemove={() => update((d) => void d.components.splice(i, 1))} />
+              </Row>
+            )
+          })}
+          <Ghosts section="components" />
+          <Add what="component" onAdd={() => update((d) => void d.components.push({ kind: '', attached_to: '' }))} />
+        </Section>
+
+        <Section name="formulas" title="Formulas" summary={none(value.formulas.map((f) => f.expression || '?'))}>
+          {value.formulas.length ? (
+            <div aria-hidden="true" className={`${ROW.formulasHead} ${HEAD}`}>
+              <span>Expression</span>
+              <span>Provenance</span>
+              <span />
+            </div>
+          ) : null}
+          {value.formulas.map((formula, i) => {
+            const name = `Formula ${i + 1}`
+            return (
+              <Row key={i} path={`formulas.${i}`} grid={ROW.formulas} kind="formulas">
+                <Text
+                  path={`formulas.${i}.expression`}
+                  name={`${name} expression`}
+                  text={formula.expression}
+                  multiline
+                  onText={(text) => update((d) => void (d.formulas[i].expression = text))}
+                />
+                <Choice
+                  path={`formulas.${i}.provenance`}
+                  name={`${name} provenance`}
+                  choice={formula.provenance}
+                  onChoice={(choice) => update((d) => void (d.formulas[i].provenance = choice))}
+                  options={FORMULA_PROVENANCES.map((p) => ({ value: p, name: p }))}
+                  empty="Choose…"
+                />
+                <Remove what={`formula ${i + 1}`} onRemove={() => update((d) => void d.formulas.splice(i, 1))} />
+              </Row>
+            )
+          })}
+          <Ghosts section="formulas" />
+          <Add what="formula" onAdd={() => update((d) => void d.formulas.push({ expression: '', provenance: '' }))} />
+        </Section>
+
+        <Section name="lbs" title="LBS codes" summary={none(value.lbs.map((l) => l.code || '?'))}>
+          {value.lbs.length ? (
+            <div aria-hidden="true" className={`${ROW.lbsHead} ${HEAD} px-2`}>
+              <span>Code, as printed</span>
+              <span>Provenance</span>
+              <span />
+            </div>
+          ) : null}
+          {value.lbs.map((lbs, i) => {
+            const name = `LBS ${i + 1}`
+            return (
+              <div key={i} className="space-y-2 rounded-md bg-muted/50 p-2">
+                <Row path={`lbs.${i}`} grid={ROW.lbs} kind="lbs">
+                  <Text
+                    path={`lbs.${i}.code`}
+                    name={`${name} code`}
+                    narrow="Code, as printed"
+                    text={lbs.code}
+                    placeholder="e.g. 9992 00000 003 4"
+                    onText={(text) => update((d) => void (d.lbs[i].code = text))}
+                  />
+                  <Choice
+                    path={`lbs.${i}.provenance`}
+                    name={`${name} provenance`}
+                    narrow="Provenance"
+                    choice={lbs.provenance}
+                    onChoice={(choice) => update((d) => void (d.lbs[i].provenance = choice))}
+                    options={LBS_PROVENANCES.map((p) => ({ value: p, name: p }))}
+                    empty="Choose…"
+                  />
+                  <Remove what={`LBS ${i + 1}`} onRemove={() => update((d) => void d.lbs.splice(i, 1))} />
+                </Row>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Text
+                    path={`lbs.${i}.condition`}
+                    name={`${name} condition (optional)`}
+                    text={lbs.condition}
+                    multiline
+                    placeholder="Condition (optional)"
+                    onText={(text) => update((d) => void (d.lbs[i].condition = text))}
+                  />
+                  <Text
+                    path={`lbs.${i}.rationale`}
+                    name={`${name} rationale`}
+                    text={lbs.rationale}
+                    multiline
+                    placeholder="Rationale"
+                    onText={(text) => update((d) => void (d.lbs[i].rationale = text))}
+                  />
+                </div>
               </div>
-              <Text
-                path={`lbs.${i}.condition`}
-                name="condition (optional)"
-                hidden={name}
-                text={lbs.condition}
-                placeholder="e.g. mit gemessener Erzeugung"
-                onText={(text) => update((d) => void (d.lbs[i].condition = text))}
-              />
-              <Text
-                path={`lbs.${i}.rationale`}
-                name="rationale"
-                hidden={name}
-                text={lbs.rationale}
-                onText={(text) => update((d) => void (d.lbs[i].rationale = text))}
-              />
-              <Remove what={`LBS ${i + 1}`} onRemove={() => update((d) => void d.lbs.splice(i, 1))} />
-            </fieldset>
-          )
-        })}
-        <Ghosts section="lbs" />
-        <Add
-          what="LBS code"
-          onAdd={() => update((d) => void d.lbs.push({ code: '', condition: '', provenance: '', rationale: '' }))}
-        />
-      </section>
+            )
+          })}
+          <Ghosts section="lbs" />
+          <Add
+            what="LBS code"
+            onAdd={() => update((d) => void d.lbs.push({ code: '', condition: '', provenance: '', rationale: '' }))}
+          />
+        </Section>
 
-      <TextList field="footnotes" noun="footnote" />
+        <Section name="footnotes" title="Footnotes" summary={plural(value.footnotes.length, 'footnote')}>
+          <TextList field="footnotes" noun="footnote" />
+        </Section>
 
-      {others.length > 0 ? (
-        <ul role="alert" className="list-disc space-y-1 pl-5 text-sm text-destructive">
-          {others.map(([path, message]) => (
-            <li key={path}>{path ? `${path}: ${message}` : message}</li>
-          ))}
-        </ul>
-      ) : null}
+        {others.length > 0 ? (
+          <ul role="alert" className="list-disc space-y-1 pl-5 text-sm text-destructive">
+            {others.map(([path, message]) => (
+              <li key={path}>{path ? `${path}: ${message}` : message}</li>
+            ))}
+          </ul>
+        ) : null}
 
-      <details className="text-xs">
-        <summary className="cursor-pointer text-muted-foreground">Show JSON</summary>
-        <pre data-testid="label-json" className="mt-2 overflow-x-auto rounded-md bg-muted p-2">
-          {JSON.stringify(toLabel(value), null, 2)}
-        </pre>
-      </details>
-    </div>
+        <details className="text-sm">
+          <summary className="w-fit cursor-pointer text-muted-foreground">Show JSON</summary>
+          <pre data-testid="label-json" className="mt-2 overflow-x-auto rounded-md bg-muted p-2 text-xs">
+            {JSON.stringify(toLabel(value), null, 2)}
+          </pre>
+        </details>
+      </div>
     </FormContext.Provider>
   )
 }
