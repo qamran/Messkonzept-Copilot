@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 23:42
+**Last updated:** 01.12.2026, 23:44
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -169,10 +169,11 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 1. Done: the test agent's mutation pass (above).
 2. Live drafting and cross-check run: only after the coordinator's go. 11 Berlin concepts (those with a battery or a controllable consumer: 1.2, 2.1, 2.2, 3.2, 3.3, 4.1, 4.2, 5.1, 5.2, 11, 11.1), drafter `openrouter:google/gemini-3.8-flash`, checker `openrouter:anthropic/claude-haiku-5.5`; 22 calls at most, each with the concept's own page only. Expected about EUR 0.03 (page text measured from the cached Berlin PDF: about 6,100–8,100 drafter and 4,000–5,400 checker input tokens in all, at 4 or 3 characters a token), about EUR 0.16 if each call spends 2,000 output tokens on reasoning; cap `--max-eur 0.30`. Go granted; concept list and estimate recomputed before the run. Then `mkc advisor rules sync` locally, and every call logged here.
 3. User task: verify only the `needs_review` rows in `/advisor/rules`; hours logged.
-4. Development agent: open the PR after the mutation pass (`Closes #37`, the changed red test, the shared files, commits over 200 lines).
+4. PR #306 is open; next: green CI, then the review agent.
 
 ## Recent log
 
+- **01.12.2026 23:44** Development agent: PR #306 opened over REST from the template (`Closes #37`, assigned to `qamran`); #37, sub-issues #296 to #303 and PR #306 set to Testing on the board. Waits for green CI, then the review agent.
 - **01.12.2026 23:42** Development agent: `bash scripts/pre_pr.sh` on `7c05010` (the merge of main): exit 0, `2323 passed, 5 skipped, 24 deselected, 6 warnings in 220.43s (0:03:40)`, `pre-PR gate: all steps passed`. Frontend CI commands: `npm ci`, lint, typecheck and build pass; `npm test`: `Test Files  38 passed (38)`, `Tests  195 passed (195)` (no timeout flake). Opening the PR.
 - **01.12.2026 23:37** Development agent: merged `origin/main` (`8258214`, MKC-31) into the branch with a merge commit; two conflicts resolved by keeping both sides (`mkc/cli.py`: lane A's `mkc eval` block, then lane B's `advisor` mount; design section 18: decisions 105–107, then 108–110). Migration 0020 stays (MKC-31 added none): `test_single_migration_head` and `test_revision_ids_are_unique`: `2 passed`.
 - **01.12.2026 23:35** Test agent: mutation pass on `d83a9ca`. Backend 115 tried, 107 killed, 8 survived (E or NE); frontend 28 tried, 28 killed. Gap tests `aa25db8` to `bec2bc7` (test-only). `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 deselected, 6 warnings in 217.01s (0:03:37)`.
