@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 22:36
+**Last updated:** 01.12.2026, 22:41
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -106,6 +106,44 @@ Derived rows alone over the 19 local Berlin records before the rulings (`mkc_lan
 - PV surplus, battery shared: `ambiguous ['1.2', '2.1', '2.2']`; generation meter and battery separate: `ambiguous ['3.2', '3.3', '4.1', '4.2', '5.1', '5.2']`
 - PV full feed-in: `none []`; no PV: `none []`; heat pump Modul 2: `match ['11']`; PV, generation meter and heat pump: `match ['11.1']`
 
+### Live drafting run (the coordinator ran it, 01.12.2026 22:36:48 to 22:39:33)
+
+One run, no retries, from this worktree at `f2a1cda` against `mkc_lane_b`, `--max-eur 0.30`; drafter `openrouter:google/gemini-3.8-flash`, checker `openrouter:anthropic/claude-haiku-5.5`; each concept saw only its own page. 12 concepts, 24 calls (one drafter and one checker call each; the CLI prints the cost per concept, both calls together). Output: `C:\Users\qamra\AppData\Local\Temp\rules-draft.txt`.
+
+| Concept | Status | EUR (2 calls) |
+|---|---|---|
+| `stromnetz-berlin:1` | needs_review | 0.005509 |
+| `stromnetz-berlin:11` | needs_review | 0.002927 |
+| `stromnetz-berlin:11.1` | needs_review | 0.020441 |
+| `stromnetz-berlin:1.2` | needs_review | 0.012648 |
+| `stromnetz-berlin:2.1` | machine_verified | 0.009847 |
+| `stromnetz-berlin:2.2` | needs_review | 0.006939 |
+| `stromnetz-berlin:3.2` | machine_verified | 0.008116 |
+| `stromnetz-berlin:3.3` | machine_verified | 0.010892 |
+| `stromnetz-berlin:4.1` | machine_verified | 0.012569 |
+| `stromnetz-berlin:4.2` | machine_verified | 0.012659 |
+| `stromnetz-berlin:5.1` | machine_verified | 0.011539 |
+| `stromnetz-berlin:5.2` | machine_verified | 0.011806 |
+
+- Printed total: `total: 0.125892 EUR; 12 rows written to <lane-b>\backend\data\rules.yaml`.
+- Sync (the coordinator): `19 derived, 12 drafted: 12 added, 19 replaced, 0 kept (verified or sent to review by a person)`.
+- `rules.yaml`: valid UTF-8, no replacement characters (the `�` was the console's code page); longest quote 215 characters; the table's rows equal the file's.
+- Status counts after the sync (31 rows): `derived` 19, `machine_verified` 7, `needs_review` 5, `human_verified` 0.
+
+The 5 `needs_review` rows, from the stored data (no new call):
+
+- `1` (`feed_in: full`, page 8): `checker: ...does not state a "feed_in" field with the value "full"...` The checker reads the field name literally.
+- `11` (`sve_modul14a: 2`, page 31): `checker: ...does not define a field named sve_modul14a...` Same cause.
+- `11.1` (`sve_modul14a: 2`, page 32): `checker: ...does not say that the SVE/§14a module for the Messkonzept is 2...` Same cause.
+- `1.2` (`feed_in: full`, `battery_inverter: separate`, page 10): `checker: ...the more accurate verdict is that both fields are supported.` The checker returned `supported: false` with a reason that ends supportive. Our code reads the verdict correctly (the `checker:` prefix is only written when `supported` is false). Not a code bug: `ConditionCheck` asks for `supported` before `reason`, so the model commits to the verdict before it reasons.
+- `2.2` (`battery_inverter: separate`, page 13): `quote not on page 13`. The page text reads `2.2 Überschusseinspeisung ohne Erzeugungsmessung Messkonzepte und mit Speicher (separate Wechselrichter)`: the running header word `Messkonzepte` sits inside the heading in the PDF's text layer, and the drafter dropped it. The check is right (the quote is not verbatim). The checker agreed.
+
+Findings for the final eval or a later ticket (no re-run: one run only):
+
+1. **Checker prompt `rule_check.v2`:** add a field glossary (`feed_in: full` = Volleinspeisung, `surplus` = Überschusseinspeisung; `battery_inverter: shared` = gemeinsamer Wechselrichter, `separate` = getrennte or separate Wechselrichter; `sve_modul14a: 1 | 2` = §14a EnWG Modul 1 or 2; `extra_households`), so the checker judges meaning, not field names (rows 1, 11, 11.1).
+2. **`ConditionCheck` field order:** `reason` before `supported`, so the verdict follows the reasoning (row 1.2).
+3. **Quotes across interleaved header words:** tell the drafter to copy every word as it stands in the page text, header words inside a heading included (row 2.2).
+
 ### Data-quality finding (not lane B's to fix: extractor or catalogue)
 
 The 19 approved Berlin records' `body.source.document` holds no document hash: `stromnetz-berlin` (14 records), `unknown` (11), `edition-1` (11.1), `dummy` (2.1), `ed1` (3.2), and another document's hash `b0eb66699b8a…` (4.1). The record's `document_hash` column is right (`4e12c90faeb3…` for all 19). Lane B now reads the column (`Concept.document_hash`).
@@ -119,6 +157,7 @@ The 19 approved Berlin records' `body.source.document` holds no document hash: `
 
 ## Recent log
 
+- **01.12.2026 22:41** Development agent: live drafting run logged (the coordinator ran it 22:36:48 to 22:39:33; EUR 0.125892; 7 `machine_verified`, 5 `needs_review`); `rules.yaml` checked (UTF-8, quotes at most 215 characters) and committed; the 5 `needs_review` rows investigated from stored data: no code bug; three findings for a later ticket (checker glossary `rule_check.v2`, reason before verdict, interleaved header words in quotes).
 - **01.12.2026 22:36** Development agent: `bash scripts/pre_pr.sh` on `221a35a`: exit 0, `2208 passed, 5 skipped, 24 deselected, 6 warnings in 231.16s (0:03:51)`, `pre-PR gate: all steps passed`. Pushed; the coordinator starts the live run.
 - **01.12.2026 22:31** Development agent: the coordinator's live run at 22:29:45 stopped before any call (EUR 0): `the PDF 4e12c90faeb3 is not the approved records' document`. Cause: the guard read `body.source.document`, which holds the operator id or a placeholder in the real catalogue. `Concept` now carries the record's `document_hash` (from `load_concepts`); the guard, the candidates and the citations use it. Fixtures made realistic (`_store` puts the operator id in the body); `test_document_hash.py`, `test_rules_cli.py::test_draft_writes_the_rows` and `test_rules_db.py::test_load_concepts_keeps_the_operators_records` seen red (`4 failed, 21 passed`); `tests/advisor`: `235 passed in 14.24s`. Data-quality finding recorded.
 - **01.12.2026 22:29** Development agent: `mkc advisor rules sync` into `mkc_lane_b` (derived rows only, no drafted rows yet): `19 derived, 0 drafted: 19 added, 0 replaced, 0 kept`. Status counts: `derived` 19, others 0. `feed_in` open: `stromnetz-berlin:1`, `stromnetz-berlin:1.2`. Matching on the synced rows: no PV `none []`; PV surplus, no generation meter `ambiguous ['2', '8', '1']`; with a generation meter `ambiguous ['3', '4', '5', '6.2', '7.1']`; PV full feed-in `match ['1']`; PV surplus, battery shared `ambiguous ['2.1', '2.2', '1.2']`; generation meter, battery separate `ambiguous ['3.2', '3.3', '4.1', '4.2', '5.1', '5.2']`; heat pump Modul 2 `match ['11']`; PV, generation meter, heat pump `match ['11.1']`; `pending_review` empty everywhere. Live run waits for a live model configuration in this worktree.
