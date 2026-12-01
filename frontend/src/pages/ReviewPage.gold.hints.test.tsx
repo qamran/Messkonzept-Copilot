@@ -119,12 +119,13 @@ describe('Gold check marks (MKC-30.15, as amended in MKC-30.16)', () => {
 
     const purpose = box(within(first).getByLabelText(/meter 1 purpose/i)) as HTMLElement
     expect(within(purpose).getByText('claude-haiku-5.5 read:')).toBeInTheDocument()
-    expect(within(purpose).getByText('Einspeisung', { selector: 'del' }).className).toMatch(/line-through/)
+    // MKC-30.17: a differing value is red, not struck through (strike only marks removed words)
+    expect(within(purpose).getByText('Einspeisung', { selector: '[data-second-value]' }).className).toMatch(/text-red-/)
 
     const lbs = box(within(first).getByLabelText(/lbs 1 code/i)) as HTMLElement
     expect(within(lbs).getByText("not in claude-haiku-5.5's reading")).toBeInTheDocument()
 
-    const ghost = box(within(first).getByText('S on Z1', { selector: 'del' })) as HTMLElement
+    const ghost = box(within(first).getByText('S on Z1', { selector: '[data-second-value]' })) as HTMLElement
     expect(ghost).toHaveAttribute('data-diff', 'missing')
     expect(within(ghost).getByText('claude-haiku-5.5 also read:')).toBeInTheDocument()
     expect(within(ghost).getByRole('button', { name: /add/i })).toBeInTheDocument()
@@ -147,11 +148,11 @@ describe('Gold check marks (MKC-30.15, as amended in MKC-30.16)', () => {
   it('copies a ghost row into the form only on "Add"', async () => {
     const first = await openGold()
     expect(within(first).queryByLabelText(/component 2 kind/i)).not.toBeInTheDocument()
-    const ghost = box(within(first).getByText('S on Z1', { selector: 'del' })) as HTMLElement
+    const ghost = box(within(first).getByText('S on Z1', { selector: '[data-second-value]' })) as HTMLElement
     await userEvent.click(within(ghost).getByRole('button', { name: /add/i }))
     expect((within(first).getByLabelText(/component 2 kind/i) as HTMLSelectElement).value).toBe('S')
     expect((within(first).getByLabelText(/component 2 attached to/i) as HTMLSelectElement).value).toBe('Z1')
-    expect(within(first).queryByText('S on Z1', { selector: 'del' })).not.toBeInTheDocument()
+    expect(within(first).queryByText('S on Z1', { selector: '[data-second-value]' })).not.toBeInTheDocument()
   })
 
   it('clears the marks when the user edits the field to match', async () => {
