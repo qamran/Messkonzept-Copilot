@@ -1,108 +1,117 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 
 import { LabelForm } from '@/components/review/LabelForm'
-import { RegionImage } from '@/components/review/RegionImage'
+import { MasterDetail } from '@/components/review/MasterDetail'
+import { ReviewCard } from '@/components/review/ReviewCard'
 import { Button } from '@/components/ui/button'
 import { compareWithSecond } from '@/lib/compare'
+import { CurrentUser, verifierName } from '@/lib/currentUser'
 import {
   checkForm,
   type FieldErrors,
   LabelRefused,
+  type LabelFormState,
   serverErrors,
   shortDrafter,
   toForm,
   toLabel,
 } from '@/lib/messkonzept'
 import { type GoldItem, loadGold, verifyGold } from '@/lib/review'
+import { type SectionName, SECTIONS, sectionOf } from '@/lib/sections'
+import { readParam, writeParams } from '@/lib/urlState'
 
 // MKC-30.11 (the user's ruling, 01.12.2026): the gold check. Each drafted gold item (drafted by
 // the `gold_draft` model, never the extractor) opens in the label form beside its source region;
 // "Save and verify" stores the checked payload and marks it verified by the signed-in admin.
-// MKC-30.12: where a second gold drafter read a field differently, the card shows it; a second
-// value never fills a field by itself. MKC-30.16 (the user's amendment of 01.12.2026, replacing
-// MKC-30.15's coloured fields and legend): a plain line under each differing field with the
-// differing words or value coloured, a ghost line with "Add" for what only the second reading
-// has, all computed from the current form, so they follow the user's edits.
+// MKC-30.12/30.16: where a second gold drafter read a field differently, a plain line under the
+// field shows it, the differing words or value coloured; "Add" copies what only it has.
+// MKC-30.17 (the user's amendment): one item at a time, the list beside it; the forms live here,
+// so moving between items keeps unsaved edits; after "Save and verify" the next unverified item.
 
 const CHANGED = 'This item was changed elsewhere since it was loaded; reload the page to see it.'
 
-function GoldCard({ item }: { item: GoldItem }) {
-  const [current, setCurrent] = useState(item)
-  const [form, setForm] = useState(() => toForm(item.payload, item.key))
-  const [errors, setErrors] = useState<FieldErrors>({})
-  const [message, setMessage] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const second = current.second_opinion
+const numberOf = (key: string) => key.slice(key.indexOf(':') + 1)
+
+interface Detail {
+  item: GoldItem
+  form: LabelFormState
+  onForm: (form: LabelFormState) => void
+  errors: FieldErrors
+  message: string | null
+  busy: boolean
+  onVerify: () => void
+}
+
+function GoldCard({ item, form, onForm, errors, message, busy, onVerify }: Detail) {
+  const me = useContext(CurrentUser)
+  const second = item.second_opinion
   const drafter = shortDrafter(second?.drafted_by)
   const comparison = second?.payload ? compareWithSecond(form, second.payload, drafter) : null
-
-  async function onVerify() {
-    const found = checkForm(form)
-    setErrors(found)
-    if (Object.keys(found).length > 0) {
-      setMessage('Fix the marked fields first.')
-      return
-    }
-    setBusy(true)
-    setMessage(null)
-    try {
-      setCurrent(await verifyGold(item.key, toLabel(form), current.version))
-      setMessage('Saved and verified.')
-    } catch (error) {
-      if (error instanceof LabelRefused && error.status === 412) {
-        setMessage(CHANGED)
-      } else {
-        setErrors(serverErrors(error))
-        setMessage('The server refused the payload; see the marked fields.')
-      }
-    } finally {
-      setBusy(false)
-    }
-  }
+  // The sections open when the item is shown: those where the second reading differs, or all
+  // of them without a second reading (MKC-30.17). Computed once per item by the form.
+  const open: SectionName[] = comparison
+    ? SECTIONS.filter(
+        (section) =>
+          Object.keys(comparison.marks).some((path) => sectionOf(path) === section) || Boolean(comparison.ghosts[section]),
+      )
+    : SECTIONS
 
   return (
-    <article className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
-      <div className="md:sticky md:top-4 md:self-start">
-        <RegionImage
-          path={`/api/review/blind/${encodeURIComponent(item.key)}/region`}
-          alt={`Source region of ${item.key}`}
-        />
-      </div>
-      <div className="min-w-0 space-y-2">
-        <h2 className="font-mono text-lg font-semibold">{item.key}</h2>
-        <p className="text-sm text-muted-foreground">
-          {item.split} split · drafted by {current.drafted_by ?? 'unknown'} ·{' '}
-          {current.verified_by ? `verified by ${current.verified_by}` : 'not verified yet'}
+    <ReviewCard
+      heading={item.key}
+      regionPath={`/api/review/blind/${encodeURIComponent(item.key)}/region`}
+      regionAlt={`Source region of ${item.key}`}
+      meta={
+        <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted-foreground">
+          <span>{item.split === 'test' ? 'Test split' : 'Dev split'}</span>
+          <span>Drafted by {item.drafted_by ?? 'unknown'}</span>
+          <span>{item.verified_by ? `Verified by ${verifierName(item.verified_by, me)}` : 'Not verified yet'}</span>
         </p>
-        <LabelForm
-          value={form}
-          onChange={setForm}
-          errors={errors}
-          marks={comparison?.marks}
-          ghosts={comparison?.ghosts}
-        />
+      }
+    >
+      <LabelForm
+        key={item.key}
+        value={form}
+        onChange={onForm}
+        errors={errors}
+        marks={comparison?.marks}
+        ghosts={comparison?.ghosts}
+        initiallyOpen={open}
+      />
+      <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+        <Button type="button" onClick={onVerify} disabled={busy}>
+          Save and verify
+        </Button>
         {message ? (
           <p className="text-sm" role="status">
             {message}
           </p>
         ) : null}
-        <Button type="button" onClick={() => void onVerify()} disabled={busy}>
-          Save and verify
-        </Button>
       </div>
-    </article>
+    </ReviewCard>
   )
 }
 
 export function GoldPanel() {
   const [items, setItems] = useState<GoldItem[] | null>(null)
+  const [forms, setForms] = useState<Record<string, LabelFormState>>({})
+  const [errors, setErrors] = useState<Record<string, FieldErrors>>({})
+  const [messages, setMessages] = useState<Record<string, string | null>>({})
+  const [busy, setBusy] = useState(false)
+  const [selected, setSelected] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
     loadGold()
       .then((loaded) => {
-        if (active) setItems(loaded)
+        if (!active) return
+        setItems(loaded)
+        setForms(Object.fromEntries(loaded.map((item) => [item.key, toForm(item.payload, item.key)])))
+        const wanted = readParam('key')
+        const start =
+          loaded.find((item) => item.key === wanted) ?? loaded.find((item) => !item.verified_by) ?? loaded[0]
+        if (start) select(start.key)
       })
       .catch((caught: unknown) => {
         if (active) setError(caught instanceof Error ? caught.message : String(caught))
@@ -112,19 +121,71 @@ export function GoldPanel() {
     }
   }, [])
 
+  function select(key: string) {
+    setSelected(key)
+    writeParams({ mode: 'gold', key })
+  }
+
   if (error) return <p className="text-destructive">{error}</p>
   if (!items) return <p className="text-muted-foreground">Loading the gold drafts…</p>
-  if (items.length === 0) return <p className="text-muted-foreground">No drafted gold items yet.</p>
-  const open = items.filter((item) => !item.verified_by).length
+  if (items.length === 0 || !selected) return <p className="text-muted-foreground">No drafted gold items yet.</p>
+
+  const item = items.find((i) => i.key === selected) ?? items[0]
+  const form = forms[item.key]
+  const verified = items.filter((i) => i.verified_by).length
+
+  async function onVerify(current: GoldItem) {
+    const found = checkForm(forms[current.key])
+    setErrors((all) => ({ ...all, [current.key]: found }))
+    if (Object.keys(found).length > 0) {
+      setMessages((all) => ({ ...all, [current.key]: 'Fix the marked fields first.' }))
+      return
+    }
+    setBusy(true)
+    setMessages((all) => ({ ...all, [current.key]: null }))
+    try {
+      const saved = await verifyGold(current.key, toLabel(forms[current.key]), current.version)
+      const next = (items ?? []).map((i) => (i.key === current.key ? { ...i, ...saved, key: current.key } : i))
+      setItems(next)
+      setMessages((all) => ({ ...all, [current.key]: 'Saved and verified.' }))
+      const at = next.findIndex((i) => i.key === current.key)
+      const after = [...next.slice(at + 1), ...next.slice(0, at)].find((i) => !i.verified_by)
+      if (after) select(after.key)
+    } catch (caught) {
+      if (caught instanceof LabelRefused && caught.status === 412) {
+        setMessages((all) => ({ ...all, [current.key]: CHANGED }))
+      } else {
+        setErrors((all) => ({ ...all, [current.key]: serverErrors(caught) }))
+        setMessages((all) => ({ ...all, [current.key]: 'The server refused the payload; see the marked fields.' }))
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        Check each gold draft against its source region, correct it in the form and save it as verified.{' '}
-        {open} of {items.length} not verified yet.
-      </p>
-      {items.map((item) => (
-        <GoldCard key={item.key} item={item} />
-      ))}
-    </div>
+    <MasterDetail
+      name="Gold check items"
+      items={items.map((i) => ({
+        key: i.key,
+        label: numberOf(i.key),
+        detail: forms[i.key]?.title,
+        status: i.verified_by ? 'verified' : 'not verified',
+        done: Boolean(i.verified_by),
+      }))}
+      selected={item.key}
+      onSelect={select}
+      progress={`${verified} of ${items.length} verified`}
+    >
+      <GoldCard
+        item={item}
+        form={form}
+        onForm={(next) => setForms((all) => ({ ...all, [item.key]: next }))}
+        errors={errors[item.key] ?? {}}
+        message={messages[item.key] ?? null}
+        busy={busy}
+        onVerify={() => void onVerify(item)}
+      />
+    </MasterDetail>
   )
 }
