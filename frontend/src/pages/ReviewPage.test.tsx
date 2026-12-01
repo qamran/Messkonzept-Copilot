@@ -199,18 +199,26 @@ describe('ReviewPage (MKC-29)', () => {
     expect(screen.queryByText(TITLE)).not.toBeInTheDocument()
     expect(screen.queryByText(new RegExp(STATED))).not.toBeInTheDocument()
 
-    const label = body([{ code: STATED, provenance: 'stated' }])
-    const field = screen.getByLabelText(/label/i)
-    await userEvent.clear(field)
-    await userEvent.click(field)
-    await userEvent.paste(JSON.stringify(label))
+    // MKC-30.10: the label is a form; the user's own title and meter, nothing drafted.
+    await userEvent.type(screen.getByLabelText(/^title$/i), 'Meine Beschriftung')
+    await userEvent.type(screen.getByLabelText(/meter 1 label/i), 'Z1')
+    await userEvent.click(screen.getByRole('checkbox', { name: /meter 1 bezug/i }))
+    await userEvent.selectOptions(screen.getByLabelText(/meter 1 purpose/i), 'Bezug')
     await userEvent.click(screen.getByRole('button', { name: /save label/i }))
 
     const saved = calls((p) => decodeURIComponent(p) === `/api/review/blind/${BLIND_KEY}`)
     expect(saved).toHaveLength(1)
     const [, init] = saved[0]
     expect(init?.method).toBe('POST')
-    expect(JSON.parse(String(init?.body))).toEqual({ label })
+    const { label } = JSON.parse(String(init?.body))
+    expect(label).toMatchObject({
+      operator: 'stromnetz-berlin',
+      number: '3.2',
+      title: 'Meine Beschriftung',
+      meters: [{ label: 'Z1', purpose: 'Bezug', directions: ['Bezug'], upstream: null }],
+    })
+    expect(JSON.stringify(label)).not.toContain(TITLE)
+    expect(JSON.stringify(label)).not.toContain(STATED)
   })
 })
 
