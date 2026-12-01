@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 30.11.2026, 19:04
+**Last updated:** 01.12.2026, 20:45
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -98,14 +98,15 @@ This is the living status document. It is updated whenever a decision is made or
   - Spend: MKC-28 EUR 0.020025 (2 `infer_lbs` calls); MKC-47 7 calls on synthetic text, under EUR 0.01.
   - The user chose two speed-ups: pipelining (MKC-29's red tests were written during MKC-28's review, decisions 99–101) and a commit-msg hook for the `Refs:` trailer.
   - MKC-29 (lane A, PR #262, `1b80b65`, decisions 99–101, pipelined) merged and deployed on the same day; migration `0016_review_decision`. Live-call budget €0.50 (role `decide`, only if a live check needed the decision layer); spent EUR 0, no live calls.
+  - **Wave 6 done.** **Next: wave 7** is MKC-30 (lane A: commit on approval, run report, export and import). Lane C's MKC-48 waits on MKC-31, lane B on MKC-30, lane D on MKC-38.
 - **Wave 7 started (30.11.2026):** MKC-30 (lane A, decisions 102–104), the only open lane ticket whose dependencies are all done; the coordinator's log is MKC-264 (#264). Lane B waits on MKC-30 (MKC-37), lane C on MKC-31 (MKC-48), lane D on MKC-38 (MKC-51).
   - Live-call budget: lane A up to €2.00 for the Berlin end-to-end run (public PDF only), in two steps: one item live first, its cost reported to the coordinator, then the full run only after the coordinator's go. Every call is logged in the lane file.
   - Coordinator rulings: `commit_record` stays harness code run by the worker, never a model tool; `mkc catalogue import` restores only records that already carry an approval and stores nothing when one fails; the end-to-end run is local (Compose DB, local worker, API and review page), not production; it ends in a user task (approving the Berlin drafts in `/review`).
-  - The user's ruling: the 13 Berlin test-split concepts are labelled blind before the approval pass, so the drafts can't anchor the test gold.
+  - The user's ruling (30.11.2026): the 13 Berlin test-split concepts are labelled blind before the approval pass, so the drafts can't anchor the test gold. **Replaced on 01.12.2026** by the user's option B: a model drafts the test gold (Meta `muse-wonder-1.0`, not the extractor's family) and the user verifies each item in the Gold check (decision 102).
   - The Berlin run (local): 252 live calls, EUR 1.514600 of the €2.00; 19 of 26 concepts drafted, 7 failed on the step limit. The user's ruling: no repeated live test runs; the 7 are not retried in MKC-30, and live testing is done once, in full, at the end of development.
   - The user's rule (30.11.2026, in AGENTS.md "Model rules"): develop with minimal live calls; the extensive evals (E-runs) run after the product is built. Evaluation tickets build and test their runners on fixtures and replay until then.
   - **Wave 7 done (01.12.2026):** MKC-30 (lane A, PR #285, `c4f35ae`, decisions 102–104) merged after a review PASS and deployed. The user verified the 13 Berlin test-split gold items (drafted by Meta `muse-wonder-1.0`, decision 102) and approved the 19 drafts; 19 records committed to the local catalogue. **Next: wave 8** is MKC-31 (lane A) and MKC-37 (lane B); lane C's MKC-48 waits on MKC-31, lane D's MKC-51 on MKC-38.
-  - **Wave 6 done.** **Next: wave 7** is MKC-30 (lane A: commit on approval, run report, export and import). Lane C's MKC-48 waits on MKC-31, lane B on MKC-30, lane D on MKC-38.
+  - Gold-draft spend (01.12.2026, role `gold_draft`, each run on the user's go, outside the €2.00 run budget; totals as printed by `mkc gold draft`): 10:34 Anthropic Haiku via OpenRouter ZDR, 13 keys: EUR 0.008140 (2 failed calls); 10:44 Meta `muse-wonder-1.0`, 2 keys: EUR 0.114441; 10:52 the same, 11 keys: EUR 0.739578 (stopped at `--max-eur 0.7`; the cap is checked before each call, so it overshoots by one call); 10:58 the same, 1 key: EUR 0.037718; 11:46 with the operator's legend, 13 keys: EUR 0.733049; 12:31 prompt `gold_draft.v2`, 13 keys: EUR 0.830483. Muse Wonder runs go to the Meta API directly (`api.meta.ai/v1`, public operator PDFs only), not through OpenRouter.
 
 ## Key documents
 
@@ -402,7 +403,7 @@ User choices:
   - run 2 (01.12.2026): the user approved all 19 drafts in `/review` (19 `approve` decisions, 18:43:11 to 18:43:32), the worker's commit pass committed them (19 records in `messkonzept`), the run is `done`
   - the 7 failed items (`step_limit`: `1.1`, `4.4`, `6`, `6.1`, `6.3`, `7`, `12`) are not retried (minimal live calls during development); they go to a later ticket
   - open item: the user approved the 19 drafts quickly to keep the work moving and will revisit them if they turn out wrong; the catalogue records were not compared one by one against the drawings
-- **LLM spend (MKC-30):** see the lane file's live log; the ceiling is EUR 2.00.
+- **LLM spend (MKC-30):** the Berlin run, see the lane file's live log (EUR 1.514600 of the €2.00 ceiling); the gold drafts of 01.12.2026 are listed under wave 7 in "Where we are" above.
 
 ## Decision layer wiring (MKC-47)
 
