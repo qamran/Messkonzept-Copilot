@@ -362,3 +362,73 @@ def catalogue_import(path: Path) -> None:
     except CatalogueError as error:
         raise _fail("import refused, nothing stored: " + "; ".join(error.problems), 2) from error
     typer.echo(f"{added} records imported, {len(data['records']) - added} already stored")
+
+
+# --- MKC-31: `mkc eval` (lane A) ----------------------------------------------------------
+from datetime import datetime  # noqa: E402  (kept with its mount for parallel lanes)
+from enum import StrEnum  # noqa: E402
+
+from mkc.eval import runner as eval_runner  # noqa: E402
+from mkc.eval.e2 import model_infer  # noqa: E402
+from mkc.eval.report import REPORTS_DIR, regressions, write_report  # noqa: E402
+
+eval_app = typer.Typer(no_args_is_help=True, help="Run the evals and compare their reports.")
+app.add_typer(eval_app, name="eval")
+
+
+class Suite(StrEnum):
+    e1 = "e1"
+    e2 = "e2"
+    e9 = "e9"
+
+
+class SplitSide(StrEnum):
+    dev = "dev"
+    test = "test"
+
+
+@eval_app.command("run")
+def eval_run(
+    suite: Annotated[Suite, typer.Option("--suite", help="e1, e2 or e9.")],
+    split: Annotated[SplitSide, typer.Option("--split", help="The gold side.")] = SplitSide.test,
+    run: Annotated[int | None, typer.Option("--run", help="The stored run (e1, e9).")] = None,
+    out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+) -> None:
+    """Write a versioned report. E1 and E9 read a stored run and make no model call; E2 calls
+    the `infer_lbs` role through the model client (MKC_MODEL_MODE)."""
+    if suite in (Suite.e1, Suite.e9) and run is None:
+        raise _fail(f"{suite} needs --run (the stored run to score)", 2)
+    settings = get_settings()
+    sessions = _sessions()
+    with sessions() as session:
+        try:
+            if suite == Suite.e1:
+                assert run is not None
+                store = make_documents(settings, sessions).store
+                report = eval_runner.e1_report(session, run, split.value, store.get)
+            elif suite == Suite.e9:
+                assert run is not None
+                report = eval_runner.e9_report(session, run, split.value)
+            else:
+                infer = model_infer(make_client(settings, ()))
+                report = eval_runner.e2_report(session, split.value, infer)
+        except eval_runner.UnknownRun as error:
+            raise _fail(str(error), 1) from error
+    json_path, md_path = write_report(report, out, now=datetime.now())
+    typer.echo(f"{suite} on {split}: {json_path} and {md_path}")
+
+
+@eval_app.command("diff")
+def eval_diff(previous: Path, current: Path) -> None:
+    """List the cases that passed in PREVIOUS and fail in CURRENT (exit 1 when there is one)."""
+    import json
+
+    try:
+        before, now = (json.loads(p.read_text(encoding="utf-8")) for p in (previous, current))
+    except (OSError, ValueError) as error:
+        raise _fail(f"report: {error}", 2) from error
+    regressed = regressions(before, now)
+    if regressed:
+        typer.echo(f"{len(regressed)} regressed: " + ", ".join(regressed))
+        raise typer.Exit(1)
+    typer.echo("no regression")
