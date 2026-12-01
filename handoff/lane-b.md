@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 21:36
+**Last updated:** 01.12.2026, 21:39
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -11,7 +11,9 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ## In progress
 
-- `MKC-37` (`#37`): the test agent's red tests are committed and pushed (`42a1abe` to `79fe97b`, adjusted for the new ruling 1 in `2bf320a` to `5e7e837`, tightened in `12fb59c`). The development agent builds against the interfaces below.
+- `MKC-37` (`#37`): built by the development agent on the test agent's red tests; sub-issues MKC-37.1 to 37.8 (#296 to #303), all assigned to `qamran` and linked to #37 (board moves skipped: GraphQL rate limit). Decisions 108–110 recorded. The branch is pushed; the PR waits for the test agent's mutation pass. `rules.yaml` is empty (`rules: []`) until the live drafting run, which waits for the coordinator's go.
+- **Test agent tests changed:** `test_rules_file.py` (ruling E: the file holds only drafted rows, so no non-empty check and no derived rows; now `test_the_file_holds_only_drafted_rows`). No other red test changed.
+- **Shared files touched:** `mkc/models/types.py` `Role` and `models.yaml` (lane B block), `mkc/db/models.py` (appended `AdvisorRule`), migration `0020_advisor_rule.py` (`down_revision` 0019), `mkc/cli.py` (appended `advisor` mount), `mkc/models/client.py` (a read-only `config` property, 5 lines), `frontend/src/App.tsx` (one route). `mkc/api/app.py` unchanged: the rule routes are on the existing advisor router.
 - **Changed success criterion (the user, 01.12.2026):** "User task: only rows the two models disagree on are verified by the user; hours logged." (replaces "rule table verified; hours logged").
 
 ### Coordinator rulings (wave 8; the development agent records them in decisions 108+)
@@ -78,24 +80,30 @@ API: `GET /api/advisor/rules` (admin, by id, all statuses), `POST /api/advisor/r
 
 Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLbs`, `verifyRule`); `src/pages/AdvisorRulesPage.tsx` (labels in the test file's header); route `/advisor/rules` under `RequireAdmin` (not tested).
 
-### Questions for the coordinator (pinned as above until ruled)
+### Coordinator answers (01.12.2026; decisions 108–110)
 
-0. **First: a drafted prose condition can't narrow its concept's derived row.** C4 ("PV mit Speicher am gemeinsamen Wechselrichter") gets a derived rule with `battery_inverter` unset, and `draft_rule` gives a separate row with `battery_inverter: shared`. A PV site whose battery has a separate inverter then still matches C4 through the derived row, where the hand-written dev scenario `pv-battery-separate-inverter` expects `none`. And a `needs_review` prose row excludes nothing while it waits. Should a prose row replace (or narrow) its concept's derived row, and should a concept whose prose row is `needs_review` be left out of matching until it is reviewed? The test agent pinned neither.
-1. Signature: `match(facts, operator_id, *, rules, concepts)` keeps the matcher pure; `match_site(session, facts, operator_id)` is the ticket's `match(facts, operator_id)` over the database.
-2. Human verification lives in the database (`advisor_rule`), not in `rules.yaml`; the file holds derived, machine-verified and needs_review rows. Is an export back to the file wanted?
-3. Ranking by rule specificity and the drawing-to-condition mapping in `derive_rules` are the test agent's choices.
-4. Derived rows are built from the local catalogue when `rules.yaml` is built; how the file reaches the table (CLI or app start) and whether production re-derives from its own catalogue is left to the development agent.
-5. Only `needs_review` rows can be verified; a later correction of a derived or machine-verified row has no path in the product yet.
+- A. A prose row narrows its concept: a concept's own rows (bound by `concept_key`) are ANDed; an own `needs_review` row holds the concept back and names it in `MatchResult.pending_review` (tests in `test_match_bound.py`).
+- B. `match` stays pure; `match_site(session, facts, operator_id)` is the ticket's `match`.
+- C. Human verification lives in the database; no export back to `rules.yaml`.
+- D. Ranking by specificity; equal top candidates are `ambiguous`; the drawing-to-condition mapping is in decision 109.
+- E. `rules.yaml` holds only drafted prose rows; derived rows come from each environment's own catalogue at sync time (`mkc advisor rules sync`, never overwrites a row a human verified or sent to review).
+- F. Derived rows follow the catalogue (MKC-288); machine-verified rows have "Send to review" (`POST /api/advisor/rules/{id}/review`, who and when recorded).
+- G. One live drafting run (`rule_draft` plus `rule_check`) over Berlin's prose conditions, budget EUR 0.30, only after the coordinator's go.
+- H. The two 5 s vitest timeouts in lane A's files are not lane B's; re-run and note them in the PR body.
 
+### Open questions for the coordinator
+
+1. **Berlin's full feed-in concepts derive `feed_in: surplus`.** Berlin draws concepts 1 and 1.2 ("Volleinspeisung") with a `Zweirichtung` meter, so the pinned mapping (decision 109 (2)) gives `surplus`: a full feed-in site then matches neither, and a surplus site gets 1, 1.2 and 2 as candidates. A fix from verified data: read `feed_in` from the LBS structure where the drawing is ambiguous (`9992000000034` has an optional Verbrauch MaLo, `0-1`; `9992000000042` a required one). Not built: it changes the test agent's mapping. Should it be?
 ## Next steps
 
-1. Development agent: sub-issues, the migration (`advisor_rule`), `rules.py`, `derive.py`, `drafting.py` (roles), `match.py`, the API, the page and route; then decisions 108+ and the docs.
-2. Live drafting and cross-check run: only after the coordinator's go (EUR 0.30, logged here).
-3. User task: verify only the `needs_review` rows in the page; hours logged.
-4. Test agent: mutation pass after the build.
+1. Test agent: mutation pass on the branch head.
+2. Live drafting and cross-check run: only after the coordinator's go. 11 Berlin concepts (those with a battery or a controllable consumer: 1.2, 2.1, 2.2, 3.2, 3.3, 4.1, 4.2, 5.1, 5.2, 11, 11.1), drafter `openrouter:google/gemini-3.8-flash`, checker `openrouter:anthropic/claude-haiku-5.5`; 22 calls at most. Expected about EUR 0.03–0.04 (page text measured: about 8,600–11,500 drafter and 4,000–5,400 checker input tokens in all), at most about EUR 0.15 if the drafter spends 2,000 reasoning tokens a call; cap `--max-eur 0.30`. Then `mkc advisor rules sync` locally, and every call logged here.
+3. User task: verify only the `needs_review` rows in `/advisor/rules`; hours logged.
+4. Development agent: open the PR after the mutation pass (`Closes #37`, the changed red test, the shared files, commits over 200 lines).
 
 ## Recent log
 
+- **01.12.2026 21:39** Development agent: decisions 108–110 in design section 18, status doc (MKC-37 line, decision block 108–110), lane file (answers A to H, open question on Berlin's full feed-in, live-run request).
 - **01.12.2026 21:36** Development agent: `AdvisorRulesPage.tsx` and the `/advisor/rules` route under `RequireAdmin` (one route in `App.tsx`); machine-verified rows listed with "Send to review"; `npx vitest run src/lib/advisorRules src/pages/AdvisorRulesPage`: `Test Files  4 passed (4)`, `Tests  20 passed (20)`; lint and typecheck pass.
 - **01.12.2026 21:36** Development agent: `frontend/src/lib/advisorRules.ts` (`listRules`, `listLbs`, `verifyRule`, `sendToReview`); `npx vitest run src/lib/advisorRules` green.
 - **01.12.2026 21:33** Development agent: rule routes in `mkc/advisor/api.py` (the existing advisor router, so no `app.py` change): list, verify, send to review, LBS options; `test_rules_api.py`, `test_rules_api_review.py`: 24 passed.
