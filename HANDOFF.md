@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 01.12.2026, 10:35
+**Last updated:** 01.12.2026, 10:44
 
 This file is how agents resume work after a session restart.
 
@@ -356,6 +356,8 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 - **The user's PC:** it went down without a clean shutdown on 23.11 and 26.11.2026 (cause not found; graphics-driver hang reports on both days; a memory test is not done yet). Commit and push often. Two files exist only on the PC: the VM's admin SSH key and `backend/.env` (runbook "Only on the PC"); the user was advised to copy them into a password manager.
 
 ## Recent log
+
+- **01.12.2026 10:44** The user's choice for the two failed Berlin test drafts: Meta `muse-wonder-1.0` (listed by `GET api.meta.ai/v1/models`; not a `-contributor` model). A scratch models file outside the repo set `gold_draft: {provider: meta, model: muse-wonder-1.0}` and the price $4.00 / $20.00 per million (third-party trackers, Meta's own page not read); the repo's `models.yaml` is unchanged. Direct Meta API, not OpenRouter ZDR (public PDF only). `mkc gold draft --operator stromnetz-berlin --key 2.2 --key 6.1 --max-eur 0.10`, 10:43:31 to 10:44:35: `2.2` EUR 0.061831 stored, `6.1` EUR 0.052609 stored, printed `total: 0.114441 EUR for 2 keys, 0 failed calls`. **The cap was overshot:** `gold draft` checks `--max-eur` before each call, not the call's cost, so the second call ran at 0.061831 and ended above 0.10 (a finding for the gold tooling). The Berlin test side's gold drafts now come from two drafters: 11 Haiku, 2 Muse Wonder.
 
 - **01.12.2026 10:35** Berlin test-side gold drafts (the user's ruling of 01.12, option B: "you fill in, I review"; it replaces "blind labels first" of 30.11 for the Berlin test side; the user's go for 13 live calls, cap EUR 0.30). `mkc gold draft --operator stromnetz-berlin --side test --max-eur 0.30` in the lane A worktree against `mkc_lane_a` (`MKC_MODEL_MODE=live`, `DATABASE_URL` set to the Compose DB, Storage and Langfuse off), 10:33:49 to 10:34:57: printed `total: 0.008140 EUR for 13 keys, 2 failed calls`. 11 stored unverified, drafted by `openrouter:anthropic/claude-haiku-5.5`, all on document `4e12c90f…`; `2.2` failed (`components.2.kind` `SP`, not a schema kind) and `6.1` failed (`meters.*.types` null), cost unknown, not retried (the 30.11 rule). The user verifies in the review page's gold-check mode (MKC-30.11, lane A, in progress). Before it: the user had begun blind labelling and had seen concept 1's extraction draft once on the draft list; no blind label was saved.
 - **01.12.2026 10:22** Lane A on MKC-30, after the user's `/review` session (commit times from git): MKC-30.8 (#272, `c0d8297` 09:06 to `7b31cea` 09:22: blind regions came back 401; segmentation cached per document, region work off the threadpool, lazy capped image loads with one fresh-token retry), MKC-30.9 (#273, `c83f736` 09:29 to `0a7386e` 09:38: label templates, placeholders refused), MKC-30.10 (#274, `2cb554e` 10:13 to `7af983c` 10:22: the label as a form). Coordinator checks: each sub-issue's new tests re-run green; every commit `Refs:` its sub-issue.
