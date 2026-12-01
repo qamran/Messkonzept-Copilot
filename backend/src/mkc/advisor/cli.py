@@ -107,7 +107,7 @@ def prose_candidates(concepts: Sequence[Concept]) -> list[Concept]:
         for c in concepts
         if {k.kind for k in c.body.components} & PROSE_COMPONENTS
         or any(m.purpose == "sVE" for m in c.body.meters)
-        or c.concept_key in open_feed_in
+        or c.record_key in open_feed_in
     ]
 
 
@@ -133,7 +133,7 @@ def draft_rows(
             run.stopped = True
             run.lines.append(f"stopped: spend {run.total_eur:.6f} EUR reached {max_eur} EUR")
             break
-        key = concept.concept_key
+        key = concept.record_key
         try:
             made = draft_with_cost(concept, pages_of(concept), client)
         except NoProseCondition as none:
@@ -207,8 +207,8 @@ def draft(
     with _sessions()() as session:
         concepts = load_concepts(session, operator)
     if key:
-        chosen = [c for c in concepts if c.concept_key in key]
-        missing = sorted(set(key) - {c.concept_key for c in chosen})
+        chosen = [c for c in concepts if c.record_key in key]
+        missing = sorted(set(key) - {c.record_key for c in chosen})
         if missing:
             raise _fail(f"not in the approved catalogue: {', '.join(missing)}", 2)
     else:
@@ -217,7 +217,7 @@ def draft(
         raise _fail(f"no concept of {operator} to draft", 2)
     pdf = fetch_pdf(operator)
     digest = hashlib.sha256(pdf).hexdigest()
-    stale = [c.concept_key for c in chosen if c.body.source.document != digest]
+    stale = [c.record_key for c in chosen if c.body.source.document != digest]
     if stale:
         raise _fail(f"the PDF {digest[:12]} is not the approved records' document: {stale}", 2)
     run = draft_rows(

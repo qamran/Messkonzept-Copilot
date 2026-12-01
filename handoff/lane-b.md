@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 22:09
+**Last updated:** 01.12.2026, 22:14
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -115,6 +115,7 @@ Derived rows alone over the 19 local Berlin records before the rulings (`mkc_lan
 
 ## Recent log
 
+- **01.12.2026 22:14** Development agent: found while recomputing the live-run list: the catalogue stores the bare concept number (`1.2`), so two operators' rows would share a binding and an id. Rows now bind by `Concept.record_key` (`<operator>:<number>`); `test_record_keys.py` seen red (`3 failed`), now `tests/advisor`: `232 passed`.
 - **01.12.2026 22:09** Development agent: coordinator rulings recorded: decisions 108 (8) to (10), 109 (2) rewritten (feed-in), 110 (review reason), status doc.
 - **01.12.2026 22:09** Development agent: the review page shows "Why it needs review: <reason>"; `npx vitest run src/pages/AdvisorRulesPage src/lib/advisorRules`: `Tests  20 passed (20)`.
 - **01.12.2026 22:09** Development agent: `prose_candidates` adds PV concepts whose derived row leaves the feed-in open.

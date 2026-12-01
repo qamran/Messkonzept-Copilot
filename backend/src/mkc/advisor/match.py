@@ -46,6 +46,14 @@ class Concept(_Frozen):
     concept_key: str
     body: MesskonzeptDraft
 
+    @property
+    def record_key(self) -> str:
+        """`<operator>:<number>`: the catalogue stores the bare number (`1.2`), so two
+        operators' concepts share a `concept_key`; rule rows bind by this key."""
+        prefix = f"{self.body.operator}:"
+        key = self.concept_key
+        return key if key.startswith(prefix) else prefix + key
+
 
 class MatchedRule(_Frozen):
     id: str
@@ -159,7 +167,7 @@ def match(
     for concept in concepts:
         if concept.body.operator != operator_id:
             continue
-        own = [r for r in rules if r.concept_key == concept.concept_key]
+        own = [r for r in rules if r.concept_key == concept.record_key]
         if own:
             usable = [r for r in own if r.status in USABLE_STATUSES]
             conditions: dict[str, Any] = {}
@@ -169,7 +177,7 @@ def match(
             if not holds:
                 continue
             if len(usable) < len(own):
-                pending.append(concept.concept_key)
+                pending.append(concept.record_key)
             elif usable:
                 candidates.append(_ranked(concept, usable, len(conditions)))
             continue

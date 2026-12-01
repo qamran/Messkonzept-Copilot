@@ -90,7 +90,7 @@ def _page(number: int, text: str) -> str:
 def _facts(concept: Concept) -> str:
     body = concept.body
     drawn = {
-        "record": concept.concept_key,
+        "record": concept.record_key,
         "number": body.number,
         "title": body.title,
         "meters": [{"label": m.label, "purpose": m.purpose} for m in body.meters],
@@ -184,7 +184,7 @@ def draft_with_cost(concept: Concept, pages: Mapping[int, str], client: ModelCli
     cost = draft_reply.usage.cost_eur
     when, contradiction = _narrowed(drafted.when.conditions(), _derived(concept))
     if not when:
-        raise NoProseCondition(concept.concept_key, cost)
+        raise NoProseCondition(concept.record_key, cost)
     check_reply: ModelReply | None = None
     check: ConditionCheck | None = None
     if drafted.page in pages:
@@ -216,15 +216,15 @@ def draft_with_cost(concept: Concept, pages: Mapping[int, str], client: ModelCli
     status: RuleStatus = "machine_verified" if reason is None else "needs_review"
     rule = Rule.model_validate(
         {
-            "id": rule_id(concept.concept_key, "prose"),
-            "concept_key": concept.concept_key,
+            "id": rule_id(concept.record_key, "prose"),
+            "concept_key": concept.record_key,
             "title": f"{concept.body.number} {concept.body.title}: prose condition",
             "when": when,
             "lbs": [e.code for e in concept.body.lbs if e.code in codeliste()],
             "status": status,
             "review_reason": reason,
             "provenance": {
-                "sources": [concept.concept_key, f"page {drafted.page}"],
+                "sources": [concept.record_key, f"page {drafted.page}"],
                 "drafted_by": draft_reply.model_id,
                 "checked_by": check_reply.model_id if check_reply is not None else None,
                 "citation": {

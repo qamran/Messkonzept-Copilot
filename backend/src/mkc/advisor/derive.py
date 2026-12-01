@@ -82,13 +82,13 @@ def derive_rules(concepts: Sequence[Concept], structures: Sequence[LbsStructure]
         codes = list(dict.fromkeys(e.code for e in concept.body.lbs if e.code in names))
         if not codes:
             continue
-        rid = rule_id(concept.concept_key)
+        rid = rule_id(concept.record_key)
         if rid in rules:
             raise ValueError(f"two concepts derive the row id {rid!r}")
         rules[rid] = Rule.model_validate(
             {
                 "id": rid,
-                "concept_key": concept.concept_key,
+                "concept_key": concept.record_key,
                 "title": f"{concept.body.number} {concept.body.title}",
                 "when": _when(concept, by_code),
                 "lbs": codes,
@@ -99,7 +99,7 @@ def derive_rules(concepts: Sequence[Concept], structures: Sequence[LbsStructure]
                 "status": "derived",
                 "provenance": {
                     "sources": [
-                        concept.concept_key,
+                        concept.record_key,
                         *(f"LBS {code} {names[code]}" for code in codes),
                     ]
                 },
