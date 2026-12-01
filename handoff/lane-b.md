@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 21:29
+**Last updated:** 01.12.2026, 21:32
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -96,6 +96,7 @@ Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLb
 
 ## Recent log
 
+- **01.12.2026 21:32** Development agent: `mkc/advisor/drafting.py` (`draft_rule`, `draft_with_cost`, `NoProseCondition`, `ensure_rule_checker_independent` also refuses `-contributor` models) and a read-only `ModelClient.config` property (shared file `mkc/models/client.py`, 5 lines); `test_drafting.py`, `test_drafting_more.py`, `test_rules_file.py`: 26 passed.
 - **01.12.2026 21:29** Development agent: `mkc/advisor/match.py` (match, `pending_review`, `load_concepts`, `match_site`) and `test_match_bound.py` for ruling A; `test_match.py`, `test_derive.py`, `test_match_bound.py`: 40 passed.
 - **01.12.2026 21:29** Development agent: `mkc/advisor/derive.py`: one derived row per concept, bound by record key; `test_derive.py` green.
 - **01.12.2026 21:29** Development agent: `mkc/advisor/rules.py` (row, statuses, `concept_key`, file loader, `sync_rules`, `load_rules`, `verify_rule`, `send_to_review`); `rules.yaml` holds only drafted rows (ruling E), empty until the live run; the test agent's `test_rules_file.py` changed for ruling E (no non-empty check, no derived rows in the file); own tests `test_rules_review.py` (11 passed).
