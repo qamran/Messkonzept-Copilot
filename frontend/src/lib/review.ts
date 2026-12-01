@@ -1,6 +1,6 @@
 import { apiFetch } from '@/lib/api'
 import type { Flagged } from '@/lib/advisor'
-import { LabelRefused } from '@/lib/messkonzept'
+import { type Difference, LabelRefused } from '@/lib/messkonzept'
 
 // MKC-29: the review queue API's JSON (backend `mkc.api.review`, decisions 99 to 101).
 
@@ -196,6 +196,8 @@ export interface GoldItem {
   payload: Record<string, unknown> | null
   /** The payload's hash; sent back as `If-Match`, so another tab's change is never overwritten. */
   version: string
+  /** MKC-30.12: another gold drafter's reading, as hints; null without one. */
+  second_opinion?: { drafted_by: string | null; differences: Difference[] } | null
 }
 
 export async function loadGold(): Promise<GoldItem[]> {

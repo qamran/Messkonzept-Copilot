@@ -27,6 +27,9 @@ interface Props {
   value: LabelFormState
   onChange: (next: LabelFormState) => void
   errors: FieldErrors
+  /** MKC-30.12: hints by field path or section (`title`, `meters.0.purpose`, `components`):
+   * another reading shown next to the field; a hint never changes the value. */
+  notes?: Record<string, string[]>
 }
 
 type Change = (draft: LabelFormState) => void
@@ -36,6 +39,19 @@ function Hidden({ children }: { children: ReactNode }) {
   return (
     <>
       <span className="sr-only">{children}</span>{' '}
+    </>
+  )
+}
+
+function Notes({ notes }: { notes?: string[] }) {
+  if (!notes || notes.length === 0) return null
+  return (
+    <>
+      {notes.map((note) => (
+        <p key={note} className="text-xs text-amber-700 dark:text-amber-400">
+          {note}
+        </p>
+      ))}
     </>
   )
 }
@@ -52,6 +68,7 @@ function ErrorText({ id, error }: { id: string; error?: string }) {
 interface FormContextValue {
   value: LabelFormState
   errors: FieldErrors
+  notes: Record<string, string[]>
   id: (path: string) => string
   invalid: (path: string) => { 'aria-invalid': boolean | undefined; 'aria-describedby': string | undefined }
   update: (change: Change) => void
@@ -74,7 +91,7 @@ function Text({
   onText: (text: string) => void
   placeholder?: string
 }) {
-  const { value, errors, id, invalid } = useContext(FormContext)
+  const { value, errors, notes, id, invalid } = useContext(FormContext)
   return (
     <div className="min-w-0 flex-1 space-y-1">
       <label htmlFor={id(path)} className="block text-xs font-medium">
@@ -89,6 +106,7 @@ function Text({
         onChange={(event) => onText(event.target.value)}
         {...invalid(path)}
       />
+      <Notes notes={notes[path]} />
       <ErrorText id={`${id(path)}-error`} error={errors[path]} />
     </div>
   )
@@ -111,7 +129,7 @@ function Choice({
   options: ReadonlyArray<{ value: string; name: string }>
   empty: string
 }) {
-  const { errors, id, invalid } = useContext(FormContext)
+  const { errors, notes, id, invalid } = useContext(FormContext)
   return (
     <div className="min-w-0 flex-1 space-y-1">
       <label htmlFor={id(path)} className="block text-xs font-medium">
@@ -132,6 +150,7 @@ function Choice({
           </option>
         ))}
       </select>
+      <Notes notes={notes[path]} />
       <ErrorText id={`${id(path)}-error`} error={errors[path]} />
     </div>
   )
@@ -154,12 +173,13 @@ function Add({ what, onAdd }: { what: string; onAdd: () => void }) {
 }
 
 function TextList({ field, noun }: { field: 'applications' | 'footnotes'; noun: string }) {
-  const { value, update } = useContext(FormContext)
+  const { value, notes, update } = useContext(FormContext)
   const items = value[field]
   const Noun = noun[0].toUpperCase() + noun.slice(1)
   return (
     <section className={SECTION}>
       <h3 className="text-sm font-semibold">{Noun}s</h3>
+      <Notes notes={notes[field]} />
       {items.length === 0 ? <p className="text-xs text-muted-foreground">None yet.</p> : null}
       {items.map((item, i) => (
         <div key={i} className="flex items-end gap-2">
@@ -177,7 +197,7 @@ function TextList({ field, noun }: { field: 'applications' | 'footnotes'; noun: 
   )
 }
 
-export function LabelForm({ value, onChange, errors }: Props) {
+export function LabelForm({ value, onChange, errors, notes = {} }: Props) {
   const base = useId()
   const id = (path: string) => `${base}-${path.replace(/\./g, '-')}`
   const update = (change: Change) => {
@@ -197,7 +217,7 @@ export function LabelForm({ value, onChange, errors }: Props) {
   const shortHash = value.source ? value.source.document.slice(0, 12) : null
 
   return (
-    <FormContext.Provider value={{ value, errors, id, invalid, update }}>
+    <FormContext.Provider value={{ value, errors, notes, id, invalid, update }}>
     <div className="space-y-3">
       <dl data-testid="label-source" className="grid grid-cols-[auto_1fr] gap-x-3 text-xs text-muted-foreground">
         <dt>Operator</dt>
@@ -216,6 +236,7 @@ export function LabelForm({ value, onChange, errors }: Props) {
 
       <section className={SECTION}>
         <h3 className="text-sm font-semibold">Meters</h3>
+        <Notes notes={notes.meters} />
         <ErrorText id={`${id('meters')}-error`} error={errors.meters} />
         {value.meters.map((meter, i) => {
           const at = `meters.${i}`
@@ -270,7 +291,9 @@ export function LabelForm({ value, onChange, errors }: Props) {
                   </label>
                 ))}
               </div>
+              <Notes notes={notes[`${at}.directions`]} />
               <ErrorText id={`${id(`${at}.directions`)}-error`} error={errors[`${at}.directions`]} />
+              <Notes notes={notes[`${at}.types`]} />
               {meter.types.map((type, j) => (
                 <div key={j} className="flex flex-col gap-2 sm:flex-row sm:items-end">
                   <Text
@@ -313,6 +336,7 @@ export function LabelForm({ value, onChange, errors }: Props) {
 
       <section className={SECTION}>
         <h3 className="text-sm font-semibold">Components</h3>
+        <Notes notes={notes.components} />
         {value.components.map((component, i) => {
           const name = `Component ${i + 1}`
           return (
@@ -347,6 +371,7 @@ export function LabelForm({ value, onChange, errors }: Props) {
 
       <section className={SECTION}>
         <h3 className="text-sm font-semibold">Formulas</h3>
+        <Notes notes={notes.formulas} />
         {value.formulas.map((formula, i) => {
           const name = `Formula ${i + 1}`
           return (
@@ -376,6 +401,7 @@ export function LabelForm({ value, onChange, errors }: Props) {
 
       <section className={SECTION}>
         <h3 className="text-sm font-semibold">LBS codes</h3>
+        <Notes notes={notes.lbs} />
         {value.lbs.map((lbs, i) => {
           const name = `LBS ${i + 1}`
           return (

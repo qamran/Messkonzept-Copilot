@@ -3,12 +3,23 @@ import { useEffect, useState } from 'react'
 import { LabelForm } from '@/components/review/LabelForm'
 import { RegionImage } from '@/components/review/RegionImage'
 import { Button } from '@/components/ui/button'
-import { checkForm, type FieldErrors, LabelRefused, serverErrors, toForm, toLabel } from '@/lib/messkonzept'
+import {
+  checkForm,
+  type FieldErrors,
+  hintsFor,
+  LabelRefused,
+  serverErrors,
+  shortDrafter,
+  toForm,
+  toLabel,
+} from '@/lib/messkonzept'
 import { type GoldItem, loadGold, verifyGold } from '@/lib/review'
 
 // MKC-30.11 (the user's ruling, 01.12.2026): the gold check. Each drafted gold item (drafted by
 // the `gold_draft` model, never the extractor) opens in the label form beside its source region;
 // "Save and verify" stores the checked payload and marks it verified by the signed-in admin.
+// MKC-30.12: where a second gold drafter read a field differently, its value shows as a hint
+// next to the field; a hint never fills the field.
 
 const CHANGED = 'This item was changed elsewhere since it was loaded; reload the page to see it.'
 
@@ -18,6 +29,10 @@ function GoldCard({ item }: { item: GoldItem }) {
   const [errors, setErrors] = useState<FieldErrors>({})
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const second = current.second_opinion
+  const drafter = shortDrafter(second?.drafted_by)
+  const differing = second?.differences ?? []
+  const notes = second ? hintsFor(differing, form, drafter) : {}
 
   async function onVerify() {
     const found = checkForm(form)
@@ -57,7 +72,12 @@ function GoldCard({ item }: { item: GoldItem }) {
           {item.split} split · drafted by {current.drafted_by ?? 'unknown'} ·{' '}
           {current.verified_by ? `verified by ${current.verified_by}` : 'not verified yet'}
         </p>
-        <LabelForm value={form} onChange={setForm} errors={errors} />
+        {differing.length > 0 ? (
+          <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
+            {differing.length} {differing.length === 1 ? 'field differs' : 'fields differ'} from {drafter}
+          </p>
+        ) : null}
+        <LabelForm value={form} onChange={setForm} errors={errors} notes={notes} />
         {message ? (
           <p className="text-sm" role="status">
             {message}

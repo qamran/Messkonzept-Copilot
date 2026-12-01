@@ -253,3 +253,60 @@ export function serverErrors(error: unknown): FieldErrors {
   }
   return errors
 }
+
+// --- MKC-30.12: a second drafter's reading as hints -----------------------------------------
+
+/** One field where a second gold drafter read the label differently (the API's `differences`). */
+export interface Difference {
+  path: string
+  value: unknown
+}
+
+/** A drafter's short name: `openrouter:anthropic/claude-haiku-5.5` → `claude-haiku-5.5`. */
+export function shortDrafter(name: string | null | undefined): string {
+  const parts = (name ?? 'another drafter').split(/[/:]/)
+  return parts[parts.length - 1] || 'another drafter'
+}
+
+/** A value of the second reading in a few words. */
+export function describeValue(value: unknown): string {
+  if (value === null || value === undefined) return 'none'
+  if (typeof value === 'string') return value || '(empty)'
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  if (Array.isArray(value)) return value.length === 0 ? 'none' : value.map(describeValue).join(', ')
+  const v = record(value)
+  if ('kind' in v && 'attached_to' in v) return `${describeValue(v.kind)} on ${describeValue(v.attached_to)}`
+  if ('label' in v && 'purpose' in v) {
+    const directions = Array.isArray(v.directions) ? ` (${v.directions.join(', ')})` : ''
+    const upstream = v.upstream ? `, upstream ${describeValue(v.upstream)}` : ', at the grid connection'
+    return `meter ${describeValue(v.label)} ${describeValue(v.purpose)}${directions}${upstream}`
+  }
+  if ('band' in v && 'type' in v) return `${describeValue(v.band)}: ${describeValue(v.type)}`
+  if ('expression' in v) return `${describeValue(v.expression)} (${describeValue(v.provenance)})`
+  return JSON.stringify(value)
+}
+
+const METER_PATH = /^meters\[(.*)\](?:\.(purpose|directions|upstream|types))?$/
+
+/** The hints by the form's field paths or sections; a meter is found by its label (spaces
+ * ignored) in the current form, else the hint goes to the meters section. */
+export function hintsFor(differences: Difference[], form: LabelFormState, drafter: string): Record<string, string[]> {
+  const notes: Record<string, string[]> = {}
+  const add = (path: string, text: string) => {
+    notes[path] = [...(notes[path] ?? []), `${drafter} read: ${text}`]
+  }
+  const labels = form.meters.map((m) => m.label.replace(/\s/g, ''))
+  for (const { path, value } of differences) {
+    const meter = METER_PATH.exec(path)
+    if (meter) {
+      const [, label, field] = meter
+      const index = labels.indexOf(label.replace(/\s/g, ''))
+      if (!field) add('meters', value === null ? `no meter ${label}` : describeValue(value))
+      else if (index < 0) add('meters', `${label} ${field} ${describeValue(value)}`)
+      else add(`meters.${index}.${field}`, describeValue(value))
+      continue
+    }
+    add(path, describeValue(value))
+  }
+  return notes
+}
