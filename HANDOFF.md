@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 01.12.2026, 10:58
+**Last updated:** 01.12.2026, 11:16
 
 This file is how agents resume work after a session restart.
 
@@ -356,6 +356,8 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 - **The user's PC:** it went down without a clean shutdown on 23.11 and 26.11.2026 (cause not found; graphics-driver hang reports on both days; a memory test is not done yet). Commit and push often. Two files exist only on the PC: the VM's admin SSH key and `backend/.env` (runbook "Only on the PC"); the user was advised to copy them into a password manager.
 
 ## Recent log
+
+- **01.12.2026 11:16** MKC-30.12 (#276, lane A, `b11d4aa` to `7a0f41c`): second-opinion hints in the gold check. Coordinator checks: the new tests re-run green (backend `7 passed`, frontend `3 passed`), 9 commits `Refs: …#276`. `mkc_lane_a` migrated `0017 -> 0018`; `mkc gold second-opinion` on the Haiku export printed `11 second opinions stored, 2 skipped (blind items or the item's own drafter)`. API and Vite restarted; the user starts the gold check.
 
 - **01.12.2026 10:58** The user's go: concept `8` re-drafted with Muse Wonder (`--max-eur 0.20`, 10:57:34 to 10:58:01): printed `total: 0.037718 EUR for 1 keys, 0 failed calls`. All 13 Berlin test-side gold drafts in `mkc_lane_a` are now `meta:muse-wonder-1.0`, none verified. Against Haiku, `8` differs in the title's ending and a `WR` only Wonder lists. The user also chose second-opinion hints (Haiku's differing values) in the gold check: sent to lane A as MKC-30.12.
 
