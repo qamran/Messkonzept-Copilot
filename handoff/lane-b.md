@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 23:35
+**Last updated:** 01.12.2026, 23:37
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -173,6 +173,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **01.12.2026 23:37** Development agent: merged `origin/main` (`8258214`, MKC-31) into the branch with a merge commit; two conflicts resolved by keeping both sides (`mkc/cli.py`: lane A's `mkc eval` block, then lane B's `advisor` mount; design section 18: decisions 105–107, then 108–110). Migration 0020 stays (MKC-31 added none): `test_single_migration_head` and `test_revision_ids_are_unique`: `2 passed`.
 - **01.12.2026 23:35** Test agent: mutation pass on `d83a9ca`. Backend 115 tried, 107 killed, 8 survived (E or NE); frontend 28 tried, 28 killed. Gap tests `aa25db8` to `bec2bc7` (test-only). `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 deselected, 6 warnings in 217.01s (0:03:37)`.
 - **01.12.2026 22:46** Development agent: `bash scripts/pre_pr.sh` on `6374776`: exit 0, `2208 passed, 5 skipped, 24 deselected, 6 warnings in 218.66s (0:03:38)`, `pre-PR gate: all steps passed`. Ready for the test agent's mutation pass.
 - **01.12.2026 22:41** Development agent: `test_rules_file.py`: the test agent's non-empty check restored (the file now holds 12 rows); `tests/advisor`: `235 passed in 13.49s`.
