@@ -104,6 +104,7 @@ This is the living status document. It is updated whenever a decision is made or
   - The user's ruling: the 13 Berlin test-split concepts are labelled blind before the approval pass, so the drafts can't anchor the test gold.
   - The Berlin run (local): 252 live calls, EUR 1.514600 of the €2.00; 19 of 26 concepts drafted, 7 failed on the step limit. The user's ruling: no repeated live test runs; the 7 are not retried in MKC-30, and live testing is done once, in full, at the end of development.
   - The user's rule (30.11.2026, in AGENTS.md "Model rules"): develop with minimal live calls; the extensive evals (E-runs) run after the product is built. Evaluation tickets build and test their runners on fixtures and replay until then.
+  - **Wave 7 done (01.12.2026):** MKC-30 (lane A, PR #285, `c4f35ae`, decisions 102–104) merged after a review PASS and deployed. The user verified the 13 Berlin test-split gold items (drafted by Meta `muse-wonder-1.0`, decision 102) and approved the 19 drafts; 19 records committed to the local catalogue. **Next: wave 8** is MKC-31 (lane A) and MKC-37 (lane B); lane C's MKC-48 waits on MKC-31, lane D's MKC-51 on MKC-38.
   - **Wave 6 done.** **Next: wave 7** is MKC-30 (lane A: commit on approval, run report, export and import). Lane C's MKC-48 waits on MKC-31, lane B on MKC-30, lane D on MKC-38.
 
 ## Key documents
