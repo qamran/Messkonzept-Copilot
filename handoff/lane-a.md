@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 01.12.2026, 21:06
+**Last updated:** 01.12.2026, 21:27
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -42,7 +42,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-31` (`#31`, eval runner, E1 and E2): the test agent's red acceptance tests are committed (`d34b640` to `6966951`; section "Red tests (MKC-31)" at the end of this file); the development agent starts from them. The MKC-28 and MKC-29 notes below stay for reference.
+- `MKC-31` (`#31`, eval runner, E1 and E2): the test agent's red tests (`d34b640` to `6966951`) and the development agent's code are committed and green (section "Development (MKC-31)" at the end of this file); sub-issues MKC-31.1 to 31.6 (`#290`–`#295`), all `In progress`; the branch is pushed, the PR is not opened yet: the coordinator runs the mutation pass first. The MKC-28 and MKC-29 notes below stay for reference.
 
 ### Coordinator answers (MKC-28, 30.11.2026)
 
@@ -126,11 +126,13 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Next steps
 
-1. Done: MKC-31 red acceptance tests (49 red, 1 green guard); the coordinator answers the open questions.
-2. MKC-31 development agent: sub-issues, then make the red tests green (decisions 105 onwards).
-3. MKC-31 test agent: the mutation pass; then the review agent.
+1. Done: MKC-31 red acceptance tests; the coordinator's rulings 1 to 8; the development agent's code, green, decisions 105 to 107.
+2. MKC-31 test agent: the mutation pass (the coordinator starts it).
+3. MKC-31 development agent: open the PR after the mutation pass; then the review agent.
 
 ## Recent log
+
+- **01.12.2026 21:27** Development agent (MKC-31): sub-issues `#290`–`#295` created (REST), assigned to `qamran`, linked to `#31` and set to `In progress` on the board (`#31` too). Code in 12 commits, `4e8b26c` (21:13) to `caab609` (21:25), all tests in `tests/eval` green (`60 passed in 8.26s`). Real runs on the local lane database, read only, no model call: E1 (21:22) and E9 (21:23) on run 2, test split, reports committed (`c18ea33`). Section "Development (MKC-31)" below.
 
 - **30.11.2026 16:14** Test agent (MKC-28): mutation pass on `b33c081` (15:26 to 16:10, times printed by `date`): first pass 105 tried, 54 killed, 51 survived, 0 not applied; 36 real gaps closed by `test_validate_mutants.py` (20, `8223ddd`) and `test_infer_mutants.py` (15, `0401333`), all green on the code as built (no bug found); after them 105 tried, 90 killed, 15 survived (12 equivalent, 3 near-equivalent; section "Mutation pass (MKC-28)"). Full suite at `0401333` (`uv run pytest -q`): `1730 passed, 2 skipped, 22 deselected, 6 warnings in 161.94s (0:02:41)`; `ruff check .` "All checks passed!", `ruff format --check .` "329 files already formatted". No production code changed, no model calls.
 
@@ -769,7 +771,7 @@ Test agent, 01.12.2026, branch `mkc-31-eval-runner` (worktree `mkc-lanes/lane-a`
 - `33fd5e4` (20:57) `test_metrics.py`, 18 tests (1 green guard); `cc0a5ef` (20:57) `test_e1_score.py`, 7; `34804a8` (20:57) `test_e2.py`, 5; `65f671f` (20:57) `test_e9.py`, 4; `cffdc05` (20:57) `test_reports.py`, 7; `9b893fe` (20:57) `test_eval_cli.py`, 7 (database); `6966951` (20:57) `test_eval_docs.py`, 2.
 - Commits over 200 lines (tests only; `scripts/commit_report.py origin/main`): `33fd5e4` (253), `9b893fe` (310).
 
-### Tests
+### Tests (MKC-31)
 
 - `test_metrics.py`: `test_the_fixtures_are_drafts` (guard, green); `test_an_identical_concept_is_an_exact_match`; `test_operator_source_and_rationale_are_not_scored`; `test_whitespace_and_line_breaks_are_ignored`; `test_lists_match_in_any_order`; `test_a_missing_inverter_is_a_components_miss_only`; `test_a_sensor_drawn_as_a_meter_shows_in_meters_and_components`; `test_a_split_footnote_is_a_footnotes_miss_only`; `test_precision_and_recall_of_meter_labels`; `test_a_wrong_upstream_link_is_an_upstream_miss`; `test_lbs_is_compared_by_code`; `test_a_missing_application_lowers_applications_recall`; `test_a_missing_draft_scores_zero_recall`; `test_a_field_empty_in_gold_and_draft_has_no_recall`; `test_aggregate_is_micro_averaged_over_every_gold_key`; `test_aggregate_exact_match_counts_partial_records_as_failed`; `test_top_k`; `test_top_k_accuracy`.
 - `test_e1_score.py`: `test_a_failed_extraction_is_a_miss_not_an_exclusion` (ruling 2: set sizes 3 and 2, exact match 1/3, recall over all 3 keys); `test_every_gold_key_is_a_case_with_pass_or_fail`; `test_drafts_of_keys_outside_the_gold_are_ignored`; `test_no_draft_at_all_scores_zero`; `test_the_naive_baseline_reads_the_lbs_table` (the MKC-22 synthetic table: 4.4 and 7.1 paired, 5.1 lost); `test_the_baseline_is_scored_on_the_lbs_field_of_the_gold_keys` (tp 3, fp 0, fn 1); `test_the_baseline_counts_a_wrong_code_as_a_false_positive`.
@@ -779,7 +781,7 @@ Test agent, 01.12.2026, branch `mkc-31-eval-runner` (worktree `mkc-lanes/lane-a`
 - `test_eval_cli.py` (a synthetic done run in the test database: gold 4.4, 5.1, 7.1 verified on the test side, 5 verified on the dev side, 8 unverified on the test side; 4.4 drafted exactly, 5.1 failed at the step limit, 7.1 drafted without its inverter, 5 drafted; turn costs 0.01, 0.02, 0.04, 0.08; `run_log` model `openrouter:vendor/extractor-x`, not in `models.yaml`): `test_e1_writes_a_versioned_report`; `test_e1_report_names_models_prompts_spend_and_set_sizes`; `test_e1_counts_a_failed_extraction_as_a_miss`; `test_e1_test_report_holds_no_dev_key`; `test_e1_reports_the_naive_baseline`; `test_e1_refuses_an_unknown_run` (anchor: a good run exits 0); `test_e2_runs_on_the_test_split_with_codes_masked`.
 - `test_eval_docs.py`: `test_the_status_doc_summarises_the_results`; `test_the_iteration_log_is_started`.
 
-### Pinned interfaces
+### Pinned interfaces (MKC-31)
 
 - **`mkc.eval.metrics`:** `score_concept(gold, predicted or None) -> ConceptScore` (`fields[name]` with `tp`, `fp`, `fn`, `precision`, `recall`; `exact`); `aggregate(scores) -> Summary` (`fields`, `exact_match`, `count`); `top_k(ranked, truth, k) -> bool`; `top_k_accuracy(pairs, k) -> float`. Scored fields at least `title`, `applications`, `meters` (labels), `upstream`, `components`, `lbs` (codes), `footnotes`.
 - **`mkc.eval.e1`:** `score_e1(gold, drafts) -> E1Result` (`set_sizes` `{"gold", "drafted"}`, `cases` with `key`, `drafted`, `passed`; `summary`); `naive_lbs(pdf, operator_id) -> {key: set of codes}`; `score_lbs(gold, found) -> FieldScore`.
@@ -816,3 +818,34 @@ Test agent, 01.12.2026, branch `mkc-31-eval-runner` (worktree `mkc-lanes/lane-a`
 4. Spend: the report's items (pinned) or the whole run (EUR 1.481083 for run 2)?
 5. Scope: decision 55's criteria (E9, per-case pass or fail with `mkc eval diff`, `eval/iterations.md`) are in the backlog and the issue comment but not in the coordinator's task list; they sit in their own files (`test_e9.py`, `test_reports.py`, `test_eval_docs.py`) so they can be dropped cheaply.
 6. SachsenNetze in E2: no verified SachsenNetze gold exists yet; the runner takes whatever verified test gold has a stated code.
+
+## Development (MKC-31)
+
+Development agent, 01.12.2026, branch `mkc-31-eval-runner`. Coordinator rulings 1 to 8 recorded in decisions 105 to 107 (design section 18) and the status doc's `## Evaluation (MKC-31)`. No live model call.
+
+### Sub-issues
+
+- MKC-31.1 `#290` field-level metrics and top-k; MKC-31.2 `#291` E1 scorer and baseline; MKC-31.3 `#292` E2; MKC-31.4 `#293` E9; MKC-31.5 `#294` reports, diff and CLI; MKC-31.6 `#295` decisions, status doc, iteration log, the E1 run.
+
+### Commits
+
+- `4e8b26c` (21:13) `mkc.eval.metrics`; `c16dcb7` (21:14) `mkc.eval.e1`; `2b984b8` (21:16) E2 tests changed (below); `524540a` (21:16) `mkc.eval.e2`; `64f0206` (21:17) `mkc.eval.e9`; `a7855cb` (21:19) `mkc.eval.report`; `d03ebe8` (21:19) new red tests `test_eval_runner.py` (7); `504f1e1` (21:22) E2 CLI test changed (below); `2f60e30` (21:22) `mkc.eval.runner`; `fd653a0` (21:22) `mkc eval run|diff` (one append block in `cli.py`); `c18ea33` (21:25) the E1 and E9 reports of run 2; `caab609` (21:25) decisions 105 to 107, the status doc section, `eval/iterations.md`.
+
+### Changed test-agent tests (with reasons)
+
+1. `test_e2.py::test_top1_and_top2` rewritten (coordinator ruling 2): `infer_lbs` returns an unranked candidate set, so top-1 is the set being exactly the printed codes and top-2 a printed code in a set of at most 2; the old fixture (every answer a set of 2) could not tell top-1 from top-2 under that rule. The new fixture gives the same pinned numbers (top-1 1/3, top-2 2/3, the same pass/fail per key), adds recall and mean set size, and checks that reordering a set changes nothing.
+2. `test_e2.py::test_the_model_never_sees_a_printed_code` and `test_eval_cli.py::test_e2_runs_on_the_test_split_with_codes_masked`: the printed-code check now reads the `<draft>` block only. `infer.user_text` puts the candidate codes computed from the topology in a `<structures>` block, so a printed code that fits (133 on the bench topology) is rightly there; the whole-message assertion could not pass without aliasing codes in the released prompt. The mask is on the draft (ruling 3); the test also asserts the draft block is present. `.ranked` is now `.candidates`.
+3. Added to `test_e2.py`: two printed alternatives (top-1 only as the whole set), an empty set, no case (rates null), no model call without a candidate.
+
+### Runs (MKC-31 development)
+
+- `uv run pytest tests/eval -q` after `caab609`: `60 passed in 8.26s`.
+- `markdownlint-cli2` on `eval/iterations.md`, the two reports, the status doc and the design doc: `Summary: 0 error(s)`.
+- E1, real data (`DATABASE_URL=...mkc_lane_a`, `MKC_MODEL_MODE=replay`, storage and Langfuse blanked; the Berlin PDF `4e12c90faeb3` from the local cache): `mkc eval run --suite e1 --split test --run 2` wrote `eval/reports/011220262122-e1.json` and `.md`. Set sizes gold 13, drafted 9 (sachsennetze: gold 0, drafted 0); exact match 0.231 of 13; precision 1.000 in every field; recall title 0.692, applications 0.649, meters 0.679, upstream 0.679, components 0.787, lbs 0.706, footnotes 0.633; baseline lbs TP 13, FP 0, FN 4, precision 1.000, recall 0.765; spend EUR 0.765968 (the 13 items), run EUR 1.481083; model `openrouter:google/gemini-3.8-flash`, prompt `read_diagram.v1`. Passing: `1`, `2`, `7.1`; not drafted: `1.1`, `4.4`, `6.1`, `6.3` (as the coordinator's facts).
+- E9, same data: `eval/reports/011220262123-e9.json` and `.md`: items 13, completed 9; completion 0.692, mean steps 8.385, mean cost EUR 0.059, tool-choice accuracy 1.000, valid-argument rate 1.000, refused 0.
+
+### Notes for the coordinator
+
+- The E2 model call changes no score: the candidates come from code (`validate.fitting`), the model writes rationales. E2 measures the fitting rules on the masked gold topology.
+- On the bench topology (Z1 over Z2, G on Z2) the fitting set is 133, 125 and 159, so top-1 and top-2 are 0 there; on Berlin's real gold the same may hold for concepts whose drawing fits more than two structures.
+- `metrics.top_k` and `top_k_accuracy` (pinned, ranked) are kept for ranked suites; E2 does not use them.
