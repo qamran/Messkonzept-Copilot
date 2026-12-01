@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 01.12.2026, 21:23
+**Last updated:** 01.12.2026, 22:11
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -417,10 +417,10 @@ User choices:
   - E9 reads each item's trajectory from its stored turns: completion, steps, cost, tool-choice accuracy, valid-argument rate, refusals (decision 107)
   - an operator without verified gold (SachsenNetze for now) gives set size 0 and no cases; the report says so
   - `eval/iterations.md` is started: the log of changes made because of an eval result
-- **E1, Berlin run 2, test split** (`eval/reports/011220262122-e1.md`, 01.12.2026 21:22, no model call):
+- **E1, Berlin run 2, test split** (`eval/reports/011220262210-e1.md`, 01.12.2026 22:10, no model call; components counted as a multiset, decision 107 (7)):
   - set sizes: gold 13, drafted 9 (`1.1`, `4.4`, `6.1`, `6.3` failed at the step limit and count as misses); SachsenNetze: no verified gold, set size 0
   - exact match: 3 of 13 (0.231): `1`, `2`, `7.1`
-  - precision 1.000 in every field; recall: title 0.692, applications 0.649, meters 0.679, upstream 0.679, components 0.787, LBS codes 0.706, footnotes 0.633
+  - precision 1.000 in every field; recall: title 0.692, applications 0.649, meters 0.679, upstream 0.679, components 0.800, LBS codes 0.706, footnotes 0.633
   - of the 9 drafted keys, the misses are: a footnote left out (`2.2`, `4.1`, `5.1`, `5.2`, `8`), two applications (`5.1`), a meter and its upstream link (`6.2`); no false positive in any field
   - the 4 failed items count as misses in every field (coordinator ruling 2), so the recall above includes them
   - model `openrouter:google/gemini-3.8-flash`, prompt `read_diagram.v1`; spend of the 13 items EUR 0.765968, of the whole run (26 items) EUR 1.481083 (recorded in the run, not spent again)

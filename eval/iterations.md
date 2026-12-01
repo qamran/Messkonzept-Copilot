@@ -15,7 +15,7 @@ The log of changes made because of an eval result (design 11.6, decision 55). It
 
 No change has been made because of an eval result yet. These are the first reports, the "before" of the first entry.
 
-- **E1, test split** (`eval/reports/011220262122-e1.md`, Berlin run 2, no model call): gold 13, drafted 9; exact match 0.231 (3 cases pass: `1`, `2`, `7.1`); precision 1.000 in every field; recall: title 0.692, applications 0.649, meters 0.679, upstream 0.679, components 0.787, LBS codes 0.706, footnotes 0.633.
+- **E1, test split** (`eval/reports/011220262210-e1.md`, Berlin run 2, no model call): gold 13, drafted 9; exact match 0.231 (3 cases pass: `1`, `2`, `7.1`); precision 1.000 in every field; recall: title 0.692, applications 0.649, meters 0.679, upstream 0.679, components 0.800, LBS codes 0.706, footnotes 0.633.
 - **Baseline (naive pdftotext, LBS field):** precision 1.000, recall 0.765.
 - **E9, test split** (`eval/reports/011220262123-e9.md`): 9 of 13 items completed; tool-choice accuracy 1.000; valid-argument rate 1.000; 0 refusals.
 - **Candidates for the first change** (to try on the dev split, not yet done):
