@@ -426,6 +426,7 @@ def _second_opinion(row: GoldItem) -> dict[str, Any] | None:
     return {
         "drafted_by": row.second_drafted_by,
         "differences": differences(row.payload, row.second_payload),
+        "payload": row.second_payload,  # MKC-30.15: compared with the user's form as it changes
     }
 
 
