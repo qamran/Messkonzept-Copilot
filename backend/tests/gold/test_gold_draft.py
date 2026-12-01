@@ -22,6 +22,7 @@ all read it; the test does not pin the client method.
 
 import json
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 import pytest
@@ -30,7 +31,7 @@ from mkc.extraction.draft import MesskonzeptDraft
 from mkc.models.client import CallTrace, ModelClient
 from mkc.models.config import ModelsConfig, load_models_config
 from mkc.models.types import ROLES, ModelConfigError, ModelError
-from tests.gold.conftest import draft_payload
+from tests.gold.conftest import GOLD_LEGEND, draft_payload
 from tests.models.fakes import FakeChatModel, ai
 
 GOLD_MODEL = "openrouter:anthropic/claude-haiku-5.5"
@@ -88,7 +89,7 @@ def custom_config(gold: str, extract: str = "x/extract") -> ModelsConfig:
 def _draft_concept() -> Callable[..., Any]:
     from mkc.gold.draft import draft_concept
 
-    return draft_concept
+    return partial(draft_concept, legend=GOLD_LEGEND)  # MKC-30.13: the legend is required
 
 
 def test_gold_draft_uses_gold_draft_role_model_not_extraction_model() -> None:
