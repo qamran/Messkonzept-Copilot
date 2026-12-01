@@ -1,49 +1,38 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 
+import { LabelForm } from '@/components/review/LabelForm'
 import { RegionImage } from '@/components/review/RegionImage'
 import { Button } from '@/components/ui/button'
+import { checkForm, type FieldErrors, serverErrors, toForm, toLabel } from '@/lib/messkonzept'
 import { type BlindItem, loadBlind, saveBlindLabel } from '@/lib/review'
 
 // MKC-29 (MKC-24, decision 89): blind labelling. The user labels a concept from its source
-// region alone; no drafted value is loaded or shown. The label is a whole draft as JSON.
-// MKC-30.9: an unlabelled key opens with the API's template (no drafted value either); the
-// `TODO:` placeholders must be replaced before the label is sent.
-
-/** Starts every placeholder of a blind template (the API's `TEMPLATE_MARK`); the API refuses
- * a label holding one. */
-const TEMPLATE_MARK = 'TODO:'
-
-function startText(item: BlindItem): string {
-  const start = item.label ?? item.template
-  return start ? JSON.stringify(start, null, 2) : ''
-}
+// region alone; no drafted value is loaded or shown.
+// MKC-30.9: an unlabelled key opens with the API's template (no drafted value either).
+// MKC-30.10: the label is a form (`LabelForm`), checked before it is sent; the API's 422 is
+// shown at its field.
 
 function BlindCard({ item }: { item: BlindItem }) {
-  const fieldId = useId()
-  const [text, setText] = useState(() => startText(item))
-  const noSource = !item.label && item.template != null && !('source' in item.template)
+  const [form, setForm] = useState(() => toForm(item.label ?? item.template, item.key))
+  const [errors, setErrors] = useState<FieldErrors>({})
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   async function onSave() {
-    let label: unknown
-    try {
-      label = JSON.parse(text)
-    } catch {
-      setMessage('The label is not valid JSON.')
-      return
-    }
-    if (text.includes(TEMPLATE_MARK)) {
-      setMessage(`Replace every ${TEMPLATE_MARK} placeholder before saving.`)
+    const found = checkForm(form)
+    setErrors(found)
+    if (Object.keys(found).length > 0) {
+      setMessage('Fix the marked fields first.')
       return
     }
     setBusy(true)
     setMessage(null)
     try {
-      await saveBlindLabel(item.key, label)
+      await saveBlindLabel(item.key, toLabel(form))
       setMessage('Saved as gold.')
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error))
+      setErrors(serverErrors(error))
+      setMessage('The server refused the label; see the marked fields.')
     } finally {
       setBusy(false)
     }
@@ -51,33 +40,29 @@ function BlindCard({ item }: { item: BlindItem }) {
 
   return (
     <article className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
-      <div>
+      <div className="md:sticky md:top-4 md:self-start">
         <RegionImage
           path={`/api/review/blind/${encodeURIComponent(item.key)}/region`}
           alt={`Source region of ${item.key}`}
         />
       </div>
-      <div className="space-y-2">
+      <div className="min-w-0 space-y-2">
         <h2 className="font-mono text-lg font-semibold">{item.key}</h2>
         <p className="text-sm text-muted-foreground">
           {item.split} split · {item.label ? 'labelled' : 'not labelled yet'}
         </p>
-        {noSource ? (
+        {form.source === null ? (
           <p className="text-sm text-muted-foreground">
-            No source document is stored for this key: add `source` (document hash and page) by hand.
+            No source document is stored for this key, so the label has no source; the server will refuse it until
+            the document is fetched.
           </p>
         ) : null}
-        <label htmlFor={fieldId} className="block text-sm font-medium">
-          Label (JSON)
-        </label>
-        <textarea
-          id={fieldId}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          rows={12}
-          className="w-full rounded-md border p-2 font-mono text-xs"
-        />
-        {message ? <p className="text-sm">{message}</p> : null}
+        <LabelForm value={form} onChange={setForm} errors={errors} />
+        {message ? (
+          <p className="text-sm" role="status">
+            {message}
+          </p>
+        ) : null}
         <Button type="button" onClick={() => void onSave()} disabled={busy}>
           Save label
         </Button>
@@ -110,7 +95,7 @@ export function BlindPanel() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Label each concept from its source region alone. Each box opens with a template; fill in its TODO: fields.
+        Label each concept from its source region alone: fill in the form; the hints show what to read off the drawing.
       </p>
       {items.map((item) => (
         <BlindCard key={item.key} item={item} />

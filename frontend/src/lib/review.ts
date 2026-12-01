@@ -1,5 +1,6 @@
 import { apiFetch } from '@/lib/api'
 import type { Flagged } from '@/lib/advisor'
+import { LabelRefused } from '@/lib/messkonzept'
 
 // MKC-29: the review queue API's JSON (backend `mkc.api.review`, decisions 99 to 101).
 
@@ -160,7 +161,13 @@ export async function saveBlindLabel(key: string, label: unknown): Promise<void>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ label }),
   })
-  if (!response.ok) throw new Error(`The label was not saved (status ${response.status})`)
+  if (!response.ok) {
+    const detail: unknown = await response
+      .json()
+      .then((data: { detail?: unknown }) => data?.detail ?? data)
+      .catch(() => null)
+    throw new LabelRefused(response.status, detail)  // MKC-30.10: the form shows it per field
+  }
 }
 
 /** The findings in a refusal's detail (`{message, errors}` from `validate_draft`). */
