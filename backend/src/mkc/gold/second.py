@@ -85,14 +85,27 @@ def _label(value: Any) -> str:
     return "".join(str(value or "").split())
 
 
+def _spaced(value: Any) -> Any:
+    """`value` with every string's whitespace collapsed: line breaks and runs of spaces are no
+    difference (MKC-30.19: long text keeps the user's line breaks)."""
+    if isinstance(value, str):
+        return " ".join(value.split())
+    if isinstance(value, list):
+        return [_spaced(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _spaced(v) for k, v in value.items()}
+    return value
+
+
 def _canonical(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, ensure_ascii=False)
+    return json.dumps(_spaced(value), sort_keys=True, ensure_ascii=False)
 
 
 def _as_set(values: Any) -> list[Any]:
-    """`values` as a sorted list without duplicates (a set of JSON values)."""
+    """`values` as a sorted list without duplicates (a set of JSON values), whitespace
+    collapsed."""
     items = values if isinstance(values, list) else []
-    unique = {_canonical(v): v for v in items}
+    unique = {_canonical(v): _spaced(v) for v in items}
     return [unique[k] for k in sorted(unique)]
 
 
@@ -173,7 +186,7 @@ def differences(drafted: Any, second: Any) -> list[dict[str, Any]]:
     a = drafted if isinstance(drafted, dict) else {}
     b = second if isinstance(second, dict) else {}
     found: list[dict[str, Any]] = []
-    if a.get("title") != b.get("title"):
+    if _spaced(a.get("title")) != _spaced(b.get("title")):
         found.append({"path": "title", "value": b.get("title")})
     if _as_set(a.get("applications")) != _as_set(b.get("applications")):
         found.append({"path": "applications", "value": b.get("applications")})
