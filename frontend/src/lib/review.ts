@@ -186,3 +186,35 @@ export function refusalMessage(answer: DecisionAnswer): string {
   }
   return status === 0 ? 'The request did not reach the server; try again.' : `The server answered ${status}.`
 }
+
+/** MKC-30.11: a drafted gold item for the gold check (never an extractor draft). */
+export interface GoldItem {
+  key: string
+  split: 'dev' | 'test'
+  drafted_by: string | null
+  verified_by: string | null
+  payload: Record<string, unknown> | null
+  /** The payload's hash; sent back as `If-Match`, so another tab's change is never overwritten. */
+  version: string
+}
+
+export async function loadGold(): Promise<GoldItem[]> {
+  const response = await apiFetch('/api/review/gold')
+  if (!response.ok) throw new Error(`The gold items failed to load (status ${response.status})`)
+  return (await response.json()) as GoldItem[]
+}
+
+/** Stores the checked payload and marks the item verified; `LabelRefused` when the API says no. */
+export async function verifyGold(key: string, payload: unknown, version: string): Promise<GoldItem> {
+  const response = await apiFetch(`/api/review/gold/${encodeURIComponent(key)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'If-Match': `"${version}"` },
+    body: JSON.stringify({ payload }),
+  })
+  const data: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    const detail = data && typeof data === 'object' && 'detail' in data ? (data as { detail: unknown }).detail : data
+    throw new LabelRefused(response.status, detail)
+  }
+  return data as GoldItem
+}

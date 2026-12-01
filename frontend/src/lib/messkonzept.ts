@@ -243,7 +243,11 @@ export function serverErrors(error: unknown): FieldErrors {
       continue
     }
     const { loc, msg } = record(entry)
-    const path = Array.isArray(loc) && loc[0] === 'body' && loc[1] === 'label' ? loc.slice(2).join('.') : ''
+    // `body.label` (a blind label) or `body.payload` (a gold check, MKC-30.11)
+    const path =
+      Array.isArray(loc) && loc[0] === 'body' && (loc[1] === 'label' || loc[1] === 'payload')
+        ? loc.slice(2).join('.')
+        : ''
     const message = typeof msg === 'string' ? msg : JSON.stringify(entry)
     errors[path] = errors[path] ? `${errors[path]} ${message}` : message
   }
