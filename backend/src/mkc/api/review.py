@@ -10,7 +10,9 @@
   `Idempotency-Key` and `If-Match: "<body_hash>"` (both required, 428 without; decisions
   99 and 102).
 - `GET /api/review/blind`, `POST /api/review/blind/{key}`: blind labelling (MKC-24,
-  decision 89); the list never shows a drafted value.
+  decision 89); the list never shows a drafted value. Each key comes with a label `template`
+  of facts the harness knows without a model (MKC-30.9), and a label that still holds one of
+  its `TODO:` placeholders is refused.
 
 Routes are plain `def`: the database, the PDF and the decision calls block. The two region
 routes are the exception (MKC-30.8, decision 102 (7)): the page asks for every region at once,
@@ -261,10 +263,82 @@ class BlindLabel(BaseModel):
     label: dict[str, Any]
 
 
+TEMPLATE_MARK = "TODO:"
+"""Starts every placeholder of a blind template; a label holding one is refused (MKC-30.9)."""
+
+
+def _latest_document(session: Session, operator_id: str) -> FetchedDocument | None:
+    """The operator's latest fetched edition, the one the blind screen shows."""
+    latest = session.scalars(
+        select(SourceDocument.sha256)
+        .where(SourceDocument.operator_id == operator_id)
+        .order_by(SourceDocument.edition.desc())
+    ).first()
+    return document_by_hash(session, latest) if latest is not None else None
+
+
+def blind_template(
+    key: str, doc: FetchedDocument | None, regions: list[ConceptRegion]
+) -> dict[str, Any]:
+    """A label skeleton for `key` (MKC-30.9, decision 102 (8)): only what the harness knows
+    without a model, never a drafted value (decision 89). `operator` and `number` come from
+    the key; `source` is the latest edition's hash and the page of the key's concept in its
+    segmentation, left out when either is unknown. What the user reads off the drawing is a
+    `TODO:` placeholder or an empty list; one example meter, since a label needs one."""
+    operator_id, _, number = key.partition(":")
+    template: dict[str, Any] = {
+        "operator": operator_id,
+        "number": number,
+        "title": f"{TEMPLATE_MARK} the title as printed",
+        "applications": [],
+        "meters": [
+            {
+                "label": f"{TEMPLATE_MARK} Z1",
+                "purpose": "Bezug",
+                "directions": ["Bezug"],
+                "upstream": None,
+                "types": [],
+            }
+        ],
+        "components": [],
+        "formulas": [],
+        "lbs": [],
+        "footnotes": [],
+    }
+    page = next((r.page for r in regions if r.number_hint == number), None)
+    if doc is not None and page is not None:
+        template["source"] = {"document": doc.sha256, "page": page}
+    return template
+
+
+def _placeholders(value: Any, path: str = "label") -> list[str]:
+    """The fields of `value` that still hold a template placeholder."""
+    if isinstance(value, str):
+        return [path] if value.lstrip().startswith(TEMPLATE_MARK) else []
+    if isinstance(value, dict):
+        return [p for k, v in value.items() for p in _placeholders(v, f"{path}.{k}")]
+    if isinstance(value, list):
+        return [p for i, v in enumerate(value) for p in _placeholders(v, f"{path}[{i}]")]
+    return []
+
+
+def _operator_regions(
+    session: Session, store: BlobStore, operator_id: str
+) -> tuple[FetchedDocument | None, list[ConceptRegion]]:
+    doc = _latest_document(session, operator_id)
+    if doc is None:
+        return None, []
+    try:
+        return doc, regions_of(doc, store)
+    except (KeyError, NoSegmenter):
+        return doc, []
+
+
 @router.get("/blind")
-def blind_items(_admin: Admin) -> list[dict[str, Any]]:
-    """Every key to label blind: the split file's and the gold table's, with its side and
-    the user's own label (null until labelled). Never a drafted value or drafter."""
+def blind_items(_admin: Admin, store: Store) -> list[dict[str, Any]]:
+    """Every key to label blind: the split file's and the gold table's, with its side, the
+    user's own label (null until labelled) and a label template (MKC-30.9). Never a drafted
+    value or drafter."""
     path = split_path()
     sides: dict[str, str] = dict(load_split(path).assignments) if path.is_file() else {}
     labels: dict[str, Any] = {}
@@ -274,8 +348,15 @@ def blind_items(_admin: Admin) -> list[dict[str, Any]]:
             sides[row.key] = row.split
             if row.blind:
                 labels[row.key] = row.payload
+        operators = {key.partition(":")[0] for key in sides}
+        found = {op: _operator_regions(session, store, op) for op in sorted(operators)}
     return [
-        {"key": key, "split": sides[key], "label": labels.get(key)}
+        {
+            "key": key,
+            "split": sides[key],
+            "label": labels.get(key),
+            "template": blind_template(key, *found[key.partition(":")[0]]),
+        }
         for key in sorted(sides, key=natural_order)
     ]
 
@@ -291,6 +372,10 @@ def save_blind_label(key: str, body: BlindLabel, admin: Admin) -> dict[str, Any]
     problems = facts_only_problems(body.label)
     if problems:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=problems)
+    left = _placeholders(body.label)
+    if left:  # an untouched template is never gold (MKC-30.9)
+        message = f"replace every {TEMPLATE_MARK} placeholder first: {', '.join(left)}"
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=message)
     try:
         with _sessions().begin() as session:
             row = blind_row(session, key, split_path())
@@ -315,12 +400,7 @@ async def blind_region(key: str, _admin: Admin, store: Store) -> Response:
 def _blind_region(key: str, store: BlobStore) -> Response:
     operator_id, _, number = key.partition(":")
     with _sessions()() as session:
-        latest = session.scalars(
-            select(SourceDocument.sha256)
-            .where(SourceDocument.operator_id == operator_id)
-            .order_by(SourceDocument.edition.desc())
-        ).first()
-        doc = document_by_hash(session, latest) if latest is not None else None
+        doc = _latest_document(session, operator_id)
     if doc is None or not number:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no document for {key}")
     try:
