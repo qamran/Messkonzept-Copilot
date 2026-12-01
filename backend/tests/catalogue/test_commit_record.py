@@ -103,7 +103,7 @@ def test_migration_0017_is_additive(engine: Engine) -> None:
     try:
         command.downgrade(config, "0016")
         before = _schema(engine)
-        command.upgrade(config, "head")
+        command.upgrade(config, "0017")  # MKC-30.12: head is 0018 now
         after = _schema(engine)
         assert "messkonzept" in after and "messkonzept" not in before
         assert {t: c for t, c in after.items() if t != "messkonzept"} == before

@@ -181,3 +181,37 @@ def test_a_blind_row_cannot_hold_a_second_opinion(gold: Engine) -> None:
         row = session.scalars(select(GoldItem).where(GoldItem.blind.is_(True))).one()
         row.second_payload = payload("1")
         row.second_drafted_by = HAIKU
+
+
+def test_migration_0018_is_additive(gold: Engine) -> None:
+    """Decision 48: `0018` adds two nullable columns to `gold_item` and changes nothing else;
+    its downgrade removes only them. The database is left at head."""
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import inspect
+
+    from tests.review.conftest import ALEMBIC_INI
+
+    def schema() -> dict[str, list[tuple[str, str, bool]]]:
+        found = inspect(gold)
+        return {
+            t: [(c["name"], str(c["type"]), bool(c["nullable"])) for c in found.get_columns(t)]
+            for t in found.get_table_names()
+            if t != "alembic_version"
+        }
+
+    config = Config(str(ALEMBIC_INI))
+    try:
+        command.downgrade(config, "0017")
+        before = schema()
+        command.upgrade(config, "0018")
+        after = schema()
+        added = [c for c in after["gold_item"] if c not in before["gold_item"]]
+        assert added == [("second_payload", "JSONB", True), ("second_drafted_by", "TEXT", True)]
+        assert {t: c for t, c in after.items() if t != "gold_item"} == {
+            t: c for t, c in before.items() if t != "gold_item"
+        }
+        command.downgrade(config, "0017")
+        assert schema() == before
+    finally:
+        command.upgrade(config, "head")
