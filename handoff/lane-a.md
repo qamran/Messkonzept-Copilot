@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 01.12.2026, 13:01
+**Last updated:** 01.12.2026, 13:07
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -616,6 +616,7 @@ Development agent, 30.11.2026, same branch and worktree. Coordinator answers to 
 
 ### Log (MKC-30 development agent, newest first)
 
+- **01.12.2026 13:07** `bash scripts/pre_pr.sh` at `f5658dd` (13:01:32 to 13:06:37): only the expected reds. pytest `= 1 failed, 2020 passed, 5 skipped, 24 deselected, 6 warnings in 274.84s (0:04:34) =` (the 1 `test_the_repo_passes`); `check_catalogue.py` needs the Berlin line; markdownlint `Summary: 0 error(s)`; everything else ok; `87 commits in origin/main..HEAD`, over 200 lines `1a7a3a3` (354), `b1c3813` (213), `be183cc` (315), `cf873a8` (228), `c83f736` (215), `2cb554e` (208), `cb20bf8` (269), `f95bf84` (447), `2f6113b` (327), `b11d4aa` (226), `32a9672` (213), `f85a067` (228), `78cd6f1` (226), `d12fbbb` (232), `e0c738a` (241). For the coordinator: frontend only; restart Vite.
 - **01.12.2026 13:00** MKC-30.16 green with the user's amendment (relayed by the coordinator during the work): MKC-30.15's field tints, borders, badges and legend are taken out; the only colouring is on words and values. Red for the amendment `629b50b` (`compare.test.ts` marks now `{kind, lead, value, diff}`; `ReviewPage.gold.hints.test.tsx` rewritten from the coloured look to plain lines, keeping Add, edit-to-match, save and blind; the 30.16 example test now expects hidden "added"/"removed" text): `Test Files  3 failed (3)`, `Tests  5 failed | 12 passed (17)`. Green `cb49782`: `diffStyle.ts` keeps only the token colours; `LabelForm` shows a plain `MarkLine` ("claude-haiku-5.5 read:" with the word diff or the value red and struck through; "not in claude-haiku-5.5's reading" for an item only here) and plain ghost lines with Add; `GoldPanel`'s legend removed. Frontend `Test Files  27 passed (27)`, `Tests  145 passed (145)`; lint and build ok. Decision 102 (15) records both steps; the status doc and the runbook describe the final look.
 - **01.12.2026 12:57** MKC-30.16 first green (before the amendment): `9b36ab3` `frontend/src/lib/textDiff.ts` (tokens, an LCS word diff of our own, no new dependency; Dice similarity, pairing at 0.5; the user's example scores 0.86); `e0c738a` `compare.ts` compares text by tokens, pairs leftover applications, footnotes and formulas by similarity, compares an LBS code's condition and rationale, and gives each differing text a word diff. Frontend `Test Files  27 passed (27)`, `Tests  145 passed (145)`.
 - **01.12.2026 12:55** MKC-30.16 (#280, assigned, on the board `In progress`, linked to #30; created 12:53): the user's word-level request (Berlin 1.1's footnote). Red tests `d12fbbb`: `src/lib/textDiff.test.ts` (new), `compare.test.ts` (similarity pairing, the example, an unrelated pair, LBS condition and rationale), `ReviewPage.gold.diff.test.tsx` (new) and the MKC-30.15 title check: `Test Files  4 failed (4)`, `Tests  6 failed | 11 passed (17)`.
