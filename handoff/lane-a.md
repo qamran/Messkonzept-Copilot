@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 01.12.2026, 21:59
+**Last updated:** 01.12.2026, 22:11
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -131,6 +131,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. MKC-31 development agent: open the PR after the mutation pass; then the review agent.
 
 ## Recent log
+
+- **01.12.2026 22:11** Development agent (MKC-31): the coordinator's ruling after the mutation pass: components are compared as a multiset (decision 107 (7)), meters stay a set. Red first: `test_components_multiset.py` (4 tests, `e9f855d`; `2 failed, 2 passed in 0.21s`), then `faa1539` (`compare` counts facts; components keep repeats); eval suite `82 passed in 8.99s`. E1 re-run on run 2 at 22:10 (read only, no model call): `eval/reports/011220262210-e1.*` replaces the 21:22 report (`5281d07`); only components change: TP 40, FP 0, FN 10, precision 1.000, recall 0.800 (before TP 37, FN 10, recall 0.787); every other number unchanged. Decision 107 (7), the status doc and `eval/iterations.md` updated (`8eb5694`).
 
 - **01.12.2026 21:59** Test agent (MKC-31): mutation pass on `9978268`: first run 90 tried, 65 killed, 25 survived; 19 real gaps closed by `test_eval_mutants.py` (12, `3c6e718`) and `test_eval_runner_mutants.py` (6, `1fdb9ac`), green on the code as built; after them 90 tried, 84 killed, 6 survived (5 E, 1 NE). The real E1 report's FP 0 checked read-only against `mkc_lane_a`: true (run 2's drafts are subsets of the gold); finding: sets collapse repeated identical components (2.2's two `WR` on `Z1`). The development agent's three test changes hold. Section "Mutation pass (MKC-31)".
 
