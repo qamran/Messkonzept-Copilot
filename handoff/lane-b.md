@@ -116,6 +116,7 @@ Derived rows alone over the 19 local Berlin records (`mkc_lane_a`, read-only, 01
 
 ## Recent log
 
+- **01.12.2026 21:58** Development agent: decision 108 (4) wording (a general row's score is the largest condition count), 108 (7) and 109 (6); lane file: board done, tests never seen red named, interfaces beyond the pinned ones, real-catalogue match output and open questions 1 to 3, live-run figures for own pages.
 - **01.12.2026 21:58** Development agent: fixes after self-review: `draft` now sends only the concept's own page (the next page is often another concept's; `test_draft_writes_the_rows` asserts it, seen red on the old code); the image ships `rules.yaml` and `lbs_structures.yaml` with `MKC_RULES_FILE` and `MKC_LBS_FILE` (`test_rules_in_image.py`, seen red); `tests/advisor`: `217 passed in 17.43s`.
 - **01.12.2026 21:50** Development agent: `bash scripts/pre_pr.sh` on `7e1a596`: exit 0, `2187 passed, 5 skipped, 24 deselected, 6 warnings in 245.03s (0:04:05)`, `pre-PR gate: all steps passed`. CI frontend commands: lint and typecheck pass, `npx vitest run` `Test Files  37 passed (37)`, `Tests  192 passed (192)` (no timeout flake this run), build passes. Branch pushed; PR waits for the mutation pass.
 - **01.12.2026 21:44** Development agent: pre-PR gate run 1 failed: `tests/models/test_config.py::test_roles_match_the_ticket` (the role list did not name the two new roles; appended as earlier lanes did) and markdownlint MD032/MD022 in this file; both fixed.
