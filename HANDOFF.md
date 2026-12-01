@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 01.12.2026, 16:03
+**Last updated:** 01.12.2026, 19:31
 
 This file is how agents resume work after a session restart.
 
@@ -357,6 +357,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **01.12.2026 19:31** Approval pass and commit pass done in `mkc_lane_a`. `review_decision`: 19 rows, all `approve`, 18:43:11–18:43:32 (no edits, no rejects; the user approved to keep things moving and will revisit if the records turn out bad, so the catalogue was not compared draft by draft against the drawings). The coordinator ran `commit_approved` once from `review-serve` (`0795fe3`): `committed 19`; `messkonzept` 19 rows. Berlin run 2 `done`: 19 `committed`, 7 `failed`, 0 rejected. Lane A asked to write the Berlin end-to-end line, record the 6.1/vZ1 rulings and MKC-31 scoring notes in decision 102, and open the MKC-30 PR.
 - **01.12.2026 16:03** MKC-30.20 (#284, lane A, to `0795fe3`): Edit on an extraction draft opens `LabelForm` (no JSON box). Coordinator checks: the harness screenshot `queue-edit-1600-light.png` looked at; `ReviewPage.edit` and `ReviewPage.rulings` tests `9 passed`; 4 commits `Refs: …#284`; frontend only. `review-serve` moved to `0795fe3`. Concept 1's gold footnote fixed by the user (saved 1 at the second try; the first edits had gone to 1.1). The user starts Part B, the approval pass.
 - **01.12.2026 15:16** The user verified all 13 Berlin test-side gold items in the gold check (`gold_item`: 13 rows, 13 verified, in `mkc_lane_a`). From the stored payloads: 6.1 one `Z` (Bezug, upstream Z1; ruling A), Z1 kept `Zweirichtung`; 6.2 upstream of Z2 and `Z` is the virtual sum meter `vZ1` (accounting structure; the coordinator's suggestion, the user's choice); 6.3 `Z2` and `Z` at the grid connection. Still open: concept 1's footnote `*1)` keeps a `;` and a trailing `,` the PDF does not print, and 1 and 1.1 have no line breaks in `*1)` (whitespace is ignored in scoring; the punctuation is not). Next: the approval pass on the extraction drafts in `/review`, then the worker's commit pass and the Berlin end-to-end line.
 - **01.12.2026 15:07** Servers switched to the serving worktree `<lanes>/review-serve` at `526bd2d` (API and Vite; the lane's PDF cache `backend/.cache/blobs` copied over, gitignored). The user's ruling for Berlin 6.1 (option A): a label printed for a group of identical meters (four `Z`, "Messeinrichtungen der Anschlussnutzer") is recorded once (`Z`, Bezug, upstream Z1), since the drawing shows an example count; numbering them (`Za`..`Zd`) was refused (not printed), and a repeat or count field is a later schema finding (with customer loads). For lane A's decision log and the MKC-31 scoring note.
