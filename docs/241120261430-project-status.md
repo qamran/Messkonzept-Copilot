@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 01.12.2026, 20:37
+**Last updated:** 01.12.2026, 21:23
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -404,6 +404,30 @@ User choices:
   - the 7 failed items (`step_limit`: `1.1`, `4.4`, `6`, `6.1`, `6.3`, `7`, `12`) are not retried (minimal live calls during development); they go to a later ticket
   - open item: the user approved the 19 drafts quickly to keep the work moving and will revisit them if they turn out wrong; the catalogue records were not compared one by one against the drawings
 - **LLM spend (MKC-30):** the Berlin run, see the lane file's live log (EUR 1.514600 of the €2.00 ceiling); the gold drafts of 01.12.2026 are listed under wave 7 in "Where we are" above.
+
+## Evaluation (MKC-31)
+
+- **State (01.12.2026):** built in lane A, branch `mkc-31-eval-runner`, sub-issues MKC-31.1 to 31.6 (`#290`–`#295`); decisions 105 to 107. No live model call in MKC-31 (coordinator ruling 1).
+- **What it does:**
+  - `mkc eval run --suite e1|e2|e9 --split test` writes a versioned report, `eval/reports/<ddMMyyyyHHmm>-<suite>.json` and `.md`, with the model ids, prompt versions, spend in EUR (the report's items and, apart, the whole run), set sizes overall and per operator, and pass or fail per case
+  - `mkc eval diff PREVIOUS CURRENT` lists the cases that passed before and fail now (exit 1 when there is one)
+  - E1 scores the stored drafts of a run against the verified gold, field by field (title, applications, meters, upstream links, components, LBS codes, footnotes), whitespace ignored; a failed extraction is a miss, not an exclusion (decision 105)
+  - E1 also reports the naive pdftotext baseline of MKC-22 on the LBS field
+  - E2 runs the LBS inference on the gold topology with the printed codes masked and scores the candidate set as it is: top-1 (the set is exactly the printed codes), top-2 (a printed code in a set of at most 2), recall and the mean set size; no ranking is invented (decision 106)
+  - E9 reads each item's trajectory from its stored turns: completion, steps, cost, tool-choice accuracy, valid-argument rate, refusals (decision 107)
+  - an operator without verified gold (SachsenNetze for now) gives set size 0 and no cases; the report says so
+  - `eval/iterations.md` is started: the log of changes made because of an eval result
+- **E1, Berlin run 2, test split** (`eval/reports/011220262122-e1.md`, 01.12.2026 21:22, no model call):
+  - set sizes: gold 13, drafted 9 (`1.1`, `4.4`, `6.1`, `6.3` failed at the step limit and count as misses); SachsenNetze: no verified gold, set size 0
+  - exact match: 3 of 13 (0.231): `1`, `2`, `7.1`
+  - precision 1.000 in every field; recall: title 0.692, applications 0.649, meters 0.679, upstream 0.679, components 0.787, LBS codes 0.706, footnotes 0.633
+  - of the 9 drafted keys, the misses are: a footnote left out (`2.2`, `4.1`, `5.1`, `5.2`, `8`), two applications (`5.1`), a meter and its upstream link (`6.2`); no false positive in any field
+  - the 4 failed items count as misses in every field (coordinator ruling 2), so the recall above includes them
+  - model `openrouter:google/gemini-3.8-flash`, prompt `read_diagram.v1`; spend of the 13 items EUR 0.765968, of the whole run (26 items) EUR 1.481083 (recorded in the run, not spent again)
+- **Baseline (naive pdftotext, LBS field only):** TP 13, FP 0, FN 4, precision 1.000, recall 0.765 (the extractor: TP 12, FN 5, recall 0.706, with its 4 failed items counted as misses)
+- **E9, Berlin run 2, test split** (`eval/reports/011220262123-e9.md`, no model call): 13 items, 9 completed (0.692); mean steps 8.385; mean cost EUR 0.059 per item; tool-choice accuracy 1.000, valid-argument rate 1.000, 0 refusals; the 4 incomplete items stopped at the step limit (12 steps)
+- **E2:** the runner is built and tested on fixtures and a scripted model only; its live run on the test split is part of the final eval (coordinator ruling 1), so no E2 number yet
+- **LLM spend (MKC-31):** EUR 0 (no model call)
 
 ## Decision layer wiring (MKC-47)
 
