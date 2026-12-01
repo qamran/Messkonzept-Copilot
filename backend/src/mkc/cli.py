@@ -362,3 +362,9 @@ def catalogue_import(path: Path) -> None:
     except CatalogueError as error:
         raise _fail("import refused, nothing stored: " + "; ".join(error.problems), 2) from error
     typer.echo(f"{added} records imported, {len(data['records']) - added} already stored")
+
+
+# --- MKC-37: `mkc advisor rules` (lane B) -------------------------------------------------
+from mkc.advisor.cli import advisor_app  # noqa: E402  (kept with its mount for parallel lanes)
+
+app.add_typer(advisor_app, name="advisor")
