@@ -61,6 +61,8 @@ export interface RuleRow extends RuleBody {
   /** Who sent a machine-verified row back to review, and when (decision 110). */
   review_requested_by?: string | null
   review_requested_at?: string | null
+  /** Why a drafted row needs review: the checker's reason, a failed citation or a contradiction. */
+  review_reason?: string | null
 }
 
 export interface LbsOption {

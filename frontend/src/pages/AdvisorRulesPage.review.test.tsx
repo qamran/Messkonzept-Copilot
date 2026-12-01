@@ -45,6 +45,7 @@ const MACHINE: RuleRow = {
 const SENT: RuleRow = {
   ...MACHINE,
   status: 'needs_review',
+  review_reason: 'contradicts derived battery',
   review_requested_by: 'user_admin_1',
   review_requested_at: '2026-12-01T12:00:00Z',
 }
@@ -83,6 +84,7 @@ describe('AdvisorRulesPage, send to review (MKC-37)', () => {
 
     const row = within(await screen.findByRole('region', { name: MACHINE.title }))
     expect(row.getByText(/sent to review by user_admin_1/i)).toBeInTheDocument()
+    expect(row.getByText('Why it needs review: contradicts derived battery')).toBeInTheDocument()
     expect(row.getByLabelText('Battery inverter')).toHaveValue('shared')
     expect(screen.queryByRole('button', SEND)).toBeNull()
     expect(vi.mocked(apiFetch)).toHaveBeenCalledWith('/api/advisor/rules/pv-speicher-gemeinsam/review', { method: 'POST' })

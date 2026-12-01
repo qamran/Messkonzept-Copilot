@@ -140,6 +140,7 @@ function Provenance({ row }: { row: RuleRow }) {
       {p.drafted_by && <p>Drafted by {p.drafted_by}</p>}
       {p.checked_by && <p>Checked by {p.checked_by}</p>}
       {row.review_requested_by && <p>Sent to review by {row.review_requested_by}</p>}
+      {row.review_reason && <p>Why it needs review: {row.review_reason}</p>}
       {p.citation && (
         <>
           <p>Cited text, page {p.citation.page}</p>
