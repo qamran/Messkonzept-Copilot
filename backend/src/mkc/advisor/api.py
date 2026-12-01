@@ -24,6 +24,7 @@ from mkc.advisor.rules import (
     Rule,
     RuleBody,
     UnknownRuleError,
+    lbs_path,
     load_rules,
     send_to_review,
     verify_rule,
@@ -154,4 +155,4 @@ def review(rule_id: str, admin: Admin, session: Db) -> Rule:
 
 @router.get("/lbs")
 def lbs(_user: Annotated[User, Depends(require_user)]) -> list[LbsOption]:
-    return [LbsOption(code=s.code, bezeichnung=s.bezeichnung) for s in load_lbs()]
+    return [LbsOption(code=s.code, bezeichnung=s.bezeichnung) for s in load_lbs(lbs_path())]

@@ -28,9 +28,10 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from mkc.config import get_settings
 from mkc.db.models import AdvisorRule
 from mkc.extraction.draft import ComponentKind, Purpose
-from mkc.reference.lbs import load_lbs
+from mkc.reference.lbs import DEFAULT_PATH, load_lbs
 
 RULES_FILE = Path(__file__).resolve().parents[3] / "data" / "rules.yaml"
 """The drafted prose rows (ruling E): derived rows are computed at sync time instead."""
@@ -47,10 +48,24 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+def rules_path() -> Path:
+    """The drafted rows' file: `MKC_RULES_FILE`, else `RULES_FILE` (the image sets it)."""
+    return Path(get_settings().rules_file or RULES_FILE)
+
+
+def lbs_path() -> Path:
+    """The Codeliste file: `MKC_LBS_FILE`, else `backend/data/lbs_structures.yaml`."""
+    return Path(get_settings().lbs_file or DEFAULT_PATH)
+
+
 @cache
+def _codes(path: Path) -> frozenset[str]:
+    return frozenset(s.code for s in load_lbs(path))
+
+
 def codeliste() -> frozenset[str]:
-    """The Codeliste codes (`backend/data/lbs_structures.yaml`)."""
-    return frozenset(s.code for s in load_lbs())
+    """The Codeliste codes (`lbs_path()`)."""
+    return _codes(lbs_path())
 
 
 class RuleWhen(_Strict):

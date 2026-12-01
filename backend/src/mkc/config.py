@@ -216,6 +216,14 @@ class Settings(BaseSettings):
     """The gold dev/test split. Empty = `backend/data/gold_split.yaml` next to the source; the
     image sets `/app/data/gold_split.yaml`."""
 
+    # MKC-37 (lane B): the advisor's data files (decision 109).
+    rules_file: str = ""
+    """The drafted rule rows. Empty = `backend/data/rules.yaml` next to the source; the image
+    sets `/app/data/rules.yaml`."""
+    lbs_file: str = ""
+    """The Codeliste the advisor checks rule rows against. Empty = `backend/data/
+    lbs_structures.yaml` next to the source; the image sets `/app/data/lbs_structures.yaml`."""
+
     @model_validator(mode="after")
     def _lease_outlives_renewals(self) -> "Settings":
         """A lease must survive two missed renewals, or a slow database loses it."""

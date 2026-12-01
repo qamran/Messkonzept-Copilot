@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 21:50
+**Last updated:** 01.12.2026, 21:58
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -11,8 +11,9 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ## In progress
 
-- `MKC-37` (`#37`): built by the development agent on the test agent's red tests; sub-issues MKC-37.1 to 37.8 (#296 to #303), all assigned to `qamran` and linked to #37 (board moves skipped: GraphQL rate limit). Decisions 108–110 recorded. The branch is pushed; the PR waits for the test agent's mutation pass. `rules.yaml` is empty (`rules: []`) until the live drafting run, which waits for the coordinator's go.
-- **Test agent tests changed:** `test_rules_file.py` (ruling E: the file holds only drafted rows, so no non-empty check and no derived rows; now `test_the_file_holds_only_drafted_rows`). No other red test changed.
+- `MKC-37` (`#37`): built by the development agent on the test agent's red tests; sub-issues MKC-37.1 to 37.8 (#296 to #303), all assigned to `qamran`, linked to #37, added to the board and set to In progress. Decisions 108–110 recorded. The branch is pushed; the PR waits for the test agent's mutation pass. `rules.yaml` is empty (`rules: []`) until the live drafting run, which waits for the coordinator's go.
+- **Test agent tests changed:** `test_rules_file.py` (ruling E: the file holds only drafted rows, so no non-empty check and no derived rows; now `test_the_file_holds_only_drafted_rows`). No other red test changed. The development agent's own tests (`test_match_bound.py` was seen red first; `test_rules_review.py`, `test_drafting_more.py`, `test_rules_cli.py`, `test_rules_api_review.py` partly, and the two frontend `*.review.test.*` files) were mostly written next to the code and passed on their first run, so most were never seen red: the mutation pass should weigh them.
+- **Interfaces beyond the pinned ones below:** `Rule.concept_key`, `Rule.review_requested_by/at`, `RuleBody` holds the one-condition check (`RuleWhen` may be empty, for a drafter that finds none), `MatchResult.pending_review`, `send_to_review`, `SyncResult`, `rules_path()`, `lbs_path()` (settings `MKC_RULES_FILE`, `MKC_LBS_FILE`, shipped in the image), `draft_with_cost`, `NoProseCondition`, `POST /api/advisor/rules/{id}/review`, `sendToReview`. `rules.yaml` holds only drafted rows (ruling E), so the pinned description of `test_rules_file.py` below is out of date.
 - **Shared files touched:** `mkc/models/types.py` `Role` and `models.yaml` (lane B block), `mkc/db/models.py` (appended `AdvisorRule`), migration `0020_advisor_rule.py` (`down_revision` 0019), `mkc/cli.py` (appended `advisor` mount), `mkc/models/client.py` (a read-only `config` property, 5 lines), `frontend/src/App.tsx` (one route). `mkc/api/app.py` unchanged: the rule routes are on the existing advisor router.
 - **Changed success criterion (the user, 01.12.2026):** "User task: only rows the two models disagree on are verified by the user; hours logged." (replaces "rule table verified; hours logged").
 
@@ -91,19 +92,31 @@ Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLb
 - G. One live drafting run (`rule_draft` plus `rule_check`) over Berlin's prose conditions, budget EUR 0.30, only after the coordinator's go.
 - H. The two 5 s vitest timeouts in lane A's files are not lane B's; re-run and note them in the PR body.
 
-### Open questions for the coordinator
+### Open questions for the coordinator (they block the live-run go and the user task)
 
-1. **Berlin's full feed-in concepts derive `feed_in: surplus`.** Berlin draws concepts 1 and 1.2 ("Volleinspeisung") with a `Zweirichtung` meter, so the pinned mapping (decision 109 (2)) gives `surplus`: a full feed-in site then matches neither, and a surplus site gets 1, 1.2 and 2 as candidates. A fix from verified data: read `feed_in` from the LBS structure where the drawing is ambiguous (`9992000000034` has an optional Verbrauch MaLo, `0-1`; `9992000000042` a required one). Not built: it changes the test agent's mapping. Should it be?
+Derived rows alone over the 19 local Berlin records (`mkc_lane_a`, read-only, 01.12.2026):
+
+- no PV: `none []`; PV full feed-in: `none []`
+- PV surplus, no generation meter: `ambiguous ['1', '2', '8']`
+- PV surplus, generation meter: `ambiguous ['3', '4', '5', '7.1', '6.2']`
+- PV surplus, battery on the shared inverter: `ambiguous ['1.2', '2.1', '2.2']`
+- PV surplus, generation meter, battery on its own inverter: `ambiguous ['3.2', '3.3', '4.1', '4.2', '5.1', '5.2']`
+- heat pump Modul 2, no PV: `match ['11']`; PV surplus with a generation meter and a heat pump: `match ['11.1']`
+
+1. **The drawing alone can't tell most Berlin concepts apart.** 1, 2 and 8 have the same drawing, so do 1.2, 2.1 and 2.2, and 3.2 to 5.2. Berlin draws its full feed-in concepts 1 and 1.2 ("Volleinspeisung") with a `Zweirichtung` meter, so the pinned mapping (decision 109 (2)) gives `surplus`, and a full feed-in site matches nothing. Inverter prose rows alone won't separate full from surplus feed-in. Options: read `feed_in` from the LBS structure where the drawing is ambiguous (`9992000000034` has an optional Verbrauch MaLo, `0-1`; `9992000000042` a required one); or let the drafted rows also state the feed-in and other fields where the text states them. Not built: it changes the test agent's mapping.
+2. **A drafted row can contradict its derived row.** The draft prompt allows every field. A drafted `feed_in: full` on 1.2, ANDed with the derived `surplus`, makes a `machine_verified` row under which the concept never matches, silently. Limit drafted rows to the three prose fields (`battery_inverter`, `sve_modul14a`, `extra_households`), or flag a contradiction as `needs_review`? (Linked to 1.)
+3. **May verbatim PDF quotes be committed in `rules.yaml`?** Each drafted row holds one quote (a sentence or two from the operator's public PDF) as its citation. Gold already holds verbatim footnotes under the facts-only rule (`mkc.gold.facts`: no image, no string over 2,000 characters); a cap on the quote length (for example 500 characters) would keep it a fact. Fine as is, or cap it?
 
 ## Next steps
 
 1. Test agent: mutation pass on the branch head.
-2. Live drafting and cross-check run: only after the coordinator's go. 11 Berlin concepts (those with a battery or a controllable consumer: 1.2, 2.1, 2.2, 3.2, 3.3, 4.1, 4.2, 5.1, 5.2, 11, 11.1), drafter `openrouter:google/gemini-3.8-flash`, checker `openrouter:anthropic/claude-haiku-5.5`; 22 calls at most. Expected about EUR 0.03–0.04 (page text measured: about 8,600–11,500 drafter and 4,000–5,400 checker input tokens in all), at most about EUR 0.15 if the drafter spends 2,000 reasoning tokens a call; cap `--max-eur 0.30`. Then `mkc advisor rules sync` locally, and every call logged here.
+2. Live drafting and cross-check run: only after the coordinator's go. 11 Berlin concepts (those with a battery or a controllable consumer: 1.2, 2.1, 2.2, 3.2, 3.3, 4.1, 4.2, 5.1, 5.2, 11, 11.1), drafter `openrouter:google/gemini-3.8-flash`, checker `openrouter:anthropic/claude-haiku-5.5`; 22 calls at most, each with the concept's own page only. Expected about EUR 0.03 (page text measured from the cached Berlin PDF: about 6,100–8,100 drafter and 4,000–5,400 checker input tokens in all, at 4 or 3 characters a token), about EUR 0.16 if each call spends 2,000 output tokens on reasoning; cap `--max-eur 0.30`. Waits for questions 1 to 3. Then `mkc advisor rules sync` locally, and every call logged here.
 3. User task: verify only the `needs_review` rows in `/advisor/rules`; hours logged.
 4. Development agent: open the PR after the mutation pass (`Closes #37`, the changed red test, the shared files, commits over 200 lines).
 
 ## Recent log
 
+- **01.12.2026 21:58** Development agent: fixes after self-review: `draft` now sends only the concept's own page (the next page is often another concept's; `test_draft_writes_the_rows` asserts it, seen red on the old code); the image ships `rules.yaml` and `lbs_structures.yaml` with `MKC_RULES_FILE` and `MKC_LBS_FILE` (`test_rules_in_image.py`, seen red); `tests/advisor`: `217 passed in 17.43s`.
 - **01.12.2026 21:50** Development agent: `bash scripts/pre_pr.sh` on `7e1a596`: exit 0, `2187 passed, 5 skipped, 24 deselected, 6 warnings in 245.03s (0:04:05)`, `pre-PR gate: all steps passed`. CI frontend commands: lint and typecheck pass, `npx vitest run` `Test Files  37 passed (37)`, `Tests  192 passed (192)` (no timeout flake this run), build passes. Branch pushed; PR waits for the mutation pass.
 - **01.12.2026 21:44** Development agent: pre-PR gate run 1 failed: `tests/models/test_config.py::test_roles_match_the_ticket` (the role list did not name the two new roles; appended as earlier lanes did) and markdownlint MD032/MD022 in this file; both fixed.
 - **01.12.2026 21:39** Development agent: decisions 108–110 in design section 18, status doc (MKC-37 line, decision block 108–110), lane file (answers A to H, open question on Berlin's full feed-in, live-run request).

@@ -25,7 +25,14 @@ from sqlalchemy.orm import Session, sessionmaker
 from mkc.advisor.derive import derive_rules
 from mkc.advisor.drafting import NoProseCondition, draft_with_cost, ensure_rule_checker_independent
 from mkc.advisor.match import Concept, load_concepts
-from mkc.advisor.rules import RULES_FILE, Rule, RulesFileError, load_rules_file, sync_rules
+from mkc.advisor.rules import (
+    Rule,
+    RulesFileError,
+    lbs_path,
+    load_rules_file,
+    rules_path,
+    sync_rules,
+)
 from mkc.config import get_settings
 from mkc.db.session import get_engine
 from mkc.models.client import ModelClient
@@ -145,15 +152,17 @@ def write_rules_file(path: Path, rules: Sequence[Rule]) -> None:
 
 @rules_app.command("sync")
 def sync(
-    file: Annotated[Path, typer.Option("--file", help="The drafted rows.")] = RULES_FILE,
+    file: Annotated[
+        Path | None, typer.Option("--file", help="The drafted rows (default MKC_RULES_FILE).")
+    ] = None,
 ) -> None:
     """Derive rows from this environment's catalogue, add the drafted rows, upsert both."""
     try:
-        drafted = load_rules_file(file)
+        drafted = load_rules_file(file or rules_path())
     except RulesFileError as error:
         raise _fail(str(error), 2) from error
     with _sessions().begin() as session:
-        derived = derive_rules(load_concepts(session), load_lbs())
+        derived = derive_rules(load_concepts(session), load_lbs(lbs_path()))
         ids = [r.id for r in derived] + [r.id for r in drafted]
         if len(ids) != len(set(ids)):
             raise _fail("a drafted row has the id of a derived row; nothing synced", 2)
@@ -171,12 +180,16 @@ def draft(
         list[str] | None, typer.Option("--key", help="A record key to draft (repeatable).")
     ] = None,
     max_eur: Annotated[float, typer.Option("--max-eur", help="Stop at this spend.")] = 0.30,
-    out: Annotated[Path, typer.Option("--out", help="The rules file to update.")] = RULES_FILE,
+    out: Annotated[
+        Path | None,
+        typer.Option("--out", help="The rules file to update (default MKC_RULES_FILE)."),
+    ] = None,
 ) -> None:
     """Draft and cross-check the prose conditions of --operator's concepts (live calls).
 
     Without --key: every approved concept whose drawing has a battery or a controllable
     consumer. Rows already in --out for other concepts stay."""
+    out = out or rules_path()
     client = make_client()
     try:
         ensure_rule_checker_independent(client.config)
@@ -200,7 +213,7 @@ def draft(
     if stale:
         raise _fail(f"the PDF {digest[:12]} is not the approved records' document: {stale}", 2)
     run = draft_rows(
-        chosen, lambda c: page_texts(pdf, [c.body.source.page, c.body.source.page + 1]), client,
+        chosen, lambda c: page_texts(pdf, [c.body.source.page]), client,
         max_eur,
     )  # fmt: skip
     for line in run.lines:

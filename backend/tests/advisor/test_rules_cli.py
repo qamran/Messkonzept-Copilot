@@ -131,14 +131,22 @@ def _store(sessions: sessionmaker[Session], concept: Concept, document: str) -> 
 
 
 @pytest.fixture
-def fakes(monkeypatch: pytest.MonkeyPatch) -> None:
+def fakes(monkeypatch: pytest.MonkeyPatch) -> list[list[int]]:
+    """The fakes; returns the page lists the command asked for."""
+    asked: list[list[int]] = []
+
+    def pages(_pdf: bytes, numbers: list[int]) -> dict[int, str]:
+        asked.append(list(numbers))
+        return {PAGE: PAGE_TEXT}
+
     monkeypatch.setattr(advisor_cli, "make_client", lambda: client(drafted(), AGREE)[0])
     monkeypatch.setattr(advisor_cli, "fetch_pdf", lambda _operator: FAKE_PDF)
-    monkeypatch.setattr(advisor_cli, "page_texts", lambda _pdf, _pages: {PAGE: PAGE_TEXT})
+    monkeypatch.setattr(advisor_cli, "page_texts", pages)
+    return asked
 
 
 def test_draft_writes_the_rows(
-    sessions: sessionmaker[Session], tmp_path: Path, fakes: None
+    sessions: sessionmaker[Session], tmp_path: Path, fakes: list[list[int]]
 ) -> None:
     _store(sessions, C4, DIGEST)
     out = tmp_path / "rules.yaml"
@@ -153,10 +161,11 @@ def test_draft_writes_the_rows(
     assert rows[0].provenance.citation is not None
     assert rows[0].provenance.citation.document == DIGEST
     assert "total:" in result.output
+    assert fakes == [[C4.body.source.page]], "only the concept's own page: the next is another's"
 
 
 def test_draft_refuses_another_document(
-    sessions: sessionmaker[Session], tmp_path: Path, fakes: None
+    sessions: sessionmaker[Session], tmp_path: Path, fakes: list[list[int]]
 ) -> None:
     _store(sessions, C4, "e" * 64)
     out = tmp_path / "rules.yaml"
@@ -170,7 +179,7 @@ def test_draft_refuses_another_document(
 
 
 def test_draft_refuses_an_unknown_key(
-    sessions: sessionmaker[Session], tmp_path: Path, fakes: None
+    sessions: sessionmaker[Session], tmp_path: Path, fakes: list[list[int]]
 ) -> None:
     args = ["advisor", "rules", "draft", "--operator", "musterstadt-netz", "--key", "x:1"]
 
