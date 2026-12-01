@@ -15,7 +15,8 @@ result follows mechanically from the rules and the catalogue below, not from dom
 - a concept satisfies a rule when one of its `lbs` codes is in the rule's `lbs` and it meets
   the rule's `concept` needs (all `meter_purposes` and `components` present, none of the
   `no_meter_purposes` and `no_components`);
-- only verified rules count; the score of a concept is the largest number of `when`
+- only usable rules count (`derived`, `machine_verified`, `human_verified`; never
+  `needs_review`); the score of a concept is the largest number of `when`
   conditions among the rules it satisfies; candidates are ordered by score (high first),
   then by the concept number in natural order, then by id.
 """
@@ -32,6 +33,8 @@ OPERATOR = "musterstadt-netz"
 OTHER_OPERATOR = "andere-netz"
 DOCUMENT = "d" * 64
 VERIFIER = "user_fixture"
+DRAFTER = "openrouter:a/cheap"
+CHECKER = "anthropic:c-haiku"
 VERIFIED_AT = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
 
 # Codeliste codes (backend/data/lbs_structures.yaml)
@@ -75,7 +78,7 @@ def concept(
             "source": {"document": DOCUMENT, "page": int(number) + 2},
         }
     )
-    return Concept(id=id, concept_key=number, body=body)
+    return Concept(id=id, concept_key=f"{operator}:{number}", body=body)
 
 
 Z1_BEZUG = meter("Z1", "Bezug", ["Bezug"])
@@ -150,8 +153,18 @@ def rule(
     lbs: list[str],
     needs: dict[str, Any] | None = None,
     *,
-    verified: bool = True,
+    status: str = "derived",
 ) -> Rule:
+    """A rule row in one of the four states (new ruling 1, 01.12.2026)."""
+    provenance: dict[str, Any] = {"sources": [f"synthetic fixture {id}"]}
+    if status != "derived":
+        provenance |= {
+            "drafted_by": DRAFTER,
+            "citation": {"document": DOCUMENT, "page": 3, "quote": "nur mit Speicher"},
+        }
+    if status in ("machine_verified", "human_verified"):
+        provenance["checked_by"] = CHECKER
+    human = status == "human_verified"
     return Rule.model_validate(
         {
             "id": id,
@@ -159,9 +172,10 @@ def rule(
             "when": when,
             "lbs": lbs,
             "concept": needs or {},
-            "provenance": {"drafted_by": "fixture", "sources": ["synthetic test fixture"]},
-            "verified_by": VERIFIER if verified else None,
-            "verified_at": VERIFIED_AT if verified else None,
+            "status": status,
+            "provenance": provenance,
+            "verified_by": VERIFIER if human else None,
+            "verified_at": VERIFIED_AT if human else None,
         }
     )
 
@@ -193,9 +207,14 @@ R_PV_BATTERY = rule(
     | {"generation_metered": False, "battery": True, "battery_inverter": "shared", "sve": False},
     [ERZEUGUNG_UNGEMESSEN],
     {"components": ["G", "B"]},
+    status="machine_verified",  # the shared inverter is a prose condition
 )
 R_HEAT_PUMP = rule(
-    "wp-modul2", {"pv": False, "sve_modul14a": 2}, [HINTERSCHALTUNG], {"meter_purposes": ["sVE"]}
+    "wp-modul2",
+    {"pv": False, "sve_modul14a": 2},
+    [HINTERSCHALTUNG],
+    {"meter_purposes": ["sVE"]},
+    status="human_verified",
 )
 R_PV_HEAT_PUMP = rule(
     "pv-wp-modul2",

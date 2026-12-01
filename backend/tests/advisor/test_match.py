@@ -5,12 +5,16 @@ Pinned (`mkc.advisor.match`):
 - `Concept(id: int, concept_key: str, body: MesskonzeptDraft)`: one approved catalogue record.
 - `RankedConcept`: `concept_id`, `concept_key`, `number`, `title`, `lbs_code`,
   `lbs_provenance` ("stated" | "inferred", copied from the concept's `lbs` entry), `score`,
-  `rule_ids` (the ids of the verified rules the concept satisfies, sorted), `document`, `page`.
+  `rules: list[MatchedRule]` (the usable rules the concept satisfies, sorted by id),
+  `document`, `page`.
+- `MatchedRule(id, status, provenance)`: the rule's own `status` and `Provenance`, so the
+  advisor can say "machine-verified" honestly (new ruling 1 (e)).
   `lbs_code` is the first of the concept's `lbs` codes that is in a satisfied rule's `lbs`.
 - `MatchResult(status: "match" | "ambiguous" | "none", candidates: list[RankedConcept])`:
   `match` is exactly one top candidate; `ambiguous` is two or more tied at the top score, and
   `candidates` holds every candidate, tied ones included; `none` has `candidates == []`.
-- `match` is pure: no database, no model; only verified rules count; only the concepts of
+- `match` is pure: no database, no model; only usable rules count (`derived`,
+  `machine_verified`, `human_verified`; a `needs_review` row never); only the concepts of
   `operator_id` count; an out-of-scope site is `none`. The rule semantics and the ordering
   are in `tests/advisor/scenarios.py`.
 """
@@ -30,6 +34,7 @@ from tests.advisor.scenarios import (
     OPERATOR,
     OTHER_OPERATOR,
     R_BEZUG,
+    R_PV_BATTERY,
     RULES,
     facts,
     pv,
@@ -98,17 +103,39 @@ def test_more_specific_rule_ranks_first_and_is_a_match() -> None:
     assert _numbers(result) == ["4", "2"]
     assert result.candidates[0].score == 2
     assert result.candidates[1].score == 1
-    assert result.candidates[0].rule_ids == ["pv-allgemein", "pv-mit-speicher"]
-    assert result.candidates[1].rule_ids == ["pv-allgemein"]
+    assert [r.id for r in result.candidates[0].rules] == ["pv-allgemein", "pv-mit-speicher"]
+    assert [r.id for r in result.candidates[1].rules] == ["pv-allgemein"]
 
 
-def test_unverified_rules_are_ignored() -> None:
-    unverified = rule("bezug", {"pv": False, "sve": False}, R_BEZUG.lbs, verified=False)
+def test_needs_review_rules_are_ignored() -> None:
+    pending = rule("bezug", {"pv": False, "sve": False}, R_BEZUG.lbs, status="needs_review")
 
-    result = match(facts(), OPERATOR, rules=[unverified], concepts=CATALOGUE)
+    result = match(facts(), OPERATOR, rules=[pending], concepts=CATALOGUE)
 
     assert result.status == "none"
     assert result.candidates == []
+
+
+@pytest.mark.parametrize("status", ["derived", "machine_verified", "human_verified"])
+def test_usable_rule_statuses_match(status: str) -> None:
+    usable = rule("bezug", {"pv": False, "sve": False}, R_BEZUG.lbs, status=status)
+
+    result = match(facts(), OPERATOR, rules=[usable], concepts=CATALOGUE)
+
+    assert result.status == "match"
+    assert [(r.id, r.status) for r in result.candidates[0].rules] == [("bezug", status)]
+
+
+def test_ranked_concept_carries_the_rule_provenance() -> None:
+    site = facts(pv=pv(), battery={"present": True, "inverter": "shared"})
+
+    top = match(site, OPERATOR, rules=RULES, concepts=CATALOGUE).candidates[0]
+
+    assert [r.id for r in top.rules] == [R_PV_BATTERY.id]
+    assert top.rules[0].status == "machine_verified"
+    assert top.rules[0].provenance == R_PV_BATTERY.provenance
+    assert top.rules[0].provenance.drafted_by == "openrouter:a/cheap"
+    assert top.rules[0].provenance.checked_by == "anthropic:c-haiku"
 
 
 def test_only_the_operators_concepts_count() -> None:
@@ -160,7 +187,7 @@ def test_ranked_concept_carries_lbs_provenance_and_source() -> None:
     top = metered.candidates[0]
     assert (top.concept_id, top.concept_key, top.title) == (
         103,
-        "3",
+        "musterstadt-netz:3",
         "PV Überschuss mit Erzeugungszähler",
     )
     assert (top.lbs_code, top.lbs_provenance) == ("9992000000133", "inferred")

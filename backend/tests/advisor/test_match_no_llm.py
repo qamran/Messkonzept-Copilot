@@ -1,8 +1,8 @@
 """MKC-37 success criterion: the matcher calls no LLM (asserted two ways).
 
-1. Statically: `mkc.advisor.match` and `mkc.advisor.rules` import nothing from the model,
-   decision or RAG layers, nor any LLM or HTTP library (`mkc.advisor.facts` is allowed for
-   the `SiteFacts` types; its `extract_facts` is not called).
+1. Statically: `mkc.advisor.match`, `mkc.advisor.rules` and `mkc.advisor.derive` import
+   nothing from the model, decision or RAG layers or the drafting module, nor any LLM or HTTP
+   library (`mkc.advisor.facts` is allowed for the `SiteFacts` types).
 2. At runtime: every model, embedding and decision client entry point raises; every dev
    scenario still matches.
 """
@@ -16,12 +16,13 @@ import pytest
 from mkc.advisor.match import match
 from tests.advisor.scenarios import CATALOGUE, DEV_SCENARIOS, OPERATOR, RULES
 
-MODULES = ("mkc.advisor.match", "mkc.advisor.rules")
+MODULES = ("mkc.advisor.match", "mkc.advisor.rules", "mkc.advisor.derive")
 FORBIDDEN = (
     "mkc.models",
     "mkc.decision",
     "mkc.rag",
     "mkc.advisor.api",
+    "mkc.advisor.drafting",
     "langchain",
     "langchain_core",
     "openai",
