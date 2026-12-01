@@ -115,6 +115,7 @@ Derived rows alone over the 19 local Berlin records before the rulings (`mkc_lan
 
 ## Recent log
 
+- **01.12.2026 22:14** Development agent: live-run estimate recomputed (read-only, `mkc_lane_a` and lane A's cached PDF): 12 concepts (`1`, `1.2`, `2.1`, `2.2`, `3.2`, `3.3`, `4.1`, `4.2`, `5.1`, `5.2`, `11`, `11.1`; `1` added because its stated `9992000000034` leaves the feed-in open), at most 24 calls; about 6,900–9,200 drafter and 4,300–5,700 checker input tokens; EUR 0.03196–0.03493 expected, EUR 0.171 if every call spends 2,000 output tokens; cap EUR 0.30.
 - **01.12.2026 22:14** Development agent: found while recomputing the live-run list: the catalogue stores the bare concept number (`1.2`), so two operators' rows would share a binding and an id. Rows now bind by `Concept.record_key` (`<operator>:<number>`); `test_record_keys.py` seen red (`3 failed`), now `tests/advisor`: `232 passed`.
 - **01.12.2026 22:09** Development agent: coordinator rulings recorded: decisions 108 (8) to (10), 109 (2) rewritten (feed-in), 110 (review reason), status doc.
 - **01.12.2026 22:09** Development agent: the review page shows "Why it needs review: <reason>"; `npx vitest run src/pages/AdvisorRulesPage src/lib/advisorRules`: `Tests  20 passed (20)`.
