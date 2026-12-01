@@ -372,7 +372,7 @@ User choices:
 
 ## Commit and catalogue (MKC-30)
 
-- **State (01.12.2026):** built in lane A, branch `mkc-30-commit-catalogue`, sub-issues MKC-30.1 to 30.20 (`#265`–`#284`); the user's approval pass and the commit pass are done; PR for review. Earlier state (30.11.2026): sub-issues MKC-30.1 to 30.6 (`#265`–`#270`). Migration `0017` (`messkonzept`), granted by the coordinator. The PR waits for the user's blind labels and approval pass.
+- **State (01.12.2026):** built in lane A, branch `mkc-30-commit-catalogue`, sub-issues MKC-30.1 to 30.21 (`#265`–`#284`, `#286`); the user's approval pass and the commit pass are done; PR for review. Earlier state (30.11.2026): sub-issues MKC-30.1 to 30.6 (`#265`–`#270`). Migration `0017` (`messkonzept`), granted by the coordinator. The PR waits for the user's blind labels and approval pass.
 - **What it does (decisions 102 to 104):**
   - an approved draft becomes one record in the catalogue table `messkonzept`, once per concept of a document, also after a crash or two approvals at once
   - the worker commits approvals on its own, between runs, with no model call
