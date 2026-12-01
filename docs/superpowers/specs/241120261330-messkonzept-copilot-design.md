@@ -176,6 +176,7 @@ Sources: the BDEW Codeliste (LBS codes and their object composition), the operat
   - operator, `number` (as printed), title, applications[]
   - `meters[]`: label (Z1, Z2, Z3, Zsv…), purpose (Bezug, Einspeisung, Zweirichtung, Erzeugung, Abgrenzung, sVE, Summenzähler; the last added in MKC-26, decision 92), direction(s), `upstream` (label of the parent node, giving a topology tree from the grid connection), and optional meter type per power band
   - `components[]`: G (generator), B (battery), WR (inverter), SE (control unit), SV/sVE, S (sensor), each with `attached_to`
+  - what each purpose, direction and kind means, with typical uses and the operator legends mapped to them: [docs/011220261446-messkonzept-vocabulary.md](../../011220261446-messkonzept-vocabulary.md) (MKC-30.18)
   - `formulas[]`, optional: as printed, or derived and marked as such
   - `lbs[]`: {code, condition (e.g. "mit gemessener Erzeugung"), provenance `stated` | `inferred`, rationale}
   - footnotes[], `source` {document, page}, `status` draft | pending_approval | approved | rejected, approved_by and approved_at

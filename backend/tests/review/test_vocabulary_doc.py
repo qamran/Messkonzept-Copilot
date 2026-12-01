@@ -35,6 +35,10 @@ def _rows(text: str) -> dict[str, str]:
     return rows
 
 
+def _section(text: str, heading: str) -> str:
+    return text.split(heading, 1)[1].split("\n## ", 1)[0]
+
+
 def test_every_purpose_and_kind_has_one_shared_meaning() -> None:
     enums = json.loads(ENUMS.read_text(encoding="utf-8"))
     assert list(enums["purpose_meaning"]) == list(get_args(Purpose))
@@ -45,9 +49,14 @@ def test_every_purpose_and_kind_has_one_shared_meaning() -> None:
 
 def test_the_vocabulary_doc_tables_carry_the_shared_meanings() -> None:
     enums = json.loads(ENUMS.read_text(encoding="utf-8"))
-    rows = _rows(_doc().read_text(encoding="utf-8"))
-    for value, meaning in [*enums["purpose_meaning"].items(), *enums["component_meaning"].items()]:
-        assert rows.get(value) == meaning, f"{value}: {rows.get(value)!r} != {meaning!r}"
+    text = _doc().read_text(encoding="utf-8")
+    # `sVE` is both a purpose and a kind, so each table is read in its own section
+    purposes = _rows(_section(text, "## Meter purposes"))
+    kinds = _rows(_section(text, "## Component kinds"))
+    tables = ((purposes, enums["purpose_meaning"]), (kinds, enums["component_meaning"]))
+    for rows, meanings in tables:
+        for value, meaning in meanings.items():
+            assert rows.get(value) == meaning, f"{value}: {rows.get(value)!r} != {meaning!r}"
 
 
 def test_the_vocabulary_doc_is_linked() -> None:
