@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 22:46
+**Last updated:** 01.12.2026, 23:35
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -148,15 +148,32 @@ Findings for the final eval or a later ticket (no re-run: one run only):
 
 The 19 approved Berlin records' `body.source.document` holds no document hash: `stromnetz-berlin` (14 records), `unknown` (11), `edition-1` (11.1), `dummy` (2.1), `ed1` (3.2), and another document's hash `b0eb66699b8a…` (4.1). The record's `document_hash` column is right (`4e12c90faeb3…` for all 19). Lane B now reads the column (`Concept.document_hash`).
 
+### Mutation pass (test agent, 01.12.2026)
+
+One mutant at a time on `d83a9ca`, each reverted before the next; none committed. Backend: `uv run pytest tests/advisor tests/models/test_config.py -q -x` (`DATABASE_URL` on `mkc_lane_b`); frontend: `npx vitest run` on the rule-page test files. Scope: `rules.py`, `derive.py`, `drafting.py`, `match.py`, `cli.py`, the API routes, migration 0020, `advisorRules.ts`, `AdvisorRulesPage.tsx`.
+
+- First run: backend `tried 115, killed 77, survived 38`; frontend `tried 28, killed 25, survived 3`.
+- Gap tests (test-only commits `aa25db8` to `bec2bc7`), then the survivors again: backend `tried 38, killed 29, survived 9`, then M18 alone `tried 1, killed 1`; frontend `tried 3, killed 3, survived 0`.
+- Final: backend 115 tried, 107 killed, 8 survived (all equivalent or near-equivalent); frontend 28 tried, 28 killed.
+
+Real gaps found and killed: an absent battery's inverter (M2); `no_meter_purposes` (M8); `lbs_code` is the code the rule names (M10); own rows shut out general rows (M18); natural concept order (M24); blank title, blank verifier, `edited` and review reason outside review (R2, R11, R12, R15); the table dropped the review reason and `edited` (R27, R28); the status check constraint (MIG1); row-id edge dashes, duplicate row ids, an `sVE` meter or `SV` component alone (D1, D9, D7, D13); the 300-character cap at its edges (F7, F8: a cut quote could reach 301); the check's cost (F16); codes outside the Codeliste (F19); the checker sees the narrowed condition (F21); facts closing their tag (F22); the CLI's duplicate-id refusal, spend limit, no-prose cost, `sVE`-only candidate, rerun replace and exit codes (C1, C4, C5, C6, C8, C9, C10, C13); yes/no selects, Verify disabled while busy, "No rows need review" while loading (FE5, FE14, FE18).
+
+Survivors (verdicts): M29 `elif usable` to `else` (E: `usable == own`, non-empty, there); R22 and R26, the blank verifier and requester checks removed (E: `Rule` validation refuses them with `ValueError` anyway); R29, clearing the review reason on send-to-review (E: a machine-verified row never has one); D2, an optional Erzeugung MaLo (E on this Codeliste: no structure has one); D11, derived `components` needs emptied (NE: a derived row binds only its own concept, whose drawing always meets them; only the shown needs change); F4, the same-model check (E: the family check covers it); MIG2, `edited` nullable (NE: the ORM always writes it).
+
+The development agent's changes to the red tests hold: `test_derive.py` follows ruling 1 (decision 109: feed-in only from stated structures; C3 and C7 open, a new stated/inferred/optional case); `test_rules_file.py` follows ruling E (the file holds only drafted rows, so the derived-row check became "only drafted rows, each bound"; derived sources stay covered in `test_derive.py`), and the non-empty check is back. `test_match_bound.py` expectations follow mechanically from the fixtures; note `test_a_prose_row_never_qualifies_another_concept` keeps C7 (full feed-in drawing, optional Verbrauch MaLo) as a lower-ranked candidate for a surplus site, a consequence of ruling 1 worth knowing for the explainer.
+
+Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 deselected, 6 warnings in 217.01s (0:03:37)`, `pre-PR gate: all steps passed`. Frontend: `npx vitest run src/lib/advisorRules src/pages/AdvisorRulesPage` `Test Files  5 passed (5)`, `Tests  23 passed (23)`; `npm run typecheck` and `npm run lint` exit 0.
+
 ## Next steps
 
-1. Test agent: mutation pass on the branch head.
+1. Done: the test agent's mutation pass (above).
 2. Live drafting and cross-check run: only after the coordinator's go. 11 Berlin concepts (those with a battery or a controllable consumer: 1.2, 2.1, 2.2, 3.2, 3.3, 4.1, 4.2, 5.1, 5.2, 11, 11.1), drafter `openrouter:google/gemini-3.8-flash`, checker `openrouter:anthropic/claude-haiku-5.5`; 22 calls at most, each with the concept's own page only. Expected about EUR 0.03 (page text measured from the cached Berlin PDF: about 6,100–8,100 drafter and 4,000–5,400 checker input tokens in all, at 4 or 3 characters a token), about EUR 0.16 if each call spends 2,000 output tokens on reasoning; cap `--max-eur 0.30`. Go granted; concept list and estimate recomputed before the run. Then `mkc advisor rules sync` locally, and every call logged here.
 3. User task: verify only the `needs_review` rows in `/advisor/rules`; hours logged.
 4. Development agent: open the PR after the mutation pass (`Closes #37`, the changed red test, the shared files, commits over 200 lines).
 
 ## Recent log
 
+- **01.12.2026 23:35** Test agent: mutation pass on `d83a9ca`. Backend 115 tried, 107 killed, 8 survived (E or NE); frontend 28 tried, 28 killed. Gap tests `aa25db8` to `bec2bc7` (test-only). `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 deselected, 6 warnings in 217.01s (0:03:37)`.
 - **01.12.2026 22:46** Development agent: `bash scripts/pre_pr.sh` on `6374776`: exit 0, `2208 passed, 5 skipped, 24 deselected, 6 warnings in 218.66s (0:03:38)`, `pre-PR gate: all steps passed`. Ready for the test agent's mutation pass.
 - **01.12.2026 22:41** Development agent: `test_rules_file.py`: the test agent's non-empty check restored (the file now holds 12 rows); `tests/advisor`: `235 passed in 13.49s`.
 - **01.12.2026 22:41** Development agent: live drafting run logged (the coordinator ran it 22:36:48 to 22:39:33; EUR 0.125892; 7 `machine_verified`, 5 `needs_review`); `rules.yaml` checked (UTF-8, quotes at most 215 characters) and committed; the 5 `needs_review` rows investigated from stored data: no code bug; three findings for a later ticket (checker glossary `rule_check.v2`, reason before verdict, interleaved header words in quotes).
