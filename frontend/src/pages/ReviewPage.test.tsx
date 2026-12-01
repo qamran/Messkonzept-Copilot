@@ -224,11 +224,14 @@ describe('ReviewPage (MKC-29)', () => {
 
 describe('the queue entry layout', () => {
   it('keeps each draft and its region together', async () => {
+    // MKC-30.17: one draft at a time, with its own region; Next shows the other
     serve([entry(), entry({ draft_id: 8, body: { ...body([]), title: 'Konzept 12' } })])
     await renderPage()
     const images = await screen.findAllByRole('img', { name: /source region/i })
-    expect(images).toHaveLength(2)
-    const second = images[1].closest('article, li, section, tr')
+    expect(images).toHaveLength(1)
+    expect(screen.queryByText('Konzept 12')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^next/i }))
+    const second = (await screen.findByRole('img', { name: /source region/i })).closest('article, li, section, tr')
     expect(second).not.toBeNull()
     expect(within(second as HTMLElement).getByText('Konzept 12')).toBeInTheDocument()
     expect(within(second as HTMLElement).queryByText(TITLE)).not.toBeInTheDocument()

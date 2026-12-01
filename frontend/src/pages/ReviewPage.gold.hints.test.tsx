@@ -142,6 +142,9 @@ describe('Gold check marks (MKC-30.15, as amended in MKC-30.16)', () => {
     expect(box(within(first).getByLabelText(/meter 2 purpose/i))).toBeNull()
     expect(box(within(first).getByLabelText(/application 1/i))).toBeNull()
     expect(box(within(first).getByLabelText(/component 1 kind/i))).toBeNull()
+    // MKC-30.17: one item at a time
+    const nav = screen.getByRole('navigation', { name: /items/i })
+    await userEvent.click(nav.querySelector('[data-key="stromnetz-berlin:5"]') as HTMLElement)
     expect(card('stromnetz-berlin:5').querySelector('[data-diff]')).toBeNull()
   })
 

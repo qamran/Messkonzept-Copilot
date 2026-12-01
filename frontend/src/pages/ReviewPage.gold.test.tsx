@@ -89,6 +89,12 @@ async function openGold() {
 
 const card = (key: string) => screen.getByText(key).closest('article') as HTMLElement
 
+/** MKC-30.17: one item at a time; select an item in the sidebar list. */
+async function select(key: string) {
+  const nav = screen.getByRole('navigation', { name: /items/i })
+  await userEvent.click(nav.querySelector(`[data-key="${key}"]`) as HTMLElement)
+}
+
 beforeEach(() => {
   URL.createObjectURL = vi.fn(() => 'blob:region')
   URL.revokeObjectURL = vi.fn()
@@ -105,14 +111,17 @@ describe('Gold check (MKC-30.11)', () => {
     await openGold()
     expect(calls((p) => p === '/api/review/gold')).toHaveLength(1)
     expect(screen.queryByText(EXTRACTOR_TITLE)).not.toBeInTheDocument()
-    const keys = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    // MKC-30.17: one item at a time; the order is the sidebar's
+    const nav = screen.getByRole('navigation', { name: /items/i })
+    const keys = [...nav.querySelectorAll('[data-key]')].map((n) => n.getAttribute('data-key'))
     expect(keys).toEqual(['stromnetz-berlin:2', 'stromnetz-berlin:1'])
     const first = card('stromnetz-berlin:2')
     expect(within(first).getByText(new RegExp(DRAFTER))).toBeInTheDocument()
     expect(within(first).getByText(/not verified/i)).toBeInTheDocument()
-    expect(within(card('stromnetz-berlin:1')).getByText(/verified by user_x/i)).toBeInTheDocument()
     expect((within(first).getByLabelText(/^title$/i) as HTMLInputElement).value).toBe('Bezug ohne Erzeugung')
     expect(calls((p) => p === '/api/review/blind/stromnetz-berlin%3A2/region')).toHaveLength(1)
+    await select('stromnetz-berlin:1')
+    expect(within(card('stromnetz-berlin:1')).getByText(/verified by another reviewer/i)).toBeInTheDocument()
   })
 
   it('saves the edited payload with its version and marks it verified', async () => {
@@ -157,6 +166,7 @@ describe('Gold check (MKC-30.11)', () => {
     expect(await within(first).findByText('title refused')).toBeInTheDocument()
     expect(within(first).getByLabelText(/^title$/i)).toHaveAccessibleDescription('title refused')
 
+    await select('stromnetz-berlin:1')
     const second = card('stromnetz-berlin:1')
     await userEvent.click(within(second).getByRole('button', { name: /save and verify/i }))
     expect(await within(second).findByText(/changed .*reload/i)).toBeInTheDocument()

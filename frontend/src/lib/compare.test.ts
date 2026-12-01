@@ -121,9 +121,8 @@ describe('compareWithSecond (MKC-30.15)', () => {
       DRAFTER,
     )
     expect(found.marks['lbs.0.condition']).toMatchObject({ kind: 'differs' })
-    expect(found.marks['lbs.0.rationale']?.diff?.filter((p) => p.kind === 'missing').map((p) => p.token)).toEqual([
-      'LBS',
-    ])
+    // MKC-30.17 (the user's amendment): the rationale is the drafter's own words, never compared
+    expect(found.marks['lbs.0.rationale']).toBeUndefined()
     expect(found.marks['lbs.0']).toBeUndefined()
   })
 
