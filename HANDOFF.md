@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 01.12.2026, 10:44
+**Last updated:** 01.12.2026, 10:52
 
 This file is how agents resume work after a session restart.
 
@@ -356,6 +356,8 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 - **The user's PC:** it went down without a clean shutdown on 23.11 and 26.11.2026 (cause not found; graphics-driver hang reports on both days; a memory test is not done yet). Commit and push often. Two files exist only on the PC: the VM's admin SSH key and `backend/.env` (runbook "Only on the PC"); the user was advised to copy them into a password manager.
 
 ## Recent log
+
+- **01.12.2026 10:52** The user's ruling: Muse Wonder (Meta API, budget available) drafts the Berlin test gold too, compared against Haiku's work. Haiku's drafts kept first: `mkc gold export` to a scratch file outside the repo (13 items). `mkc gold draft` with the scratch Wonder models file, 11 keys, `--max-eur 0.70`, 10:46:42 to 10:52:29: 10 stored (`1`, `1.1`, `2`, `4.1`, `4.4`, `5.1`, `5.2`, `6.2`, `6.3`, `7.1`), printed `total: 0.739578 EUR` and `stopped: spend 0.739578 EUR reached --max-eur 0.7`; `8` not drafted (still Haiku). Field comparison of the 10 pairs (scratch script): 0 agree in full; recurring differences: Haiku lists `S` as a meter where Wonder has it as a component, Haiku's `Z1` is `Einspeisung` with both directions where Wonder says `Zweirichtung`, Wonder adds inverters (`WR`) Haiku leaves out; `7.1`'s code differs (Haiku `9992000000013`, which fails the check digit (MKC-28 fixtures); Wonder `9992000000133`). The user decides every value in the gold check.
 
 - **01.12.2026 10:44** The user's choice for the two failed Berlin test drafts: Meta `muse-wonder-1.0` (listed by `GET api.meta.ai/v1/models`; not a `-contributor` model). A scratch models file outside the repo set `gold_draft: {provider: meta, model: muse-wonder-1.0}` and the price $4.00 / $20.00 per million (third-party trackers, Meta's own page not read); the repo's `models.yaml` is unchanged. Direct Meta API, not OpenRouter ZDR (public PDF only). `mkc gold draft --operator stromnetz-berlin --key 2.2 --key 6.1 --max-eur 0.10`, 10:43:31 to 10:44:35: `2.2` EUR 0.061831 stored, `6.1` EUR 0.052609 stored, printed `total: 0.114441 EUR for 2 keys, 0 failed calls`. **The cap was overshot:** `gold draft` checks `--max-eur` before each call, not the call's cost, so the second call ran at 0.061831 and ended above 0.10 (a finding for the gold tooling). The Berlin test side's gold drafts now come from two drafters: 11 Haiku, 2 Muse Wonder.
 
