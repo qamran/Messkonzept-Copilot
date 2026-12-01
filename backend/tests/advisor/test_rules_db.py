@@ -224,6 +224,7 @@ def test_load_concepts_keeps_the_operators_records(sessions: sessionmaker[Sessio
     assert [c.body.number for c in theirs] == ["1"]
     assert {c.body.operator for c in ours} == {OPERATOR}
     assert next(c for c in ours if c.body.number == "2").body == C2.body
+    assert {c.document_hash for c in ours} == {C2.body.source.document}
 
 
 def test_match_site_never_uses_needs_review_rows(sessions: sessionmaker[Session]) -> None:

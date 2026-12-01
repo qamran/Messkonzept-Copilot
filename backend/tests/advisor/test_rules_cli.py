@@ -117,8 +117,10 @@ DIGEST = hashlib.sha256(FAKE_PDF).hexdigest()
 
 
 def _store(sessions: sessionmaker[Session], concept: Concept, document: str) -> None:
+    """As the real catalogue stores it: the hash in the record's `document_hash` column, and
+    `body.source.document` holding no hash (Berlin 1 has the operator id, 11 has `unknown`)."""
     body: dict[str, Any] = concept.body.model_dump(mode="json")
-    body["source"]["document"] = document
+    body["source"]["document"] = concept.body.operator
     with sessions.begin() as session:
         session.add(
             Messkonzept(

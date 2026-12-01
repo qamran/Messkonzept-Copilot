@@ -228,7 +228,7 @@ def draft_with_cost(concept: Concept, pages: Mapping[int, str], client: ModelCli
                 "drafted_by": draft_reply.model_id,
                 "checked_by": check_reply.model_id if check_reply is not None else None,
                 "citation": {
-                    "document": concept.body.source.document,
+                    "document": concept.document,
                     "page": drafted.page,
                     "quote": cap_quote(drafted.quote),
                 },

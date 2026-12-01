@@ -45,6 +45,14 @@ class Concept(_Frozen):
     id: int
     concept_key: str
     body: MesskonzeptDraft
+    document_hash: str | None = None
+    """The record's `messkonzept.document_hash`. The real catalogue's `body.source.document`
+    holds no hash (the operator id, or `unknown`), so this is the record's document."""
+
+    @property
+    def document(self) -> str:
+        """The record's document hash; a fixture without the column falls back to the body."""
+        return self.document_hash or self.body.source.document
 
     @property
     def record_key(self) -> str:
@@ -145,7 +153,7 @@ def _ranked(concept: Concept, rules: list[Rule], score: int) -> RankedConcept:
             MatchedRule(id=r.id, status=r.status, provenance=r.provenance)
             for r in sorted(rules, key=lambda r: r.id)
         ],
-        document=concept.body.source.document,
+        document=concept.document,
         page=concept.body.source.page,
     )
 
@@ -201,6 +209,7 @@ def load_concepts(session: Session, operator_id: str | None = None) -> list[Conc
             id=row.id,
             concept_key=row.concept_key,
             body=MesskonzeptDraft.model_validate(row.body),
+            document_hash=row.document_hash,
         )
         for row in session.scalars(query)
     ]

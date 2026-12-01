@@ -217,7 +217,7 @@ def draft(
         raise _fail(f"no concept of {operator} to draft", 2)
     pdf = fetch_pdf(operator)
     digest = hashlib.sha256(pdf).hexdigest()
-    stale = [c.record_key for c in chosen if c.body.source.document != digest]
+    stale = [c.record_key for c in chosen if c.document != digest]
     if stale:
         raise _fail(f"the PDF {digest[:12]} is not the approved records' document: {stale}", 2)
     run = draft_rows(
