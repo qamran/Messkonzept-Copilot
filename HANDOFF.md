@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 01.12.2026, 19:31
+**Last updated:** 01.12.2026, 20:14
 
 This file is how agents resume work after a session restart.
 
@@ -61,9 +61,9 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 
 | Lane | Tickets | File | State |
 |---|---|---|---|
-| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-29 done (PR #262, `1b80b65`); MKC-30 `In progress` (wave 7): the test agent writes the red tests |
+| A. Extraction | MKC-21 → 22 → 23 → 25 → 26 → 28 → 29 → 30 | `handoff/lane-a.md` | MKC-30 done (PR #285, `c4f35ae`, deployed 01.12.2026); next MKC-31 (wave 8) |
 | A2. SachsenNetze and gold | MKC-27 (after MKC-21) → 24 (after MKC-23) | `handoff/lane-a2.md` | MKC-24 done (PR #236, `28254c4`); the lane's chain is done |
-| B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); paused: MKC-37 waits on MKC-30 |
+| B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); MKC-37 unblocked by MKC-30 (wave 8) |
 | C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-47 done (PR #255, `5b3a101`); next MKC-48 waits on MKC-31 |
 | D. RAG | MKC-49 → 50 → (51 after MKC-38) | `handoff/lane-d.md` | MKC-50 done (PR #216, `3636edb`); paused: MKC-51 waits on MKC-38 |
 
@@ -357,6 +357,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **01.12.2026 20:14** MKC-30 done. PR #285 (head `4330229`, CI green after MKC-30.21 #286, the lockfile-only `npm audit fix` for GHSA-ghv9-86vm-4v8m and GHSA-g3hv-75wg-m249, new advisories that would fail any PR) reviewed PASS (comment 7322081879) and merged as `c4f35ae`; #30 closed. `main` pushed to `turing`: both `c4f35ae`. `cd` run 46721928688: production gates approved by the coordinator, backend 20:09:38 (deploy, smoke test: success), frontend 20:12:37; run `success`. Review notes (non-blocking): `handoff/lane-a.md` lines 623 and 631 carry a local scratchpad path (lane A removes them in its next commit); three changed tests (`test_states.py`, `test_baseline.py`, `test_registry.py`) had their reasons only in the lane file (now in the review comment); the mutation pass covered 30.1–30.6 only; `gold_draft.v2` says line breaks become spaces while the form keeps them (a v3 at the next re-draft); the status doc's state line says 30.1–30.20; sub-issues #265–#284 and #286 still open, board moves blocked by GitHub's secondary rate limit. Next: wave 8, MKC-31 (lane A) and MKC-37 (lane B).
 - **01.12.2026 19:31** Approval pass and commit pass done in `mkc_lane_a`. `review_decision`: 19 rows, all `approve`, 18:43:11–18:43:32 (no edits, no rejects; the user approved to keep things moving and will revisit if the records turn out bad, so the catalogue was not compared draft by draft against the drawings). The coordinator ran `commit_approved` once from `review-serve` (`0795fe3`): `committed 19`; `messkonzept` 19 rows. Berlin run 2 `done`: 19 `committed`, 7 `failed`, 0 rejected. Lane A asked to write the Berlin end-to-end line, record the 6.1/vZ1 rulings and MKC-31 scoring notes in decision 102, and open the MKC-30 PR.
 - **01.12.2026 16:03** MKC-30.20 (#284, lane A, to `0795fe3`): Edit on an extraction draft opens `LabelForm` (no JSON box). Coordinator checks: the harness screenshot `queue-edit-1600-light.png` looked at; `ReviewPage.edit` and `ReviewPage.rulings` tests `9 passed`; 4 commits `Refs: …#284`; frontend only. `review-serve` moved to `0795fe3`. Concept 1's gold footnote fixed by the user (saved 1 at the second try; the first edits had gone to 1.1). The user starts Part B, the approval pass.
 - **01.12.2026 15:16** The user verified all 13 Berlin test-side gold items in the gold check (`gold_item`: 13 rows, 13 verified, in `mkc_lane_a`). From the stored payloads: 6.1 one `Z` (Bezug, upstream Z1; ruling A), Z1 kept `Zweirichtung`; 6.2 upstream of Z2 and `Z` is the virtual sum meter `vZ1` (accounting structure; the coordinator's suggestion, the user's choice); 6.3 `Z2` and `Z` at the grid connection. Still open: concept 1's footnote `*1)` keeps a `;` and a trailing `,` the PDF does not print, and 1 and 1.1 have no line breaks in `*1)` (whitespace is ignored in scoring; the punctuation is not). Next: the approval pass on the extraction drafts in `/review`, then the worker's commit pass and the Berlin end-to-end line.
