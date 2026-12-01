@@ -1,10 +1,12 @@
-"""MKC-37: the real `backend/data/rules.yaml` (AI-drafted; provenance per row).
+"""MKC-37: the real `backend/data/rules.yaml` (provenance per row).
 
-Structural checks only: the content is drafted by one live run after the coordinator's go
-(ruling 2) and verified by the user in the product (ruling 1), never by these tests.
+Structural checks only. The file holds rows derived from the approved catalogue and the
+Codeliste, plus AI-drafted prose conditions from one live run after the coordinator's go
+(new ruling 1 (b), (f)); a human verifies `needs_review` rows in the product, never in it.
 """
 
 from mkc.advisor.rules import RULES_FILE, load_rules_file
+from mkc.models.config import load_models_config
 from mkc.reference.lbs import load_lbs
 
 
@@ -12,14 +14,31 @@ def test_rules_file_exists() -> None:
     assert RULES_FILE.is_file(), f"{RULES_FILE} is missing"
 
 
-def test_every_row_has_provenance_and_a_source() -> None:
+def test_every_row_has_a_source() -> None:
     rules = load_rules_file()
 
     assert rules, "the rule table is empty"
     for rule in rules:
-        assert rule.provenance.drafted_by.strip(), rule.id
         assert rule.provenance.sources, rule.id
         assert all(s.strip() for s in rule.provenance.sources), rule.id
+
+
+def test_derived_rows_cite_an_lbs_structure() -> None:
+    for rule in load_rules_file():
+        if rule.status == "derived":
+            assert any(code in " ".join(rule.provenance.sources) for code in rule.lbs), rule.id
+
+
+def test_machine_verified_rows_name_two_model_families() -> None:
+    from mkc.gold.draft import model_family
+
+    for rule in load_rules_file():
+        if rule.status != "machine_verified":
+            continue
+        drafted, checked = rule.provenance.drafted_by, rule.provenance.checked_by
+        assert drafted and checked, rule.id
+        families = {model_family(*m.split(":", 1)) for m in (drafted, checked)}
+        assert len(families) == 2, rule.id
 
 
 def test_row_ids_are_unique() -> None:
@@ -35,7 +54,17 @@ def test_every_lbs_code_is_in_the_codeliste() -> None:
         assert set(rule.lbs) <= known, rule.id
 
 
-def test_drafted_rows_are_unverified() -> None:
+def test_no_row_is_human_verified_in_the_file() -> None:
     for rule in load_rules_file():
+        assert rule.status != "human_verified", rule.id
         assert rule.verified_by is None, rule.id
-        assert rule.verified_at is None, rule.id
+
+
+def test_rule_roles_are_configured_and_independent() -> None:
+    from mkc.advisor.drafting import ensure_rule_checker_independent
+
+    config = load_models_config()
+
+    assert "rule_draft" in config.roles
+    assert "rule_check" in config.roles
+    ensure_rule_checker_independent(config)
