@@ -92,30 +92,30 @@ Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLb
 - G. One live drafting run (`rule_draft` plus `rule_check`) over Berlin's prose conditions, budget EUR 0.30, only after the coordinator's go.
 - H. The two 5 s vitest timeouts in lane A's files are not lane B's; re-run and note them in the PR body.
 
-### Open questions for the coordinator (they block the live-run go and the user task)
+### Coordinator rulings on the open questions (01.12.2026; decisions 108 (8) to (10), 109 (2))
 
-Derived rows alone over the 19 local Berlin records (`mkc_lane_a`, read-only, 01.12.2026):
+1. The drawing doesn't decide the feed-in: derived rows set `feed_in` only from a stated LBS structure that decides it (required Verbrauch MaLo: `surplus`); otherwise unset, and a drafted row may state it. Built (`ecff6bf`, test changed test-first in `d1fcfd6`).
+2. Drafted rows only narrow: a contradiction with the derived row is `needs_review` with "contradicts derived <field>". Built (`5fc6e0f`).
+3. Quotes: verbatim, at most 300 characters with the page, cut at a sentence boundary with "…". Built (`5fc6e0f`).
+4. Ambiguous results with several Berlin concepts are fine; MKC-38 asks follow-up questions.
+5. Live drafting go granted once 1 to 3 are built and the gate exits 0: one run, failed items not retried, cap EUR 0.30, own page only; then `mkc advisor rules sync` into `mkc_lane_b` after importing the catalogue backup.
 
-- no PV: `none []`; PV full feed-in: `none []`
-- PV surplus, no generation meter: `ambiguous ['1', '2', '8']`
-- PV surplus, generation meter: `ambiguous ['3', '4', '5', '7.1', '6.2']`
-- PV surplus, battery on the shared inverter: `ambiguous ['1.2', '2.1', '2.2']`
-- PV surplus, generation meter, battery on its own inverter: `ambiguous ['3.2', '3.3', '4.1', '4.2', '5.1', '5.2']`
-- heat pump Modul 2, no PV: `match ['11']`; PV surplus with a generation meter and a heat pump: `match ['11.1']`
+Derived rows alone over the 19 local Berlin records before the rulings (`mkc_lane_a`, read-only):
 
-1. **The drawing alone can't tell most Berlin concepts apart.** 1, 2 and 8 have the same drawing, so do 1.2, 2.1 and 2.2, and 3.2 to 5.2. Berlin draws its full feed-in concepts 1 and 1.2 ("Volleinspeisung") with a `Zweirichtung` meter, so the pinned mapping (decision 109 (2)) gives `surplus`, and a full feed-in site matches nothing. Inverter prose rows alone won't separate full from surplus feed-in. Options: read `feed_in` from the LBS structure where the drawing is ambiguous (`9992000000034` has an optional Verbrauch MaLo, `0-1`; `9992000000042` a required one); or let the drafted rows also state the feed-in and other fields where the text states them. Not built: it changes the test agent's mapping.
-2. **A drafted row can contradict its derived row.** The draft prompt allows every field. A drafted `feed_in: full` on 1.2, ANDed with the derived `surplus`, makes a `machine_verified` row under which the concept never matches, silently. Limit drafted rows to the three prose fields (`battery_inverter`, `sve_modul14a`, `extra_households`), or flag a contradiction as `needs_review`? (Linked to 1.)
-3. **May verbatim PDF quotes be committed in `rules.yaml`?** Each drafted row holds one quote (a sentence or two from the operator's public PDF) as its citation. Gold already holds verbatim footnotes under the facts-only rule (`mkc.gold.facts`: no image, no string over 2,000 characters); a cap on the quote length (for example 500 characters) would keep it a fact. Fine as is, or cap it?
+- PV surplus, no generation meter: `ambiguous ['1', '2', '8']`; with a generation meter: `ambiguous ['3', '4', '5', '7.1', '6.2']`
+- PV surplus, battery shared: `ambiguous ['1.2', '2.1', '2.2']`; generation meter and battery separate: `ambiguous ['3.2', '3.3', '4.1', '4.2', '5.1', '5.2']`
+- PV full feed-in: `none []`; no PV: `none []`; heat pump Modul 2: `match ['11']`; PV, generation meter and heat pump: `match ['11.1']`
 
 ## Next steps
 
 1. Test agent: mutation pass on the branch head.
-2. Live drafting and cross-check run: only after the coordinator's go. 11 Berlin concepts (those with a battery or a controllable consumer: 1.2, 2.1, 2.2, 3.2, 3.3, 4.1, 4.2, 5.1, 5.2, 11, 11.1), drafter `openrouter:google/gemini-3.8-flash`, checker `openrouter:anthropic/claude-haiku-5.5`; 22 calls at most, each with the concept's own page only. Expected about EUR 0.03 (page text measured from the cached Berlin PDF: about 6,100–8,100 drafter and 4,000–5,400 checker input tokens in all, at 4 or 3 characters a token), about EUR 0.16 if each call spends 2,000 output tokens on reasoning; cap `--max-eur 0.30`. Waits for questions 1 to 3. Then `mkc advisor rules sync` locally, and every call logged here.
+2. Live drafting and cross-check run: only after the coordinator's go. 11 Berlin concepts (those with a battery or a controllable consumer: 1.2, 2.1, 2.2, 3.2, 3.3, 4.1, 4.2, 5.1, 5.2, 11, 11.1), drafter `openrouter:google/gemini-3.8-flash`, checker `openrouter:anthropic/claude-haiku-5.5`; 22 calls at most, each with the concept's own page only. Expected about EUR 0.03 (page text measured from the cached Berlin PDF: about 6,100–8,100 drafter and 4,000–5,400 checker input tokens in all, at 4 or 3 characters a token), about EUR 0.16 if each call spends 2,000 output tokens on reasoning; cap `--max-eur 0.30`. Go granted; concept list and estimate recomputed before the run. Then `mkc advisor rules sync` locally, and every call logged here.
 3. User task: verify only the `needs_review` rows in `/advisor/rules`; hours logged.
 4. Development agent: open the PR after the mutation pass (`Closes #37`, the changed red test, the shared files, commits over 200 lines).
 
 ## Recent log
 
+- **01.12.2026 22:09** Development agent: coordinator rulings recorded: decisions 108 (8) to (10), 109 (2) rewritten (feed-in), 110 (review reason), status doc.
 - **01.12.2026 22:09** Development agent: the review page shows "Why it needs review: <reason>"; `npx vitest run src/pages/AdvisorRulesPage src/lib/advisorRules`: `Tests  20 passed (20)`.
 - **01.12.2026 22:09** Development agent: `prose_candidates` adds PV concepts whose derived row leaves the feed-in open.
 - **01.12.2026 22:09** Development agent: rulings 2 and 3 built: drafted rows drop values the derived row repeats, a contradiction is `needs_review` with `review_reason` "contradicts derived <field>", every `needs_review` row says why, quotes capped at 300 characters (`cap_quote`, `Citation` max 300); `feed_in` added to the drafted fields; column `review_reason` added to migration 0020 (not merged yet); `tests/advisor`: `229 passed`.
