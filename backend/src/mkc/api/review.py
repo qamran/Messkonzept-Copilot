@@ -13,6 +13,9 @@
   decision 89); the list never shows a drafted value. Each key comes with a label `template`
   of facts the harness knows without a model (MKC-30.9), and a label that still holds one of
   its `TODO:` placeholders is refused.
+- `GET /api/review/gold`, `POST /api/review/gold/{key}`: the gold check (MKC-30.11): the
+  drafted gold items, verified in the review page through the import path (`import_items`),
+  with `If-Match: "<version>"`.
 
 Routes are plain `def`: the database, the PDF and the decision calls block. The two region
 routes are the exception (MKC-30.8, decision 102 (7)): the page asks for every region at once,
@@ -50,7 +53,14 @@ from mkc.extraction.render import RegionOutsidePage, page_size, render_region
 from mkc.extraction.segment import ConceptRegion, NoSegmenter, segment_document
 from mkc.extraction.storage import LOCAL_CACHE_DIR
 from mkc.extraction.text import page_lines
-from mkc.gold.exchange import KIND, GoldFileError, blind_row
+from mkc.gold.exchange import (
+    KIND,
+    GoldFileError,
+    blind_row,
+    drafted_item,
+    drafted_items,
+    import_items,
+)
 from mkc.gold.facts import facts_only_problems
 from mkc.gold.split import load_split, natural_order, split_path
 from mkc.harness.blobs import PREFIX, BlobStore
@@ -361,21 +371,31 @@ def blind_items(_admin: Admin, store: Store) -> list[dict[str, Any]]:
     ]
 
 
-@router.post("/blind/{key}")
-def save_blind_label(key: str, body: BlindLabel, admin: Admin) -> dict[str, Any]:
-    """The user's label for `key`, stored as its blind gold item, verified by the admin."""
+def _check_gold(payload: dict[str, Any], field: str) -> None:
+    """422 unless `payload` may be gold: a `MesskonzeptDraft` (each error's `loc` starts with
+    `body`, `field`, so the page shows it at its field, MKC-30.10), facts only, and no
+    template placeholder left."""
     try:
-        MesskonzeptDraft.model_validate(body.label)
+        MesskonzeptDraft.model_validate(payload)
     except ValidationError as error:
-        detail = error.errors(include_url=False, include_input=False)
+        detail = [
+            {**e, "loc": ["body", field, *e["loc"]]}
+            for e in error.errors(include_url=False, include_input=False)
+        ]
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=detail) from None
-    problems = facts_only_problems(body.label)
+    problems = facts_only_problems(payload)
     if problems:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=problems)
-    left = _placeholders(body.label)
+    left = _placeholders(payload, field)
     if left:  # an untouched template is never gold (MKC-30.9)
         message = f"replace every {TEMPLATE_MARK} placeholder first: {', '.join(left)}"
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=message)
+
+
+@router.post("/blind/{key}")
+def save_blind_label(key: str, body: BlindLabel, admin: Admin) -> dict[str, Any]:
+    """The user's label for `key`, stored as its blind gold item, verified by the admin."""
+    _check_gold(body.label, "label")
     try:
         with _sessions().begin() as session:
             row = blind_row(session, key, split_path())
@@ -387,6 +407,77 @@ def save_blind_label(key: str, body: BlindLabel, admin: Admin) -> dict[str, Any]
     except IntegrityError:  # a parallel first label of the same key
         raise HTTPException(status.HTTP_409_CONFLICT, detail="saved in parallel; retry") from None
     return {"key": key, "split": split, "label": body.label}
+
+
+# --- the gold check (MKC-30.11) --------------------------------------------------------------
+
+
+class GoldVerification(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    payload: dict[str, Any]
+
+
+@router.get("/gold")
+def gold_items(_admin: Admin) -> list[dict[str, Any]]:
+    """The drafted gold items (never a blind label, never an extractor draft), unverified
+    first, each with its `version` (the payload's `body_hash`) for `If-Match`."""
+    with _sessions()() as session:
+        rows = drafted_items(session)
+        items = [
+            {
+                "key": row.key,
+                "split": row.split,
+                "drafted_by": row.drafted_by,
+                "verified_by": row.verified_by,
+                "payload": row.payload,
+                "version": body_hash(row.payload),
+            }
+            for row in rows
+        ]
+    return sorted(items, key=lambda i: (i["verified_by"] is not None, natural_order(i["key"])))
+
+
+@router.post("/gold/{key}")
+def verify_gold(
+    key: str,
+    body: GoldVerification,
+    admin: Admin,
+    if_match: Annotated[str | None, Header(max_length=200)] = None,
+) -> dict[str, Any]:
+    """Store the user's checked payload for the drafted item of `key` and mark it verified
+    by the admin, through `import_items` (the CLI's verify path: `drafted_by` stays, no blind
+    row is written). `If-Match` must name the version the user read: 428 without, 412 when
+    the item changed in the meantime (another tab or an import)."""
+    seen = _etag(if_match)
+    if seen is None:
+        raise HTTPException(
+            status.HTTP_428_PRECONDITION_REQUIRED, detail="the If-Match header is required"
+        )
+    _check_gold(body.payload, "payload")
+    with _sessions().begin() as session:
+        row = drafted_item(session, key, lock=True)
+        if row is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no drafted gold item {key}")
+        if body_hash(row.payload) != seen:
+            raise HTTPException(
+                status.HTTP_412_PRECONDITION_FAILED,
+                detail="the item changed since it was read; reload it",
+            )
+        try:
+            import_items(
+                session, {"items": [{"key": key, "payload": body.payload}]}, verified_by=admin.id
+            )
+        except GoldFileError as error:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, error.problems) from None
+        result = {
+            "key": key,
+            "split": row.split,
+            "drafted_by": row.drafted_by,
+            "verified_by": row.verified_by,
+            "payload": row.payload,
+            "version": body_hash(row.payload),
+        }
+    return result
 
 
 @router.get("/blind/{key}/region")
