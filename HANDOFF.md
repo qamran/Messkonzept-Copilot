@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 01.12.2026, 11:16
+**Last updated:** 01.12.2026, 11:46
 
 This file is how agents resume work after a session restart.
 
@@ -357,6 +357,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **01.12.2026 11:46** MKC-30.13 (#277, lane A, `32a9672` to `6fd1312`): the gold drafter gets the operator's legend (prompt `gold_draft.v1`, column `gold_item.draft_prompt`, migration 0019). Coordinator checks: `tests/gold/test_gold_draft_legend.py` `8 passed`; 6 commits `Refs: …#277`. `mkc_lane_a` migrated to 0019. Re-draft with Muse Wonder and the legend, `--side test --max-eur 1.00`, 11:40:58 to 11:45:53: `1` skipped (already verified by the user), 12 stored, printed `total: 0.733049 EUR for 13 keys, 0 failed calls`; Haiku's second opinions kept on the 10 keys that had them. Legend vs no legend (scratch comparison of the 12): 4 agree in full (4.4, 5.1, 7.1; 1 verified); with the legend Wonder drops every `WR` (the Berlin legend has no WR label), sets `Z2` to `Erzeugung` in 6.2 and 6.3 and `Z1` to `Zweirichtung` in 6.1 (was `Summenzähler`); applications are paraphrased differently. The no-legend export is kept outside the repo.
 - **01.12.2026 11:16** MKC-30.12 (#276, lane A, `b11d4aa` to `7a0f41c`): second-opinion hints in the gold check. Coordinator checks: the new tests re-run green (backend `7 passed`, frontend `3 passed`), 9 commits `Refs: …#276`. `mkc_lane_a` migrated `0017 -> 0018`; `mkc gold second-opinion` on the Haiku export printed `11 second opinions stored, 2 skipped (blind items or the item's own drafter)`. API and Vite restarted; the user starts the gold check.
 
 - **01.12.2026 10:58** The user's go: concept `8` re-drafted with Muse Wonder (`--max-eur 0.20`, 10:57:34 to 10:58:01): printed `total: 0.037718 EUR for 1 keys, 0 failed calls`. All 13 Berlin test-side gold drafts in `mkc_lane_a` are now `meta:muse-wonder-1.0`, none verified. Against Haiku, `8` differs in the title's ending and a `WR` only Wonder lists. The user also chose second-opinion hints (Haiku's differing values) in the gold check: sent to lane A as MKC-30.12.
