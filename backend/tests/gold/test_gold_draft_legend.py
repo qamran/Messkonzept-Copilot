@@ -11,7 +11,7 @@ Pinned interface (module `mkc.gold.draft`):
         # the user message holds `<legend>{entries as JSON, < and > escaped}</legend>` after
         # `<concept>`; everything else in it is as before
         # NoLegend (a ValueError) before any call when the legend is empty (no legend page)
-    GoldDraft.prompt == PROMPT_VERSION == "gold_draft.v1"   # backend/prompts/gold_draft.v1.md
+    GoldDraft.prompt == PROMPT_VERSION   # backend/prompts/<PROMPT_VERSION>.md (v2 since MKC-30.14)
     GoldItem.draft_prompt   # migration 0019: the prompt a drafted row was made with
 
 `mkc gold draft` reads the legend of the fetched catalogue and exits 2 before any call when
@@ -90,9 +90,9 @@ def test_the_prompt_comes_from_its_versioned_file() -> None:
     from mkc.gold.draft import PROMPT_VERSION
 
     sent, made = _sent()
-    assert PROMPT_VERSION == "gold_draft.v1"
+    assert PROMPT_VERSION.startswith("gold_draft.v")  # v2 since MKC-30.14
     assert made.prompt == PROMPT_VERSION
-    file = Path(__file__).resolve().parents[2] / "prompts" / "gold_draft.v1.md"
+    file = Path(__file__).resolve().parents[2] / "prompts" / f"{PROMPT_VERSION}.md"
     system = next(m for m in sent if m.type == "system").content
     assert system.strip() in file.read_text(encoding="utf-8")
     assert "legend" in system
@@ -163,7 +163,9 @@ def test_mkc_gold_draft_sends_the_catalogues_legend_and_records_the_prompt(
     assert json.loads(found.group(1)) == {k: v.model_dump() for k, v in legend.entries.items()}
     with Session(gold_engine) as session:
         row = session.scalars(select(GoldItem)).one()
-        assert row.draft_prompt == "gold_draft.v1"
+        from mkc.gold.draft import PROMPT_VERSION
+
+        assert row.draft_prompt == PROMPT_VERSION
 
 
 def test_mkc_gold_draft_refuses_a_catalogue_without_a_legend(
