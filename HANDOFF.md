@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 01.12.2026, 12:31
+**Last updated:** 01.12.2026, 12:46
 
 This file is how agents resume work after a session restart.
 
@@ -357,6 +357,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **01.12.2026 12:46** MKC-30.15 (#279, lane A, `f85a067` to `a1dcc86`): the gold check colours the second-opinion differences (amber differs, green only here, red missing with Add; text badges; a legend with counts; live as the user edits). Coordinator checks: backend `7 passed`, frontend `10 passed` (`compare.test.ts`, `ReviewPage.gold.hints.test.tsx`); 6 commits `Refs: …#279`. API and Vite restarted; the user starts the gold check.
 - **01.12.2026 12:31** MKC-30.14 (#278, lane A, `75d137f` to `c182789`): prompt `gold_draft.v2` (the user's footnote rule: one entry per marked footnote with its continuation lines, marker kept, one per unmarked note paragraph, verbatim; and the inverter rule), form help texts, footnotes compared by marker in the gold-check hints; `read_diagram.v1` unchanged. Coordinator checks: `test_gold_draft_v2.py` `4 passed`, `LabelForm.help.test.tsx` `2 passed`; 6 commits `Refs: …#278`. Re-draft of the Berlin test side with Muse Wonder and v2, `--max-eur 1.00`, 12:24:37 to 12:31:08: `1` skipped (verified), 12 stored with `draft_prompt` `gold_draft.v2`, printed `total: 0.830483 EUR for 13 keys, 0 failed calls`; Haiku's second opinions kept on 10. v1 vs v2 (scratch comparison): `WR` now on every drawn inverter (e.g. 5.2 0 to 4), footnotes split by marker with the unmarked note paragraphs as their own entries, LBS codes unchanged. The v1 export is kept outside the repo.
 - **01.12.2026 12:06** The user's ruling for the Berlin test gold: record the inverter (`WR`) wherever the drawing shows its symbol, even though the Berlin legend has no WR label (the schema has the kind `WR`; the validator treats an unnamed inverter as the warning `component_unnamed`). It applies to all 13 keys; the legend re-draft left `WR` out, so the user adds it in the gold check. Concept `1` (verified) already has `WR` on `Z1`. For lane A's decision log at the next MKC-30 docs commit.
 - **01.12.2026 11:46** MKC-30.13 (#277, lane A, `32a9672` to `6fd1312`): the gold drafter gets the operator's legend (prompt `gold_draft.v1`, column `gold_item.draft_prompt`, migration 0019). Coordinator checks: `tests/gold/test_gold_draft_legend.py` `8 passed`; 6 commits `Refs: …#277`. `mkc_lane_a` migrated to 0019. Re-draft with Muse Wonder and the legend, `--side test --max-eur 1.00`, 11:40:58 to 11:45:53: `1` skipped (already verified by the user), 12 stored, printed `total: 0.733049 EUR for 13 keys, 0 failed calls`; Haiku's second opinions kept on the 10 keys that had them. Legend vs no legend (scratch comparison of the 12): 4 agree in full (4.4, 5.1, 7.1; 1 verified); with the legend Wonder drops every `WR` (the Berlin legend has no WR label), sets `Z2` to `Erzeugung` in 6.2 and 6.3 and `Z1` to `Zweirichtung` in 6.1 (was `Summenzähler`); applications are paraphrased differently. The no-legend export is kept outside the repo.
