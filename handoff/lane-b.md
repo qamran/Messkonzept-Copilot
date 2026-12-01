@@ -96,6 +96,7 @@ Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLb
 
 ## Recent log
 
+- **01.12.2026 21:28** Development agent: `advisor_rule` table: ORM model and migration 0020 (down_revision 0019, main's head).
 - **01.12.2026 21:28** Development agent: sub-issues #296 to #303 (MKC-37.1 to .8) created, assigned to `qamran`, linked to #37; roles `rule_draft` (google/gemini-3.8-flash) and `rule_check` (anthropic/claude-haiku-5.5) added.
 - **01.12.2026 21:16** Test agent: `12fb59c` mints tokens per request in `test_rules_api.py`, makes the missing-page case real, keys the system-message check on a marker, and refuses a same-family checker in `draft_rule`. Backend `8 errors in 0.68s`; with `--continue-on-collection-errors` `54 passed, 8 errors in 11.25s`. Branch pushed.
 - **01.12.2026 21:08** Test agent: red tests adjusted for the new ruling 1, `2bf320a` to `5e7e837` (6 commits; new `test_derive.py`, `test_drafting.py`). Backend `8 errors in 0.76s` (missing `match`, `rules`, `derive`, `drafting`); frontend `Test Files  2 failed (2)`; typecheck 3 TS2307.
