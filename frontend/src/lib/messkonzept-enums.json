@@ -1,6 +1,17 @@
 {
-  "purpose": ["Bezug", "Einspeisung", "Zweirichtung", "Erzeugung", "Abgrenzung", "sVE", "Summenzähler"],
-  "direction": ["Bezug", "Einspeisung"],
+  "purpose": [
+    "Bezug",
+    "Einspeisung",
+    "Zweirichtung",
+    "Erzeugung",
+    "Abgrenzung",
+    "sVE",
+    "Summenzähler"
+  ],
+  "direction": [
+    "Bezug",
+    "Einspeisung"
+  ],
   "component_kind": {
     "G": "generator",
     "B": "battery",
@@ -10,6 +21,30 @@
     "sVE": "sVE",
     "S": "sensor"
   },
-  "formula_provenance": ["printed", "derived"],
-  "lbs_provenance": ["stated", "inferred"]
+  "formula_provenance": [
+    "printed",
+    "derived"
+  ],
+  "lbs_provenance": [
+    "stated",
+    "inferred"
+  ],
+  "purpose_meaning": {
+    "Bezug": "Measures only the energy the site draws from the grid.",
+    "Einspeisung": "Measures only the energy the site feeds into the grid.",
+    "Zweirichtung": "Measures both directions at one point, energy drawn from and fed into the grid, in separate registers.",
+    "Erzeugung": "Measures what a generating plant produces, at the plant, before any of it is used on site.",
+    "Abgrenzung": "Separates an amount of energy that is billed or credited differently from the rest of the site.",
+    "sVE": "Measures a controllable consumer (§ 14a EnWG), such as a heat pump or wallbox, on its own.",
+    "Summenzähler": "Adds up the energy of several meters or plants behind it into one total."
+  },
+  "component_meaning": {
+    "G": "A generating plant, such as PV modules or a CHP unit.",
+    "B": "A battery storage system.",
+    "WR": "An inverter: turns the direct current of a plant or battery into grid alternating current.",
+    "SE": "A control unit through which the grid operator steers a controllable consumer.",
+    "SV": "A controllable consumer (§ 14a EnWG), such as a heat pump or wallbox.",
+    "sVE": "A controllable consumer as SachsenNetze labels it; the same kind of device as SV.",
+    "S": "An energy-flow direction sensor; a device, never a meter."
+  }
 }

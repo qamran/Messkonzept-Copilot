@@ -6,12 +6,14 @@ import { Button } from '@/components/ui/button'
 import type { Ghost, Mark } from '@/lib/compare'
 import {
   COMPONENT_KINDS,
+  COMPONENT_MEANINGS,
   DIRECTIONS,
   emptyMeter,
   type FieldErrors,
   FORMULA_PROVENANCES,
   type LabelFormState,
   LBS_PROVENANCES,
+  PURPOSE_MEANINGS,
   PURPOSES,
   toLabel,
 } from '@/lib/messkonzept'
@@ -250,6 +252,7 @@ function Choice({
   onChoice,
   options,
   empty,
+  meanings,
 }: {
   path: string
   name: string
@@ -258,9 +261,15 @@ function Choice({
   onChoice: (choice: string) => void
   options: ReadonlyArray<{ value: string; name: string }>
   empty: string
+  /** MKC-30.18: what each value means (the shared source the vocabulary doc is checked against). */
+  meanings?: Readonly<Record<string, string>>
 }) {
   const { errors, marks, id, invalid } = useContext(FormContext)
   const mark = marks[path]
+  const meaning = meanings?.[choice]
+  const described = [invalid(path)['aria-describedby'], meaning ? `${id(path)}-meaning` : undefined]
+    .filter(Boolean)
+    .join(' ')
   return (
     <div className="min-w-0 space-y-1" {...diffProps(mark)}>
       <label htmlFor={id(path)} className="sr-only">
@@ -273,14 +282,20 @@ function Choice({
         value={choice}
         onChange={(event) => onChoice(event.target.value)}
         {...invalid(path)}
+        aria-describedby={described || undefined}
       >
         <option value="">{empty}</option>
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <option key={option.value} value={option.value} title={meanings?.[option.value]}>
             {option.name}
           </option>
         ))}
       </select>
+      {meaning ? (
+        <p id={`${id(path)}-meaning`} className="text-xs text-muted-foreground">
+          {meaning}
+        </p>
+      ) : null}
       <MarkLine mark={mark} />
       <ErrorText id={`${id(path)}-error`} error={errors[path]} />
     </div>
@@ -524,6 +539,7 @@ export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {}, in
                     onChoice={(choice) => update((d) => void (d.meters[i].purpose = choice))}
                     options={PURPOSES.map((p) => ({ value: p, name: p }))}
                     empty="Choose…"
+                    meanings={PURPOSE_MEANINGS}
                   />
                   <Remove
                     what={`meter ${i + 1}`}
@@ -632,6 +648,7 @@ export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {}, in
                     name: k.name === k.value ? k.value : `${k.value} – ${k.name}`,
                   }))}
                   empty="Choose…"
+                  meanings={COMPONENT_MEANINGS}
                 />
                 <Choice
                   path={`components.${i}.attached_to`}

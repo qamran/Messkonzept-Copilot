@@ -11,6 +11,10 @@ export const COMPONENT_KINDS: ReadonlyArray<{ value: string; name: string }> = O
 ).map(([value, name]) => ({ value, name }))
 export const FORMULA_PROVENANCES: readonly string[] = enums.formula_provenance
 export const LBS_PROVENANCES: readonly string[] = enums.lbs_provenance
+/** MKC-30.18: what each purpose and kind means, as the form shows it; the vocabulary doc
+ * (docs/011220261446-messkonzept-vocabulary.md) is checked against these. */
+export const PURPOSE_MEANINGS: Readonly<Record<string, string>> = enums.purpose_meaning
+export const COMPONENT_MEANINGS: Readonly<Record<string, string>> = enums.component_meaning
 
 /** Starts every placeholder of a blind template (the API's `TEMPLATE_MARK`, MKC-30.9). */
 export const TEMPLATE_MARK = 'TODO:'
