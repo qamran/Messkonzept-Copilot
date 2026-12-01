@@ -4,7 +4,7 @@ Structural checks only. Coordinator ruling E (01.12.2026): the file holds only t
 AI-drafted prose rows from one live run after the coordinator's go (new ruling 1 (b), (f)),
 with their status and provenance; derived rows are computed at sync time from each
 environment's own catalogue, so none is in the file. A human verifies `needs_review` rows in
-the product, never in it. Until the live run the file is empty (`rules: []`).
+the product, never in it.
 """
 
 from mkc.advisor.rules import RULES_FILE, load_rules_file
@@ -17,7 +17,10 @@ def test_rules_file_exists() -> None:
 
 
 def test_every_row_has_a_source() -> None:
-    for rule in load_rules_file():
+    rules = load_rules_file()
+
+    assert rules, "the rule table is empty"  # restored: the live run filled the file
+    for rule in rules:
         assert rule.provenance.sources, rule.id
         assert all(s.strip() for s in rule.provenance.sources), rule.id
 
