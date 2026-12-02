@@ -1,0 +1,174 @@
+# E8 set "stated" (MKC-48, decision 124): "is it stated?" per fact of the advisor.
+# Synthetic only. Every item is `derived`: a `true` text was built with a sentence that states the
+# fact (a value, or an explicit "no"); a `false` text was built from the same kind of site without
+# that sentence, so the fact would have to be guessed.
+set: stated
+items:
+- id: st-dev-01
+  split: dev
+  text: Einfamilienhaus mit PV-Anlage, 9,8 kWp.
+  fact: pv.kwp
+  label: true
+  origin: derived
+- id: st-dev-02
+  split: dev
+  text: Einfamilienhaus mit einer PV-Anlage auf dem Dach.
+  fact: pv.kwp
+  label: false
+  origin: derived
+- id: st-dev-03
+  split: dev
+  text: Haus mit PV-Anlage, 8 kWp, Überschusseinspeisung.
+  fact: pv.feed_in
+  label: true
+  origin: derived
+- id: st-dev-04
+  split: dev
+  text: Haus mit PV-Anlage, 8 kWp, und Wärmepumpe.
+  fact: pv.feed_in
+  label: false
+  origin: derived
+- id: st-dev-05
+  split: dev
+  text: PV-Anlage mit 6 kWp; die Erzeugung wird über einen eigenen Erzeugungszähler gemessen.
+  fact: pv.generation_metered
+  label: true
+  origin: derived
+- id: st-dev-06
+  split: dev
+  text: PV-Anlage mit 6 kWp und Überschusseinspeisung.
+  fact: pv.generation_metered
+  label: false
+  origin: derived
+- id: st-dev-07
+  split: dev
+  text: Haus mit PV-Anlage und einem Batteriespeicher, 10 kWh.
+  fact: battery.present
+  label: true
+  origin: derived
+- id: st-dev-08
+  split: dev
+  text: Haus mit PV-Anlage, 9 kWp, und Wallbox.
+  fact: battery.present
+  label: false
+  origin: derived
+- id: st-dev-09
+  split: dev
+  text: Der Batteriespeicher hängt am PV-Wechselrichter (DC-gekoppelt).
+  fact: battery.inverter
+  label: true
+  origin: derived
+- id: st-dev-10
+  split: dev
+  text: Haus mit PV-Anlage und Batteriespeicher, 8 kWh.
+  fact: battery.inverter
+  label: false
+  origin: derived
+- id: st-dev-11
+  split: dev
+  text: Wärmepumpe als steuerbare Verbrauchseinrichtung nach §14a EnWG, Modul 2.
+  fact: sve.modul14a
+  label: true
+  origin: derived
+- id: st-dev-12
+  split: dev
+  text: Haus mit Wärmepumpe, die vom Netzbetreiber gesteuert werden kann.
+  fact: sve.modul14a
+  label: false
+  origin: derived
+- id: st-dev-13
+  split: dev
+  text: 'Zweifamilienhaus: eine weitere Wohnung hängt am selben Netzanschluss.'
+  fact: extra_households
+  label: true
+  origin: derived
+- id: st-dev-14
+  split: dev
+  text: Haus mit PV-Anlage, 7 kWp, und Wärmepumpe.
+  fact: extra_households
+  label: false
+  origin: derived
+- id: st-test-01
+  split: test
+  text: Reihenhaus, die PV-Anlage hat 7 kWp Leistung.
+  fact: pv.kwp
+  label: true
+  origin: derived
+- id: st-test-02
+  split: test
+  text: Reihenhaus mit PV-Anlage und Wallbox.
+  fact: pv.kwp
+  label: false
+  origin: derived
+- id: st-test-03
+  split: test
+  text: Die PV-Anlage (5 kWp) speist ihre gesamte Erzeugung ein (Volleinspeisung).
+  fact: pv.feed_in
+  label: true
+  origin: derived
+- id: st-test-04
+  split: test
+  text: Die PV-Anlage hat 5 kWp und steht auf der Garage.
+  fact: pv.feed_in
+  label: false
+  origin: derived
+- id: st-test-05
+  split: test
+  text: PV-Anlage, 10 kWp, ohne eigenen Erzeugungszähler.
+  fact: pv.generation_metered
+  label: true
+  origin: derived
+- id: st-test-06
+  split: test
+  text: PV-Anlage, 10 kWp, auf dem Carport.
+  fact: pv.generation_metered
+  label: false
+  origin: derived
+- id: st-test-07
+  split: test
+  text: Wohnhaus mit PV-Anlage, kein Batteriespeicher vorhanden.
+  fact: battery.present
+  label: true
+  origin: derived
+- id: st-test-08
+  split: test
+  text: Wohnhaus mit PV-Anlage, 4 kWp.
+  fact: battery.present
+  label: false
+  origin: derived
+- id: st-test-09
+  split: test
+  text: Der Speicher hat einen eigenen Batteriewechselrichter (AC-gekoppelt).
+  fact: battery.inverter
+  label: true
+  origin: derived
+- id: st-test-10
+  split: test
+  text: Doppelhaushälfte mit PV und einem Stromspeicher.
+  fact: battery.inverter
+  label: false
+  origin: derived
+- id: st-test-11
+  split: test
+  text: Wallbox nach §14a EnWG mit Modul 1 (pauschale Netzentgeltreduzierung).
+  fact: sve.modul14a
+  label: true
+  origin: derived
+- id: st-test-12
+  split: test
+  text: Haus mit Wallbox, 11 kW, als steuerbare Verbrauchseinrichtung.
+  fact: sve.modul14a
+  label: false
+  origin: derived
+- id: st-test-13
+  split: test
+  text: Am Netzanschluss hängen keine weiteren Haushalte.
+  fact: extra_households
+  label: true
+  origin: derived
+- id: st-test-14
+  split: test
+  text: Haus mit Batteriespeicher und Wallbox.
+  fact: extra_households
+  label: false
+  origin: derived

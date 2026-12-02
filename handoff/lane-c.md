@@ -286,6 +286,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **02.12.2026 23:28** Development agent (MKC-48.2): committed set `eval/e8/stated.yaml`: 14 dev and 14 test items, one true and one false per fact and side; every item `derived` (synthetic, built from templates, no model call).
+
 - **02.12.2026 23:28** Development agent (MKC-48.2): committed set `eval/e8/scope.yaml`: 12 dev and 12 test items, three per scope label and side; every item `derived` (synthetic, built from templates, no model call).
 
 - **02.12.2026 23:26** Development agent (MKC-48.2): `mkc.eval.e8_sets` (the set format, `load_set`, `check_set`, `disagreements`). `tests/eval/test_e8_sets.py`: "10 failed, 20 passed"; the 10 wait for the committed set files (next commit).
