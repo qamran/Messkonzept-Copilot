@@ -116,17 +116,39 @@ export interface RecordCitation {
   page: number
 }
 
+// MKC-315 (decision 112): concepts that fit only depending on the answer to an open question.
+
+/** An open fact and the answer a conditional concept needs (the question's option). */
+export interface Dependency {
+  field: FactKey
+  value: string
+}
+
+export interface ConditionalConcept extends RecommendedConcept {
+  depends_on: Dependency[]
+}
+
+/** The conditional concepts one answer to an open question leads to. */
+export interface AnswerOutcome {
+  answer: string
+  record_keys: string[]
+}
+
 export interface OpenQuestion {
   kind: 'ambiguous' | 'pending_review' | 'unknown_fact' | 'no_match' | 'out_of_scope'
   text: string
   record_keys: string[]
   field: FactKey | null
+  /** MKC-315: on an `unknown_fact` question, the answers that lead to a conditional concept. */
+  answers: AnswerOutcome[]
 }
 
 export interface Recommendation {
   operator_id: string
-  status: 'match' | 'ambiguous' | 'none'
+  status: 'match' | 'ambiguous' | 'conditional' | 'none'
   concepts: RecommendedConcept[]
+  /** MKC-315: shown apart, never as the confirmed answer. */
+  conditional: ConditionalConcept[]
   explanation: string
   citations: RecordCitation[]
   questions: OpenQuestion[]
