@@ -21,6 +21,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 - **Development agent, commits so far:**
   - `mkc.advisor.explain`: models, `recommend` (template), `check_citations`, `recommend_site`; `test_explain.py` 35 passed.
   - `POST /api/advisor/recommend` in `mkc.advisor.api` (no model client; a `CitationError` is a 500); `test_recommend_api.py` 6 passed.
+  - `recommend(facts)` and the `Recommendation` types in `frontend/src/lib/advisor.ts`; `advisor.recommend.test.ts` 2 passed.
 
 ### MKC-38 red tests (test agent, 02.12.2026)
 

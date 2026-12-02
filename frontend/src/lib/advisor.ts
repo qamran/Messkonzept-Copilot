@@ -91,3 +91,48 @@ export function extractFacts(text: string, operatorId: string): Promise<SiteFact
 export function requiredQuestions(facts: SiteFacts): Promise<Question[]> {
   return postJson<Question[]>('/api/advisor/questions', facts)
 }
+
+// MKC-38: the recommendation (backend `mkc.advisor.explain`, decision 111).
+
+export interface LbsMark {
+  code: string
+  provenance: 'stated' | 'inferred'
+}
+
+export interface RecommendedConcept {
+  concept_id: number
+  record_key: string
+  number: string
+  title: string
+  lbs: LbsMark[]
+}
+
+/** An approved record and its PDF page; `document` is the record's document hash. */
+export interface RecordCitation {
+  record_key: string
+  concept_id: number
+  number: string
+  document: string
+  page: number
+}
+
+export interface OpenQuestion {
+  kind: 'ambiguous' | 'pending_review' | 'unknown_fact' | 'no_match' | 'out_of_scope'
+  text: string
+  record_keys: string[]
+  field: FactKey | null
+}
+
+export interface Recommendation {
+  operator_id: string
+  status: 'match' | 'ambiguous' | 'none'
+  concepts: RecommendedConcept[]
+  explanation: string
+  citations: RecordCitation[]
+  questions: OpenQuestion[]
+}
+
+/** The recommendation for confirmed facts, its citations checked in the backend. */
+export function recommend(facts: SiteFacts): Promise<Recommendation> {
+  return postJson<Recommendation>('/api/advisor/recommend', facts)
+}
