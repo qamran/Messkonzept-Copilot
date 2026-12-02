@@ -1,22 +1,93 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 13:43
+**Last updated:** 02.12.2026, 15:02
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (production makes live model calls; a small infra fix the coordinator gave this lane)
-- **Branch and worktree:** `mkc-313-production-live-mode` in `mkc-lanes/lane-b`, cut from `main` `58162c2`
+- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (advisor: candidates that depend on unknown facts; red tests committed)
+- **Branch and worktree:** `mkc-315-conditional-candidates` in `mkc-lanes/lane-b`, cut from `main` `427088e`
 - **Owns:** `backend/src/mkc/advisor/`, the advisor API routes (`/api/advisor/*`), the advisor UI pages and components (`frontend/src/pages/AdvisorPage*`, `frontend/src/pages/AdvisorRulesPage*`, `frontend/src/components/advisor/`, `frontend/src/lib/advisor*`)
 - **Decision numbers:** 111–113 (MKC-38, assigned by the coordinator); 108–110 (MKC-37); MKC-36 used 65–66 (67 not used)
 
 ## In progress
 
-### MKC-313 (`#313`, production makes live model calls)
+### MKC-315 (`#315`, advisor: show candidates that depend on unknown facts)
+
+- **Why (production, 02.12.2026, the user's first live try):** "Einfamilienhaus mit PV-Anlage, Überschusseinspeisung, Speicher mit eigenem Wechselrichter, keine Wärmepumpe." gave PV surplus, a battery on a separate inverter, no §14a device, the generation meter and further households unknown, and "No matching concept". The questions had no answer control ("Options: yes, no" as text) and the edit form had only feed-in, inverter and §14a module. The ticket's comment widens the scope to answer controls and a full edit form.
+- **State:** the test agent's red tests are committed (`7f72ec6` to `cc7c7a4`); no development agent yet. No sub-issues yet. No decision number assigned yet (the coordinator assigns one for the choices below).
+
+#### MKC-315 red tests (test agent, 02.12.2026)
+
+Backend, `backend/tests/advisor/`:
+
+- `conditional_fixtures.py`: synthetic records shaped like the operator's 2.1, 2.2, 3.2 and 3.3 (PV and battery; stated 9992000000042 or 9992000000133; a bare `concept_key`, as the real catalogue stores it), their rows from `derive_rules`, and the four concepts' drafted rows read from the real `rules.yaml`. One deliberate change: 2.2's prose row is `needs_review` in the file, so `PROSE` holds it as `human_verified`; `PROSE_AS_FILED` keeps the file's statuses. Helpers `production_facts()` and `answered()`.
+- `test_match_conditional.py` (16): the production case gives 2.2 (needs `pv.generation_metered` "no") and 3.3 ("yes"); each carries its record like a candidate; 2.1 and 3.2 (shared inverter) never appear; answering narrows to one match (2.2 or 3.3); the generation meter alone decides it (no row uses `extra_households`); a concept with an own `needs_review` row is never conditional (answered, it is in `pending_review`, as in MKC-37). Synthetic: a full match has no conditional concept; an open generation meter gives 2, 8 ("no") and 3 ("yes"), scores 5, 5, 4; a `None` nobody asks is not open (the dev scenario `pv-generation-meter-unknown` stays `none`); an unknown battery gives 4 (battery yes, inverter shared), then 2 and 8 (battery no); an absent battery is a known fact; no PV contradicts every PV row; an open module; open households ("0", "1 or more"); a general `needs_review` row never makes a concept conditional; deterministic under shuffles.
+- `test_explain_conditional.py` (13): status `conditional`, `concepts` empty, `conditional` 2.2 then 3.3 with their dependencies, no `no_match` and no `ambiguous` question; one citation per conditional concept (record page, document hash column) passing `check_citations`; LBS provenance kept; the generation-meter question's `answers` are yes to 3.3 and no to 2.2, the households question's are empty, both texts are `required_questions`'s; the explanation names 2.2 and 3.3 and says "depend", never "fits the confirmed site facts"; both answers give one match (2.2) and no question; a full match has no conditional concept; `no_match` only when nothing fits even conditionally; the unknown-battery answers; inferred stays inferred; `check_citations` rejects an uncited conditional concept, a confirmed concept in a `conditional` result and a conditional one in a `none` result.
+- `test_recommend_api.py` (one test appended): the route returns the conditional shape for an open generation meter (2, 8, 3; `depends_on`, citations, `answers`).
+
+Frontend:
+
+- `src/components/advisor/FactsCard.edit.test.tsx` (8): every field starts from the facts; the separate inverter the read view showed (a pin, green before the change); an unstated fact starts as not stated; every fact set on an empty site; the production questions answered in the form leave `unknown`; "not stated" lists the fact unknown; "no" removes the PV and battery fields; a §14a device is removed.
+- `src/pages/AdvisorPage.answers.test.tsx` (10): an answer control per question (option buttons; a number input and "Answer" without options); answering posts the new facts to `/questions` and then `/recommend` (bodies asserted: the value set, the key out of `unknown`); a number answer; a second answer keeps the first; the facts card (read view and a fresh Edit) shows the answered value; one case each for `battery.present` yes and no, `battery.inverter`, `pv.feed_in`, `sve.modul14a`.
+- `src/components/advisor/RecommendationCard.conditional.test.tsx` (9): the "Depends on your answer" region with one article per conditional concept, each heading once on the card; the condition text; LBS marks; citations; no "No matching concept"; "yes: Messkonzept 3.3" in the question; a confirmed concept stays out of the region; no region without conditional concepts; an uncited conditional concept hides the recommendation.
+
+Red state at 15:02 (`DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b`):
+
+- `uv run pytest tests/advisor/test_match_conditional.py tests/advisor/test_explain_conditional.py tests/advisor/test_recommend_api.py -q`: `29 failed, 7 passed in 2.33s`. Reasons: 15 `AttributeError: 'MatchResult' object has no attribute 'conditional'`, 6 the same for `Recommendation`, 2 `DID NOT RAISE CitationError`, the rest status `none` where `conditional` is pinned, and the no-match explanation. The 7 passes: the six MKC-38 route tests and the determinism guard (vacuous until `conditional` exists).
+- `uv run pytest tests/advisor -q`: `29 failed, 318 passed in 19.01s` (MKC-36, 37 and 38 stay green).
+- `npx vitest run` over the three new files: `Test Files  3 failed (3)`, `Tests  23 failed | 4 passed (27)`. Failures: no group per question; no "PV system", "Own generation meter" or "Remove §14a device"; no "Depends on your answer" heading. The 4 passes are pins: the separate inverter, the citations list, no "No matching concept" for a status other than `none`, no region without conditional concepts.
+- `npx vitest run src/components/advisor src/pages/AdvisorPage src/lib/advisor`: `Test Files  3 failed | 15 passed (18)`, `Tests  23 failed | 73 passed (96)`.
+- `ruff check .`, `ruff format --check .`, `uv run mypy`, `npm run typecheck` and `npm run lint` pass (new names are read through `Any` or the module; the card's input is cast).
+- Not done: a scratch stub over the production modules (as the MKC-38 pass did) was refused by the permission classifier (the test agent does not edit production files). The expected values were worked out by hand from the fixtures and the matcher's rules. The Berlin fixtures were run through today's `match`: the production facts give `none` (as in production); answered, `match ['2.2']` and `['3.3']`.
+- `python scripts/commit_report.py origin/main`: over 200 lines, to disclose in the PR (test files): `7f72ec6` 424, `bb1c6f4` 250, `cc7c7a4` 430.
+
+#### MKC-315 pinned interfaces (the development agent follows these; also in each test file's header)
+
+`mkc/advisor/match.py`:
+
+- `Dependency(field: FactKey, value: str)`. The value is in the question's option vocabulary: `pv.feed_in` `surplus` or `full`; `pv.generation_metered` and `battery.present` `yes` or `no`; `battery.inverter` `shared` or `separate`; `sve.modul14a` `"1"` or `"2"`; `extra_households` `"0"` (condition false) or `"1 or more"` (true).
+- `ConditionalConcept(RankedConcept)` adds `depends_on: list[Dependency]` (in `FACT_KEYS` order).
+- `MatchResult.conditional: list[ConditionalConcept] = []`, ordered like `candidates` (score, natural number, id; the score counts the open conditions too). `status`, `candidates` and `pending_review` keep their MKC-37 meaning. A concept is a candidate or conditional, never both.
+- **Open fact:** a field of `required_questions(facts)`, plus `battery.inverter` while `battery.present` is open. A condition on an open fact becomes a dependency; any other condition must hold (a `None` nobody asks still satisfies nothing). A concept with an own `needs_review` row is never conditional; a general `needs_review` row never counts.
+
+`mkc/advisor/explain.py`:
+
+- `Recommendation.status`: `match`, `ambiguous`, `conditional` or `none`. `conditional` when no concept fits on the known facts and at least one fits conditionally; `none` only when nothing fits even conditionally.
+- `Recommendation.conditional: list[ConditionalRecommendation] = []`; `ConditionalRecommendation(RecommendedConcept)` adds `depends_on: list[Dependency]`. `concepts` holds only confirmed concepts.
+- `citations`: one per concept in `concepts` and one per concept in `conditional`, confirmed first.
+- `OpenQuestion.answers: list[AnswerOutcome] = []`, `AnswerOutcome(answer: str, record_keys: list[str])`: on `unknown_fact` questions, only answers that lead to a conditional concept, in option order (households: `"0"` before `"1 or more"`). `text` and `field` stay `required_questions`'s.
+- No `no_match` in a `conditional` result; no `ambiguous` question for conditional concepts. The explanation names each conditional concept and says it depends on the answers, never that it fits the confirmed facts.
+- `check_citations` also raises for an uncited conditional concept, a confirmed concept in a `none` or `conditional` result, and a conditional concept in a `none` result.
+- Route: `POST /api/advisor/recommend` returns the new fields (no route change expected).
+
+Frontend:
+
+- `src/lib/advisor.ts`: `Dependency`, `ConditionalConcept`, `AnswerOutcome`; `OpenQuestion.answers`; `Recommendation.status` gains `'conditional'`; `Recommendation.conditional`.
+- `/advisor` questions: each a `role="group"` named by the question text; option buttons named by the option; without options a number input and a button "Answer". Answering sets the fact on the confirmed facts, removes its key from `unknown`, posts `/questions` and then `/recommend` (no extra click); the new facts become the confirmed facts and the facts card's facts (read view and Edit). Mapping: yes and no to booleans; `battery.present` yes `{present: true, inverter: null}`, no `{present: false, inverter: null}`; `sve.modul14a` to a number on every device without one; households the typed number.
+- `FactsCard` edit labels: "PV system", "PV feed-in", "Own generation meter", "Battery", "Battery inverter", "Add §14a device" (adds a heat pump without a module), "§14a device type", "§14a module (<type>)", "Remove §14a device", "Further households" (a number). A value takes the fact out of `unknown`; "not stated" puts it in.
+- `RecommendationCard`: a region with the heading "Depends on your answer" (only when `conditional` is not empty), one `<article>` per conditional concept: the heading `Messkonzept <number>: <title>`, the list "LBS codes", the condition `if <fact> is <value>` (joined by " and "; fact names: PV feed-in, own generation meter, battery, battery inverter, §14a module, further households). A question with `answers` shows `<answer>: Messkonzept <number>` per answer. An uncited conditional concept hides the recommendation ("without a citation"). Never "No matching concept" for `conditional`.
+
+#### MKC-315 open points for the coordinator
+
+1. The status: a new `conditional` on `Recommendation` only (`MatchResult.status` unchanged). Not `ambiguous`: MKC-38 pins that as tied confirmed concepts under "Recommendation".
+2. Conditional concepts beside a confirmed match: pinned in the matcher (both lists are filled) and on the card (a confirmed concept stays out of the region); the explainer's text for that mix is not pinned.
+3. **Production's 2.2 row:** `rules.yaml` holds 2.2's prose row as `needs_review`. Unless a person verified it on `/advisor/rules`, production holds 2.2 back: with the open generation meter only 3.3 shows as conditional, and the answer "no" ends at "waits for review", not at a match. Success criterion 3 (the user tries the site in production) then needs that review first.
+4. No rule row conditions on `extra_households` (derive leaves it unset; no drafted row sets it), so its question names no concept.
+
+#### MKC-315 conflicts with existing tests (unchanged; for the development agent)
+
+- `FactsCard.details.test.tsx` "shows no edit fields for parts the site does not have": expects no combobox in the edit form of an empty site; the new "PV system", "Battery" and "Further households" fields are always there. Change it with a reason in the PR body (for example: no feed-in, generation-meter or inverter field without PV or battery).
+- `AdvisorPage.details.test.tsx` "shows the options of a question" (`Options: surplus, full`): stays green only if the page keeps that text next to the buttons; if the text goes, change the test with a reason.
+- `advisor.recommend.test.ts`: its header comment lists the MKC-38 `Recommendation` type; a comment only, no assertion.
+- No backend conflict found: the dev scenario `pv-generation-meter-unknown` (a `None` not listed unknown) stays `none` under the open-fact rule; `test_a_needed_unknown_fact_becomes_an_open_question` keeps the question text.
+- Watch: `FactsCard` copies `facts` into its draft once, at mount. After an answer the page must give the card the new facts (for example a `key`), or "Confirm" re-posts the old ones.
+
+## MKC-313 (done: PR #314 merged 02.12.2026 13:54)
 
 - **Why:** after the MKC-38 deploy, `POST /api/advisor/facts` answered 503 (`ModelConfigError`): production ran with the default `MKC_MODEL_MODE=replay` and had no OpenRouter key. The coordinator added `MKC_OPENROUTER_API_KEY` to `mkc-secrets` on the VM (02.12.2026); the live mode was missing.
 - **No test agent** (a one-line config change); the development agent wrote the red check itself. No sub-issues; the commits name `#313`. No decision number.
 - **Red check:** `scripts/check_helm.py` (run by the CI `docs` job and the pre-PR gate) now requires `env.MKC_MODEL_MODE: live` in the chart's `values.yaml`, `replay` in `ci-values.yaml` (the kind test calls no provider) and no override in `deploy/vm/values-production.yaml`. Seen red at `d24dc61` (the check over `main` `58162c2`): two problems, exit 1.
-- **Board:** #313 added to the board and set to In progress; PR #314 (`Closes #313`, assigned to `qamran`) added; both set to Testing.
+- **Board:** #313 added to the board and set to In progress; PR #314 (`Closes #313`, assigned to `qamran`) added; both set to Testing. PR #314 merged 02.12.2026 13:54 (merge commit `427088e`).
 - **Fix:** `values.yaml` `env.MKC_MODEL_MODE: live`; `ci-values.yaml` `MKC_MODEL_MODE: replay` (the kind smoke test reads only `/health` and `/api/version`, which build no model client; the worker builds one only once it holds a run, and kind starts none). `python scripts/check_helm.py` exit 0. A copy with `MKC_MODEL_MODE: replay` added to the production values gives the override problem. No VM copy of the production values is needed: the deploy fetches the chart at the commit.
 - **Docs:** runbook section "Production model settings (MKC-313)" (key, mode, what is live, spend limits, key rotation), the `backend/.env` and `mkc-secrets` rows; status doc MKC-313 line; backlog MKC-313 section.
 
@@ -268,10 +339,12 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. Now: PR #314 waits for green CI (including the kind job, which now runs with `MKC_MODEL_MODE: replay` set), then the review agent.
-2. After the MKC-313 merge and deploy: the coordinator checks `/advisor` extracts facts for a site description, then shows the user the core flow (MKC-38) with the production catalogue (19 Berlin records) and rule table.
+1. Now: the coordinator answers the MKC-315 open points (above); then the MKC-315 development agent builds against the red tests and the pinned interfaces.
+2. Then the test agent's mutation pass on `match.py`, `explain.py`, `advisor.ts`, `FactsCard.tsx`, `RecommendationCard.tsx` and `AdvisorPage.tsx`.
 
 ## Recent log
+
+- **02.12.2026 15:02** Test agent: MKC-315 red tests committed (`7f72ec6`, `bb1c6f4`, `ce4461f`, `cc7c7a4`): backend `29 failed, 7 passed in 2.33s`, frontend `Tests  23 failed | 4 passed (27)`; the rest of the advisor suites stay green. Pinned interfaces, open points and conflicts in the MKC-315 section.
 
 - **02.12.2026 13:43** Development agent: the coordinator's docs-drift findings on PR #314 fixed: the status doc's MKC-38 line now says done (PR #312 merged 12:50; the coordinator allowed the edit); the runbook and status doc say "up to two" `decide` requests per waiting draft in the review queue (the injection guard only for non-blank region text) and that the queue still loads with the checks named unchecked when the decision client or a call fails. Gate runs not logged before: on `f939113` exit 0, `2375 passed, 5 skipped, 24 deselected, 6 warnings in 210.83s (0:03:30)`, `pre-PR gate: all steps passed`; on `8ad7a5a` exit 0, `2375 passed, 5 skipped, 24 deselected, 6 warnings in 210.40s (0:03:30)`, `pre-PR gate: all steps passed`; both with no commit over 200 lines. The gate on this commit is in the PR body.
 - **02.12.2026 13:36** Development agent: second docs-fresh pass. The runbook's "What is live" named only the facts route: `GET /api/review/queue` (admins) also calls `decide` (priority and injection guard per waiting draft), now in the runbook and the status doc's spend sentence. The MKC-38 section's first bullet still said PR #312 open; now merged. `scripts/kind_smoke.sh` checked to the end: its only HTTP calls are `/health` and `/api/version`.
