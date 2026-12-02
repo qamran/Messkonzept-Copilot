@@ -167,6 +167,11 @@ describe('AdvisorRulesPage (MKC-37)', () => {
     render(<AdvisorRulesPage />)
 
     const row = await region()
+    // MKC-307: the read view has no JSON either; the form fields appear only on "Edit", the
+    // unselected LBS codes only in the picker ("Add LBS code").
+    expectNoJson()
+    await userEvent.click(row.getByRole('button', { name: 'Edit' }))
+    await userEvent.click(row.getByRole('button', { name: /add lbs code/i }))
     expect(row.getByLabelText('Title')).toHaveValue(TITLE)
     expect(row.getByLabelText('PV')).toHaveValue('yes')
     expect(row.getByLabelText('Feed-in')).toHaveValue('surplus')
@@ -219,6 +224,9 @@ describe('AdvisorRulesPage (MKC-37)', () => {
     render(<AdvisorRulesPage />)
 
     const row = await region()
+    // MKC-307: the form fields appear only on "Edit", the unselected LBS codes only in the picker.
+    await userEvent.click(row.getByRole('button', { name: 'Edit' }))
+    await userEvent.click(row.getByRole('button', { name: /add lbs code/i }))
     const title = row.getByLabelText('Title')
     await userEvent.clear(title)
     await userEvent.type(title, 'PV with a battery, corrected')

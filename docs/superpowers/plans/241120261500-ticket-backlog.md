@@ -730,6 +730,22 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - `match` is pure and calls no LLM; `match_site` reads the database; `needs_review` rows never count, and a concept held back by one is named in `pending_review`.
   - The user reviews only `needs_review` rows in `/advisor/rules` (admin); `machine_verified` rows can be sent to review.
 
+### MKC-307: Rule review page, one rule at a time
+
+- **Goal:** the user checks the `needs_review` rule rows quickly; the page shows what each decision needs and nothing else.
+- **Scope:** the frontend of `/advisor/rules` (lane B); user feedback of 02.12.2026 on the MKC-37 page.
+- **Depends on:** MKC-37 (PR #306).
+- **Interfaces:** no API change; the page uses the MKC-37 routes (`POST /api/advisor/rules/<id>`, `POST /api/advisor/rules/<id>/review`).
+- **Test:** vitest component tests for the list, the progress count, the read view, edit mode and the collapsed section (`AdvisorRulesPage.{oneAtATime,edit,machine}.test.tsx`), the mutation-pass gap tests (`AdvisorRulesPage.gaps.test.tsx`, `AdvisorRulesPage.form.gaps.test.tsx`), the toggles' `aria-controls` (`AdvisorRulesPage.aria.test.tsx`) and the sentence helpers (`advisorRules.sentence.test.ts`); the MKC-37 page tests stay green, moved to the new flow where needed ("Edit", "Add LBS code", opening the collapsed section first).
+- **Success criteria:**
+  - [ ] A needs-review rule shows quote, reason and the condition sentence without scrolling at 1280×800 (manual check).
+  - [ ] Form fields are hidden until "Edit".
+  - [ ] Only selected LBS codes are shown until the picker is opened.
+  - [ ] Machine-verified rows are collapsed by default.
+  - [ ] Verify and edit work as before (same API calls).
+  - [ ] **User task:** the user reviews the 5 `needs_review` rows on the new page (after the merge, with the coordinator).
+- **As built:** a "Rules to review" list beside the open rule, with `Rule <i> of <n>` and previous and next; the open rule shows the quote (page), `Why it needs review: <reason>`, the condition sentence (`conditionSentence`) and the needs (`needsSentence`), then "Verify" and "Edit", and the provenance as one small line. Edit mode: the MKC-37 fields, LBS chips with `Remove <code>`, "Add LBS code" opens a searchable list, meters and components as pill toggles. "Checked by two models" always starts collapsed, also when nothing needs review; a row sent to review opens.
+
 ### MKC-38: Explainer with checked citations
 
 - **Goal:** recommendations explain themselves and cite only approved records and pages.

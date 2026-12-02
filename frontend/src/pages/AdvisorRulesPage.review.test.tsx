@@ -66,11 +66,17 @@ function serve(sendStatus = 200) {
 
 const SEND = { name: `Send to review: ${MACHINE.title}` }
 
+// MKC-307: the machine-verified rows sit in a collapsed section; open it first.
+async function expandMachineRows() {
+  await userEvent.click(await screen.findByRole('button', { name: /checked by two models/i }))
+}
+
 describe('AdvisorRulesPage, send to review (MKC-37)', () => {
   it('lists a machine-verified row with a send button, not as a form', async () => {
     serve()
     render(<AdvisorRulesPage />)
 
+    await expandMachineRows()
     expect(await screen.findByRole('button', SEND)).toBeInTheDocument()
     expect(screen.getByText(/no rows need review/i)).toBeInTheDocument()
     expect(screen.queryAllByRole('region')).toHaveLength(0)
@@ -80,11 +86,14 @@ describe('AdvisorRulesPage, send to review (MKC-37)', () => {
     serve()
     render(<AdvisorRulesPage />)
 
+    await expandMachineRows()
     await userEvent.click(await screen.findByRole('button', SEND))
 
     const row = within(await screen.findByRole('region', { name: MACHINE.title }))
     expect(row.getByText(/sent to review by user_admin_1/i)).toBeInTheDocument()
     expect(row.getByText('Why it needs review: contradicts derived battery')).toBeInTheDocument()
+    // MKC-307: the form fields appear only on "Edit"; "Verify" there sends the form.
+    await userEvent.click(row.getByRole('button', { name: 'Edit' }))
     expect(row.getByLabelText('Battery inverter')).toHaveValue('shared')
     expect(screen.queryByRole('button', SEND)).toBeNull()
     expect(vi.mocked(apiFetch)).toHaveBeenCalledWith('/api/advisor/rules/pv-speicher-gemeinsam/review', { method: 'POST' })
@@ -97,6 +106,7 @@ describe('AdvisorRulesPage, send to review (MKC-37)', () => {
     serve(409)
     render(<AdvisorRulesPage />)
 
+    await expandMachineRows()
     await userEvent.click(await screen.findByRole('button', SEND))
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/409/))
