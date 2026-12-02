@@ -1,13 +1,29 @@
-# Lane E: runs page and trace view
+# Lane E: confirm before resuming a run (MKC-333)
 
-**Last updated:** 02.12.2026, 20:48
+**Last updated:** 02.12.2026, 22:49
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-40`
-- **Branch and worktree:** `mkc-40-runs-page` (cut from `main` `0abfd0c`)
+- **Tickets, in order:** `MKC-40` (PR #331, merged), `MKC-333` (#333, current)
+- **Branch and worktree:** `mkc-333-confirm-resume` (cut from `main` `0ebb9e3`); the MKC-40 sections below are history
 - **Owns:** `backend/src/mkc/api/runs.py` (lane A's file, granted for MKC-40), new modules under `backend/src/mkc/api/`, `backend/src/mkc/harness/start.py` and the `run start` body in `cli.py` (coordinator ruling 1), one `include_router` line in `app.py`, `frontend/src/pages/RunsPage*`, `frontend/src/pages/RunTrace*`, `frontend/src/components/runs/`, `frontend/src/lib/runs*`, one route and one nav link (`App.tsx`, `AppShell.tsx`), one append block in `config.py` and `.env.example`, new backend tests under `backend/tests/api/` and `backend/tests/runs/`
-- **Decision numbers:** 115–117 (115 and 116 used, 117 not used)
+- **Decision numbers:** MKC-333: 130 (one number; mark it "Not used" if no decision is made). MKC-40: 115–117 (115 and 116 used, 117 not used)
+
+## MKC-333 (#333): red tests (test agent)
+
+- `frontend/src/pages/RunsPage.resume.test.tsx` (5 tests): Resume on a stopped run opens a dialog naming the run's operator, the live model calls and the cost limit from `GET /api/runs/limits`; "unknown" (no EUR figure) when the limit can't be read; cancel posts nothing; confirm posts `POST /api/runs/{id}/resume` once; a 409's `detail` still shows after confirm.
+- Pinned as in the start dialog tests: `role="dialog"`, a button named /confirm/ and one named /cancel/.
+- Note for the development agent: the MKC-40 tests `posts the resume and reloads the list` and `shows the reason of a refused resume` in `RunsPage.test.tsx` click Resume and expect a post. They pass today and will fail once the dialog exists; they must confirm first (change them with a reason in the PR body, as MKC-40 did for the start test).
+
+Red run (red commit `RED_SHA`):
+
+```text
+$ cd frontend && npx vitest run src/pages/RunsPage.resume.test.tsx
+ Test Files  1 failed (1)
+      Tests  5 failed (5)
+```
+
+All five fail with `TestingLibraryElementError: Unable to find role="dialog"` (the Resume button is found and clicked; no dialog opens).
 
 ## In progress
 
