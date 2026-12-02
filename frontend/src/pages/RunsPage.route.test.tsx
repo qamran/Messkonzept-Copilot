@@ -29,7 +29,14 @@ function signIn(role?: string) {
     isSignedIn: true,
     user: { publicMetadata: role ? { role } : {} },
   } as unknown as UserState)
-  vi.mocked(apiFetch).mockImplementation(async () => Response.json([]))
+  vi.mocked(apiFetch).mockImplementation(async (path: string) => {
+    if (path === '/api/admin/backup-status') {
+      return Response.json({ state: 'never', last_run: null, last_success: null, stale: true })
+    }
+    if (path === '/api/admin/usage') return Response.json({ database_bytes: null, storage_bytes: null })
+    if (path === '/api/admin/ping') return Response.json({ status: 'ok' })
+    return Response.json([])
+  })
 }
 
 function renderAt(path: string) {
