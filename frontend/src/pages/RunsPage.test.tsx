@@ -257,6 +257,8 @@ describe('RunsPage: start (ruling 3)', () => {
     await rowOf(4711)
     await userEvent.selectOptions(screen.getByLabelText(/operator/i), 'sachsennetze')
     await userEvent.click(screen.getByRole('button', { name: /start run/i }))
+    // The user's decision (02.12.2026): a start is confirmed in a dialog first.
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /confirm/i }))
     await waitFor(() => expect(calls((p, i) => p === '/api/runs' && i?.method === 'POST')).toHaveLength(1))
     const [, init] = calls((p, i) => p === '/api/runs' && i?.method === 'POST')[0]
     expect(JSON.parse(String(init?.body))).toEqual({ operator: 'sachsennetze' })
