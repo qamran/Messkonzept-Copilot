@@ -158,3 +158,30 @@ export interface Recommendation {
 export function recommend(facts: SiteFacts): Promise<Recommendation> {
   return postJson<Recommendation>('/api/advisor/recommend', facts)
 }
+
+const NO_PV: Pv = { kwp: null, feed_in: null, generation_metered: null }
+
+/** MKC-315: the facts after an answer to an open question; its key leaves `unknown`. */
+export function applyAnswer(facts: SiteFacts, field: FactKey, answer: string): SiteFacts {
+  const pv = facts.pv ?? NO_PV
+  const next: SiteFacts = { ...facts, unknown: facts.unknown.filter((key) => key !== field) }
+  switch (field) {
+    case 'pv.kwp':
+      return { ...next, pv: { ...pv, kwp: Number(answer) } }
+    case 'pv.feed_in':
+      return { ...next, pv: { ...pv, feed_in: answer as FeedIn } }
+    case 'pv.generation_metered':
+      return { ...next, pv: { ...pv, generation_metered: answer === 'yes' } }
+    case 'battery.present':
+      return { ...next, battery: { present: answer === 'yes', inverter: null } }
+    case 'battery.inverter':
+      return { ...next, battery: { present: true, inverter: answer as Inverter } }
+    case 'sve.modul14a':
+      return {
+        ...next,
+        sve: facts.sve.map((sve) => (sve.modul14a === null ? { ...sve, modul14a: Number(answer) as Modul14a } : sve)),
+      }
+    case 'extra_households':
+      return { ...next, extra_households: Number(answer) }
+  }
+}
