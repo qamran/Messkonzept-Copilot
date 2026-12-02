@@ -13,9 +13,9 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-41 (`#41`, catalogue and comparison view)
 
-- **State:** the test agent's red tests are committed (`f257000` to `20180f2`, the lane file in `fbcbc49`). The development agent has not started. No sub-issues yet.
+- **State:** the test agent's red tests are committed (`f257000` to `20180f2`, the lane file in `fbcbc49`). The development agent is building: sub-issues MKC-41.1 (`#323`, API routes), MKC-41.2 (`#324`, page, client, route and nav) and MKC-41.3 (`#325`, docs). Red first: `tests/catalogue/test_catalogue_operators.py` (3 tests, coordinator ruling 1: only operators with committed records are listed).
 - **Coordinator rulings (pinned in the tests):** (1) only committed records, per operator; a draft or pending approval never appears; (2) rows grouped by LBS code from the data, each concept with its own stated or inferred marker, concepts without a code listed apart; (3) `GET /api/catalogue` and `GET /api/catalogue/comparison`, read-only; (4) the page never renders an inferred code as stated; (5) synthetic records only, Berlin alone handled cleanly; (6) no model calls.
-- **Access (test agent's choice):** any signed-in user (`require_user`), not admin. `/api/advisor/recommend` reads the same table for any signed-in user, and MKC-43 makes the view public.
+- **Access (test agent's choice, confirmed by the coordinator):** any signed-in user (`require_user`), not admin. `/api/advisor/recommend` reads the same table for any signed-in user, and MKC-43 makes the view public.
 
 #### Red tests (test agent, 02.12.2026)
 
