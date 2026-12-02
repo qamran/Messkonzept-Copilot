@@ -1,6 +1,6 @@
 # Lane E: runs page and trace view
 
-**Last updated:** 02.12.2026, 19:11
+**Last updated:** 02.12.2026, 19:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -34,14 +34,14 @@ The test agent checked the 15 page tests against a throwaway sketch page (15 pas
 
 Red run (02.12.2026, 18:59, the tree of `73ffd1a`):
 
-```
+```text
 $ cd backend && uv run pytest tests/runs -q
 30 failed in 5.27s
 ```
 
 The failure reasons (`--tb=line`, same tree): `{"detail":"Not Found"}` or `assert 404 == 200` for every route; `assert 404 == 401` in `test_resume_is_admin_only` and `test_start_is_admin_only`; `assert 404 == 422` for the three bad bodies; `assert 'fetch_document' in 'Not Found'` in `test_a_failed_fetch_creates_no_run`.
 
-```
+```text
 $ cd frontend && npx vitest run src/pages/RunsPage.test.tsx src/pages/RunsPage.route.test.tsx
  FAIL  src/pages/RunsPage.test.tsx [ src/pages/RunsPage.test.tsx ]
 Error: Failed to resolve import "@/pages/RunsPage" from "src/pages/RunsPage.test.tsx". Does the file exist?
@@ -76,6 +76,7 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 ## Recent log
 
+- **02.12.2026 19:17** Development agent: gate run 1 failed (`test_state_guard` flagged `CannotResume.state`; markdownlint on decision 115's pipe and the lane file's fences); fixed.
 - **02.12.2026 19:11** Development agent: docs (decision 115, status doc line and section "Runs page (MKC-40)", backlog "As built") (MKC-40.4).
 - **02.12.2026 19:11** Development agent: the runs page on `/runs` behind `RequireAdmin`, nav link "Runs"; CI frontend job: lint and typecheck clean, 60 files and 314 tests passed, build ok (MKC-40.3).
 - **02.12.2026 19:11** Development agent: the run table, the trace view and the status panel (`frontend/src/components/runs/`).

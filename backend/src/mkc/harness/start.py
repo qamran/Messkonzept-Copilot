@@ -57,7 +57,7 @@ class NoSuchRun(LookupError):
 class CannotResume(ValueError):
     def __init__(self, run_id: int, state: str) -> None:
         super().__init__(f"run {run_id} is {state}; nothing to resume")
-        self.state = state
+        self.run_state = state
 
 
 @dataclass(frozen=True)
