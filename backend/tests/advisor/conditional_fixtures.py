@@ -163,9 +163,20 @@ def production_facts(**changes: Any) -> SiteFacts:
 
 
 def answered(generation_metered: bool, extra_households: int = 0) -> SiteFacts:
-    """The production facts after both questions are answered."""
+    """The production facts after both questions are answered.
+
+    MKC-317: a generation meter "yes" also answers the nested question "several generation
+    plants?" with "no" (one plant, as at the production site), so 3.3 is the one match;
+    without it 3.3 would wait on that question (its derived row now says one plant)."""
+    pv: dict[str, Any] = {
+        "kwp": None,
+        "feed_in": "surplus",
+        "generation_metered": generation_metered,
+    }
+    if generation_metered:
+        pv["several_plants"] = False
     return production_facts(
-        pv={"kwp": None, "feed_in": "surplus", "generation_metered": generation_metered},
+        pv=pv,
         extra_households=extra_households,
         unknown=["pv.kwp"],
     )

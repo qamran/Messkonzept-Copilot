@@ -20,4 +20,6 @@ def test_open_facts_are_named_in_the_explanation() -> None:
     rec = recommend(site, rules=RULES, concepts=APPROVED)
 
     assert "open questions" in rec.explanation
-    assert "open questions" not in recommend(METERED, rules=RULES, concepts=APPROVED).explanation
+    # MKC-317: an own generation meter also asks "several generation plants?"; answered "no".
+    one_plant = facts(pv=pv(generation_metered=True) | {"several_plants": False})
+    assert "open questions" not in recommend(one_plant, rules=RULES, concepts=APPROVED).explanation
