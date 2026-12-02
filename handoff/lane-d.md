@@ -1,18 +1,34 @@
 # Lane D: RAG
 
-**Last updated:** 02.12.2026, 23:30
+**Last updated:** 02.12.2026, 23:32
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` (merged, PR #216) → `MKC-51` (wave 9; MKC-38 is merged)
 - **Branch and worktree:** `mkc-51-legal-reasons` in `mkc-lanes\lane-d` (cut from `main` `0ebb9e3`)
-- **Owns:** `backend/src/mkc/rag/`, `backend/tests/rag/`, the "why" route (`mkc/api/why.py`), new files in `backend/prompts/`, `frontend/src/lib/why.ts`, `frontend/src/components/advisor/WhyPanel.tsx` and their tests. In lane B's area only (coordinator grant): one `include_router` line in `mkc/api/app.py`, the call that attaches the legal reasons in `mkc/advisor/explain.py` or `api.py`, one render line in `frontend/src/pages/AdvisorPage.tsx`.
+- **Owns:** `backend/src/mkc/rag/`, `backend/tests/rag/`, the "why" route (`mkc/api/why.py`) and its embedder dependency (`mkc/api/embedder.py`), new files in `backend/prompts/`, `frontend/src/lib/why.ts`, `frontend/src/components/advisor/WhyPanel.tsx` and their tests. In lane B's area only (coordinator grant): one `include_router` line in `mkc/api/app.py`, the call that attaches the legal reasons in `mkc/advisor/explain.py` or `api.py`, one render line in `frontend/src/pages/AdvisorPage.tsx`.
 - **Decision numbers:** 127–129 (wave 9)
 
 ## In progress
 
 - `MKC-51` (`#51`), legal reasons and "ask why" (features 72 and 73): the test agent's red tests are committed and pushed: `bc20053`, `69fc04f`, `2e21a03` (backend) and `8310e51`, `9ad0d67` (frontend); red head `9ad0d67`. The development agent builds it: sub-issues `#342` (MKC-51.1, retriever signals, guard failure, embed trace), `#343` (51.2, the "why" route), `#344` (51.3, legal reasons on the recommendation), `#345` (51.4, the UI), `#346` (51.5, docs), all assigned to `qamran`, linked to `#51` and In progress.
 - Coordinator rulings (wave 9 brief): a stateless "why" request (recommendations have no id; amend #51's Interfaces line and say so in the PR body); no live model or embedding calls; "not covered" when no passage passes the threshold; carried findings N3 and N7 (MKC-47 review) and the MKC-50 trace and ranking items.
+- Coordinator rulings on the test agent's questions (02.12.2026), recorded in decisions 127–129:
+  1. Grant widened in lane B's area: one optional field `legal_reasons` on `Recommendation` (default None) and, in the recommend route, a `Depends` for the query embedder and one for the decision client, plus the attach call.
+  2. Relevance: RRF cannot be the threshold; a documented rule with its number in a config block, both sides tested (decision 128: named, or cosine at or above `MKC_RAG_MIN_COSINE`, default 0.5).
+  3. Flagged passages go to the model, wrapped, marked as flagged; shown marked `flagged`; a raising guard gives `not_checked`; the citation policy is enforced in code (decision 129).
+  4. Interface: issue #51's Interfaces line amended to `POST /api/advisor/why {record_key, question} -> GroundedAnswer(status, text, passages, records)` (done 02.12.2026).
+  5. MKC-50 ranking items: follow-ups (they lower precision only; a named paragraph of another law still has to be cited by the model and is quoted with its own source). No `EmbedTrace` `run_log` bridge: the routes run outside a run.
+
+### Built (MKC-51)
+
+- `mkc.rag.retriever`: `RetrievedChunk.cosine`, `named`, `flagged: bool | None`; `screen(guard, text)`. `mkc.models.client`: `EmbedTrace.error` withheld (`_withheld`). `mkc.rag.passages`, `mkc.rag.answer`, `mkc.api.embedder`, `mkc.api.why`, `backend/prompts/ask_why.v1.md`. Config block `MKC-51` (`rag_min_cosine`, `MKC_RAG_MIN_COSINE`) in `config.py` and `.env.example`.
+- Lines touched in lane B's files (coordinator grant, for the merge):
+  - `backend/src/mkc/advisor/explain.py`: `from mkc.rag.passages import LegalReasons  # MKC-51` (after the `ModelClient` import) and `legal_reasons: LegalReasons | None = None  # MKC-51: set by the recommend route` (last field of `Recommendation`).
+  - `backend/src/mkc/advisor/api.py`: the imports `from mkc.api.embedder import get_query_embedder`, `from mkc.rag.answer import find_legal_reasons`, `from mkc.rag.embeddings import QueryEmbedder` (each `# MKC-51`); the `recommendation` route's signature (one parameter per line, two new `Depends` parameters `embedder` and `decisions`), `rec = recommend_site(session, body)` instead of `return recommend_site(...)`, and the two last lines (`find_legal_reasons(...)`, `return rec.model_copy(update={"legal_reasons": legal})`).
+  - `backend/src/mkc/api/app.py`: `why` added to `from mkc.api import ...` and `app.include_router(why.router)  # MKC-51`.
+  - `frontend/src/pages/AdvisorPage.tsx`: `import { WhyPanel } from '@/components/advisor/WhyPanel'` and `{recommendation !== null && <WhyPanel recommendation={recommendation} />}` after the `RecommendationCard` line.
+- Stale in lane B's area, outside the grant (for the coordinator): `advisor/api.py`'s module docstring says the recommend route "calls no model, so it needs no model client" (still true: the legal reasons embed a query but call no chat model; the docstring does not mention them).
 
 ### Red tests (MKC-51)
 
@@ -59,7 +75,7 @@ The tests import these; module paths and names are fixed, internals are free.
     - region "Answer": the text, its passages, "Messkonzept <n>, page <p>"; an alert when the request fails;
     - no request before "Ask".
 
-### Not covered by red tests
+### Not covered by red tests (resolved by the development agent)
 
 - The relevance threshold between the extremes: RRF scores are rank-based, so the tests pin only an empty corpus and a cosine-0, no-term corpus against a clear hit. The development agent picks the rule (decisions 127–129).
 - Whether a flagged passage is sent to the model at all, and how the question (user input) is wrapped in the prompt.
@@ -68,11 +84,12 @@ The tests import these; module paths and names are fixed, internals are free.
 
 ## Next steps
 
-1. Development agent: sub-issues, build until the red tests are green, the gate (and CI's frontend commands), the docs-fresh pass, the PR.
+1. Development agent: the gate, the docs-fresh pass, the PR.
 2. Then the test agent's mutation pass.
 
 ## Recent log
 
+- **02.12.2026 23:32** Development agent: MKC-51.5, docs: decisions 127–129 in the design doc's decision log, ADR 004 amendment "the answer side", the status doc's MKC-51 line in wave 9 and its lane D section, the runbook section "Legal reasons and \"ask why\" (MKC-51)" (`MKC_RAG_MIN_COSINE`), the backlog's MKC-51 "As built" note; issue #51's Interfaces line amended on GitHub; this file's rulings, built list and lane B lines. Every `scripts/check_*.py` exits 0.
 - **02.12.2026 23:30** Development agent: own tests `frontend/src/components/advisor/WhyPanel.more.test.tsx` (null `legal_reasons`, no link from the answer text, the answer cleared on a new recommendation, a conditional concept, "Ask" disabled while the request runs): `Tests  5 passed (5)`; with the clearing removed by hand: `Tests  1 failed | 4 passed (5)`.
 - **02.12.2026 23:30** Development agent: MKC-51.4, the UI: `frontend/src/lib/why.ts` (`askWhy`, the types; `legal_reasons` may be null), `frontend/src/components/advisor/WhyPanel.tsx` (legal reasons, "Ask why", the answer; https links only; an answer is cleared when the recommendation changes; conditional concepts can be asked about), and in lane B's `AdvisorPage.tsx` one import line and one render line. The three red vitest files: `Test Files  3 passed (3)`, `Tests  19 passed (19)`. CI's frontend commands: `npm ci` exit 0, `npm run lint` and `npm run typecheck` clean, `npm test`: `Test Files  70 passed (70)`, `Tests  361 passed (361)` (with the next commit's test file), `npm run build` built.
 - **02.12.2026 23:27** Development agent: MKC-51.3, legal reasons: `find_legal_reasons` and `legal_query` (`LEGAL_K = 3`, savepoints, never raises: `unavailable`), and in lane B's files (coordinator grant): `explain.py` the import of `LegalReasons` and the field `legal_reasons: LegalReasons | None = None`; `advisor/api.py` three imports, two `Depends` parameters (`get_query_embedder`, `get_decision_client`) and the attach call after `recommend_site`. `tests/rag/test_legal_reasons_api.py tests/rag/test_legal_reasons_more.py tests/rag/test_why_api.py tests/advisor -q`: `392 passed in 24.01s`.

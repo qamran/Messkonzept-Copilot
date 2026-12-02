@@ -959,6 +959,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - `test_injection_passage_does_not_change_answer_policy`
 - **Success criteria:**
   - [ ] UI shows quoted passages with source links
+- **As built (decisions 127 to 129):** the interface is `POST /api/advisor/why {record_key, question} -> GroundedAnswer(status, text, passages, records)`: recommendations are not stored, so the request names the approved record it asks about (coordinator ruling, 02.12.2026). The recommendation gains `legal_reasons` (`found`, `not_covered`, `unavailable`). A passage is relevant when the question names its paragraph or its cosine reaches `MKC_RAG_MIN_COSINE` (default 0.5). The citation policy is enforced in code after the model call. Follow-ups: the reference side ignores the law name, and `§ 14A` and the second number of `§§ 14a, 14b` are missed (MKC-50 review).
 
 ### MKC-52: E7, RAG evaluation
 

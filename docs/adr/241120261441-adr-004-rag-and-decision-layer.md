@@ -135,3 +135,15 @@ Decisions 96 to 98, by the development agent of lane C.
   - The dropped Noul `confidence` cannot be recovered without changing the pinned library: logged, not built.
 - **Wiring:** the advisor's scope guard, follow-up gating and injection guard run in one request after the extraction (decision 97). The seams for extracted text, page triage and review priority are functions in `mkc.decision.wiring` that lane A's MKC-29 calls; the retriever takes a guard hook that MKC-51 binds (decision 98).
 - **Live check (30.11.2026, synthetic household text):** one `noul`, `choice` and `score` per backend, six calls, all answered as expected. `llm`: EUR 0.00018238788, 0.00027802629, 0.00018452781 (`json_schema` works on this model through OpenRouter). `jev` (`typesafe/jev-1.14-20261014`): USD 1.3356e-05, 1.6884e-05, 1.4826e-05.
+
+## Amendment (02.12.2026, MKC-51): the answer side
+
+Decisions 127 to 129, by the development agent of lane D.
+
+- **Relevance:** RRF scores are rank-based, so they cannot say "nothing is relevant". A passage counts when the question names its paragraph or its cosine to the query reaches `MKC_RAG_MIN_COSINE` (default 0.5, tuned with the final eval). Nothing relevant: "not covered", no model call.
+- **"Ask why":** `POST /api/advisor/why {record_key, question}`, stateless (recommendations have no id). One call on the role `explain` with the schema `AnswerDraft`; the fixed policy is the system message, and the question, the approved record and the passages are data in the user message.
+- **The policy lives in code:** after the call, only passages that were in the prompt and only the record asked about are cited; a link that is no cited passage's URL is removed; an answer without a citation is "not covered".
+- **Untrusted passages:** a flagged passage still reaches the model, inside its wrapper, with a note before it, and is shown marked; a guard that could not run gives "not checked", never "clean".
+- **Legal reasons:** the recommendation quotes up to three relevant passages found from the site facts, with no model call; a search that cannot run is "unavailable" and never costs the recommendation.
+- **No live call** was made for MKC-51; the answer quality and the floor are measured in E7.
+
