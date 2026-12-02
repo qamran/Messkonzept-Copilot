@@ -752,13 +752,18 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Scope:** feature 55.
 - **Depends on:** MKC-37.
 - **Interfaces:**
-  - **Produces:** `POST /api/advisor/recommend {facts} -> Recommendation` (design 7) and `check_citations(rec) -> None | CitationError`.
+  - **Produces:** `POST /api/advisor/recommend SiteFacts -> Recommendation` (design 7; the body is a bare `SiteFacts`, as for `/questions`) and `check_citations(rec, concepts) -> None | CitationError` (the approved set to check against is the second argument). Both changes accepted by the coordinator, 02.12.2026 (decision 111).
 - **Test:**
   - `test_citation_to_unapproved_record_rejected`
   - `test_ambiguous_result_lists_questions_for_operator`
   - `test_explanation_mentions_inferred_lbs_as_inferred`
 - **Success criteria:**
   - [ ] The recommendation card in the UI shows concept, LBS (stated/inferred), explanation, citations and open questions
+- **As built (decision 111):**
+  - `mkc.advisor.explain`: `recommend(facts, *, rules, concepts)` builds the `Recommendation` by code from `match`: no model call (the explanation is a template), no live call. It shows the top candidate (`match`), the tied candidates (`ambiguous`) or none, each with its matched LBS code marked stated or inferred and one citation (record, document hash column, PDF page).
+  - Open questions: the tied concepts, concepts waiting for a rule review, each missing fact (`required_questions`), each scope note, and "no match" when nothing fits.
+  - `check_citations(rec, concepts)` rejects a citation outside the approved set or of another operator, a wrong id, number, document or page, a concept without a citation and a `none` result with a concept; `recommend_site` runs it, and the route answers a failure with 500.
+  - `/advisor`: "Get recommendation" after the questions (one click after "Confirm"); the card `RecommendationCard` shows concept, LBS (stated or inferred), explanation, citations and open questions, and nothing of a recommendation with an uncited concept.
 
 ### MKC-39: E3, advisor evaluation
 

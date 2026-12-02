@@ -6,6 +6,10 @@ MKC-37 (decisions 108 to 110): the rule table, admin only: `GET /api/advisor/rul
 every row; `POST /api/advisor/rules/{rule_id}` verifies a `needs_review` row (409 otherwise);
 `POST /api/advisor/rules/{rule_id}/review` sends a `machine_verified` row back to review.
 `GET /api/advisor/lbs` gives any signed-in user the Codeliste structures for the form.
+
+MKC-38 (decision 111): `POST /api/advisor/recommend` (any signed-in user, body `SiteFacts`)
+returns the `Recommendation` after `check_citations`; a failed check is a 500, never the
+recommendation. It calls no model, so it needs no model client.
 """
 
 import logging
@@ -17,6 +21,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session, sessionmaker
 
+from mkc.advisor.explain import CitationError, Recommendation, recommend_site
 from mkc.advisor.facts import MAX_TEXT_CHARS, SiteFacts, extract_facts
 from mkc.advisor.questions import Question, required_questions
 from mkc.advisor.rules import (
@@ -40,6 +45,7 @@ from mkc.reference.lbs import load_lbs
 log = logging.getLogger("mkc.advisor")
 
 UNAVAILABLE = "The fact extraction is unavailable"
+CITATION_FAILED = "The recommendation failed its citation check"
 
 router = APIRouter(prefix="/api/advisor", tags=["advisor"])
 
@@ -156,3 +162,19 @@ def review(rule_id: str, admin: Admin, session: Db) -> Rule:
 @router.get("/lbs")
 def lbs(_user: Annotated[User, Depends(require_user)]) -> list[LbsOption]:
     return [LbsOption(code=s.code, bezeichnung=s.bezeichnung) for s in load_lbs(lbs_path())]
+
+
+# --- MKC-38: the recommendation -------------------------------------------------------------
+
+
+@router.post("/recommend")
+def recommendation(
+    body: SiteFacts, _user: Annotated[User, Depends(require_user)], session: Db
+) -> Recommendation:
+    try:
+        return recommend_site(session, body)
+    except CitationError as error:
+        log.error("advisor recommendation failed its citation check: %s", error)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=CITATION_FAILED
+        ) from None

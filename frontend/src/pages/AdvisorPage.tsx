@@ -2,10 +2,21 @@ import { useId, useState, type FormEvent } from 'react'
 
 import { DecisionNotices } from '@/components/advisor/DecisionNotices'
 import { FactsCard } from '@/components/advisor/FactsCard'
+import { RecommendationCard } from '@/components/advisor/RecommendationCard'
 import { Button } from '@/components/ui/button'
-import { MAX_TEXT_CHARS, extractFacts, requiredQuestions, type Question, type SiteFacts } from '@/lib/advisor'
+import {
+  MAX_TEXT_CHARS,
+  extractFacts,
+  recommend,
+  requiredQuestions,
+  type Question,
+  type Recommendation,
+  type SiteFacts,
+} from '@/lib/advisor'
 
 // MKC-36: describe a site, confirm the extracted facts, see the follow-up questions.
+// MKC-38: then "Get recommendation" posts the confirmed facts and shows the recommendation.
+// The button waits for a click (no automatic call); open facts come back as open questions.
 
 export interface Operator {
   id: string
@@ -23,6 +34,8 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
   const [operator, setOperator] = useState(operators[0]?.id ?? '')
   const [facts, setFacts] = useState<SiteFacts | null>(null)
   const [questions, setQuestions] = useState<Question[] | null>(null)
+  const [confirmed, setConfirmed] = useState<SiteFacts | null>(null)
+  const [recommendation, setRecommendation] = useState<Recommendation | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -33,6 +46,8 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
     // Unmounts the card, so a new extraction starts a fresh draft.
     setFacts(null)
     setQuestions(null)
+    setConfirmed(null)
+    setRecommendation(null)
     try {
       setFacts(await extractFacts(text, operator))
     } catch (caught) {
@@ -42,13 +57,29 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
     }
   }
 
-  async function onConfirm(confirmed: SiteFacts) {
+  async function onConfirm(site: SiteFacts) {
     setError(null)
     setQuestions(null)
+    setConfirmed(site)
+    setRecommendation(null)
     try {
-      setQuestions(await requiredQuestions(confirmed))
+      setQuestions(await requiredQuestions(site))
     } catch (caught) {
       setError(message(caught))
+    }
+  }
+
+  async function onRecommend() {
+    if (confirmed === null) return
+    setBusy(true)
+    setError(null)
+    setRecommendation(null)
+    try {
+      setRecommendation(await recommend(confirmed))
+    } catch (caught) {
+      setError(message(caught))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -112,6 +143,12 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
             ))}
           </ul>
         ))}
+      {questions !== null && confirmed !== null && (
+        <Button type="button" onClick={onRecommend} disabled={busy}>
+          Get recommendation
+        </Button>
+      )}
+      {recommendation !== null && <RecommendationCard recommendation={recommendation} />}
     </section>
   )
 }
