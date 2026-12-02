@@ -167,6 +167,18 @@ export function RuleFields({ body, lbs, onChange }: { body: RuleBody; lbs: LbsOp
           onChange={(v) => setWhen('feed_in', v === '' ? null : (v as 'surplus' | 'full'))}
         />
         <Choice label="Generation metered" value={yesNo(w.generation_metered)} options={YES_NO} onChange={(v) => setWhen('generation_metered', fromYesNo(v))} />
+        <Choice
+          label="Several generation plants"
+          value={yesNo(w.several_plants ?? null)}
+          options={YES_NO}
+          onChange={(v) => setWhen('several_plants', fromYesNo(v))}
+        />
+        <Choice
+          label="Delimitation measurement"
+          value={yesNo(w.delimitation ?? null)}
+          options={YES_NO}
+          onChange={(v) => setWhen('delimitation', fromYesNo(v))}
+        />
         <Choice label="Battery" value={yesNo(w.battery)} options={YES_NO} onChange={(v) => setWhen('battery', fromYesNo(v))} />
         <Choice
           label="Battery inverter"
