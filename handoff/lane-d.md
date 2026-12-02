@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 02.12.2026, 23:27
+**Last updated:** 02.12.2026, 23:30
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -73,6 +73,7 @@ The tests import these; module paths and names are fixed, internals are free.
 
 ## Recent log
 
+- **02.12.2026 23:30** Development agent: MKC-51.4, the UI: `frontend/src/lib/why.ts` (`askWhy`, the types; `legal_reasons` may be null), `frontend/src/components/advisor/WhyPanel.tsx` (legal reasons, "Ask why", the answer; https links only; an answer is cleared when the recommendation changes; conditional concepts can be asked about), and in lane B's `AdvisorPage.tsx` one import line and one render line. The three red vitest files: `Test Files  3 passed (3)`, `Tests  19 passed (19)`. CI's frontend commands: `npm ci` exit 0, `npm run lint` and `npm run typecheck` clean, `npm test`: `Test Files  70 passed (70)`, `Tests  361 passed (361)` (with the next commit's test file), `npm run build` built.
 - **02.12.2026 23:27** Development agent: MKC-51.3, legal reasons: `find_legal_reasons` and `legal_query` (`LEGAL_K = 3`, savepoints, never raises: `unavailable`), and in lane B's files (coordinator grant): `explain.py` the import of `LegalReasons` and the field `legal_reasons: LegalReasons | None = None`; `advisor/api.py` three imports, two `Depends` parameters (`get_query_embedder`, `get_decision_client`) and the attach call after `recommend_site`. `tests/rag/test_legal_reasons_api.py tests/rag/test_legal_reasons_more.py tests/rag/test_why_api.py tests/advisor -q`: `392 passed in 24.01s`.
 - **02.12.2026 23:27** Development agent: own red tests for MKC-51.3 (`tests/rag/test_legal_reasons_more.py`: the legal-reasons query from the facts, a database error keeps the recommendation and leaves the session usable): without the code `4 failed` (`tests/rag/test_legal_reasons_more.py -q`, before the fifth test was added); the savepoint test fails when `begin_nested` is removed (`1 failed, 4 deselected`).
 - **02.12.2026 23:24** Development agent: MKC-51.2, the "why" route: `mkc.rag.passages` (`QuotedPassage`, `LegalReasons`; a leaf, so `explain.py` can use it), `mkc.rag.answer` (`answer_why`, `AnswerDraft`, `GroundedAnswer`, `ground`, `NOT_COVERED`, `MAX_QUESTION_CHARS = 1000`, `WHY_K = 5`, `LINK_REMOVED`, `FLAGGED_NOTE`), the prompt `backend/prompts/ask_why.v1.md` (its System section names the tags without angle brackets), `mkc.api.embedder.get_query_embedder` (a leaf; re-exported by `mkc.api.why`), `mkc.api.why` and two lines in `mkc/api/app.py` (the `why` import and `include_router`). `tests/rag/test_why_api.py tests/rag/test_why_policy.py tests/advisor`: `386 passed in 27.53s`.

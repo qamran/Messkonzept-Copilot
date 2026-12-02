@@ -3,6 +3,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { DecisionNotices } from '@/components/advisor/DecisionNotices'
 import { FactsCard } from '@/components/advisor/FactsCard'
 import { RecommendationCard } from '@/components/advisor/RecommendationCard'
+import { WhyPanel } from '@/components/advisor/WhyPanel'
 import { Button } from '@/components/ui/button'
 import {
   MAX_TEXT_CHARS,
@@ -227,6 +228,7 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
         </Button>
       )}
       {recommendation !== null && <RecommendationCard recommendation={recommendation} />}
+      {recommendation !== null && <WhyPanel recommendation={recommendation} />}
     </section>
   )
 }
