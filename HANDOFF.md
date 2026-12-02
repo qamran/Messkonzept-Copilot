@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 02.12.2026, 18:27
+**Last updated:** 02.12.2026, 20:21
 
 This file is how agents resume work after a session restart.
 
@@ -23,7 +23,7 @@ This file is how agents resume work after a session restart.
 - **Remotes:**
   - `origin` = qamran/Messkonzept-Copilot (home, public)
   - `turing` = TuringCollegeSubmissions/qshahz-AE.CAP.AFA.1.1 (code-only mirror, no issues; ADR 005 option (c), decision 35)
-  - Both at `0abfd0c` (merge of PR #316).
+  - Both at `6c3a429` (merge of PR #318).
 - **`main` is protected:** PRs only, enforced for admins. Required checks: the `ci` jobs `backend`, `frontend`, `gitleaks`, `dependency-scan` and `docs` (since 25.11.2026 09:50, MKC-6.5) `image` (since 13:52, MKC-8) and `kind` (since 15:42, MKC-9); the branch must be up to date with `main`. `publish` is not required (skipped on PRs).
 - **Agent rules:** `AGENTS.md` (CLAUDE.md imports it). The development agent continues without asking and stops only for genuine decisions (decision 36).
 - **Done:**
@@ -66,6 +66,8 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 | B. Advisor | MKC-36 → (37 after MKC-30) → 38 | `handoff/lane-b.md` | MKC-36 done (PR #196, `046f61e`); wave 8: MKC-37 (PR #306, `72cc8b5`), MKC-307 (PR #308, `bf9d21e`), MKC-38 (PR #312, `58162c2`), MKC-313 (PR #314, `427088e`) and MKC-315 (PR #316, `0abfd0c`) done and deployed 02.12.2026; decisions 108–112 used, 113 not used. Worktree `<lanes>/lane-b` (last branch `mkc-315-conditional-candidates`, merged), DB `mkc_lane_b`. Next for the lane: MKC-317 |
 | C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-47 done (PR #255, `5b3a101`); MKC-48 unblocked (MKC-31 merged 01.12.2026) |
 | D. RAG | MKC-49 → 50 → (51 after MKC-38) | `handoff/lane-d.md` | MKC-50 done (PR #216, `3636edb`); MKC-51 unblocked (MKC-38 merged 02.12.2026) |
+| E. Runs page | MKC-40 | `handoff/lane-e.md` | wave 9: PR #331 open (decisions 115–116 used, 117 not used); worktree `<lanes>/lane-e`, branch `mkc-40-runs-page` from `0abfd0c`; mutation pass running |
+| F. Catalogue view | MKC-41 | `handoff/lane-f.md` | wave 9: PR #330 open (decisions 118–119 used, 120 not used); worktree `<lanes>/lane-f`, branch `mkc-41-catalogue-view` from `0abfd0c`; mutation pass done (52/44/8), docs refresh before review |
 
 Wave 7's worktree (cut from `origin/main` `77c9128`, branch pushed at 19:48): `<lanes>/lane-a` on `mkc-30-commit-catalogue`. It uses the Compose DB `qshahz-aecapafa11-db-1` on 5433, started by the coordinator.
 
@@ -127,6 +129,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## In progress
 
+- **Wave 9 (started 02.12.2026, coordinator issue MKC-322 #322):** MKC-309 (coordinator, decision 114), MKC-40 (lane E, PR #331, decisions 115–117) and MKC-41 (lane F, PR #330, decisions 118–120). The user's decision on MKC-40 (02.12.2026): "Start run" asks for confirmation in a dialog that names the operator, the live model calls and the run's cost limit (decision 116). Coordinator rulings for both lanes are in their lane files. GitHub Actions had an incident from 16:26Z to about 19:00Z; pushes made during it got no CI run, and the PRs were closed and reopened to trigger one.
 - **MKC-309** (#309, wave 9, coordinator-built, decision 114): branch `mkc-309-stale-docs-gate` in `<lanes>/mkc-309`, cut from `fc66522` (PR #318's head, so its HANDOFF.md log rides along); sub-issues MKC-309.1 to 309.3 (`#319`–`#321`), all `In progress`. Built: `scripts/pr_docs_report.py` run last by `scripts/pre_pr.sh`, the AGENTS.md passes, the PR template, decision 114, the ADR 005 amendment, the status doc line and the backlog section. The PR opens after PR #318 merges and `main` is merged in. Scope notes on #309 (comment 7353197702): the script name, no board status, the backlog only warns, criterion 4 tracked here after the merge.
 - **Wave 8 state (02.12.2026, end of session):** done and deployed: MKC-31 (lane A); MKC-37, MKC-307, MKC-38, MKC-313 and MKC-315 (lane B); log below. The core advisor flow works in production: the user described a site on `/advisor`, answered one question with a click and got Messkonzept 2.2 with LBS `9992000000042` (stated) and page 13. Production now has the 19 approved Berlin records (imported from the local `mkc_lane_a` export with `mkc catalogue import`), the rule table (19 derived, 12 drafted; the 5 `needs_review` rows verified by the user) and live model calls with the existing `MKC_OPENROUTER_API_KEY` (the user's choice). This coordinator branch (`mkc-289-wave-8-coordinator`) holds the log: PR #318; review round 1 FAIL (17:49, comment 7352498652: no wave 8 lines and a stale decision table in the status doc, this file behind the PR, the PR body's criteria); fixed on the branch, round 2 next. **Wave 8 is closed** (decision 113 not used); the next tickets form wave 9. **Process added today (the user):** before every review the coordinator runs a docs-drift check (one Sonnet agent compares every changed doc line and the PR body with the head; the review starts only when it finds nothing), and every development-agent brief ends with a docs-fresh pass before each push. MKC-309 makes this a gate check.
 - **Wave 8 started (01.12.2026):** MKC-289 (#289, coordinator log; branch `mkc-289-wave-8-coordinator` from `main` `106c99a`); MKC-31 (lane A) and MKC-37 (lane B) assigned to `qamran`, both cut from `106c99a`; the test agents write the red tests. Coordinator rulings: MKC-31 makes no live calls (E1 scores run 2's stored drafts against the 13 verified test gold items; 9 drafted, 4 failed `1.1`, `4.4`, `6.1`, `6.3` count as misses; both set sizes reported; E2 built and tested on replay, run live in the final eval); MKC-37's rule table is verified in the product (a form page, not YAML), drafted in one live run on the coordinator's go (EUR 0.30), matching tested on fixtures, not the 19 unchecked records. Backups of the verified gold and the catalogue are in the gitignored `internal/data-backups/`. Follow-up MKC-288 (revise a committed record).
@@ -150,9 +153,9 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 ## Next steps
 
 - **Next session, in this order (the user chose the core flow first):**
-  1. Review round 2 of PR #318 (MKC-289) after the docs-drift check; merge on PASS, then push `turing`, approve the `cd` gates and check that #289 is closed.
-  2. MKC-309 (catch stale docs before review): built on `mkc-309-stale-docs-gate`; open its PR after #318. After its merge, record the review verdicts of the next three lane PRs here (its criterion 4: no stale-docs finding).
-  3. MKC-40 (runs page: start an extraction in the browser) and MKC-41 (catalogue page): the rest of the core flow in the browser.
+  1. Merge queue: PR #330 (MKC-41), PR #331 (MKC-40) and this branch's PR (MKC-309), each after green CI, the docs-drift check and a review PASS; after each merge, update the other open PRs from `main` (expected conflicts: the router and nav lines and `app.py`'s `include_router` lines of lanes E and F).
+  2. MKC-309 criterion 4: after its merge, record here the review verdicts of the next three lane PRs (no stale-docs finding).
+  3. Lane F's open point: the catalogue shows operator ids (`stromnetz-berlin`); serve labels from lane A's operator config in a later ticket. Lane E's: `mkc run resume` keeps its own code; `resume_run` could replace it.
   4. MKC-317 (lane B: facts that separate 3.3, 4.2 and 5.2; today the answer "own generation meter: yes" ends with three candidates).
   5. Small fixes: MKC-311 (a double click on Verify verifies the next rule; its comment adds: show the operator's drawing, the API's error text instead of "status 422", a reject action), MKC-310 (time out and retry the Vercel CLI install in `cd`), MKC-305, MKC-288.
   6. Unblocked lanes: MKC-48 (lane C) and MKC-51 (lane D).
@@ -371,6 +374,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **02.12.2026 20:21** PR #318 (MKC-289): CI ran on `fc66522` after the PR was closed and reopened (run 46941129254, `success`); review round 2 PASS (comment 7355085195, 18:44:35Z = 19:44); merged as `6c3a429` (18:44:40Z = 19:44); #289 closed and Done. `main` pushed to `turing` at 19:45:05: both `6c3a429`. `cd` run 46946873095 (created 19:03:51Z, delayed by the incident): `backend` gate approved 20:14:52, job `success` (19:14:54Z to 19:15:40Z); `frontend` queued for a runner, approved by the coordinator's script when its gate appears. Wave 9 started: #322 opened; lanes E (MKC-40) and F (MKC-41) cut from `0abfd0c`, red tests from 18:51 (F `f257000`) and 18:52 (E `eee549b`); PR #330 opened 19:18 and #331 19:27. `main` merged into this branch.
 - **02.12.2026 18:27** MKC-309 built on `mkc-309-stale-docs-gate` (from `fc66522`): red tests `bd616a8` (23 failed, 13 passed), script `c20d86c` and gate `f292103` (20 report and 16 gate tests green), red checks `e026b37`, AGENTS.md and the PR template `6c0ac9d`; decision 114 and the docs in this commit. Calibration: the restart-file and status-doc checks pass on the heads of PRs #316, #314, #312, #308, #306, #304, #285 and #262; their bodies fail the new commit-list rule. GitHub Actions had a major outage from 16:26Z, so PR #318's CI had not run on `fc66522`. While setting up the worktree the coordinator reinstalled the commit-msg hook with `pre-commit install`, which broke it (`/bin/sh` not found); the MKC-246 hook was restored from `commit-msg.legacy`.
 - **02.12.2026 17:57** PR #318 (MKC-289): the docs-drift check before round 1 found nothing (at `ff85646`); the Fable review FAILED in round 1 (comment 7352498652, 16:49:01Z = 17:49). Fixed: the status doc has "Wave 8 started", "MKC-31 done" and "Wave 8 done" lines, the MKC-31 section's state, the decision table (`105–107`, 113 not used, `114–` for wave 9) and the "not used" list through wave 8; the design doc marks decision 113 "Not used"; this file names PR #318; the PR body carries the ticket's criteria as written.
 - **02.12.2026 16:48** MKC-315 done. PR #316 merged as `0abfd0c` (GitHub 15:41:03Z = 16:41) on PASS in round 1 (comment 7350742096); the coordinator's docs-drift check had found one lane-file time (15:10 for a 15:11 commit), fixed in `6d8fe84` before the review. Mutation pass backend 41/40/1, frontend 47/41/6. `main` pushed to `turing`: both `0abfd0c`. `cd` run 46917610293: gates approved backend 16:46:24, frontend 16:47:35; run `success`. Criterion 3 checked with the user in production: the site "Einfamilienhaus mit PV-Anlage, Überschusseinspeisung, Speicher mit eigenem Wechselrichter, keine Wärmepumpe." showed "Depends on your answer" (2.2 if no own generation meter; 3.3, 4.2 and 5.2 if one; pages 13, 16, 19 and 23); answering "no" gave Messkonzept 2.2, LBS `9992000000042` (stated), page 13. Follow-up MKC-317. Decision 112.
