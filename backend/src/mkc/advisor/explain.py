@@ -8,6 +8,14 @@ to clarify with the operator or the customer.
 Decision 111: everything is built by code from the match, the records and the facts. No
 model is called; `client` is accepted for a later ticket and not used. `check_citations`
 checks a recommendation against the approved catalogue before the API returns it.
+
+MKC-315 (decision 112): concepts that fit only depending on an open fact
+(`MatchResult.conditional`) are shown apart, in `conditional`, each with its citation and
+the answers it needs; never in `concepts`. The status is `conditional` when no concept fits
+on the known facts but at least one fits conditionally; `none` only when nothing fits even
+conditionally. Beside a confirmed match the explanation names the confirmed concept as the
+recommendation and lists the conditional ones as depending on the answers. Each
+`unknown_fact` question says which conditional concepts each answer leads to (`answers`).
 """
 
 from collections.abc import Sequence
@@ -17,13 +25,36 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from mkc.advisor.facts import FactKey, SiteFacts
-from mkc.advisor.match import Concept, MatchResult, MatchStatus, RankedConcept, load_concepts, match
-from mkc.advisor.questions import required_questions
+from mkc.advisor.match import (
+    Concept,
+    ConditionalConcept,
+    Dependency,
+    MatchResult,
+    RankedConcept,
+    load_concepts,
+    match,
+)
+from mkc.advisor.questions import QUESTIONS, required_questions
 from mkc.advisor.rules import Rule, load_rules
 from mkc.models.client import ModelClient
 
 Provenance = Literal["stated", "inferred"]
 QuestionKind = Literal["ambiguous", "pending_review", "unknown_fact", "no_match", "out_of_scope"]
+RecommendationStatus = Literal["match", "ambiguous", "conditional", "none"]
+
+FACT_NAMES: dict[FactKey, str] = {
+    "pv.kwp": "PV size",
+    "pv.feed_in": "PV feed-in",
+    "pv.generation_metered": "own generation meter",
+    "battery.present": "battery",
+    "battery.inverter": "battery inverter",
+    "sve.modul14a": "§14a module",
+    "extra_households": "further households",
+}
+"""How a dependency names its fact (the frontend card uses the same names)."""
+
+HOUSEHOLD_ANSWERS = ["0", "1 or more"]
+"""The households question has no options; its dependencies use these answers."""
 
 
 class _Frozen(BaseModel):
@@ -54,20 +85,35 @@ class RecordCitation(_Frozen):
     page: int
 
 
+class ConditionalRecommendation(RecommendedConcept):
+    """MKC-315: a concept that fits only if the open facts get these answers."""
+
+    depends_on: list[Dependency]
+
+
+class AnswerOutcome(_Frozen):
+    """MKC-315: the conditional concepts an answer to an open question leads to."""
+
+    answer: str
+    record_keys: list[str]
+
+
 class OpenQuestion(_Frozen):
     kind: QuestionKind
     text: str
     record_keys: list[str] = []
     field: FactKey | None = None
+    answers: list[AnswerOutcome] = []
 
 
 class Recommendation(_Frozen):
     operator_id: str
-    status: MatchStatus
+    status: RecommendationStatus
     concepts: list[RecommendedConcept]
     explanation: str
     citations: list[RecordCitation]
     questions: list[OpenQuestion]
+    conditional: list[ConditionalRecommendation] = []
 
 
 class CitationError(ValueError):
@@ -86,6 +132,29 @@ def _names(numbers: Sequence[str]) -> str:
     return named[0] if len(named) == 1 else ", ".join(named[:-1]) + " and " + named[-1]
 
 
+def condition_text(depends_on: Sequence[Dependency]) -> str:
+    """`if own generation meter is no and further households is 0`."""
+    return "if " + " and ".join(f"{FACT_NAMES[d.field]} is {d.value}" for d in depends_on)
+
+
+def _options(field: FactKey) -> list[str]:
+    options = next(opts for key, _text, opts, _asked in QUESTIONS if key == field)
+    return options or HOUSEHOLD_ANSWERS
+
+
+def _answers(field: FactKey, conditional: list[ConditionalRecommendation]) -> list[AnswerOutcome]:
+    outcomes = []
+    for option in _options(field):
+        keys = [
+            c.record_key
+            for c in conditional
+            if any(d.field == field and d.value == option for d in c.depends_on)
+        ]
+        if keys:
+            outcomes.append(AnswerOutcome(answer=option, record_keys=keys))
+    return outcomes
+
+
 def _lbs_phrase(ranked: RankedConcept) -> str:
     if ranked.lbs_provenance == "stated":
         return f"LBS code {ranked.lbs_code} (stated by the operator)"
@@ -97,6 +166,7 @@ def _questions(
     result: MatchResult,
     shown: list[RecommendedConcept],
     by_key: dict[str, Concept],
+    conditional: list[ConditionalRecommendation],
 ) -> list[OpenQuestion]:
     questions: list[OpenQuestion] = []
     if result.status == "ambiguous":
@@ -119,11 +189,21 @@ def _questions(
             )
         )
     questions += [
-        OpenQuestion(kind="unknown_fact", text=q.text, field=q.field)
+        OpenQuestion(
+            kind="unknown_fact",
+            text=q.text,
+            field=q.field,
+            answers=_answers(q.field, conditional),
+        )
         for q in required_questions(facts)
     ]
     questions += [OpenQuestion(kind="out_of_scope", text=n.message) for n in facts.out_of_scope]
-    if result.status == "none" and not facts.out_of_scope and not result.pending_review:
+    if (
+        result.status == "none"
+        and not result.conditional
+        and not facts.out_of_scope
+        and not result.pending_review
+    ):
         questions.append(
             OpenQuestion(
                 kind="no_match",
@@ -134,9 +214,27 @@ def _questions(
     return questions
 
 
+def _conditional_text(result: MatchResult) -> str:
+    parts = [
+        f"Messkonzept {c.number} ({c.title}, page {c.page}) with {_lbs_phrase(c)}, "
+        + condition_text(c.depends_on)
+        for c in result.conditional
+    ]
+    return "; ".join(parts) + "."
+
+
 def _explanation(facts: SiteFacts, result: MatchResult, shown: list[RankedConcept]) -> str:
     if facts.out_of_scope:
         return "The site is out of scope for the advisor, so no concept is recommended."
+    if result.status == "none" and result.conditional:
+        text = (
+            f"No approved concept of {facts.operator_id} can be confirmed on the known facts "
+            "yet. These concepts depend on your answers to the open questions: "
+            + _conditional_text(result)
+        )
+        if result.pending_review:
+            text += " Other concepts that would fit wait for a rule review."
+        return text
     if result.status == "none" and result.pending_review:
         text = (
             "No concept can be recommended yet: the concepts that would fit wait for a rule review."
@@ -156,6 +254,8 @@ def _explanation(facts: SiteFacts, result: MatchResult, shown: list[RankedConcep
                 + "; ".join(parts)
                 + ". The operator has to say which one applies."
             )
+    if result.conditional:
+        text += " These concepts depend on your answers instead: " + _conditional_text(result)
     if required_questions(facts):
         text += " The result may change once the open questions are answered."
     return text
@@ -176,15 +276,10 @@ def recommend(
     ranked = _shown(result)
     by_id = {c.id: c for c in concepts}
     by_key = {c.record_key: c for c in concepts if c.body.operator == facts.operator_id}
-    shown = [
-        RecommendedConcept(
-            concept_id=r.concept_id,
-            record_key=by_id[r.concept_id].record_key,
-            number=r.number,
-            title=r.title,
-            lbs=[LbsMark(code=r.lbs_code, provenance=r.lbs_provenance)],
-        )
-        for r in ranked
+    shown = [_shown_concept(r, by_id) for r in ranked]
+    conditional = [
+        ConditionalRecommendation(**_shown_concept(c, by_id).model_dump(), depends_on=c.depends_on)
+        for c in result.conditional
     ]
     citations = [
         RecordCitation(
@@ -194,15 +289,31 @@ def recommend(
             document=r.document,
             page=r.page,
         )
-        for c, r in zip(shown, ranked, strict=True)
+        for c, r in zip([*shown, *conditional], [*ranked, *result.conditional], strict=True)
     ]
+    status: RecommendationStatus = result.status
+    if result.status == "none" and result.conditional:
+        status = "conditional"
     return Recommendation(
         operator_id=facts.operator_id,
-        status=result.status,
+        status=status,
         concepts=shown,
         explanation=_explanation(facts, result, ranked),
         citations=citations,
-        questions=_questions(facts, result, shown, by_key),
+        questions=_questions(facts, result, shown, by_key, conditional),
+        conditional=conditional,
+    )
+
+
+def _shown_concept(
+    ranked: RankedConcept | ConditionalConcept, by_id: dict[int, Concept]
+) -> RecommendedConcept:
+    return RecommendedConcept(
+        concept_id=ranked.concept_id,
+        record_key=by_id[ranked.concept_id].record_key,
+        number=ranked.number,
+        title=ranked.title,
+        lbs=[LbsMark(code=ranked.lbs_code, provenance=ranked.lbs_provenance)],
     )
 
 
@@ -210,8 +321,10 @@ def check_citations(rec: Recommendation, concepts: Sequence[Concept]) -> None:
     """Raise `CitationError` unless every citation is an approved record's own page of the
     recommendation's operator and every shown concept has one (`concepts`: the approved set)."""
     approved = {c.record_key: c for c in concepts}
-    if rec.status == "none" and rec.concepts:
-        raise CitationError("a result without a match shows a concept")
+    if rec.status in ("none", "conditional") and rec.concepts:
+        raise CitationError("a result without a match shows a confirmed concept")
+    if rec.status == "none" and rec.conditional:
+        raise CitationError("a result without a match shows a conditional concept")
     for citation in rec.citations:
         record = approved.get(citation.record_key)
         if record is None:
@@ -225,7 +338,7 @@ def check_citations(rec: Recommendation, concepts: Sequence[Concept]) -> None:
         if citation.page != record.body.source.page:
             raise CitationError(f"{citation.record_key}: page {citation.page} is not the record's")
     cited = {(c.record_key, c.concept_id) for c in rec.citations}
-    for concept in rec.concepts:
+    for concept in [*rec.concepts, *rec.conditional]:
         if (concept.record_key, concept.concept_id) not in cited:
             raise CitationError(f"{concept.record_key} is shown without a citation")
 

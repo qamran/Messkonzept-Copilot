@@ -173,18 +173,19 @@ def _depends(
     facts), or None when a condition fails on a known fact."""
     needed: dict[FactKey, str] = {}
     for name, wanted in conditions.items():
-        value = site[name]
-        if name == "sve_modul14a":
-            holds = wanted in value
-        else:
-            holds = value is not None and value == wanted
-        if holds:
+        if _satisfied(name, wanted, site[name]):
             continue
         fact = CONDITION_FACT.get(name)
         if fact is None or fact not in open_:
             return None
         needed[fact] = _answer(name, wanted)
     return needed
+
+
+def _satisfied(name: str, wanted: Any, value: Any) -> bool:
+    if name == "sve_modul14a":
+        return bool(wanted in value)
+    return value is not None and bool(value == wanted)
 
 
 def _merge(parts: list[dict[FactKey, str] | None]) -> dict[FactKey, str] | None:
