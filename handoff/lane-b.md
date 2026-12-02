@@ -1,22 +1,25 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 11:55
+**Last updated:** 02.12.2026, 12:00
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38`
 - **Branch and worktree:** `mkc-38-explainer` in `mkc-lanes/lane-b`, cut from `main` `bf9d21e`
 - **Owns:** `backend/src/mkc/advisor/`, the advisor API routes (`/api/advisor/*`), the advisor UI pages and components (`frontend/src/pages/AdvisorPage*`, `frontend/src/pages/AdvisorRulesPage*`, `frontend/src/components/advisor/`, `frontend/src/lib/advisor*`)
-- **Decision numbers:** 108–110 (MKC-37); MKC-36 used 65–66 (67 not used); MKC-38: no block assigned yet (ask the coordinator before recording a decision)
+- **Decision numbers:** 111–113 (MKC-38, assigned by the coordinator); 108–110 (MKC-37); MKC-36 used 65–66 (67 not used)
 
 ## In progress
 
-- `MKC-38` (`#38`, explainer with checked citations): the test agent's red tests are committed (`8720fda` to `4cea1d5`, with this file in `6b32217`); the development agent starts next. The coordinator moves the board.
-- **Open for the coordinator (the tests hold either way):**
-  - Model or template for the explanation: open; the tests allow both (below).
-  - Ticket deviations: `check_citations(rec, concepts)` instead of `check_citations(rec)`; the body is a bare `SiteFacts`, not `{facts}`.
-  - LBS codes: each shown concept carries only the matched LBS code (`RankedConcept.lbs_code`); every fixture concept has one code, so a concept's other codes are not pinned.
-  - The "Get recommendation" button adds one click after "Confirm" (it keeps the MKC-36 tests, which count the calls, unchanged).
+- `MKC-38` (`#38`, explainer with checked citations): the test agent's red tests are committed (`8720fda` to `4cea1d5`, with this file in `6b32217` and `beb044c`); the development agent is building. No sub-issues: the ticket is small and the commits name `#38`, as MKC-307 did.
+- **Coordinator rulings (02.12.2026) on the test agent's open points:**
+  1. The explanation is a template built by code from the match, the records and the facts. No model call in MKC-38 and no live call; `recommend` accepts `client` and does not use it.
+  2. Accepted deviations from the ticket text: `check_citations(rec, concepts)` takes the approved set; the route body is a bare `SiteFacts`. The backlog's "Interfaces" and "As built" and the design doc say so.
+  3. Each shown concept carries only its matched LBS code.
+  4. The extra "Get recommendation" click after the questions.
+  5. Decisions 111–113 for MKC-38.
+- **Development agent, commits so far:**
+  - `mkc.advisor.explain`: models, `recommend` (template), `check_citations`, `recommend_site`; `test_explain.py` 35 passed.
 
 ### MKC-38 red tests (test agent, 02.12.2026)
 
