@@ -24,8 +24,9 @@ import { AdvisorPage } from './AdvisorPage'
 //   "Messkonzept <number>" and "page <page>";
 // - a list labelled "Open questions" with each question's text (shown for every status);
 // - status "none": the text "No matching concept" and no concept heading;
-// - a concept without a citation is never shown as a recommendation: no heading for it, and
-//   the text "without a citation" says why.
+// - a recommendation with a shown concept that has no citation is not shown at all: no
+//   concept heading, no LBS code, no explanation (it would describe the uncited concept);
+//   the text "without a citation" says why. The backend never sends one (check_citations).
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
 
@@ -206,14 +207,17 @@ describe('AdvisorPage recommendation (MKC-38)', () => {
 
     expect(screen.queryByRole('heading', { name: /^messkonzept 2/i })).not.toBeInTheDocument()
     expect(screen.queryByText(/9992000000042/)).not.toBeInTheDocument()
+    expect(screen.queryByText(AMBIGUOUS.explanation)).not.toBeInTheDocument()
     expect(screen.getByText(/without a citation/i)).toBeInTheDocument()
   })
 
-  it('shows only the cited concepts when one of two has no citation', async () => {
+  it('shows nothing of the recommendation when one of two concepts has no citation', async () => {
     await showRecommendation({ ...AMBIGUOUS, citations: [AMBIGUOUS.citations[0]] })
 
-    expect(screen.getByRole('heading', { name: 'Messkonzept 2: PV Überschuss' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: /^messkonzept 8/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /^messkonzept/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: /lbs codes/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(AMBIGUOUS.explanation)).not.toBeInTheDocument()
+    expect(screen.getByText(/without a citation/i)).toBeInTheDocument()
   })
 
   it('shows the status when the recommendation request fails', async () => {
