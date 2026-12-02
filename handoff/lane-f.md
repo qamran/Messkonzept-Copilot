@@ -1,6 +1,6 @@
 # Lane F: Catalogue and comparison view
 
-**Last updated:** 02.12.2026, 19:07
+**Last updated:** 02.12.2026, 19:13
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -29,7 +29,7 @@ Frontend:
 
 - `src/pages/CataloguePage.fixtures.ts` (fixtures): synthetic responses in the backend's shapes for datasets A and B and Berlin alone.
 - `src/lib/catalogue.test.ts` (3): `fetchCatalogue()` reads `GET /api/catalogue`, `fetchComparison()` reads `GET /api/catalogue/comparison`, both throw with the status; types `Catalogue` and `Comparison`.
-- `src/pages/CataloguePage.test.tsx` (10): `CataloguePage` (no props); a level-1 heading "Catalogue"; a table named "LBS comparison" with a column header per operator and a row header per code; 4.4 and 3-5 in their operators' cells of the shared code's row; each list item reads "Messkonzept <number>", the title, "page <page>" and "(stated)" or "(inferred)", and an inferred item never contains "(stated)"; every list item of an inferred-only concept anywhere on the page (the per-operator lists too) never reads "(stated)" and reads "(inferred)" when it shows the code; two concepts in one cell with the condition; a region "No LBS code"; a region per operator; other data gives other columns and rows; Berlin alone without a partner column or alert; an alert and no table on error.
+- `src/pages/CataloguePage.test.tsx` (10): `CataloguePage` (no props); a level-1 heading "Catalogue"; a table named "LBS comparison" with a column header per operator and a row header per code; 4.4 and 3-5 in their operators' cells of the shared code's row; each list item reads `Messkonzept <number>`, the title, `page <page>` and "(stated)" or "(inferred)", and an inferred item never contains "(stated)"; every list item of an inferred-only concept anywhere on the page (the per-operator lists too) never reads "(stated)" and reads "(inferred)" when it shows the code; two concepts in one cell with the condition; a region "No LBS code"; a region per operator; other data gives other columns and rows; Berlin alone without a partner column or alert; an alert and no table on error.
 - `src/App.catalogue.test.tsx` (2): `/catalogue` shows the page to a signed-in user without the admin role; the navigation has a link "Catalogue" to `/catalogue`.
 
 Red run (backend 02.12.2026, 18:55; frontend re-run after `20180f2`, 18:59; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc`):
@@ -49,6 +49,7 @@ Red run (backend 02.12.2026, 18:55; frontend re-run after `20180f2`, 18:59; `DAT
 
 ## Recent log
 
+- **02.12.2026 19:13** Development agent: the gate failed on markdownlint (MD033, two bare `<number>` and `<page>` in this file's red-test list); fixed. Decisions 118 and 119, the status doc section and the backlog's "As built" (`722d09e`).
 - **02.12.2026 19:07** Development agent: the `/catalogue` route and the nav link (`577da04`); all frontend tests green.
 - **02.12.2026 19:06** Development agent: the catalogue client (`631ab75`) and the page (`c9930e8`).
 - **02.12.2026 19:05** Development agent: the catalogue routes (`620cd91`); the backend tests green.

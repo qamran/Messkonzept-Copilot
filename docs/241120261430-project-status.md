@@ -462,6 +462,6 @@ User choices:
   - `GET /api/catalogue/comparison`: the same records side by side, one row per distinct LBS code, sorted by code; each concept keeps its own code's `stated` or `inferred`; a concept with two codes is in two rows; concepts without a code are listed apart (`no_lbs`)
   - both routes: any signed-in user (401 without a token), GET only (405 otherwise), no model call; a citation is the record's `document_hash` and the body's `source.page`; the approver (`approved_by`) is never sent
   - the page `/catalogue`: the table "LBS comparison" (a column per operator, a row per code), the concepts without a code, then the concepts per operator; every code carries "(stated)" or "(inferred)", and anything not `stated` reads "(inferred)"
-- **From the data, never hard-coded:** columns, rows and operators come from the stored records; the "Berlin 4.4 ≈ SachsenNetze 3-5" row appears only when both records carry the same code. Today only Berlin has committed records, so the table has one column.
+- **From the data, never hard-coded:** columns, rows and operators come from the stored records; the "Berlin 4.4 ≈ SachsenNetze 3-5" row appears only when both records carry the same code. Today only Berlin has committed records, so the table has one operator column.
 - **Not built:** operator labels (the page shows the operator id; a label list belongs with lane A's operator config) and the public access (MKC-43).
 - **LLM spend (MKC-41):** EUR 0 (no model call).
