@@ -102,3 +102,48 @@ def test_check_agents_catches_a_step_4_without_the_pr_naming_step(tmp_path: Path
     text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
     root = _copy(tmp_path, text.replace("PR #<n>", "the PR"))
     assert check_agents.problems(root) != []
+
+
+# ---- MKC-334 mutation pass (test agent): one check per fixture ----
+
+
+def _agents() -> str:
+    return (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+
+
+def test_check_agents_catches_an_install_line_next_to_the_warning(tmp_path: Path) -> None:
+    """The warning stays, an old install line is added: still a problem."""
+    root = _copy(tmp_path, _agents() + "\n" + OLD_HOOK_LINE + "\n")
+    assert check_agents.problems(root) != []
+
+
+def test_check_agents_catches_a_never_elsewhere_on_the_line(tmp_path: Path) -> None:
+    """A "never" in another sentence of the same line does not warn against the install."""
+    line = "- Never skip hooks. Install it with `uvx pre-commit install --hook-type commit-msg`."
+    root = _copy(tmp_path, _agents() + "\n" + line + "\n")
+    assert check_agents.problems(root) != []
+
+
+def test_check_agents_catches_a_missing_warning(tmp_path: Path) -> None:
+    text = _agents()
+    assert text.count("pre-commit install") == 1
+    root = _copy(tmp_path, text.replace("Never run `pre-commit install`", "Never run `pre-commit`"))
+    assert check_agents.problems(root) != []
+
+
+def test_check_agents_catches_a_missing_shell_hook(tmp_path: Path) -> None:
+    text = _agents().replace("commit-msg.legacy", "another file").replace("/bin/sh", "shell")
+    root = _copy(tmp_path, text)
+    assert check_agents.problems(root) != []
+
+
+@pytest.mark.parametrize("word", ["PR #<n>", "restart file", "pre_pr.sh"])
+def test_check_agents_catches_a_word_missing_from_step_4_only(tmp_path: Path, word: str) -> None:
+    """The word is gone from step 4 but still elsewhere in AGENTS.md."""
+    text = _agents()
+    step = _step_4(text)
+    assert word in step
+    rest = text.replace(step, "")
+    assert word in rest or word == "PR #<n>", word
+    root = _copy(tmp_path, text.replace(step, step.replace(word, "it")))
+    assert check_agents.problems(root) != []
