@@ -817,6 +817,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Success criteria:**
   - [ ] Shows state, stop reason, cost, steps, the backup status, and database and storage usage
   - [ ] Each trace links to Langfuse
+- **As built (decision 115):** one start function, `mkc.harness.start.start_run`, for `mkc run start` and `POST /api/runs` (coordinator ruling 1); `mkc.api.runs_page` serves the run list, start, resume, trace (one event per `run_log` row) and `GET /api/admin/usage`; the Langfuse link is `<host>/trace/<trace id>` (no project id setting). Cost and steps come from the stored turns, so a baseline run shows 0. The page lives on `/runs` behind `RequireAdmin`. `mkc run resume` keeps its own resume code; `resume_run` could replace it in a later ticket.
 
 ### MKC-41: Catalogue and comparison view
 

@@ -112,6 +112,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-38 done** (lane B, wave 8): PR #312 merged 02.12.2026 12:50 after a review PASS. The explainer with checked citations. `mkc.advisor.explain` builds the recommendation by code from the match (no model call, no live call): the shown concepts with their LBS code stated or inferred, a template explanation, one citation per concept (approved record, document hash, PDF page) and the open questions; `check_citations(rec, concepts)` runs before `POST /api/advisor/recommend` answers. On `/advisor`, "Get recommendation" after the questions shows the recommendation card. Decision 111 (block 111–113). **Spend:** none.
 - **MKC-313 done** (lane B, wave 8): PR #314 merged 02.12.2026 13:54. Production makes live model calls. The chart's `values.yaml` sets `MKC_MODEL_MODE: live` (API and worker); the kind values set `replay`; `scripts/check_helm.py` checks both. The OpenRouter key is in `mkc-secrets` (the coordinator, 02.12.2026). Runbook section "Production model settings (MKC-313)". No decision number. **Spend:** none in the ticket; from the deploy, `/advisor` facts calls and the review queue's decision checks (up to two `decide` requests per waiting draft) spend on the OpenRouter key (no per-request limit; the key's credit limit caps them).
 - **MKC-315 in progress** (lane B, wave 8; branch `mkc-315-conditional-candidates`): the advisor shows the concepts that depend on unknown facts. Found in production (02.12.2026): an open generation meter gave "No matching concept" and the questions had no answer control. Built: `MatchResult.conditional` (concepts that fit depending on an open fact, with the answer each needs), the `conditional` recommendation status with a citation per conditional concept and the answers per open question, answer buttons on `/advisor` that re-run questions and recommendation, and a facts form that covers every fact the matcher uses. Decision 112 (block 111–113). Success criterion 3 (the user tries the production site) is checked with the user after the deploy. **Spend:** none (no model call, no live call).
+- **MKC-40 in progress** (lane E, wave 8; branch `mkc-40-runs-page`, sub-issues MKC-40.1 to 40.4, #326–#329): the runs page `/runs` and its trace view. Built: `mkc.harness.start` (one start function for `mkc run start` and `POST /api/runs`), `mkc.api.runs_page` (run list, start, resume, trace, usage), the page with backup status and usage. Decision 115 (block 115–117). Details: section "Runs page (MKC-40)". **Spend:** none (no model call, no live call).
 
 ## Key documents
 
@@ -452,3 +453,18 @@ User choices:
 - **For MKC-51:** bind `retrieve(..., guard=lambda t: guard_text(decisions, t, "retrieved") is not None)` and show `RetrievedChunk.flagged`.
 - **Not built:** the Noul `confidence` the pinned library drops (it cannot be read without changing the library).
 - **LLM spend (MKC-47):** 7 live calls on synthetic text: `llm` EUR 0.00018238788, 0.00027802629, 0.00018452781 and the advisor's nine-question request EUR 0.00092115756; `jev` USD 1.3356e-05, 1.6884e-05, 1.4826e-05. Logged in `handoff/lane-c.md`.
+
+## Runs page (MKC-40)
+
+- **State (02.12.2026):** built in lane E, branch `mkc-40-runs-page`, sub-issues MKC-40.1 to 40.4 (#326–#329); decision 115.
+- **What it does (features 57 and 58):**
+  - `/runs` (admins only) lists the runs, newest first: state badge, stop reason, items per state, cost, steps, start time (or "created", or "not started"), a Trace button, Resume on a stopped run and a Langfuse link
+  - "Start run" queues a run for the chosen operator; the worker runs it, the API never calls a model
+  - the trace view lists the run's `run_log` rows in order (model call attempts, tool calls, stops, outages) with cost, and links to the trace in Langfuse (`<host>/trace/<trace id>`)
+  - the status panel shows the backup status, the database size and the stored blobs; a value the backend can't read shows "unknown"
+- **API:** `GET /api/runs`, `POST /api/runs`, `POST /api/runs/{id}/resume`, `GET /api/runs/{id}/trace`, `GET /api/admin/usage`, all admin only.
+- **Known limits:**
+  - a baseline run stores no turns, so its cost and steps show 0 (as in the run report); `mkc run status` reads its cost from `run_log`
+  - "Stored blobs" counts the `blob` table (large tool outputs), not the operator PDFs in Supabase Storage
+  - `mkc run resume` still has its own copy of the resume edge; `resume_run` could replace it
+- **LLM spend (MKC-40):** EUR 0 (no model call).

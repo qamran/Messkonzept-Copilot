@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-40` (`#40`), Runs page and trace view: the test agent's red tests are committed (`eee549b`..`73ffd1a`); the development agent starts next.
+- `MKC-40` (`#40`), Runs page and trace view: the test agent's red tests are committed (`eee549b`..`73ffd1a`). The development agent built it in sub-issues MKC-40.1 (#326, one start function), 40.2 (#327, the runs API), 40.3 (#328, the page) and 40.4 (#329, docs); the red tests are unchanged and green. Decision 115; 116 and 117 not used.
 
 ### Red tests (MKC-40)
 
@@ -70,10 +70,13 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 ## Next steps
 
-1. Development agent: make the red tests green; the decisions go in 115–117.
+1. Development agent: gate, push, open the PR.
+2. Test agent: mutation pass on the development agent's code.
+3. Open for the coordinator: `mkc run resume` could call `resume_run` (a `cli.py` change outside this ticket's grant); a baseline run's cost shows 0 (ruling 3: the run report's source).
 
 ## Recent log
 
+- **02.12.2026 19:11** Development agent: docs (decision 115, status doc line and section "Runs page (MKC-40)", backlog "As built") (MKC-40.4).
 - **02.12.2026 19:11** Development agent: the runs page on `/runs` behind `RequireAdmin`, nav link "Runs"; CI frontend job: lint and typecheck clean, 60 files and 314 tests passed, build ok (MKC-40.3).
 - **02.12.2026 19:11** Development agent: the run table, the trace view and the status panel (`frontend/src/components/runs/`).
 - **02.12.2026 19:11** Development agent: the runs page's API calls (`frontend/src/lib/runs.ts`).
