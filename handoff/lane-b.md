@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 13:36
+**Last updated:** 02.12.2026, 13:43
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -273,6 +273,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **02.12.2026 13:43** Development agent: the coordinator's docs-drift findings on PR #314 fixed: the status doc's MKC-38 line now says done (PR #312 merged 12:50; the coordinator allowed the edit); the runbook and status doc say "up to two" `decide` requests per waiting draft in the review queue (the injection guard only for non-blank region text) and that the queue still loads with the checks named unchecked when the decision client or a call fails. Gate runs not logged before: on `f939113` exit 0, `2375 passed, 5 skipped, 24 deselected, 6 warnings in 210.83s (0:03:30)`, `pre-PR gate: all steps passed`; on `8ad7a5a` exit 0, `2375 passed, 5 skipped, 24 deselected, 6 warnings in 210.40s (0:03:30)`, `pre-PR gate: all steps passed`; both with no commit over 200 lines. The gate on this commit is in the PR body.
 - **02.12.2026 13:36** Development agent: second docs-fresh pass. The runbook's "What is live" named only the facts route: `GET /api/review/queue` (admins) also calls `decide` (priority and injection guard per waiting draft), now in the runbook and the status doc's spend sentence. The MKC-38 section's first bullet still said PR #312 open; now merged. `scripts/kind_smoke.sh` checked to the end: its only HTTP calls are `/health` and `/api/version`.
 - **02.12.2026 13:31** Development agent: `bash scripts/pre_pr.sh` on `36e8e6a`: exit 0, `2375 passed, 5 skipped, 24 deselected, 6 warnings in 209.99s (0:03:29)`, `pre-PR gate: all steps passed`; no commit over 200 lines. Pushed; PR #314 opened from the template (created 13:30), assigned to `qamran`, added to the board; PR and #313 set to Testing.
 - **02.12.2026 13:26** Development agent: `bash scripts/pre_pr.sh` on `ffb4f6a` (with the two docs-fresh fixes below not yet committed): exit 0, `2375 passed, 5 skipped, 24 deselected, 6 warnings in 208.39s (0:03:28)`, `pre-PR gate: all steps passed`; no commit over 200 lines. Docs-fresh pass: the runbook called the `decide` calls a fallback (they are the fact checks of the decision layer, `MKC_DECISION_BACKEND=llm`); this file said the check was red "on `58162c2`" (it was red at `d24dc61`, the check over `58162c2`).
