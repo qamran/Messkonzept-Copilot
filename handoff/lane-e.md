@@ -1,6 +1,6 @@
 # Lane E: runs page and trace view
 
-**Last updated:** 02.12.2026, 19:17
+**Last updated:** 02.12.2026, 19:21
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -76,6 +76,7 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 ## Recent log
 
+- **02.12.2026 19:21** Development agent: gate run 2: backend green, markdownlint flagged `<time>` in decision 115; fixed.
 - **02.12.2026 19:17** Development agent: the Owns line names `mkc/harness/start.py` and the `run start` body (ruling 1); gate run 2 next.
 - **02.12.2026 19:17** Development agent: gate run 1 failed (`test_state_guard` flagged `CannotResume.state`; markdownlint on decision 115's pipe and the lane file's fences); fixed.
 - **02.12.2026 19:11** Development agent: docs (decision 115, status doc line and section "Runs page (MKC-40)", backlog "As built") (MKC-40.4).
