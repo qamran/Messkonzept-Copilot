@@ -826,6 +826,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Test:** `test_comparison_groups_by_lbs`; vitest for the stated/inferred markers.
 - **Success criteria:**
   - [ ] "Berlin 4.4 ≈ SachsenNetze 3-5"-style rows rendered from data, never hard-coded
+- **As built (decisions 118 and 119):** `mkc.api.catalogue` serves `GET /api/catalogue` (records per operator, only operators with a record) and `GET /api/catalogue/comparison` (rows by LBS code, `no_lbs` apart) to any signed-in user, read-only, from the `messkonzept` table. The page `/catalogue` (`CataloguePage`, `components/catalogue/`) shows the table "LBS comparison", the concepts without a code and the concepts per operator, each code with its own "(stated)" or "(inferred)". Operators are shown by id. Sub-issues MKC-41.1 to 41.3 (`#323`–`#325`).
 
 ### MKC-42: Eval report page
 

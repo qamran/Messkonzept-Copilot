@@ -1,13 +1,13 @@
 # Lane F: Catalogue and comparison view
 
-**Last updated:** 02.12.2026, 18:59
+**Last updated:** 02.12.2026, 19:07
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-41` (catalogue and comparison view, feature 59)
 - **Branch and worktree:** `mkc-41-catalogue-view` in `mkc-lanes/lane-f`, cut from `main` `0abfd0c`
 - **Owns:** `backend/src/mkc/api/catalogue.py` (or a module under `backend/src/mkc/catalogue/`; lane A's code read-only), one `include_router` line in `backend/src/mkc/api/app.py`, `frontend/src/pages/CataloguePage*`, `frontend/src/components/catalogue/`, `frontend/src/lib/catalogue*`, one route in `frontend/src/App.tsx` and one nav link in `frontend/src/components/AppShell.tsx`, new backend tests under `backend/tests/catalogue/` or `backend/tests/api/`
-- **Decision numbers:** 118–120 (none used yet)
+- **Decision numbers:** 118–120 (118 and 119 used; 120 not used)
 
 ## In progress
 
@@ -44,10 +44,15 @@ Red run (backend 02.12.2026, 18:55; frontend re-run after `20180f2`, 18:59; `DAT
 
 ## Next steps
 
-1. The development agent builds MKC-41 against these tests, then the test agent's mutation pass.
+1. The development agent runs the gate, pushes and opens the PR (MKC-41.3 docs: decisions 118 and 119, the status doc section "Catalogue view (MKC-41)", the backlog's "As built").
+2. The test agent's mutation pass, then review.
 
 ## Recent log
 
+- **02.12.2026 19:07** Development agent: the `/catalogue` route and the nav link (`577da04`); all frontend tests green.
+- **02.12.2026 19:06** Development agent: the catalogue client (`631ab75`) and the page (`c9930e8`).
+- **02.12.2026 19:05** Development agent: the catalogue routes (`620cd91`); the backend tests green.
+- **02.12.2026 19:04** Development agent: sub-issues MKC-41.1 to 41.3 (`#323`–`#325`) created and linked; the ruling-1 red test (`79abb85`), 3 failed (404).
 - **02.12.2026 18:59** Test agent: the page-wide marker test (`20180f2`), red (the page is missing).
 - **02.12.2026 18:57** Test agent: lane file created (`fbcbc49`).
 - **02.12.2026 18:55** Test agent: red tests committed (`f257000` to `3d0a9e4`): backend 21 failed (404, no route), frontend 2 failed and 2 suites unresolved (no module).

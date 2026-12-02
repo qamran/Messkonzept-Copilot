@@ -112,6 +112,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-38 done** (lane B, wave 8): PR #312 merged 02.12.2026 12:50 after a review PASS. The explainer with checked citations. `mkc.advisor.explain` builds the recommendation by code from the match (no model call, no live call): the shown concepts with their LBS code stated or inferred, a template explanation, one citation per concept (approved record, document hash, PDF page) and the open questions; `check_citations(rec, concepts)` runs before `POST /api/advisor/recommend` answers. On `/advisor`, "Get recommendation" after the questions shows the recommendation card. Decision 111 (block 111–113). **Spend:** none.
 - **MKC-313 done** (lane B, wave 8): PR #314 merged 02.12.2026 13:54. Production makes live model calls. The chart's `values.yaml` sets `MKC_MODEL_MODE: live` (API and worker); the kind values set `replay`; `scripts/check_helm.py` checks both. The OpenRouter key is in `mkc-secrets` (the coordinator, 02.12.2026). Runbook section "Production model settings (MKC-313)". No decision number. **Spend:** none in the ticket; from the deploy, `/advisor` facts calls and the review queue's decision checks (up to two `decide` requests per waiting draft) spend on the OpenRouter key (no per-request limit; the key's credit limit caps them).
 - **MKC-315 in progress** (lane B, wave 8; branch `mkc-315-conditional-candidates`): the advisor shows the concepts that depend on unknown facts. Found in production (02.12.2026): an open generation meter gave "No matching concept" and the questions had no answer control. Built: `MatchResult.conditional` (concepts that fit depending on an open fact, with the answer each needs), the `conditional` recommendation status with a citation per conditional concept and the answers per open question, answer buttons on `/advisor` that re-run questions and recommendation, and a facts form that covers every fact the matcher uses. Decision 112 (block 111–113). Success criterion 3 (the user tries the production site) is checked with the user after the deploy. **Spend:** none (no model call, no live call).
+- **MKC-41 in progress** (lane F, wave 8; branch `mkc-41-catalogue-view`): the catalogue and comparison view (feature 59). `GET /api/catalogue` and `GET /api/catalogue/comparison` (any signed-in user, read-only) and the page `/catalogue` with a "Catalogue" link in the navigation. Decisions 118 and 119 (block 118–120). Details: section "Catalogue view (MKC-41)".
 
 ## Key documents
 
@@ -452,3 +453,15 @@ User choices:
 - **For MKC-51:** bind `retrieve(..., guard=lambda t: guard_text(decisions, t, "retrieved") is not None)` and show `RetrievedChunk.flagged`.
 - **Not built:** the Noul `confidence` the pinned library drops (it cannot be read without changing the library).
 - **LLM spend (MKC-47):** 7 live calls on synthetic text: `llm` EUR 0.00018238788, 0.00027802629, 0.00018452781 and the advisor's nine-question request EUR 0.00092115756; `jev` USD 1.3356e-05, 1.6884e-05, 1.4826e-05. Logged in `handoff/lane-c.md`.
+
+## Catalogue view (MKC-41)
+
+- **State (02.12.2026):** built in lane F, branch `mkc-41-catalogue-view`, sub-issues MKC-41.1 to 41.3 (`#323`–`#325`); PR for review.
+- **What it does (decisions 118 and 119):**
+  - `GET /api/catalogue`: the committed catalogue records (`messkonzept`) per operator; only operators with a record are listed, sorted by id
+  - `GET /api/catalogue/comparison`: the same records side by side, one row per distinct LBS code, sorted by code; each concept keeps its own code's `stated` or `inferred`; a concept with two codes is in two rows; concepts without a code are listed apart (`no_lbs`)
+  - both routes: any signed-in user (401 without a token), GET only (405 otherwise), no model call; a citation is the record's `document_hash` and the body's `source.page`; the approver (`approved_by`) is never sent
+  - the page `/catalogue`: the table "LBS comparison" (a column per operator, a row per code), the concepts without a code, then the concepts per operator; every code carries "(stated)" or "(inferred)", and anything not `stated` reads "(inferred)"
+- **From the data, never hard-coded:** columns, rows and operators come from the stored records; the "Berlin 4.4 ≈ SachsenNetze 3-5" row appears only when both records carry the same code. Today only Berlin has committed records, so the table has one column.
+- **Not built:** operator labels (the page shows the operator id; a label list belongs with lane A's operator config) and the public access (MKC-43).
+- **LLM spend (MKC-41):** EUR 0 (no model call).
