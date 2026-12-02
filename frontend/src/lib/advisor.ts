@@ -9,6 +9,8 @@ export type FactKey =
   | 'pv.kwp'
   | 'pv.feed_in'
   | 'pv.generation_metered'
+  | 'pv.several_plants'
+  | 'pv.delimitation'
   | 'battery.present'
   | 'battery.inverter'
   | 'sve.modul14a'
@@ -24,6 +26,10 @@ export interface Pv {
   kwp: number | null
   feed_in: FeedIn | null
   generation_metered: boolean | null
+  /** MKC-317: several generation plants, each measured; optional (older bodies lack it). */
+  several_plants?: boolean | null
+  /** MKC-317: a delimitation measurement (Abgrenzungsmessung) between the plants. */
+  delimitation?: boolean | null
 }
 
 export interface Battery {
@@ -172,6 +178,10 @@ export function applyAnswer(facts: SiteFacts, field: FactKey, answer: string): S
       return { ...next, pv: { ...pv, feed_in: answer as FeedIn } }
     case 'pv.generation_metered':
       return { ...next, pv: { ...pv, generation_metered: answer === 'yes' } }
+    case 'pv.several_plants':
+      return { ...next, pv: { ...pv, several_plants: answer === 'yes' } }
+    case 'pv.delimitation':
+      return { ...next, pv: { ...pv, delimitation: answer === 'yes' } }
     case 'battery.present':
       return { ...next, battery: { present: answer === 'yes', inverter: null } }
     case 'battery.inverter':
