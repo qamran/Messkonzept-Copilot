@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -159,8 +159,10 @@ describe('AdvisorPage answers the open questions (MKC-315)', () => {
     serve()
     await confirmFacts()
     await userEvent.click(within(await screen.findByRole('group', { name: METER_TEXT })).getByRole('button', { name: 'no' }))
-    const households = await screen.findByRole('group', { name: HOUSEHOLDS_TEXT })
-    expect(screen.queryByRole('group', { name: METER_TEXT })).not.toBeInTheDocument()
+    // The households group was there before the click: wait for the new questions.
+    await waitFor(() => expect(screen.queryByRole('group', { name: METER_TEXT })).not.toBeInTheDocument())
+    await screen.findByRole('heading', { name: /Messkonzept 2\.2/ })
+    const households = screen.getByRole('group', { name: HOUSEHOLDS_TEXT })
 
     await userEvent.type(within(households).getByRole('spinbutton'), '0')
     await userEvent.click(within(households).getByRole('button', { name: 'Answer' }))

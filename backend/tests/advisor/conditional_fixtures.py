@@ -17,8 +17,9 @@ One deliberate change, stated here: in `rules.yaml` the 2.2 prose row is `needs_
 (its quote was not verbatim, see `handoff/lane-b.md`). A concept with an own `needs_review`
 row is never a candidate (MKC-37, ruling A), so with the file's row the production case can
 only ever end at "waits for review". `PROSE` therefore holds 2.2's row as `human_verified`
-(the review the user does on `/advisor/rules`); `PROSE_AS_FILED` keeps the file's statuses,
-for the test that a held-back concept never becomes a conditional candidate.
+(the review the user does on `/advisor/rules`); `PROSE_AS_FILED` holds it as `needs_review`,
+as filed, for the test that a held-back concept never becomes a conditional candidate. Both
+set 2.2's status explicitly, so a later re-draft of the file cannot change the tests.
 
 What follows from the rules (mechanically, see `match.py`'s docstring):
 
@@ -120,25 +121,29 @@ BERLIN_CATALOGUE = [B21, B22, B32, B33]
 DERIVED = derive_rules(BERLIN_CATALOGUE, load_lbs())
 
 _KEYS = {c.record_key for c in BERLIN_CATALOGUE}
-PROSE_AS_FILED = sorted(
-    (r for r in load_rules_file() if r.concept_key in _KEYS), key=lambda r: r.id
-)
-"""The four concepts' drafted rows exactly as `rules.yaml` holds them (2.2 `needs_review`)."""
+_FILED = sorted((r for r in load_rules_file() if r.concept_key in _KEYS), key=lambda r: r.id)
+KEY_22 = f"{BERLIN}:2.2"
 
 
-def _reviewed(row: Rule) -> Rule:
-    if row.status != "needs_review":
+def _with_22(row: Rule, status: str) -> Rule:
+    """2.2's row with `status` set explicitly, so a later re-draft of the file cannot change
+    what the tests mean; the other rows stay as filed."""
+    if row.concept_key != KEY_22:
         return row
+    human = status == "human_verified"
     raw = row.model_dump() | {
-        "status": "human_verified",
-        "verified_by": VERIFIER,
-        "verified_at": VERIFIED_AT,
-        "review_reason": None,
+        "status": status,
+        "verified_by": VERIFIER if human else None,
+        "verified_at": VERIFIED_AT if human else None,
+        "review_reason": None if human else "quote not on page 13",
     }
     return Rule.model_validate(raw)
 
 
-PROSE = [_reviewed(r) for r in PROSE_AS_FILED]
+PROSE_AS_FILED = [_with_22(r, "needs_review") for r in _FILED]
+"""The four concepts' drafted rows as `rules.yaml` holds them (2.2 `needs_review`)."""
+
+PROSE = [_with_22(r, "human_verified") for r in _FILED]
 """The same rows with 2.2's reviewed by a person (`human_verified`)."""
 
 BERLIN_RULES = [*DERIVED, *PROSE]

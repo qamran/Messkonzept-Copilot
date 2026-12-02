@@ -42,8 +42,10 @@ from tests.advisor.conditional_fixtures import (
 )
 from tests.advisor.scenarios import (
     CATALOGUE,
+    ERZEUGUNG_UNGEMESSEN,
     OPERATOR,
     R_BEZUG,
+    R_PV_METERED,
     RULES,
     facts,
     pv,
@@ -164,6 +166,19 @@ def test_known_facts_that_all_hold_still_give_a_match() -> None:
         ["4"],
         [],
     )
+
+
+def test_candidates_and_conditional_concepts_side_by_side() -> None:
+    # A general PV row (C2, C4, C8 have its code and a G) holds on the known facts; C3 fits
+    # R_PV_METERED only if the open generation meter is "yes". Both lists are filled.
+    general = rule("pv-allgemein", {"pv": True}, [ERZEUGUNG_UNGEMESSEN], {"components": ["G"]})
+    site = facts(pv=pv(generation_metered=None), unknown=[GENERATION])
+
+    result = ours(site, [general, R_PV_METERED])
+
+    assert (result.status, numbers(result.candidates)) == ("ambiguous", ["2", "4", "8"])
+    shown = conditional(result)
+    assert [(c.number, depends(c)) for c in shown] == [("3", [(GENERATION, "yes")])]
 
 
 def test_an_unknown_generation_meter_gives_both_kinds_of_concept() -> None:

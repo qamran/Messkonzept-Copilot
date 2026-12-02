@@ -132,6 +132,19 @@ describe('FactsCard edit form (MKC-315: every fact the matcher uses)', () => {
     expect(confirmed.battery).toEqual({ present: true, inverter: 'separate' })
   })
 
+  it('takes an answered battery out of unknown', async () => {
+    // With a battery set and `battery.present` still listed, the matcher would read the
+    // battery as unknown while no question asks it: a dead end.
+    const onConfirm = await edit({ ...EMPTY, unknown: ['battery.present'] })
+
+    await userEvent.selectOptions(screen.getByLabelText('Battery'), 'yes')
+    await userEvent.selectOptions(screen.getByLabelText('Battery inverter'), 'shared')
+    const confirmed = await confirm(onConfirm)
+
+    expect(confirmed.battery).toEqual({ present: true, inverter: 'shared' })
+    expect(confirmed.unknown).toEqual([])
+  })
+
   it('lists a fact set to not stated as unknown', async () => {
     const onConfirm = await edit(FULL)
 
