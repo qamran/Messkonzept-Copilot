@@ -1,6 +1,6 @@
 # Lane F: Catalogue and comparison view
 
-**Last updated:** 02.12.2026, 19:25
+**Last updated:** 02.12.2026, 19:42
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -42,12 +42,32 @@ Red run (backend 02.12.2026, 18:55; frontend re-run after `20180f2`, 18:59; `DAT
 - Satisfiable: a throwaway route and page kept in the scratchpad, outside the repo, made all 21 backend tests and the 13 lib and page tests pass. With that page printing "(stated)" for every code in the table, the marker test and the other-data test failed; with its per-operator lists printing bare codes or "(stated)", the page-wide marker test failed. The two `App.catalogue` tests were not run against a stub.
 - `python scripts/commit_report.py origin/main`: over 200 lines, to disclose in the PR: `af37505` 202 lines (a test file).
 
+#### Mutation pass (test agent, 02.12.2026)
+
+52 mutants, one at a time, by a throwaway script outside the repo (each restored with `git checkout`), on the head `4f94ffa`. Tests run per mutant: the four backend `test_catalogue_*` files of this lane, or the three frontend test files. Mutants 37 to 39 were run again on their own after a git lock left mutant 36 in place during the first run.
+
+- `backend/src/mkc/api/catalogue.py` and `app.py`: 22 tried, 19 killed, 3 survived.
+- `frontend/src/lib/catalogue.ts`: 5 tried, 4 killed, 1 survived.
+- `frontend/src/components/catalogue/ComparisonTable.tsx`: 8 tried, 8 killed.
+- `frontend/src/components/catalogue/OperatorConcepts.tsx`: 5 tried, 3 killed, 2 survived.
+- `frontend/src/pages/CataloguePage.tsx`, `App.tsx`, `AppShell.tsx`: 12 tried, 10 killed, 2 survived.
+- Total: 52 tried, 44 killed, 8 survived.
+
+Survivors:
+
+- Real gap, killed by a new test: dropping the sort of the comparison rows (dataset A in storage order is already sorted by code) and reading the body's number as `concept_key` (the fixtures used the number as the key): `test_catalogue_view_mutants.py` (2 tests, `86342d9`). `marker` with `provenance !== 'inferred'` (an unknown provenance would read "(stated)"): `src/lib/catalogue.marker.test.ts` (1 test, `7dd3aa1`). All three tests fail on their mutant and pass on the real code (re-run: 3 tried, 3 killed).
+- NE: no `order_by(Messkonzept.id)` (the order inside a cell is not part of the contract); the per-operator list without its codes, or without their conditions (the table shows both; no code is shown as stated); no "Loading the catalogue…" text (transient).
+- E: the `live` flag dropped in the page's effect (it matters only when the page unmounts before the fetch ends).
+
+After the pass: `uv run pytest tests/catalogue -q`: `90 passed in 15.07s`; `npx vitest run`: `Test Files  61 passed (61)`, `Tests  310 passed (310)`.
+
 ## Next steps
 
-1. The test agent's mutation pass on PR #330, then review (Fable) once `gh pr checks` is green.
+1. Review of PR #330 (Fable) once `gh pr checks` is green.
 
 ## Recent log
 
+- **02.12.2026 19:40** Test agent: mutation pass on PR #330: 52 tried, 44 killed, 8 survived (3 real gaps, now killed by `86342d9` and `7dd3aa1`; 4 NE; 1 E).
 - **02.12.2026 19:25** Development agent: the decision 119 (3) test in `test_catalogue_operators.py` (green; fails on the mutant that names only operators with a code); the lane log split per commit time.
 - **02.12.2026 19:18** Development agent: `bash scripts/pre_pr.sh` at `1a6db29`: "pre-PR gate: all steps passed" (`2444 passed, 5 skipped, 24 deselected`); frontend CI commands green (`Tests  309 passed (309)`); branch pushed, PR #330 opened.
 - **02.12.2026 19:13** Development agent: the gate failed on markdownlint (MD033, two bare `<number>` and `<page>` in this file's red-test list); fixed (`1a6db29`).
