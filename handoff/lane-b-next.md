@@ -1,6 +1,6 @@
 # Lane B (next): rule review page
 
-**Last updated:** 02.12.2026, 10:20
+**Last updated:** 02.12.2026, 10:28
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ## In progress
 
-- `MKC-307` (`#307`): PR #308 open. The test agent's mutation pass is done (105 tried, 102 killed, 3 survived, all equivalent). The review of PR #308 was FAIL with two doc findings (the backlog's "As built" note and this section); both are fixed, and so is the review note on `aria-controls` (`AdvisorRulesPage.aria.test.tsx`). #307 is `In progress` while fixing and goes back to `Testing` with the push; then waiting for the re-review. No sub-issues: the ticket is one page, built in small commits.
+- `MKC-307` (`#307`): PR #308 open. The test agent's mutation pass is done (105 tried, 102 killed, 3 survived, all equivalent). The review of PR #308 was FAIL with two doc findings (the backlog's "As built" note and this section); both are fixed, and so is the review note on `aria-controls` (`AdvisorRulesPage.aria.test.tsx`). The fixes are pushed; #307 is `Testing` after each push and waits for the re-review. No sub-issues: the ticket is one page, built in small commits.
 - Coordinator ruling on the conflicting MKC-37 tests: they may be updated to the new flow (click "Edit", open the picker or the machine section first) when each keeps proving what it proved; every change gets a reason in the PR body.
 
 ### Red tests (test agent)
@@ -77,6 +77,7 @@ The development agent's change to my red test `shows the quote with its page, th
 
 ## Recent log
 
+- **02.12.2026 10:28** Development agent: `bash scripts/pre_pr.sh` at `5f827a3`: `pre-PR gate: all steps passed` (`=== 2323 passed, 5 skipped, 24 deselected, 6 warnings in 248.86s (0:04:08) ====`; markdownlint `Summary: 0 error(s)`; commits over 200 lines: `1c4e6ff` 204, `635b209` 483). Pushed `8a8fa10..5f827a3`; PR #308 body updated to that head; #307 back to `Testing`. This entry's own commit gets a new gate run, named in the PR body.
 - **02.12.2026 10:20** Development agent: docs-fresh pass over everything the branch touched. Corrected: this file's MKC-37 conflict section (was an open question; now the resolution, including `shows a failed send with its status`), the status doc's MKC-307 line ("always start collapsed", PR #308, mutation pass), the backlog's MKC-307 "Test" line (the gap, `aria-controls` and sentence tests; the MKC-37 tests also open the collapsed section). Older log entries stay as history.
 - **02.12.2026 10:18** Development agent: review findings fixed: the backlog's MKC-307 "As built" note says the machine section always starts collapsed; the "In progress" section of this file brought to the current state.
 - **02.12.2026 10:18** Development agent: `aria-controls` is set only while the rows or the picker are shown. CI `frontend` commands: lint and typecheck pass, `npm test`: `Test Files  45 passed (45)`, `Tests  228 passed (228)`, build `✓ built in 2.28s`.
