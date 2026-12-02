@@ -464,6 +464,7 @@ def test_the_report_has_unique_case_keys_and_no_item_text(tmp_path: Path) -> Non
 def test_the_report_is_written_and_diffed_like_the_others(tmp_path: Path) -> None:
     from mkc.eval.report import regressions, write_report
 
+    (tmp_path / "a").mkdir()  # dev agent: the set file is written there (MKC-48 PR body)
     report = _report(tmp_path / "a")
     json_path, md_path = write_report(report, tmp_path / "out", now=datetime(2026, 12, 2, 9, 30))
     assert json_path.name == "021220260930-e8.json"
