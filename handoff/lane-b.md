@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 23:27
+**Last updated:** 02.12.2026, 23:28
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -447,6 +447,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **02.12.2026 23:28** Development agent: MKC-317.2 red tests (coordinator ruling 2, feature 52): `test_asked_questions.py` (new) and `test_separating_api.py` (the test agent's `/questions` tests now run over the test database with the separating fixtures; a new test: an operator without such concepts is not asked). `pytest tests/advisor/test_asked_questions.py tests/advisor/test_separating_api.py`: `2 failed, 19 passed in 1.87s` (the explainer and the route still ask the plant count at an operator whose concepts do not use it).
 - **02.12.2026 23:27** Development agent: MKC-317.1: derive reads `several_plants` and `delimitation` from the normalised title (any case) when the concept has an own generation meter; `tests/advisor tests/decision`: `564 passed, 3 deselected in 22.37s`.
 - **02.12.2026 23:26** Development agent: MKC-317.1 red test `test_derive_titles.py` (coordinator ruling 1: the title is normalised before derive reads it: soft hyphens, words split at the line end, whitespace; a suspended hyphen before "und" / "oder" and a capitalised continuation stay): collection error `ImportError: cannot import name 'normalise_title'`. The rest of `tests/advisor` at `b1331e2` (derive not built): `31 failed, 387 passed in 42.46s`.
 - **02.12.2026 23:25** Development agent: MKC-317.1: the facts `pv.several_plants` and `pv.delimitation`, their nested questions (`RESULT_GATED`), `open_facts`, the rule conditions and `FACT_NAMES`; `tests/advisor` all but 3.3's derived-row tests pass (derive is next). Sub-issues `#347`, `#348`, `#350` created, linked, on the board.
