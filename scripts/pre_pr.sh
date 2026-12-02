@@ -14,7 +14,8 @@
 # MKC-309.1 (decision 114): every step's output also goes to the gate log (PRE_PR_LOG,
 # default .cache/pre_pr/gate.log, gitignored); the last step, scripts/pr_docs_report.py,
 # writes the run's summary (head, pytest counts) next to it and checks the PR body (from
-# PR_BODY, a draft file, else the branch's open PR) and the restart file against the head.
+# PR_BODY, a draft file; an open PR's body is checked after its edit with --pr N) and the
+# restart file against the head.
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"

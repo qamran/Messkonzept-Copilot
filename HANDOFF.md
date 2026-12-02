@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 02.12.2026, 20:46
+**Last updated:** 02.12.2026, 20:57
 
 This file is how agents resume work after a session restart.
 
@@ -374,6 +374,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **02.12.2026 20:57** MKC-309: the gate at `85c883c` (PR #332 open) failed on its own last step: it read the open PR's body, which is always stale after a new commit until the body carries the new gate output. Fixed test-first: red `be25731` (a fake `gh`; `gh` is now found with `shutil.which`, so `gh.cmd` works on Windows), then the gate reads a body only from `PR_BODY`/`--body` or `--pr N`; decision 114 (2) updated.
 - **02.12.2026 20:46** MKC-41 done. PR #330: CI green at `ca37fe6` (the coordinator's merge of `main`, two doc conflicts); docs-drift check FOUND two PR-body slips, fixed in the body; review PASS in round 1 (comment 7356636019, 19:44:00Z = 20:44); merged as `c779de7` (19:44:04Z = 20:44). `turing` both `c779de7`. #41 and sub-issues #323–#325 closed and Done. `cd` run 46955339523 queued behind run 46946873095 (PR #318's, whose `frontend` job still waits for a runner after the incident); the coordinator's script approves both runs' gates. Review notes (non-blocking): `/catalogue` has no client-side guard (MKC-43 makes it public); one invalid stored body would make both routes answer 500 (matters for MKC-288); the table shows operator ids. `main` merged into this branch (conflicts in the status doc and the design log resolved; MKC-41's status line set to done).
 - **02.12.2026 20:37** MKC-309: the gate passed at `dd1bf16` (2442 passed, 5 skipped); the PR body passed `pr_docs_report.py --body`. This commit names PR #332 here, so the report's "names the PR" check holds once it opens. PR #330 (lane F): `main` merged in by the coordinator (`ca37fe6`, two doc conflicts resolved); its docs-drift check found two PR-body slips ("wave 8", the merge in the commit list), fixed in the body.
 - **02.12.2026 20:29** MKC-309: the gate at `14b47d5` failed on `ruff format --check` (`test_pr_docs_report.py`, one signature); reformatted. Its new last step ran as designed: summary for `14b47d5`, no PR body yet, restart-file and status-doc checks passed.

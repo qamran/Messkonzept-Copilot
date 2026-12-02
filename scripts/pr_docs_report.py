@@ -6,8 +6,9 @@ arguments, and CI has no PR body, no gate summary and no `gh` login.
 
 Checks, for the non-merge commits in BASE..HEAD:
 
-- **PR body** (from `--body FILE`, else `--pr N` through `gh`, else the branch's open PR;
-  skipped with a note when there is none):
+- **PR body** (from `--body FILE`, else `--pr N` through `gh`; skipped with a note when
+  neither is given, so the gate never fails on an open PR's body that is stale only
+  because the new gate output is not in it yet: update the body, then `--pr N`):
   - it names the head commit and every non-merge commit of the branch (7-character sha);
   - every pytest summary line in it (`=== 2420 passed, 5 skipped ... in 225.42s ===`)
     carries the counts of the gate run on the head (the summary file `pre_pr.sh` writes).
@@ -179,13 +180,14 @@ def main(argv: list[str]) -> int:
 
     history = commits(args.base)
     pr = args.pr
+    body: str | None = None
     if args.body:
-        body: str | None = args.body.read_text(encoding="utf-8")
-    else:
+        body = args.body.read_text(encoding="utf-8")
+    elif pr:
         body, pr = open_pr_body(pr)
     found: list[str] = []
     if body is None:
-        print("no PR body (no --body and no open PR for the branch): body checks skipped")
+        print("no PR body (no --body, no --pr): body checks skipped")
     else:
         found += body_problems(body, [sha for sha, _ in history], summary)
     found += restart_problems(args.base, history, pr)
