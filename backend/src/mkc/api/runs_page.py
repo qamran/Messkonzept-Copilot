@@ -1,9 +1,12 @@
 """The runs page's API (MKC-40, features 57 and 58): admin only.
 
 - `GET /api/runs`: the runs, newest first (by id), each with its operator (the items'
-  `task.operator_id`), mode, state, stop reason, cost and steps (the stored turns,
-  `run_usage`, as the run report counts them: a baseline run stores no turns, so it shows 0),
-  items per state (every state, 0 too), its times, trace id and Langfuse link.
+  `task.operator_id`), mode, state, stop reason, cost and steps, items per state (every
+  state, 0 too), its times, trace id and Langfuse link.
+  Cost and steps: in full mode the stored turns (`run_usage`, as the run report counts
+  them); a baseline run stores no turns, so they come from its `run_log` model rows (as
+  `mkc run status` reads them): the sum of their costs and the calls that succeeded.
+- `GET /api/runs/limits`: the configured run cost limit (the page's start dialog names it).
 - `POST /api/runs` `{operator | items, mode?}`: `mkc run start`'s function (`start_run`);
   the worker runs the run.
 - `POST /api/runs/{id}/resume`: `resume_run`; 409 with the reason, 404 for an unknown run.
@@ -80,6 +83,20 @@ def _cost(value: Decimal | None) -> str | None:
     return None if value is None else str(value)
 
 
+def _usage(session: Session, run: Run) -> tuple[Decimal, int]:
+    """Cost and steps of `run`, from the source its mode records them in."""
+    if run.mode != HarnessMode.BASELINE.value:
+        usage = run_usage(session, run.id)
+        return usage.cost_eur, usage.steps
+    cost, steps = session.execute(
+        select(
+            func.coalesce(func.sum(RunLog.cost_eur), 0),
+            func.count(RunLog.id).filter(RunLog.ok.is_(True)),
+        ).where(RunLog.run_id == run.id, RunLog.kind == "model")
+    ).one()
+    return Decimal(cost or 0), int(steps)
+
+
 def build_router(settings: Settings) -> APIRouter:
     """The routes, bound to the app's settings (the Langfuse keys and the default mode)."""
     router = APIRouter(tags=["runs"])
@@ -107,7 +124,7 @@ def build_router(settings: Settings) -> APIRouter:
             )
             result = []
             for run in runs:
-                usage = run_usage(session, run.id)
+                cost, steps = _usage(session, run)
                 result.append(
                     {
                         "id": run.id,
@@ -115,8 +132,8 @@ def build_router(settings: Settings) -> APIRouter:
                         "mode": run.mode,
                         "state": run.state,
                         "stop_reason": run.stop_reason,
-                        "cost_eur": str(usage.cost_eur),
-                        "steps": usage.steps,
+                        "cost_eur": str(cost),
+                        "steps": steps,
                         "items": counts[run.id],
                         "created_at": _iso(run.created_at),
                         "started_at": _iso(run.started_at),
@@ -126,6 +143,10 @@ def build_router(settings: Settings) -> APIRouter:
                     }
                 )
             return result
+
+    @router.get("/api/runs/limits")
+    def limits(_admin: Admin) -> dict[str, str]:
+        return {"max_cost_eur": str(settings.run_max_cost_eur)}
 
     @router.post("/api/runs", status_code=status.HTTP_201_CREATED)
     def start(body: StartBody, _admin: Admin) -> dict[str, Any]:
