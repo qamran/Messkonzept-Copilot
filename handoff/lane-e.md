@@ -81,6 +81,7 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 ## Recent log
 
+- **02.12.2026 19:39** Development agent: the status doc names PR #331; final gate next.
 - **02.12.2026 19:39** Development agent: tests for the 422 path, null usage and the http(s) link guard (each fails when its branch is mutated); lane file: the test agent's open points now carry the rulings.
 - **02.12.2026 19:28** Development agent: PR #331 opened (gate exit 0 at `a401394`); the first body came from a stale local file and was replaced at once (it named closed issues #8, #92–#96).
 - **02.12.2026 19:21** Development agent: gate run 2: backend green, markdownlint flagged `<time>` in decision 115; fixed.
