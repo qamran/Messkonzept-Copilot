@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 23:52
+**Last updated:** 03.12.2026, 00:37
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -15,7 +15,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 - **Why (production, 02.12.2026):** PV surplus, a battery on its own inverter and an own generation meter "yes" gave 3.3, 4.2 and 5.2 at once. Their titles differ in "Erzeugungsmessung" / "Erzeugungsmessungen" and "Abgrenzungsmessung" / "ohne Abgrenzungsmessung"; no site fact covered either.
 - **Coordinator rulings (brief, 02.12.2026):** the new facts come from what the approved records print (the titles); derive (MKC-37) fills them, the questions (MKC-315) ask them with answer buttons, conditional candidates depend on them; fixtures shaped like 3.3, 4.2, 5.2 (synthetic, no live drafting run); migration `0021` only if the rule table needs columns (the tests need none: `when` is stored as JSON); if production's rule table must be re-derived after the deploy, the PR body says so (the coordinator runs `mkc advisor rules sync`). Criterion 2 (the user tries production) is a user task after the deploy.
-- **State:** red tests committed (`b3944bc` to `5e7812f`, the race fix `30948fb`); built by the development agent (`b1331e2` to `208ac3e`); PR #357 open (created 02.12.2026 23:46), ticket, sub-issues and PR set to Testing; the test agent's mutation pass next. Sub-issues (on the board, assigned to `qamran`, In progress): `#347` MKC-317.1 (facts, matcher, derive), `#348` MKC-317.2 (ask only result-changing questions), `#350` MKC-317.3 (the advisor pages).
+- **State:** red tests committed (`b3944bc` to `5e7812f`, the race fix `30948fb`); built by the development agent (`b1331e2` to `208ac3e`); PR #357 open (created 02.12.2026 23:46), ticket, sub-issues and PR set to Testing; the test agent's mutation pass is done (below; gap tests `7dd0c0c`, `24b037b`): backend 66 tried, 61 killed, 5 survived; frontend 42 tried, 42 killed; the 5 survivors equivalent or near-equivalent. Review next. Sub-issues (on the board, assigned to `qamran`, In progress): `#347` MKC-317.1 (facts, matcher, derive), `#348` MKC-317.2 (ask only result-changing questions), `#350` MKC-317.3 (the advisor pages).
 - **Coordinator rulings on the open questions (02.12.2026; decisions 121 to 123):** (1) the title decides; normalise the PDF's hyphenation and whitespace in the title before matching. (2) Feature 52 wins: the several-plants and delimitation questions are asked only when they change the result (a remaining concept depends on them), not at every own generation meter; the tests that pinned "asked whenever" change with that reason. (3) Production needs `mkc advisor rules sync` after the deploy (the coordinator runs it). (4) Confirmed: the delimitation only after "several plants: yes"; 3.3 gets an explicit one-plant condition (the final recommendation for "own generation meter: no" stays 2.2). (5) The new TypeScript fields stay optional; the six existing frontend tests listed below are not broken by sending `null` everywhere.
 
 #### MKC-317 red tests (test agent, 02.12.2026)
@@ -75,6 +75,30 @@ These pin an exact `pv` or rule `when` and would fail if the new fields are alwa
 
 - `test_derive_titles.py` (ruling 1): `normalise_title` and derive on split, soft-hyphenated and upper-case titles; a suspended hyphen before a conjunction and a capitalised continuation stay.
 - `test_asked_questions.py` (ruling 2): not asked at an operator whose concepts do not use the facts (listed or not), the recommendation has no open question and no "may change" there; asked at the separating operator; a nested delimitation dependency keeps the plant-count question; every dependency is asked or waits for an asked question; `site_questions` reads the database only for a gated question.
+
+#### MKC-317 mutation pass (test agent, 03.12.2026)
+
+One mutant at a time by hand on `199556a`, in the lane worktree, each file restored with `git checkout -- <file>` after its run (never committed; the driver script stays in the scratchpad). Backend: `pytest tests/advisor tests/decision -x` per mutant; frontend: `npx vitest run src/components/advisor src/pages/AdvisorPage src/pages/AdvisorRulesPage src/lib/advisor` per mutant. Mutated: the new facts and the `FACT_KEYS` order, `FACT_TEXT`, `ExtractedPv`, `normalise_title` and its split-word rule, the title rules in derive, `CONDITION_FACT`, `_site`, `open_facts`, the question gating and nesting (`RESULT_GATED`, `NESTED_UNDER`, `asked_questions`, `site_questions`), the `/questions` route's DB read, `FACT_NAMES`, `RuleWhen`; the facts card read line and nested selects, `applyAnswer`, the card's `FACT_NAMES`, `conditionSentence`, the rules form selects and `bodyOf`.
+
+| Part | First run | Gap tests | Survivors again | Final |
+|---|---|---|---|---|
+| Backend | tried 66, killed 52, survived 14 | `test_separating_gaps.py` (9 tests, `7dd0c0c`) | tried 14, killed 9, survived 5 | 66 tried, 61 killed, 5 survived |
+| Frontend | tried 42, killed 38, survived 4 | `FactsCard.separating.gaps.test.tsx` (2), `AdvisorRulesPage.separating.gaps.test.tsx` (2) (`24b037b`) | tried 4, killed 4 | 42 tried, 42 killed, 0 survived |
+
+Real gaps found and killed:
+
+- Backend: a suspended hyphen before "bzw." or "sowie" (only "und" and "oder" were pinned); a hyphen without whitespace is not a line-end split (`-\s*`); "Erzeugungsmessung" as a whole word (a compound like "Erzeugungsmessungszähler" gave "one plant" without the word end); `FACT_TEXT` names "Abgrenzungsmessung"; the plant-count question's text; `open_facts` opened the plant count at a site without an own generation meter, and reopened a stated delimitation under an open plant count; `asked_questions` reading only the first conditional concept's dependencies.
+- Frontend: the delimitation select shown without an own generation meter (a stale "several plants: yes"); a delimitation set to "not stated" not listed unknown; the "Several generation plants" rules select writing the delimitation; the new sentence parts after the battery (the pinned row had no battery condition).
+
+Final survivors (backend), all equivalent or near-equivalent:
+
+- B15: the plural pattern without its word end: near-equivalent; only a longer word starting "erzeugungsmessungen…" would differ, and German has none in these titles.
+- B17: "ohne" without its word start: near-equivalent; only a word ending in "ohne" right before "Abgrenzungsmessung" would differ.
+- B18: one space for `\s+` after "ohne": equivalent; `normalise_title` collapses whitespace before the patterns run.
+- B22: the singular check as `if` instead of `elif`: near-equivalent; the singular pattern's word end never matches inside "Erzeugungsmessungen", so only a title naming both forms would differ.
+- B36: other wording of `FACT_TEXT["pv.several_plants"]`: near-equivalent; prompt wording for the decision request, checkable only live (waits for the final eval).
+
+Gap tests against the real code: backend `9 passed`; frontend `Test Files  2 passed (2)`, `Tests  4 passed (4)`; `ruff check` and `ruff format --check` pass on the new file. CI's frontend commands with the gap tests: `npm ci`, `npm run lint` and `npm run typecheck` exit 0, `npm test` `Test Files  73 passed (73)`, `Tests  364 passed (364)`, `npm run build` `✓ built in 2.68s`.
 
 #### Open questions for the coordinator (MKC-317; answered by the rulings above)
 
@@ -459,6 +483,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **03.12.2026 00:37** Test agent: MKC-317 mutation pass on `199556a` (section above): backend 66 tried, 61 killed, 5 survived (all E or NE); frontend 42 tried, 42 killed. Gap tests `7dd0c0c` (`test_separating_gaps.py`, 9) and `24b037b` (2 frontend files, 4); no production file changed.
 - **02.12.2026 23:52** Development agent: The coordinator's second gitleaks finding (prose quoting the old fixture assignment, `a9f5b70`, this file): the log entry of 23:33 now names the fixture names KEY_42 and KEY_52 without the assignment; no later commit adds such a line (checked with a grep over every commit's added lines).
 - **02.12.2026 23:46** Development agent: `bash scripts/pre_pr.sh` on `208ac3e`: exit 0, `2599 passed, 5 skipped, 24 deselected, 6 warnings in 428.15s (0:07:08)`, `pre-PR gate: all steps passed`; over 200 lines `b3944bc` 433, `beb7d1a` 234, `9dbc01e` 244 (test agent), `ac34292` 254 (development agent's red tests). Frontend at `208ac3e`: `npm ci`, lint, typecheck pass, `npm test` `Test Files  71 passed (71)`, `Tests  360 passed (360)`, `npm run build` `✓ built in 4.26s`. Pushed; PR #357 opened from the template (created 23:46), assigned to `qamran`, on the board; PR, #317, #347, #348, #350 set to Testing.
 - **02.12.2026 23:37** Development agent: MKC-317 docs: decisions 121–123 in design section 18, `SiteFacts` (section 7), section 9 step 6 and feature 52; status doc MKC-317 line in wave 9's area; this file's rulings, changed tests and own tests; `test_separating_facts.py` header docstring (candidate list). markdownlint `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0.
