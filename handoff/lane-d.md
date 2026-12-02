@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 02.12.2026, 23:17
+**Last updated:** 02.12.2026, 23:18
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -73,6 +73,7 @@ The tests import these; module paths and names are fixed, internals are free.
 
 ## Recent log
 
+- **02.12.2026 23:18** Development agent: MKC-51.1: `RetrievedChunk.cosine` and `named` (the `_ROWS` query computes `1 - (embedding <=> query)`), `flagged: bool | None` (a raising guard gives None, logged by class, N3), `EmbedTrace.error` `<Class>: message withheld` (own helper; `CallTrace` keeps `_err`), `mkc.rag.answer.is_relevant` and `DEFAULT_MIN_COSINE = 0.5`, the `MKC_RAG_MIN_COSINE` block in `config.py` and `.env.example`. The relevance, guard-unchecked and trace-withheld tests plus the MKC-50 retriever and `tests/models` tests: `244 passed, 12 deselected in 22.44s`.
 - **02.12.2026 23:17** Development agent: sub-issues `#342`–`#346` created, on the board, linked to `#51`, In progress. Own red tests for the relevance signals (`tests/rag/test_relevance.py`: `cosine` and `named` per chunk, `is_relevant`, `MKC_RAG_MIN_COSINE` both sides of the floor): `11 failed in 16.27s`.
 - **02.12.2026 23:08** Test agent: after the advisor's review of the red tests: `2e21a03` (the flagged passage must be shown as flagged, the injected passage must reach the model, the N7 test refuses `EmbeddingClient.from_settings`) and `9ad0d67` (vitest loads the missing modules through `import.meta.glob`, so every test runs and fails on its own), both 23:07. Backend: `28 failed in 14.49s`. Frontend: `Tests  18 failed | 1 passed (19)`.
 - **02.12.2026 23:03** Test agent: red tests committed: `bc20053` and `69fc04f` (22:58), `8310e51` (23:01). Backend: `28 failed in 9.06s`. Frontend: `Test Files  3 failed (3)`, `Tests  2 failed | 1 passed (3)` (two files fail at collection). Commits over 200 lines (test files, split by concern): `bc20053` 601 lines (the shared fixtures and the "why" route tests), `69fc04f` 255 lines, `8310e51` 437 lines.

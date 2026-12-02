@@ -81,7 +81,7 @@ def test_retrieve_gives_each_chunk_its_cosine_and_whether_it_is_named(
     session: Session,  # noqa: F811
     dim: int,  # noqa: F811
 ) -> None:
-    """"§ 14a" names both `§ 14a` Absätze (cosine -0.9 and -1.0); `§ 2 Abs. 3` only mentions
+    """ "§ 14a" names both `§ 14a` Absätze (cosine -0.9 and -1.0); `§ 2 Abs. 3` only mentions
     § 14a in its text: a keyword hit, not named, cosine 0.5."""
     from mkc.rag.retriever import retrieve
 

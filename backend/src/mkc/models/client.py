@@ -365,7 +365,7 @@ class EmbeddingReply:
 @dataclass(frozen=True)
 class EmbedTrace:
     """One `embed()` call, as the trace hooks see it (MKC-50): one per call, not per batch.
-    Counts only: never the texts. `error` starts with the provider error's class name."""
+    Counts only: never the texts. `error` is `<Class>: message withheld` (MKC-51)."""
 
     model_id: str
     mode: ModelMode
@@ -453,7 +453,7 @@ class EmbeddingClient:
                     vectors += batch
                     tokens += used
         except Exception as error:
-            self._trace(len(texts), tokens, _elapsed_ms(start), _err(error), scope)
+            self._trace(len(texts), tokens, _elapsed_ms(start), _withheld(error), scope)
             mapped = self._classify(error) if self._classify is not None else None
             if mapped is not None:
                 raise mapped from error
@@ -491,6 +491,12 @@ class EmbeddingClient:
                 tracer(trace)
             except Exception:
                 log.exception("embedding trace hook failed for %s", self._model_id)
+
+
+def _withheld(error: BaseException) -> str:
+    """The embed trace's error: the class only. A provider message can quote the input (a
+    user's question), so it is withheld, as in `RetrievalTrace.error` (MKC-51, decision 80)."""
+    return f"{type(error).__name__}: message withheld"
 
 
 def _elapsed_ms(start: float) -> int:
