@@ -176,3 +176,36 @@ def test_recommend_needs_a_signed_in_user(api: TestClient) -> None:
 def test_recommend_refuses_a_body_that_is_not_site_facts(api: TestClient) -> None:
     assert post(api, {"facts": {"operator_id": OPERATOR}, "extra": 1}).status_code == 422
     assert post(api, {"operator_id": ""}).status_code == 422
+
+
+# --- MKC-315: conditional candidates ---------------------------------------------------------
+
+
+def test_recommend_returns_conditional_candidates_for_an_open_fact(api: TestClient) -> None:
+    """MKC-315: an open generation meter gives the conditional shape, with checked citations
+    (see `test_explain_conditional.py`): R_PV (C2, C8) needs "no", R_PV_METERED (C3) "yes"."""
+    site = facts(pv=pv(generation_metered=None), unknown=["pv.generation_metered"])
+    response = post(api, site.model_dump(mode="json"))
+
+    assert response.status_code == 200
+    rec = response.json()
+    assert (rec["status"], rec["concepts"]) == ("conditional", [])
+    assert [c["number"] for c in rec["conditional"]] == ["2", "8", "3"]
+    assert [c["depends_on"] for c in rec["conditional"]] == [
+        [{"field": "pv.generation_metered", "value": "no"}],
+        [{"field": "pv.generation_metered", "value": "no"}],
+        [{"field": "pv.generation_metered", "value": "yes"}],
+    ]
+    assert {"concept_id", "record_key", "number", "title", "lbs"} <= set(rec["conditional"][0])
+    assert [(c["record_key"], c["document"]) for c in rec["citations"]] == [
+        (f"{OPERATOR}:2", HASH),
+        (f"{OPERATOR}:8", HASH),
+        (f"{OPERATOR}:3", HASH),
+    ]
+    [meter] = [q for q in rec["questions"] if q["field"] == "pv.generation_metered"]
+    assert meter["kind"] == "unknown_fact"
+    assert meter["answers"] == [
+        {"answer": "yes", "record_keys": [f"{OPERATOR}:3"]},
+        {"answer": "no", "record_keys": [f"{OPERATOR}:2", f"{OPERATOR}:8"]},
+    ]
+    assert "no_match" not in [q["kind"] for q in rec["questions"]]
