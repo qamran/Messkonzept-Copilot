@@ -1,6 +1,6 @@
 # Lane E: runs page and trace view
 
-**Last updated:** 02.12.2026, 19:08
+**Last updated:** 02.12.2026, 19:11
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -74,6 +74,7 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 ## Recent log
 
+- **02.12.2026 19:11** Development agent: the runs page's API calls (`frontend/src/lib/runs.ts`).
 - **02.12.2026 19:08** Development agent: red vitest for the created label and the stored-blobs label (`RunsPage.labels.test.tsx`; fails on the missing page).
 - **02.12.2026 19:08** Development agent: the runs API (`mkc.api.runs_page`, one `include_router` line); `uv run pytest -q tests/runs`: 32 passed (MKC-40.2).
 - **02.12.2026 19:07** Development agent: red tests for `created_at` and the Langfuse link form (`tests/runs/test_runs_extra.py`, 2 failed).
