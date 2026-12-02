@@ -115,9 +115,9 @@ B52 = several_concept(
 SEPARATING_CATALOGUE = [B21, B22, B32, B33, B41, B42, B51, B52]
 """2.x and 3.x from MKC-315, plus 4.x and 5.x (the shared-inverter twins stay out)."""
 
-KEY_33 = B33.record_key
-KEY_42 = B42.record_key
-KEY_52 = B52.record_key
+CONCEPT_33 = B33.record_key
+CONCEPT_42 = B42.record_key
+CONCEPT_52 = B52.record_key
 
 SEPARATING_DERIVED = derive_rules(SEPARATING_CATALOGUE, load_lbs())
 

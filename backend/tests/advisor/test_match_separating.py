@@ -25,11 +25,11 @@ from mkc.advisor.match import match
 from tests.advisor.conditional_fixtures import production_facts
 from tests.advisor.separating_fixtures import (
     BERLIN,
+    CONCEPT_33,
+    CONCEPT_42,
+    CONCEPT_52,
     DELIMITATION,
     GENERATION,
-    KEY_33,
-    KEY_42,
-    KEY_52,
     SEPARATING_CATALOGUE,
     SEPARATING_RULES,
     SEVERAL,
@@ -191,8 +191,8 @@ def test_the_several_plants_question_says_where_each_answer_leads() -> None:
     question = next(q for q in rec.questions if q.field == SEVERAL)
     assert question.kind == "unknown_fact"
     assert [(a.answer, a.record_keys) for a in question.answers] == [
-        ("yes", [KEY_42, KEY_52]),
-        ("no", [KEY_33]),
+        ("yes", [CONCEPT_42, CONCEPT_52]),
+        ("no", [CONCEPT_33]),
     ]
     assert all(q.field != DELIMITATION for q in rec.questions)
 
@@ -202,8 +202,8 @@ def test_the_delimitation_question_says_where_each_answer_leads() -> None:
 
     question = next(q for q in rec.questions if q.field == DELIMITATION)
     assert [(a.answer, a.record_keys) for a in question.answers] == [
-        ("yes", [KEY_42]),
-        ("no", [KEY_52]),
+        ("yes", [CONCEPT_42]),
+        ("no", [CONCEPT_52]),
     ]
     assert numbers(rec.conditional) == ["4.2", "5.2"]
     check_citations(rec, SEPARATING_CATALOGUE)

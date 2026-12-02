@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 23:30
+**Last updated:** 02.12.2026, 23:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -447,6 +447,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **02.12.2026 23:33** Development agent: The coordinator's gitleaks finding (`generic-api-key` on `KEY_42 = B42.record_key` and `KEY_52 = ...` in `separating_fixtures.py`, from `b3944bc`): pure rename to `CONCEPT_33`, `CONCEPT_42`, `CONCEPT_52` there and in `test_match_separating.py` (test agent's files, no other change); the coordinator adds the two old fingerprints to `.gitleaksignore` on `main`. `tests/advisor`: `446 passed in 52.66s`.
 - **02.12.2026 23:30** Development agent: MKC-317.2: the explainer's open questions and "may change" sentence use `asked_questions`; `POST /api/advisor/questions` calls `site_questions` (reads the rule table and catalogue only when a gated question is a candidate); the route moved below `get_session` (the recommend route is untouched, lane D). `tests/advisor tests/decision`: `581 passed, 3 deselected in 37.22s`; ruff, format and mypy pass.
 - **02.12.2026 23:28** Development agent: MKC-317.2 red tests (coordinator ruling 2, feature 52): `test_asked_questions.py` (new) and `test_separating_api.py` (the test agent's `/questions` tests now run over the test database with the separating fixtures; a new test: an operator without such concepts is not asked). `pytest tests/advisor/test_asked_questions.py tests/advisor/test_separating_api.py`: `2 failed, 19 passed in 1.87s` (the explainer and the route still ask the plant count at an operator whose concepts do not use it).
 - **02.12.2026 23:27** Development agent: MKC-317.1: derive reads `several_plants` and `delimitation` from the normalised title (any case) when the concept has an own generation meter; `tests/advisor tests/decision`: `564 passed, 3 deselected in 22.37s`.
