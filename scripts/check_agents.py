@@ -47,7 +47,17 @@ TERMS = [
     "gh pr checks",
     "test_single_migration_head",
     "worktree",
+    # MKC-309, decision 114: stale docs are caught before review
+    "docs-fresh pass",
+    "docs-drift pass",
+    "scripts/pr_docs_report.py",
 ]
+
+# MKC-309.2: each role's bullet under "## Roles" names its own pass (case-insensitive).
+ROLE_RULES = {
+    "- **Coordinator": "docs-drift pass",
+    "- **Development agent": "docs-fresh pass",
+}
 
 # The review agent checklist must cover these (case-insensitive), inside its section.
 CHECKLIST = [
@@ -74,6 +84,10 @@ def problems(root: Path = ROOT) -> list[str]:
             end = text.find("\n## ", start + 1)
             section = text[start : end if end != -1 else len(text)].lower()
             found += [f"AGENTS.md: review checklist missing '{c}'" for c in CHECKLIST if c not in section]
+        for bullet, rule in ROLE_RULES.items():
+            line = next((l for l in text.splitlines() if l.startswith(bullet)), "")
+            if rule not in line.lower():
+                found.append(f"AGENTS.md: role '{bullet[4:]}' does not name the {rule}")
 
     claude = root / "CLAUDE.md"
     if not claude.is_file():

@@ -26,6 +26,8 @@ REQUIRED = {
         "Success criteria",
         "Test evidence",
         "Docs updated",
+        "Head:",  # MKC-309.2: the PR body names the head and every commit
+        "### Commits",
     ],
 }
 
