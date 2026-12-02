@@ -86,6 +86,8 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
   const [text, setText] = useState('')
   const [operator, setOperator] = useState(operators[0]?.id ?? '')
   const [facts, setFacts] = useState<SiteFacts | null>(null)
+  /** Bumped on each answer: the facts card starts again from the answered facts. */
+  const [answers, setAnswers] = useState(0)
   const [questions, setQuestions] = useState<Question[] | null>(null)
   const [confirmed, setConfirmed] = useState<SiteFacts | null>(null)
   const [recommendation, setRecommendation] = useState<Recommendation | null>(null)
@@ -129,6 +131,7 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
     setError(null)
     setConfirmed(next)
     setFacts(next)
+    setAnswers((count) => count + 1)
     setRecommendation(null)
     try {
       setQuestions(await requiredQuestions(next))
@@ -198,7 +201,7 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
         </p>
       )}
       {facts !== null && <DecisionNotices flagged={facts.flagged} unchecked={facts.unchecked} />}
-      {facts !== null && <FactsCard facts={facts} onConfirm={onConfirm} />}
+      {facts !== null && <FactsCard key={answers} facts={facts} onConfirm={onConfirm} />}
       {questions !== null &&
         (questions.length === 0 ? (
           <p>No further questions: the facts are complete.</p>
