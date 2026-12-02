@@ -34,8 +34,13 @@ afterEach(() => vi.resetAllMocks())
 
 type Props = { recommendation: unknown }
 
+// Loaded through `import.meta.glob`, so a missing file fails each test, not the whole file.
+const modules = import.meta.glob('./WhyPanel.tsx')
+
 async function loadPanel(): Promise<ComponentType<Props>> {
-  const module = (await import('./WhyPanel')) as Record<string, unknown>
+  const load = modules['./WhyPanel.tsx']
+  expect(load, 'src/components/advisor/WhyPanel.tsx exists').toBeDefined()
+  const module = (await load()) as Record<string, unknown>
   expect(typeof module.WhyPanel, '`WhyPanel` is exported').toBe('function')
   return module.WhyPanel as ComponentType<Props>
 }

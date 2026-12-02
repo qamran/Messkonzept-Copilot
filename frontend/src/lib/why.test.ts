@@ -16,7 +16,7 @@ import { apiFetch } from '@/lib/api'
 //
 // `askWhy(recordKey, question)` posts `{record_key, question}` to /api/advisor/why (a stateless
 // request: recommendations have no id) and returns the `GroundedAnswer`; a failed request
-// throws with its status. The module is loaded per test, so a missing file fails each test.
+// throws with its status.
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
 
@@ -41,8 +41,13 @@ const ANSWER = {
 
 type AskWhy = (recordKey: string, question: string) => Promise<unknown>
 
+// Loaded through `import.meta.glob`, so a missing file fails each test, not the whole file.
+const modules = import.meta.glob('./why.ts')
+
 async function askWhyFn(): Promise<AskWhy> {
-  const module = (await import('./why')) as Record<string, unknown>
+  const load = modules['./why.ts']
+  expect(load, 'src/lib/why.ts exists').toBeDefined()
+  const module = (await load()) as Record<string, unknown>
   expect(typeof module.askWhy, '`askWhy` is exported from @/lib/why').toBe('function')
   return module.askWhy as AskWhy
 }
