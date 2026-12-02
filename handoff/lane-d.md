@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 02.12.2026, 23:08
+**Last updated:** 02.12.2026, 23:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-51` (`#51`), legal reasons and "ask why" (features 72 and 73): the test agent's red tests are committed and pushed: `bc20053`, `69fc04f`, `2e21a03` (backend) and `8310e51`, `9ad0d67` (frontend); red head `9ad0d67`. Next: the development agent.
+- `MKC-51` (`#51`), legal reasons and "ask why" (features 72 and 73): the test agent's red tests are committed and pushed: `bc20053`, `69fc04f`, `2e21a03` (backend) and `8310e51`, `9ad0d67` (frontend); red head `9ad0d67`. The development agent builds it: sub-issues `#342` (MKC-51.1, retriever signals, guard failure, embed trace), `#343` (51.2, the "why" route), `#344` (51.3, legal reasons on the recommendation), `#345` (51.4, the UI), `#346` (51.5, docs), all assigned to `qamran`, linked to `#51` and In progress.
 - Coordinator rulings (wave 9 brief): a stateless "why" request (recommendations have no id; amend #51's Interfaces line and say so in the PR body); no live model or embedding calls; "not covered" when no passage passes the threshold; carried findings N3 and N7 (MKC-47 review) and the MKC-50 trace and ranking items.
 
 ### Red tests (MKC-51)
@@ -73,6 +73,7 @@ The tests import these; module paths and names are fixed, internals are free.
 
 ## Recent log
 
+- **02.12.2026 23:17** Development agent: sub-issues `#342`–`#346` created, on the board, linked to `#51`, In progress. Own red tests for the relevance signals (`tests/rag/test_relevance.py`: `cosine` and `named` per chunk, `is_relevant`, `MKC_RAG_MIN_COSINE` both sides of the floor): `11 failed in 16.27s`.
 - **02.12.2026 23:08** Test agent: after the advisor's review of the red tests: `2e21a03` (the flagged passage must be shown as flagged, the injected passage must reach the model, the N7 test refuses `EmbeddingClient.from_settings`) and `9ad0d67` (vitest loads the missing modules through `import.meta.glob`, so every test runs and fails on its own), both 23:07. Backend: `28 failed in 14.49s`. Frontend: `Tests  18 failed | 1 passed (19)`.
 - **02.12.2026 23:03** Test agent: red tests committed: `bc20053` and `69fc04f` (22:58), `8310e51` (23:01). Backend: `28 failed in 9.06s`. Frontend: `Test Files  3 failed (3)`, `Tests  2 failed | 1 passed (3)` (two files fail at collection). Commits over 200 lines (test files, split by concern): `bc20053` 601 lines (the shared fixtures and the "why" route tests), `69fc04f` 255 lines, `8310e51` 437 lines.
 - **28.11.2026 00:48** Development agent: `bash scripts/pre_pr.sh` exit 0 at `ab214ee` (00:45): `1056 passed, 1 skipped, 18 deselected, 4 warnings in 103.61s (0:01:43)`; `33 commits in origin/main..HEAD`; over 200 lines: `29ca7cd 282 lines`. Pushed; PR #216 opened (createdAt `2026-11-27T23:47:26Z`, 00:47 CET), assigned to `qamran`; `#50` and `#203`–`#207` set to Testing on the board.
