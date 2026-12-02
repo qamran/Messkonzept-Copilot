@@ -1,6 +1,6 @@
 # Lane B (next): rule review page
 
-**Last updated:** 02.12.2026, 09:33
+**Last updated:** 02.12.2026, 09:34
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -44,19 +44,22 @@ The issue says "existing rule-page tests stay green", but "form fields hidden un
 - `AdvisorRulesPage.mutants.test.tsx`: `sends yes as true and no as false` (selects without "Edit").
 - These count regions (one per open rule, none with no rows), which the new design keeps if only the open rule is a region: `lists only the rows that need review`, `says so when no row needs review`.
 
-### Manual checks (not unit-testable)
+### Manual checks (not unit-testable; the coordinator does them with the user after the merge)
 
-- A needs-review rule shows quote, reason and the condition sentence without scrolling at 1280×800.
-- The page works at phone width.
+- At 1280×800, open `/advisor/rules`: the first needs-review rule shows the quote with its page, "Why it needs review: …" and the "Drafted rule" sentence, plus "Verify" and "Edit", without scrolling. (The app frame for this route is `max-w-4xl`; the list takes 13rem on the left from the `md` breakpoint.)
+- At phone width (about 375 px): the list stacks above the open rule, nothing scrolls sideways; "Edit" shows the selects two per row; the LBS chips and toggles wrap.
+- Keyboard: Tab reaches the list buttons, previous and next, "Verify", "Edit", "Add LBS code", the search field and the toggles, each with a visible focus ring.
 - The user reviews the 5 needs-review rows on the new page.
 
 ## Next steps
 
-1. Build the page to the pinned contract; make the 14 red tests green.
-2. Update the conflicting MKC-37 tests per the coordinator's ruling.
+1. Run `bash scripts/pre_pr.sh`, push, open the PR, move #307 to `Testing`.
+2. Test agent: mutation pass on `AdvisorRulesPage.tsx`, `AdvisorRulesPage.form.tsx` and the sentence helpers.
+3. After the merge: the coordinator does the manual checks above with the user.
 
 ## Recent log
 
+- **02.12.2026 09:34** Development agent: MKC-307 line in the status doc (end of lane B's area) and an MKC-307 section in the backlog (after MKC-37). No API change, no new decision number. `npm run typecheck`, `npm run lint` and `npm run build` pass; `npx vitest run`: `Test Files  42 passed (42)`, `Tests  214 passed (214)`.
 - **02.12.2026 09:33** Development agent: MKC-37 tests moved to the new flow, assertions kept: `shows the rule as a form, not as JSON` and `sends the corrections made in the form` click "Edit" and "Add LBS code" first (the first also checks no JSON in the read view); `sends yes as true and no as false` and `moves the row into a review form ...` click "Edit" first. Unchanged and green: the provenance test (provenance stays on the open rule), `lists a machine-verified row ...` and `shows a failed send ...` (the machine section opens on load when nothing needs review). Rule page and lib: `Test Files  9 passed (9)`, `Tests  42 passed (42)`.
 - **02.12.2026 09:33** Development agent: one red test fixed. `shows the quote with its page, the reason and the condition sentence, in that order` used `getByText(/page 6/i)`, but FIRST's reason itself says "on page 6", so two elements match and `getByText` throws for any markup; it now asserts exactly one element other than the reason holds "page 6".
 - **02.12.2026 09:33** Development agent: `AdvisorRulesPage.tsx` rebuilt: "Rules to review" list with status, "Rule <i> of <n>" with previous and next, the open rule as quote (with page), reason, condition sentence, "Verify" and "Edit", provenance as one small line; "Checked by two models" collapsed (open on load only when nothing needs review); a row sent to review opens.
