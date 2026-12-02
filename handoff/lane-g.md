@@ -1,6 +1,6 @@
 # Lane G: pr_docs_report.py hardening
 
-**Last updated:** 02.12.2026, 23:21
+**Last updated:** 03.12.2026, 00:02
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-334` (`#334`): the test agent's tests are committed (`270c916`, `73aba8f`, `0aef77e`). PR #349 open (`Testing`), built by the development agent. Sub-issues (each assigned to `qamran`, on the board, `Testing`): MKC-334.1 `--pr` read (#338), MKC-334.2 whole-word key and PR number (#339), MKC-334.3 stale "Last updated" (#340), MKC-334.4 docs and decision 131 (#341).
+- `MKC-334` (`#334`): the test agent's tests are committed (`270c916`, `73aba8f`, `0aef77e`). PR #349 open (`Testing`), built by the development agent; mutation pass done (`154491c`, `f8acd0f`). Sub-issues (each assigned to `qamran`, on the board, `Testing`): MKC-334.1 `--pr` read (#338), MKC-334.2 whole-word key and PR number (#339), MKC-334.3 stale "Last updated" (#340), MKC-334.4 docs and decision 131 (#341).
 - The coordinator's rulings (02.12.2026), recorded in decision 131: (1) the "Last updated" check runs on docs-only branches too; (2) `MKC-30.1` names `MKC-30`, `MKC-309` does not; (3) item 6: document the shell hook and warn against the reinstall, no hook is reinstalled anywhere; (4) item 4: the exemption stays all-or-nothing, a re-chain commit touches only the migration files and `uv.lock`; (5) `PR #7` is not satisfied by `PR #70`.
 
 ### Tests (test agent, 02.12.2026)
@@ -27,13 +27,30 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - Counts at `0aef77e`, `uv run pytest tests/test_agents_hook_and_pr_step.py tests/test_pr_docs_report.py tests/test_pre_pr.py -q`: `17 failed, 47 passed in 48.07s`. Each red test fails on its assertion (exit 0 where 1 is wanted, a traceback, a missing line in AGENTS.md), none on an import or a typo.
 - Scope 4 (the `uv.lock`/migrations exemption) has no test: decision 131 keeps it all-or-nothing (ruling 4).
 
+### Mutation pass (test agent, 03.12.2026)
+
+By hand, one mutant at a time on the development agent's code, each reverted with `git checkout -- <file>`; none committed. Counts copied from the runner's output.
+
+- First run (47 mutants, then 2 more for `--body` over `--pr` and the docs-only path): `tried 47`, 22 killed, 25 survived; `tried 2, killed 2, survived 0`.
+- Gap tests added (`154491c` in `tests/test_pr_docs_report.py`, `f8acd0f` in `tests/test_agents_hook_and_pr_step.py`), green on the unmutated code (`64 passed in 39.05s` on the two files); the survivors rerun against them: `tried 25, killed 17, survived 8`.
+- Total: 49 tried, 41 killed, 8 survived.
+- Killed by the new tests (all gaps): the backlog warning's whole-word key; `gh` JSON without a body (`{"number": 7}`, `"body": null`, `[]`); the stamp tolerance (60, 11 and 9 minutes, `<=`, UTC instead of wall-clock time: 10:49 fails, 10:50 passes at 11:00:00 +01:00); a deleted stamped Markdown file; `check_agents.py`'s unwarned install line, missing warning, missing shell hook, each step-4 word removed from step 4 only (also kills "step 4 = whole file" and "step 4 runs to the section end"), and a "never" in another sentence of the line.
+- Survivors:
+  - `names` without its lookbehind, or with `(?<!\w)` only (NE: no real text glues a letter or `-` in front of `MKC-<n>` or `PR #<n>`).
+  - `names` without `re.escape` (E: `MKC-<n>` and `PR #<n>` hold no regex characters).
+  - `gh` timeout not caught (NE: a test would wait 60 s).
+  - the `gh` failure message without its stderr line (NE: wording).
+  - author date instead of committer date (NE: equal for a fresh commit; the spec picks neither).
+  - the stamp read from non-Markdown files too, and the stamp pattern without `^` (NE: no code file has a `**Last updated:**` line; the line always starts the row).
+- `scripts/pre_pr.sh` was not changed by the development agent; the `PR_BODY` pass-through mutant is killed by `test_gate_passes_pr_body_to_the_report_as_body`.
+
 ## Next steps
 
-1. Test agent: the mutation pass on PR #349.
-2. Review agent once `gh pr checks 349` is green and the coordinator's docs-drift pass finds nothing.
+1. Review agent once `gh pr checks 349` is green and the coordinator's docs-drift pass finds nothing.
 
 ## Recent log
 
+- **03.12.2026 00:02** Test agent: mutation pass on PR #349: 49 tried, 41 killed, 8 survived (1 E, 7 NE); gap tests `154491c` and `f8acd0f`.
 - **02.12.2026 23:21** Development agent: PR #349 opened (assigned to `qamran`); the ticket and sub-issues #338–#341 set to `Testing`. The gate at `543d2b8` exited 0 (`2544 passed, 5 skipped, 24 deselected, 6 warnings`); `pr_docs_report.py --body` exit 0. This commit names the PR.
 - **02.12.2026 23:12** Development agent: MKC-334.4: decision 131 (amends 114) in the design doc, the ADR 005 amendment, the status doc's MKC-309 line and a MKC-334 line, the backlog section; the report's docstring states the all-or-nothing exemption.
 - **02.12.2026 23:11** Development agent: MKC-334.4: AGENTS.md names the shell hook and warns against `pre-commit install` (also `commit_msg_hook.py` and `.pre-commit-config.yaml`); ticket-flow step 4 names the PR-naming step; `check_agents.py` holds both. `tests/test_agents_hook_and_pr_step.py`: `9 passed`.
