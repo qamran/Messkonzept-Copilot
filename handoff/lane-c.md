@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 02.12.2026, 23:35
+**Last updated:** 02.12.2026, 23:36
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -285,6 +285,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **02.12.2026 23:36** Development agent (MKC-48.3): `mkc eval e8` appended at the end of `cli.py` as its own block (`--split`, `--backend llm|jev`, `--sets`, `--out`, `--pin`, `--precision`); lane A's lines unchanged. `jev` is refused outside `MKC_MODEL_MODE=live` before anything is built; `--pin` only on dev. `uv run pytest -q tests/eval tests/test_cli.py`: "166 passed".
 
 - **02.12.2026 23:35** Development agent (MKC-48.3): spend meters. `TraceMeter` sums `CallTrace.usage.cost_eur`; `UsdMeter` reads `usage.cost` (USD) from each `jev` response through a response hook on `providers.decision_http_client` (new, appended to lane C's part of `providers.py`, so `httpx2` stays in the provider factory) and converts it at `eur_per_usd`; no cost means unknown spend. `tests/eval/test_e8_cli.py`: "4 failed, 3 passed" (the command is next).
 
