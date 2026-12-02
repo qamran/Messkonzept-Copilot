@@ -353,14 +353,27 @@ def _gh_env(tmp_path: Path, script_body: str) -> dict[str, str]:
     return {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
 
 
-def _no_gh_env() -> dict[str, str]:
-    """The PATH without any directory that holds a `gh`."""
+def _no_gh_env(tmp_path: Path) -> dict[str, str]:
+    """The PATH without any directory that holds a `gh`, with `git` kept.
+
+    Where `gh` and `git` share a directory (`/usr/bin` on CI's runner), `git` is put back
+    through a link in a directory of its own.
+    """
     import os
     import shutil
 
+    git = shutil.which("git")
+    assert git is not None
     keep = [
         p for p in os.environ["PATH"].split(os.pathsep) if p and shutil.which("gh", path=p) is None
     ]
+    if shutil.which("git", path=os.pathsep.join(keep)) is None:
+        if sys.platform == "win32":
+            pytest.skip("git and gh share a PATH directory")
+        git_dir = tmp_path / "bin_git"
+        git_dir.mkdir()
+        (git_dir / "git").symlink_to(git)
+        keep.insert(0, str(git_dir))
     return {**os.environ, "PATH": os.pathsep.join(keep)}
 
 
@@ -386,10 +399,11 @@ def test_pr_fails_when_gh_cannot_read_the_body(tmp_path: Path, repo: Path, gh_sc
 def test_pr_fails_when_gh_is_not_installed(tmp_path: Path, repo: Path) -> None:
     _good_branch(repo)
     code, out = _report_env(
-        repo, _no_gh_env(), "--pr", "7", "--summary", str(_summary(tmp_path, repo))
+        repo, _no_gh_env(tmp_path), "--pr", "7", "--summary", str(_summary(tmp_path, repo))
     )
     assert code == 1, out
     assert "no --pr" not in out, out
+    assert "Traceback" not in out, out
     assert "gh" in out, out
 
 
