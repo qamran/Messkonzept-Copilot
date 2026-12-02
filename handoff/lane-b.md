@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 03.12.2026, 00:37
+**Last updated:** 03.12.2026, 00:51
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -15,7 +15,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 - **Why (production, 02.12.2026):** PV surplus, a battery on its own inverter and an own generation meter "yes" gave 3.3, 4.2 and 5.2 at once. Their titles differ in "Erzeugungsmessung" / "Erzeugungsmessungen" and "Abgrenzungsmessung" / "ohne Abgrenzungsmessung"; no site fact covered either.
 - **Coordinator rulings (brief, 02.12.2026):** the new facts come from what the approved records print (the titles); derive (MKC-37) fills them, the questions (MKC-315) ask them with answer buttons, conditional candidates depend on them; fixtures shaped like 3.3, 4.2, 5.2 (synthetic, no live drafting run); migration `0021` only if the rule table needs columns (the tests need none: `when` is stored as JSON); if production's rule table must be re-derived after the deploy, the PR body says so (the coordinator runs `mkc advisor rules sync`). Criterion 2 (the user tries production) is a user task after the deploy.
-- **State:** red tests committed (`b3944bc` to `5e7812f`, the race fix `30948fb`); built by the development agent (`b1331e2` to `208ac3e`); PR #357 open (created 02.12.2026 23:46), ticket, sub-issues and PR set to Testing; the test agent's mutation pass is done (below; gap tests `7dd0c0c`, `24b037b`): backend 66 tried, 61 killed, 5 survived; frontend 42 tried, 42 killed; the 5 survivors equivalent or near-equivalent. Review next. Sub-issues (on the board, assigned to `qamran`, In progress): `#347` MKC-317.1 (facts, matcher, derive), `#348` MKC-317.2 (ask only result-changing questions), `#350` MKC-317.3 (the advisor pages).
+- **State:** red tests committed (`b3944bc` to `5e7812f`, the race fix `30948fb`); built by the development agent (`b1331e2` to `208ac3e`); PR #357 open (created 02.12.2026 23:46), ticket, sub-issues and PR set to Testing; the test agent's mutation pass is done (below; gap tests `7dd0c0c`, `24b037b`): backend 66 tried, 61 killed, 5 survived; frontend 42 tried, 42 killed; the 5 survivors equivalent or near-equivalent. Review next. Sub-issues (on the board, assigned to `qamran`, Testing): `#347` MKC-317.1 (facts, matcher, derive), `#348` MKC-317.2 (ask only result-changing questions), `#350` MKC-317.3 (the advisor pages).
 - **Coordinator rulings on the open questions (02.12.2026; decisions 121 to 123):** (1) the title decides; normalise the PDF's hyphenation and whitespace in the title before matching. (2) Feature 52 wins: the several-plants and delimitation questions are asked only when they change the result (a remaining concept depends on them), not at every own generation meter; the tests that pinned "asked whenever" change with that reason. (3) Production needs `mkc advisor rules sync` after the deploy (the coordinator runs it). (4) Confirmed: the delimitation only after "several plants: yes"; 3.3 gets an explicit one-plant condition (the final recommendation for "own generation meter: no" stays 2.2). (5) The new TypeScript fields stay optional; the six existing frontend tests listed below are not broken by sending `null` everywhere.
 
 #### MKC-317 red tests (test agent, 02.12.2026)
@@ -478,11 +478,12 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. Now: MKC-317, the development agent makes the red tests green (sub-issues, decisions 121–123, docs), then the gate and the PR.
-2. After the merge and deploy: `mkc advisor rules sync` in production (coordinator), then the user tries the 'yes' case (criterion 2).
+1. Now: PR #357 waits for the review agent (Fable) once `gh pr checks` is green at the head; on PASS it merges.
+2. Then the deploy, `mkc advisor rules sync` in production (coordinator), and the user's production try of the 'yes' case (criterion 2).
 
 ## Recent log
 
+- **03.12.2026 00:51** Test agent: docs-drift fixes after the coordinator's merge of `main` (`25c84d0`): "Next steps" names the review, merge, deploy, rules sync and the user's try; the sub-issues are Testing in the "State" line.
 - **03.12.2026 00:37** Test agent: MKC-317 mutation pass on `199556a` (section above): backend 66 tried, 61 killed, 5 survived (all E or NE); frontend 42 tried, 42 killed. Gap tests `7dd0c0c` (`test_separating_gaps.py`, 9) and `24b037b` (2 frontend files, 4); no production file changed.
 - **02.12.2026 23:52** Development agent: The coordinator's second gitleaks finding (prose quoting the old fixture assignment, `a9f5b70`, this file): the log entry of 23:33 now names the fixture names KEY_42 and KEY_52 without the assignment; no later commit adds such a line (checked with a grep over every commit's added lines).
 - **02.12.2026 23:46** Development agent: `bash scripts/pre_pr.sh` on `208ac3e`: exit 0, `2599 passed, 5 skipped, 24 deselected, 6 warnings in 428.15s (0:07:08)`, `pre-PR gate: all steps passed`; over 200 lines `b3944bc` 433, `beb7d1a` 234, `9dbc01e` 244 (test agent), `ac34292` 254 (development agent's red tests). Frontend at `208ac3e`: `npm ci`, lint, typecheck pass, `npm test` `Test Files  71 passed (71)`, `Tests  360 passed (360)`, `npm run build` `✓ built in 4.26s`. Pushed; PR #357 opened from the template (created 23:46), assigned to `qamran`, on the board; PR, #317, #347, #348, #350 set to Testing.
