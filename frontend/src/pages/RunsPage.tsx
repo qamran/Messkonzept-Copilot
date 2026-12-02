@@ -38,6 +38,7 @@ export function RunsPage({ operators }: { operators: Operator[] }) {
   // The start waiting for confirmation (the user's decision, 02.12.2026) and the cost limit
   // it names: undefined while loading, null when unreadable.
   const [confirming, setConfirming] = useState<string | null>(null)
+  const [resuming, setResuming] = useState<RunSummary | null>(null)
   const [costLimit, setCostLimit] = useState<string | null | undefined>(undefined)
 
   useEffect(() => {
@@ -77,6 +78,18 @@ export function RunsPage({ operators }: { operators: Operator[] }) {
     setConfirming(operatorId)
     setCostLimit(undefined)
     void loadCostLimit().then(setCostLimit)
+  }
+
+  function askToResume(run: RunSummary) {
+    setResuming(run)
+    setCostLimit(undefined)
+    void loadCostLimit().then(setCostLimit)
+  }
+
+  function confirmResume() {
+    const run = resuming
+    setResuming(null)
+    if (run) void act(() => resumeRun(run.id))
   }
 
   function confirmStart() {
@@ -120,7 +133,7 @@ export function RunsPage({ operators }: { operators: Operator[] }) {
             ))}
           </select>
         </label>
-        <Button type="submit" disabled={busy || !operator || confirming !== null}>
+        <Button type="submit" disabled={busy || !operator || confirming !== null || resuming !== null}>
           Start run
         </Button>
       </form>
@@ -132,6 +145,15 @@ export function RunsPage({ operators }: { operators: Operator[] }) {
           onConfirm={confirmStart}
         />
       )}
+      {resuming && (
+        <StartDialog
+          action="resume"
+          operator={operators.find((o) => o.id === resuming.operator)?.label ?? resuming.operator ?? 'an unknown operator'}
+          costLimit={costLimit}
+          onCancel={() => setResuming(null)}
+          onConfirm={confirmResume}
+        />
+      )}
       {message && (
         <p role="alert" className="text-sm text-red-700">
           {message}
@@ -140,7 +162,10 @@ export function RunsPage({ operators }: { operators: Operator[] }) {
       {runs === null ? (
         <p className="text-muted-foreground">Loading runs…</p>
       ) : (
-        <RunTable runs={runs} onResume={(id) => void act(() => resumeRun(id))} onTrace={(id) => void openTrace(id)} />
+        <RunTable runs={runs} onResume={(id) => {
+            const run = runs.find((r) => r.id === id)
+            if (run) askToResume(run)
+          }} onTrace={(id) => void openTrace(id)} />
       )}
       {trace && <TraceView trace={trace} />}
     </section>

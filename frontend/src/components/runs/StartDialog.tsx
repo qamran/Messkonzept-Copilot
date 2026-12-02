@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 
 type Props = {
   operator: string
+  // MKC-333: the same dialog confirms a resume (decision 116); the default is a start.
+  action?: 'start' | 'resume'
   costLimit: string | null | undefined
   onCancel: () => void
   onConfirm: () => void
@@ -17,7 +19,7 @@ function limitText(costLimit: string | null | undefined): string {
   return `${Number(costLimit).toFixed(2)} EUR`
 }
 
-export function StartDialog({ operator, costLimit, onCancel, onConfirm }: Props) {
+export function StartDialog({ operator, action = 'start', costLimit, onCancel, onConfirm }: Props) {
   return (
     <div
       role="dialog"
@@ -26,13 +28,13 @@ export function StartDialog({ operator, costLimit, onCancel, onConfirm }: Props)
       className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm"
     >
       <h2 id="start-run-title" className="font-heading text-base font-semibold">
-        Start a run for {operator}?
+        {action === 'resume' ? 'Resume the run' : 'Start a run'} for {operator}?
       </h2>
       <p>The run makes live model calls, which cost money.</p>
       <p>Cost limit of the run: {limitText(costLimit)}</p>
       <div className="flex gap-2">
         <Button size="sm" onClick={onConfirm}>
-          Confirm start
+          Confirm {action}
         </Button>
         <Button size="sm" variant="outline" onClick={onCancel}>
           Cancel
