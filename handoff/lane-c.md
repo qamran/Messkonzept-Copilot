@@ -286,6 +286,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **02.12.2026 23:31** Development agent (MKC-48.3): `e8_report` (suite `e8`, split, mode, models, set sizes, spend in EUR with the USD amount at the rate of `models.yaml`, `score` not measured, notes, metrics, one case per item and backend with no item text). `tests/eval/test_e8_runner.py`: "17 passed".
+
 - **02.12.2026 23:31** Development agent (MKC-48.3): changed one line of the test agent's `tests/eval/test_e8_runner.py` (reason in the PR body): `test_the_report_is_written_and_diffed_like_the_others` wrote its set file into `tmp_path / "a"`, which did not exist (`FileNotFoundError`, not a missing behaviour); the test now creates it. No assertion changed.
 
 - **02.12.2026 23:30** Development agent (MKC-48.3): the E8 runner (`mkc.eval.e8`: `Backend`, `run_e8`, `brier`, `ece`). Scope, stated and injection send the advisor's combined request (`advisor_questions(FACT_TEXT.items())`, no question count hard-coded) and score their own question; triage sends the page question alone; the band is the one given, else the one pinned for the answering model. `tests/eval/test_e8_runner.py`: "3 failed, 14 passed" (the 3 are the report, next commit).

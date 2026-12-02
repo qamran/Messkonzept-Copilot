@@ -265,3 +265,74 @@ def ece(pairs: Sequence[Pair], bins: int = 10) -> float | None:
         mean_outcome = sum(float(o) for _, o in members) / len(members)
         total += len(members) / len(pairs) * abs(mean_p - mean_outcome)
     return total
+
+
+# --- the report ----------------------------------------------------------------------------
+
+
+def _json(value: Any) -> Any:
+    return str(value) if isinstance(value, Decimal) else value
+
+
+def _usd(eur: Decimal | None, eur_per_usd: float | None) -> str | None:
+    if eur is None or eur_per_usd is None:
+        return None
+    return str((eur / Decimal(str(eur_per_usd))).quantize(Decimal("0.000000001")))
+
+
+def e8_report(
+    result: E8Result,
+    *,
+    eur_per_usd: float | None = None,
+    mode: str | None = None,
+    notes: Sequence[str] = (),
+) -> dict[str, Any]:
+    """The E8 report for `mkc.eval.report.write_report`: facts and numbers only, never an
+    item's text. Spend in EUR; with `eur_per_usd` (the rate of `models.yaml`) the native USD
+    amount stands next to it."""
+    spend_by_backend = {
+        name: _spend([c for c in result.cases if c.backend == name]) for name in result.models
+    }
+    known = [v for v in spend_by_backend.values() if v is not None]
+    total = sum(known, Decimal(0)) if len(known) == len(spend_by_backend) else None
+    shape = (
+        "scope, stated and injection are read from the advisor's one combined request, so "
+        "their latency and spend are the whole request's; triage asks the page question alone"
+    )
+    return {
+        "suite": "e8",
+        "split": result.split,
+        "mode": mode,
+        "models": sorted({m for ids in result.models.values() for m in ids}),
+        "backend_models": result.models,
+        "prompt_versions": [],
+        "set_sizes": result.set_sizes,
+        "spend_eur": _json(total),
+        "eur_per_usd": eur_per_usd,
+        "spend": {
+            name: {"eur": _json(eur), "usd": _usd(eur, eur_per_usd)}
+            for name, eur in spend_by_backend.items()
+        },
+        "not_measured": {"score": SCORE_NOT_MEASURED},
+        "notes": [shape, SCORE_NOT_MEASURED, *notes],
+        "metrics": {
+            set_name: {
+                name: {k: _json(v) for k, v in values.items()} for name, values in per.items()
+            }
+            for set_name, per in result.metrics.items()
+        },
+        "cases": [
+            {
+                "key": f"{c.set}:{c.backend}:{c.id}",
+                "set": c.set,
+                "backend": c.backend,
+                "truth": c.truth,
+                "answer": c.answer,
+                "value": c.value,
+                "verdict": c.verdict,
+                "passed": c.passed,
+                "error": c.error,
+            }
+            for c in result.cases
+        ],
+    }
