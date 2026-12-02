@@ -1,13 +1,46 @@
-# Lane E: runs page and trace view
+# Lane E: confirm before resuming a run (MKC-333)
 
-**Last updated:** 02.12.2026, 20:48
+**Last updated:** 02.12.2026, 23:23
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-40`
-- **Branch and worktree:** `mkc-40-runs-page` (cut from `main` `0abfd0c`)
+- **Tickets, in order:** `MKC-40` (PR #331, merged), `MKC-333` (#333, current)
+- **Branch and worktree:** `mkc-333-confirm-resume` (cut from `main` `0ebb9e3`); the MKC-40 sections below are history
 - **Owns:** `backend/src/mkc/api/runs.py` (lane A's file, granted for MKC-40), new modules under `backend/src/mkc/api/`, `backend/src/mkc/harness/start.py` and the `run start` body in `cli.py` (coordinator ruling 1), one `include_router` line in `app.py`, `frontend/src/pages/RunsPage*`, `frontend/src/pages/RunTrace*`, `frontend/src/components/runs/`, `frontend/src/lib/runs*`, one route and one nav link (`App.tsx`, `AppShell.tsx`), one append block in `config.py` and `.env.example`, new backend tests under `backend/tests/api/` and `backend/tests/runs/`
-- **Decision numbers:** 115–117 (115 and 116 used, 117 not used)
+- **Decision numbers:** MKC-333: 130 (one number; mark it "Not used" if no decision is made). MKC-40: 115–117 (115 and 116 used, 117 not used)
+
+## MKC-333 (#333): red tests (test agent)
+
+- `frontend/src/pages/RunsPage.resume.test.tsx` (5 tests): Resume on a stopped run opens a dialog naming the run's operator, the live model calls and the cost limit from `GET /api/runs/limits`; "unknown" (no EUR figure) when the limit can't be read; cancel posts nothing; confirm posts `POST /api/runs/{id}/resume` once; a 409's `detail` still shows after confirm.
+- Pinned as in the start dialog tests: `role="dialog"`, a button named /confirm/ and one named /cancel/.
+- Note for the development agent: the MKC-40 tests `posts the resume and reloads the list` and `shows the reason of a refused resume` in `RunsPage.test.tsx` click Resume and expect a post. They pass today and will fail once the dialog exists; they must confirm first (change them with a reason in the PR body, as MKC-40 did for the start test).
+
+Red run (red commit `59728ec`):
+
+```text
+$ cd frontend && npx vitest run src/pages/RunsPage.resume.test.tsx
+ Test Files  1 failed (1)
+      Tests  5 failed (5)
+```
+
+All five fail with `TestingLibraryElementError: Unable to find role="dialog"` (the Resume button is found and clicked; no dialog opens).
+
+## MKC-333: development (development agent)
+
+- Sub-issue MKC-333.1 (#336): Resume opens the start dialog (`StartDialog` takes `action`, `RunsPage` opens it with the run's operator and `GET /api/runs/limits`).
+- Changed tests: `RunsPage.test.tsx` `posts the resume and reloads the list` and `shows the reason of a refused resume` now confirm in the dialog first (reason: Resume is confirmed since MKC-333; same as MKC-40 did for the start test). The test agent's `RunsPage.resume.test.tsx` is unchanged.
+- PR #337 opened 02.12.2026 23:05; #333 and #336 are `Testing`.
+- Decision 130: not used (decision 116 applies unchanged). Docs: status doc (MKC-333 line, Resume note, decision table), design log row 130, backlog line under MKC-40.
+- CI's frontend commands: lint and typecheck clean, 67 files and 342 tests passed, build ok.
+
+## MKC-333: mutation pass (test agent)
+
+Mutated by hand, one at a time, reverted after each (`git checkout --`): `StartDialog.tsx` (`action` prop) and `RunsPage.tsx` (resume flow, Start disabled). Run: `npx vitest run src/pages/RunsPage src/components/runs`.
+
+- Tried 18, killed by the existing tests 10, survived 8, all 8 real gaps, all killed now.
+- Killed at once: the operator label shown as the id; no cost limit load on open; the confirm keeps the dialog open; the confirm resumes the first run; the confirm posts nothing; the cancel keeps the dialog open; the row lookup takes the first run; no dialog opens; a fixed cost limit; the start dialog confirming a resume.
+- Survivors (gap): the title always "Start a run", the button always "Confirm start", the default action turned to resume, the title condition inverted, the action prop not passed (five mutants, one wording gap); a null operator not named "an unknown operator"; the previous limit still shown when the dialog opens again; Start run not disabled while the resume dialog is open (unlike F22, a Start click would then open a second dialog, so a gap, not NE).
+- New tests: `frontend/src/pages/RunsPage.resume.mutants.test.tsx` (6 tests, green on the real code, each red on its mutant when re-run; Refs #336).
 
 ## In progress
 
