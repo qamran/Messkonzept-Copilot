@@ -164,3 +164,27 @@ def test_tune_bands_refuses_a_test_split_result(tmp_path: Path) -> None:
     result = run_e8([_injection(tmp_path)], {"llm": backend(nouls(table))}, split="test")
     with pytest.raises(ValueError, match="dev"):
         tune_bands(result, "llm")
+
+
+def test_a_band_tuned_and_pinned_for_a_run_is_read_by_the_wiring(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The chain "tuned on dev, pinned in config": the model id the run reports is the one
+    the wiring looks the band up by. "Haus B." (0.2) is flagged by the shipped injection
+    band (0.1, 0.9) and clean under the band tuned on this run."""
+    from mkc.decision.client import DecisionClient
+    from mkc.decision.thresholds import pin_bands
+    from mkc.decision.wiring import guard_text
+    from mkc.eval.e8 import run_e8, tune_bands
+
+    table = {**CLEAN, **INJECTED, "Haus T.": 0.1}
+    (tmp_path / "set").mkdir()
+    result = run_e8(
+        [_injection(tmp_path / "set")], {"llm": backend(nouls(table, model="m-run"))}, split="dev"
+    )
+    path = tmp_path / "bands.yaml"
+    pin_bands(result.models["llm"][0], tune_bands(result, "llm"), path)
+    monkeypatch.setenv("MKC_DECISION_BANDS_FILE", str(path))
+    assert guard_text(DecisionClient(nouls(table, model="m-run")), "Haus B.", "user_input") is None
+    other = DecisionClient(nouls(table, model="m-other"))
+    assert guard_text(other, "Haus B.", "user_input") is not None

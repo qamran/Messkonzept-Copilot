@@ -367,10 +367,12 @@ def test_the_scope_set_asks_the_wired_choice(tmp_path: Path) -> None:
 def test_a_failed_call_is_a_failed_case_and_the_run_goes_on(tmp_path: Path) -> None:
     from mkc.eval.e8 import run_e8
 
-    def answer(state: Any, _qid: str, _question: Any) -> dict[str, Any]:
+    healthy = injection_model()
+
+    def answer(state: Any, qid: str, question: Any) -> dict[str, Any]:
         if "Haus C" in str(state):
             raise DecisionError("synthetic failure")
-        return noul(_value({t: p for t, p, _ in INJECTION_DEV}, state))
+        return healthy.answer(state, qid, question)  # answers a combined request too
 
     labelled = injection_set(tmp_path)
     result = run_e8([labelled], {"jev": backend(TimedModel(answer=answer))}, split="dev")
