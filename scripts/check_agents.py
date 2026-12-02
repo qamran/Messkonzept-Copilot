@@ -4,6 +4,7 @@ Usage: python scripts/check_agents.py  (exit code 0 = ok, 1 = problems)
 """
 
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -59,6 +60,47 @@ ROLE_RULES = {
     "- **Development agent": "docs-fresh pass",
 }
 
+# MKC-334, decision 131: ticket-flow step 4 names the PR-naming step (case-sensitive).
+STEP_4 = ["PR #<n>", "restart file", "pre_pr.sh"]
+
+# MKC-334, decision 131: the installed commit-msg hook is a hand-written shell hook; a
+# `pre-commit install` moves it to `commit-msg.legacy` and every commit fails.
+WARNINGS = ("never", "do not", "don't")
+SHELL_HOOK = ("commit-msg.legacy", "/bin/sh")
+
+
+def _sentences(text: str) -> list[str]:
+    """Sentences and `;` clauses of each line."""
+    return [s for line in text.splitlines() for s in re.split(r"(?<=[.;])\s+", line)]
+
+
+def _step_4(text: str) -> str:
+    start = text.find("## Ticket flow")
+    if start == -1:
+        return ""
+    end = text.find("\n## ", start + 1)
+    section = text[start : end if end != -1 else len(text)]
+    first = section.find("\n4. ")
+    if first == -1:
+        return ""
+    last = section.find("\n5. ", first)
+    return section[first : last if last != -1 else len(section)]
+
+
+def hook_and_step_problems(text: str) -> list[str]:
+    found: list[str] = []
+    installs = [s for s in _sentences(text) if "pre-commit install" in s]
+    warned = [s for s in installs if any(w in s.lower() for w in WARNINGS)]
+    found += [f"AGENTS.md: says to run pre-commit install: '{s}'" for s in installs if s not in warned]
+    if not warned:
+        found.append("AGENTS.md: no warning against `pre-commit install` (the shell hook)")
+    if not any(h in text for h in SHELL_HOOK):
+        found.append("AGENTS.md: does not name the installed shell hook (/bin/sh)")
+    step = _step_4(text)
+    found += [f"AGENTS.md: ticket-flow step 4 does not name '{w}'" for w in STEP_4 if w not in step]
+    return found
+
+
 # The review agent checklist must cover these (case-insensitive), inside its section.
 CHECKLIST = [
     "success criteria",
@@ -84,6 +126,7 @@ def problems(root: Path = ROOT) -> list[str]:
             end = text.find("\n## ", start + 1)
             section = text[start : end if end != -1 else len(text)].lower()
             found += [f"AGENTS.md: review checklist missing '{c}'" for c in CHECKLIST if c not in section]
+        found += hook_and_step_problems(text)
         for bullet, rule in ROLE_RULES.items():
             line = next((l for l in text.splitlines() if l.startswith(bullet)), "")
             if rule not in line.lower():
