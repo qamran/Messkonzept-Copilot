@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 02.12.2026, 20:21
+**Last updated:** 02.12.2026, 20:29
 
 This file is how agents resume work after a session restart.
 
@@ -374,6 +374,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **02.12.2026 20:29** MKC-309: the gate at `14b47d5` failed on `ruff format --check` (`test_pr_docs_report.py`, one signature); reformatted. Its new last step ran as designed: summary for `14b47d5`, no PR body yet, restart-file and status-doc checks passed.
 - **02.12.2026 20:21** PR #318 (MKC-289): CI ran on `fc66522` after the PR was closed and reopened (run 46941129254, `success`); review round 2 PASS (comment 7355085195, 18:44:35Z = 19:44); merged as `6c3a429` (18:44:40Z = 19:44); #289 closed and Done. `main` pushed to `turing` at 19:45:05: both `6c3a429`. `cd` run 46946873095 (created 19:03:51Z, delayed by the incident): `backend` gate approved 20:14:52, job `success` (19:14:54Z to 19:15:40Z); `frontend` queued for a runner, approved by the coordinator's script when its gate appears. Wave 9 started: #322 opened; lanes E (MKC-40) and F (MKC-41) cut from `0abfd0c`, red tests from 18:51 (F `f257000`) and 18:52 (E `eee549b`); PR #330 opened 19:18 and #331 19:27. `main` merged into this branch.
 - **02.12.2026 18:27** MKC-309 built on `mkc-309-stale-docs-gate` (from `fc66522`): red tests `bd616a8` (23 failed, 13 passed), script `c20d86c` and gate `f292103` (20 report and 16 gate tests green), red checks `e026b37`, AGENTS.md and the PR template `6c0ac9d`; decision 114 and the docs in this commit. Calibration: the restart-file and status-doc checks pass on the heads of PRs #316, #314, #312, #308, #306, #304, #285 and #262; their bodies fail the new commit-list rule. GitHub Actions had a major outage from 16:26Z, so PR #318's CI had not run on `fc66522`. While setting up the worktree the coordinator reinstalled the commit-msg hook with `pre-commit install`, which broke it (`/bin/sh` not found); the MKC-246 hook was restored from `commit-msg.legacy`.
 - **02.12.2026 17:57** PR #318 (MKC-289): the docs-drift check before round 1 found nothing (at `ff85646`); the Fable review FAILED in round 1 (comment 7352498652, 16:49:01Z = 17:49). Fixed: the status doc has "Wave 8 started", "MKC-31 done" and "Wave 8 done" lines, the MKC-31 section's state, the decision table (`105–107`, 113 not used, `114–` for wave 9) and the "not used" list through wave 8; the design doc marks decision 113 "Not used"; this file names PR #318; the PR body carries the ticket's criteria as written.

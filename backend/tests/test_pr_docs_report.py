@@ -239,9 +239,7 @@ def test_a_docs_only_branch_passes(repo: Path) -> None:
     "files",
     [{"backend/uv.lock": "lock\n"}, {"backend/migrations/versions/0021_x.py": "rev = 1\n"}],
 )
-def test_a_coordinator_lock_or_rechain_commit_is_exempt(
-    repo: Path, files: dict[str, str]
-) -> None:
+def test_a_coordinator_lock_or_rechain_commit_is_exempt(repo: Path, files: dict[str, str]) -> None:
     _good_branch(repo)
     _commit(repo, "MKC-42: coordinator", files)
     code, out = _report(repo)
