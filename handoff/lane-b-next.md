@@ -1,6 +1,6 @@
 # Lane B (next): rule review page
 
-**Last updated:** 02.12.2026, 09:50
+**Last updated:** 02.12.2026, 09:55
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -53,12 +53,13 @@ The issue says "existing rule-page tests stay green", but "form fields hidden un
 
 ## Next steps
 
-1. Run `bash scripts/pre_pr.sh`, push, open the PR, move #307 to `Testing`.
+1. Review agent once `gh pr checks 308` is green.
 2. Test agent: mutation pass on `AdvisorRulesPage.tsx`, `AdvisorRulesPage.form.tsx` and the sentence helpers.
 3. After the merge: the coordinator does the manual checks above with the user.
 
 ## Recent log
 
+- **02.12.2026 09:55** Development agent: `bash scripts/pre_pr.sh` at `effdf14`: `pre-PR gate: all steps passed` (`=== 2323 passed, 5 skipped, 24 deselected`; markdownlint `Summary: 0 error(s)`; commits over 200 lines: `1c4e6ff` 204, `635b209` 483). Branch pushed; PR #308 opened 02.12.2026 09:55 (GitHub `created_at` 08:55:26Z), assigned to qamran and added to the board; #307 set to `Testing`.
 - **02.12.2026 09:50** Development agent: the page no longer opens the machine section on load. CI `frontend` commands at this head: `npm run lint` and `npm run typecheck` pass, `npm test`: `Test Files  42 passed (42)`, `Tests  214 passed (214)`, `npm run build`: `✓ built in 2.41s`.
 - **02.12.2026 09:50** Development agent: the machine section now always starts collapsed (the criterion says "collapsed by default"; the earlier open-on-load when nothing needs review is dropped). The three MKC-37 send-to-review tests open "Checked by two models" first; red against the open-on-load page (`Tests  3 failed (3)`).
 - **02.12.2026 09:41** Development agent: `bash scripts/pre_pr.sh` failed only on `docs: markdownlint` (MD033, `<i>`, `<n>`, `<code>` placeholders outside code spans in the status doc, the backlog and this file); placeholders now in code spans.
