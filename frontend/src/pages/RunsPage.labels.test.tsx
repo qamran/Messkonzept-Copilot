@@ -7,6 +7,7 @@ import { apiFetch } from '@/lib/api'
 // Ruling 8: a run with no `started_at` shows its created time labelled "created", or
 // "not started" without one; never a blank or a made-up time.
 // Ruling 4: storage is labelled as stored blobs (operator PDFs are never stored).
+// A link from the backend that is not http(s) is never put in an href.
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
 
@@ -49,5 +50,14 @@ describe('RunsPage labels (MKC-40.3)', () => {
     const { RunsPage } = await import('@/pages/RunsPage')
     render(<RunsPage operators={[]} />)
     expect(await screen.findByText(/stored blobs/i)).toBeInTheDocument()
+  })
+
+  it('links only http(s) URLs', async () => {
+    serve([run(5004, { langfuse_url: 'javascript:alert(1)' }), run(5003, { langfuse_url: 'https://langfuse.example/trace/x' })])
+    const { RunsPage } = await import('@/pages/RunsPage')
+    render(<RunsPage operators={[]} />)
+    await waitFor(() => rowOf(5003))
+    expect(within(rowOf(5004)).queryByRole('link')).not.toBeInTheDocument()
+    expect(within(rowOf(5003)).getByRole('link', { name: /langfuse/i })).toHaveAttribute('href', 'https://langfuse.example/trace/x')
   })
 })
