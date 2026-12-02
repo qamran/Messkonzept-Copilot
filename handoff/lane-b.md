@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 23:35
+**Last updated:** 02.12.2026, 23:37
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -15,7 +15,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 - **Why (production, 02.12.2026):** PV surplus, a battery on its own inverter and an own generation meter "yes" gave 3.3, 4.2 and 5.2 at once. Their titles differ in "Erzeugungsmessung" / "Erzeugungsmessungen" and "Abgrenzungsmessung" / "ohne Abgrenzungsmessung"; no site fact covered either.
 - **Coordinator rulings (brief, 02.12.2026):** the new facts come from what the approved records print (the titles); derive (MKC-37) fills them, the questions (MKC-315) ask them with answer buttons, conditional candidates depend on them; fixtures shaped like 3.3, 4.2, 5.2 (synthetic, no live drafting run); migration `0021` only if the rule table needs columns (the tests need none: `when` is stored as JSON); if production's rule table must be re-derived after the deploy, the PR body says so (the coordinator runs `mkc advisor rules sync`). Criterion 2 (the user tries production) is a user task after the deploy.
-- **State:** red tests committed (`b3944bc` to `5e7812f`, the race fix `30948fb`); the development agent builds. Sub-issues (on the board, assigned to `qamran`, In progress): `#347` MKC-317.1 (facts, matcher, derive), `#348` MKC-317.2 (ask only result-changing questions), `#350` MKC-317.3 (the advisor pages).
+- **State:** red tests committed (`b3944bc` to `5e7812f`, the race fix `30948fb`); built by the development agent (`b1331e2` to `29bf299`), docs next, then the gate and the PR. Sub-issues (on the board, assigned to `qamran`, In progress): `#347` MKC-317.1 (facts, matcher, derive), `#348` MKC-317.2 (ask only result-changing questions), `#350` MKC-317.3 (the advisor pages).
 - **Coordinator rulings on the open questions (02.12.2026; decisions 121 to 123):** (1) the title decides; normalise the PDF's hyphenation and whitespace in the title before matching. (2) Feature 52 wins: the several-plants and delimitation questions are asked only when they change the result (a remaining concept depends on them), not at every own generation meter; the tests that pinned "asked whenever" change with that reason. (3) Production needs `mkc advisor rules sync` after the deploy (the coordinator runs it). (4) Confirmed: the delimitation only after "several plants: yes"; 3.3 gets an explicit one-plant condition (the final recommendation for "own generation meter: no" stays 2.2). (5) The new TypeScript fields stay optional; the six existing frontend tests listed below are not broken by sending `null` everywhere.
 
 #### MKC-317 red tests (test agent, 02.12.2026)
@@ -64,7 +64,19 @@ These pin an exact `pv` or rule `when` and would fail if the new fields are alwa
 - `mkc/advisor/explain.py`: `FACT_NAMES` "several generation plants" and "delimitation measurement".
 - Frontend: `Pv.several_plants` and `Pv.delimitation`, `RuleWhen.several_plants` and `RuleWhen.delimitation` optional (`boolean | null`); `FactKey` gains both keys; `applyAnswer` yes = true, no = false; the card's `FACT_NAMES` as the backend's; the facts card read line and nested selects; `conditionSentence` after "generation metered"; the rules form selects "Several generation plants" and "Delimitation measurement"; `bodyOf` keeps both.
 
-#### Open questions for the coordinator (MKC-317)
+#### MKC-317 changed test-agent tests (development agent; reasons also in the PR body)
+
+- `test_separating_api.py`: the three `/questions` tests ran with no database at operator `x`; under coordinator ruling 2 (feature 52) the route reads the operator's concepts, so they now run over the test database with the separating fixtures (expectations unchanged); one test added (an operator without such concepts is not asked). The facts-route test is unchanged.
+- `test_separating_facts.py`: the header docstring says the pinned list is the candidate list that `asked_questions` filters (no test changed).
+- `separating_fixtures.py` and `test_match_separating.py`: pure rename `KEY_33`, `KEY_42`, `KEY_52` to `CONCEPT_33`, `CONCEPT_42`, `CONCEPT_52` (gitleaks flags `KEY_* = ...` as a generic API key; the coordinator's request).
+- The input changes of `0806e16` (sites that state one plant) stay: they are still valid under ruling 2.
+
+#### MKC-317 development agent's tests
+
+- `test_derive_titles.py` (ruling 1): `normalise_title` and derive on split, soft-hyphenated and upper-case titles; a suspended hyphen before a conjunction and a capitalised continuation stay.
+- `test_asked_questions.py` (ruling 2): not asked at an operator whose concepts do not use the facts (listed or not), the recommendation has no open question and no "may change" there; asked at the separating operator; a nested delimitation dependency keeps the plant-count question; every dependency is asked or waits for an asked question; `site_questions` reads the database only for a gated question.
+
+#### Open questions for the coordinator (MKC-317; answered by the rulings above)
 
 1. Title against drawing: the tests pin the title (the ruling's "what the records print"); the rule runs on every operator's records, not only Berlin's. If a production 4.x or 5.x record's title does not say "Erzeugungsmessungen" (for example a hyphen left from the PDF, "Erzeugungsmessun- gen"), derive gives `several_plants: false`. Worth a look at the real records before the deploy.
 2. The several-plants question is asked at every site with an own generation meter, also at an operator whose concepts never use it (feature 52 asks only result-changing facts; the questions do not see the rules). The alternative, asking only when the extraction listed it, would leave an unasked `None` and "no match" again.
@@ -447,6 +459,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **02.12.2026 23:37** Development agent: MKC-317 docs: decisions 121–123 in design section 18, `SiteFacts` (section 7), section 9 step 6 and feature 52; status doc MKC-317 line in wave 9's area; this file's rulings, changed tests and own tests; `test_separating_facts.py` header docstring (candidate list). markdownlint `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0.
 - **02.12.2026 23:35** Development agent: MKC-317.3: `/advisor/rules`: `RuleWhen.several_plants` and `RuleWhen.delimitation` (optional), `conditionSentence` after "generation metered", the form selects, `bodyOf` keeps them only when the row has them (an MKC-37 row's body is unchanged).
 - **02.12.2026 23:35** Development agent: MKC-317.3: `/advisor`: `Pv.several_plants` and `Pv.delimitation` (optional), the two `FactKey`s, `applyAnswer`, the facts card read line and nested selects, the card's `FACT_NAMES`. With the rules page (next commit) `npx vitest run src/components/advisor src/pages/AdvisorPage src/pages/AdvisorRulesPage src/lib/advisor`: `Test Files  37 passed (37)`, `Tests  179 passed (179)`; typecheck and lint pass. The six existing tests the red-test section lists stay unchanged and green.
 - **02.12.2026 23:33** Development agent: The coordinator's gitleaks finding (`generic-api-key` on `KEY_42 = B42.record_key` and `KEY_52 = ...` in `separating_fixtures.py`, from `b3944bc`): pure rename to `CONCEPT_33`, `CONCEPT_42`, `CONCEPT_52` there and in `test_match_separating.py` (test agent's files, no other change); the coordinator adds the two old fingerprints to `.gitleaksignore` on `main`. `tests/advisor`: `446 passed in 52.66s`.

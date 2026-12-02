@@ -14,7 +14,10 @@ Pinned interface (the development agent builds it; decision block 121-123):
   is `None`, whether or not the extraction listed it unknown (a `None` nobody asks satisfies
   nothing, so an unasked one would end at "no match" again). `pv.delimitation` is asked when
   `several_plants` is true and the fact is `None`. The delimitation question names the
-  operator's term "Abgrenzungsmessung".
+  operator's term "Abgrenzungsmessung". MKC-317.2 (coordinator ruling 2, feature 52): this is
+  the candidate list; `mkc.advisor.match.asked_questions`, the explainer and the `/questions`
+  route keep the two only when a remaining concept depends on them
+  (`test_asked_questions.py`).
 - `mkc.advisor.match.open_facts`: also `pv.several_plants` while `pv.generation_metered` is
   open, and `pv.delimitation` while `pv.several_plants` is open (as `battery.inverter` while
   `battery.present` is open).
