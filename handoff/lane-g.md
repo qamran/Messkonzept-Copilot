@@ -1,6 +1,6 @@
 # Lane G: pr_docs_report.py hardening
 
-**Last updated:** 03.12.2026, 00:44
+**Last updated:** 03.12.2026, 00:50
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -46,11 +46,12 @@ By hand, one mutant at a time on the development agent's code, each reverted wit
 
 ## Next steps
 
-1. Development agent: review round 1 fixes (comment 7362294975): one narrow hook rule in AGENTS.md, README.md, the config, `commit_msg_hook.py`, the status doc and decision 131; the PR body's red count; the two "Parallel lanes" sentences.
-2. Review agent once `gh pr checks 349` is green and the coordinator's docs-drift pass finds nothing.
+1. Coordinator: the docs-drift pass on the review round 1 fixes; `handoff/TEMPLATE.md`'s stamp is pinned by a test (see the log).
+2. Review agent (round 2) once `gh pr checks 349` is green and the coordinator's docs-drift pass finds nothing.
 
 ## Recent log
 
+- **03.12.2026 00:50** Development agent: `handoff/TEMPLATE.md` left unchanged. An edit to it must bump its "Last updated" line (the report checks it), but `test_check_handoff.py::test_a_lane_file_without_a_part_fails` pins the template's stamp `27.11.2026, 19:20`: the gate on a commit that bumped it gave `1 failed, 2568 passed, 5 skipped, 24 deselected, 6 warnings`, so that unpushed commit was dropped. Whoever edits the template next changes that test to read the stamp from the file.
 - **03.12.2026 00:44** Development agent: review round 1 fix 1: one narrow hook rule (never `pre-commit install --hook-type commit-msg`, a plain install writes only `.git/hooks/pre-commit`) in AGENTS.md, README.md, `.pre-commit-config.yaml`, `commit_msg_hook.py`, the status doc (MKC-6 and MKC-334 lines), decision 131 (5), ADR 005 and the backlog; `check_agents.py` fails an unwarned `--hook-type commit-msg` install in any of them. Note 3: AGENTS.md "Parallel lanes" keeps the later "Last updated" stamp on a merge conflict and a re-chain commit touches only migrations and `uv.lock`; decision 131 (8). `tests/test_agents_hook_and_pr_step.py`: `26 passed`.
 - **03.12.2026 00:42** Development agent: review round 1 FAIL (comment 7362294975): README.md and the status doc still say `uvx pre-commit install`; the body's red count at `4e5ba0a` was wrong. The coordinator's ruling: the narrow rule (never an install that writes the `commit-msg` hook; the config has no `default_install_hook_types`). #334 back to `In progress`. Red tests: 6 failed, 20 passed in `tests/test_agents_hook_and_pr_step.py`.
 - **03.12.2026 00:02** Test agent: mutation pass on PR #349: 49 tried, 41 killed, 8 survived (1 E, 7 NE); gap tests `154491c` and `f8acd0f`.
