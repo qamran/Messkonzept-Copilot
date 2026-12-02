@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 15:18
+**Last updated:** 02.12.2026, 15:21
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -346,6 +346,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **02.12.2026 15:21** Development agent: red test `test_explain_mixed.py` (ruling 2: a confirmed match beside a conditional concept; the explanation keeps them apart): `2 failed` (`'Recommendation' object has no attribute 'conditional'`, `substring not found`).
 - **02.12.2026 15:18** Development agent: `match.py` builds conditional concepts; `test_match_conditional.py` green, `tests/advisor` `14 failed, 334 passed in 17.44s` (the 14 are the explainer and route tests, next).
 - **02.12.2026 15:10** Test agent: review fixes to the MKC-315 red tests: a side-by-side matcher test, an answered battery leaves `unknown` in the form, 2.2's status set explicitly in the fixtures, a race fixed in "keeps the first answer"; backend `30 failed, 7 passed in 2.42s`, frontend `Tests  24 failed | 4 passed (28)`. Open point 3 corrected (production has 4.2 and 5.2 too).
 - **02.12.2026 15:02** Test agent: MKC-315 red tests committed (`7f72ec6`, `bb1c6f4`, `ce4461f`, `cc7c7a4`): backend `29 failed, 7 passed in 2.33s`, frontend `Tests  23 failed | 4 passed (27)`; the rest of the advisor suites stay green. Pinned interfaces, open points and conflicts in the MKC-315 section.
