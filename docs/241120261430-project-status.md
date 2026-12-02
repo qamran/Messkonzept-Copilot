@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 02.12.2026, 12:04
+**Last updated:** 02.12.2026, 17:57
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -107,12 +107,15 @@ This is the living status document. It is updated whenever a decision is made or
   - The user's rule (30.11.2026, in AGENTS.md "Model rules"): develop with minimal live calls; the extensive evals (E-runs) run after the product is built. Evaluation tickets build and test their runners on fixtures and replay until then.
   - **Wave 7 done (01.12.2026):** MKC-30 (lane A, PR #285, `c4f35ae`, decisions 102–104) merged after a review PASS and deployed. The user verified the 13 Berlin test-split gold items (drafted by Meta `muse-wonder-1.0`, decision 102) and approved the 19 drafts; 19 records committed to the local catalogue. **Next: wave 8** is MKC-31 (lane A) and MKC-37 (lane B); lane C's MKC-48 waits on MKC-31, lane D's MKC-51 on MKC-38.
   - Gold-draft spend (01.12.2026, role `gold_draft`, each run on the user's go, outside the €2.00 run budget; totals as printed by `mkc gold draft`): 10:34 Anthropic Haiku via OpenRouter ZDR, 13 keys: EUR 0.008140 (2 failed calls); 10:44 Meta `muse-wonder-1.0`, 2 keys: EUR 0.114441; 10:52 the same, 11 keys: EUR 0.739578 (stopped at `--max-eur 0.7`; the cap is checked before each call, so it overshoots by one call); 10:58 the same, 1 key: EUR 0.037718; 11:46 with the operator's legend, 13 keys: EUR 0.733049; 12:31 prompt `gold_draft.v2`, 13 keys: EUR 0.830483. Muse Wonder runs go to the Meta API directly (`api.meta.ai/v1`, public operator PDFs only), not through OpenRouter.
+- **Wave 8 started (01.12.2026):** MKC-31 (lane A, eval runner E1/E2, decisions 105–107) and MKC-37 (lane B, rule table and matching, decisions 108–110), both cut from `main` `106c99a`; the coordinator's log is MKC-289 (#289). Lane C's MKC-48 waits on MKC-31, lane D's MKC-51 on MKC-38. Coordinator rulings: MKC-31 makes no live calls (E1 scores run 2's stored drafts; E2 is built and tested on replay and runs live in the final eval); MKC-37's rule table is drafted in one live run on the coordinator's go (EUR 0.30 ceiling) and verified in the product.
+- **MKC-31 done** (lane A, wave 8): PR #304 merged 01.12.2026 22:48 as `8258214` after a review PASS and deployed. The eval runner (E1, E2, E9, `mkc eval run` and `mkc eval diff`); decisions 105–107. Details and numbers: section "Evaluation (MKC-31)". **Spend:** none.
 - **MKC-37 done** (lane B, wave 8): PR #306 merged 02.12.2026 09:23 after a review PASS. Built: `mkc.advisor.rules` (rule rows, four statuses, `advisor_rule` table, migration `0020`), `mkc.advisor.derive` (rows derived from the approved catalogue), `mkc.advisor.match` (deterministic matcher, no LLM, `pending_review`), `mkc.advisor.drafting` (roles `rule_draft` and `rule_check`), `mkc advisor rules sync|draft`, the rule routes and the review page `/advisor/rules`; decisions 108–110. `rules.yaml` holds 12 drafted Berlin rows, 7 `machine_verified` and 5 `needs_review`. **Spend:** EUR 0.125892 (one live drafting run on the coordinator's go, 01.12.2026 22:36 to 22:39; logged in `handoff/lane-b.md`).
 - **MKC-307 done** (lane B): PR #308 merged 02.12.2026 10:39. The rule review page `/advisor/rules`, one rule at a time. No API change, no new decision. **User task:** review the 5 `needs_review` rows on the new page, with the coordinator.
 - **MKC-38 done** (lane B, wave 8): PR #312 merged 02.12.2026 12:50 after a review PASS. The explainer with checked citations. `mkc.advisor.explain` builds the recommendation by code from the match (no model call, no live call): the shown concepts with their LBS code stated or inferred, a template explanation, one citation per concept (approved record, document hash, PDF page) and the open questions; `check_citations(rec, concepts)` runs before `POST /api/advisor/recommend` answers. On `/advisor`, "Get recommendation" after the questions shows the recommendation card. Decision 111 (block 111–113). **Spend:** none.
 - **MKC-313 done** (lane B, wave 8): PR #314 merged 02.12.2026 13:54. Production makes live model calls. The chart's `values.yaml` sets `MKC_MODEL_MODE: live` (API and worker); the kind values set `replay`; `scripts/check_helm.py` checks both. The OpenRouter key is in `mkc-secrets` (the coordinator, 02.12.2026). Runbook section "Production model settings (MKC-313)". No decision number. **Spend:** none in the ticket; from the deploy, `/advisor` facts calls and the review queue's decision checks (up to two `decide` requests per waiting draft) spend on the OpenRouter key (no per-request limit; the key's credit limit caps them).
-- **MKC-315 in progress** (lane B, wave 8; branch `mkc-315-conditional-candidates`): the advisor shows the concepts that depend on unknown facts. Found in production (02.12.2026): an open generation meter gave "No matching concept" and the questions had no answer control. Built: `MatchResult.conditional` (concepts that fit depending on an open fact, with the answer each needs), the `conditional` recommendation status with a citation per conditional concept and the answers per open question, answer buttons on `/advisor` that re-run questions and recommendation, and a facts form that covers every fact the matcher uses. Decision 112 (block 111–113). Success criterion 3 (the user tries the production site) is checked with the user after the deploy. **Spend:** none (no model call, no live call).
-- **MKC-41 in progress** (lane F, wave 8; branch `mkc-41-catalogue-view`, PR #330): the catalogue and comparison view (feature 59). `GET /api/catalogue` and `GET /api/catalogue/comparison` (any signed-in user, read-only) and the page `/catalogue` with a "Catalogue" link in the navigation. Decisions 118 and 119 (block 118–120). Details: section "Catalogue view (MKC-41)".
+- **MKC-315 done** (lane B, wave 8): PR #316 merged 02.12.2026 16:41 after a review PASS. The advisor shows the concepts that depend on unknown facts. Found in production (02.12.2026): an open generation meter gave "No matching concept" and the questions had no answer control. Built: `MatchResult.conditional` (concepts that fit depending on an open fact, with the answer each needs), the `conditional` recommendation status with a citation per conditional concept and the answers per open question, answer buttons on `/advisor` that re-run questions and recommendation, and a facts form that covers every fact the matcher uses. Decision 112 (block 111–113). Success criterion 3 was checked with the user in production after the deploy: the site with an open generation meter shows 2.2, 3.3, 4.2 and 5.2 under "Depends on your answer", and answering "no" gives 2.2 (LBS `9992000000042`, page 13). Follow-up MKC-317. **Spend:** none (no model call, no live call).
+- **Wave 8 done (02.12.2026):** MKC-31 (lane A) and, in lane B, MKC-37, MKC-307, MKC-38, MKC-313 and MKC-315, each merged after a review PASS and deployed. Production now has the 19 approved Berlin records, the rule table (the 5 `needs_review` rows verified by the user) and live model calls; the core advisor flow works there (the user's site gave Messkonzept 2.2, LBS `9992000000042`, page 13). Decision 113 is not used. **Next: wave 9** is MKC-309 (a gate check for stale docs), MKC-40 and MKC-41 (runs and catalogue pages), MKC-317 (lane B) and the unblocked MKC-48 (lane C) and MKC-51 (lane D).
+- **MKC-41 in progress** (lane F, wave 9; branch `mkc-41-catalogue-view`, PR #330): the catalogue and comparison view (feature 59). `GET /api/catalogue` and `GET /api/catalogue/comparison` (any signed-in user, read-only) and the page `/catalogue` with a "Catalogue" link in the navigation. Decisions 118 and 119 (block 118–120). Details: section "Catalogue view (MKC-41)".
 
 ## Key documents
 
@@ -171,7 +174,7 @@ This is the living status document. It is updated whenever a decision is made or
 
 ## Decision numbers per lane
 
-Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24; wave 5: none).
+Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24; wave 5: none; wave 6: none; wave 7: none; wave 8: 113).
 
 | Numbers | Owner | Wave |
 |---|---|---|
@@ -191,9 +194,10 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 96–98 | lane C, decision layer (MKC-47 and on) | 6 |
 | 99–101 | lane A, extraction (MKC-29, pipelined) | 6 |
 | 102–104 | lane A, extraction (MKC-30) | 7 |
+| 105–107 | lane A, extraction (MKC-31) | 8 |
 | 108–110 | lane B, advisor (MKC-37) | 8 |
-| 111–113 | lane B, advisor (MKC-38 and MKC-315; 111 and 112 used) | 8 |
-| 105– | later waves: the coordinator assigns blocks when a wave starts | 8 |
+| 111–113 | lane B, advisor (MKC-38 and MKC-315; 113 not used) | 8 |
+| 114– | later waves: the coordinator assigns blocks when a wave starts | 9 |
 
 ## Open items
 
@@ -415,7 +419,7 @@ User choices:
 
 ## Evaluation (MKC-31)
 
-- **State (01.12.2026):** built in lane A, branch `mkc-31-eval-runner`, sub-issues MKC-31.1 to 31.6 (`#290`–`#295`); decisions 105 to 107. No live model call in MKC-31 (coordinator ruling 1).
+- **State:** done. Built in lane A (sub-issues MKC-31.1 to 31.6, `#290`–`#295`); PR #304 merged 01.12.2026 22:48 as `8258214` after a review PASS and deployed; decisions 105 to 107. No live model call in MKC-31 (coordinator ruling 1).
 - **What it does:**
   - `mkc eval run --suite e1|e2|e9 --split test` writes a versioned report, `eval/reports/<ddMMyyyyHHmm>-<suite>.json` and `.md`, with the model ids, prompt versions, spend in EUR (the report's items and, apart, the whole run), set sizes overall and per operator, and pass or fail per case
   - `mkc eval diff PREVIOUS CURRENT` lists the cases that passed before and fail now (exit 1 when there is one)
