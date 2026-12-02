@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 15:49
+**Last updated:** 02.12.2026, 16:16
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 ### MKC-315 (`#315`, advisor: show candidates that depend on unknown facts)
 
 - **Why (production, 02.12.2026, the user's first live try):** "Einfamilienhaus mit PV-Anlage, Überschusseinspeisung, Speicher mit eigenem Wechselrichter, keine Wärmepumpe." gave PV surplus, a battery on a separate inverter, no §14a device, the generation meter and further households unknown, and "No matching concept". The questions had no answer control ("Options: yes, no" as text) and the edit form had only feed-in, inverter and §14a module. The ticket's comment widens the scope to answer controls and a full edit form.
-- **State:** the test agent's red tests are committed (`7f72ec6` to `ecb367c`) and green; built by the development agent (`a8cf386` on); the gate passes; PR #316 open (Testing). No sub-issues (a single-lane fix ticket; the commits name `#315`). Decision 112 (lane B block 111–113, the coordinator's rulings below).
+- **State:** the test agent's red tests are committed (`7f72ec6` to `ecb367c`) and green; built by the development agent (`a8cf386` on); the gate passes; PR #316 open (Testing). The test agent's mutation pass is done (below): backend 41 tried, 40 killed, 1 survived; frontend 47 tried, 41 killed, 6 survived; all 7 survivors equivalent or near-equivalent. No sub-issues (a single-lane fix ticket; the commits name `#315`). Decision 112 (lane B block 111–113, the coordinator's rulings below).
 - **Coordinator rulings (02.12.2026) on the open points below:** (1) `conditional` is a `Recommendation.status` only; `MatchResult.status` keeps its MKC-37 meaning, `MatchResult.conditional` is the new list; decision 112. (2) Mixed case (a confirmed match plus conditional concepts): the explanation names the confirmed concept as the recommendation and lists the conditional ones as depending on the answer, never mixed; pinned by the development agent's `test_explain_mixed.py` (red first). (3) Production's 2.2 drafted row is already `human_verified` there (the user reviewed all 5 on 02.12.2026); no action. **Success criterion 3 (the user tries the site in production) is checked with the user after the deploy.** (4) The households question naming no concept is fine; its text stays honest (no "leads to" part when no concept depends on it).
 - **Inverter check (the ticket's comment):** the edit form's inverter select starts from the facts. `FactsCard.edit.test.tsx` "shows the separate inverter the read view showed" (a pin, green before the change and after) renders the production facts, reads "Battery: separate inverter" and finds the select at `separate`. So "shared" in production was the user's change or a card kept from older facts; the card is now remounted after each answer (`AdvisorPage.answers.confirm.test.tsx`).
 - **Built:** the matcher's conditional concepts (`match.py`: `Dependency`, `ConditionalConcept`, `MatchResult.conditional`, `open_facts`); the explainer's `conditional` status, `Recommendation.conditional`, `OpenQuestion.answers` and the stricter `check_citations` (`explain.py`); the frontend types (`advisor.ts`) the card's "Depends on your answer" region (`RecommendationCard.tsx`); the full edit form (`FactsCard.tsx`); the answer controls on `/advisor` (`AdvisorPage.tsx`, `applyAnswer` in `advisor.ts`).
@@ -97,6 +97,32 @@ Frontend:
 - `backend/tests/advisor/test_explain_mixed.py` (2, ruling 2, red first at `dff89f5`): a confirmed match (7) beside a conditional concept (3): status `match`, citations 7 then 3, no `ambiguous` question, the meter question's `yes` leads to 3; the explanation names 7, says "fits the confirmed site facts" once, then "depend on your answer", then 3 with `if own generation meter is yes`.
 - `frontend/src/components/advisor/FactsCard.pv.test.tsx` (1, red first at `43846ef`): a PV system switched on in the form lists `pv.generation_metered` unknown (the meter question is asked only when listed; otherwise nothing asks it and the matcher reads it unknown).
 - `frontend/src/pages/AdvisorPage.answers.confirm.test.tsx` (1, the coordinator's risk, red first at `8d0ab9b`): after an answer, Confirm posts the answered facts (`generation_metered: true`, `unknown: ['pv.kwp']`), not the old ones.
+
+#### MKC-315 mutation pass (test agent, 02.12.2026)
+
+One mutant at a time on `ee0a012`, in a scratch copy of the tree exported with `git archive` (the lane worktree's production files were never touched), each file restored after its run; the script is not committed. Backend: `pytest tests/advisor -x -q` (`DATABASE_URL` on `mkc_lane_b`, the copy's `src` first on `PYTHONPATH`); frontend: `npx vitest run src/components/advisor src/pages/AdvisorPage src/lib/advisor --bail 1` (the lane's `node_modules` linked in). Scope: the conditional logic in `match.py`; the conditional parts of `explain.py` (status, answers, explanation, `check_citations`); `applyAnswer` in `advisor.ts`; the edit form in `FactsCard.tsx`; the answer controls in `AdvisorPage.tsx`; the conditional region in `RecommendationCard.tsx`.
+
+| Part | First run | Gap tests | Survivors again | Final |
+|---|---|---|---|---|
+| Backend (`match.py`, `explain.py`) | tried 39, killed 24, survived 15 | `test_conditional_gaps.py` (12 tests, `b829602`) | tried 17 (the 15 and E8, E20, first applied in this round), killed 16, survived 1 | 41 tried, 40 killed, 1 survived |
+| Frontend (lib, form, page, card) | tried 47, killed 26, survived 21 | `FactsCard.edit.gaps.test.tsx` (10), `AdvisorPage.answers.gaps.test.tsx` (4), `RecommendationCard.conditional.gaps.test.tsx` (1) (`42d941c`) | tried 21, killed 15, survived 6 | 47 tried, 41 killed, 6 survived |
+
+Real gaps found and killed:
+
+- Backend: a battery "no" with an inverter need (M7, M19); two rows needing different answers (M6); a bound row whose needs the drawing lacks (M9, untested since MKC-37); the row choice by more conditions, then fewer answers (M13, M14); dependencies in fact order for bound rows (M17); a bound conditional concept's score (M20); a held-back concept with an open fact named pending (M10); the households answers and their order (E1, E15); answers limited to the question's fact (E3); the "wait for a rule review" sentence (E6); the explanation's order (E14).
+- Frontend: an empty number answer posted as 0 (P7); answer buttons not disabled while sending (P6); a stale card after a failed answer (P9); every module overwritten (L5); `unknown` after PV off, feed-in, battery "no", inverter "not stated", duplicates (F2, F3, F4, F10, F12, F19); an absent battery shown as "not stated" (F7); the added device's type (F14); negative households (F18); "not stated" offered for the PV system (F21); only the first concept of an answer named (R8).
+
+Final survivors, all equivalent or near-equivalent:
+
+- M5: `_satisfied` without `value is not None`: equivalent; a rule condition's wanted value is never `None`, so `None == wanted` is always false.
+- P8: `onAnswer(count)` for `String(Number(count))`: equivalent; the button needs digits only, and `applyAnswer` takes `Number(answer)`.
+- P10: no `confirmed === null` guard in `onAnswer`: equivalent; answer controls render only with questions, which only a confirmation sets.
+- L3: a `battery.present` answer keeps the old inverter: equivalent; that question is asked only while `battery` is null.
+- L4: a `battery.inverter` answer keeps the old `present`: equivalent; that question is asked only while a battery is present.
+- F8: "Battery: yes" drops an earlier inverter: near-equivalent; the form nulls the inverter whenever the battery goes, so only an extracted `{present: false, inverter: x}` would differ.
+- F22: "PV system: yes" always starts from no PV: equivalent; the select fires "yes" only when there is no PV.
+
+Gap tests run against the real code: backend `12 passed`, frontend `Test Files  3 passed (3)`, `Tests  15 passed (15)`; `ruff`, `npm run typecheck` and `npm run lint` pass. `commit_report.py`: `b829602` 216 and `42d941c` 313 lines (test files), to disclose.
 
 ## MKC-313 (done: PR #314 merged 02.12.2026 13:54)
 
@@ -355,10 +381,12 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. Now: MKC-315 PR #316 waits for green CI and the review; then the test agent's mutation pass on `match.py`, `explain.py`, `advisor.ts`, `FactsCard.tsx`, `RecommendationCard.tsx` and `AdvisorPage.tsx`.
+1. Now: MKC-315 PR #316 (mutation pass done, gap tests pushed) waits for green CI, then the review agent.
+2. After the merge and deploy: the user tries the production site of 02.12.2026 (success criterion 3).
 
 ## Recent log
 
+- **02.12.2026 16:16** Test agent: MKC-315 mutation pass on `ee0a012`: backend 41 tried, 40 killed, 1 survived; frontend 47 tried, 41 killed, 6 survived (all equivalent or near-equivalent); gap tests `b829602` (backend, 12) and `42d941c` (frontend, 15). The gate on this commit is in the PR body.
 - **02.12.2026 15:48** Development agent: `bash scripts/pre_pr.sh` on `2fb40c0`: exit 0, `2408 passed, 5 skipped, 24 deselected, 6 warnings in 234.16s (0:03:54)`, `pre-PR gate: all steps passed`; over 200 lines `7f72ec6` 424, `bb1c6f4` 250, `cc7c7a4` 430 (test agent). Frontend at `2fb40c0`: lint and typecheck pass, `npm test` `Test Files  54 passed (54)`, `Tests  279 passed (279)`, `npm run build` `✓ built in 2.58s`. Pushed; PR #316 opened over REST from the template (created 15:48), assigned to `qamran`, added to the board; PR and #315 set to Testing.
 - **02.12.2026 15:36** Development agent: the form lists a new PV system's generation meter unknown (`FactsCard.pv.test.tsx` red at `43846ef`, now green); decision 112 says it amends decision 111 (2), (3), (4), (6), with a pointer in 111; design section 12 and feature 52 name the full form and the answer clicks. The gate on `8f12338` (logged here, before this change): `DATABASE_URL=…/mkc_lane_b bash scripts/pre_pr.sh` exit 0, `2408 passed, 5 skipped, 24 deselected, 6 warnings in 230.08s (0:03:50)`, `pre-PR gate: all steps passed`, over 200 lines `7f72ec6` 424, `bb1c6f4` 250, `cc7c7a4` 430 (test agent). Frontend on `603ebb0`: lint and typecheck pass; the first `npm test` had 3 timeouts in lane A's untouched files (`ReviewPage.gold.diff`, `ReviewPage.linebreaks`, `BlindPanel`), green alone (`Tests  16 passed (16)`) and on the rerun `Test Files  53 passed (53)`, `Tests  278 passed (278)`; `npm run build` `✓ built in 2.54s`.
 - **02.12.2026 15:28** Development agent: docs: decision 112 in design section 18, the `Recommendation` line (section 7), section 9 step 6 and feature 55; status doc MKC-315 line (and the MKC-313 line set to done, PR #314 merged 13:54), the decision table row 111–113; backlog section MKC-315 with "As built"; this file's rulings, inverter check, changed tests and own tests. markdownlint found MD033 in the pinned-interfaces line (`<type>` outside a code span, from the red-test commit); put in a code span, `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0.
