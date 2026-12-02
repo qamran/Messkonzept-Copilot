@@ -714,15 +714,21 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Scope:** features 53 and 54.
 - **Depends on:** MKC-30, MKC-12, MKC-36.
 - **Interfaces:**
-  - **Produces:** `backend/data/rules.yaml` (AI-drafted, user-verified; provenance per row) and `match(facts, operator_id) -> MatchResult(candidates: list[RankedConcept], status: match|ambiguous|none)`.
+  - **Produces:** `backend/data/rules.yaml` (prose rows drafted by one model and checked by a second of another family; provenance per row; amended by decisions 108–110, the user's ruling of 01.12.2026) and `match(facts, operator_id) -> MatchResult(candidates: list[RankedConcept], status: match|ambiguous|none)`.
 - **Test:**
   - table-driven tests over the dev scenarios
   - `test_no_match_returns_none_status`
   - `test_two_equal_candidates_returns_ambiguous`
   - `test_same_input_same_output`
 - **Success criteria:**
-  - [ ] **User task:** rule table verified; hours logged
+  - [ ] **User task (changed by the user, 01.12.2026):** only rows the two models disagree on, or whose citation fails (`needs_review`), are verified by the user in `/advisor/rules`; hours logged. Moved to MKC-307 (the redesigned review page).
   - [ ] The matcher calls no LLM (asserted)
+- **As built (decisions 108 to 110):**
+  - Rule rows with four statuses and provenance (`mkc.advisor.rules`, table `advisor_rule`, migration `0020`): `derived`, `machine_verified`, `needs_review`, `human_verified`.
+  - `derived` rows are built by code from the approved catalogue and `lbs_structures.yaml` (`mkc.advisor.derive`), one per concept, at sync time (`mkc advisor rules sync`); they are not stored in `rules.yaml`.
+  - Prose conditions are drafted by role `rule_draft` and checked by role `rule_check` (another model family) against the cited page (`mkc.advisor.drafting`, `mkc advisor rules draft`); agreement plus a verbatim quote is `machine_verified`, else `needs_review`. `rules.yaml` holds the 12 drafted Berlin rows of the one live run (7 `machine_verified`, 5 `needs_review`, EUR 0.125892).
+  - `match` is pure and calls no LLM; `match_site` reads the database; `needs_review` rows never count, and a concept held back by one is named in `pending_review`.
+  - The user reviews only `needs_review` rows in `/advisor/rules` (admin); `machine_verified` rows can be sent to review.
 
 ### MKC-38: Explainer with checked citations
 

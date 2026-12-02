@@ -432,3 +432,9 @@ def eval_diff(previous: Path, current: Path) -> None:
         typer.echo(f"{len(regressed)} regressed: " + ", ".join(regressed))
         raise typer.Exit(1)
     typer.echo("no regression")
+
+
+# --- MKC-37: `mkc advisor rules` (lane B) -------------------------------------------------
+from mkc.advisor.cli import advisor_app  # noqa: E402  (kept with its mount for parallel lanes)
+
+app.add_typer(advisor_app, name="advisor")

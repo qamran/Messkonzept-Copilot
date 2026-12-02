@@ -107,6 +107,7 @@ This is the living status document. It is updated whenever a decision is made or
   - The user's rule (30.11.2026, in AGENTS.md "Model rules"): develop with minimal live calls; the extensive evals (E-runs) run after the product is built. Evaluation tickets build and test their runners on fixtures and replay until then.
   - **Wave 7 done (01.12.2026):** MKC-30 (lane A, PR #285, `c4f35ae`, decisions 102–104) merged after a review PASS and deployed. The user verified the 13 Berlin test-split gold items (drafted by Meta `muse-wonder-1.0`, decision 102) and approved the 19 drafts; 19 records committed to the local catalogue. **Next: wave 8** is MKC-31 (lane A) and MKC-37 (lane B); lane C's MKC-48 waits on MKC-31, lane D's MKC-51 on MKC-38.
   - Gold-draft spend (01.12.2026, role `gold_draft`, each run on the user's go, outside the €2.00 run budget; totals as printed by `mkc gold draft`): 10:34 Anthropic Haiku via OpenRouter ZDR, 13 keys: EUR 0.008140 (2 failed calls); 10:44 Meta `muse-wonder-1.0`, 2 keys: EUR 0.114441; 10:52 the same, 11 keys: EUR 0.739578 (stopped at `--max-eur 0.7`; the cap is checked before each call, so it overshoots by one call); 10:58 the same, 1 key: EUR 0.037718; 11:46 with the operator's legend, 13 keys: EUR 0.733049; 12:31 prompt `gold_draft.v2`, 13 keys: EUR 0.830483. Muse Wonder runs go to the Meta API directly (`api.meta.ai/v1`, public operator PDFs only), not through OpenRouter.
+- **MKC-37 in progress** (lane B, wave 8; branch `mkc-37-rule-matching`): sub-issues MKC-37.1 to 37.8 (#296 to #303). Built: `mkc.advisor.rules` (rule rows, four statuses, `advisor_rule` table, migration `0020`), `mkc.advisor.derive` (rows derived from the approved catalogue), `mkc.advisor.match` (deterministic matcher, no LLM, `pending_review`), `mkc.advisor.drafting` (roles `rule_draft` and `rule_check`), `mkc advisor rules sync|draft`, the rule routes and the review page `/advisor/rules` with "Send to review"; decisions 108–110, extended by the coordinator's rulings of 01.12.2026 (feed-in only from a stated LBS structure; drafted rows only narrow, a contradiction needs review with its reason; quotes at most 300 characters). Ambiguous results with several Berlin concepts are accepted: MKC-38 asks follow-up questions. The live drafting run is done: `rules.yaml` holds 12 drafted Berlin rows, 7 `machine_verified` and 5 `needs_review`. **Spend:** EUR 0.125892 (one live drafting run on the coordinator's go, 01.12.2026 22:36 to 22:39: 12 Berlin concepts, 24 calls; logged in `handoff/lane-b.md`). PR #306 open. **User task:** review only the 5 `needs_review` rows; moved to MKC-307 (the redesigned review page), hours logged there.
 
 ## Key documents
 
@@ -185,6 +186,7 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 96–98 | lane C, decision layer (MKC-47 and on) | 6 |
 | 99–101 | lane A, extraction (MKC-29, pipelined) | 6 |
 | 102–104 | lane A, extraction (MKC-30) | 7 |
+| 108–110 | lane B, advisor (MKC-37) | 8 |
 | 105– | later waves: the coordinator assigns blocks when a wave starts | 8 |
 
 ## Open items
