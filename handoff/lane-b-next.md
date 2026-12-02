@@ -1,0 +1,59 @@
+# Lane B (next): rule review page
+
+**Last updated:** 02.12.2026, 09:19
+
+Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
+
+- **Tickets, in order:** `MKC-307` (pipelined behind `MKC-37`, PR #306)
+- **Branch and worktree:** `mkc-307-rule-review-page` in `mkc-lanes/lane-b-next`, cut from `mkc-37-rule-matching` `74fd0f9` (pipelining rule, AGENTS.md "Parallel lanes")
+- **Owns:** lane B's advisor UI files (`frontend/src/pages/AdvisorRulesPage*`, `frontend/src/lib/advisor*`)
+- **Decision numbers:** lane B's block in the status doc
+
+## In progress
+
+- `MKC-307` (`#307`): the test agent's red tests are committed. The development agent starts only after PR #306 (MKC-37) is merged and `main` is merged into this branch.
+
+### Red tests (test agent)
+
+New files in `frontend/src/pages/`:
+
+- `AdvisorRulesPage.fixtures.ts`: 3 `needs_review` rows (distinct ids, titles, quotes, pages, reasons), 1 derived, 2 `machine_verified`, 4 LBS options; `serve()` answers by rule id (verify and `/review`); `verifyPosts()`; `expectHidden()` (not in the DOM, or not visible: `hidden`, `display: none`, a closed `<details>`; checked once in a throwaway test, not committed).
+- `AdvisorRulesPage.oneAtATime.test.tsx`: `lists the rules to review with their status`; `opens the first rule only and shows "1 of 3"`; `opens another rule from the list and moves the progress`; `marks a verified rule as verified in the list`; `shows the quote with its page, the reason and the condition sentence, in that order`; `writes the condition sentence for the rule that is open`.
+- `AdvisorRulesPage.edit.test.tsx`: `hides the form fields until "Edit"`; `"Verify" accepts the rule as drafted, without opening the form`; `shows only the selected LBS codes until the picker opens`; `filters the LBS picker by its search field`; `sends the corrections made in edit mode, with the same API call`.
+- `AdvisorRulesPage.machine.test.tsx`: `collapses the machine-verified rows by default`; `shows the rows with "Send to review" when expanded`; `sends a row to review with the same API call and adds it to the list`.
+
+### Pinned contract (also in each file's header comment)
+
+- A list named "Rules to review" with one item per `needs_review` row; each item has a button whose name starts with the rule's title, and the status in words ("needs review", then "verified").
+- Progress "<i> of <n>" in one element.
+- Only the open rule is a `region`, named by its title; the first opens on load; a list button opens another.
+- Open rule, in this order: the quote with "page <n>", the checker's reason, the condition sentence (one element with each set condition's label and value and the LBS codes, nothing for unset conditions).
+- Buttons "Verify" (posts the rule as drafted) and "Edit"; no form field before "Edit". In edit mode the MKC-37 field labels stay, and exactly one button whose name holds "verify" sends the edited `RuleBody`.
+- LBS: selected codes as chips with "Remove <code>"; other codes not shown until "Add LBS code"; the picker has a field labelled "Search …"; options are checkboxes or options named "<code> <Bezeichnung>". The picker may render in a portal.
+- Meters and components: groups "Required meters", "Excluded meters", "Required components", "Excluded components"; toggles (checkbox, switch or pressed button) named from the purpose or the kind's code.
+- Machine section: a toggle button named with "Checked by two models", `aria-expanded`, collapsed on load; rows keep "Send to review: <title>".
+- API calls unchanged: POST `/api/advisor/rules/<id>` with `RuleBody`; POST `/api/advisor/rules/<id>/review` with `{ method: 'POST' }`.
+
+### Existing MKC-37 tests that conflict with the new design (not deleted; for the development agent and the coordinator)
+
+The issue says "existing rule-page tests stay green", but "form fields hidden until Edit" and "collapsed by default" break these. The coordinator decides; a changed test needs a reason in the PR body.
+
+- `AdvisorRulesPage.test.tsx`: `shows the rule as a form, not as JSON` (fields and LBS checkboxes without "Edit"); `sends the corrections made in the form` (no "Edit", LBS as checkboxes); `shows the provenance: sources, both models and the citation` only if sources or model ids leave the read view.
+- `AdvisorRulesPage.review.test.tsx`: `lists a machine-verified row with a send button, not as a form` (send button visible without expanding); `moves the row into a review form that names who sent it, then verifies it` (send without expanding; `Battery inverter` field without "Edit"; "Sent to review by" and "Why it needs review: …" text).
+- `AdvisorRulesPage.mutants.test.tsx`: `sends yes as true and no as false` (selects without "Edit").
+- These count regions (one per open rule, none with no rows), which the new design keeps if only the open rule is a region: `lists only the rows that need review`, `says so when no row needs review`.
+
+### Manual checks (not unit-testable)
+
+- A needs-review rule shows quote, reason and the condition sentence without scrolling at 1280×800.
+- The page works at phone width.
+- The user reviews the 5 needs-review rows on the new page.
+
+## Next steps
+
+1. Wait for PR #306 to merge; then merge `main` into this branch and start the development agent.
+2. The coordinator rules on the conflicting MKC-37 tests above.
+
+## Recent log
+
+- **02.12.2026 09:19** Test agent: red tests committed. `npx vitest run` of the three new files: `Test Files  3 failed (3)`, `Tests  14 failed (14)`; every failure is missing behaviour (no "Rules to review" list, no "Edit" button, form fields shown, no "Checked by two models" toggle, no "1 of 3"), no import or syntax error. The five existing rule-page and rule-lib files: `Test Files  5 passed (5)`, `Tests  23 passed (23)`. `npm run typecheck` and `npm run lint` pass.
