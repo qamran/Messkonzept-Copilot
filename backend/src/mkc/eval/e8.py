@@ -1,0 +1,267 @@
+"""E8, the decision-layer evaluation (MKC-48, feature 68, design 11.4, decisions 124-126).
+
+`run_e8` asks every item of one split of the labelled sets (`mkc.eval.e8_sets`) through each
+backend under test (a `DecisionClient`: `llm`, the fallback, or `jev`) and scores the answers
+per set and backend: accuracy, the band's unsure share and the accuracy of the confident
+answers, calibration (Brier score and ECE), mean latency and spend.
+
+- **The request production sends** (coordinator ruling 4): `scope`, `stated` and `injection`
+  send the advisor's one combined request (`advisor_questions(FACT_TEXT.items())`, however
+  many facts it holds) on the item text, and read their own question in it; `triage` sends the
+  page question alone, as `triage_pages` does. Latency and spend are the whole request's.
+- **Accuracy:** a Noul is right when `(p >= 0.5) == truth`, a Choice when its label is the
+  truth. A failed call is a wrong case (it stays in `count`) and has no calibration pair.
+- **Bands:** a Noul's probability, a Choice's `confidence`, read through the band named like
+  the set: the one given in `bands`, else the band pinned for the model that answered (as the
+  wiring reads it). A Choice is confident only on "yes" (the scope guard acts only then).
+- **Calibration pairs:** `(p, truth)` for a Noul; `(probabilities[chosen], chosen == truth)`
+  for a Choice. ECE uses ten equal-width bins, the last one closed at 1.0.
+- **Score** (`review_priority`) has no labelled set in this ticket (coordinator ruling 1):
+  the report lists it as not measured.
+"""
+
+import math
+import time
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from decimal import Decimal
+from functools import partial
+from typing import Any, Literal
+
+from mkc.advisor.facts import FACT_TEXT
+from mkc.decision.client import DecisionClient
+from mkc.decision.thresholds import Band, Verdict, load_bands
+from mkc.decision.types import Decisions, Question
+from mkc.decision.wiring import (
+    INJECTION_QID,
+    PAGE_QID,
+    PAGE_QUESTION,
+    SCOPE_QID,
+    advisor_questions,
+    stated_qid,
+)
+from mkc.eval.e8_sets import Item, Label, LabelledSet
+from mkc.models.types import ModelError
+
+QuestionType = Literal["noul", "choice"]
+Pair = tuple[float, bool]
+
+SCORE_NOT_MEASURED = (
+    "score: not measured. The only Score in production is `review_priority`; it has no "
+    "labelled set in MKC-48 (coordinator ruling 1)."
+)
+
+
+@dataclass(frozen=True)
+class Backend:
+    """One backend under test. `spend()` is its spend so far in EUR (None: not priced)."""
+
+    client: DecisionClient
+    spend: Callable[[], Decimal | None]
+
+
+@dataclass(frozen=True)
+class Case:
+    """One item asked through one backend. `value` is what the band reads (a Noul's
+    probability, a Choice's confidence); `probability` and `outcome` are the calibration pair
+    (a Noul: its probability and the truth; a Choice: the chosen label's probability and
+    whether it is the truth)."""
+
+    set: str
+    id: str
+    backend: str
+    truth: Label
+    passed: bool
+    error: str | None = None
+    answer: Label | None = None
+    value: float | None = None
+    probability: float | None = None
+    outcome: bool | None = None
+    verdict: Verdict | None = None
+    model_id: str | None = None
+    latency_ms: float = 0.0
+    spend_eur: Decimal | None = Decimal(0)
+
+    @property
+    def confident(self) -> bool:
+        if self.verdict is None:
+            return False
+        return self.verdict == "yes" if self.set == "scope" else self.verdict != "unsure"
+
+    @property
+    def confident_right(self) -> bool:
+        if self.set == "scope":
+            return self.answer == self.truth
+        return (self.verdict == "yes") == self.truth
+
+
+@dataclass
+class E8Result:
+    split: str
+    cases: list[Case]
+    models: dict[str, list[str]]
+    metrics: dict[str, dict[str, dict[str, Any]]]
+    set_sizes: dict[str, int] = field(default_factory=dict)
+
+
+def question_type(set_name: str) -> QuestionType:
+    return "choice" if set_name == "scope" else "noul"
+
+
+def request(set_name: str, item: Item) -> tuple[dict[str, Question], str]:
+    """The questions production sends for an item of `set_name`, and the one scored."""
+    if set_name == "triage":
+        return {PAGE_QID: PAGE_QUESTION}, PAGE_QID
+    questions: dict[str, Question] = dict(advisor_questions(FACT_TEXT.items()))
+    if set_name == "scope":
+        return questions, SCOPE_QID
+    if set_name == "injection":
+        return questions, INJECTION_QID
+    return questions, stated_qid(str(item.fact))
+
+
+def _read(
+    set_name: str, decided: Decisions, qid: str, truth: Label
+) -> tuple[Label, float, float, bool, bool]:
+    """(answer, band value, calibration probability, outcome, right) of one answer."""
+    if set_name == "scope":
+        chosen = decided.choices[qid]
+        probability = chosen.probabilities.get(chosen.choice, chosen.confidence)
+        right = chosen.choice == truth
+        return chosen.choice, chosen.confidence, probability, right, right
+    p = decided.nouls[qid].probability
+    return p >= 0.5, p, p, bool(truth), (p >= 0.5) == truth
+
+
+def _delta(before: Decimal | None, after: Decimal | None) -> Decimal | None:
+    return None if before is None or after is None else after - before
+
+
+def _ask(
+    labelled: LabelledSet,
+    item: Item,
+    name: str,
+    backend: Backend,
+    bands: Mapping[str, Band] | None,
+    clock: Callable[[], float],
+) -> Case:
+    questions, qid = request(labelled.name, item)
+    spent, start = backend.spend(), clock()
+    case = partial(Case, set=labelled.name, id=item.id, backend=name, truth=item.truth)
+    try:
+        decided = backend.client.decide(item.text.strip(), questions)
+    except ModelError as error:
+        latency = (clock() - start) * 1000
+        return case(
+            passed=False,
+            error=type(error).__name__,
+            latency_ms=latency,
+            spend_eur=_delta(spent, backend.spend()),
+        )
+    latency = (clock() - start) * 1000
+    answer, value, probability, outcome, right = _read(labelled.name, decided, qid, item.truth)
+    band = (bands or {}).get(labelled.name) or load_bands(decided.model_id)[labelled.name]
+    return case(
+        passed=right,
+        answer=answer,
+        value=value,
+        probability=probability,
+        outcome=outcome,
+        verdict=band.verdict(value),
+        model_id=decided.model_id,
+        latency_ms=latency,
+        spend_eur=_delta(spent, backend.spend()),
+    )
+
+
+def run_e8(
+    sets: Iterable[LabelledSet],
+    backends: Mapping[str, Backend],
+    *,
+    split: str,
+    bands: Mapping[str, Band] | None = None,
+    clock: Callable[[], float] = time.perf_counter,
+) -> E8Result:
+    """Ask every `split` item of every set through every backend, one request each."""
+    cases: list[Case] = []
+    sizes: dict[str, int] = {}
+    for labelled in sets:
+        items = [i for i in labelled.items if i.split == split]
+        sizes[labelled.name] = len(items)
+        for name, backend in backends.items():
+            cases += [_ask(labelled, i, name, backend, bands, clock) for i in items]
+    models = {
+        name: sorted({c.model_id for c in cases if c.backend == name and c.model_id})
+        for name in backends
+    }
+    metrics = {
+        set_name: {
+            name: _metrics(set_name, [c for c in cases if c.set == set_name and c.backend == name])
+            for name in backends
+        }
+        for set_name in sizes
+    }
+    return E8Result(split=split, cases=cases, models=models, metrics=metrics, set_sizes=sizes)
+
+
+def _share(part: float, whole: int) -> float | None:
+    return part / whole if whole else None
+
+
+def _spend(cases: Sequence[Case]) -> Decimal | None:
+    total = Decimal(0)
+    for case in cases:
+        if case.spend_eur is None:
+            return None
+        total += case.spend_eur
+    return total
+
+
+def _metrics(set_name: str, cases: Sequence[Case]) -> dict[str, Any]:
+    answered = [c for c in cases if c.error is None]
+    confident = [c for c in answered if c.confident]
+    pairs = calibration_pairs(answered)
+    return {
+        "question_type": question_type(set_name),
+        "count": len(cases),
+        "errors": len(cases) - len(answered),
+        "accuracy": _share(sum(c.passed for c in cases), len(cases)),
+        "unsure_rate": _share(len(answered) - len(confident), len(answered)),
+        "confident_accuracy": _share(sum(c.confident_right for c in confident), len(confident)),
+        "brier": brier(pairs),
+        "ece": ece(pairs),
+        "mean_latency_ms": _share(sum(c.latency_ms for c in cases), len(cases)),
+        "spend_eur": _spend(cases),
+    }
+
+
+def calibration_pairs(cases: Iterable[Case]) -> list[Pair]:
+    """`(probability, outcome)` of the answered cases."""
+    return [
+        (c.probability, c.outcome)
+        for c in cases
+        if c.error is None and c.probability is not None and c.outcome is not None
+    ]
+
+
+def brier(pairs: Sequence[Pair]) -> float | None:
+    """The mean squared gap between probability and outcome; None for no pairs."""
+    if not pairs:
+        return None
+    return sum((p - float(outcome)) ** 2 for p, outcome in pairs) / len(pairs)
+
+
+def ece(pairs: Sequence[Pair], bins: int = 10) -> float | None:
+    """Expected calibration error over `bins` equal-width bins `[k/bins, (k+1)/bins)`, the last
+    one closed at 1.0; None for no pairs."""
+    if not pairs:
+        return None
+    grouped: dict[int, list[Pair]] = {}
+    for p, outcome in pairs:
+        grouped.setdefault(min(math.floor(p * bins), bins - 1), []).append((p, outcome))
+    total = 0.0
+    for members in grouped.values():
+        mean_p = sum(p for p, _ in members) / len(members)
+        mean_outcome = sum(float(o) for _, o in members) / len(members)
+        total += len(members) / len(pairs) * abs(mean_p - mean_outcome)
+    return total
