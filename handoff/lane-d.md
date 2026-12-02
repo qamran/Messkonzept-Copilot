@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 02.12.2026, 23:48
+**Last updated:** 02.12.2026, 23:56
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-51` (`#51`), legal reasons and "ask why" (features 72 and 73): the test agent's red tests are committed and pushed: `bc20053`, `69fc04f`, `2e21a03` (backend) and `8310e51`, `9ad0d67` (frontend); red head `9ad0d67`. The development agent builds it: sub-issues `#342` (MKC-51.1, retriever signals, guard failure, embed trace), `#343` (51.2, the "why" route), `#344` (51.3, legal reasons on the recommendation), `#345` (51.4, the UI), `#346` (51.5, docs), all assigned to `qamran`, linked to `#51` and In progress.
+- `MKC-51` (`#51`), legal reasons and "ask why" (features 72 and 73): the test agent's red tests are committed and pushed: `bc20053`, `69fc04f`, `2e21a03` (backend) and `8310e51`, `9ad0d67` (frontend); red head `9ad0d67`. Built by the development agent; PR #358 open (Testing), waiting for the test agent's mutation pass and review. Sub-issues `#342` (MKC-51.1, retriever signals, guard failure, embed trace), `#343` (51.2, the "why" route), `#344` (51.3, legal reasons on the recommendation), `#345` (51.4, the UI), `#346` (51.5, docs), all assigned to `qamran`, linked to `#51` and in Testing.
 - Coordinator rulings (wave 9 brief): a stateless "why" request (recommendations have no id; amend #51's Interfaces line and say so in the PR body); no live model or embedding calls; "not covered" when no passage passes the threshold; carried findings N3 and N7 (MKC-47 review) and the MKC-50 trace and ranking items.
 - Coordinator rulings on the test agent's questions (02.12.2026), recorded in decisions 127–129:
   1. Grant widened in lane B's area: one optional field `legal_reasons` on `Recommendation` (default None) and, in the recommend route, a `Depends` for the query embedder and one for the decision client, plus the attach call.
@@ -88,6 +88,7 @@ The tests import these; module paths and names are fixed, internals are free.
 
 ## Recent log
 
+- **02.12.2026 23:56** Development agent: gate at `b04a041` exit 0 (`2565 passed, 5 skipped, 24 deselected, 6 warnings in 313.71s (0:05:13)`); body updated, `--pr 358` exit 0. Then three tests in `tests/rag/test_why_policy.py`: the configured `MKC_RAG_MIN_COSINE` reaches the "why" route and the legal reasons (a question and a site that name no paragraph: answered/found at 0.5, `not_covered` at 0.99), and a question of exactly `MAX_QUESTION_CHARS` is 200; `9 passed in 5.57s`; with `_min_cosine` returning the default by hand: `2 failed, 7 deselected`. Status doc names PR #358; the backlog's "As built" line names MKC-51; this file's "In progress" says Testing.
 - **02.12.2026 23:48** Development agent: `bash scripts/pre_pr.sh` exit 0 at `e9ecd21` (23:40): `2565 passed, 5 skipped, 24 deselected, 6 warnings in 335.86s (0:05:35)`; `17 commits in origin/main..HEAD`; over 200 lines: `bc20053` 601, `69fc04f` 255, `8310e51` 437, `66ba1f0` 478, `505eb32` 240. Body checked with `--body` (exit 0). Pushed; PR #358 opened (createdAt `2026-12-02T22:47:31Z`, 23:47 CET), assigned to `qamran`; `#51` and `#342`–`#346` set to Testing on the board.
 - **02.12.2026 23:40** Development agent: `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc bash scripts/pre_pr.sh` exit 1 at `f39cf41`: every step green (`2565 passed, 5 skipped, 24 deselected, 6 warnings in 353.33s (0:05:53)`) except markdownlint: a double blank line at the end of ADR 004 (mine) and `MD033` on this file's pinned panel line (`Messkonzept <n>, page <p>` outside a code span). Both fixed.
 - **02.12.2026 23:32** Development agent: MKC-51.5, docs: decisions 127–129 in the design doc's decision log, ADR 004 amendment "the answer side", the status doc's MKC-51 line in wave 9 and its lane D section, the runbook section "Legal reasons and \"ask why\" (MKC-51)" (`MKC_RAG_MIN_COSINE`), the backlog's MKC-51 "As built" note; issue #51's Interfaces line amended on GitHub; this file's rulings, built list and lane B lines. Every `scripts/check_*.py` exits 0.

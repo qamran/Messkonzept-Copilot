@@ -114,3 +114,56 @@ def test_no_query_embedder_is_503(why: WhyApp) -> None:
 
     assert response.status_code == 503
     assert why.model.seen == []
+
+
+NO_PARAGRAPH = "Warum braucht meine Wärmepumpe eine eigene Messung?"
+"""Names no paragraph, so only the cosine floor can make a passage relevant."""
+
+
+def test_the_configured_floor_reaches_the_why_route(
+    why: WhyApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    why.answer_with("Die Wärmepumpe wird nach § 14a gesteuert.", [why.ids["§ 14a Abs. 1"]])
+    assert ask(why, NO_PARAGRAPH).json()["status"] == "answered", "cosine 0.95 >= 0.5"
+
+    monkeypatch.setenv("MKC_RAG_MIN_COSINE", "0.99")
+    why.silent_model()
+
+    answer = ask(why, NO_PARAGRAPH).json()
+
+    assert answer["status"] == "not_covered"
+    assert why.model.seen == []
+
+
+def test_the_configured_floor_reaches_the_legal_reasons(
+    why: WhyApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.advisor.scenarios import facts, pv
+    from tests.rag.why_fixtures import RECOMMEND
+
+    site = facts(pv=pv(generation_metered=None)).model_dump(mode="json")
+    from mkc.rag.answer import legal_query
+
+    assert "§" not in legal_query(facts(pv=pv(generation_metered=None)))
+
+    def reasons() -> Any:
+        response = why.client.post(RECOMMEND, json=site, headers=user())
+        assert response.status_code == 200, response.text
+        return response.json()["legal_reasons"]
+
+    assert reasons()["status"] == "found"
+    monkeypatch.setenv("MKC_RAG_MIN_COSINE", "0.99")
+    assert reasons() == {"status": "not_covered", "passages": []}
+
+
+def test_a_question_of_exactly_the_maximum_length_is_answered(why: WhyApp) -> None:
+    from mkc.rag.answer import MAX_QUESTION_CHARS
+    from tests.rag.why_fixtures import AxisEmbedder
+
+    why.embedder = AxisEmbedder(why.dim)
+    why.silent_model()
+
+    response = ask(why, "W" * MAX_QUESTION_CHARS)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "not_covered"
