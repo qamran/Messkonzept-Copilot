@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 02.12.2026, 23:23
+**Last updated:** 02.12.2026, 23:37
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -119,6 +119,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-309 done** (coordinator, wave 9; decision 114): PR #332 merged 02.12.2026 21:58 as `0ebb9e3` after a review PASS. The pre-PR gate catches stale docs. `scripts/pr_docs_report.py` runs last in `scripts/pre_pr.sh`: the PR body names the head and every commit and carries the gate's pytest counts for the head; the restart file was updated after the last code change and names the ticket (and, checked with `--pr N`, the PR); the status doc names the ticket (the backlog only warns). AGENTS.md has the docs-fresh pass (development agent, before every push) and the docs-drift pass (coordinator, before every review); the PR template names the head and the commits. Success criterion 4 (the next three lane PRs get no stale-docs finding) is tracked in `HANDOFF.md` after the merge. **Spend:** none.
 - **MKC-41 done** (lane F, wave 9): PR #330 merged 02.12.2026 20:44 as `c779de7` after a review PASS. The catalogue and comparison view (feature 59). `GET /api/catalogue` and `GET /api/catalogue/comparison` (any signed-in user, read-only) and the page `/catalogue` with a "Catalogue" link in the navigation. Decisions 118 and 119 (block 118–120; 120 not used). Details: section "Catalogue view (MKC-41)". **Spend:** none (no model call).
 - **MKC-40 done** (lane E, wave 9): PR #331 merged 02.12.2026 21:07 as `cb8f15c` after a review PASS (sub-issues MKC-40.1 to 40.4, #326–#329). The runs page `/runs` and its trace view. Built: `mkc.harness.start` (one start function for `mkc run start` and `POST /api/runs`), `mkc.api.runs_page` (run list, start, resume, trace, usage), the page with backup status and usage, and a confirmation before a start that names the cost limit. Decisions 115 and 116 (block 115–117; 117 not used). Follow-ups: MKC-333 (Resume asks for confirmation too, the user's decision after the review) and the open mutation survivor S11 (the concept key's `page-N` fallback, moved unchanged from MKC-21). Details: section "Runs page (MKC-40)". **Spend:** none (no model call, no live call).
+- **Wave 9, second part (02.12.2026; coordinator log MKC-322):** PR #335 (the first mid-wave coordinator PR) merged and deployed. Lanes started from `main` `0ebb9e3`: B (MKC-317, decisions 121–123), C (MKC-48, 124–126), D (MKC-51, 127–129), E (MKC-333, 130) and G (MKC-334, a coordinator ticket built by lane agents, 131). No live model calls: MKC-48 builds its runner and sets on replay and fixtures (the live run and the user's verification of the sets come with the final eval), MKC-51 tests on replay and fakes. CI's `gitleaks` job scans every fetched branch, so one lane's false positive (lane B's fixture names, `b3944bc`) failed other PRs; its fingerprints are in `.gitleaksignore` (MKC-322).
 - **MKC-333** (lane E, wave 9): Resume on `/runs` asks for confirmation (ticket #333, PR #337, sub-issue MKC-333.1, #336). It reuses the start dialog of decision 116 (operator, live model calls, cost limit from `GET /api/runs/limits`, "unknown" when unreadable); cancel posts nothing, confirm posts the resume once. Decision 130 is not used. Details: section "Runs page (MKC-40)". **Spend:** none (no model call).
 
 ## Key documents
@@ -204,8 +205,12 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 114 | coordinator (stale-docs gate, MKC-309) | 9 |
 | 115–117 | lane E, runs page (MKC-40) | 9 |
 | 118–120 | lane F, catalogue view (MKC-41) | 9 |
-| 130 | lane E, resume confirmation (MKC-333; not used) | 9 |
-| 121– | the rest of wave 9 and later waves: the coordinator assigns blocks when a lane starts | 9 |
+| 121–123 | lane B, advisor (MKC-317) | 9 |
+| 124–126 | lane C, decision layer (MKC-48) | 9 |
+| 127–129 | lane D, RAG (MKC-51) | 9 |
+| 130 | lane E, runs page (MKC-333; not used) | 9 |
+| 131 | lane G, gate report (MKC-334) | 9 |
+| 132– | later waves: the coordinator assigns blocks when a wave starts | 10 |
 
 ## Open items
 

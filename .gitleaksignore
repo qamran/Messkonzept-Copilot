@@ -2,3 +2,11 @@
 # MKC-47: the `sve.modul14a` branch of a fact comparison (no secret) in commit bd4233d, line 278;
 # the variable is renamed since, so only this commit's line matches.
 bd4233d3583926ab934b26c6c37ffaee251a376c:backend/src/mkc/advisor/facts.py:generic-api-key:278
+# Wave 9, MKC-317 (lane B): test fixture names `KEY_42` and `KEY_52` assigned a concept's record key
+# (no secret) in commit b3944bc, lines 119-120; lane B renames them in a later commit.
+b3944bc5e3d73b1056b21b0dfff822321226b762:backend/tests/advisor/separating_fixtures.py:generic-api-key:119
+b3944bc5e3d73b1056b21b0dfff822321226b762:backend/tests/advisor/separating_fixtures.py:generic-api-key:120
+# Wave 9, MKC-322: prose quoting that fixture assignment, in HANDOFF.md (d1bca1e, line 377, reworded
+# since) and in lane B's handoff/lane-b.md (a9f5b70, line 450).
+d1bca1e64724d738e9fc3dab5e42cccda80fc5ba:HANDOFF.md:generic-api-key:377
+a9f5b7011ae941cfe9df3259db292097194df134:handoff/lane-b.md:generic-api-key:450
