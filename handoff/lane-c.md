@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 02.12.2026, 23:46
+**Last updated:** 02.12.2026, 23:53
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-48` (`#48`), E8 decision-layer evaluation (feature 68): built by the development agent on the test agent's red tests (sub-issues MKC-48.1 to 48.4, `#351`–`#354`); decisions 124 to 126, ADR 004 amendment, status doc and runbook updated. Follow-up for the user's form: MKC-355 (`#355`, Backlog). No live call. Waits for the final eval: the user's verification of the sets, the live run of both backends, the real tuning and pinning. Carried from the MKC-47 review: N4 fixed (decision 126); N5: the tuning addresses it (decision 125).
+- `MKC-48` (`#48`), E8 decision-layer evaluation (feature 68): PR #359 (assigned `qamran`; ticket and sub-issues in `Testing`), built by the development agent on the test agent's red tests (sub-issues MKC-48.1 to 48.4, `#351`–`#354`); decisions 124 to 126, ADR 004 amendment, status doc and runbook updated. Follow-up for the user's form: MKC-355 (`#355`, Backlog). No live call. Waits for the final eval: the user's verification of the sets, the live run of both backends, the real tuning and pinning. Carried from the MKC-47 review: N4 fixed (decision 126); N5: the tuning addresses it (decision 125).
 
 ### Development (MKC-48)
 
@@ -285,6 +285,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **02.12.2026 23:53** Development agent (MKC-48): PR #359 opened (assigned `qamran`; `#48` and `#351`–`#354` set to `Testing`). Gate on `a12c7da` exit 0: "2596 passed, 5 skipped, 24 deselected, 6 warnings in 315.83s (0:05:15)"; `pr_docs_report.py --body` exit 0. Next: the test agent's mutation pass, then review.
 
 - **02.12.2026 23:46** Development agent (MKC-48): docs-fresh pass on every doc line the branch touched (design rows 124 to 126, ADR 004 amendment, status doc, runbook, backlog, this file) against the head; "Owns" now names every shared line the branch changes.
 

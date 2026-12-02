@@ -467,7 +467,7 @@ User choices:
 
 ## Decision layer evaluation (MKC-48)
 
-- **State (02.12.2026):** built in lane C, branch `mkc-48-decision-eval`, sub-issues MKC-48.1 to 48.4 (`#351`–`#354`); PR for review. No live call.
+- **State (02.12.2026):** built in lane C, branch `mkc-48-decision-eval`, sub-issues MKC-48.1 to 48.4 (`#351`–`#354`); PR #359 for review. No live call.
 - **What it does (decisions 124 to 126, ADR 004 amendment):**
   - four synthetic labelled sets in `eval/e8/` (scope, stated, injection, triage), every item `derived`; `mkc.eval.e8_sets` checks them and lists the disagreements the user answers
   - `mkc eval e8` asks each item what production asks (the advisor's one combined request; the page question alone for triage) through `llm` (replays) and `jev` (live only) and writes `<ddMMyyyyHHmm>-e8.json` and `.md`: accuracy, unsure share, confident accuracy, Brier score, ECE, latency and spend (EUR, with the USD amount and the rate of `models.yaml`) per set and backend; Score is listed as not measured
