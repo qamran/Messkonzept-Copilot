@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 12:04
+**Last updated:** 02.12.2026, 12:09
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ## In progress
 
-- `MKC-38` (`#38`, explainer with checked citations): the test agent's red tests are committed (`8720fda` to `4cea1d5`, with this file in `6b32217` and `beb044c`); the development agent is building. No sub-issues: the ticket is small and the commits name `#38`, as MKC-307 did.
+- `MKC-38` (`#38`, explainer with checked citations): the test agent's red tests are committed (`8720fda` to `4cea1d5`, with this file in `6b32217` and `beb044c`); built by the development agent (`ebadddd` to `56d422f`), gate green; next the push and the PR. No sub-issues: the ticket is small and the commits name `#38`, as MKC-307 did.
 - **Coordinator rulings (02.12.2026) on the test agent's open points:**
   1. The explanation is a template built by code from the match, the records and the facts. No model call in MKC-38 and no live call; `recommend` accepts `client` and does not use it.
   2. Accepted deviations from the ticket text: `check_citations(rec, concepts)` takes the approved set; the route body is a bare `SiteFacts`. The backlog's "Interfaces" and "As built" and the design doc say so.
@@ -27,7 +27,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
   - `test_explain_more.py` (development agent, 2 tests): a citation with another record's number is rejected; an open fact is named in the explanation also without a match (red first: the no-match text left it out; fixed in the next commit).
   - Docs: design doc (section 7 `Recommendation`, section 9 step 5, decision 111, feature 55), backlog MKC-38 ("Interfaces" with both accepted deviations, "As built"), status doc (MKC-37 and MKC-307 done, the MKC-38 line, the 111–113 block row). No runbook step: the route reads the rule table and catalogue production already holds.
 
-### MKC-38 red tests (test agent, 02.12.2026)
+### MKC-38 red tests (test agent, 02.12.2026; the red state below is as it stood at 11:55, before the development agent)
 
 Backend, `backend/tests/advisor/` (the module is imported inside each test, so each test fails on its own, not the collection):
 
@@ -48,7 +48,7 @@ Red state at 11:55 (`DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b
 - Each file was checked once against a scratch stub (an `explain.py`, a route and a page card; not committed, removed): backend `41 passed`, frontend `Test Files  6 passed (6)`, `Tests  29 passed (29)` together with the four other `AdvisorPage*` files (MKC-36 and MKC-47), so the pinned flow keeps them green. A route that skips the check and builds its own client: `4 failed, 2 passed`.
 - `python scripts/commit_report.py origin/main`: over 200 lines, to disclose in the PR: `8720fda` 383, `c3ec6af` 230 (test files).
 
-### MKC-38 pinned interfaces (the development agent follows these; also in each test file's header)
+### MKC-38 pinned interfaces (the development agent follows these; also in each test file's header; built as pinned, with the rulings above)
 
 `mkc/advisor/explain.py` (new):
 
@@ -59,14 +59,14 @@ Red state at 11:55 (`DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b
 - `recommend(facts, *, rules, concepts, client: ModelClient | None = None) -> Recommendation`, pure like `match`; the operator is `facts.operator_id`. Shown concepts: the top candidate for `match`, every candidate tied at the top for `ambiguous`, none for `none`, in rank order, each with the matched LBS code and its provenance. Exactly one citation per shown concept, nothing else. Questions: one `ambiguous` (the tied record keys; the text names each number); one `pending_review` (`MatchResult.pending_review`); one `unknown_fact` per `required_questions(facts)` entry (same `field` and `text`); one `out_of_scope` per scope note (its `message`, and nothing else); `no_match` when the status is `none`, the site is in scope and no concept waits for review. For a stated-only match without open facts, `questions` is empty and the explanation never says "inferred".
 - `recommend_site(session, facts, client=None)`: `recommend` (read from the module at call time) over `load_rules` and `load_concepts(session, facts.operator_id)`, then `check_citations` against those concepts; a `CitationError` propagates.
 - `CitationError(ValueError)`; `check_citations(rec, concepts) -> None`: the ticket's `check_citations(rec)` gets the approved set (`concepts`) as its second argument. It raises when a citation names a record not in `concepts` or another operator's, when its document, page or id is not that record's, when a shown concept has no citation, or when a `none` result shows a concept.
-- The explanation, LBS marks, citations and questions come from code. A model is optional: if used, role `explain` (already in `models.yaml`), `ModelClient.chat`, no tools, record and site data only in user messages, wrapped as data; its reply can never mark an inferred code stated, and a `ModelError` falls back to the code-built text. Whether to call a model at all is open (the tests hold either way); no live call without the coordinator's go.
+- The explanation, LBS marks, citations and questions come from code. A model is optional: if used, role `explain` (already in `models.yaml`), `ModelClient.chat`, no tools, record and site data only in user messages, wrapped as data; its reply can never mark an inferred code stated, and a `ModelError` falls back to the code-built text. Decided by the coordinator (ruling 1, decision 111): no model call in MKC-38; `client` is accepted and not used.
 
 API: `POST /api/advisor/recommend` (any signed-in user), body a bare `SiteFacts` (as `/questions`), returns `Recommendation` from `recommend_site`; a `CitationError` becomes 500 with the detail `The recommendation failed its citation check`; 401 without a token, 422 for a bad body. The route takes its client only from `get_model_client` (the tests replace it with a fake) or uses none; it never builds a `ModelClient` or `DecisionClient` itself.
 
 Frontend:
 
 - `src/lib/advisor.ts`: the types above and `recommend(facts): Promise<Recommendation>` (POST, JSON, throws with the status like `requiredQuestions`).
-- `/advisor`: after "Confirm" the page asks `/questions` as before; once they are answered, a button "Get recommendation" posts the confirmed facts. No automatic call: the MKC-36 tests mock facts then questions in order and count the calls.
+- `/advisor`: after "Confirm" the page asks `/questions` as before; once they are shown (also while some are open), a button "Get recommendation" posts the confirmed facts. No automatic call: the MKC-36 tests mock facts then questions in order and count the calls.
 - The card: a heading "Recommendation"; per shown concept a heading `Messkonzept <number>: <title>` and a list labelled "LBS codes" with items `<code> (stated)` or `<code> (inferred)`; the explanation as sent; a list labelled "Citations" (each item names the operator id, `Messkonzept <number>` and `page <page>`); a list labelled "Open questions" (every status); status `none`: "No matching concept" and no concept heading; if any shown concept has no citation, nothing of the recommendation is shown (no concept heading, no LBS code, no explanation), and the text "without a citation" says why.
 
 ## MKC-37 (done: PR #306 merged 02.12.2026 09:23; MKC-307, PR #308, merged 10:39)
@@ -235,12 +235,18 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. Now: the development agent builds MKC-38 against the red tests above (sub-issues, test-first, `scripts/pre_pr.sh`, PR).
-2. Then: the test agent's mutation pass on the development agent's code.
+1. Now: push `mkc-38-explainer` and open the PR (`Closes #38`), assigned to `qamran`, #38 to Testing.
+2. Then: the test agent's mutation pass on the development agent's code; the review agent once `gh pr checks` is green.
 3. After the merge and deploy: the coordinator shows the user the core flow on `/advisor` with the production catalogue (19 Berlin records) and rule table.
 
 ## Recent log
 
+- **02.12.2026 12:09** Development agent: `bash scripts/pre_pr.sh` on `56d422f` (with this file's wording fixes not yet committed): exit 0, `2366 passed, 5 skipped, 24 deselected, 6 warnings in 221.16s (0:03:41)`, `pre-PR gate: all steps passed`; over 200 lines: `8720fda` 383, `c3ec6af` 230 (test agent), `ebadddd` 259 (`explain.py`, one module). Frontend CI commands: `npm run lint`, `npm run typecheck` pass, `npm test` `Test Files  48 passed (48)`, `Tests  243 passed (243)`, `npm run build` `✓ built in 2.39s`. Docs-fresh pass: this file's pinned-interfaces section said the model question was open and the button came "once they are answered"; both now match the build.
+- **02.12.2026 12:04** Development agent: `56d422f` decision 111 and the docs (design doc, backlog "Interfaces" and "As built", status doc).
+- **02.12.2026 12:04** Development agent: `c7a4429` red test (an open fact was not named in a no-match explanation), `a83bee0` the fix.
+- **02.12.2026 12:03** Development agent: `a753128` the recommendation card, `10356ea` "Get recommendation" on `/advisor` with two flow tests.
+- **02.12.2026 12:01** Development agent: `4e307b8` the route, `7211b1e` the `recommend()` client.
+- **02.12.2026 12:00** Development agent: `ebadddd` `mkc.advisor.explain` (template, no model call, per the coordinator's rulings of 02.12.2026).
 - **02.12.2026 11:54** Test agent: `c6f40ad` pins `check_citations` inside `recommend_site` (a tampered citation gives 500) and refuses a route-built client; adds a wrong record id case; `4cea1d5` hides an uncited recommendation in full. Backend `41 failed in 2.01s`; frontend `Tests  12 failed | 1 passed (13)`.
 - **02.12.2026 11:46** Test agent: MKC-38 red tests committed, `8720fda` to `c3ec6af` (4 commits). Backend `39 failed in 1.99s` (missing `mkc.advisor.explain`, route 404); frontend `Tests  12 failed | 1 passed (13)`. Interfaces pinned above.
 - **02.12.2026 09:12** Development agent: review FAIL fixes (docs and PR body only): `5cb2618` carries the user's ruling (derived plus two-model checked, the user reviews only `needs_review` rows; decisions 108–110) into the backlog (with an "As built" note), design section 3 and feature 53, points decision 16 to decision 108, and states the finished live run in the status doc; `6da4dea` adds the runbook section "Advisor rules (MKC-37)" (`mkc advisor rules sync` after every deploy). This file: "In progress" and "Next steps" brought up to the head, the local path in the live-run section removed. PR body: the reason for `221a35a`'s change to `test_rules_db.py`, and the user-task criterion marked as moved to MKC-307 (#307).
