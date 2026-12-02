@@ -64,6 +64,8 @@ describe('AdvisorRulesPage mutation pass (MKC-37)', () => {
     render(<AdvisorRulesPage />)
 
     const row = within(await screen.findByRole('region', { name: PENDING.title }))
+    // MKC-307: the form fields appear only on "Edit".
+    await userEvent.click(row.getByRole('button', { name: 'Edit' }))
     await userEvent.selectOptions(row.getByLabelText('Battery'), 'yes')
     await userEvent.selectOptions(row.getByLabelText('Extra households'), 'yes')
     await userEvent.selectOptions(row.getByLabelText('PV'), 'no')

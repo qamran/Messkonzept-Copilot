@@ -85,6 +85,8 @@ describe('AdvisorRulesPage, send to review (MKC-37)', () => {
     const row = within(await screen.findByRole('region', { name: MACHINE.title }))
     expect(row.getByText(/sent to review by user_admin_1/i)).toBeInTheDocument()
     expect(row.getByText('Why it needs review: contradicts derived battery')).toBeInTheDocument()
+    // MKC-307: the form fields appear only on "Edit"; "Verify" there sends the form.
+    await userEvent.click(row.getByRole('button', { name: 'Edit' }))
     expect(row.getByLabelText('Battery inverter')).toHaveValue('shared')
     expect(screen.queryByRole('button', SEND)).toBeNull()
     expect(vi.mocked(apiFetch)).toHaveBeenCalledWith('/api/advisor/rules/pv-speicher-gemeinsam/review', { method: 'POST' })
