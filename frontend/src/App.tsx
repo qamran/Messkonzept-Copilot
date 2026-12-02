@@ -5,6 +5,7 @@ import { RequireAdmin } from '@/components/RequireAdmin'
 import { AdminPage } from '@/pages/AdminPage'
 import { AdvisorPage } from '@/pages/AdvisorPage'
 import { AdvisorRulesPage } from '@/pages/AdvisorRulesPage'
+import { CataloguePage } from '@/pages/CataloguePage'
 import { HomePage } from '@/pages/HomePage'
 import { ReviewPage } from '@/pages/ReviewPage'
 import { RunsPage } from '@/pages/RunsPage'
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/sign-in/*" element={<SignInPage />} />
         <Route path="/advisor" element={<AdvisorPage operators={ADVISOR_OPERATORS} />} />
+        <Route path="/catalogue" element={<CataloguePage />} />
         <Route
           path="/admin"
           element={
