@@ -105,3 +105,44 @@ export async function verifyRule(ruleId: string, body: RuleBody): Promise<RuleRo
 export async function sendToReview(ruleId: string): Promise<RuleRow> {
   return json<RuleRow>(await apiFetch(`${rulePath(ruleId)}/review`, { method: 'POST' }))
 }
+
+// MKC-307: the read view writes the drafted rule as sentences, never as JSON.
+
+function yesNoWord(value: boolean): string {
+  return value ? 'yes' : 'no'
+}
+
+/** The set conditions in form order, then the LBS codes, as one sentence. */
+export function conditionSentence(rule: Pick<RuleBody, 'when' | 'lbs'>): string {
+  const w = rule.when
+  const parts: string[] = []
+  if (w.pv !== null) parts.push(`PV: ${yesNoWord(w.pv)}`)
+  if (w.feed_in !== null) parts.push(`feed-in: ${w.feed_in}`)
+  if (w.generation_metered !== null) parts.push(`generation metered: ${yesNoWord(w.generation_metered)}`)
+  if (w.battery !== null) parts.push(`battery: ${yesNoWord(w.battery)}`)
+  if (w.battery_inverter !== null) {
+    parts.push(`battery inverter: ${w.battery_inverter === 'separate' ? 'its own' : 'shared with the PV'}`)
+  }
+  if (w.sve !== null) parts.push(`controllable consumer: ${yesNoWord(w.sve)}`)
+  if (w.sve_modul14a !== null) parts.push(`§14a module: ${w.sve_modul14a}`)
+  if (w.extra_households !== null) parts.push(`extra households: ${yesNoWord(w.extra_households)}`)
+  if (parts.length === 0) parts.push('any site')
+  parts.push(rule.lbs.length > 0 ? `LBS ${rule.lbs.join(', ')}` : 'no LBS code')
+  const sentence = parts.join('; ')
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1)
+}
+
+/** The required and excluded meters and components, as one sentence; empty when none is set. */
+export function needsSentence(concept: ConceptNeeds): string {
+  const parts: Array<[string, string[]]> = [
+    ['meters', concept.meter_purposes],
+    ['no meter', concept.no_meter_purposes],
+    ['components', concept.components],
+    ['no component', concept.no_components],
+  ]
+  const sentence = parts
+    .filter(([, values]) => values.length > 0)
+    .map(([label, values]) => `${label}: ${values.join(', ')}`)
+    .join('; ')
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1)
+}

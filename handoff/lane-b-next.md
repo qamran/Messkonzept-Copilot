@@ -1,6 +1,6 @@
 # Lane B (next): rule review page
 
-**Last updated:** 02.12.2026, 09:19
+**Last updated:** 02.12.2026, 09:29
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,8 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ## In progress
 
-- `MKC-307` (`#307`): the test agent's red tests are committed. The development agent starts only after PR #306 (MKC-37) is merged and `main` is merged into this branch.
+- `MKC-307` (`#307`): `In progress` on the board. PR #306 (MKC-37) is merged (`72cc8b5`) and `main` is merged into this branch. The development agent is building the page. No sub-issues: the ticket is one page, built in small commits.
+- Coordinator ruling on the conflicting MKC-37 tests: they may be updated to the new flow (click "Edit", open the picker or the machine section first) when each keeps proving what it proved; every change gets a reason in the PR body.
 
 ### Red tests (test agent)
 
@@ -51,9 +52,10 @@ The issue says "existing rule-page tests stay green", but "form fields hidden un
 
 ## Next steps
 
-1. Wait for PR #306 to merge; then merge `main` into this branch and start the development agent.
-2. The coordinator rules on the conflicting MKC-37 tests above.
+1. Build the page to the pinned contract; make the 14 red tests green.
+2. Update the conflicting MKC-37 tests per the coordinator's ruling.
 
 ## Recent log
 
+- **02.12.2026 09:29** Development agent: `main` (`72cc8b5`) merged into the branch; #307 set to `In progress`. Sentence helpers `conditionSentence` and `needsSentence` in `frontend/src/lib/advisorRules.ts`, test first (`advisorRules.sentence.test.ts`: 5 red, then `Tests  5 passed (5)`).
 - **02.12.2026 09:19** Test agent: red tests committed. `npx vitest run` of the three new files: `Test Files  3 failed (3)`, `Tests  14 failed (14)`; every failure is missing behaviour (no "Rules to review" list, no "Edit" button, form fields shown, no "Checked by two models" toggle, no "1 of 3"), no import or syntax error. The five existing rule-page and rule-lib files: `Test Files  5 passed (5)`, `Tests  23 passed (23)`. `npm run typecheck` and `npm run lint` pass.
