@@ -63,10 +63,24 @@ ROLE_RULES = {
 # MKC-334, decision 131: ticket-flow step 4 names the PR-naming step (case-sensitive).
 STEP_4 = ["PR #<n>", "restart file", "pre_pr.sh"]
 
-# MKC-334, decision 131: the installed commit-msg hook is a hand-written shell hook; a
-# `pre-commit install` moves it to `commit-msg.legacy` and every commit fails.
+# MKC-334, decision 131 (5): the installed commit-msg hook is a hand-written shell hook; an
+# install that writes the commit-msg hook (`--hook-type commit-msg`) moves it to
+# `commit-msg.legacy` and every commit fails. A plain `pre-commit install` writes only
+# `.git/hooks/pre-commit` (the config sets no `default_install_hook_types`), so it may be
+# named. Every file that names the commit-msg install warns in the same clause.
 WARNINGS = ("never", "do not", "don't")
 SHELL_HOOK = ("commit-msg.legacy", "/bin/sh")
+COMMIT_MSG_INSTALL = "hook-type commit-msg"
+HOOK_FILES = [
+    "README.md",
+    ".pre-commit-config.yaml",
+    "scripts/commit_msg_hook.py",
+    "docs/241120261430-project-status.md",
+]
+
+
+def _warns(sentence: str) -> bool:
+    return any(w in sentence.lower() for w in WARNINGS)
 
 
 def _sentences(text: str) -> list[str]:
@@ -87,13 +101,22 @@ def _step_4(text: str) -> str:
     return section[first : last if last != -1 else len(section)]
 
 
+def unwarned_installs(name: str, text: str) -> list[str]:
+    """Sentences that name the commit-msg install without a warning."""
+    return [
+        f"{name}: names the commit-msg hook install without a warning: '{s.strip()}'"
+        for s in _sentences(text)
+        if COMMIT_MSG_INSTALL in s and not _warns(s)
+    ]
+
+
 def hook_and_step_problems(text: str) -> list[str]:
-    found: list[str] = []
-    installs = [s for s in _sentences(text) if "pre-commit install" in s]
-    warned = [s for s in installs if any(w in s.lower() for w in WARNINGS)]
-    found += [f"AGENTS.md: says to run pre-commit install: '{s}'" for s in installs if s not in warned]
-    if not warned:
-        found.append("AGENTS.md: no warning against `pre-commit install` (the shell hook)")
+    found = unwarned_installs("AGENTS.md", text)
+    if not any(
+        "pre-commit install" in s and COMMIT_MSG_INSTALL in s and _warns(s)
+        for s in _sentences(text)
+    ):
+        found.append("AGENTS.md: no warning against `pre-commit install --hook-type commit-msg`")
     if not any(h in text for h in SHELL_HOOK):
         found.append("AGENTS.md: does not name the installed shell hook (/bin/sh)")
     step = _step_4(text)
@@ -131,6 +154,11 @@ def problems(root: Path = ROOT) -> list[str]:
             line = next((l for l in text.splitlines() if l.startswith(bullet)), "")
             if rule not in line.lower():
                 found.append(f"AGENTS.md: role '{bullet[4:]}' does not name the {rule}")
+
+    for rel in HOOK_FILES:
+        path = root / rel
+        if path.is_file():
+            found += unwarned_installs(rel, path.read_text(encoding="utf-8"))
 
     claude = root / "CLAUDE.md"
     if not claude.is_file():

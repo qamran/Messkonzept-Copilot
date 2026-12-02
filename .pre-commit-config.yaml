@@ -1,6 +1,6 @@
-# Pre-commit hooks (MKC-6.2), not installed as git hooks in this project's clones.
-# Never run `pre-commit install` here: it moves the shell commit-msg hook to
-# commit-msg.legacy and every commit fails (AGENTS.md "Commits", MKC-334).
+# Pre-commit hooks (MKC-6.2). A plain `uvx pre-commit install` writes only .git/hooks/pre-commit.
+# Never run `pre-commit install --hook-type commit-msg` (or any install that writes the commit-msg hook):
+# it moves the shell commit-msg hook to commit-msg.legacy and every commit fails (decision 131).
 # CI runs the same checks (MKC-6.4), so a skipped local hook is still caught.
 default_stages: [pre-commit]  # MKC-246: only commit-msg-refs runs on the message
 repos:

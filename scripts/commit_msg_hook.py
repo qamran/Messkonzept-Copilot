@@ -5,7 +5,8 @@ so a typo such as `Refs: qamra/...` never reaches a pushed commit. Git comment l
 (`#`) are ignored; git's own merge messages pass, as the gate skips merge commits.
 
 Installed as a hand-written `/bin/sh` hook in `.git/hooks/commit-msg`, shared by every worktree
-(AGENTS.md "Commits"). Never run `pre-commit install` in a clone: it breaks that hook (MKC-334).
+(AGENTS.md "Commits"). Never run `pre-commit install --hook-type commit-msg` in a clone: it moves
+that hook to `commit-msg.legacy` and every commit fails (decision 131).
 Usage: python scripts/commit_msg_hook.py <message file>
 """
 
