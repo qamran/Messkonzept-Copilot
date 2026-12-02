@@ -74,6 +74,8 @@ class RuleWhen(_Strict):
     pv: bool | None = None
     feed_in: Literal["surplus", "full"] | None = None
     generation_metered: bool | None = None
+    several_plants: bool | None = None
+    delimitation: bool | None = None
     battery: bool | None = None
     battery_inverter: Literal["shared", "separate"] | None = None
     sve: bool | None = None

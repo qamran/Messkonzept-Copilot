@@ -38,6 +38,8 @@ FactKey = Literal[
     "pv.kwp",
     "pv.feed_in",
     "pv.generation_metered",
+    "pv.several_plants",
+    "pv.delimitation",
     "battery.present",
     "battery.inverter",
     "sve.modul14a",
@@ -49,6 +51,10 @@ FACT_TEXT: dict[FactKey, str] = {
     "pv.kwp": "the peak power of the PV system in kWp",
     "pv.feed_in": "whether the PV system feeds in only its surplus or all of its generation",
     "pv.generation_metered": "whether the PV generation is measured by a meter of its own",
+    "pv.several_plants": "whether there are several PV generation plants, each with its own meter",
+    "pv.delimitation": (
+        "whether the generation plants need a delimitation measurement (Abgrenzungsmessung)"
+    ),
     "battery.present": "whether there is a battery storage system",
     "battery.inverter": "whether the battery is on the PV inverter or on an inverter of its own",
     "sve.modul14a": "which Paragraph 14a EnWG module applies to a controllable consumer",
@@ -78,6 +84,10 @@ class Pv(BaseModel):
     kwp: float | None = None
     feed_in: FeedIn | None = None
     generation_metered: bool | None = None
+    several_plants: bool | None = None
+    """MKC-317: several generation plants, each measured (the titles' "Erzeugungsmessungen")."""
+    delimitation: bool | None = None
+    """MKC-317: a delimitation measurement (Abgrenzungsmessung) between the plants."""
 
 
 class Battery(BaseModel):
@@ -121,6 +131,16 @@ class ExtractedPv(BaseModel):
     )
     generation_metered: bool | None = Field(
         None, description="whether the PV generation is measured by its own meter, if stated"
+    )
+    several_plants: bool | None = Field(
+        None,
+        description="whether there are several generation plants, each with its own meter, "
+        "if stated",
+    )
+    delimitation: bool | None = Field(
+        None,
+        description="whether the plants need a delimitation measurement (Abgrenzungsmessung), "
+        "if stated",
     )
     plug_in: bool = Field(
         False, description="true for a plug-in or balcony PV (Steckersolargerät, Balkonkraftwerk)"

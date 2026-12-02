@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 23:15
+**Last updated:** 02.12.2026, 23:25
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -15,7 +15,8 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 - **Why (production, 02.12.2026):** PV surplus, a battery on its own inverter and an own generation meter "yes" gave 3.3, 4.2 and 5.2 at once. Their titles differ in "Erzeugungsmessung" / "Erzeugungsmessungen" and "Abgrenzungsmessung" / "ohne Abgrenzungsmessung"; no site fact covered either.
 - **Coordinator rulings (brief, 02.12.2026):** the new facts come from what the approved records print (the titles); derive (MKC-37) fills them, the questions (MKC-315) ask them with answer buttons, conditional candidates depend on them; fixtures shaped like 3.3, 4.2, 5.2 (synthetic, no live drafting run); migration `0021` only if the rule table needs columns (the tests need none: `when` is stored as JSON); if production's rule table must be re-derived after the deploy, the PR body says so (the coordinator runs `mkc advisor rules sync`). Criterion 2 (the user tries production) is a user task after the deploy.
-- **State:** red tests committed (`b3944bc` to `5e7812f`, the race fix `30948fb`); the development agent builds next.
+- **State:** red tests committed (`b3944bc` to `5e7812f`, the race fix `30948fb`); the development agent builds. Sub-issues (on the board, assigned to `qamran`, In progress): `#347` MKC-317.1 (facts, matcher, derive), `#348` MKC-317.2 (ask only result-changing questions), `#350` MKC-317.3 (the advisor pages).
+- **Coordinator rulings on the open questions (02.12.2026; decisions 121 to 123):** (1) the title decides; normalise the PDF's hyphenation and whitespace in the title before matching. (2) Feature 52 wins: the several-plants and delimitation questions are asked only when they change the result (a remaining concept depends on them), not at every own generation meter; the tests that pinned "asked whenever" change with that reason. (3) Production needs `mkc advisor rules sync` after the deploy (the coordinator runs it). (4) Confirmed: the delimitation only after "several plants: yes"; 3.3 gets an explicit one-plant condition (the final recommendation for "own generation meter: no" stays 2.2). (5) The new TypeScript fields stay optional; the six existing frontend tests listed below are not broken by sending `null` everywhere.
 
 #### MKC-317 red tests (test agent, 02.12.2026)
 
@@ -446,6 +447,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **02.12.2026 23:25** Development agent: MKC-317.1: the facts `pv.several_plants` and `pv.delimitation`, their nested questions (`RESULT_GATED`), `open_facts`, the rule conditions and `FACT_NAMES`; `tests/advisor` all but 3.3's derived-row tests pass (derive is next). Sub-issues `#347`, `#348`, `#350` created, linked, on the board.
 - **02.12.2026 23:15** Test agent: MKC-317 race fix `30948fb` (the `/advisor` answers mock gives no concept until both answers are in; `_machine_verified` drops a stale review reason); measured at 23:13: backend new files `44 failed, 12 passed in 1.33s`; `tests/advisor` `51 failed, 367 passed in 32.08s`; frontend new files `Tests  20 failed | 3 passed (23)`, the advisor set `Tests  20 failed | 159 passed (179)`; the scratchpad copy of the pinned interface `553 passed`. Lint, format, typecheck pass. MKC-315 state line set to merged.
 - **02.12.2026 23:08** Test agent: MKC-317 red tests `b3944bc` to `5e7812f` (7 commits, branch `mkc-317-separating-facts` from `0ebb9e3`). Backend new files `44 failed, 12 passed in 1.12s`; `tests/advisor` `51 failed, 367 passed in 21.70s`; frontend new files `Tests  20 failed | 3 passed (23)`. Lint, format, mypy, typecheck pass. PR #316 (MKC-315) merged 16:41 (from `gh`).
 - **02.12.2026 16:26** Test agent: the coordinator's docs-drift item on PR #316: the review-fix log entry said 15:10, `ecb367c` was committed at 15:11; the entry now says 15:11 and the red-state line says the red run was measured at 15:10. The gate at `a435ba0` (logged here, before this change): `DATABASE_URL=…/mkc_lane_b bash scripts/pre_pr.sh` exit 0, `2420 passed, 5 skipped, 24 deselected, 6 warnings in 220.39s (0:03:40)`, `pre-PR gate: all steps passed`; over 200 lines `7f72ec6` 424, `bb1c6f4` 250, `cc7c7a4` 430, `b829602` 216, `42d941c` 313 (test files). The gate on this commit is in the PR body.
