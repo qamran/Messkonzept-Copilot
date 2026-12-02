@@ -147,3 +147,48 @@ def test_check_agents_catches_a_word_missing_from_step_4_only(tmp_path: Path, wo
     assert word in rest or word == "PR #<n>", word
     root = _copy(tmp_path, text.replace(step, step.replace(word, "it")))
     assert check_agents.problems(root) != []
+
+
+# ---- MKC-334 review round 1: one narrow rule in every file that names the install ----
+
+STATUS_DOC = "docs/241120261430-project-status.md"
+HOOK_FILES = ["README.md", ".pre-commit-config.yaml", "scripts/commit_msg_hook.py", STATUS_DOC]
+
+
+@pytest.mark.parametrize("rel", ["README.md", STATUS_DOC])
+def test_readme_and_status_doc_do_not_tell_you_to_reinstall(rel: str) -> None:
+    lines = _sentences((ROOT / rel).read_text(encoding="utf-8"))
+    bad = [line for line in lines if "hook-type commit-msg" in line and not _warns(line)]
+    assert bad == [], bad
+
+
+@pytest.mark.parametrize("rel", ["README.md", STATUS_DOC])
+def test_readme_and_status_doc_warn_against_the_commit_msg_install(rel: str) -> None:
+    lines = _sentences((ROOT / rel).read_text(encoding="utf-8"))
+    assert any("hook-type commit-msg" in line and _warns(line) for line in lines)
+
+
+@pytest.mark.parametrize("rel", HOOK_FILES)
+def test_check_agents_catches_an_unwarned_commit_msg_install(tmp_path: Path, rel: str) -> None:
+    root = _copy(tmp_path, _agents())
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / rel).write_text(
+        "Install the hook with `uvx pre-commit install --hook-type commit-msg`.\n",
+        encoding="utf-8",
+    )
+    assert check_agents.problems(root) != []
+
+
+def test_check_agents_allows_a_plain_pre_commit_install(tmp_path: Path) -> None:
+    """The narrow rule: a plain install writes only `.git/hooks/pre-commit` (no
+    `default_install_hook_types` in the config), so README may name it."""
+    root = _copy(tmp_path, _agents())
+    (root / "README.md").write_text(
+        "Install the local hooks with `uvx pre-commit install`.\n", encoding="utf-8"
+    )
+    assert check_agents.problems(root) == []
+
+
+def test_the_config_installs_no_commit_msg_hook_by_default() -> None:
+    text = (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+    assert "default_install_hook_types" not in text

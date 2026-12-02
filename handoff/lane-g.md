@@ -1,6 +1,6 @@
 # Lane G: pr_docs_report.py hardening
 
-**Last updated:** 03.12.2026, 00:02
+**Last updated:** 03.12.2026, 00:42
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-334` (`#334`): the test agent's tests are committed (`270c916`, `73aba8f`, `0aef77e`). PR #349 open (`Testing`), built by the development agent; mutation pass done (`154491c`, `f8acd0f`). Sub-issues (each assigned to `qamran`, on the board, `Testing`): MKC-334.1 `--pr` read (#338), MKC-334.2 whole-word key and PR number (#339), MKC-334.3 stale "Last updated" (#340), MKC-334.4 docs and decision 131 (#341).
+- `MKC-334` (`#334`): the test agent's tests are committed (`270c916`, `73aba8f`, `0aef77e`). PR #349 open (review round 1 FAIL, back to `In progress`), built by the development agent; mutation pass done (`154491c`, `f8acd0f`). Sub-issues (each assigned to `qamran`, on the board, `Testing`): MKC-334.1 `--pr` read (#338), MKC-334.2 whole-word key and PR number (#339), MKC-334.3 stale "Last updated" (#340), MKC-334.4 docs and decision 131 (#341).
 - The coordinator's rulings (02.12.2026), recorded in decision 131: (1) the "Last updated" check runs on docs-only branches too; (2) `MKC-30.1` names `MKC-30`, `MKC-309` does not; (3) item 6: document the shell hook and warn against the reinstall, no hook is reinstalled anywhere; (4) item 4: the exemption stays all-or-nothing, a re-chain commit touches only the migration files and `uv.lock`; (5) `PR #7` is not satisfied by `PR #70`.
 
 ### Tests (test agent, 02.12.2026)
@@ -46,10 +46,12 @@ By hand, one mutant at a time on the development agent's code, each reverted wit
 
 ## Next steps
 
-1. Review agent once `gh pr checks 349` is green and the coordinator's docs-drift pass finds nothing.
+1. Development agent: review round 1 fixes (comment 7362294975): one narrow hook rule in AGENTS.md, README.md, the config, `commit_msg_hook.py`, the status doc and decision 131; the PR body's red count; the two "Parallel lanes" sentences.
+2. Review agent once `gh pr checks 349` is green and the coordinator's docs-drift pass finds nothing.
 
 ## Recent log
 
+- **03.12.2026 00:42** Development agent: review round 1 FAIL (comment 7362294975): README.md and the status doc still say `uvx pre-commit install`; the body's red count at `4e5ba0a` was wrong. The coordinator's ruling: the narrow rule (never an install that writes the `commit-msg` hook; the config has no `default_install_hook_types`). #334 back to `In progress`. Red tests: 6 failed, 20 passed in `tests/test_agents_hook_and_pr_step.py`.
 - **03.12.2026 00:02** Test agent: mutation pass on PR #349: 49 tried, 41 killed, 8 survived (1 E, 7 NE); gap tests `154491c` and `f8acd0f`.
 - **02.12.2026 23:21** Development agent: PR #349 opened (assigned to `qamran`); the ticket and sub-issues #338–#341 set to `Testing`. The gate at `543d2b8` exited 0 (`2544 passed, 5 skipped, 24 deselected, 6 warnings`); `pr_docs_report.py --body` exit 0. This commit names the PR.
 - **02.12.2026 23:12** Development agent: MKC-334.4: decision 131 (amends 114) in the design doc, the ADR 005 amendment, the status doc's MKC-309 line and a MKC-334 line, the backlog section; the report's docstring states the all-or-nothing exemption.
