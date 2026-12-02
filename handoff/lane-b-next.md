@@ -59,6 +59,7 @@ The issue says "existing rule-page tests stay green", but "form fields hidden un
 
 ## Recent log
 
+- **02.12.2026 09:50** Development agent: the page no longer opens the machine section on load. CI `frontend` commands at this head: `npm run lint` and `npm run typecheck` pass, `npm test`: `Test Files  42 passed (42)`, `Tests  214 passed (214)`, `npm run build`: `✓ built in 2.41s`.
 - **02.12.2026 09:50** Development agent: the machine section now always starts collapsed (the criterion says "collapsed by default"; the earlier open-on-load when nothing needs review is dropped). The three MKC-37 send-to-review tests open "Checked by two models" first; red against the open-on-load page (`Tests  3 failed (3)`).
 - **02.12.2026 09:41** Development agent: `bash scripts/pre_pr.sh` failed only on `docs: markdownlint` (MD033, `<i>`, `<n>`, `<code>` placeholders outside code spans in the status doc, the backlog and this file); placeholders now in code spans.
 - **02.12.2026 09:34** Development agent: MKC-307 line in the status doc (end of lane B's area) and an MKC-307 section in the backlog (after MKC-37). No API change, no new decision number. `npm run typecheck`, `npm run lint` and `npm run build` pass; `npx vitest run`: `Test Files  42 passed (42)`, `Tests  214 passed (214)`.

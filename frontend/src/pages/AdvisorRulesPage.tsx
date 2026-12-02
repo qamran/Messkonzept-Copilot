@@ -23,7 +23,7 @@ import { RuleFields } from './AdvisorRulesPage.form'
 // MKC-307: one rule at a time. A short list of the rules to review beside the open rule; the
 // open rule reads as the source quote, the checker's reason and the drafted condition as one
 // sentence, with "Verify" and "Edit". The form appears only on "Edit". The machine-verified
-// rows sit in a collapsed section (open on load only when nothing needs review).
+// rows sit in a section that starts collapsed.
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -298,8 +298,6 @@ export function AdvisorRulesPage() {
         if (!live) return
         setRows(loadedRows)
         setLbs(options)
-        // With nothing to review, the machine-verified rows are the only thing to act on.
-        setMachineOpen(!loadedRows.some((row) => row.status === 'needs_review'))
       })
       .catch((caught: unknown) => {
         if (live) setError(message(caught))
