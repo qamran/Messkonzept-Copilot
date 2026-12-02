@@ -1,6 +1,6 @@
 # Lane E: runs page and trace view
 
-**Last updated:** 02.12.2026, 19:21
+**Last updated:** 02.12.2026, 19:28
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -70,12 +70,13 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 ## Next steps
 
-1. Development agent: gate, push, open the PR.
+1. Review: PR #331 (`mkc-40-runs-page`), opened 02.12.2026 19:27; starts once `gh pr checks` is green.
 2. Test agent: mutation pass on the development agent's code.
 3. Open for the coordinator: `mkc run resume` could call `resume_run` (a `cli.py` change outside this ticket's grant); a baseline run's cost shows 0 (ruling 3: the run report's source).
 
 ## Recent log
 
+- **02.12.2026 19:28** Development agent: PR #331 opened (gate exit 0 at `a401394`); the first body came from a stale local file and was replaced at once (it named closed issues #8, #92–#96).
 - **02.12.2026 19:21** Development agent: gate run 2: backend green, markdownlint flagged `<time>` in decision 115; fixed.
 - **02.12.2026 19:17** Development agent: the Owns line names `mkc/harness/start.py` and the `run start` body (ruling 1); gate run 2 next.
 - **02.12.2026 19:17** Development agent: gate run 1 failed (`test_state_guard` flagged `CannotResume.state`; markdownlint on decision 115's pipe and the lane file's fences); fixed.
