@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 02.12.2026, 23:01
+**Last updated:** 02.12.2026, 23:15
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -15,7 +15,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ### Red tests (MKC-48)
 
-Red commits: `6490493` (N4), `b5652f9` (sets), `08ac520` (runner and report, about 450 lines: one test file), `12c03bc` (tuning), `7223278` (pinned bands). Imports of new code sit inside each test (or behind a helper), so every test fails on its own. `uv run pytest` on the five files: "70 failed, 2 passed in 1.97s" (the 2 are green guards). With the existing suites, `uv run pytest tests/decision tests/eval tests/models -q`: "70 failed, 377 passed, 15 deselected in 26.99s" (every older test still passes). No live call.
+Red commits (insertions from `git show --shortstat`): `6490493` (N4, 74), `b5652f9` (sets, 299), `08ac520` (runner and report, 475), `12c03bc` (tuning, 166), `7223278` (pinned bands, 175), `8722dbc` (the tune-pin-wiring round trip and the failure test answering any request shape, 28 insertions, 2 deletions). Over 200 lines: `b5652f9` and `08ac520`, one test file each. Imports of new code sit inside each test (or behind a helper), so every test fails on its own. `uv run pytest` on the five files at `8722dbc`: "71 failed, 2 passed in 3.47s" (the 2 are green guards). The whole backend suite at `8722dbc`, `uv run pytest -q`: "71 failed, 2517 passed, 5 skipped, 24 deselected, 6 warnings in 307.30s (0:05:07)"; none of the 71 is outside the five new files (every older test still passes). Every `scripts/check_*.py` exits 0. No live call.
 
 - **`tests/decision/test_replay_method.py`** (2 red, 2 green guards): N4 at the `ModelClient` level. A reply recorded with `chat_structured(..., method="json_schema")` must not replay for the same call without `method`, nor the reverse (`ReplayMiss`, no provider built). Red: "DID NOT RAISE ReplayMiss". Guards: the same method replays; a call without `method` replays as before. `replay_key`'s signature is not pinned (any new argument must stay optional: `tests/models/test_replay.py` calls it with the old keywords).
 - **`tests/eval/test_e8_sets.py`** (30 red; `ModuleNotFoundError: No module named 'mkc.eval.e8_sets'`): `SET_NAMES == ("scope", "stated", "injection", "triage")`, `SETS_DIR` = the repo's `eval/e8/`, one `<name>.yaml` each.
@@ -28,10 +28,12 @@ Red commits: `6490493` (N4), `b5652f9` (sets), `08ac520` (runner and report, abo
   - The questions are the wired ones: `INJECTION_QUESTION`, `PAGE_QUESTION`, `stated_question(FACT_TEXT[fact])`, and the `SCOPE_QUESTION` Choice (instructions and criteria); the item text is in the state.
   - A `ModelError` on one item is a failed case (`error` set) and the run goes on.
   - End to end: the `llm` backend (`LlmDecisionModel` over a real `ModelClient`) recorded, then replayed with no provider built and the same outcomes.
+  - Note for the mutation pass: today's `report.markdown` already prints the nested metrics dict, so the `.md` assertion (set, backend, `accuracy`) holds without a change to `report.py`.
   - The report: suite `e8`, split, models, `set_sizes`, metrics, `spend_eur`; unique case keys with a bool `passed`; no item text; `write_report` writes `<ddMMyyyyHHmm>-e8.json` and `.md` (the `.md` names the set, the backend and `accuracy`); `regressions` finds a flipped case.
-- **`tests/eval/test_e8_tuning.py`** (11 red; `No module named 'mkc.eval.e8'`): `tune_band(pairs, *, fallback, precision=1.0) -> Band` and `tune_bands(result, backend, *, precision=1.0) -> dict[str, Band]`.
+- **`tests/eval/test_e8_tuning.py`** (12 red; `No module named 'mkc.eval.e8'`): `tune_band(pairs, *, fallback, precision=1.0) -> Band` and `tune_bands(result, backend, *, precision=1.0) -> dict[str, Band]`.
   - Separable answers give no unsure. Overlapping answers at precision 1 leave exactly the overlap unsure and no confident error. Precision 0.75 trades unsure answers for errors within the precision. One class never moves the other side's bound. No pairs give the fallback. The band is always valid, even on backwards or equal answers.
   - N5: answers 0.6 to 0.75 for stated facts are all unsure under the shipped `stated` band (0.2, 0.8) and none under the tuned one.
+  - Round trip (`8722dbc`): the band tuned on a run and pinned under `result.models[backend][0]` is the one `guard_text` reads; another model id keeps the shipped band.
   - `tune_bands` fits the named backend's dev answers only (the other backend answers backwards) and refuses a result run on `test` (`ValueError` naming `dev`).
 - **`tests/decision/test_pinned_bands.py`** (10 red): `BANDS_FILE` = `backend/data/decision_bands.yaml`; format `models: {<model id>: {<band>: {low, high}}}`; `load_bands(model_id, path=None)` (pinned over `DEFAULT_BANDS`; a missing file or an unknown id gives the defaults; an invalid band is a `ValueError`); `pin_bands(model_id, bands, path)` keeps the other ids; `Settings.decision_bands_file` (`MKC_DECISION_BANDS_FILE`, empty means `BANDS_FILE`).
   - The wiring reads the bands of the model that answered (`Decisions.model_id`): `triage_pages` (0.55: kept by the default band, skipped by a pinned (0.6, 0.7)), `guard_text` (0.2: flagged by the default, clean under a pinned (0.3, 0.95)) and the advisor (stated 0.65: nulled and asked by the default, kept under a pinned (0.3, 0.6)).
@@ -272,7 +274,9 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
-- **02.12.2026 23:01** Test agent (MKC-48): red acceptance tests committed: `6490493` (N4, replay key and `method`), `b5652f9` (the four labelled sets and their check), `08ac520` (runner and report, about 450 lines: one test file), `12c03bc` (tuning on dev, N5), `7223278` (bands pinned per model id, read by the wiring). The five files: "70 failed, 2 passed in 1.97s"; `uv run pytest tests/decision tests/eval tests/models -q`: "70 failed, 377 passed, 15 deselected in 26.99s". Red on missing modules (`mkc.eval.e8_sets`, `mkc.eval.e8`), missing names in `mkc.decision.thresholds` and `Settings`, the default bands' verdicts, and "DID NOT RAISE ReplayMiss". Ruff check and format clean on the new files. No live call. Seven open questions for the coordinator ("In progress").
+- **02.12.2026 23:15** Test agent (MKC-48): `8722dbc` adds the tune-pin-wiring round trip and lets the failed-call test answer a combined advisor request (no request shape pinned). Exact insertions per red commit now in "Red tests (MKC-48)" (over 200: `b5652f9` 299, `08ac520` 475). The five files: "71 failed, 2 passed in 3.47s"; whole backend suite `uv run pytest -q`: "71 failed, 2517 passed, 5 skipped, 24 deselected, 6 warnings in 307.30s (0:05:07)", no failure outside the new files; every `scripts/check_*.py` exits 0. The 23:01 entry's "about 450 lines" corrected to 475.
+
+- **02.12.2026 23:01** Test agent (MKC-48): red acceptance tests committed: `6490493` (N4, replay key and `method`), `b5652f9` (the four labelled sets and their check), `08ac520` (runner and report, 475 insertions), `12c03bc` (tuning on dev, N5), `7223278` (bands pinned per model id, read by the wiring). The five files: "70 failed, 2 passed in 1.97s"; `uv run pytest tests/decision tests/eval tests/models -q`: "70 failed, 377 passed, 15 deselected in 26.99s". Red on missing modules (`mkc.eval.e8_sets`, `mkc.eval.e8`), missing names in `mkc.decision.thresholds` and `Settings`, the default bands' verdicts, and "DID NOT RAISE ReplayMiss". Ruff check and format clean on the new files. No live call. Seven open questions for the coordinator ("In progress").
 
 - **30.11.2026 16:14** Development agent: docs for B1 and N2. Decision 97 (3) says how narrow the catch is; the ADR 004 amendment says `classify_decision_error` runs on both backends; the `.gitleaksignore` comment names line 278 at `bd4233d` correctly (the `sve.modul14a` branch; the fingerprint is unchanged).
 
