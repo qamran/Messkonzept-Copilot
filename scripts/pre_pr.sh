@@ -10,10 +10,19 @@
 #
 # Usage: bash scripts/pre_pr.sh [BASE]   (BASE for the commit check, default origin/main)
 # Set PRE_PR_SKIP_COMMITS=1 to skip the commit check (the gate's own tests only).
+#
+# MKC-309.1 (decision 114): every step's output also goes to the gate log (PRE_PR_LOG,
+# default .cache/pre_pr/gate.log, gitignored); the last step, scripts/pr_docs_report.py,
+# writes the run's summary (head, pytest counts) next to it and checks the PR body (from
+# PR_BODY, a draft file; an open PR's body is checked after its edit with --pr N) and the
+# restart file against the head.
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
 BASE="${1:-origin/main}"
+LOG="${PRE_PR_LOG:-$ROOT/.cache/pre_pr/gate.log}"
+mkdir -p "$(dirname "$LOG")"
+: > "$LOG"
 failed=()
 
 if ! python3 -c 'import sys' >/dev/null 2>&1; then
@@ -24,13 +33,12 @@ step() {
   # step <name> <function>: run in a subshell, record a failure, carry on.
   # Not inside `if`: bash ignores `set -e` in an if condition, even in a subshell.
   local name="$1" rc
-  echo "== $name"
-  ("$2")
-  rc=$?
+  { echo "== $name"; ("$2") 2>&1; } | tee -a "$LOG"
+  rc=${PIPESTATUS[0]}
   if [ "$rc" -eq 0 ]; then
-    echo "-- ok: $name"
+    echo "-- ok: $name" | tee -a "$LOG"
   else
-    echo "-- FAILED: $name"
+    echo "-- FAILED: $name" | tee -a "$LOG"
     failed+=("$name")
   fi
 }
@@ -83,6 +91,11 @@ commits() {
   python3 scripts/commit_report.py "$BASE"
 }
 
+pr_docs() {
+  cd "$ROOT" || return 1
+  python3 scripts/pr_docs_report.py --base "$BASE" --gate-log "$LOG" ${PR_BODY:+--body "$PR_BODY"}
+}
+
 step "backend: uv sync --locked" backend_sync
 step "backend: ruff check" backend_ruff
 step "backend: ruff format --check" backend_format
@@ -94,6 +107,7 @@ step "docs: deploy script tests" docs_deploy_tests
 if [ "${PRE_PR_SKIP_COMMITS:-0}" != "1" ]; then
   step "commits: subject, Refs trailer, size" commits
 fi
+step "docs: PR body and restart file" pr_docs
 
 echo
 if [ "${#failed[@]}" -eq 0 ]; then

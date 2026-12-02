@@ -2,8 +2,14 @@
 
 Closes #<issue>
 
+Head: `<sha>` <!-- the head commit; scripts/pr_docs_report.py checks it -->
+
 ### What changed
 <!-- one or two sentences -->
+
+### Commits
+<!-- every non-merge commit of the branch: `<sha>` <subject> (scripts/pr_docs_report.py checks the list) -->
+- `<sha>` <subject>
 
 ### Success criteria
 <!-- copy the ticket's checklist; tick each item and point to the evidence -->

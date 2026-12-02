@@ -82,6 +82,8 @@ def _run_gate(stubs: Path, **env: str) -> tuple[int, str, list[str]]:
         "STUB_LOG": str(log),
         "STUB_DIR": str(stubs),
         "PRE_PR_SKIP_COMMITS": "1",
+        # MKC-309.1: the stubbed gate never writes the real gate log under .cache/
+        "PRE_PR_LOG": str(stubs.parent / "gate.log"),
         **env,
     }
     # The stubs go first on the PATH inside the shell: Git for Windows' bash.exe launcher
@@ -119,6 +121,19 @@ def test_gate_passes_when_every_step_passes(stubs: Path) -> None:
         assert expected in calls, (expected, calls)
     assert any(c.startswith("npx --yes markdownlint-cli2@0.18.1") for c in calls), calls
     assert any(c.startswith("python3 scripts/check_") for c in calls), calls
+    report = [c for c in calls if c.startswith("python3 scripts/pr_docs_report.py")]
+    assert report, calls
+    assert "--gate-log" in report[0] and str(stubs.parent / "gate.log") in report[0], report
+
+
+@needs_bash
+def test_gate_keeps_its_output_in_the_gate_log(stubs: Path) -> None:
+    """MKC-309.1: the report reads the pytest counts from this log."""
+    code, out, _ = _run_gate(stubs)
+    assert code == 0, out
+    log = (stubs.parent / "gate.log").read_text(encoding="utf-8")
+    assert "== backend: pytest" in log
+    assert "-- ok: docs: check scripts" in log
 
 
 @needs_bash
@@ -134,6 +149,7 @@ def test_gate_passes_when_every_step_passes(stubs: Path) -> None:
         "python3 scripts/check_handoff.py",
         "bash scripts/test_mkc_deploy.sh",
         "bash scripts/test_cd_deploy.sh",
+        "python3 scripts/pr_docs_report.py",  # MKC-309.1
     ],
 )
 def test_gate_fails_when_one_step_fails(stubs: Path, failing: str) -> None:

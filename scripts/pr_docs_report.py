@@ -1,0 +1,201 @@
+"""Catch a stale PR body and a stale restart file before review (MKC-309.1, decision 114).
+
+Run by scripts/pre_pr.sh as its last step, and by hand on a draft body or an open PR.
+Named outside `scripts/check_*.py`: CI's `docs` job runs every `check_*.py` with no
+arguments, and CI has no PR body, no gate summary and no `gh` login.
+
+Checks, for the non-merge commits in BASE..HEAD:
+
+- **PR body** (from `--body FILE`, else `--pr N` through `gh`; skipped with a note when
+  neither is given, so the gate never fails on an open PR's body that is stale only
+  because the new gate output is not in it yet: update the body, then `--pr N`):
+  - it names the head commit and every non-merge commit of the branch (7-character sha);
+  - every pytest summary line in it (`=== 2420 passed, 5 skipped ... in 225.42s ===`)
+    carries the counts of the gate run on the head (the summary file `pre_pr.sh` writes).
+- **Restart file** (`handoff/lane-*.md` the branch changed, else `HANDOFF.md`), when the
+  branch changed a non-Markdown file:
+  - the last commit that changed it is not older than the last commit that changed a
+    non-Markdown file; a commit that touches only `uv.lock` or migrations is exempt (the
+    coordinator's `uv lock` and migration re-chain on a lane branch);
+  - it names the ticket (`MKC-<n>` from the branch `mkc-<n>-<slug>`) and, with a PR
+    number, `PR #<n>`.
+- **Ticket docs**, when the branch changed a non-Markdown file: the status doc gains a
+  line naming `MKC-<n>`; the backlog gains one too, or a warning is printed (PR #304
+  passed review without it).
+
+Usage:
+  python scripts/pr_docs_report.py [--base BASE] [--body FILE | --pr N]
+                                   [--gate-log LOG] [--summary FILE]
+  --gate-log LOG  read the pytest counts from the gate's log and write the summary first
+Exit code 0 = ok, 1 = problems.
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+STATUS = "docs/241120261430-project-status.md"
+BACKLOG = "docs/superpowers/plans/241120261500-ticket-backlog.md"
+PYTEST = re.compile(r"^=+ (\d+ (?:passed|failed|error).*?) in [\d.]+s(?: \([\d:]+\))? =+\s*$")
+BRANCH = re.compile(r"^mkc-(\d+)-")
+
+
+def git(*args: str) -> str:
+    done = subprocess.run(["git", *args], capture_output=True, text=True, check=True)
+    return done.stdout
+
+
+def default_summary() -> Path:
+    log = os.environ.get("PRE_PR_LOG")
+    if log:
+        return Path(log).with_name("summary.json")
+    return Path(git("rev-parse", "--show-toplevel").strip()) / ".cache" / "pre_pr" / "summary.json"
+
+
+def pytest_counts(text: str) -> list[str]:
+    return [m.group(1) for line in text.splitlines() if (m := PYTEST.match(line.strip()))]
+
+
+def write_summary(log: Path, summary: Path) -> None:
+    counts = pytest_counts(log.read_text(encoding="utf-8", errors="replace"))
+    head = git("rev-parse", "HEAD").strip()
+    summary.parent.mkdir(parents=True, exist_ok=True)
+    data = {"head": head, "pytest": counts[-1] if counts else None}
+    summary.write_text(json.dumps(data), encoding="utf-8")
+    print(f"gate summary: head {head[:7]}, pytest {data['pytest']}")
+
+
+def commits(base: str) -> list[tuple[str, list[str]]]:
+    """(sha, files) of the non-merge commits in base..HEAD, oldest first."""
+    out = git("log", "--no-merges", "--reverse", "--format=@%H", "--name-only", f"{base}..HEAD")
+    result: list[tuple[str, list[str]]] = []
+    for line in out.splitlines():
+        if line.startswith("@"):
+            result.append((line[1:], []))
+        elif line.strip() and result:
+            result[-1][1].append(line.strip())
+    return result
+
+
+def is_code(path: str) -> bool:
+    return not path.endswith(".md")
+
+
+def exempt(files: list[str]) -> bool:
+    """The coordinator's commits on a lane branch: only uv.lock or migrations."""
+    return all(f.endswith("uv.lock") or "/migrations/" in f for f in files)
+
+
+def open_pr_body(pr: int | None) -> tuple[str | None, int | None]:
+    gh = shutil.which("gh")  # finds gh.exe or gh.cmd on Windows too
+    if gh is None:
+        return None, pr
+    args = [gh, "pr", "view", *([str(pr)] if pr else []), "--json", "number,body"]
+    try:
+        done = subprocess.run(args, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None, pr
+    if done.returncode != 0:
+        return None, pr
+    data = json.loads(done.stdout)
+    return data["body"], data["number"]
+
+
+def body_problems(body: str, shas: list[str], summary: Path) -> list[str]:
+    found: list[str] = []
+    head = git("rev-parse", "HEAD").strip()
+    if head[:7] not in body:
+        found.append(f"PR body: does not name the head commit {head[:7]}")
+    found += [f"PR body: does not list the branch commit {s[:7]}" for s in shas if s[:7] not in body]
+    lines = pytest_counts(body)
+    try:
+        data = json.loads(summary.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    if data.get("head") != head:
+        found.append(f"no gate summary for the head {head[:7]}: run bash scripts/pre_pr.sh")
+    elif not lines:
+        found.append("PR body: no pytest summary line (copy it from the gate's output)")
+    else:
+        found += [
+            f"PR body: pytest line '{c}' is stale; the gate on the head says '{data['pytest']}'"
+            for c in lines
+            if c != data["pytest"]
+        ]
+    return found
+
+
+def added_lines(base: str, path: str) -> str:
+    diff = git("diff", f"{base}...HEAD", "--", path)
+    return "\n".join(l for l in diff.splitlines() if l.startswith("+") and not l.startswith("+++"))
+
+
+def restart_problems(base: str, history: list[tuple[str, list[str]]], pr: int | None) -> list[str]:
+    code = [i for i, (_, files) in enumerate(history) if any(map(is_code, files)) and not exempt(files)]
+    if not code:
+        return []
+    found: list[str] = []
+    touched = {f for _, files in history for f in files}
+    lanes = sorted(f for f in touched if re.fullmatch(r"handoff/lane-[\w-]+\.md", f))
+    candidates = lanes or (["HANDOFF.md"] if "HANDOFF.md" in touched else [])
+    branch = git("rev-parse", "--abbrev-ref", "HEAD").strip()
+    match = BRANCH.match(branch)
+    key = f"MKC-{match.group(1)}" if match else None
+    if not candidates:
+        found.append("restart file: the branch changed code but no handoff/lane-*.md or HANDOFF.md")
+    for path in candidates:
+        last = max(i for i, (_, files) in enumerate(history) if path in files)
+        if last < code[-1]:
+            sha = history[code[-1]][0][:7]
+            found.append(f"restart file: {path} was not updated after the code change in {sha}")
+        text = Path(git("rev-parse", "--show-toplevel").strip(), path).read_text(encoding="utf-8")
+        if key and key not in text:
+            found.append(f"restart file: {path} does not name {key}")
+        if pr and f"PR #{pr}" not in text:
+            found.append(f"restart file: {path} does not name PR #{pr}")
+    if key:
+        if key not in added_lines(base, STATUS):
+            found.append(f"status doc: {STATUS} gains no line naming {key}")
+        if key not in added_lines(base, BACKLOG):
+            print(f"warning: {BACKLOG} gains no line naming {key}; check its section is current")
+    return found
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--base", default="origin/main")
+    parser.add_argument("--body", type=Path)
+    parser.add_argument("--pr", type=int)
+    parser.add_argument("--gate-log", type=Path)
+    parser.add_argument("--summary", type=Path)
+    args = parser.parse_args(argv)
+    summary = args.summary or default_summary()
+    if args.gate_log:
+        write_summary(args.gate_log, summary)
+
+    history = commits(args.base)
+    pr = args.pr
+    body: str | None = None
+    if args.body:
+        body = args.body.read_text(encoding="utf-8")
+    elif pr:
+        body, pr = open_pr_body(pr)
+    found: list[str] = []
+    if body is None:
+        print("no PR body (no --body, no --pr): body checks skipped")
+    else:
+        found += body_problems(body, [sha for sha, _ in history], summary)
+    found += restart_problems(args.base, history, pr)
+    print(f"{len(history)} commits in {args.base}..HEAD (merges skipped)")
+    for p in found:
+        print(f"FAILED: {p}")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
