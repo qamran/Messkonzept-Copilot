@@ -155,7 +155,7 @@ def test_a_draft_waiting_for_approval_never_appears(
     seed(sessions, [B44])
     desk = Desk(sessions, operator_id=BERLIN)
     pending = Rec(BERLIN, "9.9", "Synthetic draft still pending", 7,
-                  [(CODE_PENDING, "stated", None)])  # fmt: skip
+                  ((CODE_PENDING, "stated", None),))  # fmt: skip
     desk.pending(pending.title, concept_key=pending.concept_key, body=pending.body())
 
     catalogue = get(api)

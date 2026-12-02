@@ -14,7 +14,7 @@ one (`musterstadt-netz`) that no config names, so a view built from the data mus
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
@@ -63,7 +63,7 @@ class Rec:
     number: str
     title: str
     page: int
-    lbs: Sequence[Mark] = field(default_factory=tuple)
+    lbs: tuple[Mark, ...] = ()
 
     @property
     def concept_key(self) -> str:
@@ -99,23 +99,23 @@ class Rec:
 
 # --- dataset A: the "Berlin 4.4 ≈ SachsenNetze 3-5" case and its neighbours ----------------
 
-B44 = Rec(BERLIN, "4.4", "Synthetic PV surplus with battery", 12, [(CODE_A, "stated", None)])
-S35 = Rec(SACHSEN, "3-5", "Synthetic PV and storage", 6, [(CODE_A, "inferred", None)])
+B44 = Rec(BERLIN, "4.4", "Synthetic PV surplus with battery", 12, ((CODE_A, "stated", None),))
+S35 = Rec(SACHSEN, "3-5", "Synthetic PV and storage", 6, ((CODE_A, "inferred", None),))
 B11 = Rec(
     BERLIN, "1.1", "Synthetic two-code concept", 3,
-    [(CODE_B, "stated", None), (CODE_C, "stated", CONDITION)],
+    ((CODE_B, "stated", None), (CODE_C, "stated", CONDITION)),
 )  # fmt: skip
-B21 = Rec(BERLIN, "2.1", "Synthetic sibling of 1.1", 5, [(CODE_B, "inferred", None)])
-B1 = Rec(BERLIN, "1", "Synthetic plain supply", 2, [(CODE_D, "stated", None)])
-S1 = Rec(SACHSEN, "1", "Synthetic concept without a code", 1, [])
+B21 = Rec(BERLIN, "2.1", "Synthetic sibling of 1.1", 5, ((CODE_B, "inferred", None),))
+B1 = Rec(BERLIN, "1", "Synthetic plain supply", 2, ((CODE_D, "stated", None),))
+S1 = Rec(SACHSEN, "1", "Synthetic concept without a code", 1, ())
 DATASET_A = (B44, S35, B11, B21, B1, S1)
 
 # --- dataset B: other numbers, other codes, a third operator -------------------------------
 
-B21_F = Rec(BERLIN, "2.1", "Synthetic shared supply", 5, [(CODE_F, "stated", None)])
-MA2_F = Rec(MUSTER, "A-2", "Synthetic Musterstadt supply", 9, [(CODE_F, "inferred", None)])
-B44_G = Rec(BERLIN, "4.4", "Synthetic Berlin-only concept", 12, [(CODE_G, "stated", None)])
-S35_H = Rec(SACHSEN, "3-5", "Synthetic Sachsen-only concept", 6, [(CODE_H, "stated", None)])
+B21_F = Rec(BERLIN, "2.1", "Synthetic shared supply", 5, ((CODE_F, "stated", None),))
+MA2_F = Rec(MUSTER, "A-2", "Synthetic Musterstadt supply", 9, ((CODE_F, "inferred", None),))
+B44_G = Rec(BERLIN, "4.4", "Synthetic Berlin-only concept", 12, ((CODE_G, "stated", None),))
+S35_H = Rec(SACHSEN, "3-5", "Synthetic Sachsen-only concept", 6, ((CODE_H, "stated", None),))
 DATASET_B = (B21_F, MA2_F, B44_G, S35_H)
 
 
