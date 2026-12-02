@@ -1,6 +1,6 @@
 # Lane F: Catalogue and comparison view
 
-**Last updated:** 02.12.2026, 18:55
+**Last updated:** 02.12.2026, 18:59
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -13,7 +13,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-41 (`#41`, catalogue and comparison view)
 
-- **State:** the test agent's red tests are committed (`f257000` to `3d0a9e4`). The development agent has not started. No sub-issues yet.
+- **State:** the test agent's red tests are committed (`f257000` to `20180f2`, the lane file in `fbcbc49`). The development agent has not started. No sub-issues yet.
 - **Coordinator rulings (pinned in the tests):** (1) only committed records, per operator; a draft or pending approval never appears; (2) rows grouped by LBS code from the data, each concept with its own stated or inferred marker, concepts without a code listed apart; (3) `GET /api/catalogue` and `GET /api/catalogue/comparison`, read-only; (4) the page never renders an inferred code as stated; (5) synthetic records only, Berlin alone handled cleanly; (6) no model calls.
 - **Access (test agent's choice):** any signed-in user (`require_user`), not admin. `/api/advisor/recommend` reads the same table for any signed-in user, and MKC-43 makes the view public.
 
@@ -29,17 +29,18 @@ Frontend:
 
 - `src/pages/CataloguePage.fixtures.ts` (fixtures): synthetic responses in the backend's shapes for datasets A and B and Berlin alone.
 - `src/lib/catalogue.test.ts` (3): `fetchCatalogue()` reads `GET /api/catalogue`, `fetchComparison()` reads `GET /api/catalogue/comparison`, both throw with the status; types `Catalogue` and `Comparison`.
-- `src/pages/CataloguePage.test.tsx` (9): `CataloguePage` (no props); a level-1 heading "Catalogue"; a table named "LBS comparison" with a column header per operator and a row header per code; 4.4 and 3-5 in their operators' cells of the shared code's row; each list item reads "Messkonzept <number>", the title, "page <page>" and "(stated)" or "(inferred)", and an inferred item never contains "(stated)"; two concepts in one cell with the condition; a region "No LBS code"; a region per operator; other data gives other columns and rows; Berlin alone without a partner column or alert; an alert and no table on error.
+- `src/pages/CataloguePage.test.tsx` (10): `CataloguePage` (no props); a level-1 heading "Catalogue"; a table named "LBS comparison" with a column header per operator and a row header per code; 4.4 and 3-5 in their operators' cells of the shared code's row; each list item reads "Messkonzept <number>", the title, "page <page>" and "(stated)" or "(inferred)", and an inferred item never contains "(stated)"; every list item of an inferred-only concept anywhere on the page (the per-operator lists too) never reads "(stated)" and reads "(inferred)" when it shows the code; two concepts in one cell with the condition; a region "No LBS code"; a region per operator; other data gives other columns and rows; Berlin alone without a partner column or alert; an alert and no table on error.
 - `src/App.catalogue.test.tsx` (2): `/catalogue` shows the page to a signed-in user without the admin role; the navigation has a link "Catalogue" to `/catalogue`.
 
-Red run (02.12.2026, 18:55; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc`):
+Red run (backend 02.12.2026, 18:55; frontend re-run after `20180f2`, 18:59; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc`):
 
 - `uv run pytest tests/catalogue/test_catalogue_api.py tests/catalogue/test_catalogue_comparison.py -q`: `21 failed in 3.67s`. Every failure is the missing route: 10 `AssertionError: assert 404 == 200`, 9 `AssertionError: {"detail":"Not Found"}` (`assert 404 == 200`), 2 `AssertionError: assert 404 == 401`.
 - `uv run pytest tests/catalogue -q`: `21 failed, 63 passed in 13.95s` (MKC-30's tests stay green).
 - `npx vitest run src/lib/catalogue.test.ts src/pages/CataloguePage.test.tsx src/App.catalogue.test.tsx`: `Test Files  3 failed (3)`, `Tests  2 failed (2)`. Reasons: `Failed to resolve import "./catalogue"`, `Failed to resolve import "./CataloguePage"`, `Unable to find role="heading" and name /catalogue/i`, `Unable to find an accessible element with the role "link" and name "Catalogue"`.
 - `npx vitest run`: `Test Files  3 failed | 57 passed (60)`, `Tests  2 failed | 294 passed (296)`.
 - `ruff check .`, `ruff format --check .`, `uv run mypy` and `eslint` on the new files pass. `tsc -b` reports only the two missing modules.
-- Satisfiable: a throwaway route and page kept in the scratchpad, outside the repo, made all 21 backend tests and the 12 lib and page tests pass. With that page printing "(stated)" for every code, the marker test and the other-data test failed.
+- Satisfiable: a throwaway route and page kept in the scratchpad, outside the repo, made all 21 backend tests and the 13 lib and page tests pass. With that page printing "(stated)" for every code in the table, the marker test and the other-data test failed; with its per-operator lists printing bare codes or "(stated)", the page-wide marker test failed. The two `App.catalogue` tests were not run against a stub.
+- `python scripts/commit_report.py origin/main`: over 200 lines, to disclose in the PR: `af37505` 202 lines (a test file).
 
 ## Next steps
 
@@ -47,4 +48,6 @@ Red run (02.12.2026, 18:55; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mk
 
 ## Recent log
 
-- **02.12.2026 18:55** Test agent: red tests committed (`f257000` to `3d0a9e4`): backend 21 failed (404, no route), frontend 2 failed and 2 suites unresolved (no module); lane file created.
+- **02.12.2026 18:59** Test agent: the page-wide marker test (`20180f2`), red (the page is missing).
+- **02.12.2026 18:57** Test agent: lane file created (`fbcbc49`).
+- **02.12.2026 18:55** Test agent: red tests committed (`f257000` to `3d0a9e4`): backend 21 failed (404, no route), frontend 2 failed and 2 suites unresolved (no module).
