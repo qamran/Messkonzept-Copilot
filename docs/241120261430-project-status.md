@@ -119,6 +119,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-309** (coordinator, wave 9; decision 114): the pre-PR gate catches stale docs. `scripts/pr_docs_report.py` runs last in `scripts/pre_pr.sh`: the PR body names the head and every commit and carries the gate's pytest counts for the head; the restart file was updated after the last code change and names the ticket (and, checked with `--pr N`, the PR); the status doc names the ticket (the backlog only warns). AGENTS.md has the docs-fresh pass (development agent, before every push) and the docs-drift pass (coordinator, before every review); the PR template names the head and the commits. Success criterion 4 (the next three lane PRs get no stale-docs finding) is tracked in `HANDOFF.md` after the merge. **Spend:** none.
 - **MKC-41 done** (lane F, wave 9): PR #330 merged 02.12.2026 20:44 as `c779de7` after a review PASS. The catalogue and comparison view (feature 59). `GET /api/catalogue` and `GET /api/catalogue/comparison` (any signed-in user, read-only) and the page `/catalogue` with a "Catalogue" link in the navigation. Decisions 118 and 119 (block 118–120; 120 not used). Details: section "Catalogue view (MKC-41)". **Spend:** none (no model call).
 - **MKC-40 done** (lane E, wave 9): PR #331 merged 02.12.2026 21:07 as `cb8f15c` after a review PASS (sub-issues MKC-40.1 to 40.4, #326–#329). The runs page `/runs` and its trace view. Built: `mkc.harness.start` (one start function for `mkc run start` and `POST /api/runs`), `mkc.api.runs_page` (run list, start, resume, trace, usage), the page with backup status and usage, and a confirmation before a start that names the cost limit. Decisions 115 and 116 (block 115–117; 117 not used). Follow-ups: MKC-333 (Resume asks for confirmation too, the user's decision after the review) and the open mutation survivor S11 (the concept key's `page-N` fallback, moved unchanged from MKC-21). Details: section "Runs page (MKC-40)". **Spend:** none (no model call, no live call).
+- **MKC-48** (lane C, wave 9; decisions 124 to 126): E8, the decision-layer evaluation, built on replay and synthetic sets with no live call; sub-issues MKC-48.1 to 48.4 (#351–#354). Built: the four labelled sets in `eval/e8/` and their check, the E8 runner and report (`mkc eval e8`), tuning on dev with the bands pinned per model id (`MKC_DECISION_BANDS_FILE`), and the replay key fix N4. Waits for the final eval: the user's verification of the sets (form: follow-up MKC-355), the live run of both backends and the real tuning. Details: section "Decision layer evaluation (MKC-48)". **Spend:** none (no live call).
 
 ## Key documents
 
@@ -463,6 +464,17 @@ User choices:
 - **For MKC-51:** bind `retrieve(..., guard=lambda t: guard_text(decisions, t, "retrieved") is not None)` and show `RetrievedChunk.flagged`.
 - **Not built:** the Noul `confidence` the pinned library drops (it cannot be read without changing the library).
 - **LLM spend (MKC-47):** 7 live calls on synthetic text: `llm` EUR 0.00018238788, 0.00027802629, 0.00018452781 and the advisor's nine-question request EUR 0.00092115756; `jev` USD 1.3356e-05, 1.6884e-05, 1.4826e-05. Logged in `handoff/lane-c.md`.
+
+## Decision layer evaluation (MKC-48)
+
+- **State (02.12.2026):** built in lane C, branch `mkc-48-decision-eval`, sub-issues MKC-48.1 to 48.4 (`#351`–`#354`); PR for review. No live call.
+- **What it does (decisions 124 to 126, ADR 004 amendment):**
+  - four synthetic labelled sets in `eval/e8/` (scope, stated, injection, triage), every item `derived`; `mkc.eval.e8_sets` checks them and lists the disagreements the user answers
+  - `mkc eval e8` asks each item what production asks (the advisor's one combined request; the page question alone for triage) through `llm` (replays) and `jev` (live only) and writes `<ddMMyyyyHHmm>-e8.json` and `.md`: accuracy, unsure share, confident accuracy, Brier score, ECE, latency and spend (EUR, with the USD amount and the rate of `models.yaml`) per set and backend; Score is listed as not measured
+  - `--pin` tunes the bands on dev and pins them per answering model id in `backend/data/decision_bands.yaml` (`MKC_DECISION_BANDS_FILE`, in the image); the wiring and the advisor read the bands of the model that answered
+  - the replay key includes `chat_structured`'s structured-output method (N4)
+- **Waits for the final eval:** the user's verification of the sets (form: follow-up MKC-355; drafted, cross-checked items come with it), the live run of both backends, and the real tuning and pinning (`mkc eval e8 --split dev --backend llm --backend jev --pin` with `MKC_MODEL_MODE=live`, then `--split test` for the report).
+- **For lane B (MKC-317):** two new facts in `FACT_TEXT` need `stated` items: `test_the_committed_stated_set_covers_every_fact` asks for every fact key.
 
 ## Catalogue view (MKC-41)
 

@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 02.12.2026, 23:36
+**Last updated:** 02.12.2026, 23:38
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-48` (`#48`), E8 decision-layer evaluation (feature 68): the test agent's red acceptance tests are committed (below). Next: the development agent (sub-issues, then green). Coordinator rulings (wave 9): no live call; the runner, the set format, the check and the tuning are built and tested on replay and synthetic fixtures; the user's verification of the sets, the real tuning and the live run of both backends wait for the final eval (the PR body says which criteria wait). Carried from the MKC-47 review: N4 (the replay key ignores `chat_structured`'s `method`): fix it; N5 (the shipped bands over-ask): the tuning addresses it.
+- `MKC-48` (`#48`), E8 decision-layer evaluation (feature 68): built by the development agent on the test agent's red tests (sub-issues MKC-48.1 to 48.4, `#351`–`#354`); decisions 124 to 126, ADR 004 amendment, status doc and runbook updated. Follow-up for the user's form: MKC-355 (`#355`, Backlog). No live call. Waits for the final eval: the user's verification of the sets, the live run of both backends, the real tuning and pinning. Carried from the MKC-47 review: N4 fixed (decision 126); N5: the tuning addresses it (decision 125).
 
 ### Development (MKC-48)
 
@@ -274,7 +274,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. Development agent (MKC-48): sub-issues, then make the red tests green; the committed set files under `eval/e8/`, `backend/data/decision_bands.yaml`, decisions in 124–126, the status doc's MKC-48 section; the gate, the PR. The live run, the real tuning and the user's verification of the sets wait for the final eval.
+1. MKC-48: the gate, the PR, then the test agent's mutation pass and the review. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. Lane B's MKC-317 adds two facts: whichever PR merges second needs `stated` items for them (`test_the_committed_stated_set_covers_every_fact`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
 3. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
 
@@ -285,6 +285,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **02.12.2026 23:38** Development agent (MKC-48.4): docs. Decisions 124 (E8: sets, request shape, metrics, Score not measured, the command, currency), 125 (tuning and the bands pinned per model id) and 126 (N4) in design section 18; ADR 004 amendment; status doc: an MKC-48 line in wave 9 and the section "Decision layer evaluation (MKC-48)"; runbook: section "Decision-layer evaluation, E8 (MKC-48)" with `MKC_DECISION_BANDS_FILE` and `mkc eval e8`. Follow-up MKC-355 (#355, the user's form for the disagreements) opened, assigned `qamran`, on the board in Backlog.
 
 - **02.12.2026 23:36** Development agent (MKC-48.3): `mkc eval e8` appended at the end of `cli.py` as its own block (`--split`, `--backend llm|jev`, `--sets`, `--out`, `--pin`, `--precision`); lane A's lines unchanged. `jev` is refused outside `MKC_MODEL_MODE=live` before anything is built; `--pin` only on dev. `uv run pytest -q tests/eval tests/test_cli.py`: "166 passed".
 

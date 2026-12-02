@@ -135,3 +135,12 @@ Decisions 96 to 98, by the development agent of lane C.
   - The dropped Noul `confidence` cannot be recovered without changing the pinned library: logged, not built.
 - **Wiring:** the advisor's scope guard, follow-up gating and injection guard run in one request after the extraction (decision 97). The seams for extracted text, page triage and review priority are functions in `mkc.decision.wiring` that lane A's MKC-29 calls; the retriever takes a guard hook that MKC-51 binds (decision 98).
 - **Live check (30.11.2026, synthetic household text):** one `noul`, `choice` and `score` per backend, six calls, all answered as expected. `llm`: EUR 0.00018238788, 0.00027802629, 0.00018452781 (`json_schema` works on this model through OpenRouter). `jev` (`typesafe/jev-1.14-20261014`): USD 1.3356e-05, 1.6884e-05, 1.4826e-05.
+
+## Amendment (02.12.2026, MKC-48): E8 and the pinned bands
+
+Decisions 124 to 126, by the development agent of lane C.
+
+- **E8 (`mkc.eval.e8`, `mkc eval e8`):** four synthetic labelled sets (scope, "is it stated?", injection, page triage) in `eval/e8/`, run through `llm` and `jev` with the request production sends (the advisor's one combined request; the page question alone). Per set and backend: accuracy, the unsure share and the accuracy of the confident answers, Brier score and ECE, mean latency, spend in EUR with the native USD amount. Score is not measured (no set). `jev` runs only live.
+- **Jev's cost:** read from OpenRouter's `usage.cost` (USD) on each response through a response hook on the HTTP client (`providers.decision_http_client`); `ClassifierResponse.usage` drops it.
+- **Bands pinned per model id:** tuned on dev (`tune_bands`: the fewest unsure answers that keep the precision, ties to the widest band) and written by `mkc eval e8 --pin` into `backend/data/decision_bands.yaml` (`MKC_DECISION_BANDS_FILE`, shipped in the image). The wiring reads the bands of the model that answered; `DEFAULT_BANDS` stay as shipped for any model not pinned. No model is pinned yet: the real tuning runs with the final eval.
+- **Replay key:** it includes `chat_structured`'s structured-output method when one is given (N4 of the MKC-47 review); keys recorded without one are unchanged.
