@@ -1,17 +1,17 @@
 # Lane E: runs page and trace view
 
-**Last updated:** 02.12.2026, 20:00
+**Last updated:** 02.12.2026, 20:01
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-40`
 - **Branch and worktree:** `mkc-40-runs-page` (cut from `main` `0abfd0c`)
 - **Owns:** `backend/src/mkc/api/runs.py` (lane A's file, granted for MKC-40), new modules under `backend/src/mkc/api/`, `backend/src/mkc/harness/start.py` and the `run start` body in `cli.py` (coordinator ruling 1), one `include_router` line in `app.py`, `frontend/src/pages/RunsPage*`, `frontend/src/pages/RunTrace*`, `frontend/src/components/runs/`, `frontend/src/lib/runs*`, one route and one nav link (`App.tsx`, `AppShell.tsx`), one append block in `config.py` and `.env.example`, new backend tests under `backend/tests/api/` and `backend/tests/runs/`
-- **Decision numbers:** 115–117
+- **Decision numbers:** 115–117 (115 and 116 used, 117 not used)
 
 ## In progress
 
-- `MKC-40` (`#40`), Runs page and trace view: the test agent's red tests are committed (`eee549b`..`73ffd1a`). The development agent built it in sub-issues MKC-40.1 (#326, one start function), 40.2 (#327, the runs API), 40.3 (#328, the page) and 40.4 (#329, docs); the red tests are unchanged and green. Decision 115; 116 and 117 not used.
+- `MKC-40` (`#40`), Runs page and trace view: the test agent's red tests are committed (`eee549b`..`73ffd1a`). The development agent built it in sub-issues MKC-40.1 (#326, one start function), 40.2 (#327, the runs API), 40.3 (#328, the page) and 40.4 (#329, docs); the red tests are green; one changed: the start test confirms in the dialog first (the user's decision). Decisions 115 and 116 (the start confirmation, the user's decision of 02.12.2026); 117 not used.
 
 ### Red tests (MKC-40)
 
@@ -61,7 +61,7 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 1. Start logic: extracted to `mkc.harness.start.start_run`; `mkc run start` and `POST /api/runs` call it; the API looks up `mkc.cli.make_documents` per request.
 2. Operator from the items' `task.operator_id`: built.
-3. Cost from the run report's source (`run_usage`) for every mode: built; a baseline run shows 0, so no baseline test.
+3. Cost from the run report's source (`run_usage`): built for full mode. Coordinator ruling on PR #331: a 0 the source didn't count is a fake number, so a baseline run's cost and steps come from its `run_log` model rows (`test_runs_baseline_limits.py`).
 4. Storage = summed `blob.size`, labelled "Stored blobs" on the page.
 5. `GET /api/admin/usage`: built.
 6. Langfuse configured = both keys set; the link is `<host>/trace/<trace id>` (Langfuse's redirect route), no project id setting.
@@ -71,16 +71,19 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 ### Development agent's tests (MKC-40)
 
 - `backend/tests/runs/test_runs_extra.py`: `created_at`, the Langfuse link form (red first, `0012f49`), a 422 for an operation that refuses its arguments and null usage on a failed query (written after the code; each fails when its branch is mutated).
+- `backend/tests/runs/test_runs_baseline_limits.py`: a baseline run's cost and steps from `run_log`, and `GET /api/runs/limits` (red first, `38066c1`).
+- `frontend/src/pages/RunsPage.confirm.test.tsx`: the start dialog (operator, live calls, cost limit or "unknown"), cancel posts nothing, confirm posts once (red first, `af5bda0`). The test agent's start test in `RunsPage.test.tsx` now clicks "Confirm start" first (the user's decision).
 - `frontend/src/pages/RunsPage.labels.test.tsx`: the created and stored-blobs labels (red first, `1f091f5`), and no href for a non-http(s) link (written after the code; fails when `linkTarget` is mutated).
 
 ## Next steps
 
 1. Review: PR #331 (`mkc-40-runs-page`), opened 02.12.2026 19:27; starts once `gh pr checks` is green.
 2. Test agent: mutation pass on the development agent's code.
-3. Open for the coordinator: `mkc run resume` could call `resume_run` (a `cli.py` change outside this ticket's grant); a baseline run's cost shows 0 (ruling 3: the run report's source).
+3. Possible follow-up (coordinator ruling on PR #331: leave it for now): `mkc run resume` could call `resume_run`.
 
 ## Recent log
 
+- **02.12.2026 20:01** Development agent: docs for the rulings on PR #331 (decision 116, decision 115's baseline clause, status doc, backlog, lane file); gate next.
 - **02.12.2026 20:00** Development agent: the start confirmation dialog (`StartDialog`, `loadCostLimit`); `npx vitest run src/pages/RunsPage`: 25 passed.
 - **02.12.2026 19:59** Development agent: baseline cost and steps from `run_log`, `GET /api/runs/limits`; `uv run pytest -q tests/runs`: 36 passed.
 - **02.12.2026 19:58** Development agent: coordinator rulings on PR #331: red tests for baseline cost and steps from `run_log` and `GET /api/runs/limits` (2 failed), and for the start confirmation dialog (5 failed, including the test agent's start test, now confirming first).
