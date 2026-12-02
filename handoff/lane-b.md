@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 12:00
+**Last updated:** 02.12.2026, 12:01
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -20,6 +20,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
   5. Decisions 111–113 for MKC-38.
 - **Development agent, commits so far:**
   - `mkc.advisor.explain`: models, `recommend` (template), `check_citations`, `recommend_site`; `test_explain.py` 35 passed.
+  - `POST /api/advisor/recommend` in `mkc.advisor.api` (no model client; a `CitationError` is a 500); `test_recommend_api.py` 6 passed.
 
 ### MKC-38 red tests (test agent, 02.12.2026)
 
