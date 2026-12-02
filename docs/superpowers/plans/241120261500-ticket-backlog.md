@@ -1010,6 +1010,24 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 
 ---
 
+## Process tickets
+
+Coordinator tickets that change how the agents work, not the product.
+
+### MKC-309: Catch stale docs before review
+
+- **Goal:** stop review FAILs on stale docs (PRs #287, #304, #306 and #308 failed on docs that no longer matched the code or the branch).
+- **Scope:** `scripts/pr_docs_report.py`, run last by `scripts/pre_pr.sh`; the AGENTS.md docs-fresh pass (development agent) and docs-drift pass (coordinator); the PR template's head and commit list. Sub-issues MKC-309.1 to 309.3 (`#319`–`#321`).
+- **Depends on:** none.
+- **Interfaces:** `python scripts/pr_docs_report.py [--base BASE] [--body FILE | --pr N] [--gate-log LOG] [--summary FILE]`; `PR_BODY` and `PRE_PR_LOG` for the gate.
+- **Test:** pytest on throwaway repos and bodies (`test_pr_docs_report.py`), the gate's stubbed runs (`test_pre_pr.py`), `check_agents.py` and `check_templates.py`; calibrated on the heads of 8 merged PRs.
+- **Success criteria:**
+  - [ ] `pre_pr.sh` fails when the PR body misses a branch commit or carries stale test counts.
+  - [ ] `pre_pr.sh` fails when code changed after the lane file's last update.
+  - [ ] AGENTS.md has the docs-fresh pass (development agent) and the docs-drift pass (coordinator, before review); `check_agents.py` asserts both.
+  - [ ] The next three lane PRs get no review finding about stale docs (tracked in `HANDOFF.md` after the merge).
+- **As built (decision 114):** the coordinator's notes on #309 (comment of 02.12.2026): the script is named outside `check_*.py`, the board status is not checked, the backlog is a warning.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |

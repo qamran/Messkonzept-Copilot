@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 02.12.2026, 17:57
+**Last updated:** 02.12.2026, 18:27
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -115,6 +115,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-313 done** (lane B, wave 8): PR #314 merged 02.12.2026 13:54. Production makes live model calls. The chart's `values.yaml` sets `MKC_MODEL_MODE: live` (API and worker); the kind values set `replay`; `scripts/check_helm.py` checks both. The OpenRouter key is in `mkc-secrets` (the coordinator, 02.12.2026). Runbook section "Production model settings (MKC-313)". No decision number. **Spend:** none in the ticket; from the deploy, `/advisor` facts calls and the review queue's decision checks (up to two `decide` requests per waiting draft) spend on the OpenRouter key (no per-request limit; the key's credit limit caps them).
 - **MKC-315 done** (lane B, wave 8): PR #316 merged 02.12.2026 16:41 after a review PASS. The advisor shows the concepts that depend on unknown facts. Found in production (02.12.2026): an open generation meter gave "No matching concept" and the questions had no answer control. Built: `MatchResult.conditional` (concepts that fit depending on an open fact, with the answer each needs), the `conditional` recommendation status with a citation per conditional concept and the answers per open question, answer buttons on `/advisor` that re-run questions and recommendation, and a facts form that covers every fact the matcher uses. Decision 112 (block 111–113). Success criterion 3 was checked with the user in production after the deploy: the site with an open generation meter shows 2.2, 3.3, 4.2 and 5.2 under "Depends on your answer", and answering "no" gives 2.2 (LBS `9992000000042`, page 13). Follow-up MKC-317. **Spend:** none (no model call, no live call).
 - **Wave 8 done (02.12.2026):** MKC-31 (lane A) and, in lane B, MKC-37, MKC-307, MKC-38, MKC-313 and MKC-315, each merged after a review PASS and deployed. Production now has the 19 approved Berlin records, the rule table (the 5 `needs_review` rows verified by the user) and live model calls; the core advisor flow works there (the user's site gave Messkonzept 2.2, LBS `9992000000042`, page 13). Decision 113 is not used. **Next: wave 9** is MKC-309 (a gate check for stale docs), MKC-40 and MKC-41 (runs and catalogue pages), MKC-317 (lane B) and the unblocked MKC-48 (lane C) and MKC-51 (lane D).
+- **MKC-309** (coordinator, wave 9; decision 114): the pre-PR gate catches stale docs. `scripts/pr_docs_report.py` runs last in `scripts/pre_pr.sh`: the PR body names the head and every commit and carries the gate's pytest counts for the head; the restart file was updated after the last code change and names the ticket and the PR; the status doc names the ticket (the backlog only warns). AGENTS.md has the docs-fresh pass (development agent, before every push) and the docs-drift pass (coordinator, before every review); the PR template names the head and the commits. Success criterion 4 (the next three lane PRs get no stale-docs finding) is tracked in `HANDOFF.md` after the merge. **Spend:** none.
 
 ## Key documents
 
@@ -196,7 +197,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 105–107 | lane A, extraction (MKC-31) | 8 |
 | 108–110 | lane B, advisor (MKC-37) | 8 |
 | 111–113 | lane B, advisor (MKC-38 and MKC-315; 113 not used) | 8 |
-| 114– | later waves: the coordinator assigns blocks when a wave starts | 9 |
+| 114 | coordinator (stale-docs gate, MKC-309) | 9 |
+| 115– | later waves: the coordinator assigns blocks when a wave starts | 9 |
 
 ## Open items
 
