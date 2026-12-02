@@ -2,8 +2,9 @@
 
 The timeline is the run's `run_log` rows in order (the tracer writes one row per model call
 attempt, tool call, stop, outage and retrieval; the stored turns hold the same calls, so
-they add no second event). Each event has `kind`, `name`, `at` (the row's time), `cost_eur`
-(null where unknown) and `ok`.
+each call shows once, never once from each source). Each event has `kind`, `name`, `at` (the
+row's time), `cost_eur` (null where unknown) and `ok`. A turn with no `run_log` row (a run
+traced before MKC-19) is not pinned here.
 
 The Langfuse link: when Langfuse is configured (both keys set, as
 `LangfuseSink.from_settings` requires) and the run has a trace id, `langfuse_url` is a URL
@@ -15,9 +16,11 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from mkc.db.models import RunLog
+from mkc.db.models import Item, RunLog, Turn
+from mkc.models.types import Message, ToolCall
 from tests.runs.desk import (
     LANGFUSE_HOST,
     RUNS,
@@ -43,13 +46,27 @@ def trace_path(run_id: int) -> str:
     return f"{RUNS}/{run_id}/trace"
 
 
+def stored_turn(item_id: int, number: int, tool: str, cost: str) -> Turn:
+    """A turn as `save_turn` stores it: the assistant message with one call, its result."""
+    call = ToolCall(id=f"c{number}", name=tool, args={})
+    message = Message(role="assistant", content="", tool_calls=[call])
+    return Turn(item_id=item_id, number=number, assistant=message.model_dump(mode="json"),
+                tool_results=[{"tool_call_id": call.id, "name": tool, "result": {"ok": True}}],
+                cost_eur=Decimal(cost))  # fmt: skip
+
+
 def traced_run(sessions: sessionmaker[Session], trace_id: str | None = TRACE_ID) -> int:
     """A stopped run with the `TIMELINE` rows in `run_log`, and another run's rows between
-    them that must not show."""
+    them that must not show. Its item also has the two stored turns of the same calls (the
+    model replies that asked for `extract_text` and `save_draft`): they hold calls the
+    `run_log` rows already show, so they must not show a second time."""
     run_id = add_run(sessions, "failed", state="stopped", stop_reason="cost_limit",
                      trace_id=trace_id)  # fmt: skip
     other = add_run(sessions, "queued")
     with sessions.begin() as session:
+        item_id = session.scalars(select(Item.id).where(Item.run_id == run_id)).one()
+        session.add_all([stored_turn(item_id, 1, "extract_text", "0.004100"),
+                         stored_turn(item_id, 2, "save_draft", "0.003000")])  # fmt: skip
         for step, (kind, name, ok, cost) in enumerate(TIMELINE, start=1):
             session.add(RunLog(run_id=run_id, item_id=None, step=step, kind=kind, name=name,
                                ok=ok, error=None if ok else "TransientModelError",
