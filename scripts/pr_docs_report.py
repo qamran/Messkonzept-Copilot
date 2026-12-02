@@ -19,7 +19,8 @@ Checks, for the non-merge commits in BASE..HEAD:
     non-Markdown file; a commit that touches only `uv.lock` or migrations is exempt (the
     coordinator's `uv lock` and migration re-chain on a lane branch);
   - it names the ticket (`MKC-<n>` from the branch `mkc-<n>-<slug>`) and, with a PR
-    number, `PR #<n>`.
+    number, `PR #<n>`, each as a whole word (`MKC-30` is not named by `MKC-309`, but
+    `MKC-30.1` names it; `PR #7` is not named by `PR #70`; MKC-334.2).
 - **Ticket docs**, when the branch changed a non-Markdown file: the status doc gains a
   line naming `MKC-<n>`; the backlog gains one too, or a warning is printed (PR #304
   passed review without it).
@@ -81,6 +82,12 @@ def commits(base: str) -> list[tuple[str, list[str]]]:
         elif line.strip() and result:
             result[-1][1].append(line.strip())
     return result
+
+
+def names(word: str, text: str) -> bool:
+    """`word` as a whole word: `MKC-30` is not named by `MKC-309` nor `PR #7` by `PR #70`,
+    but a sub-issue key `MKC-30.1` names `MKC-30` (MKC-334.2, decision 131)."""
+    return re.search(rf"(?<![\w-]){re.escape(word)}(?!\d)", text) is not None
 
 
 def is_code(path: str) -> bool:
@@ -162,14 +169,14 @@ def restart_problems(base: str, history: list[tuple[str, list[str]]], pr: int | 
             sha = history[code[-1]][0][:7]
             found.append(f"restart file: {path} was not updated after the code change in {sha}")
         text = Path(git("rev-parse", "--show-toplevel").strip(), path).read_text(encoding="utf-8")
-        if key and key not in text:
+        if key and not names(key, text):
             found.append(f"restart file: {path} does not name {key}")
-        if pr and f"PR #{pr}" not in text:
+        if pr and not names(f"PR #{pr}", text):
             found.append(f"restart file: {path} does not name PR #{pr}")
     if key:
-        if key not in added_lines(base, STATUS):
+        if not names(key, added_lines(base, STATUS)):
             found.append(f"status doc: {STATUS} gains no line naming {key}")
-        if key not in added_lines(base, BACKLOG):
+        if not names(key, added_lines(base, BACKLOG)):
             print(f"warning: {BACKLOG} gains no line naming {key}; check its section is current")
     return found
 
