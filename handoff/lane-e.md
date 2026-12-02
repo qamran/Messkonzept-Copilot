@@ -74,6 +74,7 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 ## Recent log
 
+- **02.12.2026 19:11** Development agent: the runs page on `/runs` behind `RequireAdmin`, nav link "Runs"; CI frontend job: lint and typecheck clean, 60 files and 314 tests passed, build ok (MKC-40.3).
 - **02.12.2026 19:11** Development agent: the run table, the trace view and the status panel (`frontend/src/components/runs/`).
 - **02.12.2026 19:11** Development agent: the runs page's API calls (`frontend/src/lib/runs.ts`).
 - **02.12.2026 19:08** Development agent: red vitest for the created label and the stored-blobs label (`RunsPage.labels.test.tsx`; fails on the missing page).

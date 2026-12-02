@@ -7,6 +7,7 @@ import { AdvisorPage } from '@/pages/AdvisorPage'
 import { AdvisorRulesPage } from '@/pages/AdvisorRulesPage'
 import { HomePage } from '@/pages/HomePage'
 import { ReviewPage } from '@/pages/ReviewPage'
+import { RunsPage } from '@/pages/RunsPage'
 import { SignInPage } from '@/pages/SignInPage'
 
 // MKC-36: the two catalogue operators until lane A serves an operator list.
@@ -43,6 +44,14 @@ export default function App() {
           element={
             <RequireAdmin>
               <ReviewPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/runs"
+          element={
+            <RequireAdmin>
+              <RunsPage operators={ADVISOR_OPERATORS} />
             </RequireAdmin>
           }
         />

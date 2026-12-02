@@ -1,0 +1,122 @@
+import { useEffect, useState } from 'react'
+
+import { RunTable } from '@/components/runs/RunTable'
+import { StatusPanel } from '@/components/runs/StatusPanel'
+import { TraceView } from '@/components/runs/TraceView'
+import { Button } from '@/components/ui/button'
+import {
+  type BackupStatus,
+  loadBackup,
+  loadRuns,
+  loadTrace,
+  loadUsage,
+  resumeRun,
+  type RunSummary,
+  type RunTrace,
+  startRun,
+  type Usage,
+} from '@/lib/runs'
+
+// MKC-40 (features 57 and 58): the runs page (admin only; the route sits behind `RequireAdmin`
+// and the backend checks the role on every request). It lists the runs with state, stop reason,
+// cost and steps, starts a run for an operator, resumes a stopped run, and opens a run's trace.
+// The worker runs every run; this page never runs one itself.
+
+type Operator = { id: string; label: string }
+
+export function RunsPage({ operators }: { operators: Operator[] }) {
+  const [runs, setRuns] = useState<RunSummary[] | null>(null)
+  const [backup, setBackup] = useState<BackupStatus | null | undefined>(undefined)
+  const [usage, setUsage] = useState<Usage | undefined>(undefined)
+  const [trace, setTrace] = useState<RunTrace | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const [operator, setOperator] = useState(operators[0]?.id ?? '')
+  const [busy, setBusy] = useState(false)
+  const [reloads, setReloads] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    loadRuns()
+      .then((loaded) => {
+        if (active) setRuns(loaded)
+      })
+      .catch((caught: unknown) => {
+        if (active) setMessage(caught instanceof Error ? caught.message : String(caught))
+      })
+    loadBackup().then((loaded) => {
+      if (active) setBackup(loaded)
+    })
+    loadUsage().then((loaded) => {
+      if (active) setUsage(loaded)
+    })
+    return () => {
+      active = false
+    }
+  }, [reloads])
+
+  async function act(action: () => Promise<string | null>) {
+    setBusy(true)
+    setMessage(null)
+    try {
+      setMessage(await action())
+    } catch (caught) {
+      setMessage(caught instanceof Error ? caught.message : String(caught))
+    } finally {
+      setBusy(false)
+      setReloads((n) => n + 1)
+    }
+  }
+
+  async function openTrace(runId: number) {
+    setMessage(null)
+    try {
+      setTrace(await loadTrace(runId))
+    } catch (caught) {
+      setTrace(null)
+      setMessage(caught instanceof Error ? caught.message : String(caught))
+    }
+  }
+
+  return (
+    <section className="space-y-4">
+      <h1 className="font-heading text-2xl font-semibold">Runs</h1>
+      <StatusPanel backup={backup} usage={usage} />
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (operator) void act(() => startRun(operator))
+        }}
+      >
+        <label className="flex flex-col text-sm">
+          Operator
+          <select
+            className="rounded-md border px-2 py-1"
+            value={operator}
+            onChange={(event) => setOperator(event.target.value)}
+          >
+            {operators.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button type="submit" disabled={busy || !operator}>
+          Start run
+        </Button>
+      </form>
+      {message && (
+        <p role="alert" className="text-sm text-red-700">
+          {message}
+        </p>
+      )}
+      {runs === null ? (
+        <p className="text-muted-foreground">Loading runs…</p>
+      ) : (
+        <RunTable runs={runs} onResume={(id) => void act(() => resumeRun(id))} onTrace={(id) => void openTrace(id)} />
+      )}
+      {trace && <TraceView trace={trace} />}
+    </section>
+  )
+}
