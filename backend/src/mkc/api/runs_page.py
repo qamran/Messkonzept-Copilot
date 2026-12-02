@@ -1,0 +1,199 @@
+"""The runs page's API (MKC-40, features 57 and 58): admin only.
+
+- `GET /api/runs`: the runs, newest first (by id), each with its operator (the items'
+  `task.operator_id`), mode, state, stop reason, cost and steps (the stored turns,
+  `run_usage`, as the run report counts them: a baseline run stores no turns, so it shows 0),
+  items per state (every state, 0 too), its times, trace id and Langfuse link.
+- `POST /api/runs` `{operator | items, mode?}`: `mkc run start`'s function (`start_run`);
+  the worker runs the run.
+- `POST /api/runs/{id}/resume`: `resume_run`; 409 with the reason, 404 for an unknown run.
+- `GET /api/runs/{id}/trace`: the run's `run_log` rows in order (one per model call
+  attempt, tool call, stop, outage and retrieval), and the Langfuse link.
+- `GET /api/admin/usage`: database bytes and stored blob bytes; null when unreadable.
+
+The Langfuse link is `<host>/trace/<trace id>` (Langfuse redirects it to the trace in its
+project) when both keys are set and the run has a trace id; null otherwise. No route builds a
+model client or an executor.
+"""
+
+import logging
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated, Any, Self
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, ConfigDict, model_validator
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session, sessionmaker
+
+from mkc.api.auth import User, require_admin
+from mkc.config import Settings
+from mkc.db.models import Blob, Item, Run, RunLog
+from mkc.db.session import get_engine
+from mkc.harness.limits import run_usage
+from mkc.harness.mode import HarnessMode
+from mkc.harness.start import (
+    CannotResume,
+    ItemSpec,
+    NoSuchRun,
+    RunOperationError,
+    resume_run,
+    start_run,
+)
+from mkc.harness.states import ItemState
+
+log = logging.getLogger("mkc.api")
+
+Admin = Annotated[User, Depends(require_admin)]
+
+
+class StartBody(BaseModel):
+    """Exactly one of `operator` and `items` (the `--items` file's entries)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    operator: str | None = None
+    items: list[ItemSpec] | None = None
+    mode: HarnessMode | None = None
+
+    @model_validator(mode="after")
+    def _one_source(self) -> Self:
+        if (self.operator is None) == (self.items is None):
+            raise ValueError("give exactly one of operator and items")
+        return self
+
+
+def langfuse_url(settings: Settings, trace_id: str | None) -> str | None:
+    """The run's trace in Langfuse, or None without the keys or a trace id."""
+    configured = settings.langfuse_public_key and settings.langfuse_secret_key.get_secret_value()
+    if not configured or not trace_id:
+        return None
+    return f"{settings.langfuse_base_url.rstrip('/')}/trace/{trace_id}"
+
+
+def _iso(value: datetime | None) -> str | None:
+    return None if value is None else value.isoformat()
+
+
+def _cost(value: Decimal | None) -> str | None:
+    return None if value is None else str(value)
+
+
+def build_router(settings: Settings) -> APIRouter:
+    """The routes, bound to the app's settings (the Langfuse keys and the default mode)."""
+    router = APIRouter(tags=["runs"])
+
+    @router.get("/api/runs")
+    def list_runs(_admin: Admin) -> list[dict[str, Any]]:
+        with Session(get_engine()) as session:
+            runs = session.scalars(select(Run).order_by(Run.id.desc())).all()
+            ids = [r.id for r in runs]
+            counts: dict[int, dict[str, int]] = {
+                i: dict.fromkeys((s.value for s in ItemState), 0) for i in ids
+            }
+            for run_id, state, n in session.execute(
+                select(Item.run_id, Item.state, func.count(Item.id))
+                .where(Item.run_id.in_(ids))
+                .group_by(Item.run_id, Item.state)
+            ):
+                counts[run_id][state] = n
+            operators: dict[int, str | None] = dict(
+                session.execute(
+                    select(Item.run_id, func.min(Item.task["operator_id"].astext))
+                    .where(Item.run_id.in_(ids))
+                    .group_by(Item.run_id)
+                ).all()
+            )
+            result = []
+            for run in runs:
+                usage = run_usage(session, run.id)
+                result.append(
+                    {
+                        "id": run.id,
+                        "operator": operators.get(run.id),
+                        "mode": run.mode,
+                        "state": run.state,
+                        "stop_reason": run.stop_reason,
+                        "cost_eur": str(usage.cost_eur),
+                        "steps": usage.steps,
+                        "items": counts[run.id],
+                        "created_at": _iso(run.created_at),
+                        "started_at": _iso(run.started_at),
+                        "updated_at": _iso(run.updated_at),
+                        "trace_id": run.trace_id,
+                        "langfuse_url": langfuse_url(settings, run.trace_id),
+                    }
+                )
+            return result
+
+    @router.post("/api/runs", status_code=status.HTTP_201_CREATED)
+    def start(body: StartBody, _admin: Admin) -> dict[str, Any]:
+        from mkc import cli  # looked up per request: the CLI's seam, faked in tests
+
+        try:
+            started = start_run(
+                settings, sessionmaker(get_engine()), mode=body.mode or settings.harness_mode,
+                make_documents=cli.make_documents, specs=body.items, operator=body.operator,
+            )  # fmt: skip
+        except RunOperationError as error:  # the new run rolled back
+            code = (
+                status.HTTP_422_UNPROCESSABLE_CONTENT
+                if error.code == "invalid_args"
+                else status.HTTP_502_BAD_GATEWAY
+            )
+            raise HTTPException(code, detail=str(error)) from None
+        return {"id": started.run_id, "state": "running", "mode": started.mode.value,
+                "items": started.items}  # fmt: skip
+
+    @router.post("/api/runs/{run_id}/resume")
+    def resume(run_id: int, _admin: Admin) -> dict[str, Any]:
+        try:
+            with sessionmaker(get_engine()).begin() as session:
+                before, reason = resume_run(session, run_id)
+                state = session.get_one(Run, run_id).state
+        except NoSuchRun as error:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=str(error)) from None
+        except CannotResume as error:
+            raise HTTPException(status.HTTP_409_CONFLICT, detail=str(error)) from None
+        return {"id": run_id, "state": state, "was": before, "stop_reason": reason}
+
+    @router.get("/api/runs/{run_id}/trace")
+    def trace(run_id: int, _admin: Admin) -> dict[str, Any]:
+        with Session(get_engine()) as session:
+            run = session.get(Run, run_id)
+            if run is None:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no run {run_id}")
+            rows = session.scalars(
+                select(RunLog).where(RunLog.run_id == run_id).order_by(RunLog.id)
+            ).all()
+            events = [
+                {"kind": r.kind, "name": r.name, "ok": r.ok, "error": r.error,
+                 "item_id": r.item_id, "step": r.step, "cost_eur": _cost(r.cost_eur),
+                 "latency_ms": r.latency_ms, "at": _iso(r.created_at)}
+                for r in rows
+            ]  # fmt: skip
+            return {
+                "run_id": run.id,
+                "trace_id": run.trace_id,
+                "langfuse_url": langfuse_url(settings, run.trace_id),
+                "events": events,
+            }
+
+    @router.get("/api/admin/usage")
+    def usage(_admin: Admin) -> dict[str, int | None]:
+        def read(query: Any) -> int | None:
+            try:
+                with Session(get_engine()) as session:
+                    value = session.scalar(query)
+                    return None if value is None else int(value)
+            except SQLAlchemyError as error:  # details stay in the server log
+                log.error("usage unavailable: %s", type(error).__name__)
+                return None
+
+        return {
+            "database_bytes": read(text("select pg_database_size(current_database())")),
+            "storage_bytes": read(select(func.coalesce(func.sum(Blob.size), 0))),
+        }
+
+    return router
