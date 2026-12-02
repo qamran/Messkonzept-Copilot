@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 12:14
+**Last updated:** 02.12.2026, 12:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ## In progress
 
-- `MKC-38` (`#38`, explainer with checked citations): the test agent's red tests are committed (`8720fda` to `4cea1d5`, with this file in `6b32217` and `beb044c`); built by the development agent (`ebadddd` to `56d422f`, lane file `a3717cf`); PR #312 open (`Closes #38`), assigned to `qamran`; #38 and the PR set to Testing. No sub-issues: the ticket is small and the commits name `#38`, as MKC-307 did.
+- `MKC-38` (`#38`, explainer with checked citations): the test agent's red tests are committed (`8720fda` to `4cea1d5`, with this file in `6b32217` and `beb044c`); built by the development agent (`ebadddd` to `56d422f`, lane file `a3717cf`); PR #312 open (`Closes #38`), assigned to `qamran`; #38 and the PR set to Testing. No sub-issues: the ticket is small and the commits name `#38`, as MKC-307 did. The test agent's mutation pass is done (below): backend 40 tried, 37 killed, 3 survived; frontend 25 tried, 23 killed, 2 survived; all 5 survivors equivalent or wording only.
 - **Coordinator rulings (02.12.2026) on the test agent's open points:**
   1. The explanation is a template built by code from the match, the records and the facts. No model call in MKC-38 and no live call; `recommend` accepts `client` and does not use it.
   2. Accepted deviations from the ticket text: `check_citations(rec, concepts)` takes the approved set; the route body is a bare `SiteFacts`. The backlog's "Interfaces" and "As built" and the design doc say so.
@@ -68,6 +68,28 @@ Frontend:
 - `src/lib/advisor.ts`: the types above and `recommend(facts): Promise<Recommendation>` (POST, JSON, throws with the status like `requiredQuestions`).
 - `/advisor`: after "Confirm" the page asks `/questions` as before; once they are shown (also while some are open), a button "Get recommendation" posts the confirmed facts. No automatic call: the MKC-36 tests mock facts then questions in order and count the calls.
 - The card: a heading "Recommendation"; per shown concept a heading `Messkonzept <number>: <title>` and a list labelled "LBS codes" with items `<code> (stated)` or `<code> (inferred)`; the explanation as sent; a list labelled "Citations" (each item names the operator id, `Messkonzept <number>` and `page <page>`); a list labelled "Open questions" (every status); status `none`: "No matching concept" and no concept heading; if any shown concept has no citation, nothing of the recommendation is shown (no concept heading, no LBS code, no explanation), and the text "without a citation" says why.
+
+### MKC-38 mutation pass (test agent, 02.12.2026)
+
+One mutant at a time on `7d8f34e`, applied by a scratch script, the file restored after each run; production code unchanged, nothing of the script committed. Backend: `uv run pytest -x -q` over `test_explain.py`, `test_explain_more.py`, `test_recommend_api.py` (and `test_explain_gaps.py` once written), `DATABASE_URL` on the lane B server. Frontend: `npx vitest run` over `advisor.recommend.test.ts`, `AdvisorPage.recommend.test.tsx`, `AdvisorPage.recommend.flow.test.tsx` (and `AdvisorPage.recommend.gaps.test.tsx` once written). Scope: `mkc/advisor/explain.py`, the `/recommend` route in `mkc/advisor/api.py`, `recommend()` in `src/lib/advisor.ts`, `RecommendationCard.tsx` and the flow in `AdvisorPage.tsx`.
+
+| Part | First run | Gap tests | Survivors again | Final |
+|---|---|---|---|---|
+| Backend (`explain.py`, route) | tried 40, killed 27, survived 13 | `test_explain_gaps.py` (9 tests, `b8e840a`) | tried 13, killed 10, survived 3 | 40 tried, 37 killed, 3 survived |
+| Frontend (lib, card, page) | tried 25, killed 15, survived 10 | `AdvisorPage.recommend.gaps.test.tsx` (6 tests, `c5c9de3`) | tried 10, killed 8, survived 2 | 25 tried, 23 killed, 2 survived |
+
+Real gaps found and killed:
+
+- Backend: lower-ranked candidates shown (B2); the pending-review question named the record key or read " and Messkonzept 4" (B3, B8); the out-of-scope and pending-review explanations (B15, B16); a single match explained as a tie (B18); `record_key` taken from the bare `concept_key`, as the real catalogue stores it (B23); three citation checks masked by the uncited check (another operator's record as an extra citation B30, a concept and citation agreeing on a wrong id B31, a shown concept with a wrong id B36).
+- Frontend: a single citation hidden (F10); a citation matched by record key only, or by key or id (F4, F5); the button before the questions arrive (F17), not disabled while loading (F18, F25); a stale card after a new confirm (F20) or a failed second request (F21).
+
+Final survivors, all equivalent or wording only:
+
+- B17: the no-match explanation without the operator id: wording; the card names the operator in each citation.
+- B22: the explanation without the page: wording; every shown concept's page is in its citation, which the tests pin.
+- B27: `by_key` without the operator filter: equivalent; `pending_review` holds only the asked operator's record keys, which carry the operator prefix.
+- F23: a new extraction no longer clears `confirmed`: equivalent; the button also needs `questions`, which the extraction clears, and only a confirmation sets them again, with the new facts.
+- F24: the card also waits for `questions`: equivalent; every path that clears `questions` clears the recommendation too.
 
 ## MKC-37 (done: PR #306 merged 02.12.2026 09:23; MKC-307, PR #308, merged 10:39)
 
@@ -235,12 +257,13 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. Now: the test agent's mutation pass on the development agent's code (PR #312).
-2. Then: the review agent once `gh pr checks` is green.
+1. Done: the test agent's mutation pass (above); gap tests pushed to PR #312.
+2. Now: the review agent once `gh pr checks` is green.
 3. After the merge and deploy: the coordinator shows the user the core flow on `/advisor` with the production catalogue (19 Berlin records) and rule table.
 
 ## Recent log
 
+- **02.12.2026 12:36** Test agent: mutation pass on `7d8f34e`. Backend 40 tried, 37 killed, 3 survived; frontend 25 tried, 23 killed, 2 survived (all equivalent or wording only). Gap tests `b8e840a` (backend, 9) and `c5c9de3` (frontend, 6), test-only. The gate at the final head and its output are in the PR #312 body.
 - **02.12.2026 12:14** Development agent: `bash scripts/pre_pr.sh` on `a3717cf`: exit 0, `2366 passed, 5 skipped, 24 deselected, 6 warnings in 217.84s (0:03:37)`, `pre-PR gate: all steps passed`. Pushed; PR #312 opened over REST from the template (created 12:14), assigned to `qamran`, added to the board; PR and #38 set to Testing.
 - **02.12.2026 12:09** Development agent: `bash scripts/pre_pr.sh` on `56d422f` (with this file's wording fixes not yet committed): exit 0, `2366 passed, 5 skipped, 24 deselected, 6 warnings in 221.16s (0:03:41)`, `pre-PR gate: all steps passed`; over 200 lines: `8720fda` 383, `c3ec6af` 230 (test agent), `ebadddd` 259 (`explain.py`, one module). Frontend CI commands: `npm run lint`, `npm run typecheck` pass, `npm test` `Test Files  48 passed (48)`, `Tests  243 passed (243)`, `npm run build` `✓ built in 2.39s`. Docs-fresh pass: this file's pinned-interfaces section said the model question was open and the button came "once they are answered"; both now match the build.
 - **02.12.2026 12:04** Development agent: `56d422f` decision 111 and the docs (design doc, backlog "Interfaces" and "As built", status doc).
