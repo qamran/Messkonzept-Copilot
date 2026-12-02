@@ -577,3 +577,80 @@ def test_a_stale_last_updated_line_fails_on_a_docs_only_branch(repo: Path) -> No
     assert code == 1, out
     assert "HANDOFF.md" in out, out
     assert "Last updated" in out, out
+
+
+# ---- MKC-334 mutation pass (test agent): gaps the first tests left open ----
+
+
+@pytest.mark.parametrize(
+    "reply",
+    ['{"number": 7}', '{"number": 7, "body": null}', "[]"],
+    ids=["no-body-key", "null-body", "a-list"],
+)
+def test_pr_fails_when_gh_gives_json_without_a_body(tmp_path: Path, repo: Path, reply: str) -> None:
+    """Scope 1: JSON that holds no body string is a failure, not a traceback."""
+    _good_branch(repo)
+    env = _gh_env(tmp_path, f"print({reply!r})\n")
+    code, out = _report_env(repo, env, "--pr", "7", "--summary", str(_summary(tmp_path, repo)))
+    assert code == 1, out
+    assert "Traceback" not in out, out
+    assert "PR #7" in out, out
+
+
+def test_body_wins_over_pr(tmp_path: Path, repo: Path) -> None:
+    """With `--body` and `--pr` both given, the file is checked and `gh` is not needed."""
+    shas = _good_branch(repo)
+    env = _gh_env(tmp_path, "import sys\nsys.exit(1)\n")
+    code, out = _report_env(
+        repo,
+        env,
+        "--body",
+        str(_body(tmp_path, shas)),
+        "--pr",
+        "7",
+        "--summary",
+        str(_summary(tmp_path, repo)),
+    )
+    assert code == 0, out
+
+
+def test_the_backlog_warning_needs_the_key_as_a_word(repo: Path) -> None:
+    """The backlog check uses the same whole-word match: `MKC-309` still warns for `MKC-30`."""
+    _as_ticket_30(repo)
+    _commit(repo, "MKC-30: code", {"backend/a.py": "x = 1\n"})
+    _commit(
+        repo,
+        "MKC-30: docs",
+        {LANE: "In progress: MKC-30.\n", STATUS: "- MKC-30 done.\n", BACKLOG: "### MKC-309\n"},
+    )
+    code, out = _report(repo)
+    assert code == 0, out
+    assert "warning" in out.lower(), out
+    assert BACKLOG in out, out
+
+
+EDGE = "2026-12-03T11:00:00+01:00"
+
+
+@pytest.mark.parametrize(
+    ("stamp", "expected"), [("03.12.2026, 10:49", 1), ("03.12.2026, 10:50", 0)]
+)
+def test_the_stamp_tolerance_is_ten_minutes_of_wall_clock_time(
+    repo: Path, stamp: str, expected: int
+) -> None:
+    """The commit is at 11:00:00 local time (+01:00): 10:50 is the oldest stamp that passes."""
+    _dated_commit(repo, "MKC-42: log", {"HANDOFF.md": _doc("Handoff", stamp, "MKC-42.\n")}, EDGE)
+    code, out = _report(repo)
+    assert code == expected, out
+
+
+def test_a_deleted_markdown_file_is_not_read(repo: Path) -> None:
+    """A branch that deletes a stamped Markdown file passes the stamp check."""
+    _dated_commit(
+        repo, "MKC-42: notes", {"docs/notes.md": _doc("Notes", "02.12.2026, 10:00", "x\n")}, FIRST
+    )
+    (repo / "docs" / "notes.md").unlink()
+    _dated_commit(repo, "MKC-42: drop the notes", {}, SECOND)
+    code, out = _report(repo)
+    assert code == 0, out
+    assert "Traceback" not in out, out
