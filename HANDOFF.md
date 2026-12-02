@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 02.12.2026, 23:00
+**Last updated:** 02.12.2026, 23:31
 
 This file is how agents resume work after a session restart.
 
@@ -374,6 +374,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **02.12.2026 23:31** Lane progress: red tests in every lane (B `be12df6`, C `d2ad23c`, D `9ad0d67`, E `59728ec`, G `33eb0db`); development agents running in B, C and D. PR #337 (MKC-333, lane E) opened, mutation pass 18/10/8 (all 8 gaps killed in `1edb032`); it conflicted with `main` in the status doc's decision table, the coordinator merged `main` at `d689073`; lane E then fixed its stale "Last updated" lines (`48c95ee`). PR #349 (MKC-334, lane G) opened; mutation pass running. CI's `gitleaks` failed on PR #337 (run 46985484249) on another branch's commit: lane B's red fixture `KEY_42`/`KEY_52 = B4x.record_key` (`b3944bc`, `separating_fixtures.py` lines 119–120, `generic-api-key`), because the job scans every fetched branch (the wave 6 CI-hardening finding). This commit adds both fingerprints to `.gitleaksignore`; lane B renames the names. Coordinator rulings for the lanes are in the lane files.
 - **02.12.2026 23:00** PR #335 (MKC-322, mid-wave): docs-drift pass at `500cd86` NONE; CI green (run 46977988184); review round 2 PASS (comment 7359931993, 21:53:36Z = 22:53); merged as `64996cb` (21:53:47Z = 22:53). #322 stays open. `turing` pushed at 22:54:08: both `64996cb`. `cd` run 46979276664: gates approved 22:57:46 (backend) and 22:58:42 (frontend); jobs `backend` 21:57:48Z–21:58:30Z ("smoke test passed: /health ok, /api/version commit 64996cb…"), `frontend` 21:58:45Z–21:59:34Z; run `success`. Wave 9's rest started: #317, #48, #51, #333 and #334 set `In progress` and assigned to `qamran`; worktrees cut from `0ebb9e3` (lane B's reused); the five test agents started; lane E's red tests `59728ec` (5 failing), its development agent started.
 - **02.12.2026 22:46** PR #335: docs-drift pass at `e519efe` NONE; CI green (run 46975871217); review round 1 FAIL (comment 7359750573, 21:46:01Z = 22:46): the 22:05 entry's `turing` push time said 21:58:37, the reflog says 21:58:35; fixed here. Non-blocking notes: `5075dd1` has no body line; the `121–` row's wording; #322's body did not list MKC-333 and MKC-334 (added to the issue).
 - **02.12.2026 22:34** New session. Docker Desktop and the Compose DB started. The gate passed at `5075dd1` (2515 passed, 5 skipped) with `DATABASE_URL` set to the Compose DB (this clone's `backend/.env` points at Supabase, so every gate run and lane brief sets it); the PR body passed `pr_docs_report.py --body`. PR #335 opened at 22:34 (21:34:06Z) as a mid-wave coordinator PR ("Part of #322"); `dac4dca` names it here.
