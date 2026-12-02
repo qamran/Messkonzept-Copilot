@@ -137,24 +137,25 @@ def _questions(
 def _explanation(facts: SiteFacts, result: MatchResult, shown: list[RankedConcept]) -> str:
     if facts.out_of_scope:
         return "The site is out of scope for the advisor, so no concept is recommended."
-    if result.status == "none":
-        if result.pending_review:
-            return (
-                "No concept can be recommended yet: the concepts that would fit wait for a "
-                "rule review."
-            )
-        return f"No approved concept of {facts.operator_id} fits the confirmed site facts."
-    parts = [
-        f"Messkonzept {c.number} ({c.title}, page {c.page}) with {_lbs_phrase(c)}" for c in shown
-    ]
-    if result.status == "match":
-        text = f"{parts[0]} fits the confirmed site facts."
-    else:
+    if result.status == "none" and result.pending_review:
         text = (
-            f"{len(shown)} concepts fit the confirmed site facts equally well: "
-            + "; ".join(parts)
-            + ". The operator has to say which one applies."
+            "No concept can be recommended yet: the concepts that would fit wait for a rule review."
         )
+    elif result.status == "none":
+        text = f"No approved concept of {facts.operator_id} fits the confirmed site facts."
+    else:
+        parts = [
+            f"Messkonzept {c.number} ({c.title}, page {c.page}) with {_lbs_phrase(c)}"
+            for c in shown
+        ]
+        if result.status == "match":
+            text = f"{parts[0]} fits the confirmed site facts."
+        else:
+            text = (
+                f"{len(shown)} concepts fit the confirmed site facts equally well: "
+                + "; ".join(parts)
+                + ". The operator has to say which one applies."
+            )
     if required_questions(facts):
         text += " The result may change once the open questions are answered."
     return text
