@@ -119,6 +119,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-309** (coordinator, wave 9; decision 114): the pre-PR gate catches stale docs. `scripts/pr_docs_report.py` runs last in `scripts/pre_pr.sh`: the PR body names the head and every commit and carries the gate's pytest counts for the head; the restart file was updated after the last code change and names the ticket (and, checked with `--pr N`, the PR); the status doc names the ticket (the backlog only warns). AGENTS.md has the docs-fresh pass (development agent, before every push) and the docs-drift pass (coordinator, before every review); the PR template names the head and the commits. Success criterion 4 (the next three lane PRs get no stale-docs finding) is tracked in `HANDOFF.md` after the merge. **Spend:** none.
 - **MKC-41 done** (lane F, wave 9): PR #330 merged 02.12.2026 20:44 as `c779de7` after a review PASS. The catalogue and comparison view (feature 59). `GET /api/catalogue` and `GET /api/catalogue/comparison` (any signed-in user, read-only) and the page `/catalogue` with a "Catalogue" link in the navigation. Decisions 118 and 119 (block 118–120; 120 not used). Details: section "Catalogue view (MKC-41)". **Spend:** none (no model call).
 - **MKC-40 done** (lane E, wave 9): PR #331 merged 02.12.2026 21:07 as `cb8f15c` after a review PASS (sub-issues MKC-40.1 to 40.4, #326–#329). The runs page `/runs` and its trace view. Built: `mkc.harness.start` (one start function for `mkc run start` and `POST /api/runs`), `mkc.api.runs_page` (run list, start, resume, trace, usage), the page with backup status and usage, and a confirmation before a start that names the cost limit. Decisions 115 and 116 (block 115–117; 117 not used). Follow-ups: MKC-333 (Resume asks for confirmation too, the user's decision after the review) and the open mutation survivor S11 (the concept key's `page-N` fallback, moved unchanged from MKC-21). Details: section "Runs page (MKC-40)". **Spend:** none (no model call, no live call).
+- **MKC-333** (lane E, wave 9): Resume on `/runs` asks for confirmation (PR for #333, sub-issue MKC-333.1, #336). It reuses the start dialog of decision 116 (operator, live model calls, cost limit from `GET /api/runs/limits`, "unknown" when unreadable); cancel posts nothing, confirm posts the resume once. Decision 130 is not used. Details: section "Runs page (MKC-40)". **Spend:** none (no model call).
 
 ## Key documents
 
@@ -203,6 +204,7 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 114 | coordinator (stale-docs gate, MKC-309) | 9 |
 | 115–117 | lane E, runs page (MKC-40) | 9 |
 | 118–120 | lane F, catalogue view (MKC-41) | 9 |
+| 130 | lane E, resume confirmation (MKC-333; not used) | 9 |
 | 121– | later waves: the coordinator assigns blocks when a wave starts | 10 |
 
 ## Open items
@@ -482,6 +484,7 @@ User choices:
 - **State (02.12.2026):** built in lane E, branch `mkc-40-runs-page`, sub-issues MKC-40.1 to 40.4 (#326–#329); PR #331 for review; decisions 115 and 116.
 - **What it does (features 57 and 58):**
   - `/runs` (admins only) lists the runs, newest first: state badge, stop reason, items per state, cost, steps, start time (or "created", or "not started"), a Trace button, Resume on a stopped run and a Langfuse link
+  - "Resume" asks first too (MKC-333): the same dialog, naming the run's operator; "Confirm resume" posts the resume once
   - "Start run" asks first: a dialog names the operator, says the run makes live model calls and names the configured cost limit (`GET /api/runs/limits`; "unknown" when unreadable); only "Confirm start" queues the run; the worker runs it, the API never calls a model
   - the trace view lists the run's `run_log` rows in order (model call attempts, tool calls, stops, outages) with cost, and links to the trace in Langfuse (`<host>/trace/<trace id>`)
   - the status panel shows the backup status, the database size and the stored blobs; a value the backend can't read shows "unknown"

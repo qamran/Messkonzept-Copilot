@@ -1,6 +1,6 @@
 # Lane E: confirm before resuming a run (MKC-333)
 
-**Last updated:** 02.12.2026, 22:49
+**Last updated:** 02.12.2026, 22:52
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -24,6 +24,13 @@ $ cd frontend && npx vitest run src/pages/RunsPage.resume.test.tsx
 ```
 
 All five fail with `TestingLibraryElementError: Unable to find role="dialog"` (the Resume button is found and clicked; no dialog opens).
+
+## MKC-333: development (development agent)
+
+- Sub-issue MKC-333.1 (#336): Resume opens the start dialog (`StartDialog` takes `action`, `RunsPage` opens it with the run's operator and `GET /api/runs/limits`).
+- Changed tests: `RunsPage.test.tsx` `posts the resume and reloads the list` and `shows the reason of a refused resume` now confirm in the dialog first (reason: Resume is confirmed since MKC-333; same as MKC-40 did for the start test). The test agent's `RunsPage.resume.test.tsx` is unchanged.
+- Decision 130: not used (decision 116 applies unchanged).
+- CI's frontend commands: lint and typecheck clean, 67 files and 342 tests passed, build ok.
 
 ## In progress
 
