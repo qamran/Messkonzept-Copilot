@@ -1,6 +1,6 @@
 # Lane F: Catalogue and comparison view
 
-**Last updated:** 02.12.2026, 19:42
+**Last updated:** 02.12.2026, 20:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -67,6 +67,7 @@ After the pass: `uv run pytest tests/catalogue -q`: `90 passed in 15.07s`; `npx 
 
 ## Recent log
 
+- **02.12.2026 20:17** Development agent: docs-fresh pass after the mutation pass: the status doc section and the backlog's "As built" name `test_catalogue_view_mutants.py` and `catalogue.marker.test.ts`; "Last updated" no later than the last commit.
 - **02.12.2026 19:40** Test agent: mutation pass on PR #330: 52 tried, 44 killed, 8 survived (3 real gaps, now killed by `86342d9` and `7dd3aa1`; 4 NE; 1 E).
 - **02.12.2026 19:25** Development agent: the decision 119 (3) test in `test_catalogue_operators.py` (green; fails on the mutant that names only operators with a code); the lane log split per commit time.
 - **02.12.2026 19:18** Development agent: `bash scripts/pre_pr.sh` at `1a6db29`: "pre-PR gate: all steps passed" (`2444 passed, 5 skipped, 24 deselected`); frontend CI commands green (`Tests  309 passed (309)`); branch pushed, PR #330 opened.
