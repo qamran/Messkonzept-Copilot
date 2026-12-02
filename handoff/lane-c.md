@@ -1,18 +1,63 @@
 # Lane C: Decision layer
 
-**Last updated:** 30.11.2026, 16:14
+**Last updated:** 02.12.2026, 23:01
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-46` (merged) → `MKC-47` (now) → `MKC-48` (after MKC-31)
-- **Branch and worktree:** `mkc-47-decision-wiring` in `mkc-lanes/lane-c`, cut from `main` `2c5eed5`
-- **Owns:** `mkc/decision/` and `tests/decision/`; in `mkc/models/providers.py`, new imports at the top (`cast`, `httpx2`, `langchain_core.decisions`, `TypeSafeClassifier`, `JsonValue`) plus, at the end, the constant `OPENROUTER_SYSTEM_ONE_BASE`, the subclass `_OpenRouterDecisionModel` and `build_decision_model`; one appended block each in `config.py` and `.env.example`. MKC-47 grants (coordinator's brief): the `decide` role in `models.yaml` and `Role`, `chat_structured`'s `method`, `mkc/advisor/facts.py`, `questions.py`, `api.py`, the hook in `mkc/rag/retriever.py`, `frontend/src/pages/AdvisorPage.tsx`, `frontend/src/lib/advisor.ts`, `frontend/src/components/advisor/` and their tests, ADR 004, the status doc's section `## Decision layer wiring (MKC-47)`, the backlog's MKC-47 entry
-- **Decision numbers:** 68–70 (wave 1; 70 not used), 96–98 (MKC-47)
+- **Tickets, in order:** `MKC-46` (merged, PR #195) → `MKC-47` (merged, PR #255) → `MKC-48` (now)
+- **Branch and worktree:** `mkc-48-decision-eval` in `mkc-lanes/lane-c`, cut from `main` `0ebb9e3`
+- **Owns:** `mkc/decision/` and `tests/decision/`; in `mkc/models/providers.py`, new imports at the top (`cast`, `httpx2`, `langchain_core.decisions`, `TypeSafeClassifier`, `JsonValue`) plus, at the end, the constant `OPENROUTER_SYSTEM_ONE_BASE`, the subclass `_OpenRouterDecisionModel` and `build_decision_model`; one appended block each in `config.py` and `.env.example`. MKC-48 (coordinator's brief, wave 9): a new `mkc/eval/e8.py` and helpers named `e8_*`, their tests, `eval/` data for E8; `mkc/eval/runner.py`, `metrics.py`, `report.py` (lane A's MKC-31) only by appending, named in the PR body; the N4 fix in `mkc/models/replay.py` and `client.py` (open question 7)
+- **Decision numbers:** 68–70 (wave 1; 70 not used), 96–98 (MKC-47), 124–126 (MKC-48)
 
 ## In progress
 
-- `MKC-47` (`#47`), DecisionClient and wiring (features 66 and 67): the test agent's red tests are green; the live check passed; docs written (decisions 96 to 98, ADR 004 amendment, status doc section "Decision layer wiring (MKC-47)", backlog). PR #255 is open; its review was **FAIL** (B1: a decision call failing with a provider 4xx or a NaN reply returned 500 on `llm` instead of degrading). Fixing B1 test-first; then the gate, the PR body, Testing.
-  - Sub-issues (assigned `qamran`, on the board, linked to `#47`, back In progress after the FAIL): `MKC-47.1` (`#247`, typed calls, LLM fallback, bands), `MKC-47.2` (`#248`, advisor wiring, seams, retriever hook), `MKC-47.3` (`#249`, advisor notices, live check, docs).
+- `MKC-48` (`#48`), E8 decision-layer evaluation (feature 68): the test agent's red acceptance tests are committed (below). Next: the development agent (sub-issues, then green). Coordinator rulings (wave 9): no live call; the runner, the set format, the check and the tuning are built and tested on replay and synthetic fixtures; the user's verification of the sets, the real tuning and the live run of both backends wait for the final eval (the PR body says which criteria wait). Carried from the MKC-47 review: N4 (the replay key ignores `chat_structured`'s `method`): fix it; N5 (the shipped bands over-ask): the tuning addresses it.
+
+### Red tests (MKC-48)
+
+Red commits: `6490493` (N4), `b5652f9` (sets), `08ac520` (runner and report, about 450 lines: one test file), `12c03bc` (tuning), `7223278` (pinned bands). Imports of new code sit inside each test (or behind a helper), so every test fails on its own. `uv run pytest` on the five files: "70 failed, 2 passed in 1.97s" (the 2 are green guards). With the existing suites, `uv run pytest tests/decision tests/eval tests/models -q`: "70 failed, 377 passed, 15 deselected in 26.99s" (every older test still passes). No live call.
+
+- **`tests/decision/test_replay_method.py`** (2 red, 2 green guards): N4 at the `ModelClient` level. A reply recorded with `chat_structured(..., method="json_schema")` must not replay for the same call without `method`, nor the reverse (`ReplayMiss`, no provider built). Red: "DID NOT RAISE ReplayMiss". Guards: the same method replays; a call without `method` replays as before. `replay_key`'s signature is not pinned (any new argument must stay optional: `tests/models/test_replay.py` calls it with the old keywords).
+- **`tests/eval/test_e8_sets.py`** (30 red; `ModuleNotFoundError: No module named 'mkc.eval.e8_sets'`): `SET_NAMES == ("scope", "stated", "injection", "triage")`, `SETS_DIR` = the repo's `eval/e8/`, one `<name>.yaml` each.
+  - Format: `set: <name>`, `items:` with `id`, `split` (`dev` or `test`), `text`, `label` (a `SCOPE_QUESTION.criteria` label for `scope`, a bool otherwise), `fact` (a `FACT_KEYS` key, `stated` only), `origin` (`derived` or `drafted`), `check` (the cross-check's label, optional), `verified` (the user's label, optional); `item.truth` is `verified`, else `label`.
+  - `load_set(path)` (`ValueError` on a wrong shape or an unknown set name); `check_set(set) -> list[str]` (each problem names the item id or the split): duplicate id, bad label, a missing or unknown fact on `stated`, a fact on another set, a split other than dev or test, empty text, the same text on both sides, dev without both classes, an empty test split, a drafted item without `check`. A bad label may be refused by either function.
+  - `disagreements(set)`: drafted items whose `check` differs from `label`, not yet `verified`: what the user's form shows. Not a structural problem.
+  - Committed files: each loads and passes the check, has at least 10 dev and 10 test items, `scope` covers all four labels, `stated` covers every fact key. Structure only: nothing asks for `verified`.
+- **`tests/eval/test_e8_runner.py`** (17 red; `No module named 'mkc.eval.e8'`): `Backend(client: DecisionClient, spend: Callable[[], Decimal])`; `run_e8(sets, backends, *, split, bands=None, clock=time.perf_counter) -> E8Result` (`.split`; `.cases` with `set`, `id`, `backend`, `passed`, `error`; `.models[backend]`; `.metrics[set][backend]` with `question_type`, `count`, `errors`, `accuracy`, `unsure_rate`, `confident_accuracy`, `brier`, `ece`, `mean_latency_ms`, `spend_eur`); `brier(pairs)`, `ece(pairs, bins=10)`; `e8_report(result)`.
+  - Hand-computed metrics on a six-item Noul set and a two-item Choice set; metrics kept per backend; latency from the injected clock and spend from the backend's meter; only the asked split runs; one request per item and backend.
+  - The questions are the wired ones: `INJECTION_QUESTION`, `PAGE_QUESTION`, `stated_question(FACT_TEXT[fact])`, and the `SCOPE_QUESTION` Choice (instructions and criteria); the item text is in the state.
+  - A `ModelError` on one item is a failed case (`error` set) and the run goes on.
+  - End to end: the `llm` backend (`LlmDecisionModel` over a real `ModelClient`) recorded, then replayed with no provider built and the same outcomes.
+  - The report: suite `e8`, split, models, `set_sizes`, metrics, `spend_eur`; unique case keys with a bool `passed`; no item text; `write_report` writes `<ddMMyyyyHHmm>-e8.json` and `.md` (the `.md` names the set, the backend and `accuracy`); `regressions` finds a flipped case.
+- **`tests/eval/test_e8_tuning.py`** (11 red; `No module named 'mkc.eval.e8'`): `tune_band(pairs, *, fallback, precision=1.0) -> Band` and `tune_bands(result, backend, *, precision=1.0) -> dict[str, Band]`.
+  - Separable answers give no unsure. Overlapping answers at precision 1 leave exactly the overlap unsure and no confident error. Precision 0.75 trades unsure answers for errors within the precision. One class never moves the other side's bound. No pairs give the fallback. The band is always valid, even on backwards or equal answers.
+  - N5: answers 0.6 to 0.75 for stated facts are all unsure under the shipped `stated` band (0.2, 0.8) and none under the tuned one.
+  - `tune_bands` fits the named backend's dev answers only (the other backend answers backwards) and refuses a result run on `test` (`ValueError` naming `dev`).
+- **`tests/decision/test_pinned_bands.py`** (10 red): `BANDS_FILE` = `backend/data/decision_bands.yaml`; format `models: {<model id>: {<band>: {low, high}}}`; `load_bands(model_id, path=None)` (pinned over `DEFAULT_BANDS`; a missing file or an unknown id gives the defaults; an invalid band is a `ValueError`); `pin_bands(model_id, bands, path)` keeps the other ids; `Settings.decision_bands_file` (`MKC_DECISION_BANDS_FILE`, empty means `BANDS_FILE`).
+  - The wiring reads the bands of the model that answered (`Decisions.model_id`): `triage_pages` (0.55: kept by the default band, skipped by a pinned (0.6, 0.7)), `guard_text` (0.2: flagged by the default, clean under a pinned (0.3, 0.95)) and the advisor (stated 0.65: nulled and asked by the default, kept under a pinned (0.3, 0.6)).
+  - Red: `AttributeError` (`pin_bands`, `load_bands`, `BANDS_FILE`, `decision_bands_file`) and the default bands' verdicts. `DEFAULT_BANDS` stays as shipped (MKC-47's coin-flip test).
+
+#### Assumptions (MKC-48)
+
+1. **Accuracy:** a Noul is right when `(p >= 0.5) == truth`, a Choice when its label is the truth; `passed` per case is this. A failed call counts as wrong (it stays in `count`) and is left out of the calibration.
+2. **Band read:** a Noul's probability or a Choice's `confidence`, through the band named like the set. `unsure_rate` is over the answered cases; `confident_accuracy` over the confident ones. The unsure rate makes over-asking (N5) visible.
+3. **Calibration:** a Noul pairs `(p, truth)`; a Choice pairs `(probabilities[chosen], chosen == truth)` (top-label; `confidence` is not the chosen label's probability). Brier: the mean of `(p - outcome)^2`. ECE: 10 equal-width bins `[k/10, (k+1)/10)`, the last closed at 1.0.
+4. **Tuning objective:** among the bands whose confident answers reach `precision` on each side (an empty side meets it), one with the fewest unsure pairs; a side with no pair of its class keeps the fallback's bound. A Choice tunes on `(confidence, chosen == truth)`.
+5. **Cost and latency seams:** `Decisions` carries no usage, so each backend comes with a `spend()` meter (EUR so far) and the runner times each request with an injected clock. How `llm` (from `CallTrace`) and `jev` (OpenRouter's `usage.cost`, USD) fill the meter is the development agent's (open question 3).
+6. **Bands pinned per model id** in a data file (decision 68 (3)), not in `DEFAULT_BANDS`; the committed file may pin no model yet (the real tuning waits for the final eval).
+7. **Set sizes:** at least 10 dev and 10 test items per set (a floor for tuning and reporting; the final sizes are the development agent's, within the user's ~1 h of verification, design 11.2).
+
+#### Open questions (MKC-48, for the coordinator; none blocks the development agent)
+
+1. **Score:** the four sets the ticket names are Choice (`scope`) and Noul (the other three); the ruling lists `noul`, `choice` and `score`. No test pins a Score set. Is a `review_priority` set (a Score over the three-level rubric) wanted, or does E8 report Score as not measured?
+2. **CLI:** no test pins an entry point. `mkc eval run --suite` is in lane A's MKC-31 block of `cli.py` (the `Suite` enum). Is an appended `mkc eval e8` (or `--suite e8`) wanted now, or with the final eval?
+3. **Currency:** `jev` costs come back in USD (`usage.cost`), `llm` costs in EUR (`models.yaml` prices). Convert at a fixed rate in config, or report both currencies?
+4. **One question or the advisor's request:** the tests accept either. In production, `scope`, `injection` and `stated` are read from one nine-question advisor request; asking each set's question alone is cheaper but measures a slightly different call. Which?
+5. **The user's form:** `disagreements()` gives the items. Is the form (a review-queue page, or a Markdown or CSV export) in this ticket or with the final eval?
+6. **Config:** the bands are pinned in a data file (`backend/data/decision_bands.yaml`) named by a setting, like `gold_split_file`. Fine, or should they live in `config.py`?
+7. **N4 scope:** the fix touches `mkc/models/replay.py` and `client.py` (the shared provider layer, not in lane C's "Owns"). Confirm the grant.
+
+### MKC-47 (merged, PR #255)
 
 ### Coordinator's answers (MKC-47, 30.11.2026)
 
@@ -215,11 +260,9 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. Development agent: fix the review's B1 (red tests `tests/decision/test_advisor_failures.py`), N1, N2, N6; `bash scripts/pre_pr.sh`, push, update PR #255's body, set `#47` and `#247`–`#249` to Testing.
-2. Review agent: re-review PR #255 once `gh pr checks` is green.
-3. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
-4. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
-5. **For MKC-48 (review N4, N5):** the replay key does not include `chat_structured`'s `method` (harmless while `decide` is the only caller that sets one); with the shipped bands, gating nulls an extracted fact on any "stated" below 0.8 (over-asking, the fail-safe side), which MKC-48 tunes.
+1. Development agent (MKC-48): sub-issues, then make the red tests green; the committed set files under `eval/e8/`, `backend/data/decision_bands.yaml`, decisions in 124–126, the status doc's MKC-48 section; the gate, the PR. The live run, the real tuning and the user's verification of the sets wait for the final eval.
+2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
+3. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
 
 ### Open questions (MKC-47, for the coordinator)
 
@@ -228,6 +271,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **02.12.2026 23:01** Test agent (MKC-48): red acceptance tests committed: `6490493` (N4, replay key and `method`), `b5652f9` (the four labelled sets and their check), `08ac520` (runner and report, about 450 lines: one test file), `12c03bc` (tuning on dev, N5), `7223278` (bands pinned per model id, read by the wiring). The five files: "70 failed, 2 passed in 1.97s"; `uv run pytest tests/decision tests/eval tests/models -q`: "70 failed, 377 passed, 15 deselected in 26.99s". Red on missing modules (`mkc.eval.e8_sets`, `mkc.eval.e8`), missing names in `mkc.decision.thresholds` and `Settings`, the default bands' verdicts, and "DID NOT RAISE ReplayMiss". Ruff check and format clean on the new files. No live call. Seven open questions for the coordinator ("In progress").
 
 - **30.11.2026 16:14** Development agent: docs for B1 and N2. Decision 97 (3) says how narrow the catch is; the ADR 004 amendment says `classify_decision_error` runs on both backends; the `.gitleaksignore` comment names line 278 at `bd4233d` correctly (the `sve.modul14a` branch; the fingerprint is unchanged).
 
