@@ -74,6 +74,7 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 ## Recent log
 
+- **02.12.2026 19:11** Development agent: the run table, the trace view and the status panel (`frontend/src/components/runs/`).
 - **02.12.2026 19:11** Development agent: the runs page's API calls (`frontend/src/lib/runs.ts`).
 - **02.12.2026 19:08** Development agent: red vitest for the created label and the stored-blobs label (`RunsPage.labels.test.tsx`; fails on the missing page).
 - **02.12.2026 19:08** Development agent: the runs API (`mkc.api.runs_page`, one `include_router` line); `uv run pytest -q tests/runs`: 32 passed (MKC-40.2).
