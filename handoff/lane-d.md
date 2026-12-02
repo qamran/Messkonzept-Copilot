@@ -1,100 +1,79 @@
 # Lane D: RAG
 
-**Last updated:** 28.11.2026, 00:48
+**Last updated:** 02.12.2026, 23:03
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` → `MKC-51` (MKC-51 waits on lane B's MKC-38)
-- **Branch and worktree:** `mkc-50-hybrid-retriever` (cut from `main` `d7fad1e`)
-- **Owns:** `backend/src/mkc/rag/`, the corpus loader, the retriever, `backend/tests/rag/`, `backend/data/corpus_sources.yaml`, `EmbeddingClient` at the end of `mkc/models/client.py`
-- **Decision numbers:** 79–81 (wave 2; wave 1's block 71–73 is closed)
+- **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` (merged, PR #216) → `MKC-51` (wave 9; MKC-38 is merged)
+- **Branch and worktree:** `mkc-51-legal-reasons` in `mkc-lanes\lane-d` (cut from `main` `0ebb9e3`)
+- **Owns:** `backend/src/mkc/rag/`, `backend/tests/rag/`, the "why" route (`mkc/api/why.py`), new files in `backend/prompts/`, `frontend/src/lib/why.ts`, `frontend/src/components/advisor/WhyPanel.tsx` and their tests. In lane B's area only (coordinator grant): one `include_router` line in `mkc/api/app.py`, the call that attaches the legal reasons in `mkc/advisor/explain.py` or `api.py`, one render line in `frontend/src/pages/AdvisorPage.tsx`.
+- **Decision numbers:** 127–129 (wave 9)
 
 ## In progress
 
-- `MKC-50` (`#50`), Hybrid retriever: built; the test agent's mutation pass is done (108 tried, 104 killed, 4 survivors accepted by the coordinator); the coordinator merged `main` (MKC-27) as `c9a2b58`; sub-issues MKC-50.1 to 50.5 (`#203`–`#207`), with MKC-50.4 (`#206`) the MKC-49 review findings. PR #216 opened; in Testing.
-- Decisions written: 79 (the retriever), 80 (the retrieval and embedding traces), 81 (the corpus files); ADR 004 amendment "the query side".
-- Migration: MKC-49's is `0013_corpus.py` (`down_revision = "0012"`; the coordinator re-chained it at the merge). MKC-50 adds none.
+- `MKC-51` (`#51`), legal reasons and "ask why" (features 72 and 73): the test agent's red tests are committed and pushed: `bc20053`, `69fc04f` (backend) and `8310e51` (frontend). Next: the development agent.
+- Coordinator rulings (wave 9 brief): a stateless "why" request (recommendations have no id; amend #51's Interfaces line and say so in the PR body); no live model or embedding calls; "not covered" when no passage passes the threshold; carried findings N3 and N7 (MKC-47 review) and the MKC-50 trace and ranking items.
 
-### Pinned interfaces (MKC-50)
+### Red tests (MKC-51)
+
+- Backend: `backend/tests/rag/why_fixtures.py` (shared: synthetic catalogue and corpus, scripted embedder, fake model, decision fakes), `test_why_api.py`, `test_legal_reasons_api.py`, `test_retriever_guard_unchecked.py`, `test_embed_trace_withheld_unit.py`.
+  - `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc uv run pytest tests/rag/test_why_api.py tests/rag/test_legal_reasons_api.py tests/rag/test_retriever_guard_unchecked.py tests/rag/test_embed_trace_withheld_unit.py -q`: `28 failed in 9.06s`.
+  - Reasons: the route is missing (`404 == 200`, detail `Not Found`); `ModuleNotFoundError: No module named 'mkc.rag.answer'` or `'mkc.api.why'`; `KeyError: 'legal_reasons'`; the raising guard escapes `retrieve` (`TransientModelError: decision provider down`); the embed trace keeps the message (`'Leaky: bad input: …' == 'Leaky: message withheld'`).
+  - Untouched neighbours still green: `tests/rag/test_retriever_guard.py tests/advisor/test_recommend_api.py`: `10 passed in 1.98s`.
+- Frontend: `frontend/src/lib/why.test.ts`, `frontend/src/components/advisor/WhyPanel.test.tsx`, `frontend/src/pages/AdvisorPage.why.test.tsx`.
+  - `npx vitest run` on the three: `Test Files  3 failed (3)`, `Tests  2 failed | 1 passed (3)`.
+  - The two module files fail at collection (`Failed to resolve import "./why"` and `"./WhyPanel"`), so vitest prints no per-test count for them (2 and 14 tests). The page file's 2 fail on the missing regions. The 1 pass is the guard "adds no request to the recommendation flow" (true today, must stay true).
+  - `npx tsc -b`: `TS2307` for both missing modules. `npx eslint` on the three files: clean.
+
+### Pinned interfaces (MKC-51)
 
 The tests import these; module paths and names are fixed, internals are free.
 
-- `mkc.rag.retriever`
-  - `RRF_K = 60`; `rrf_merge(rankings: Sequence[Sequence[int]], *, rrf_k: int = RRF_K) -> list[tuple[int, float]]`: score = sum of `1 / (rrf_k + rank)` over the rankings, ranks from 1, a chunk missing from a ranking gets nothing from it; sorted by score, highest first; **ties go to the lower chunk id**.
-  - `MAX_K` and `CANDIDATES` (ints): `10 <= MAX_K <= CANDIDATES`; each side (keyword, vector) looks at up to `CANDIDATES` chunks before fusion.
-  - `RetrievedChunk(chunk_id: int, score: float, source_ref: str, text: str)`: a frozen dataclass; `text` is the stored chunk text unchanged; `score` is the RRF score.
-  - The untrusted mark: `PASSAGE_OPEN = "<retrieved_passage>"`, `PASSAGE_CLOSE = "</retrieved_passage>"`, `RetrievedChunk.as_prompt_data() -> str` = open tag + JSON `{"chunk_id", "source_ref", "text"}` + close tag. The JSON has no `<` or `>` (escaped, as in `mkc/harness/prompts.py`) and keeps umlauts and `§` as they are (`ensure_ascii=False`). The open tag has no attributes. A prompt must use this, never `text` directly (MKC-51).
-  - `retrieve(query: str, k: int = 5, *, session: Session, embedder, tracers: Sequence[Callable[[RetrievalTrace], None]] = (), scope: TraceScope | None = None) -> list[RetrievedChunk]`
-    - at most `k` results, sorted by score (highest first), unique chunk ids; an empty corpus gives `[]`
-    - keyword side: Postgres `german` full-text search on `chunk.tsv` ("Wärmepumpen" must find "Wärmepumpe"); the query is plain text (`&`, `|`, `!`, `:`, `'`, `<->`, `*` never raise)
-    - vector side: the query vector against `chunk.embedding`
-    - `ValueError` for `k < 1`, `k > MAX_K` or a blank query, before the embedder is called
-    - the query is embedded once with `embedder.embed_query(query)`, the raw query; `embed` is never called by the retriever
-  - `RetrievalTrace` (dataclass): at least `latency_ms: int` (the whole call, embedding included), `k`, `query_chars`, `returned`, `keyword_hits`, `vector_hits`, `error: str | None` (`"<Class>: …"`), `scope: TraceScope | None`. **No query text** (no field named `query` or `text`, no string field holds the query). One trace per `retrieve` call, also when it fails (then `returned == 0` and the error is raised again). A hook that raises is logged and skipped; the next hook still gets the trace.
-- `mkc.rag.embeddings.ProviderEmbedder.embed_query(query: str) -> list[float]`: sends one text that starts with `Instruct:` and a space, contains `\nQuery:` and ends with the query (Qwen3-Embedding's query format, decision 71); adds tokens and cost like `embed`. `embed` still sends passages exactly as stored.
-- `mkc.models.client` (lane D's block at the end)
-  - `EmbedTrace` (dataclass): `model_id`, `mode`, `texts: int` (how many), `input_tokens`, `cost_eur`, `latency_ms: int`, `error: str | None` (starts with the error's class name), `scope: TraceScope | None`. No text of the input anywhere in it.
-  - `EmbeddingClient(..., tracers: Sequence[Callable[[EmbedTrace], None]] = ())` and `EmbeddingClient.from_settings(..., tracers=...)`, kept as `_tracers` (a list). `embed(texts, *, scope=None)`: **one trace per `embed()` call** (not per batch), with the reply's tokens, cost and latency; on a provider error one trace with `error` set, then the error is raised. A hook that raises never breaks the call.
-- MKC-49 review findings (tests, not interfaces):
-  - fetcher: an `http://` URL is refused before any request; an https → http redirect on the same host is refused before the http request.
-  - `law` layout: a line starting with `§ <n>` directly after a body line of an open paragraph is body text of the current Absatz. A heading comes when no paragraph is open yet (start of the text, after a preamble) or after a blank line (the fetcher's layout). Proven on plain text and through `law_text(html)`; a patch of `_law_blocks` along these lines (applied and restored by the test agent) turns the three tests green and breaks no other test in `tests/rag`.
-  - `law` layout: a blank line inside an Absatz does not split it, even past `MAX_CHUNK_CHARS` (decision 72).
-  - loader: **any** cache folder inside the repo is refused (`CorpusLicenceError`, before any fetch), official-only sources included. The MKC-49 test `test_an_official_only_cache_inside_the_repo_is_allowed` is replaced by `test_an_official_only_cache_inside_the_repo_is_refused_too` (the test agent's change, reason in its docstring).
-  - image: the runtime stage copies `data/corpus_sources.yaml` to `/app/data/corpus_sources.yaml` (one `COPY` line after the `operators.yaml` line; granted by the coordinator).
-
-### Shared-file rules for the development agent
-
-- `mkc/observability/`: append only (a new helper at the end of a module). The tests do not require a `run_log` bridge (see the assumptions).
-- `backend/Dockerfile`: only the one `COPY data/corpus_sources.yaml ./data/corpus_sources.yaml` line after the `operators.yaml` line.
-- A new dependency is named in the PR; the coordinator runs `uv lock`.
-- Live calls: at most €0.50 for live query embeddings, logged here.
-- Stale wording to fix (no tests): this file's MKC-49 lines naming migration 0012 (now 0013, history stays); the `DEFAULT_SOURCES_PATH` docstring ("the image carries `backend/data/`"); `EMBED_BATCH_SIZE` ("at most about 1,000 tokens"; decision 72 allows about 2,000); "the PDF library comes with MKC-21" in `fetch.py`, the runbook and the status doc (it is on `main`). Using `pdfplumber` for the PDF sources is optional.
-
-### Test agent's assumptions (for the coordinator to confirm)
-
-1. **Untrusted mark:** a `<retrieved_passage>` wrapper around escaped JSON, as `mkc/harness/prompts.py` does for tool results; the JSON holds `source_ref` too, because it is read from the document.
-2. **Query instruction:** lives in the embedder (`embed_query`), as MKC-49 put any passage prefix in the embedder; `retrieve` passes the raw query.
-3. **Trace at hook level:** `RetrievalTrace` and `EmbedTrace` are hooks like `CallTrace`. How they reach `run_log` and Langfuse is open: `TraceRecord.kind` is a closed `Literal`, `run_log.run_id` is not nullable, and `Tracer` only takes new code at a module's end. A retrieval with no run (MKC-51's "ask why") has no `run_log` row to join. **Coordinator's decision (built, decision 80):** a new kind `retrieval` and `Tracer.span_retrieval`; outside a run a log line only; no migration.
-4. **Score:** the RRF score itself (not normalised); ties to the lower chunk id.
-5. **An official-only cache inside the repo is refused** (review finding 5): one simple rule, nothing needs a cache in the repo, and only `.cache/` is git-ignored.
-6. **The image default path:** `DEFAULT_SOURCES_PATH` uses `parents[3]` of the installed package, which does not exist in the image. The tests pin only the shipped file; making `mkc corpus load` find it without `--sources` needs an `ENV` line or a setting (not granted). **Coordinator's decision (built, decision 81):** `MKC_CORPUS_SOURCES_FILE`; without it the source-tree file, else `/app/data/corpus_sources.yaml` (the code falls back to the image path, so the Dockerfile has only the granted `COPY` line, no `ENV` line).
-7. **All confirmed by the coordinator:** 1, 2, 4 and 5 as written.
+- `POST /api/advisor/why` (any signed-in user), body `{"record_key", "question"}`, extra fields refused:
+  - the server loads the approved record by key; unknown: 404 with a detail of its own (not FastAPI's `Not Found`);
+  - blank, missing or over `mkc.rag.answer.MAX_QUESTION_CHARS`: 422; no token: 401;
+  - a failed model call or query embedding: 503 without the provider's message, never "not covered".
+- `GroundedAnswer`: `{"status": "answered" | "not_covered", "text", "passages": [QuotedPassage], "records": [RecordCitation]}`.
+  - `QuotedPassage`: `{"chunk_id", "source_id", "title", "url", "source_ref", "quote", "guard"}`; quote = the stored chunk text; title, URL and source id = its `corpus_document`; `guard` = `clean`, `flagged` or `not_checked`.
+  - `RecordCitation` as on the recommendation (`document` = the `document_hash` column, `page` = `body.source.page`).
+- Grounding:
+  - a passage is cited only if it was in the model's prompt (an `as_prompt_data()` block); the only record is the one asked about;
+  - no valid citation left: `not_covered` with `mkc.rag.answer.NOT_COVERED`;
+  - nothing relevant (an empty corpus; or no shared term, no § reference and cosine 0): `not_covered` and no model call;
+  - one model call per question; the record's title is in the prompt.
+- Injection: passage text only inside `<retrieved_passage>` blocks, with as many open as close tags in every message; the system messages are the same with and without the injected passage; a flagged passage, if shown, says `flagged`; a guard that raises, or no decision client: `not_checked`.
+- Model-facing schema `mkc.rag.answer.AnswerDraft` (the fake answers with a tool call of that name): `text: str`, `passage_ids: list[int]`, `cites_record: bool`. Role: the existing `explain`.
+- `mkc.api.why.get_query_embedder`: the FastAPI dependency for the query embedder, built with `ProviderEmbedder.from_settings` (N7); `None`, never a provider embedder, while a test replaces `get_model_client`. The why route uses `mkc.advisor.api.get_model_client` and `get_decision_client`.
+- `POST /api/advisor/recommend` gains `legal_reasons: {"status": "found" | "not_covered" | "unavailable", "passages": [QuotedPassage]}`:
+  - `found`: at least one relevant passage (the `§ 14a` heat-pump site finds a `§ 14a` Absatz);
+  - an empty corpus: `not_covered`;
+  - no embedder or a failed embedding: `unavailable`, the rest of the recommendation unchanged (200);
+  - without a decision client no passage says `clean`.
+- `retrieve(..., guard=...)`: a guard that raises leaves that chunk's `flagged` as `None` (not checked); the others keep their verdicts; no exception (N3).
+- `EmbedTrace.error`: `"<Class>: message withheld"` (the MKC-50 review item).
+- Frontend:
+  - `@/lib/why` exports `askWhy(recordKey, question)` (POST `{record_key, question}`, throws with the status) and the types.
+  - `WhyPanel({ recommendation })` in `@/components/advisor/WhyPanel`:
+    - region "Legal reasons", only when the field exists: a blockquote per passage, a link named by the title (`https:` URLs only), the `source_ref`, "Flagged" or "Not checked"; "Not covered by the sources"; "Legal reasons are unavailable";
+    - region "Ask why" when a concept is shown: text box "Question", button "Ask" (disabled while blank), a "Concept" select when several concepts are shown;
+    - region "Answer": the text, its passages, "Messkonzept <n>, page <p>"; an alert when the request fails;
+    - no request before "Ask".
 
 ### Not covered by red tests
 
-- The exact keyword ranking function (`ts_rank` or other) and the tsquery builder (`plainto_tsquery` or `websearch_to_tsquery`); the tests need only that "§ 14a" and "BK6-22-300" match.
-- The distance operator (cosine, L2 or inner product): the test vectors are unit vectors, so all three agree.
-- A blank line inside a plain-text Absatz followed by a line starting with `§ <n>` stays ambiguous (read as a heading); the fetcher's HTML path never produces it.
-- A live query embedding (`@pytest.mark.live`): optional for the development agent.
-- An index for the vector side (HNSW or IVFFlat): no test; the corpus is small.
-- The injection guard on retrieved text (MKC-46/51) and the prompt layer that uses `as_prompt_data()` (MKC-51).
-
-### Mutation pass (MKC-50)
-
-The test agent, on `f1e9ee3`. One hand-written mutant at a time, applied exactly (each old text found once), `src/**/__pycache__` cleared before and after, restored after each run; none committed. Each run: `uv run pytest tests/rag tests/observability tests/models -q -x` (baseline `328 passed, 14 deselected, 4 warnings in 17.00s`).
-
-- **Scope:** `mkc/rag/retriever.py` (RRF, `MAX_K`/`CANDIDATES`, keyword side, vector side, reference side, `as_prompt_data`, `RetrievalTrace`, the error-text rule, the log line), `EmbedTrace` and the hooks in `EmbeddingClient`, `ProviderEmbedder.embed_query`/`query_text`, `Tracer.span_retrieval`, the `retrieval` branch of `LangfuseSink.send`, the demo's `RETRIEVER` type, the `§` heading rule in chunking, the loader's cache rule, the sources-path fallback, `--sources` in the CLI and the Dockerfile `COPY`.
-- **First run:** **108 tried, 86 killed, 22 survived** (all 108 applied; 0 not applied).
-- **New tests:** `da5d8c6`, `06c8798` and `c4963f6` kill 18 of the 22. The 22 survivors were run again against them: 18 killed, 4 survived.
-- **After the new tests:** **108 tried, 104 killed, 4 survived**, and all 4 are near-equivalent:
-  1. `backend/src/mkc/rag/retriever.py:48` `MAX_K = 20` → `50`. The value is not pinned (the pin is `10 <= MAX_K <= CANDIDATES`). Near-equivalent: a design value. Pin it only if decision 79/80 fixes it.
-  2. `backend/src/mkc/rag/retriever.py:51` `CANDIDATES = 50` → `20`. Same as above: the test corpora have at most 10 chunks.
-  3. `backend/src/mkc/rag/retriever.py:71` `<=>` (cosine) → `<#>` (negative inner product). Equivalent for normalised vectors: Qwen3's vectors are normalised, and so are the tests' vectors, except one that points along the query, where both orders agree. The L2 mutant `<->` is killed by `test_the_vector_side_ranks_by_cosine_not_by_length`.
-  4. `backend/src/mkc/rag/chunking.py:87` the first `after_blank = True` → `False`. Equivalent: before the first paragraph, `current is None` already lets a heading through.
-- **Killed by the new tests:**
-  - reference side: R26 (named Absatz `ASC`), R30 (prefix `§ 1%` spills into § 14), R32 (`Abs.2a`), R34 (no `Absatz`/`Abs` forms), R35 (no lettered Absatz), R36 (`§\s+`, so `§14a` is missed), R37 (`if not absatz`);
-  - vector side: R22 (`<->`);
-  - trace: R44 (SQLSTATE dropped), R51 (`query_chars` stripped), R58 (the log line carries the full error text, not the class), T10 (no early return outside a run, so a warning is logged), T11 (`span_retrieval` unguarded), L3 (the Langfuse `status_message` carries the error text);
-  - embeddings: C7 and C13 (latency 0 on error or on success), E2 (a space after `Query:`), E4 (no instruction).
+- The relevance threshold between the extremes: RRF scores are rank-based, so the tests pin only an empty corpus and a cosine-0, no-term corpus against a clear hit. The development agent picks the rule (decisions 127–129).
+- Whether a flagged passage is sent to the model at all, and how the question (user input) is wrapped in the prompt.
+- How the "why" retrievals are traced (decision 80 left it to MKC-51), and an `EmbedTrace` `run_log` bridge (only needed if the route runs inside a run).
+- The MKC-50 ranking items: the reference side ignores the law name (`§ 3 Abs. 1` ranks every law's § 3); `§ 14A` and the second number of `§§ 14a, 14b` are missed. The development agent decides whether they affect the legal reasons; otherwise they are follow-ups.
 
 ## Next steps
 
-1. PR #216 is open; #50 and #203–#207 are in Testing. Next: CI green, then the review agent.
-2. Done: the test agent's mutation pass (see "Mutation pass (MKC-50)"): 108 tried, 104 killed, 4 near-equivalent survivors, accepted by the coordinator (`MAX_K` and `CANDIDATES` now pinned at 20 and 50 by decision 79).
-3. Follow-up for MKC-51: `EmbedTrace` has no `run_log` bridge yet, so a query embedding's spend inside a run is not in the run trace (only in `ProviderEmbedder`'s totals).
+1. Development agent: sub-issues, build until the red tests are green, the gate (and CI's frontend commands), the docs-fresh pass, the PR.
+2. Then the test agent's mutation pass.
 
 ## Recent log
 
+- **02.12.2026 23:03** Test agent: red tests committed: `bc20053` and `69fc04f` (22:58), `8310e51` (23:01). Backend: `28 failed in 9.06s`. Frontend: `Test Files  3 failed (3)`, `Tests  2 failed | 1 passed (3)` (two files fail at collection). Commits over 200 lines (test files, split by concern): `bc20053` 601 lines (the shared fixtures and the "why" route tests), `69fc04f` 255 lines, `8310e51` 437 lines.
 - **28.11.2026 00:48** Development agent: `bash scripts/pre_pr.sh` exit 0 at `ab214ee` (00:45): `1056 passed, 1 skipped, 18 deselected, 4 warnings in 103.61s (0:01:43)`; `33 commits in origin/main..HEAD`; over 200 lines: `29ca7cd 282 lines`. Pushed; PR #216 opened (createdAt `2026-11-27T23:47:26Z`, 00:47 CET), assigned to `qamran`; `#50` and `#203`–`#207` set to Testing on the board.
 - **28.11.2026 00:43** Development agent: `bash scripts/pre_pr.sh` exit 1 at `0b92b87` (00:43): only `ruff format --check` failed (`tests/rag/test_retrieval_trace.py`, line endings of the appended pin test); `ruff format` fixed it.
 - **28.11.2026 00:41** Development agent: after the mutation pass and the coordinator's merge of `main` (`c9a2b58`): a pin test for `MAX_K = 20` and `CANDIDATES = 50` (decision 79 names both values; kills survivors 1 and 2), and the top docstring of `mkc/models/client.py` names `DecisionClient` and `EmbeddingClient` too (coordinator grant). The coordinator accepted all 4 survivors and the test agent's new pins.
