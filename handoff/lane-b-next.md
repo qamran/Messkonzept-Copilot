@@ -1,6 +1,6 @@
 # Lane B (next): rule review page
 
-**Last updated:** 02.12.2026, 09:34
+**Last updated:** 02.12.2026, 09:41
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -26,13 +26,13 @@ New files in `frontend/src/pages/`:
 ### Pinned contract (also in each file's header comment)
 
 - A list named "Rules to review" with one item per `needs_review` row; each item has a button whose name starts with the rule's title, and the status in words ("needs review", then "verified").
-- Progress "<i> of <n>" in one element.
+- Progress `<i> of <n>` in one element.
 - Only the open rule is a `region`, named by its title; the first opens on load; a list button opens another.
-- Open rule, in this order: the quote with "page <n>", the checker's reason, the condition sentence (one element with each set condition's label and value and the LBS codes, nothing for unset conditions).
+- Open rule, in this order: the quote with `page <n>`, the checker's reason, the condition sentence (one element with each set condition's label and value and the LBS codes, nothing for unset conditions).
 - Buttons "Verify" (posts the rule as drafted) and "Edit"; no form field before "Edit". In edit mode the MKC-37 field labels stay, and exactly one button whose name holds "verify" sends the edited `RuleBody`.
-- LBS: selected codes as chips with "Remove <code>"; other codes not shown until "Add LBS code"; the picker has a field labelled "Search …"; options are checkboxes or options named "<code> <Bezeichnung>". The picker may render in a portal.
+- LBS: selected codes as chips with `Remove <code>`; other codes not shown until "Add LBS code"; the picker has a field labelled "Search …"; options are checkboxes or options named `<code> <Bezeichnung>`. The picker may render in a portal.
 - Meters and components: groups "Required meters", "Excluded meters", "Required components", "Excluded components"; toggles (checkbox, switch or pressed button) named from the purpose or the kind's code.
-- Machine section: a toggle button named with "Checked by two models", `aria-expanded`, collapsed on load; rows keep "Send to review: <title>".
+- Machine section: a toggle button named with "Checked by two models", `aria-expanded`, collapsed on load; rows keep `Send to review: <title>`.
 - API calls unchanged: POST `/api/advisor/rules/<id>` with `RuleBody`; POST `/api/advisor/rules/<id>/review` with `{ method: 'POST' }`.
 
 ### Existing MKC-37 tests that conflict with the new design (not deleted; for the development agent and the coordinator)
@@ -59,10 +59,11 @@ The issue says "existing rule-page tests stay green", but "form fields hidden un
 
 ## Recent log
 
+- **02.12.2026 09:41** Development agent: `bash scripts/pre_pr.sh` failed only on `docs: markdownlint` (MD033, `<i>`, `<n>`, `<code>` placeholders outside code spans in the status doc, the backlog and this file); placeholders now in code spans.
 - **02.12.2026 09:34** Development agent: MKC-307 line in the status doc (end of lane B's area) and an MKC-307 section in the backlog (after MKC-37). No API change, no new decision number. `npm run typecheck`, `npm run lint` and `npm run build` pass; `npx vitest run`: `Test Files  42 passed (42)`, `Tests  214 passed (214)`.
 - **02.12.2026 09:33** Development agent: MKC-37 tests moved to the new flow, assertions kept: `shows the rule as a form, not as JSON` and `sends the corrections made in the form` click "Edit" and "Add LBS code" first (the first also checks no JSON in the read view); `sends yes as true and no as false` and `moves the row into a review form ...` click "Edit" first. Unchanged and green: the provenance test (provenance stays on the open rule), `lists a machine-verified row ...` and `shows a failed send ...` (the machine section opens on load when nothing needs review). Rule page and lib: `Test Files  9 passed (9)`, `Tests  42 passed (42)`.
 - **02.12.2026 09:33** Development agent: one red test fixed. `shows the quote with its page, the reason and the condition sentence, in that order` used `getByText(/page 6/i)`, but FIRST's reason itself says "on page 6", so two elements match and `getByText` throws for any markup; it now asserts exactly one element other than the reason holds "page 6".
-- **02.12.2026 09:33** Development agent: `AdvisorRulesPage.tsx` rebuilt: "Rules to review" list with status, "Rule <i> of <n>" with previous and next, the open rule as quote (with page), reason, condition sentence, "Verify" and "Edit", provenance as one small line; "Checked by two models" collapsed (open on load only when nothing needs review); a row sent to review opens.
-- **02.12.2026 09:33** Development agent: edit mode in `AdvisorRulesPage.form.tsx` (MKC-37 field labels, selected LBS codes as chips with "Remove <code>", "Add LBS code" opens a list with "Search LBS codes", meters and components as pill toggles).
+- **02.12.2026 09:33** Development agent: `AdvisorRulesPage.tsx` rebuilt: "Rules to review" list with status, `Rule <i> of <n>` with previous and next, the open rule as quote (with page), reason, condition sentence, "Verify" and "Edit", provenance as one small line; "Checked by two models" collapsed (open on load only when nothing needs review); a row sent to review opens.
+- **02.12.2026 09:33** Development agent: edit mode in `AdvisorRulesPage.form.tsx` (MKC-37 field labels, selected LBS codes as chips with `Remove <code>`, "Add LBS code" opens a list with "Search LBS codes", meters and components as pill toggles).
 - **02.12.2026 09:29** Development agent: `main` (`72cc8b5`) merged into the branch; #307 set to `In progress`. Sentence helpers `conditionSentence` and `needsSentence` in `frontend/src/lib/advisorRules.ts`, test first (`advisorRules.sentence.test.ts`: 5 red, then `Tests  5 passed (5)`).
 - **02.12.2026 09:19** Test agent: red tests committed. `npx vitest run` of the three new files: `Test Files  3 failed (3)`, `Tests  14 failed (14)`; every failure is missing behaviour (no "Rules to review" list, no "Edit" button, form fields shown, no "Checked by two models" toggle, no "1 of 3"), no import or syntax error. The five existing rule-page and rule-lib files: `Test Files  5 passed (5)`, `Tests  23 passed (23)`. `npm run typecheck` and `npm run lint` pass.

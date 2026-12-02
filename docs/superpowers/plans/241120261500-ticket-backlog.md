@@ -744,7 +744,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - [ ] Machine-verified rows are collapsed by default.
   - [ ] Verify and edit work as before (same API calls).
   - [ ] **User task:** the user reviews the 5 `needs_review` rows on the new page (after the merge, with the coordinator).
-- **As built:** a "Rules to review" list beside the open rule, with "Rule <i> of <n>" and previous and next; the open rule shows the quote (page), "Why it needs review: <reason>", the condition sentence (`conditionSentence`) and the needs (`needsSentence`), then "Verify" and "Edit", and the provenance as one small line. Edit mode: the MKC-37 fields, LBS chips with "Remove <code>", "Add LBS code" opens a searchable list, meters and components as pill toggles. "Checked by two models" is collapsed, and open on load only when nothing needs review; a row sent to review opens.
+- **As built:** a "Rules to review" list beside the open rule, with `Rule <i> of <n>` and previous and next; the open rule shows the quote (page), `Why it needs review: <reason>`, the condition sentence (`conditionSentence`) and the needs (`needsSentence`), then "Verify" and "Edit", and the provenance as one small line. Edit mode: the MKC-37 fields, LBS chips with `Remove <code>`, "Add LBS code" opens a searchable list, meters and components as pill toggles. "Checked by two models" is collapsed, and open on load only when nothing needs review; a row sent to review opens.
 
 ### MKC-38: Explainer with checked citations
 
