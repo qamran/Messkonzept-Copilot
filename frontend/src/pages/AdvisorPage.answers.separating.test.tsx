@@ -67,11 +67,23 @@ function questions(facts: SiteFacts): unknown[] {
   return []
 }
 
-/** The one concept each answer gives (MKC-317's backend). */
-function concept(facts: SiteFacts): string {
+/** The one concept each answer gives (MKC-317's backend); none while an answer is open, so
+ * a heading on the page always comes from the last answer's /recommend. */
+function concept(facts: SiteFacts): string | null {
   const pv = facts.pv as unknown as Pv
   if (pv.several_plants === false) return '3.3'
+  if (pv.several_plants !== true || pv.delimitation === null || pv.delimitation === undefined) return null
   return pv.delimitation === true ? '4.2' : '5.2'
+}
+
+const OPEN = {
+  operator_id: 'stromnetz-berlin',
+  status: 'conditional',
+  concepts: [],
+  conditional: [],
+  explanation: 'The result depends on the open questions.',
+  citations: [],
+  questions: [],
 }
 
 function serve() {
@@ -79,7 +91,10 @@ function serve() {
     if (path === '/api/advisor/facts') return Response.json(FACTS)
     const body = JSON.parse(String(init?.body)) as SiteFacts
     if (path === '/api/advisor/questions') return Response.json(questions(body))
-    if (path === '/api/advisor/recommend') return Response.json(matchOf(concept(body)))
+    if (path === '/api/advisor/recommend') {
+      const number = concept(body)
+      return Response.json(number === null ? OPEN : matchOf(number))
+    }
     throw new Error(`unexpected request ${path}`)
   })
 }

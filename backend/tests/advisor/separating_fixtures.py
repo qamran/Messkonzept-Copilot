@@ -125,7 +125,10 @@ _NEW_KEYS = {c.record_key for c in (B41, B42, B51, B52)}
 
 
 def _machine_verified(row: Rule) -> Rule:
-    return Rule.model_validate(row.model_dump() | {"status": "machine_verified"})
+    """The row as `machine_verified`; a review reason or request a re-draft may leave is
+    dropped (only a row in review has one)."""
+    cleared = {"review_reason": None, "review_requested_by": None, "review_requested_at": None}
+    return Rule.model_validate(row.model_dump() | cleared | {"status": "machine_verified"})
 
 
 _PROSE_45 = sorted(
