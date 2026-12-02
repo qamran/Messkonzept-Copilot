@@ -765,6 +765,18 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - `check_citations(rec, concepts)` rejects a citation outside the approved set or of another operator, a wrong id, number, document or page, a concept without a citation and a `none` result with a concept; `recommend_site` runs it, and the route answers a failure with 500.
   - `/advisor`: "Get recommendation" after the questions (one click after "Confirm"); the card `RecommendationCard` shows concept, LBS (stated or inferred), explanation, citations and open questions, and nothing of a recommendation with an uncited concept.
 
+### MKC-313: Production makes live model calls
+
+- **Goal:** production makes live model calls, so `/advisor` extracts facts for a real site description.
+- **Scope:** infra fix given to lane B (02.12.2026): after the MKC-38 deploy, `POST /api/advisor/facts` answered 503 (`ModelConfigError`) because production ran in the default `replay` mode. The coordinator added `MKC_OPENROUTER_API_KEY` to `mkc-secrets` on the VM.
+- **Depends on:** nothing.
+- **Interfaces:** `deploy/helm/mkc/values.yaml` sets `env.MKC_MODEL_MODE: live` (API and worker read the same ConfigMap); `ci-values.yaml` sets `replay`, so the kind test calls no provider.
+- **Test:** `scripts/check_helm.py` (CI `docs` job): `live` in the chart values, `replay` in the kind values, no override in `deploy/vm/values-production.yaml`.
+- **Success criteria:**
+  - [ ] Production ConfigMap has `MKC_MODEL_MODE=live`; the kind CI run makes no live call.
+  - [ ] Runbook describes the production key and mode (section "Production model settings (MKC-313)").
+  - [ ] After deploy, `/advisor` extracts facts for a site description (the coordinator checks with the user).
+
 ### MKC-39: E3, advisor evaluation
 
 - **Goal:** measure the advisor on the test scenarios for both operators.

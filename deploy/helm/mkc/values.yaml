@@ -59,7 +59,11 @@ backup:
 
 # Non-secret settings, as MKC_* environment variables (see .env.example).
 # Example: MKC_CLERK_ISSUER: https://<name>.clerk.accounts.dev
-env: {}
+env:
+  # MKC-313: production makes live model calls (API and worker read this ConfigMap). The key,
+  # MKC_OPENROUTER_API_KEY, lives in the Secret (mkc-secrets in production). The app's own
+  # default is replay; ci-values.yaml sets replay for the kind test, so it calls no provider.
+  MKC_MODEL_MODE: live
 
 # Secret settings (for example DATABASE_URL). Rendered into a Secret and loaded with
 # envFrom. Leave empty here.

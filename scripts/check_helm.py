@@ -25,6 +25,9 @@ Static text checks only (the docs job runs this with bare python3, without Helm)
   never two at once, with deadlines, history limits, a time zone, the restricted security
   context and a size-limited emptyDir as the work directory. The production values switch
   it on.
+- Model mode (MKC-313): the chart's values.yaml sets `MKC_MODEL_MODE: live` (production makes
+  live model calls through the OpenRouter key in mkc-secrets); ci-values.yaml sets `replay`, so
+  the kind test never calls a provider; the production values don't override the mode.
 
 Usage: python scripts/check_helm.py  (exit code 0 = ok, 1 = problems)
 """
@@ -181,6 +184,29 @@ def _production_problems(root: Path) -> list[str]:
     return []
 
 
+def _model_mode(text: str) -> str | None:
+    """`MKC_MODEL_MODE` under the top-level `env:` key, or None when it isn't set."""
+    match = re.search(r"^  MKC_MODEL_MODE:\s*['\"]?([a-z]+)['\"]?\s*$", _block(text, "env"),
+                      re.MULTILINE)
+    return match.group(1) if match else None
+
+
+def _model_mode_problems(root: Path) -> list[str]:
+    found: list[str] = []
+    for name, want in [("values.yaml", "live"), ("ci-values.yaml", "replay")]:
+        mode = _model_mode(_text(root, name))
+        if mode != want:
+            found.append(f"{(CHART / name).as_posix()}: env.MKC_MODEL_MODE must be '{want}', "
+                         f"not {mode!r}")
+    production = root / PRODUCTION_VALUES
+    if production.is_file():
+        mode = _model_mode(production.read_text(encoding="utf-8"))
+        if mode is not None:
+            found.append(f"{PRODUCTION_VALUES.as_posix()}: must not override env.MKC_MODEL_MODE "
+                         f"(found {mode!r}; the chart sets 'live')")
+    return found
+
+
 def _block(text: str, key: str) -> str:
     """The indented lines under a top-level key."""
     match = re.search(rf"^{re.escape(key)}:\s*\n((?:[ \t].*\n|\s*\n)*)", text + "\n", re.MULTILINE)
@@ -219,6 +245,7 @@ def problems(root: Path = ROOT) -> list[str]:
     found += _ci_values_problems((CHART / "ci-values.yaml").as_posix(),
                                  _text(root, "ci-values.yaml"))
     found += _production_problems(root)
+    found += _model_mode_problems(root)
     return found
 
 
