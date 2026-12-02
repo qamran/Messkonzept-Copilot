@@ -18,6 +18,9 @@ ingress:
 
 env:
   MKC_CORS_ORIGINS: http://localhost:5173
+  # MKC-313: values.yaml sets live for production; the kind test never calls a provider. The
+  # smoke test only reads /health and /api/version, which build no model client.
+  MKC_MODEL_MODE: replay
 
 # The test database from deploy/kind/postgres.yaml (MKC-11.1: the migration hook uses it).
 secrets:

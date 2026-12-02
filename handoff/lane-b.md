@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 13:21
+**Last updated:** 02.12.2026, 13:22
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -17,6 +17,8 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 - **No test agent** (a one-line config change); the development agent wrote the red check itself. No sub-issues; the commits name `#313`. No decision number.
 - **Red check:** `scripts/check_helm.py` (run by the CI `docs` job and the pre-PR gate) now requires `env.MKC_MODEL_MODE: live` in the chart's `values.yaml`, `replay` in `ci-values.yaml` (the kind test calls no provider) and no override in `deploy/vm/values-production.yaml`. Seen red on `58162c2`: two problems, exit 1.
 - **Board:** #313 added to the board and set to In progress.
+- **Fix:** `values.yaml` `env.MKC_MODEL_MODE: live`; `ci-values.yaml` `MKC_MODEL_MODE: replay` (the kind smoke test reads only `/health` and `/api/version`, which build no model client; the worker builds one only once it holds a run, and kind starts none). `python scripts/check_helm.py` exit 0. A copy with `MKC_MODEL_MODE: replay` added to the production values gives the override problem. No VM copy of the production values is needed: the deploy fetches the chart at the commit.
+- **Docs:** runbook section "Production model settings (MKC-313)" (key, mode, what is live, spend limits, key rotation), the `backend/.env` and `mkc-secrets` rows; status doc MKC-313 line; backlog MKC-313 section.
 
 ## MKC-38 (done: PR #312 merged 02.12.2026 12:50)
 
@@ -271,7 +273,8 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
-- **02.12.2026 13:21** Development agent: MKC-313 red check in `scripts/check_helm.py`; `python scripts/check_helm.py` exit 1 with `deploy/helm/mkc/values.yaml: env.MKC_MODEL_MODE must be 'live', not None` and `deploy/helm/mkc/ci-values.yaml: env.MKC_MODEL_MODE must be 'replay', not None`. #313 on the board, In progress.
+- **02.12.2026 13:22** Development agent: the chart sets `MKC_MODEL_MODE: live`, the kind values `replay`; `python scripts/check_helm.py` exit 0. Runbook, status doc and backlog updated.
+- **02.12.2026 13:20** Development agent: MKC-313 red check in `scripts/check_helm.py`; `python scripts/check_helm.py` exit 1 with `deploy/helm/mkc/values.yaml: env.MKC_MODEL_MODE must be 'live', not None` and `deploy/helm/mkc/ci-values.yaml: env.MKC_MODEL_MODE must be 'replay', not None`. #313 on the board, In progress.
 - **02.12.2026 12:36** Test agent: mutation pass on `7d8f34e`. Backend 40 tried, 37 killed, 3 survived; frontend 25 tried, 23 killed, 2 survived (all equivalent or wording only). Gap tests `b8e840a` (backend, 9) and `c5c9de3` (frontend, 6), test-only. The gate at the final head and its output are in the PR #312 body.
 - **02.12.2026 12:14** Development agent: `bash scripts/pre_pr.sh` on `a3717cf`: exit 0, `2366 passed, 5 skipped, 24 deselected, 6 warnings in 217.84s (0:03:37)`, `pre-PR gate: all steps passed`. Pushed; PR #312 opened over REST from the template (created 12:14), assigned to `qamran`, added to the board; PR and #38 set to Testing.
 - **02.12.2026 12:09** Development agent: `bash scripts/pre_pr.sh` on `56d422f` (with this file's wording fixes not yet committed): exit 0, `2366 passed, 5 skipped, 24 deselected, 6 warnings in 221.16s (0:03:41)`, `pre-PR gate: all steps passed`; over 200 lines: `8720fda` 383, `c3ec6af` 230 (test agent), `ebadddd` 259 (`explain.py`, one module). Frontend CI commands: `npm run lint`, `npm run typecheck` pass, `npm test` `Test Files  48 passed (48)`, `Tests  243 passed (243)`, `npm run build` `✓ built in 2.39s`. Docs-fresh pass: this file's pinned-interfaces section said the model question was open and the button came "once they are answered"; both now match the build.
