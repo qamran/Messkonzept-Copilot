@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 02.12.2026, 22:05
+**Last updated:** 02.12.2026, 22:08
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -203,7 +203,7 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 114 | coordinator (stale-docs gate, MKC-309) | 9 |
 | 115–117 | lane E, runs page (MKC-40) | 9 |
 | 118–120 | lane F, catalogue view (MKC-41) | 9 |
-| 121– | later waves: the coordinator assigns blocks when a wave starts | 10 |
+| 121– | the rest of wave 9 and later waves: the coordinator assigns blocks when a lane starts | 9 |
 
 ## Open items
 
