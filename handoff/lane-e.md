@@ -1,6 +1,6 @@
 # Lane E: runs page and trace view
 
-**Last updated:** 02.12.2026, 20:36
+**Last updated:** 02.12.2026, 20:48
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -119,11 +119,13 @@ New tests (green on the real code, each red on its mutant when re-run):
 ## Next steps
 
 1. Review: PR #331 (`mkc-40-runs-page`), opened 02.12.2026 19:27; starts once `gh pr checks` is green.
-2. Test agent: mutation pass done (see above); S11 left for the coordinator.
-3. Possible follow-up (coordinator ruling on PR #331: leave it for now): `mkc run resume` could call `resume_run`.
+2. Test agent: mutation pass done (see above). S11: the coordinator's ruling (02.12.2026) accepts it as a follow-up, since the code moved unchanged from MKC-21 (`cli.py`): a test with a synthetic PDF region without a number hint, so the `page-N` concept key is pinned.
+3. Update from `main` (coordinator): `main` `c779de7` (PR #330, MKC-41) merged into this branch at `cad429f`; conflicts resolved by the coordinator in `app.py` (both routers), the status doc (wave 9, both sections) and the design log (rows 113, 115, 116, 118, 119). A review re-checks that merge.
+4. Possible follow-up (coordinator ruling on PR #331: leave it for now): `mkc run resume` could call `resume_run`.
 
 ## Recent log
 
+- **02.12.2026 20:48** Development agent: after the coordinator's merge of `main` (`cad429f`, MKC-41): CI's frontend commands exit 0 (66 files, 337 tests, both nav links and routes); S11 recorded as a follow-up (coordinator ruling); gate next.
 - **02.12.2026 20:36** Test agent: mutation pass on `b883bc5`: 76 tried, 64 killed, 12 survived. Killing tests committed (`b314bda`, `cce01d3`): 8 of the survivors are now killed; B18, B23 and F22 are equivalent or near-equivalent; S11 is open.
 - **02.12.2026 20:01** Development agent: docs for the rulings on PR #331 (decision 116, decision 115's baseline clause, status doc, backlog, lane file); gate next.
 - **02.12.2026 20:00** Development agent: the start confirmation dialog (`StartDialog`, `loadCostLimit`); `npx vitest run src/pages/RunsPage`: 25 passed.
