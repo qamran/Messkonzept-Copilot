@@ -15,7 +15,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - Pinned as in the start dialog tests: `role="dialog"`, a button named /confirm/ and one named /cancel/.
 - Note for the development agent: the MKC-40 tests `posts the resume and reloads the list` and `shows the reason of a refused resume` in `RunsPage.test.tsx` click Resume and expect a post. They pass today and will fail once the dialog exists; they must confirm first (change them with a reason in the PR body, as MKC-40 did for the start test).
 
-Red run (red commit `RED_SHA`):
+Red run (red commit `59728ec`):
 
 ```text
 $ cd frontend && npx vitest run src/pages/RunsPage.resume.test.tsx
