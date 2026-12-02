@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 12:01
+**Last updated:** 02.12.2026, 12:03
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -22,6 +22,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
   - `mkc.advisor.explain`: models, `recommend` (template), `check_citations`, `recommend_site`; `test_explain.py` 35 passed.
   - `POST /api/advisor/recommend` in `mkc.advisor.api` (no model client; a `CitationError` is a 500); `test_recommend_api.py` 6 passed.
   - `recommend(facts)` and the `Recommendation` types in `frontend/src/lib/advisor.ts`; `advisor.recommend.test.ts` 2 passed.
+  - `RecommendationCard` (`frontend/src/components/advisor/`): concept headings, LBS codes stated or inferred, the explanation, citations (operator, Messkonzept number, page, the document hash's first 12 characters), open questions; nothing but a notice when a shown concept has no citation.
 
 ### MKC-38 red tests (test agent, 02.12.2026)
 
