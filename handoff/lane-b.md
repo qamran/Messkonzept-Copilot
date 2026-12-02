@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 12:09
+**Last updated:** 02.12.2026, 12:14
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ## In progress
 
-- `MKC-38` (`#38`, explainer with checked citations): the test agent's red tests are committed (`8720fda` to `4cea1d5`, with this file in `6b32217` and `beb044c`); built by the development agent (`ebadddd` to `56d422f`), gate green; next the push and the PR. No sub-issues: the ticket is small and the commits name `#38`, as MKC-307 did.
+- `MKC-38` (`#38`, explainer with checked citations): the test agent's red tests are committed (`8720fda` to `4cea1d5`, with this file in `6b32217` and `beb044c`); built by the development agent (`ebadddd` to `56d422f`, lane file `a3717cf`); PR #312 open (`Closes #38`), assigned to `qamran`; #38 and the PR set to Testing. No sub-issues: the ticket is small and the commits name `#38`, as MKC-307 did.
 - **Coordinator rulings (02.12.2026) on the test agent's open points:**
   1. The explanation is a template built by code from the match, the records and the facts. No model call in MKC-38 and no live call; `recommend` accepts `client` and does not use it.
   2. Accepted deviations from the ticket text: `check_citations(rec, concepts)` takes the approved set; the route body is a bare `SiteFacts`. The backlog's "Interfaces" and "As built" and the design doc say so.
@@ -235,12 +235,13 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. Now: push `mkc-38-explainer` and open the PR (`Closes #38`), assigned to `qamran`, #38 to Testing.
-2. Then: the test agent's mutation pass on the development agent's code; the review agent once `gh pr checks` is green.
+1. Now: the test agent's mutation pass on the development agent's code (PR #312).
+2. Then: the review agent once `gh pr checks` is green.
 3. After the merge and deploy: the coordinator shows the user the core flow on `/advisor` with the production catalogue (19 Berlin records) and rule table.
 
 ## Recent log
 
+- **02.12.2026 12:14** Development agent: `bash scripts/pre_pr.sh` on `a3717cf`: exit 0, `2366 passed, 5 skipped, 24 deselected, 6 warnings in 217.84s (0:03:37)`, `pre-PR gate: all steps passed`. Pushed; PR #312 opened over REST from the template (created 12:14), assigned to `qamran`, added to the board; PR and #38 set to Testing.
 - **02.12.2026 12:09** Development agent: `bash scripts/pre_pr.sh` on `56d422f` (with this file's wording fixes not yet committed): exit 0, `2366 passed, 5 skipped, 24 deselected, 6 warnings in 221.16s (0:03:41)`, `pre-PR gate: all steps passed`; over 200 lines: `8720fda` 383, `c3ec6af` 230 (test agent), `ebadddd` 259 (`explain.py`, one module). Frontend CI commands: `npm run lint`, `npm run typecheck` pass, `npm test` `Test Files  48 passed (48)`, `Tests  243 passed (243)`, `npm run build` `✓ built in 2.39s`. Docs-fresh pass: this file's pinned-interfaces section said the model question was open and the button came "once they are answered"; both now match the build.
 - **02.12.2026 12:04** Development agent: `56d422f` decision 111 and the docs (design doc, backlog "Interfaces" and "As built", status doc).
 - **02.12.2026 12:04** Development agent: `c7a4429` red test (an open fact was not named in a no-match explanation), `a83bee0` the fix.
