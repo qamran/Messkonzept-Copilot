@@ -1,0 +1,75 @@
+# Lane E: runs page and trace view
+
+**Last updated:** 02.12.2026, 18:57
+
+Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
+
+- **Tickets, in order:** `MKC-40`
+- **Branch and worktree:** `mkc-40-runs-page` (cut from `main` `0abfd0c`)
+- **Owns:** `backend/src/mkc/api/runs.py` (lane A's file, granted for MKC-40), new modules under `backend/src/mkc/api/`, one `include_router` line in `app.py`, `frontend/src/pages/RunsPage*`, `frontend/src/pages/RunTrace*`, `frontend/src/components/runs/`, `frontend/src/lib/runs*`, one route and one nav link (`App.tsx`, `AppShell.tsx`), one append block in `config.py` and `.env.example`, new backend tests under `backend/tests/api/` and `backend/tests/runs/`
+- **Decision numbers:** 115–117
+
+## In progress
+
+- `MKC-40` (`#40`), Runs page and trace view: the test agent's red tests are committed (`eee549b`..`ac00cee`); the development agent starts next.
+
+### Red tests (MKC-40)
+
+Backend, `backend/tests/runs/` (all admin only: 401 without a token, 403 without the admin role):
+
+- `conftest.py`: the migrated test database, every table these tests read emptied (blob too); `no_model` fails the test if the API process builds a model client (`mkc.cli.make_client`, `ModelClient.from_settings`) or an executor (`build_executor`).
+- `desk.py`: the client (`create_app` with Clerk faked; `langfuse=True` sets both Langfuse keys and `langfuse_base_url = https://langfuse.example`, `False` sets both keys empty), `add_run`, `run_list` (a list body or `{"runs": [...]}`).
+- `test_runs_list.py` (5 tests): `GET /api/runs` newest first (by id); each run has `id`, `operator` (the items' `task.operator_id`, null without items), `mode`, `state`, `stop_reason`, `cost_eur` and `steps` (the stored turns, `run_usage`), `items` (every item state, 0 too), `started_at`, `updated_at`, `trace_id`; counts never mix runs.
+- `test_runs_resume.py` (5 tests): `POST /api/runs/{id}/resume`: `stopped` → 200 `{"state": "running"}`, stop reason and `started_at` cleared, items unchanged; `done` and `awaiting_approval` → 409 whose `detail` names the state; unknown → 404 whose `detail` names the id. `running` and `waiting_for_database` are not pinned.
+- `test_runs_start.py` (10 tests): `POST /api/runs` with exactly one of `operator` and `items` (the `--items` entries), optional `mode`: 200 or 201 with `id`; the run is `running`, not leased, its items `queued`, no turns; the API and `mkc run start --items` give the same run and items field for field; `operator` goes through `mkc.cli.make_documents` (faked) to one item per concept; a refused fetch is a 4xx/5xx (not 500) whose `detail` names `fetch_document`, and no run; `{}`, both sources, or an unknown mode → 422, no run.
+- `test_run_trace.py` (7 tests): `GET /api/runs/{id}/trace` → `run_id`, `trace_id`, `langfuse_url`, `events`: one per `run_log` row of the run in id order, each with `kind`, `name`, `ok`, `cost_eur` (null where unknown) and `at` (ISO time); another run's rows never show; 404 for an unknown id. `langfuse_url` (here and in each `GET /api/runs` entry) starts with the configured host plus `/` and contains the trace id when both Langfuse keys are set and the run has a trace id; null otherwise.
+- `test_usage.py` (4 tests): `GET /api/admin/usage` → `database_bytes` (`pg_database_size(current_database())`, within 1 MiB) and `storage_bytes` (sum of `blob.size`; 0 with no blobs).
+
+Frontend, `frontend/src/pages/`:
+
+- `RunsPage.test.tsx` (15 tests): `RunsPage` from `@/pages/RunsPage`, props `{ operators }` as AdvisorPage; a level-1 heading "Runs"; one table row (or list item) per run, newest first, with state, stop reason, cost, steps; state badges with a distinct class per state; a row link "Langfuse" to `langfuse_url`, none when null; backup status ("stale" when stale); database and storage usage in MB or MiB; "unknown" for a null value or a failed request, never "0 MB"; a "Resume" button only on a stopped run, which POSTs `/api/runs/{id}/resume` and reloads the list, and shows a 409's `detail`; an "Operator" select and a "Start run" button that POSTs `/api/runs` `{operator}` and reloads; a "Trace" button per run that loads `/api/runs/{id}/trace` and shows the events in order (`li` or `tr` with kind, name, cost) and a "Langfuse" link only when the trace has one.
+- `RunsPage.route.test.tsx` (3 tests): `/runs` shows the page to admins only (behind `RequireAdmin`, no `/api/runs` call for others); the nav has a link "Runs" to `/runs`.
+
+The test agent checked the 15 page tests against a throwaway sketch page (15 passed, then deleted, never committed).
+
+Red run (02.12.2026, 18:55, at `ac00cee`):
+
+```
+$ cd backend && uv run pytest tests/runs -q
+...
+FAILED tests/runs/test_usage.py::test_usage_is_admin_only - AssertionError: a...
+30 failed in 5.41s
+```
+
+Every failure is the missing route: `{"detail":"Not Found"}` or `assert 404 == 200` (`404 == 401` in `test_resume_is_admin_only`).
+
+```
+$ cd frontend && npx vitest run src/pages/RunsPage.test.tsx src/pages/RunsPage.route.test.tsx
+ FAIL  src/pages/RunsPage.test.tsx [ src/pages/RunsPage.test.tsx ]
+Error: Failed to resolve import "@/pages/RunsPage" from "src/pages/RunsPage.test.tsx". Does the file exist?
+ FAIL  src/pages/RunsPage.route.test.tsx > the /runs route (MKC-40) > shows the runs page to an admin
+TestingLibraryElementError: Unable to find role="heading" and name `/runs/i`
+ FAIL  src/pages/RunsPage.route.test.tsx > the /runs route (MKC-40) > blocks a signed-in user without the admin role
+TestingLibraryElementError: Unable to find role="heading" and name "Admin role required"
+ FAIL  src/pages/RunsPage.route.test.tsx > the /runs route (MKC-40) > has a navigation link to the runs page
+TestingLibraryElementError: Unable to find an accessible element with the role "link" and name `/^runs$/i`
+ Test Files  2 failed (2)
+      Tests  3 failed (3)
+```
+
+### Open points for the coordinator
+
+1. `POST /api/runs` "same function": `mkc run start` keeps its logic in `cli.py` (not in Owns) and exits through `typer.Exit`. Recommended: grant the development agent an extraction of the start logic from `cli.py` into a shared function both call.
+2. `run` has no operator column; the tests take it from `item.task.operator_id`.
+3. A baseline run stores no turns: its cost lives in `run_log`. The list tests pin full-mode runs only.
+4. `storage_bytes` counts the `blob` table; PDFs in Supabase Storage are not in it.
+5. The usage route `/api/admin/usage` is the test agent's choice (next to `backup-status`; `/api/runs/usage` would clash with `/api/runs/{id}`).
+6. Langfuse "configured" = both keys set (as `LangfuseSink.from_settings`); the link's path is free.
+
+## Next steps
+
+1. Development agent: make the red tests green; the decisions go in 115–117.
+
+## Recent log
+
+- **02.12.2026 18:55** Test agent: red tests committed (`eee549b`..`ac00cee`, 7 commits); backend 30 failed, frontend 3 failed plus one file that fails on the missing page.
