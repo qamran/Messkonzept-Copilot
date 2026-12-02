@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 15:10
+**Last updated:** 02.12.2026, 15:18
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -14,7 +14,8 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 ### MKC-315 (`#315`, advisor: show candidates that depend on unknown facts)
 
 - **Why (production, 02.12.2026, the user's first live try):** "Einfamilienhaus mit PV-Anlage, Überschusseinspeisung, Speicher mit eigenem Wechselrichter, keine Wärmepumpe." gave PV surplus, a battery on a separate inverter, no §14a device, the generation meter and further households unknown, and "No matching concept". The questions had no answer control ("Options: yes, no" as text) and the edit form had only feed-in, inverter and §14a module. The ticket's comment widens the scope to answer controls and a full edit form.
-- **State:** the test agent's red tests are committed (`7f72ec6` to `cc7c7a4`, review fixes in the next commit); no development agent yet. No sub-issues yet. No decision number assigned yet (the coordinator assigns one for the choices below).
+- **State:** the test agent's red tests are committed (`7f72ec6` to `ecb367c`); the development agent builds against them. No sub-issues (a single-lane fix ticket; the commits name `#315`). Decision 112 (lane B block 111–113, the coordinator's rulings below).
+- **Built so far:** the matcher's conditional concepts (`match.py`: `Dependency`, `ConditionalConcept`, `MatchResult.conditional`, `open_facts`).
 
 #### MKC-315 red tests (test agent, 02.12.2026)
 
@@ -345,6 +346,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **02.12.2026 15:18** Development agent: `match.py` builds conditional concepts; `test_match_conditional.py` green, `tests/advisor` `14 failed, 334 passed in 17.44s` (the 14 are the explainer and route tests, next).
 - **02.12.2026 15:10** Test agent: review fixes to the MKC-315 red tests: a side-by-side matcher test, an answered battery leaves `unknown` in the form, 2.2's status set explicitly in the fixtures, a race fixed in "keeps the first answer"; backend `30 failed, 7 passed in 2.42s`, frontend `Tests  24 failed | 4 passed (28)`. Open point 3 corrected (production has 4.2 and 5.2 too).
 - **02.12.2026 15:02** Test agent: MKC-315 red tests committed (`7f72ec6`, `bb1c6f4`, `ce4461f`, `cc7c7a4`): backend `29 failed, 7 passed in 2.33s`, frontend `Tests  23 failed | 4 passed (27)`; the rest of the advisor suites stay green. Pinned interfaces, open points and conflicts in the MKC-315 section.
 

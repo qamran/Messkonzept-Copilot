@@ -17,6 +17,19 @@ codes and to the operator's approved concepts, through the rule table. No model 
   is named in `pending_review` instead, so the advisor can say it awaits rule review.
 - Candidates are ordered by score (high first), then concept number (natural order), then
   id. One top candidate is `match`, several tied at the top `ambiguous`, none `none`.
+
+MKC-315 (decision 112): conditional concepts. An **open fact** is one the advisor asks: a
+field of `required_questions(facts)`, plus `battery.inverter` while `battery.present` is
+open. A condition on an open fact that does not already hold becomes a `Dependency` (the
+answer it needs, in the question's option vocabulary); every other condition must hold as
+before. A concept that is not a candidate, meets its rows' concept needs and holds on the
+known facts with at least one dependency is in `conditional`. Bound concepts union the
+dependencies of their usable rows (two rows needing different answers to one fact never
+hold); a concept with an own `needs_review` row is never conditional. An unbound concept
+takes its best conditionally met general row (score high first, then fewer dependencies,
+then rule id). A battery "no" with an inverter dependency is impossible and dropped. The
+score counts the open conditions too; `conditional` is ordered like `candidates`.
+`status`, `candidates` and `pending_review` keep their MKC-37 meaning (known facts only).
 """
 
 import re
@@ -27,7 +40,8 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from mkc.advisor.facts import SiteFacts
+from mkc.advisor.facts import FACT_KEYS, FactKey, SiteFacts
+from mkc.advisor.questions import required_questions
 from mkc.advisor.rules import USABLE_STATUSES, Provenance, Rule, RuleStatus, load_rules
 from mkc.db.models import Messkonzept
 from mkc.extraction.draft import MesskonzeptDraft
@@ -82,11 +96,52 @@ class RankedConcept(_Frozen):
     page: int
 
 
+class Dependency(_Frozen):
+    """An open fact a conditional concept needs, and the answer it needs (MKC-315)."""
+
+    field: FactKey
+    value: str
+
+
+class ConditionalConcept(RankedConcept):
+    depends_on: list[Dependency]
+
+
 class MatchResult(_Frozen):
     status: MatchStatus
     candidates: list[RankedConcept]
     pending_review: list[str] = []
     """Record keys of concepts that would be candidates but wait for a rule review."""
+    conditional: list[ConditionalConcept] = []
+    """MKC-315: concepts that fit only depending on the answers to open questions."""
+
+
+CONDITION_FACT: dict[str, FactKey] = {
+    "feed_in": "pv.feed_in",
+    "generation_metered": "pv.generation_metered",
+    "battery": "battery.present",
+    "battery_inverter": "battery.inverter",
+    "sve_modul14a": "sve.modul14a",
+    "extra_households": "extra_households",
+}
+"""The fact a rule condition reads; `pv` and `sve` (presence) are never asked."""
+
+
+def _answer(name: str, wanted: Any) -> str:
+    """A condition's wanted value as the answer of the fact's question."""
+    if name == "extra_households":
+        return "1 or more" if wanted else "0"
+    if isinstance(wanted, bool):
+        return "yes" if wanted else "no"
+    return str(wanted)
+
+
+def open_facts(facts: SiteFacts) -> set[FactKey]:
+    """The facts the advisor asks: `required_questions`, plus the inverter of an open battery."""
+    fields = {q.field for q in required_questions(facts)}
+    if "battery.present" in fields:
+        fields.add("battery.inverter")
+    return fields
 
 
 def _site(facts: SiteFacts) -> dict[str, Any]:
@@ -108,14 +163,42 @@ def _site(facts: SiteFacts) -> dict[str, Any]:
 
 
 def _holds(conditions: dict[str, Any], site: dict[str, Any]) -> bool:
+    return _depends(conditions, site, set()) == {}
+
+
+def _depends(
+    conditions: dict[str, Any], site: dict[str, Any], open_: set[FactKey]
+) -> dict[FactKey, str] | None:
+    """The answers the conditions need from open facts ({} when they hold on the known
+    facts), or None when a condition fails on a known fact."""
+    needed: dict[FactKey, str] = {}
     for name, wanted in conditions.items():
         value = site[name]
         if name == "sve_modul14a":
-            if wanted not in value:
-                return False
-        elif value is None or value != wanted:
-            return False
-    return True
+            holds = wanted in value
+        else:
+            holds = value is not None and value == wanted
+        if holds:
+            continue
+        fact = CONDITION_FACT.get(name)
+        if fact is None or fact not in open_:
+            return None
+        needed[fact] = _answer(name, wanted)
+    return needed
+
+
+def _merge(parts: list[dict[FactKey, str] | None]) -> dict[FactKey, str] | None:
+    """The dependencies of several rows together; None if one fails or two disagree."""
+    merged: dict[FactKey, str] = {}
+    for part in parts:
+        if part is None:
+            return None
+        for fact, value in part.items():
+            if merged.setdefault(fact, value) != value:
+                return None
+    if merged.get("battery.present") == "no" and "battery.inverter" in merged:
+        return None
+    return merged
 
 
 def _meets(concept: Concept, rule: Rule) -> bool:
@@ -169,8 +252,10 @@ def match(
     if facts.out_of_scope:
         return MatchResult(status="none", candidates=[])
     site = _site(facts)
+    open_ = open_facts(facts)
     general = [r for r in rules if r.concept_key is None and r.status in USABLE_STATUSES]
     candidates: list[RankedConcept] = []
+    conditional: list[ConditionalConcept] = []
     pending: list[str] = []
     for concept in concepts:
         if concept.body.operator != operator_id:
@@ -178,25 +263,61 @@ def match(
         own = [r for r in rules if r.concept_key == concept.record_key]
         if own:
             usable = [r for r in own if r.status in USABLE_STATUSES]
+            if not all(_meets(concept, r) for r in usable):
+                continue
+            needed = _merge([_depends(r.when.conditions(), site, open_) for r in usable])
+            if needed is None:
+                continue
+            held_back = len(usable) < len(own)
+            if held_back:
+                if not needed:
+                    pending.append(concept.record_key)
+                continue
             conditions: dict[str, Any] = {}
             for rule in usable:
                 conditions |= rule.when.conditions()
-            holds = all(_meets(concept, r) and _holds(r.when.conditions(), site) for r in usable)
-            if not holds:
-                continue
-            if len(usable) < len(own):
-                pending.append(concept.record_key)
-            elif usable:
-                candidates.append(_ranked(concept, usable, len(conditions)))
+            ranked = _ranked(concept, usable, len(conditions))
+            if needed:
+                conditional.append(_conditional(ranked, needed))
+            else:
+                candidates.append(ranked)
             continue
-        met = [r for r in general if _meets(concept, r) and _holds(r.when.conditions(), site)]
+        fitting = [r for r in general if _meets(concept, r)]
+        met = [r for r in fitting if _holds(r.when.conditions(), site)]
         if met:
             score = max(len(r.when.conditions()) for r in met)
             candidates.append(_ranked(concept, met, score))
-    candidates.sort(key=lambda c: (-c.score, _natural(c.number), c.concept_id))
+            continue
+        maybe = [
+            (r, needed)
+            for r in fitting
+            if (needed := _merge([_depends(r.when.conditions(), site, open_)])) is not None
+        ]
+        if maybe:
+            best, needed = min(
+                maybe, key=lambda item: (-len(item[0].when.conditions()), len(item[1]), item[0].id)
+            )
+            ranked = _ranked(concept, [best], len(best.when.conditions()))
+            conditional.append(_conditional(ranked, needed))
+    candidates.sort(key=_order)
+    conditional.sort(key=_order)
     tied = [c for c in candidates if candidates and c.score == candidates[0].score]
     status: MatchStatus = "none" if not candidates else "match" if len(tied) == 1 else "ambiguous"
-    return MatchResult(status=status, candidates=candidates, pending_review=sorted(set(pending)))
+    return MatchResult(
+        status=status,
+        candidates=candidates,
+        pending_review=sorted(set(pending)),
+        conditional=conditional,
+    )
+
+
+def _order(c: RankedConcept) -> tuple[int, tuple[tuple[int, int | str], ...], int]:
+    return (-c.score, _natural(c.number), c.concept_id)
+
+
+def _conditional(ranked: RankedConcept, needed: dict[FactKey, str]) -> ConditionalConcept:
+    depends_on = [Dependency(field=k, value=needed[k]) for k in FACT_KEYS if k in needed]
+    return ConditionalConcept(**ranked.model_dump(), depends_on=depends_on)
 
 
 def load_concepts(session: Session, operator_id: str | None = None) -> list[Concept]:
