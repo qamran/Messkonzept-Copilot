@@ -1,6 +1,6 @@
 # Lane G: pr_docs_report.py hardening
 
-**Last updated:** 02.12.2026, 23:01
+**Last updated:** 02.12.2026, 23:07
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,8 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-334` (`#334`): the test agent's tests are committed (`270c916`, `73aba8f`, `0aef77e`). No sub-issues yet; the development agent builds next.
+- `MKC-334` (`#334`): the test agent's tests are committed (`270c916`, `73aba8f`, `0aef77e`). The development agent builds it. Sub-issues (each assigned to `qamran`, on the board, `In progress`): MKC-334.1 `--pr` read (#338), MKC-334.2 whole-word key and PR number (#339), MKC-334.3 stale "Last updated" (#340), MKC-334.4 docs and decision 131 (#341).
+- The coordinator's rulings (02.12.2026), recorded in decision 131: (1) the "Last updated" check runs on docs-only branches too; (2) `MKC-30.1` names `MKC-30`, `MKC-309` does not; (3) item 6: document the shell hook and warn against the reinstall, no hook is reinstalled anywhere; (4) item 4: the exemption stays all-or-nothing, a re-chain commit touches only the migration files and `uv.lock`; (5) `PR #7` is not satisfied by `PR #70`.
 
 ### Tests (test agent, 02.12.2026)
 
@@ -32,5 +33,6 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **02.12.2026 23:07** Development agent: sub-issues #338–#341 created; red tests for rulings 1, 2 and 5 (`test_a_sub_issue_key_names_the_ticket` is a green guard, the other two red).
 - **02.12.2026 23:01** Test agent: `0aef77e` keeps `git` on the PATH in the no-`gh` test; `17 failed, 47 passed in 48.07s`.
 - **02.12.2026 22:57** Test agent: tests committed in `270c916` and `73aba8f`; `17 failed, 47 passed in 52.41s` on the three test files.

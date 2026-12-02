@@ -521,3 +521,59 @@ def test_a_current_last_updated_line_passes(repo: Path, restart: str, second_sta
     _dated_branch(repo, restart, None, second_stamp)
     code, out = _report(repo)
     assert code == 0, out
+
+
+# ---- MKC-334.2: the coordinator's rulings 2 and 5 (whole words) ----
+
+
+def test_a_sub_issue_key_names_the_ticket(repo: Path) -> None:
+    """Ruling 2: `MKC-30.1` (a sub-issue key) counts as naming `MKC-30`."""
+    _as_ticket_30(repo)
+    _commit(repo, "MKC-30.1: code", {"backend/a.py": "x = 1\n"})
+    _commit(
+        repo,
+        "MKC-30.1: docs",
+        {LANE: "In progress: MKC-30.1.\n", STATUS: "- MKC-30.1 done.\n", BACKLOG: "MKC-30.1\n"},
+    )
+    code, out = _report(repo)
+    assert code == 0, out
+
+
+def test_the_pr_number_is_a_whole_word(tmp_path: Path, repo: Path) -> None:
+    """Ruling 5: `PR #7` is not satisfied by `PR #70`."""
+    _commit(repo, "MKC-42: code", {"backend/a.py": "x = 1\n"})
+    _commit(
+        repo,
+        "MKC-42: docs",
+        {STATUS: "- MKC-42 line\n", BACKLOG: "MKC-42\n", LANE: "MKC-42, PR #70 open.\n"},
+    )
+    shas = [_git(repo, "rev-parse", "--short=7", r) for r in ("HEAD~1", "HEAD")]
+    summary = _summary(tmp_path, repo)
+    code, out = _report(
+        repo, "--body", str(_body(tmp_path, shas)), "--summary", str(summary), "--pr", "7"
+    )
+    assert code == 1, out
+    assert "does not name PR #7" in out, out
+
+
+# ---- MKC-334.3: the coordinator's ruling 1 (docs-only branches too) ----
+
+
+def test_a_stale_last_updated_line_fails_on_a_docs_only_branch(repo: Path) -> None:
+    """Ruling 1: the PR #332 case was a coordinator branch that changed only Markdown."""
+    _dated_commit(
+        repo,
+        "MKC-42: log",
+        {"HANDOFF.md": _doc("Handoff", "02.12.2026, 10:00", "MKC-42.\n")},
+        FIRST,
+    )
+    _dated_commit(
+        repo,
+        "MKC-42: log again",
+        {"HANDOFF.md": _doc("Handoff", "02.12.2026, 10:00", "MKC-42.\nMore.\n")},
+        SECOND,
+    )
+    code, out = _report(repo)
+    assert code == 1, out
+    assert "HANDOFF.md" in out, out
+    assert "Last updated" in out, out
