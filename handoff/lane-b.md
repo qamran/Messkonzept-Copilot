@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 13:31
+**Last updated:** 02.12.2026, 13:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -22,7 +22,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ## MKC-38 (done: PR #312 merged 02.12.2026 12:50)
 
-- `MKC-38` (`#38`, explainer with checked citations): the test agent's red tests are committed (`8720fda` to `4cea1d5`, with this file in `6b32217` and `beb044c`); built by the development agent (`ebadddd` to `56d422f`, lane file `a3717cf`); PR #312 open (`Closes #38`), assigned to `qamran`; #38 and the PR set to Testing. No sub-issues: the ticket is small and the commits name `#38`, as MKC-307 did. The test agent's mutation pass is done (below): backend 40 tried, 37 killed, 3 survived; frontend 25 tried, 23 killed, 2 survived; all 5 survivors equivalent or wording only.
+- `MKC-38` (`#38`, explainer with checked citations): the test agent's red tests are committed (`8720fda` to `4cea1d5`, with this file in `6b32217` and `beb044c`); built by the development agent (`ebadddd` to `56d422f`, lane file `a3717cf`); PR #312 (`Closes #38`, assigned to `qamran`) merged 02.12.2026 12:50 after a review PASS; #38 closed. No sub-issues: the ticket is small and the commits name `#38`, as MKC-307 did. The test agent's mutation pass is done (below): backend 40 tried, 37 killed, 3 survived; frontend 25 tried, 23 killed, 2 survived; all 5 survivors equivalent or wording only.
 - **Coordinator rulings (02.12.2026) on the test agent's open points:**
   1. The explanation is a template built by code from the match, the records and the facts. No model call in MKC-38 and no live call; `recommend` accepts `client` and does not use it.
   2. Accepted deviations from the ticket text: `check_citations(rec, concepts)` takes the approved set; the route body is a bare `SiteFacts`. The backlog's "Interfaces" and "As built" and the design doc say so.
@@ -273,6 +273,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **02.12.2026 13:36** Development agent: second docs-fresh pass. The runbook's "What is live" named only the facts route: `GET /api/review/queue` (admins) also calls `decide` (priority and injection guard per waiting draft), now in the runbook and the status doc's spend sentence. The MKC-38 section's first bullet still said PR #312 open; now merged. `scripts/kind_smoke.sh` checked to the end: its only HTTP calls are `/health` and `/api/version`.
 - **02.12.2026 13:31** Development agent: `bash scripts/pre_pr.sh` on `36e8e6a`: exit 0, `2375 passed, 5 skipped, 24 deselected, 6 warnings in 209.99s (0:03:29)`, `pre-PR gate: all steps passed`; no commit over 200 lines. Pushed; PR #314 opened from the template (created 13:30), assigned to `qamran`, added to the board; PR and #313 set to Testing.
 - **02.12.2026 13:26** Development agent: `bash scripts/pre_pr.sh` on `ffb4f6a` (with the two docs-fresh fixes below not yet committed): exit 0, `2375 passed, 5 skipped, 24 deselected, 6 warnings in 208.39s (0:03:28)`, `pre-PR gate: all steps passed`; no commit over 200 lines. Docs-fresh pass: the runbook called the `decide` calls a fallback (they are the fact checks of the decision layer, `MKC_DECISION_BACKEND=llm`); this file said the check was red "on `58162c2`" (it was red at `d24dc61`, the check over `58162c2`).
 - **02.12.2026 13:22** Development agent: the chart sets `MKC_MODEL_MODE: live`, the kind values `replay`; `python scripts/check_helm.py` exit 0. Runbook, status doc and backlog updated.
