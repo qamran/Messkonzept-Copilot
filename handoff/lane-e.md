@@ -1,6 +1,6 @@
 # Lane E: runs page and trace view
 
-**Last updated:** 02.12.2026, 19:28
+**Last updated:** 02.12.2026, 19:39
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -57,16 +57,21 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 (Lines filtered from the vitest output with `grep -E "FAIL|Error:|Test Files|Tests "`.)
 
-### Open points for the coordinator
+### Open points of the test agent: the coordinator's rulings (02.12.2026) and how they are built
 
-1. `POST /api/runs` "same function": `mkc run start` keeps its logic in `cli.py` (not in Owns) and exits through `typer.Exit`. Recommended: grant the development agent an extraction of the start logic from `cli.py` into a shared function both call. The operator test fakes the fetch at `mkc.cli.make_documents` (the CLI's seam), so the API must reach the documents through it; the other choice is a FastAPI dependency, which would change that one test.
-2. `run` has no operator column; the tests take it from `item.task.operator_id`.
-3. A baseline run stores no turns: its cost lives in `run_log`. The list tests pin full-mode runs only.
-4. `storage_bytes` counts the `blob` table; PDFs in Supabase Storage are not in it.
-5. The usage route `/api/admin/usage` is the test agent's choice (next to `backup-status`; `/api/runs/usage` would clash with `/api/runs/{id}`).
-6. Langfuse "configured" = both keys set (as `LangfuseSink.from_settings`); the link's path is free.
-7. Ruling 5 says the timeline comes from "the stored turns and run log". The tests take one event per `run_log` row and seed the stored turns of the same calls, so each call shows once. A turn with no `run_log` row (a run from before MKC-19) is not pinned.
-8. `started_at` is null until a worker claims the run and is cleared on resume; the tests pin only that the key is there. Recommended: the page shows `created_at` when `started_at` is null, or "not started".
+1. Start logic: extracted to `mkc.harness.start.start_run`; `mkc run start` and `POST /api/runs` call it; the API looks up `mkc.cli.make_documents` per request.
+2. Operator from the items' `task.operator_id`: built.
+3. Cost from the run report's source (`run_usage`) for every mode: built; a baseline run shows 0, so no baseline test.
+4. Storage = summed `blob.size`, labelled "Stored blobs" on the page.
+5. `GET /api/admin/usage`: built.
+6. Langfuse configured = both keys set; the link is `<host>/trace/<trace id>` (Langfuse's redirect route), no project id setting.
+7. Timeline = one event per `run_log` row: built.
+8. No `started_at`: "created" with the created time, else "not started"; `created_at` added to the list.
+
+### Development agent's tests (MKC-40)
+
+- `backend/tests/runs/test_runs_extra.py`: `created_at`, the Langfuse link form (red first, `0012f49`), a 422 for an operation that refuses its arguments and null usage on a failed query (written after the code; each fails when its branch is mutated).
+- `frontend/src/pages/RunsPage.labels.test.tsx`: the created and stored-blobs labels (red first, `1f091f5`), and no href for a non-http(s) link (written after the code; fails when `linkTarget` is mutated).
 
 ## Next steps
 
@@ -76,6 +81,7 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 ## Recent log
 
+- **02.12.2026 19:39** Development agent: tests for the 422 path, null usage and the http(s) link guard (each fails when its branch is mutated); lane file: the test agent's open points now carry the rulings.
 - **02.12.2026 19:28** Development agent: PR #331 opened (gate exit 0 at `a401394`); the first body came from a stale local file and was replaced at once (it named closed issues #8, #92–#96).
 - **02.12.2026 19:21** Development agent: gate run 2: backend green, markdownlint flagged `<time>` in decision 115; fixed.
 - **02.12.2026 19:17** Development agent: the Owns line names `mkc/harness/start.py` and the `run start` body (ruling 1); gate run 2 next.
