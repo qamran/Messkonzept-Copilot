@@ -916,6 +916,9 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Success criteria:**
   - [ ] **User task:** labelled sets verified (scope, fact-stated, injection, page triage); hours logged
   - [ ] Accuracy, calibration, latency and cost per question and backend; thresholds tuned on dev, pinned in config
+- **As built (decisions 124 to 126; sub-issues MKC-48.1 to 48.4):**
+  - `mkc.eval.e8_sets` and the four synthetic sets in `eval/e8/`; `mkc.eval.e8` (`run_e8`, `e8_report`, `tune_bands`) and `mkc eval e8`; bands pinned per model id in `backend/data/decision_bands.yaml` (`MKC_DECISION_BANDS_FILE`); the replay key includes the structured-output method (N4).
+  - Waits for the final eval: the user's verification of the sets (form: MKC-355), the live run of both backends, the real tuning.
 
 ### MKC-49: Corpus loader, chunking and embeddings
 

@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 02.12.2026, 23:38
+**Last updated:** 02.12.2026, 23:45
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -285,6 +285,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **02.12.2026 23:45** Development agent (MKC-48.4): gate on `47b47b7` exit 0 ("2596 passed, 5 skipped, 24 deselected, 6 warnings in 370.11s (0:06:10)"); its one warning: the backlog gained no MKC-48 line, so its MKC-48 section now has an "As built" entry. Over 200 lines (disclosed in the PR): `b5652f9` 299, `08ac520` 475 (test agent), `1086e72` 271.
 
 - **02.12.2026 23:38** Development agent (MKC-48.4): docs. Decisions 124 (E8: sets, request shape, metrics, Score not measured, the command, currency), 125 (tuning and the bands pinned per model id) and 126 (N4) in design section 18; ADR 004 amendment; status doc: an MKC-48 line in wave 9 and the section "Decision layer evaluation (MKC-48)"; runbook: section "Decision-layer evaluation, E8 (MKC-48)" with `MKC_DECISION_BANDS_FILE` and `mkc eval e8`. Follow-up MKC-355 (#355, the user's form for the disagreements) opened, assigned `qamran`, on the board in Backlog.
 
