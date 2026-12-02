@@ -57,6 +57,7 @@ The issue says "existing rule-page tests stay green", but "form fields hidden un
 
 ## Recent log
 
+- **02.12.2026 09:33** Development agent: one red test fixed. `shows the quote with its page, the reason and the condition sentence, in that order` used `getByText(/page 6/i)`, but FIRST's reason itself says "on page 6", so two elements match and `getByText` throws for any markup; it now asserts exactly one element other than the reason holds "page 6".
 - **02.12.2026 09:33** Development agent: `AdvisorRulesPage.tsx` rebuilt: "Rules to review" list with status, "Rule <i> of <n>" with previous and next, the open rule as quote (with page), reason, condition sentence, "Verify" and "Edit", provenance as one small line; "Checked by two models" collapsed (open on load only when nothing needs review); a row sent to review opens.
 - **02.12.2026 09:33** Development agent: edit mode in `AdvisorRulesPage.form.tsx` (MKC-37 field labels, selected LBS codes as chips with "Remove <code>", "Add LBS code" opens a list with "Search LBS codes", meters and components as pill toggles).
 - **02.12.2026 09:29** Development agent: `main` (`72cc8b5`) merged into the branch; #307 set to `In progress`. Sentence helpers `conditionSentence` and `needsSentence` in `frontend/src/lib/advisorRules.ts`, test first (`advisorRules.sentence.test.ts`: 5 red, then `Tests  5 passed (5)`).

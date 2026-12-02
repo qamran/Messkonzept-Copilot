@@ -101,8 +101,9 @@ describe('AdvisorRulesPage, one rule at a time (MKC-307)', () => {
     expect(region.querySelector('input, select, textarea')).toBeNull()
 
     const quote = rule.getByText(FIRST.provenance.citation!.quote)
-    expect(rule.getByText(/page 6\b/i)).toBeInTheDocument()
     const reason = rule.getByText(new RegExp(escape(FIRST.review_reason!)))
+    // FIRST's reason itself says "on page 6": the quote's page is the one other element with it.
+    expect(rule.getAllByText(/page 6\b/i).filter((el) => el !== reason)).toHaveLength(1)
 
     const sentences = smallestWith(region, [/feed-in/i, /full/i, /battery inverter/i, /separate|its own/i, /9992000000042/])
     expect(sentences).toHaveLength(1)
