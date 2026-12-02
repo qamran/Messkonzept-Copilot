@@ -1,6 +1,6 @@
 # Lane B (next): rule review page
 
-**Last updated:** 02.12.2026, 09:41
+**Last updated:** 02.12.2026, 09:50
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -59,6 +59,7 @@ The issue says "existing rule-page tests stay green", but "form fields hidden un
 
 ## Recent log
 
+- **02.12.2026 09:50** Development agent: the machine section now always starts collapsed (the criterion says "collapsed by default"; the earlier open-on-load when nothing needs review is dropped). The three MKC-37 send-to-review tests open "Checked by two models" first; red against the open-on-load page (`Tests  3 failed (3)`).
 - **02.12.2026 09:41** Development agent: `bash scripts/pre_pr.sh` failed only on `docs: markdownlint` (MD033, `<i>`, `<n>`, `<code>` placeholders outside code spans in the status doc, the backlog and this file); placeholders now in code spans.
 - **02.12.2026 09:34** Development agent: MKC-307 line in the status doc (end of lane B's area) and an MKC-307 section in the backlog (after MKC-37). No API change, no new decision number. `npm run typecheck`, `npm run lint` and `npm run build` pass; `npx vitest run`: `Test Files  42 passed (42)`, `Tests  214 passed (214)`.
 - **02.12.2026 09:33** Development agent: MKC-37 tests moved to the new flow, assertions kept: `shows the rule as a form, not as JSON` and `sends the corrections made in the form` click "Edit" and "Add LBS code" first (the first also checks no JSON in the read view); `sends yes as true and no as false` and `moves the row into a review form ...` click "Edit" first. Unchanged and green: the provenance test (provenance stays on the open rule), `lists a machine-verified row ...` and `shows a failed send ...` (the machine section opens on load when nothing needs review). Rule page and lib: `Test Files  9 passed (9)`, `Tests  42 passed (42)`.
