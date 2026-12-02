@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 15:20
+**Last updated:** 02.12.2026, 15:22
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -15,7 +15,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 - **Why (production, 02.12.2026, the user's first live try):** "Einfamilienhaus mit PV-Anlage, Überschusseinspeisung, Speicher mit eigenem Wechselrichter, keine Wärmepumpe." gave PV surplus, a battery on a separate inverter, no §14a device, the generation meter and further households unknown, and "No matching concept". The questions had no answer control ("Options: yes, no" as text) and the edit form had only feed-in, inverter and §14a module. The ticket's comment widens the scope to answer controls and a full edit form.
 - **State:** the test agent's red tests are committed (`7f72ec6` to `ecb367c`); the development agent builds against them. No sub-issues (a single-lane fix ticket; the commits name `#315`). Decision 112 (lane B block 111–113, the coordinator's rulings below).
-- **Built so far:** the matcher's conditional concepts (`match.py`: `Dependency`, `ConditionalConcept`, `MatchResult.conditional`, `open_facts`); the explainer's `conditional` status, `Recommendation.conditional`, `OpenQuestion.answers` and the stricter `check_citations` (`explain.py`); the frontend types (`advisor.ts`) and the card's "Depends on your answer" region (`RecommendationCard.tsx`).
+- **Built so far:** the matcher's conditional concepts (`match.py`: `Dependency`, `ConditionalConcept`, `MatchResult.conditional`, `open_facts`); the explainer's `conditional` status, `Recommendation.conditional`, `OpenQuestion.answers` and the stricter `check_citations` (`explain.py`); the frontend types (`advisor.ts`) the card's "Depends on your answer" region (`RecommendationCard.tsx`); the full edit form (`FactsCard.tsx`).
 
 #### MKC-315 red tests (test agent, 02.12.2026)
 
@@ -346,6 +346,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **02.12.2026 15:22** Development agent: `FactsCard.tsx` edit form covers every matcher fact (PV system, feed-in, own generation meter, battery, inverter, §14a devices added, typed and removed, further households); a value leaves `unknown`, "not stated" joins it. `FactsCard.details.test.tsx` "shows no edit fields for parts the site does not have" changed (reason in the MKC-315 section). `npx vitest run src/components/advisor`: `Tests  33 passed (33)`.
 - **02.12.2026 15:20** Development agent: `advisor.ts` types and `RecommendationCard.tsx` (the "Depends on your answer" region, the conditions, the answer outcomes per question, an uncited conditional concept hides the card); `npx vitest run src/components/advisor/RecommendationCard src/pages/AdvisorPage.recommend`: `Tests  28 passed (28)`.
 - **02.12.2026 15:19** Development agent: `explain.py` builds the `conditional` status, the conditional concepts with their citations, the answers per open question and the three new `check_citations` refusals; `tests/advisor` `350 passed in 17.51s`; ruff and mypy pass.
 - **02.12.2026 15:18** Development agent: red test `test_explain_mixed.py` (ruling 2: a confirmed match beside a conditional concept; the explanation keeps them apart): `2 failed` (`'Recommendation' object has no attribute 'conditional'`, `substring not found`).
