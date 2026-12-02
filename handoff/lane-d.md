@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 02.12.2026, 23:40
+**Last updated:** 02.12.2026, 23:48
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -84,11 +84,11 @@ The tests import these; module paths and names are fixed, internals are free.
 
 ## Next steps
 
-1. Development agent: the gate, the docs-fresh pass, the PR.
-2. Then the test agent's mutation pass.
+1. PR #358 open; the test agent's mutation pass, then review.
 
 ## Recent log
 
+- **02.12.2026 23:48** Development agent: `bash scripts/pre_pr.sh` exit 0 at `e9ecd21` (23:40): `2565 passed, 5 skipped, 24 deselected, 6 warnings in 335.86s (0:05:35)`; `17 commits in origin/main..HEAD`; over 200 lines: `bc20053` 601, `69fc04f` 255, `8310e51` 437, `66ba1f0` 478, `505eb32` 240. Body checked with `--body` (exit 0). Pushed; PR #358 opened (createdAt `2026-12-02T22:47:31Z`, 23:47 CET), assigned to `qamran`; `#51` and `#342`–`#346` set to Testing on the board.
 - **02.12.2026 23:40** Development agent: `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc bash scripts/pre_pr.sh` exit 1 at `f39cf41`: every step green (`2565 passed, 5 skipped, 24 deselected, 6 warnings in 353.33s (0:05:53)`) except markdownlint: a double blank line at the end of ADR 004 (mine) and `MD033` on this file's pinned panel line (`Messkonzept <n>, page <p>` outside a code span). Both fixed.
 - **02.12.2026 23:32** Development agent: MKC-51.5, docs: decisions 127–129 in the design doc's decision log, ADR 004 amendment "the answer side", the status doc's MKC-51 line in wave 9 and its lane D section, the runbook section "Legal reasons and \"ask why\" (MKC-51)" (`MKC_RAG_MIN_COSINE`), the backlog's MKC-51 "As built" note; issue #51's Interfaces line amended on GitHub; this file's rulings, built list and lane B lines. Every `scripts/check_*.py` exits 0.
 - **02.12.2026 23:30** Development agent: own tests `frontend/src/components/advisor/WhyPanel.more.test.tsx` (null `legal_reasons`, no link from the answer text, the answer cleared on a new recommendation, a conditional concept, "Ask" disabled while the request runs): `Tests  5 passed (5)`; with the clearing removed by hand: `Tests  1 failed | 4 passed (5)`.
