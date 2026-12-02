@@ -109,7 +109,7 @@ function LbsCodes({ lbs, selected, onToggle }: { lbs: LbsOption[]; selected: str
           </li>
         ))}
       </ul>
-      <Button type="button" variant="outline" size="sm" aria-expanded={open} aria-controls={pickerId} onClick={() => setOpen(!open)}>
+      <Button type="button" variant="outline" size="sm" aria-expanded={open} aria-controls={open ? pickerId : undefined} onClick={() => setOpen(!open)}>
         <Plus /> Add LBS code
       </Button>
       {open && (

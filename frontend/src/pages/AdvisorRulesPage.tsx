@@ -252,7 +252,7 @@ function MachineRows(props: { rows: RuleRow[]; open: boolean; onToggle: () => vo
       <button
         type="button"
         aria-expanded={props.open}
-        aria-controls={listId}
+        aria-controls={props.open ? listId : undefined}
         onClick={props.onToggle}
         className="flex w-full items-center justify-between gap-2 rounded-md text-left text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
