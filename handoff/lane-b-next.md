@@ -1,6 +1,6 @@
 # Lane B (next): rule review page
 
-**Last updated:** 02.12.2026, 09:29
+**Last updated:** 02.12.2026, 09:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -57,5 +57,6 @@ The issue says "existing rule-page tests stay green", but "form fields hidden un
 
 ## Recent log
 
+- **02.12.2026 09:33** Development agent: edit mode in `AdvisorRulesPage.form.tsx` (MKC-37 field labels, selected LBS codes as chips with "Remove <code>", "Add LBS code" opens a list with "Search LBS codes", meters and components as pill toggles).
 - **02.12.2026 09:29** Development agent: `main` (`72cc8b5`) merged into the branch; #307 set to `In progress`. Sentence helpers `conditionSentence` and `needsSentence` in `frontend/src/lib/advisorRules.ts`, test first (`advisorRules.sentence.test.ts`: 5 red, then `Tests  5 passed (5)`).
 - **02.12.2026 09:19** Test agent: red tests committed. `npx vitest run` of the three new files: `Test Files  3 failed (3)`, `Tests  14 failed (14)`; every failure is missing behaviour (no "Rules to review" list, no "Edit" button, form fields shown, no "Checked by two models" toggle, no "1 of 3"), no import or syntax error. The five existing rule-page and rule-lib files: `Test Files  5 passed (5)`, `Tests  23 passed (23)`. `npm run typecheck` and `npm run lint` pass.
