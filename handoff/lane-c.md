@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 02.12.2026, 23:31
+**Last updated:** 02.12.2026, 23:32
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -285,6 +285,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **02.12.2026 23:32** Development agent (MKC-48.3): tuning on dev (`tune_band`, `tune_bands`): the fewest unsure answers at the precision asked, ties to the widest band, bounds at observed values, 0 or 1; a Choice tunes `high` only; no feasible band keeps the shipped one. `tests/eval/test_e8_tuning.py`: "12 passed".
 
 - **02.12.2026 23:31** Development agent (MKC-48.3): `e8_report` (suite `e8`, split, mode, models, set sizes, spend in EUR with the USD amount at the rate of `models.yaml`, `score` not measured, notes, metrics, one case per item and backend with no item text). `tests/eval/test_e8_runner.py`: "17 passed".
 

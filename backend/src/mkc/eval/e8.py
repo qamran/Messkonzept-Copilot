@@ -336,3 +336,77 @@ def e8_report(
             for c in result.cases
         ],
     }
+
+
+# --- tuning on dev (design section 6, decision 125) ----------------------------------------
+
+
+def _meets(outcomes: Sequence[bool], want: bool, precision: float) -> bool:
+    """An empty side meets any precision."""
+    return not outcomes or sum(o == want for o in outcomes) / len(outcomes) >= precision
+
+
+def tune_band(
+    pairs: Sequence[Pair], *, fallback: Band, precision: float = 1.0, yes_only: bool = False
+) -> Band:
+    """The band for `(probability, outcome)` pairs: among the bands whose confident answers
+    reach `precision` on each side (of the pairs at or above `high`, the share true; of those
+    at or below `low`, the share false), one with the fewest unsure pairs; on a tie the widest
+    (the gap between the classes stays unsure). Bounds are observed values, 0 or 1. A side
+    with no pair of its class keeps the fallback's bound. `yes_only` (a Choice: only "yes"
+    acts) tunes `high` alone and counts every pair below it as unsure. When no band reaches
+    `precision`, the fallback stays."""
+    if not pairs:
+        return fallback
+    values = sorted({p for p, _ in pairs} | {0.0, 1.0})
+    highs = values if any(o for _, o in pairs) else [fallback.high]
+    best: tuple[int, float, Band] | None = None
+    for high in highs:
+        yes = [o for p, o in pairs if p >= high]
+        if not _meets(yes, True, precision):
+            continue
+        if yes_only:
+            lows = [min(fallback.low, high)]
+        elif any(not o for _, o in pairs):
+            lows = [v for v in values if v < high]
+        else:
+            lows = [fallback.low] if fallback.low <= high else []
+        for low in lows:
+            rest = [(p, o) for p, o in pairs if p < high]
+            no = [] if yes_only else [o for p, o in rest if p <= low]
+            if not _meets(no, False, precision):
+                continue
+            unsure = len(rest) - len(no)
+            key = (unsure, -(high - low))
+            if best is None or key < best[:2]:
+                best = (unsure, -(high - low), Band(low=low, high=high))
+    return best[2] if best is not None else fallback
+
+
+def _pairs(cases: Iterable[Case]) -> list[Pair]:
+    """What a band reads, with the outcome it should predict: a Noul's probability and the
+    truth; a Choice's confidence and whether its label is the truth."""
+    return [
+        (c.value, c.outcome)
+        for c in cases
+        if c.error is None and c.value is not None and c.outcome is not None
+    ]
+
+
+def tune_bands(result: E8Result, backend: str, *, precision: float = 1.0) -> dict[str, Band]:
+    """One band per set of `result`, tuned on `backend`'s answers, with the shipped band as
+    the fallback. Only a run on `dev` is tuned on: the test split stays for the report."""
+    from mkc.decision.thresholds import DEFAULT_BANDS
+
+    if result.split != "dev":
+        raise ValueError(f"bands are tuned on the dev split only, not on {result.split!r}")
+    bands = {}
+    for set_name in result.metrics:
+        cases = [c for c in result.cases if c.set == set_name and c.backend == backend]
+        bands[set_name] = tune_band(
+            _pairs(cases),
+            fallback=DEFAULT_BANDS[set_name],
+            precision=precision,
+            yes_only=question_type(set_name) == "choice",
+        )
+    return bands
