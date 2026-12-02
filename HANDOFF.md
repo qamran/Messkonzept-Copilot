@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 02.12.2026, 22:36
+**Last updated:** 02.12.2026, 22:34
 
 This file is how agents resume work after a session restart.
 
@@ -373,7 +373,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
-- **02.12.2026 22:36** New session. Docker Desktop and the Compose DB started. The gate passed at `5075dd1` (2515 passed, 5 skipped) with `DATABASE_URL` set to the Compose DB (this clone's `backend/.env` points at Supabase, so every gate run and lane brief sets it); the PR body passed `pr_docs_report.py --body`. PR #335 opened at 22:34 (21:34:06Z) as a mid-wave coordinator PR ("Part of #322"). This commit names it here.
+- **02.12.2026 22:34** New session. Docker Desktop and the Compose DB started. The gate passed at `5075dd1` (2515 passed, 5 skipped) with `DATABASE_URL` set to the Compose DB (this clone's `backend/.env` points at Supabase, so every gate run and lane brief sets it); the PR body passed `pr_docs_report.py --body`. PR #335 opened at 22:34 (21:34:06Z) as a mid-wave coordinator PR ("Part of #322"); `dac4dca` names it here.
 - **02.12.2026 22:25** End of session. `3670d01` added the hook trap (never rerun `pre-commit install` here) and the PR-naming step to "In progress", and set the open decision row to `121–` for the rest of wave 9; MKC-334's scope gained both. Docker Desktop stopped and WSL shut down. The user's instruction "don't wait idle when blocked" is in the coordinator's memory. Recommended: a fresh session, starting at "Next steps" item 1.
 - **02.12.2026 22:05** MKC-309 done. PR #332: CI green at `82973dc`; docs-drift checks at `b4bd576` (FOUND 2) and `9545295` (FOUND 3), all fixed; review PASS in round 1 (comment 7358594194, 20:57:59Z = 21:57); merged as `0ebb9e3` (20:58:03Z = 21:58). `turing` pushed at 21:58:37: both `0ebb9e3`. #309 and #319–#321 closed and Done. `cd` run 46969173459: gates approved 22:02:39 (backend) and 22:03:49 (frontend); jobs `backend` 21:02:41Z–21:03:26Z, `frontend` 21:03:51Z–21:04:34Z; run `success`; production `/api/version` reports `0ebb9e3`. Review notes became MKC-334 (#334, Ready). The worktrees `<lanes>/lane-e`, `<lanes>/lane-f` and `<lanes>/mkc-309` were removed clean at 22:00 (all merged). This branch (`mkc-322-wave-9-coordinator`, from `0ebb9e3`) holds the wave 9 log.
 - **02.12.2026 21:39** PR #332: the drift recheck at `9545295` FOUND two PR-body slips (fixed in the body) and decision 114 (1)'s "with an open PR", fixed here to "with `--pr N`".
