@@ -118,6 +118,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **Wave 9 started (02.12.2026):** MKC-309 (coordinator, decision 114), MKC-40 (lane E, runs page and trace view, decisions 115–117) and MKC-41 (lane F, catalogue and comparison view, decisions 118–120), both lanes cut from `main` `0abfd0c`; the coordinator's log is MKC-322 (#322). No live model calls in the wave so far. The user's decision for MKC-40: starting a run asks for confirmation, naming the operator, the live model calls and the cost limit.
 - **MKC-309** (coordinator, wave 9; decision 114): the pre-PR gate catches stale docs. `scripts/pr_docs_report.py` runs last in `scripts/pre_pr.sh`: the PR body names the head and every commit and carries the gate's pytest counts for the head; the restart file was updated after the last code change and names the ticket and the PR; the status doc names the ticket (the backlog only warns). AGENTS.md has the docs-fresh pass (development agent, before every push) and the docs-drift pass (coordinator, before every review); the PR template names the head and the commits. Success criterion 4 (the next three lane PRs get no stale-docs finding) is tracked in `HANDOFF.md` after the merge. **Spend:** none.
 - **MKC-41 done** (lane F, wave 9): PR #330 merged 02.12.2026 20:44 as `c779de7` after a review PASS. The catalogue and comparison view (feature 59). `GET /api/catalogue` and `GET /api/catalogue/comparison` (any signed-in user, read-only) and the page `/catalogue` with a "Catalogue" link in the navigation. Decisions 118 and 119 (block 118–120; 120 not used). Details: section "Catalogue view (MKC-41)". **Spend:** none (no model call).
+- **MKC-40 done** (lane E, wave 9): PR #331 merged 02.12.2026 21:07 as `cb8f15c` after a review PASS (sub-issues MKC-40.1 to 40.4, #326–#329). The runs page `/runs` and its trace view. Built: `mkc.harness.start` (one start function for `mkc run start` and `POST /api/runs`), `mkc.api.runs_page` (run list, start, resume, trace, usage), the page with backup status and usage, and a confirmation before a start that names the cost limit. Decisions 115 and 116 (block 115–117; 117 not used). Follow-ups: MKC-333 (Resume asks for confirmation too, the user's decision after the review) and the open mutation survivor S11 (the concept key's `page-N` fallback, moved unchanged from MKC-21). Details: section "Runs page (MKC-40)". **Spend:** none (no model call, no live call).
 
 ## Key documents
 
@@ -475,3 +476,18 @@ User choices:
 - **Not built:** operator labels (the page shows the operator id; a label list belongs with lane A's operator config) and the public access (MKC-43).
 - **Tests:** the test agent's red tests (`tests/catalogue/test_catalogue_api.py`, `test_catalogue_comparison.py`; `lib/catalogue.test.ts`, `CataloguePage.test.tsx`, `App.catalogue.test.tsx`), the development agent's `test_catalogue_operators.py` (ruling 1, decision 119 (3)), and the mutation pass's `test_catalogue_view_mutants.py` (rows sorted by code whatever the storage order; the concept key is the record column) and `lib/catalogue.marker.test.ts` (an unknown provenance reads "(inferred)"). Mutation pass: 52 tried, 44 killed, 8 survived (3 real gaps, now killed; 4 near-equivalent; 1 equivalent); details in `handoff/lane-f.md`.
 - **LLM spend (MKC-41):** EUR 0 (no model call).
+
+## Runs page (MKC-40)
+
+- **State (02.12.2026):** built in lane E, branch `mkc-40-runs-page`, sub-issues MKC-40.1 to 40.4 (#326–#329); PR #331 for review; decisions 115 and 116.
+- **What it does (features 57 and 58):**
+  - `/runs` (admins only) lists the runs, newest first: state badge, stop reason, items per state, cost, steps, start time (or "created", or "not started"), a Trace button, Resume on a stopped run and a Langfuse link
+  - "Start run" asks first: a dialog names the operator, says the run makes live model calls and names the configured cost limit (`GET /api/runs/limits`; "unknown" when unreadable); only "Confirm start" queues the run; the worker runs it, the API never calls a model
+  - the trace view lists the run's `run_log` rows in order (model call attempts, tool calls, stops, outages) with cost, and links to the trace in Langfuse (`<host>/trace/<trace id>`)
+  - the status panel shows the backup status, the database size and the stored blobs; a value the backend can't read shows "unknown"
+- **API:** `GET /api/runs`, `GET /api/runs/limits`, `POST /api/runs`, `POST /api/runs/{id}/resume`, `GET /api/runs/{id}/trace`, `GET /api/admin/usage`, all admin only.
+- **Known limits:**
+  - a baseline run stores no turns: its cost and steps come from its `run_log` model rows (as `mkc run status` reads them), so the run report (which counts turns only) still shows 0 for it
+  - "Stored blobs" counts the `blob` table (large tool outputs), not the operator PDFs in Supabase Storage
+  - `mkc run resume` still has its own copy of the resume edge; `resume_run` could replace it
+- **LLM spend (MKC-40):** EUR 0 (no model call).
