@@ -6,7 +6,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 - **Tickets, in order:** `MKC-40`
 - **Branch and worktree:** `mkc-40-runs-page` (cut from `main` `0abfd0c`)
-- **Owns:** `backend/src/mkc/api/runs.py` (lane A's file, granted for MKC-40), new modules under `backend/src/mkc/api/`, one `include_router` line in `app.py`, `frontend/src/pages/RunsPage*`, `frontend/src/pages/RunTrace*`, `frontend/src/components/runs/`, `frontend/src/lib/runs*`, one route and one nav link (`App.tsx`, `AppShell.tsx`), one append block in `config.py` and `.env.example`, new backend tests under `backend/tests/api/` and `backend/tests/runs/`
+- **Owns:** `backend/src/mkc/api/runs.py` (lane A's file, granted for MKC-40), new modules under `backend/src/mkc/api/`, `backend/src/mkc/harness/start.py` and the `run start` body in `cli.py` (coordinator ruling 1), one `include_router` line in `app.py`, `frontend/src/pages/RunsPage*`, `frontend/src/pages/RunTrace*`, `frontend/src/components/runs/`, `frontend/src/lib/runs*`, one route and one nav link (`App.tsx`, `AppShell.tsx`), one append block in `config.py` and `.env.example`, new backend tests under `backend/tests/api/` and `backend/tests/runs/`
 - **Decision numbers:** 115–117
 
 ## In progress
@@ -76,6 +76,7 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 ## Recent log
 
+- **02.12.2026 19:17** Development agent: the Owns line names `mkc/harness/start.py` and the `run start` body (ruling 1); gate run 2 next.
 - **02.12.2026 19:17** Development agent: gate run 1 failed (`test_state_guard` flagged `CannotResume.state`; markdownlint on decision 115's pipe and the lane file's fences); fixed.
 - **02.12.2026 19:11** Development agent: docs (decision 115, status doc line and section "Runs page (MKC-40)", backlog "As built") (MKC-40.4).
 - **02.12.2026 19:11** Development agent: the runs page on `/runs` behind `RequireAdmin`, nav link "Runs"; CI frontend job: lint and typecheck clean, 60 files and 314 tests passed, build ok (MKC-40.3).
