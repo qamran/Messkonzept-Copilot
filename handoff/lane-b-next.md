@@ -1,6 +1,6 @@
 # Lane B (next): rule review page
 
-**Last updated:** 02.12.2026, 10:09
+**Last updated:** 02.12.2026, 10:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -77,6 +77,7 @@ The development agent's change to my red test `shows the quote with its page, th
 
 ## Recent log
 
+- **02.12.2026 10:17** Development agent: review of PR #308 is FAIL (two doc findings); #307 back to `In progress`. Review note on `aria-controls`: red test `AdvisorRulesPage.aria.test.tsx` (a toggle names its target only while it is rendered): `Tests  2 failed (2)`.
 - **02.12.2026 10:09** Test agent: mutation pass on `638a372`: first run `tried 105, killed 76, survived 29`; after the gap tests `tried 29, killed 26, survived 3` (all equivalent). `npx vitest run` (whole frontend): `Test Files  44 passed (44)`, `Tests  226 passed (226)`; `npm run lint` and `npm run typecheck` pass.
 
 - **02.12.2026 09:55** Development agent: `bash scripts/pre_pr.sh` at `effdf14`: `pre-PR gate: all steps passed` (`=== 2323 passed, 5 skipped, 24 deselected`; markdownlint `Summary: 0 error(s)`; commits over 200 lines: `1c4e6ff` 204, `635b209` 483). Branch pushed; PR #308 opened 02.12.2026 09:55 (GitHub `created_at` 08:55:26Z), assigned to qamran and added to the board; #307 set to `Testing`.
