@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 02.12.2026, 23:15
+**Last updated:** 02.12.2026, 23:23
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,6 +12,18 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 ## In progress
 
 - `MKC-48` (`#48`), E8 decision-layer evaluation (feature 68): the test agent's red acceptance tests are committed (below). Next: the development agent (sub-issues, then green). Coordinator rulings (wave 9): no live call; the runner, the set format, the check and the tuning are built and tested on replay and synthetic fixtures; the user's verification of the sets, the real tuning and the live run of both backends wait for the final eval (the PR body says which criteria wait). Carried from the MKC-47 review: N4 (the replay key ignores `chat_structured`'s `method`): fix it; N5 (the shipped bands over-ask): the tuning addresses it.
+
+### Development (MKC-48)
+
+- **Sub-issues** (assigned `qamran`, on the board, `In progress`): MKC-48.1 (#351, the replay key with the structured-output method (N4) and the pinned bands), MKC-48.2 (#352, the four labelled sets and their check), MKC-48.3 (#353, runner, report, tuning and `mkc eval e8`), MKC-48.4 (#354, docs).
+- **Coordinator's rulings on the open questions (02.12.2026)**, recorded in decisions 124 to 126:
+  1. Score: no Score set in this ticket; the E8 report lists `score` as "not measured" with the reason.
+  2. CLI: an appended `mkc eval e8` command now, runnable on replay, tested.
+  3. Currency: the project's own rate (`eur_per_usd` in `models.yaml`); the report shows EUR and the native USD amount next to it, with the rate.
+  4. Request shape: E8 sends what production sends (the advisor's one combined request for scope, stated and injection; the page question alone for triage) and scores the set's question in it. The question count is never hard-coded (lane B's MKC-317 adds two facts to `FACT_TEXT`).
+  5. The user's form for the disagreements is a follow-up issue (Backlog), named in the PR body.
+  6. Bands in a data file named by `MKC_DECISION_BANDS_FILE` (`backend/data/decision_bands.yaml`), shipped in the image.
+  7. N4 grant confirmed: the smallest change in `mkc/models/replay.py` and `client.py`.
 
 ### Red tests (MKC-48)
 
@@ -273,6 +285,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **02.12.2026 23:23** Development agent (MKC-48): sub-issues MKC-48.1 to 48.4 (#351 to #354) created, assigned, on the board, `In progress`. N4 fixed: `replay_key` takes an optional `output_method` (in the key only when set, so older keys stay as they were) and `ModelClient.chat_structured` passes its `method` through `_call`. `tests/decision/test_replay_method.py` and `tests/models`: "159 passed, 12 deselected".
 
 - **02.12.2026 23:15** Test agent (MKC-48): `8722dbc` adds the tune-pin-wiring round trip and lets the failed-call test answer a combined advisor request (no request shape pinned). Exact insertions per red commit now in "Red tests (MKC-48)" (over 200: `b5652f9` 299, `08ac520` 475). The five files: "71 failed, 2 passed in 3.47s"; whole backend suite `uv run pytest -q`: "71 failed, 2517 passed, 5 skipped, 24 deselected, 6 warnings in 307.30s (0:05:07)", no failure outside the new files; every `scripts/check_*.py` exits 0. The 23:01 entry's "about 450 lines" corrected to 475.
 
