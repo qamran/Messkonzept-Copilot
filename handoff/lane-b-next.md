@@ -1,6 +1,6 @@
 # Lane B (next): rule review page
 
-**Last updated:** 02.12.2026, 09:55
+**Last updated:** 02.12.2026, 10:09
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -51,13 +51,33 @@ The issue says "existing rule-page tests stay green", but "form fields hidden un
 - Keyboard: Tab reaches the list buttons, previous and next, "Verify", "Edit", "Add LBS code", the search field and the toggles, each with a visible focus ring.
 - The user reviews the 5 needs-review rows on the new page.
 
+### Mutation pass (test agent, 02.12.2026)
+
+One mutant at a time on `638a372`, each reverted before the next; none committed (runner in the scratchpad, `git status` clean after it). Command per mutant: `npx vitest run src/lib/advisorRules src/pages/AdvisorRulesPage --bail 1`. Scope: `AdvisorRulesPage.tsx` (50), `AdvisorRulesPage.form.tsx` (33), `conditionSentence` and `needsSentence` in `advisorRules.ts` (22).
+
+- First run: `tried 105, killed 76, survived 29`.
+- Gap tests (test-only): `AdvisorRulesPage.gaps.test.tsx` (8 tests) and `AdvisorRulesPage.form.gaps.test.tsx` (4 tests). The 29 survivors again: `tried 29, killed 26, survived 3`.
+- Final: 105 tried, 102 killed, 3 survived (all equivalent).
+
+Real gaps found and killed: previous and next (disabled at the ends, the step direction; P7 to P10); a verify from edit mode closes the form (P11); a retry clears the old error (P12) and a failed verify frees the buttons (P13); "Cancel" drops the edits and closes the form (P16, P17); the needs sentence in the read view (P25); `aria-current` on the open rule (P28); no machine section without machine rows (P33); the machine section closes again (P41); a sent row opens (P42); switching rules leaves edit mode (`key`, P45); "Any" sends null for feed-in and battery inverter (F7, F8); the module select shows the drafted module (F10); the controllable-consumer select writes `sve` (F14); the picker searches names, in any case, and trims (F18, F30), closes again (F21), says "No code matches" (F31); a chip shows its Bezeichnung (F25); "Excluded meters" and "Required components" write their own fields (F26, F28).
+
+Survivors (verdicts, all E):
+
+- P18 `AdvisorRulesPage.tsx:150`, read-view Verify sends `body` instead of `bodyOf(row)`: outside edit mode `body` always equals `bodyOf(row)` (initial state, reset on "Cancel", and a verify replaces the row with the posted body).
+- P24 `AdvisorRulesPage.tsx:185`, `conditionSentence(body)` instead of `conditionSentence(row)`: the same reason.
+- F19 `AdvisorRulesPage.form.tsx:92`, `!term ||` removed: every string includes `''`, so an empty search still shows every code.
+
+The development agent's change to my red test `shows the quote with its page, the reason and the condition sentence, in that order` holds: the fixture reason says "on page 6", so `getByText` threw on any markup. The new assertion (exactly one element other than the reason holds "page 6") still proves the page is shown; P21 (`page {citation.page}` to `page 1`) is killed by it. Like the original, it does not tie the page to the quote's element; the order check ties quote, reason and sentence.
+
 ## Next steps
 
 1. Review agent once `gh pr checks 308` is green.
-2. Test agent: mutation pass on `AdvisorRulesPage.tsx`, `AdvisorRulesPage.form.tsx` and the sentence helpers.
+2. Done: the test agent's mutation pass (above).
 3. After the merge: the coordinator does the manual checks above with the user.
 
 ## Recent log
+
+- **02.12.2026 10:09** Test agent: mutation pass on `638a372`: first run `tried 105, killed 76, survived 29`; after the gap tests `tried 29, killed 26, survived 3` (all equivalent). `npx vitest run` (whole frontend): `Test Files  44 passed (44)`, `Tests  226 passed (226)`; `npm run lint` and `npm run typecheck` pass.
 
 - **02.12.2026 09:55** Development agent: `bash scripts/pre_pr.sh` at `effdf14`: `pre-PR gate: all steps passed` (`=== 2323 passed, 5 skipped, 24 deselected`; markdownlint `Summary: 0 error(s)`; commits over 200 lines: `1c4e6ff` 204, `635b209` 483). Branch pushed; PR #308 opened 02.12.2026 09:55 (GitHub `created_at` 08:55:26Z), assigned to qamran and added to the board; #307 set to `Testing`.
 - **02.12.2026 09:50** Development agent: the page no longer opens the machine section on load. CI `frontend` commands at this head: `npm run lint` and `npm run typecheck` pass, `npm test`: `Test Files  42 passed (42)`, `Tests  214 passed (214)`, `npm run build`: `✓ built in 2.41s`.
