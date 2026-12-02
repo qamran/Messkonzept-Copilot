@@ -226,6 +226,8 @@ describe('RunsPage: resume (ruling 4)', () => {
     serve()
     await renderPage()
     await userEvent.click(within(await rowOf(4711)).getByRole('button', { name: /resume/i }))
+    // MKC-333 (the user's decision, 02.12.2026): a resume is confirmed in a dialog first.
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /confirm/i }))
     await waitFor(() => expect(calls((p) => p === '/api/runs/4711/resume')).toHaveLength(1))
     const [, init] = calls((p) => p === '/api/runs/4711/resume')[0]
     expect(init?.method).toBe('POST')
@@ -246,6 +248,8 @@ describe('RunsPage: resume (ruling 4)', () => {
     })
     await renderPage()
     await userEvent.click(within(await rowOf(4711)).getByRole('button', { name: /resume/i }))
+    // MKC-333 (the user's decision, 02.12.2026): a resume is confirmed in a dialog first.
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /confirm/i }))
     expect(await screen.findByText(/nothing to resume/i)).toBeInTheDocument()
   })
 })
