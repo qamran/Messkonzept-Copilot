@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ## In progress
 
-- `MKC-307` (`#307`): `In progress` on the board. PR #306 (MKC-37) is merged (`72cc8b5`) and `main` is merged into this branch. The development agent is building the page. No sub-issues: the ticket is one page, built in small commits.
+- `MKC-307` (`#307`): PR #308 open. The test agent's mutation pass is done (105 tried, 102 killed, 3 survived, all equivalent). The review of PR #308 was FAIL with two doc findings (the backlog's "As built" note and this section); both are fixed, and the review note on `aria-controls` too. #307 goes back to `Testing` after the push; waiting for the re-review. No sub-issues: the ticket is one page, built in small commits.
 - Coordinator ruling on the conflicting MKC-37 tests: they may be updated to the new flow (click "Edit", open the picker or the machine section first) when each keeps proving what it proved; every change gets a reason in the PR body.
 
 ### Red tests (test agent)
@@ -71,12 +71,13 @@ The development agent's change to my red test `shows the quote with its page, th
 
 ## Next steps
 
-1. Review agent once `gh pr checks 308` is green.
+1. Re-review of PR #308 once `gh pr checks 308` is green.
 2. Done: the test agent's mutation pass (above).
 3. After the merge: the coordinator does the manual checks above with the user.
 
 ## Recent log
 
+- **02.12.2026 10:18** Development agent: review findings fixed: the backlog's MKC-307 "As built" note says the machine section always starts collapsed; the "In progress" section of this file brought to the current state.
 - **02.12.2026 10:18** Development agent: `aria-controls` is set only while the rows or the picker are shown. CI `frontend` commands: lint and typecheck pass, `npm test`: `Test Files  45 passed (45)`, `Tests  228 passed (228)`, build `✓ built in 2.28s`.
 - **02.12.2026 10:17** Development agent: review of PR #308 is FAIL (two doc findings); #307 back to `In progress`. Review note on `aria-controls`: red test `AdvisorRulesPage.aria.test.tsx` (a toggle names its target only while it is rendered): `Tests  2 failed (2)`.
 - **02.12.2026 10:09** Test agent: mutation pass on `638a372`: first run `tried 105, killed 76, survived 29`; after the gap tests `tried 29, killed 26, survived 3` (all equivalent). `npx vitest run` (whole frontend): `Test Files  44 passed (44)`, `Tests  226 passed (226)`; `npm run lint` and `npm run typecheck` pass.
