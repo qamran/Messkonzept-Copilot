@@ -1,38 +1,32 @@
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
+  conditionSentence,
   listLbs,
   listRules,
+  needsSentence,
   sendToReview,
   verifyRule,
   type LbsOption,
   type RuleBody,
   type RuleRow,
-  type RuleWhen,
 } from '@/lib/advisorRules'
-import { COMPONENT_KINDS, PURPOSES } from '@/lib/messkonzept'
+import { cn } from '@/lib/utils'
+
+import { RuleFields } from './AdvisorRulesPage.form'
 
 // MKC-37 (new ruling 1, decisions 108 to 110): the user reviews only the rule rows the two
-// models disagree on (`needs_review`), in a form, never as JSON. Derived rows follow the
-// catalogue; a machine-verified row can be sent to review, and is then verified here too.
+// models disagree on (`needs_review`), never as JSON. Derived rows follow the catalogue; a
+// machine-verified row can be sent to review, and is then verified here too.
+// MKC-307: one rule at a time. A short list of the rules to review beside the open rule; the
+// open rule reads as the source quote, the checker's reason and the drafted condition as one
+// sentence, with "Verify" and "Edit". The form appears only on "Edit". The machine-verified
+// rows sit in a collapsed section (open on load only when nothing needs review).
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
-}
-
-type YesNo = '' | 'yes' | 'no'
-
-function yesNo(value: boolean | null): YesNo {
-  return value === null ? '' : value ? 'yes' : 'no'
-}
-
-function fromYesNo(value: string): boolean | null {
-  return value === '' ? null : value === 'yes'
-}
-
-function toggle(list: string[], value: string): string[] {
-  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
 }
 
 function bodyOf(row: RuleRow): RuleBody {
@@ -59,118 +53,64 @@ function bodyOf(row: RuleRow): RuleBody {
   }
 }
 
-function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
-  const id = useId()
-  return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">
-        {label}
-      </label>
-      {children(id)}
-    </div>
-  )
-}
-
-const SELECT = 'rounded-md border bg-background px-2 py-1'
-
-function Choice({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string
-  value: string
-  options: Array<[string, string]>
-  onChange: (value: string) => void
-}) {
-  return (
-    <Field label={label}>
-      {(id) => (
-        <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className={SELECT}>
-          <option value="">Any</option>
-          {options.map(([optionValue, text]) => (
-            <option key={optionValue} value={optionValue}>
-              {text}
-            </option>
-          ))}
-        </select>
-      )}
-    </Field>
-  )
-}
-
-const YES_NO: Array<[string, string]> = [
-  ['yes', 'Yes'],
-  ['no', 'No'],
-]
-
-function Checks({
-  legend,
-  options,
-  checked,
-  onToggle,
-}: {
-  legend: string
-  options: Array<[string, string]>
-  checked: string[]
-  onToggle: (value: string) => void
-}) {
-  return (
-    <fieldset className="space-y-1">
-      <legend className="text-sm font-medium">{legend}</legend>
-      {options.map(([value, text]) => (
-        <label key={value} className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={checked.includes(value)} onChange={() => onToggle(value)} />
-          {text}
-        </label>
-      ))}
-    </fieldset>
-  )
-}
-
-const PURPOSE_OPTIONS: Array<[string, string]> = PURPOSES.map((p) => [p, p])
-const KIND_OPTIONS: Array<[string, string]> = COMPONENT_KINDS.map((k) => [k.value, `${k.value} ${k.name}`])
-
 function Provenance({ row }: { row: RuleRow }) {
   const p = row.provenance
   return (
-    <div className="space-y-1 text-sm text-muted-foreground">
-      <p>Sources: {p.sources.join(', ')}</p>
-      {p.drafted_by && <p>Drafted by {p.drafted_by}</p>}
-      {p.checked_by && <p>Checked by {p.checked_by}</p>}
-      {row.review_requested_by && <p>Sent to review by {row.review_requested_by}</p>}
-      {row.review_reason && <p>Why it needs review: {row.review_reason}</p>}
-      {p.citation && (
-        <>
-          <p>Cited text, page {p.citation.page}</p>
-          <blockquote className="border-l-2 pl-2 italic">{p.citation.quote}</blockquote>
-        </>
-      )}
+    <div className="flex flex-wrap gap-x-4 gap-y-0.5 border-t pt-3 text-xs text-muted-foreground">
+      <span>Sources: {p.sources.join(', ')}</span>
+      {p.drafted_by && <span>Drafted by {p.drafted_by}</span>}
+      {p.checked_by && <span>Checked by {p.checked_by}</span>}
+      {row.review_requested_by && <span>Sent to review by {row.review_requested_by}</span>}
     </div>
   )
 }
 
-function RuleForm({ row, lbs, onVerified }: { row: RuleRow; lbs: LbsOption[]; onVerified: (row: RuleRow) => void }) {
+interface Position {
+  index: number
+  count: number
+  onMove: (step: -1 | 1) => void
+}
+
+function Progress({ position }: { position: Position }) {
+  return (
+    <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+      <p>
+        Rule {position.index + 1} of {position.count}
+      </p>
+      <div className="flex gap-1">
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Previous rule" disabled={position.index === 0} onClick={() => position.onMove(-1)}>
+          <ChevronLeft />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Next rule"
+          disabled={position.index === position.count - 1}
+          onClick={() => position.onMove(1)}
+        >
+          <ChevronRight />
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOption[]; position: Position; onVerified: (row: RuleRow) => void }) {
   const headingId = useId()
+  const [editing, setEditing] = useState(false)
   const [body, setBody] = useState<RuleBody>(() => bodyOf(row))
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const done = row.status === 'human_verified'
+  const citation = row.provenance.citation
+  const needs = needsSentence(row.concept)
 
-  function setWhen<K extends keyof RuleWhen>(key: K, value: RuleWhen[K]) {
-    setBody((current) => ({ ...current, when: { ...current.when, [key]: value } }))
-  }
-
-  function toggleNeed(key: keyof RuleBody['concept'], value: string) {
-    setBody((current) => ({ ...current, concept: { ...current.concept, [key]: toggle(current.concept[key], value) } }))
-  }
-
-  async function onVerify() {
+  async function verify(sent: RuleBody) {
     setBusy(true)
     setError(null)
     try {
-      onVerified(await verifyRule(row.id, body))
+      onVerified(await verifyRule(row.id, sent))
+      setEditing(false)
     } catch (caught) {
       setError(message(caught))
     } finally {
@@ -178,156 +118,167 @@ function RuleForm({ row, lbs, onVerified }: { row: RuleRow; lbs: LbsOption[]; on
     }
   }
 
-  const w = body.when
+  let actions
+  if (row.status === 'human_verified' && row.verified_at) {
+    actions = (
+      <p className="text-sm">
+        Verified by {row.verified_by} at <time dateTime={row.verified_at}>{row.verified_at}</time>
+      </p>
+    )
+  } else if (editing) {
+    actions = (
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" onClick={() => verify(body)} disabled={busy}>
+          Verify
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => {
+            setBody(bodyOf(row))
+            setEditing(false)
+          }}
+        >
+          Cancel
+        </Button>
+      </div>
+    )
+  } else {
+    actions = (
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" onClick={() => verify(bodyOf(row))} disabled={busy}>
+          Verify
+        </Button>
+        <Button type="button" variant="outline" onClick={() => setEditing(true)} disabled={busy}>
+          Edit
+        </Button>
+      </div>
+    )
+  }
+
   return (
-    <section aria-labelledby={headingId} className="space-y-4 rounded-lg border p-4">
-      <h2 id={headingId} className="font-heading text-lg font-semibold">
-        {row.title}
-      </h2>
-      <Provenance row={row} />
-      <Field label="Title">
-        {(id) => (
-          <input
-            id={id}
-            value={body.title}
-            onChange={(event) => setBody((current) => ({ ...current, title: event.target.value }))}
-            className="w-full rounded-md border bg-background px-2 py-1"
-          />
-        )}
-      </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Choice label="PV" value={yesNo(w.pv)} options={YES_NO} onChange={(v) => setWhen('pv', fromYesNo(v))} />
-        <Choice
-          label="Feed-in"
-          value={w.feed_in ?? ''}
-          options={[
-            ['surplus', 'Surplus'],
-            ['full', 'Full'],
-          ]}
-          onChange={(v) => setWhen('feed_in', v === '' ? null : (v as 'surplus' | 'full'))}
-        />
-        <Choice
-          label="Generation metered"
-          value={yesNo(w.generation_metered)}
-          options={YES_NO}
-          onChange={(v) => setWhen('generation_metered', fromYesNo(v))}
-        />
-        <Choice label="Battery" value={yesNo(w.battery)} options={YES_NO} onChange={(v) => setWhen('battery', fromYesNo(v))} />
-        <Choice
-          label="Battery inverter"
-          value={w.battery_inverter ?? ''}
-          options={[
-            ['shared', 'Shared with the PV'],
-            ['separate', 'Its own'],
-          ]}
-          onChange={(v) => setWhen('battery_inverter', v === '' ? null : (v as 'shared' | 'separate'))}
-        />
-        <Choice
-          label="Controllable consumer"
-          value={yesNo(w.sve)}
-          options={YES_NO}
-          onChange={(v) => setWhen('sve', fromYesNo(v))}
-        />
-        <Choice
-          label="§14a module"
-          value={w.sve_modul14a === null ? '' : String(w.sve_modul14a)}
-          options={[
-            ['1', 'Modul 1'],
-            ['2', 'Modul 2'],
-          ]}
-          onChange={(v) => setWhen('sve_modul14a', v === '' ? null : (Number(v) as 1 | 2))}
-        />
-        <Choice
-          label="Extra households"
-          value={yesNo(w.extra_households)}
-          options={YES_NO}
-          onChange={(v) => setWhen('extra_households', fromYesNo(v))}
-        />
-      </div>
-      <Checks
-        legend="LBS codes"
-        options={lbs.map((o) => [o.code, `${o.code} ${o.bezeichnung}`])}
-        checked={body.lbs}
-        onToggle={(code) => setBody((current) => ({ ...current, lbs: toggle(current.lbs, code) }))}
-      />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Checks
-          legend="Required meters"
-          options={PURPOSE_OPTIONS}
-          checked={body.concept.meter_purposes}
-          onToggle={(v) => toggleNeed('meter_purposes', v)}
-        />
-        <Checks
-          legend="Excluded meters"
-          options={PURPOSE_OPTIONS}
-          checked={body.concept.no_meter_purposes}
-          onToggle={(v) => toggleNeed('no_meter_purposes', v)}
-        />
-        <Checks
-          legend="Required components"
-          options={KIND_OPTIONS}
-          checked={body.concept.components}
-          onToggle={(v) => toggleNeed('components', v)}
-        />
-        <Checks
-          legend="Excluded components"
-          options={KIND_OPTIONS}
-          checked={body.concept.no_components}
-          onToggle={(v) => toggleNeed('no_components', v)}
-        />
-      </div>
+    <section aria-labelledby={headingId} className="space-y-5 rounded-xl p-4 ring-1 ring-foreground/10 sm:p-6">
+      <header className="space-y-1">
+        <Progress position={position} />
+        <h2 id={headingId} className="font-heading text-lg font-semibold">
+          {row.title}
+        </h2>
+      </header>
+
+      {citation && (
+        <figure className="space-y-1.5 border-l-4 border-primary pl-4">
+          <blockquote lang="de" className="font-heading text-lg leading-snug sm:text-xl">
+            {citation.quote}
+          </blockquote>
+          <figcaption className="text-xs text-muted-foreground">Operator document, page {citation.page}</figcaption>
+        </figure>
+      )}
+
+      {row.review_reason && <p className="rounded-md bg-muted px-3 py-2 text-sm">Why it needs review: {row.review_reason}</p>}
+
+      {editing ? (
+        <RuleFields body={body} lbs={lbs} onChange={setBody} />
+      ) : (
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-muted-foreground">Drafted rule</p>
+          <p className="text-sm font-medium">{conditionSentence(row)}</p>
+          {needs && <p className="text-sm text-muted-foreground">{needs}</p>}
+        </div>
+      )}
+
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      {done && row.verified_at ? (
-        <p className="text-sm">
-          Verified by {row.verified_by} at <time dateTime={row.verified_at}>{row.verified_at}</time>
-        </p>
-      ) : (
-        <Button type="button" onClick={onVerify} disabled={busy}>
-          Verify
-        </Button>
-      )}
+      {actions}
+      <Provenance row={row} />
     </section>
   )
 }
 
-function MachineRows({ rows, onSent }: { rows: RuleRow[]; onSent: (row: RuleRow) => void }) {
+function RuleList({ rows, openId, onOpen }: { rows: RuleRow[]; openId: string | undefined; onOpen: (id: string) => void }) {
+  const headingId = useId()
+  return (
+    <div className="space-y-2">
+      <h2 id={headingId} className="text-sm font-medium">
+        Rules to review
+      </h2>
+      <ul aria-labelledby={headingId} className="space-y-1">
+        {rows.map((row) => {
+          const verified = row.status === 'human_verified'
+          const current = row.id === openId
+          return (
+            <li key={row.id}>
+              <button
+                type="button"
+                aria-current={current ? 'true' : undefined}
+                onClick={() => onOpen(row.id)}
+                className={cn(
+                  'flex w-full flex-col items-start gap-0.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                  current && 'bg-muted',
+                )}
+              >
+                <span className="font-medium">{row.title}</span>
+                <span className={cn('text-xs', verified ? 'text-foreground' : 'text-muted-foreground')}>
+                  {verified ? 'verified' : 'needs review'}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+function MachineRows(props: { rows: RuleRow[]; open: boolean; onToggle: () => void; onSent: (row: RuleRow) => void }) {
   const [error, setError] = useState<string | null>(null)
+  const listId = useId()
 
   async function onSend(id: string) {
     setError(null)
     try {
-      onSent(await sendToReview(id))
+      props.onSent(await sendToReview(id))
     } catch (caught) {
       setError(message(caught))
     }
   }
 
-  if (rows.length === 0) return null
+  if (props.rows.length === 0) return null
   return (
-    <div className="space-y-2">
-      <h2 className="font-heading text-lg font-semibold">Checked by two models</h2>
-      <p className="text-sm text-muted-foreground">
-        Both models agreed and the quote is on the cited page. Send a row to review to check it yourself.
-      </p>
+    <div className="space-y-2 border-t pt-3">
+      <button
+        type="button"
+        aria-expanded={props.open}
+        aria-controls={listId}
+        onClick={props.onToggle}
+        className="flex w-full items-center justify-between gap-2 rounded-md text-left text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      >
+        Checked by two models ({props.rows.length})
+        <ChevronDown className={cn('size-4 transition-transform motion-reduce:transition-none', props.open && 'rotate-180')} />
+      </button>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      <ul className="space-y-2">
-        {rows.map((row) => (
-          <li key={row.id} className="flex flex-wrap items-center gap-3 rounded-md border p-2 text-sm">
-            <span className="font-medium">{row.title}</span>
-            <Button type="button" variant="outline" onClick={() => onSend(row.id)} aria-label={`Send to review: ${row.title}`}>
-              Send to review
-            </Button>
-          </li>
-        ))}
-      </ul>
+      {props.open && (
+        <div id={listId} className="space-y-2">
+          <p className="text-xs text-muted-foreground">Both models agreed and the quote is on the cited page. Send a row to review to check it yourself.</p>
+          <ul className="space-y-1.5">
+            {props.rows.map((row) => (
+              <li key={row.id} className="space-y-1 rounded-md border p-2 text-sm">
+                <p>{row.title}</p>
+                <Button type="button" variant="outline" size="sm" onClick={() => onSend(row.id)} aria-label={`Send to review: ${row.title}`}>
+                  Send to review
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }
@@ -336,6 +287,8 @@ export function AdvisorRulesPage() {
   const [rows, setRows] = useState<RuleRow[] | null>(null)
   const [lbs, setLbs] = useState<LbsOption[]>([])
   const [reviewed, setReviewed] = useState<string[]>([])
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [machineOpen, setMachineOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -345,6 +298,8 @@ export function AdvisorRulesPage() {
         if (!live) return
         setRows(loadedRows)
         setLbs(options)
+        // With nothing to review, the machine-verified rows are the only thing to act on.
+        setMachineOpen(!loadedRows.some((row) => row.status === 'needs_review'))
       })
       .catch((caught: unknown) => {
         if (live) setError(message(caught))
@@ -360,31 +315,54 @@ export function AdvisorRulesPage() {
 
   const shown = (rows ?? []).filter((row) => row.status === 'needs_review' || reviewed.includes(row.id))
   const machine = (rows ?? []).filter((row) => row.status === 'machine_verified')
+  const index = Math.max(
+    0,
+    shown.findIndex((row) => row.id === openId),
+  )
+  const open = shown[index]
+
   return (
     <section className="space-y-6">
-      <h1 className="font-heading text-2xl font-semibold">Rule table</h1>
-      <p className="text-sm text-muted-foreground">
-        Rows derived from the approved catalogue need no review. Only the rows the two models disagree on, or whose quote
-        is not on the cited page, are verified here.
-      </p>
+      <div className="space-y-1">
+        <h1 className="font-heading text-2xl font-semibold">Rule table</h1>
+        <p className="text-sm text-muted-foreground">
+          Only the rules the two models disagree on, or whose quote is not on the cited page, need your check. Rules derived
+          from the approved catalogue need none.
+        </p>
+      </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      {rows !== null && shown.length === 0 && <p>No rows need review.</p>}
-      {shown.map((row) => (
-        <RuleForm
-          key={row.id}
-          row={row}
-          lbs={lbs}
-          onVerified={(verified) => {
-            setReviewed((ids) => [...ids, verified.id])
-            replace(verified)
-          }}
-        />
-      ))}
-      {rows !== null && <MachineRows rows={machine} onSent={replace} />}
+      {rows !== null && (
+        <div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
+          <aside className="space-y-4">
+            {shown.length > 0 ? <RuleList rows={shown} openId={open?.id} onOpen={setOpenId} /> : <p className="text-sm">No rows need review.</p>}
+            <MachineRows
+              rows={machine}
+              open={machineOpen}
+              onToggle={() => setMachineOpen(!machineOpen)}
+              onSent={(sent) => {
+                replace(sent)
+                setOpenId(sent.id)
+              }}
+            />
+          </aside>
+          {open && (
+            <OpenRule
+              key={open.id}
+              row={open}
+              lbs={lbs}
+              position={{ index, count: shown.length, onMove: (step) => setOpenId(shown[index + step].id) }}
+              onVerified={(verified) => {
+                setReviewed((ids) => [...ids, verified.id])
+                replace(verified)
+              }}
+            />
+          )}
+        </div>
+      )}
     </section>
   )
 }
