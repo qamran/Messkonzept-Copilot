@@ -8,7 +8,8 @@ Checks, for the non-merge commits in BASE..HEAD:
 
 - **PR body** (from `--body FILE`, else `--pr N` through `gh`; skipped with a note when
   neither is given, so the gate never fails on an open PR's body that is stale only
-  because the new gate output is not in it yet: update the body, then `--pr N`):
+  because the new gate output is not in it yet: update the body, then `--pr N`; with
+  `--pr N`, a body `gh` can't read is a failure, never a skip, MKC-334.1):
   - it names the head commit and every non-merge commit of the branch (7-character sha);
   - every pytest summary line in it (`=== 2420 passed, 5 skipped ... in 225.42s ===`)
     carries the counts of the gate run on the head (the summary file `pre_pr.sh` writes).
@@ -91,19 +92,26 @@ def exempt(files: list[str]) -> bool:
     return all(f.endswith("uv.lock") or "/migrations/" in f for f in files)
 
 
-def open_pr_body(pr: int | None) -> tuple[str | None, int | None]:
+def open_pr_body(pr: int) -> tuple[str | None, str | None]:
+    """(body, None), or (None, why) when `gh` could not read PR #pr (MKC-334.1)."""
     gh = shutil.which("gh")  # finds gh.exe or gh.cmd on Windows too
     if gh is None:
-        return None, pr
-    args = [gh, "pr", "view", *([str(pr)] if pr else []), "--json", "number,body"]
+        return None, f"PR body: --pr {pr} given, but gh is not installed (no PR body read)"
+    args = [gh, "pr", "view", str(pr), "--json", "number,body"]
     try:
         done = subprocess.run(args, capture_output=True, text=True, timeout=60)
-    except (OSError, subprocess.TimeoutExpired):
-        return None, pr
+    except (OSError, subprocess.TimeoutExpired) as err:
+        return None, f"PR body: gh could not read PR #{pr} ({type(err).__name__})"
     if done.returncode != 0:
-        return None, pr
-    data = json.loads(done.stdout)
-    return data["body"], data["number"]
+        why = (done.stderr.strip().splitlines() or [f"exit {done.returncode}"])[-1]
+        return None, f"PR body: gh could not read PR #{pr} ({why})"
+    try:
+        body = json.loads(done.stdout)["body"]
+    except (ValueError, KeyError, TypeError):
+        return None, f"PR body: gh gave no JSON body for PR #{pr}"
+    if not isinstance(body, str):
+        return None, f"PR body: gh gave no JSON body for PR #{pr}"
+    return body, None
 
 
 def body_problems(body: str, shas: list[str], summary: Path) -> list[str]:
@@ -183,13 +191,14 @@ def main(argv: list[str]) -> int:
     body: str | None = None
     if args.body:
         body = args.body.read_text(encoding="utf-8")
-    elif pr:
-        body, pr = open_pr_body(pr)
     found: list[str] = []
-    if body is None:
-        print("no PR body (no --body, no --pr): body checks skipped")
-    else:
+    if body is None and pr:
+        body, why = open_pr_body(pr)
+        found += [why] if why else []
+    if body is not None:
         found += body_problems(body, [sha for sha, _ in history], summary)
+    elif not pr:
+        print("no PR body (no --body, no --pr): body checks skipped")
     found += restart_problems(args.base, history, pr)
     print(f"{len(history)} commits in {args.base}..HEAD (merges skipped)")
     for p in found:
