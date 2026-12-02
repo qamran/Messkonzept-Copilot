@@ -1,6 +1,6 @@
 # Lane G: pr_docs_report.py hardening
 
-**Last updated:** 02.12.2026, 23:11
+**Last updated:** 02.12.2026, 23:12
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -25,14 +25,15 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
   - scope 6: no sentence in AGENTS.md, `scripts/commit_msg_hook.py` or `.pre-commit-config.yaml` says `pre-commit install --hook-type commit-msg` without a warning ("never", "do not", "don't"); AGENTS.md has a warning sentence on `pre-commit install` and names the shell hook (`commit-msg.legacy` or `/bin/sh`); `check_agents.py` fails on AGENTS.md with the old hook line.
   - scope 7: ticket-flow step 4 names `PR #<n>`, the restart file and `pre_pr.sh`; `check_agents.py` fails when `PR #<n>` is gone.
 - Counts at `0aef77e`, `uv run pytest tests/test_agents_hook_and_pr_step.py tests/test_pr_docs_report.py tests/test_pre_pr.py -q`: `17 failed, 47 passed in 48.07s`. Each red test fails on its assertion (exit 0 where 1 is wanted, a traceback, a missing line in AGENTS.md), none on an import or a typo.
-- Scope 4 (the `uv.lock`/migrations exemption) has no test: it waits for decision 131.
+- Scope 4 (the `uv.lock`/migrations exemption) has no test: decision 131 keeps it all-or-nothing (ruling 4).
 
 ## Next steps
 
-1. Development agent: sub-issues, decision 131 (scope 4), then make the tests green.
+1. Development agent: the gate, the docs-fresh pass, the PR body, push, open the PR, then the PR-naming step.
 
 ## Recent log
 
+- **02.12.2026 23:12** Development agent: MKC-334.4: decision 131 (amends 114) in the design doc, the ADR 005 amendment, the status doc's MKC-309 line and a MKC-334 line, the backlog section; the report's docstring states the all-or-nothing exemption.
 - **02.12.2026 23:11** Development agent: MKC-334.4: AGENTS.md names the shell hook and warns against `pre-commit install` (also `commit_msg_hook.py` and `.pre-commit-config.yaml`); ticket-flow step 4 names the PR-naming step; `check_agents.py` holds both. `tests/test_agents_hook_and_pr_step.py`: `9 passed`.
 - **02.12.2026 23:10** Development agent: MKC-334.3: `stamp_problems`: every Markdown file the branch changed with a `**Last updated:**` line carries a time no older than the last branch commit that changed it (its own wall-clock time), less 10 minutes; on every branch. `tests/test_pr_docs_report.py`: `40 passed`.
 - **02.12.2026 23:09** Development agent: MKC-334.2: one whole-word matcher (`names`) for the ticket key in the restart file, the status doc and the backlog warning, and for `PR #<n>`; the key and PR tests pass.

@@ -17,7 +17,8 @@ Checks, for the non-merge commits in BASE..HEAD:
   branch changed a non-Markdown file:
   - the last commit that changed it is not older than the last commit that changed a
     non-Markdown file; a commit that touches only `uv.lock` or migrations is exempt (the
-    coordinator's `uv lock` and migration re-chain on a lane branch);
+    coordinator's `uv lock` and migration re-chain on a lane branch; all or nothing, so a
+    re-chain commit touches only those files, decision 131);
   - it names the ticket (`MKC-<n>` from the branch `mkc-<n>-<slug>`) and, with a PR
     number, `PR #<n>`, each as a whole word (`MKC-30` is not named by `MKC-309`, but
     `MKC-30.1` names it; `PR #7` is not named by `PR #70`; MKC-334.2).
