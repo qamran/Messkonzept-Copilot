@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 02.12.2026, 21:27
+**Last updated:** 02.12.2026, 21:39
 
 This file is how agents resume work after a session restart.
 
@@ -374,6 +374,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **02.12.2026 21:39** PR #332: the drift recheck at `9545295` FOUND two PR-body slips (fixed in the body) and decision 114 (1)'s "with an open PR", fixed here to "with `--pr N`".
 - **02.12.2026 21:27** Deploy of `cb8f15c` (PRs #330 and #331): `cd` run 46959739366, gates approved by the coordinator's script at 21:12:32 (backend) and 21:14:17 (frontend); jobs `backend` 20:12:35Z–20:13:38Z and `frontend` 20:14:19Z–20:15:02Z, run `success`; production `/api/version` reports `cb8f15c`, `/api/runs` answers 401 without a token. PR #332's docs-drift check at `b4bd576` FOUND two items, fixed here: design rows 117 and 120 marked "Not used" (lanes E and F are done); AGENTS.md, the ADR and the status doc say the PR number is checked only with `--pr N`.
 - **02.12.2026 21:12** MKC-40 done. PR #331: the coordinator merged `main` (`c779de7`) at `cad429f` (conflicts in `app.py`, the status doc and the design log); gate at `8795175` 2491 passed; docs-drift check NONE; CI green; review PASS in round 1 (comment 7357238819, 20:07:12Z = 21:07); merged as `cb8f15c` (20:07:16Z = 21:07). `turing` pushed at 21:07:46: both `cb8f15c`. #40 and #326–#329 closed and Done. Deploys: the `cd` run for `c779de7` (46955339523) was cancelled by the concurrency group when the `cb8f15c` run (46959739366) queued; run 46946873095 (`6c3a429`) had its `frontend` job queued with no runner for over an hour after the incident (backend deployed 19:14:54Z–19:15:40Z), and the auto-mode check refused the coordinator's cancel, so the user was asked and chose to cancel it: cancelled at 21:11:32. The `cb8f15c` run deploys backend and frontend with everything since; the coordinator's script approves its gates. The user's decision on the review's note 1: Resume asks for confirmation too, ticket MKC-333 (#333, Ready). Review notes (non-blocking): baseline steps count the successful model rows while `mkc run status` counts all attempts; `resume_run`'s signature differs from #326's interface text; the list, trace, usage and limits routes have no `no_model` guard fixture. `main` merged into this branch again (status doc: MKC-40 done; design log rows 112–119).
 - **02.12.2026 20:57** MKC-309: the gate at `85c883c` (PR #332 open) failed on its own last step: it read the open PR's body, which is always stale after a new commit until the body carries the new gate output. Fixed test-first: red `be25731` (a fake `gh`; `gh` is now found with `shutil.which`, so `gh.cmd` works on Windows), then the gate reads a body only from `PR_BODY`/`--body` or `--pr N`; decision 114 (2) updated.
