@@ -74,6 +74,7 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 ## Recent log
 
+- **02.12.2026 19:08** Development agent: red vitest for the created label and the stored-blobs label (`RunsPage.labels.test.tsx`; fails on the missing page).
 - **02.12.2026 19:08** Development agent: the runs API (`mkc.api.runs_page`, one `include_router` line); `uv run pytest -q tests/runs`: 32 passed (MKC-40.2).
 - **02.12.2026 19:07** Development agent: red tests for `created_at` and the Langfuse link form (`tests/runs/test_runs_extra.py`, 2 failed).
 - **02.12.2026 19:06** Development agent: sub-issues MKC-40.1 to 40.4 (#326–#329); the start logic moves to `mkc.harness.start`, `mkc run start` calls it (MKC-40.1).
