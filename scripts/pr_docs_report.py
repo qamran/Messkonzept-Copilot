@@ -33,6 +33,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -90,7 +91,10 @@ def exempt(files: list[str]) -> bool:
 
 
 def open_pr_body(pr: int | None) -> tuple[str | None, int | None]:
-    args = ["gh", "pr", "view", *([str(pr)] if pr else []), "--json", "number,body"]
+    gh = shutil.which("gh")  # finds gh.exe or gh.cmd on Windows too
+    if gh is None:
+        return None, pr
+    args = [gh, "pr", "view", *([str(pr)] if pr else []), "--json", "number,body"]
     try:
         done = subprocess.run(args, capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired):

@@ -281,3 +281,53 @@ def test_an_untouched_backlog_is_only_a_warning(repo: Path) -> None:
     assert code == 0, out
     assert "warning" in out.lower()
     assert BACKLOG in out
+
+
+# ---- the open PR's body is read only with --pr (the gate never reads it) ----
+
+
+def _fake_gh(tmp_path: Path) -> dict[str, str]:
+    """A `gh` on the PATH that answers `pr view` with a stale body for PR #7."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    reply = json.dumps({"number": 7, "body": "Head: `0000000`, nothing else"})
+    script = bin_dir / "gh_reply.py"
+    script.write_text(f"print({reply!r})\n", encoding="utf-8")
+    if sys.platform == "win32":
+        (bin_dir / "gh.cmd").write_text(f'@"{sys.executable}" "{script}"\n', encoding="utf-8")
+    else:
+        gh = bin_dir / "gh"
+        gh.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}"\n', encoding="utf-8")
+        gh.chmod(0o755)
+    import os
+
+    return {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
+
+
+def _report_env(repo: Path, env: dict[str, str], *args: str) -> tuple[int, str]:
+    done = subprocess.run(
+        [sys.executable, str(REPORT), "--base", "base", *args],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    return done.returncode, done.stdout + done.stderr
+
+
+def test_without_pr_the_open_pr_body_is_not_read(tmp_path: Path, repo: Path) -> None:
+    """After a new commit the open PR's body is always stale until it is edited, so the
+    gate (no --body, no --pr) must not fail on it; `--pr N` checks it afterwards."""
+    _good_branch(repo)
+    env = _fake_gh(tmp_path)
+    code, out = _report_env(repo, env, "--summary", str(_summary(tmp_path, repo)))
+    assert code == 0, out
+    assert "no PR body" in out
+
+
+def test_with_pr_the_open_pr_body_is_checked(tmp_path: Path, repo: Path) -> None:
+    _good_branch(repo)
+    env = _fake_gh(tmp_path)
+    code, out = _report_env(repo, env, "--pr", "7", "--summary", str(_summary(tmp_path, repo)))
+    assert code == 1, out
+    assert "head commit" in out
