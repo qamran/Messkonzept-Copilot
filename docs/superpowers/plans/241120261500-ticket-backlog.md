@@ -736,7 +736,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Scope:** the frontend of `/advisor/rules` (lane B); user feedback of 02.12.2026 on the MKC-37 page.
 - **Depends on:** MKC-37 (PR #306).
 - **Interfaces:** no API change; the page uses the MKC-37 routes (`POST /api/advisor/rules/<id>`, `POST /api/advisor/rules/<id>/review`).
-- **Test:** vitest component tests for the list, the progress count, the read view, edit mode and the collapsed section (`AdvisorRulesPage.{oneAtATime,edit,machine}.test.tsx`); the MKC-37 page tests stay green, moved to the Edit flow where needed.
+- **Test:** vitest component tests for the list, the progress count, the read view, edit mode and the collapsed section (`AdvisorRulesPage.{oneAtATime,edit,machine}.test.tsx`), the mutation-pass gap tests (`AdvisorRulesPage.gaps.test.tsx`, `AdvisorRulesPage.form.gaps.test.tsx`), the toggles' `aria-controls` (`AdvisorRulesPage.aria.test.tsx`) and the sentence helpers (`advisorRules.sentence.test.ts`); the MKC-37 page tests stay green, moved to the new flow where needed ("Edit", "Add LBS code", opening the collapsed section first).
 - **Success criteria:**
   - [ ] A needs-review rule shows quote, reason and the condition sentence without scrolling at 1280×800 (manual check).
   - [ ] Form fields are hidden until "Edit".

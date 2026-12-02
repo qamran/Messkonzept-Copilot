@@ -1,6 +1,6 @@
 # Lane B (next): rule review page
 
-**Last updated:** 02.12.2026, 10:18
+**Last updated:** 02.12.2026, 10:20
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ## In progress
 
-- `MKC-307` (`#307`): PR #308 open. The test agent's mutation pass is done (105 tried, 102 killed, 3 survived, all equivalent). The review of PR #308 was FAIL with two doc findings (the backlog's "As built" note and this section); both are fixed, and the review note on `aria-controls` too. #307 goes back to `Testing` after the push; waiting for the re-review. No sub-issues: the ticket is one page, built in small commits.
+- `MKC-307` (`#307`): PR #308 open. The test agent's mutation pass is done (105 tried, 102 killed, 3 survived, all equivalent). The review of PR #308 was FAIL with two doc findings (the backlog's "As built" note and this section); both are fixed, and so is the review note on `aria-controls` (`AdvisorRulesPage.aria.test.tsx`). #307 is `In progress` while fixing and goes back to `Testing` with the push; then waiting for the re-review. No sub-issues: the ticket is one page, built in small commits.
 - Coordinator ruling on the conflicting MKC-37 tests: they may be updated to the new flow (click "Edit", open the picker or the machine section first) when each keeps proving what it proved; every change gets a reason in the PR body.
 
 ### Red tests (test agent)
@@ -35,14 +35,14 @@ New files in `frontend/src/pages/`:
 - Machine section: a toggle button named with "Checked by two models", `aria-expanded`, collapsed on load; rows keep `Send to review: <title>`.
 - API calls unchanged: POST `/api/advisor/rules/<id>` with `RuleBody`; POST `/api/advisor/rules/<id>/review` with `{ method: 'POST' }`.
 
-### Existing MKC-37 tests that conflict with the new design (not deleted; for the development agent and the coordinator)
+### Existing MKC-37 tests that conflicted with the new design (resolved)
 
-The issue says "existing rule-page tests stay green", but "form fields hidden until Edit" and "collapsed by default" break these. The coordinator decides; a changed test needs a reason in the PR body.
+The coordinator ruled that they may move to the new flow when each keeps proving what it proved. Each change only adds clicks before its assertions; the reasons are in the PR #308 body.
 
-- `AdvisorRulesPage.test.tsx`: `shows the rule as a form, not as JSON` (fields and LBS checkboxes without "Edit"); `sends the corrections made in the form` (no "Edit", LBS as checkboxes); `shows the provenance: sources, both models and the citation` only if sources or model ids leave the read view.
-- `AdvisorRulesPage.review.test.tsx`: `lists a machine-verified row with a send button, not as a form` (send button visible without expanding); `moves the row into a review form that names who sent it, then verifies it` (send without expanding; `Battery inverter` field without "Edit"; "Sent to review by" and "Why it needs review: …" text).
-- `AdvisorRulesPage.mutants.test.tsx`: `sends yes as true and no as false` (selects without "Edit").
-- These count regions (one per open rule, none with no rows), which the new design keeps if only the open rule is a region: `lists only the rows that need review`, `says so when no row needs review`.
+- `AdvisorRulesPage.test.tsx`: `shows the rule as a form, not as JSON` and `sends the corrections made in the form` click "Edit" and "Add LBS code" first (the first also checks for JSON in the read view). `shows the provenance: sources, both models and the citation` is unchanged: the provenance stays on the open rule as one small line.
+- `AdvisorRulesPage.review.test.tsx`: `lists a machine-verified row with a send button, not as a form`, `moves the row into a review form that names who sent it, then verifies it` and `shows a failed send with its status` open "Checked by two models" first (it always starts collapsed); the second also clicks "Edit" before its `Battery inverter` check.
+- `AdvisorRulesPage.mutants.test.tsx`: `sends yes as true and no as false` clicks "Edit" first.
+- Unchanged: `lists only the rows that need review` and `says so when no row needs review` (only the open rule is a region).
 
 ### Manual checks (not unit-testable; the coordinator does them with the user after the merge)
 
@@ -77,6 +77,7 @@ The development agent's change to my red test `shows the quote with its page, th
 
 ## Recent log
 
+- **02.12.2026 10:20** Development agent: docs-fresh pass over everything the branch touched. Corrected: this file's MKC-37 conflict section (was an open question; now the resolution, including `shows a failed send with its status`), the status doc's MKC-307 line ("always start collapsed", PR #308, mutation pass), the backlog's MKC-307 "Test" line (the gap, `aria-controls` and sentence tests; the MKC-37 tests also open the collapsed section). Older log entries stay as history.
 - **02.12.2026 10:18** Development agent: review findings fixed: the backlog's MKC-307 "As built" note says the machine section always starts collapsed; the "In progress" section of this file brought to the current state.
 - **02.12.2026 10:18** Development agent: `aria-controls` is set only while the rows or the picker are shown. CI `frontend` commands: lint and typecheck pass, `npm test`: `Test Files  45 passed (45)`, `Tests  228 passed (228)`, build `✓ built in 2.28s`.
 - **02.12.2026 10:17** Development agent: review of PR #308 is FAIL (two doc findings); #307 back to `In progress`. Review note on `aria-controls`: red test `AdvisorRulesPage.aria.test.tsx` (a toggle names its target only while it is rendered): `Tests  2 failed (2)`.
