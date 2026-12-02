@@ -7,11 +7,17 @@ Pinned HTTP interface:
   `Recommendation` (`mkc.advisor.explain`, see `test_explain.py`) built by `recommend_site`
   over the stored rule table and the operator's approved catalogue (`messkonzept`).
 - Every returned recommendation has passed `check_citations` against that catalogue: a
-  citation names the record's `document_hash` column and its `body.source.page`.
+  citation names the record's `document_hash` column and its `body.source.page`. The check
+  runs inside `recommend_site` (after `recommend`, read from the module, so a test can replace
+  it); a `CitationError` is answered with 500 and the detail `CITATION_DETAIL`, never with
+  the recommendation.
+- The route builds no model client of its own: it takes `get_model_client` (or none at all);
+  the fixture makes `ModelClient.from_settings` and `DecisionClient.from_settings` raise.
 - No token: 401. A body that is not `SiteFacts`: 422. No 5xx when no model is configured:
   the route answers without a model, or through `get_model_client` (replaced here by a fake).
 """
 
+import importlib
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -30,6 +36,7 @@ from mkc.advisor.rules import sync_rules
 from mkc.api.app import create_app
 from mkc.config import Settings
 from mkc.db.models import Messkonzept
+from mkc.decision.client import DecisionClient
 from mkc.harness.drafts import body_hash
 from mkc.models.client import ModelClient
 from tests.advisor.scenarios import (
@@ -50,10 +57,15 @@ RECOMMEND = "/api/advisor/recommend"
 HASH = "e" * 64
 """The records' `document_hash` column; the bodies' `source.document` is `"d" * 64`."""
 AT = datetime(2026, 12, 2, 9, 0, tzinfo=UTC)
+CITATION_DETAIL = "The recommendation failed its citation check"
+
+
+def _no_client(*_args: Any, **_kwargs: Any) -> Any:
+    raise RuntimeError("the route built its own client; it must use get_model_client")
 
 
 @pytest.fixture
-def api(database_env: URL) -> Iterator[TestClient]:
+def api(database_env: URL, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     """The app over the test database: the synthetic catalogue (column hash `HASH`) and the
     scenario rules (all but the human-verified one); the model client is a harmless fake."""
     command.upgrade(Config(str(ALEMBIC_INI)), "head")
@@ -76,6 +88,8 @@ def api(database_env: URL) -> Iterator[TestClient]:
         # A sync never stores a human-verified row; the heat-pump rule plays no part here.
         sync_rules(session, [r for r in RULES if r.status != "human_verified"])
     eng.dispose()
+    monkeypatch.setattr(ModelClient, "from_settings", _no_client)
+    monkeypatch.setattr(DecisionClient, "from_settings", _no_client)
     settings = Settings(clerk_issuer=ISSUER, clerk_authorized_parties=[ORIGIN])
     app = create_app(settings, key_resolver=lambda _t: KEY.public_key())
     model_client = ModelClient(config(), Built(fake(ai("A short summary."))))
@@ -133,6 +147,24 @@ def test_recommend_without_a_match_shows_nothing_to_cite(api: TestClient) -> Non
     rec = response.json()
     assert (rec["status"], rec["concepts"], rec["citations"]) == ("none", [], [])
     assert [q["kind"] for q in rec["questions"]] == ["no_match"]
+
+
+def test_a_citation_that_fails_the_check_is_never_returned(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    explain = importlib.import_module("mkc.advisor.explain")
+    real = explain.recommend
+
+    def tampered(*args: Any, **kwargs: Any) -> Any:
+        rec = real(*args, **kwargs)
+        bad = [c.model_copy(update={"page": c.page + 1}) for c in rec.citations]
+        return rec.model_copy(update={"citations": bad})
+
+    monkeypatch.setattr(explain, "recommend", tampered)
+    response = post(api, facts(pv=pv(generation_metered=True)).model_dump(mode="json"))
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": CITATION_DETAIL}
 
 
 def test_recommend_needs_a_signed_in_user(api: TestClient) -> None:

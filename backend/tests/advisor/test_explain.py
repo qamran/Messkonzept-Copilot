@@ -310,6 +310,13 @@ def test_a_citation_to_a_page_that_is_not_the_records_is_rejected() -> None:
         explain().check_citations(_with(rec, page=rec.citations[0].page + 1), APPROVED)
 
 
+def test_a_citation_with_another_records_id_is_rejected() -> None:
+    rec = recommend(METERED)
+
+    with pytest.raises(explain().CitationError):
+        explain().check_citations(_with(rec, concept_id=C2.id), APPROVED)
+
+
 def test_a_citation_to_the_bodys_document_is_rejected() -> None:
     rec = recommend(METERED)
 
