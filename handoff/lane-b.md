@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 01.12.2026, 23:44
+**Last updated:** 02.12.2026, 09:12
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -11,11 +11,18 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ## In progress
 
-- `MKC-37` (`#37`): built by the development agent on the test agent's red tests; sub-issues MKC-37.1 to 37.8 (#296 to #303), all assigned to `qamran`, linked to #37, added to the board and set to In progress. Decisions 108–110 recorded. The branch is pushed; the PR waits for the test agent's mutation pass. `rules.yaml` is empty (`rules: []`) until the live drafting run, which waits for the coordinator's go.
-- **Test agent tests changed:** `test_rules_file.py` (ruling E: the file holds only drafted rows, so no non-empty check and no derived rows; now `test_the_file_holds_only_drafted_rows`). No other red test changed. The development agent's own tests (`test_match_bound.py` was seen red first; `test_rules_review.py`, `test_drafting_more.py`, `test_rules_cli.py`, `test_rules_api_review.py` partly, and the two frontend `*.review.test.*` files) were mostly written next to the code and passed on their first run, so most were never seen red: the mutation pass should weigh them.
-- **Interfaces beyond the pinned ones below:** `Rule.concept_key`, `Rule.review_requested_by/at`, `RuleBody` holds the one-condition check (`RuleWhen` may be empty, for a drafter that finds none), `MatchResult.pending_review`, `send_to_review`, `SyncResult`, `rules_path()`, `lbs_path()` (settings `MKC_RULES_FILE`, `MKC_LBS_FILE`, shipped in the image), `draft_with_cost`, `NoProseCondition`, `POST /api/advisor/rules/{id}/review`, `sendToReview`. `rules.yaml` holds only drafted rows (ruling E), so the pinned description of `test_rules_file.py` below is out of date.
-- **Shared files touched:** `mkc/models/types.py` `Role` and `models.yaml` (lane B block), `mkc/db/models.py` (appended `AdvisorRule`), migration `0020_advisor_rule.py` (`down_revision` 0019), `mkc/cli.py` (appended `advisor` mount), `mkc/models/client.py` (a read-only `config` property, 5 lines), `frontend/src/App.tsx` (one route). `mkc/api/app.py` unchanged: the rule routes are on the existing advisor router.
-- **Changed success criterion (the user, 01.12.2026):** "User task: only rows the two models disagree on are verified by the user; hours logged." (replaces "rule table verified; hours logged").
+- `MKC-37` (`#37`): PR #306 is open (`Closes #37`); #37, sub-issues MKC-37.1 to 37.8 (#296 to #303) and the PR are assigned to `qamran` and set to Testing. Decisions 108–110 recorded. Built, mutation pass done, live drafting run done: `rules.yaml` holds the 12 drafted Berlin rows (7 `machine_verified`, 5 `needs_review`, EUR 0.125892).
+- **Review:** the review agent's verdict on `74fd0f9` was FAIL, docs and PR body only (this file stale, a local path in this file, the old "user-verified" wording in the backlog and design doc, the status doc's "empty until the live run", a changed test without a reason in the PR body). This round fixes them; then the review agent checks again.
+- **Test agent tests changed (each with its reason in the PR body):**
+  - `test_rules_file.py` (ruling E: the file holds only drafted rows; the derived-row check became `test_the_file_holds_only_drafted_rows`; the non-empty check was relaxed until the live run and is back).
+  - `test_derive.py` (ruling 1, decision 109 (2): `feed_in` only from a stated LBS structure; changed red first in `d1fcfd6`, built in `ecff6bf`).
+  - `test_rules_db.py` (`221a35a`: `test_load_concepts_keeps_the_operators_records` also asserts `document_hash`; the guard bug fix: the live-run guard now compares the record's document hash column, not `body.source.document`).
+  - `tests/models/test_config.py::test_roles_match_the_ticket` (the two new roles appended).
+- **The development agent's own tests:** `test_match_bound.py` was seen red first; `test_rules_review.py`, `test_drafting_more.py`, `test_rules_cli.py`, `test_rules_api_review.py` (partly) and the two frontend `*.review.test.*` files were mostly written next to the code; the mutation pass (below) weighed them and added gap tests.
+- **Interfaces beyond the pinned ones below:** `Rule.concept_key`, `Rule.review_requested_by/at`, `Rule.review_reason`, `RuleBody` holds the one-condition check (`RuleWhen` may be empty, for a drafter that finds none), `Concept.record_key`, `Concept.document_hash`, `MatchResult.pending_review`, `send_to_review`, `SyncResult`, `rules_path()`, `lbs_path()` (settings `MKC_RULES_FILE`, `MKC_LBS_FILE`, shipped in the image), `draft_with_cost`, `NoProseCondition`, `POST /api/advisor/rules/{id}/review`, `sendToReview`.
+- **Shared files touched:** `mkc/models/types.py` `Role` and `models.yaml` (lane B block), `mkc/db/models.py` (appended `AdvisorRule`), migration `0020_advisor_rule.py` (`down_revision` 0019), `mkc/cli.py` (appended `advisor` mount), `mkc/models/client.py` (a read-only `config` property, 5 lines), `mkc/config.py` and `.env.example` (lane B block), `backend/Dockerfile` (the two data files), `frontend/src/App.tsx` (one route). `mkc/api/app.py` unchanged: the rule routes are on the existing advisor router.
+- **Changed success criterion (the user, 01.12.2026):** "User task: only rows the two models disagree on are verified by the user; hours logged." (replaces "rule table verified; hours logged"). The rule table is derived plus two-model checked (decisions 108–110); the user reviews only the `needs_review` rows.
+- **User task moved (the coordinator, 02.12.2026):** the user found the current `/advisor/rules` page too hard to use, so the review of the 5 `needs_review` rows and its hours move to MKC-307 (#307, the redesigned review page, criterion "The user reviews the 5 needs-review rows on the new page"). In PR #306 that criterion is marked as moved, not ticked.
 
 ### Coordinator rulings (wave 8; the development agent records them in decisions 108+)
 
@@ -38,10 +45,10 @@ Backend, `backend/tests/advisor/`:
 - `test_match.py`: `test_dev_scenarios` (10), `test_no_match_returns_none_status`, `test_two_equal_candidates_returns_ambiguous`, `test_same_input_same_output` (shuffled rules and concepts), ranking, `test_needs_review_rules_are_ignored`, `test_usable_rule_statuses_match` (3), `test_ranked_concept_carries_the_rule_provenance`, operator filter, out of scope, unknown battery, extra households, LBS provenance, concept needs.
 - `test_match_no_llm.py`: static import check of `match`, `rules`, `derive`; runtime check with every client entry point raising.
 - `test_rules_model.py`: the four statuses and their provenance rules, `human_verified` only with verifier and time, `RuleBody` refuses status, provenance and verifier, file loader refusals.
-- `test_rules_file.py`: the real `rules.yaml` (exists, sources, derived rows cite their LBS code, machine-verified rows name two families, unique ids, Codeliste codes, no human-verified row) and roles `rule_draft`, `rule_check` in `models.yaml`, independent.
-- `test_derive.py`: one derived rule per concept, deterministic, sources, conditions read from the drawing, own rule never excludes its concept, non-Codeliste codes dropped, derived rules alone match three drawn scenarios.
+- `test_rules_file.py`: the real `rules.yaml` (exists, not empty, holds only drafted rows each bound to a concept (ruling E; first pinned as "derived rows cite their LBS code"), sources, machine-verified rows name two families, unique ids, Codeliste codes, no human-verified row) and roles `rule_draft`, `rule_check` in `models.yaml`, independent.
+- `test_derive.py`: one derived rule per concept, deterministic, sources, conditions read from the drawing except the feed-in, which comes only from a stated LBS structure that decides it (ruling 1; a stated, inferred and optional case), own rule never excludes its concept, non-Codeliste codes dropped, derived rules alone match three drawn scenarios.
 - `test_drafting.py`: agreement plus valid citation is `machine_verified`; disagreement, a quote not on the page or a missing page is `needs_review`; the checker sees condition and cited text; page text never in the system message; stable id; same-model and same-family checker refused.
-- `test_rules_db.py` (DB): sync stores status and provenance, refuses `human_verified`, replaces rows that aren't human-verified, never overwrites a human-verified one; `verify_rule` only for `needs_review` (`NotReviewableError`), keeps provenance, marks `edited`, refuses a blank verifier; `load_concepts`; `match_site` never uses `needs_review` rows, uses derived ones.
+- `test_rules_db.py` (DB): sync stores status and provenance, refuses `human_verified`, replaces rows that aren't human-verified, never overwrites a human-verified one; `verify_rule` only for `needs_review` (`NotReviewableError`), keeps provenance, marks `edited`, refuses a blank verifier; `load_concepts` (keeps the record's `document_hash`, asserted since `221a35a`); `match_site` never uses `needs_review` rows, uses derived ones.
 - `test_rules_api.py` (DB): list with status and provenance; verify sets `human_verified`, admin and time; 409 for derived and machine-verified rows; 422 for status, verifier, time, provenance or `edited` in the body and for bad bodies; 404; 401 and 403; `GET /api/advisor/lbs`.
 
 Frontend: `src/lib/advisorRules.test.ts`, `src/pages/AdvisorRulesPage.test.tsx` (lists only `needs_review` rows).
@@ -108,7 +115,7 @@ Derived rows alone over the 19 local Berlin records before the rulings (`mkc_lan
 
 ### Live drafting run (the coordinator ran it, 01.12.2026 22:36:48 to 22:39:33)
 
-One run, no retries, from this worktree at `f2a1cda` against `mkc_lane_b`, `--max-eur 0.30`; drafter `openrouter:google/gemini-3.8-flash`, checker `openrouter:anthropic/claude-haiku-5.5`; each concept saw only its own page. 12 concepts, 24 calls (one drafter and one checker call each; the CLI prints the cost per concept, both calls together). Output: `C:\Users\qamra\AppData\Local\Temp\rules-draft.txt`.
+One run, no retries, from this worktree at `f2a1cda` against `mkc_lane_b`, `--max-eur 0.30`; drafter `openrouter:google/gemini-3.8-flash`, checker `openrouter:anthropic/claude-haiku-5.5`; each concept saw only its own page. 12 concepts, 24 calls (one drafter and one checker call each; the CLI prints the cost per concept, both calls together). The console output went to a temp file on the coordinator's PC.
 
 | Concept | Status | EUR (2 calls) |
 |---|---|---|
@@ -167,12 +174,16 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 ## Next steps
 
 1. Done: the test agent's mutation pass (above).
-2. Live drafting and cross-check run: only after the coordinator's go. 11 Berlin concepts (those with a battery or a controllable consumer: 1.2, 2.1, 2.2, 3.2, 3.3, 4.1, 4.2, 5.1, 5.2, 11, 11.1), drafter `openrouter:google/gemini-3.8-flash`, checker `openrouter:anthropic/claude-haiku-5.5`; 22 calls at most, each with the concept's own page only. Expected about EUR 0.03 (page text measured from the cached Berlin PDF: about 6,100–8,100 drafter and 4,000–5,400 checker input tokens in all, at 4 or 3 characters a token), about EUR 0.16 if each call spends 2,000 output tokens on reasoning; cap `--max-eur 0.30`. Go granted; concept list and estimate recomputed before the run. Then `mkc advisor rules sync` locally, and every call logged here.
-3. User task: verify only the `needs_review` rows in `/advisor/rules`; hours logged.
-4. PR #306 is open; next: green CI, then the review agent.
+2. Done: the live drafting and cross-check run (above): 12 Berlin concepts, 24 calls, EUR 0.125892; 7 `machine_verified`, 5 `needs_review`; synced into `mkc_lane_b`.
+3. Now: the review FAIL's doc and PR-body fixes, gate, push; then green CI and the review agent again.
+4. After the merge and deploy: `mkc advisor rules sync` in production (runbook, "Advisor rules (MKC-37)"); until then `/advisor/rules` is empty there.
+5. User task, moved to MKC-307 (#307): the user reviews the 5 `needs_review` rows on the redesigned page; hours logged there.
+6. Then MKC-38 (explainer).
 
 ## Recent log
 
+- **02.12.2026 09:12** Development agent: review FAIL fixes (docs and PR body only): `5cb2618` carries the user's ruling (derived plus two-model checked, the user reviews only `needs_review` rows; decisions 108–110) into the backlog (with an "As built" note), design section 3 and feature 53, points decision 16 to decision 108, and states the finished live run in the status doc; `6da4dea` adds the runbook section "Advisor rules (MKC-37)" (`mkc advisor rules sync` after every deploy). This file: "In progress" and "Next steps" brought up to the head, the local path in the live-run section removed. PR body: the reason for `221a35a`'s change to `test_rules_db.py`, and the user-task criterion marked as moved to MKC-307 (#307).
+- **02.12.2026 09:05** Review agent (Fable): FAIL on `74fd0f9`, docs and PR body only (stale lane file, a local path in it, the old "user-verified" wording, the status doc's "empty until the live run", a changed test without a reason). The coordinator: the user's review of the 5 `needs_review` rows moves to MKC-307.
 - **01.12.2026 23:44** Development agent: PR #306 opened over REST from the template (`Closes #37`, assigned to `qamran`); #37, sub-issues #296 to #303 and PR #306 set to Testing on the board. Waits for green CI, then the review agent.
 - **01.12.2026 23:42** Development agent: `bash scripts/pre_pr.sh` on `7c05010` (the merge of main): exit 0, `2323 passed, 5 skipped, 24 deselected, 6 warnings in 220.43s (0:03:40)`, `pre-PR gate: all steps passed`. Frontend CI commands: `npm ci`, lint, typecheck and build pass; `npm test`: `Test Files  38 passed (38)`, `Tests  195 passed (195)` (no timeout flake). Opening the PR.
 - **01.12.2026 23:37** Development agent: merged `origin/main` (`8258214`, MKC-31) into the branch with a merge commit; two conflicts resolved by keeping both sides (`mkc/cli.py`: lane A's `mkc eval` block, then lane B's `advisor` mount; design section 18: decisions 105–107, then 108–110). Migration 0020 stays (MKC-31 added none): `test_single_migration_head` and `test_revision_ids_are_unique`: `2 passed`.

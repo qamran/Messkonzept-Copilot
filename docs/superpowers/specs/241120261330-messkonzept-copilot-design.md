@@ -184,7 +184,7 @@ Sources: the BDEW Codeliste (LBS codes and their object composition), the operat
 - **LbsStructure:** code, Bezeichnung, object composition from the Codeliste. This is reference data.
   - **Research issue (Phase 0):** find the current Codeliste version, whether a machine-readable form exists, and its licence terms. **Done (MKC-12.1, 26.11.2026):** version 1.0, corrected edition of 13.12.2024; PDF and Word only; no licence statement found; see `docs/261120261404-codeliste-research.md` and decision 50.
   - Until the terms are clear, the repo holds **only the codes and their object composition as facts, with a source citation**, never the BDEW document.
-- **Rule table** (site facts → candidate LBS structures → concept attributes): AI-drafted from the Codeliste and both catalogues; **the user verifies it.** Provenance is recorded per row.
+- **Rule table** (site facts → candidate LBS structures → concept attributes): rows derived by code from the approved catalogue and the Codeliste structures (`lbs_structures.yaml`); prose conditions drafted by one model (`rule_draft`) and checked by a second of another family (`rule_check`); **the user reviews only the `needs_review` rows** in `/advisor/rules` (decisions 108 to 110, amending decision 16). Provenance is recorded per row.
 - **CorpusDocument / Chunk:** source type, URL, version or date, licence class, section or paragraph reference, text, embedding, full-text vector.
 - **SiteFacts:** operator, pv {kWp, feed_in, generation_metered}, battery {present, inverter shared | separate}, sve[] {type, modul14a ∈ {1, 2}}, extra_households, plus `unknown[]` (facts still needed) and `out_of_scope[]` (a "not covered, clarify with the operator" note per reason; such a site carries no facts; decision 65).
 - **Recommendation:** operator, ranked concept ids, LBS code, explanation, citations[] (document, page or paragraph), questions to clarify with the operator.
@@ -564,7 +564,7 @@ The build follows the phases in section 20, ordered by dependency:
 | 13 | Supabase Postgres + Storage instead of SQLite; Clerk remains the only login (ADR 003) | user (agent proposed) |
 | 14 | Code-driven work queue + model-driven tool loop per item | agent (after builder check) |
 | 15 | Extraction continues past approvals; only commits wait; the baseline holds approvals in memory | agent (after builder check) |
-| 16 | Rule table and E3 gold: AI drafts, user verifies; Codeliste licence researched first | agent, consistent with decision 6 |
+| 16 | Rule table and E3 gold: AI drafts, user verifies; Codeliste licence researched first (rule table amended by decision 108) | agent, consistent with decision 6 |
 | 17 | LLM budget €20–30 | user |
 | 18 | Frontend on Vercel (preview per PR) from the start; backend on k3s (ADR 002) | user (agent had recommended k3s only) |
 | 19 | Supabase free tier; nightly pg_dump to Oracle Object Storage | user (agent proposed) |
@@ -785,7 +785,7 @@ Each phase ends in something that runs. Phases are ordered by dependency. **Phas
 
 51. SiteFacts extraction from free text (structured output) with `unknown[]`.
 52. Facts confirmation card plus follow-up questions only for result-changing gaps.
-53. Rule table (AI-drafted, user-verified): site facts → candidate LBS → concept attributes.
+53. Rule table (derived from the approved catalogue, prose conditions drafted and checked by two model families; the user reviews only `needs_review` rows; decisions 108 to 110): site facts → candidate LBS → concept attributes.
 54. Deterministic matching and ranking over approved records.
 55. Explainer: cites only approved records and pages (checked in code); "ask the VNB" items; an honest "no match" or "ambiguous" result.
 56. E3 advisor evaluation, with the LLM judge for explanation quality.
