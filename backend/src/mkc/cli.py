@@ -22,7 +22,7 @@ from typing import Annotated, Any
 
 import typer
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -34,12 +34,10 @@ from mkc.extraction.storage import LOCAL_CACHE_DIR
 from mkc.harness.faults import FaultInjector, InjectedKill, load_fault_plans
 from mkc.harness.limits import run_usage
 from mkc.harness.mode import HarnessMode
-from mkc.harness.registry import default_registry
-from mkc.harness.states import ItemState, RunState, transition
+from mkc.harness.start import ItemSpec, RunOperationError, start_run
+from mkc.harness.states import RunState, transition
 from mkc.harness.storage import FileBlobStore, storage_from_settings
-from mkc.harness.tools import ToolEnv
 from mkc.models.client import ModelClient
-from mkc.models.types import ToolCall
 from mkc.worker.executor import default_owner
 from mkc.worker.lease import release_lease
 from mkc.worker.main import build_executor
@@ -61,16 +59,6 @@ def make_documents(settings: Settings, sessions: sessionmaker[Session]) -> Docum
     else to the gitignored local cache (tests replace this with fakes)."""
     store = storage_from_settings(settings) or FileBlobStore(LOCAL_CACHE_DIR)
     return DocumentOps(sessions, store)
-
-
-class ItemSpec(BaseModel):
-    """One line of the items file: what an item is told and keyed by."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    concept_key: str = Field(min_length=1)
-    document_hash: str = Field(min_length=1)
-    task: dict[str, Any]
 
 
 _ITEMS = TypeAdapter(list[ItemSpec])
@@ -153,56 +141,24 @@ def start(
     if (items is None) == (operator is None):
         raise _fail("give exactly one of --operator and --items", 2)
     settings = get_settings()
-    specs = _read_items(items) if items is not None else []
+    specs = _read_items(items) if items is not None else None
     injector = _injector(faults, plan)
-    mode = mode or settings.harness_mode
-    sessions = _sessions()
-    with sessions.begin() as session:  # nothing is visible to a worker before the commit
-        run = Run(state=RunState.RUNNING.value, mode=mode.value)
-        session.add(run)
-        session.flush()
-        if operator is not None:
-            specs = _operator_items(settings, sessions, operator, run.id)
-        session.add_all(
-            Item(run_id=run.id, concept_key=s.concept_key, document_hash=s.document_hash,
-                 task=s.task, state=ItemState.QUEUED.value)
-            for s in specs
+    try:
+        started = start_run(
+            settings, _sessions(), mode=mode or settings.harness_mode,
+            make_documents=make_documents, specs=specs, operator=operator,
         )  # fmt: skip
-        run_id = run.id
-    typer.echo(f"run {run_id} created (mode {mode.value}): {len(specs)} items")
-    if inline:
-        _process(settings, run_id, injector)
-
-
-def _operator_items(
-    settings: Settings, sessions: sessionmaker[Session], operator: str, run_id: int
-) -> list[ItemSpec]:
-    """Fetch and segment through the run-level operations; one item per concept region. A
-    failed operation exits 1, and the caller's transaction (the new run) rolls back."""
-    registry = default_registry(documents=make_documents(settings, sessions))
-    env = ToolEnv(run_id=run_id)
-
-    def run_operation(name: str, **args: Any) -> Any:
-        result = registry.execute(ToolCall(id=name, name=name, args=args), "run", env)
-        if result.error is not None:
-            raise _fail(f"{name}: {result.error.code}: {result.error.message}", 1)
-        return result.data
-
-    doc = run_operation("fetch_document", operator_id=operator)
-    found = run_operation("segment_document", document_hash=doc["sha256"])
-    new = ", a new edition" if doc["new_edition"] else ""
-    typer.echo(
-        f"{operator}: edition {doc['edition']}{new}, sha256 {doc['sha256']}, "
-        f"{doc['page_count']} pages, {len(found['regions'])} concepts"
-    )
-    return [
-        ItemSpec(
-            concept_key=region["number_hint"] or f"page-{region['page']}",
-            document_hash=doc["sha256"],
-            task={"operator_id": operator, "edition": doc["edition"], **region},
+    except RunOperationError as error:  # the new run rolled back
+        raise _fail(str(error), 1) from error
+    if (doc := started.document) is not None:
+        new = ", a new edition" if doc.new_edition else ""
+        typer.echo(
+            f"{doc.operator}: edition {doc.edition}{new}, sha256 {doc.sha256}, "
+            f"{doc.page_count} pages, {doc.concepts} concepts"
         )
-        for region in found["regions"]
-    ]
+    typer.echo(f"run {started.run_id} created (mode {started.mode.value}): {started.items} items")
+    if inline:
+        _process(settings, started.run_id, injector)
 
 
 @run_app.command()

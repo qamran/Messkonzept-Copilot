@@ -25,6 +25,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link to="/review" className="text-muted-foreground hover:text-foreground">
               Review
             </Link>
+            <Link to="/runs" className="text-muted-foreground hover:text-foreground">
+              Runs
+            </Link>
             <Link to="/admin" className="text-muted-foreground hover:text-foreground">
               Admin
             </Link>
