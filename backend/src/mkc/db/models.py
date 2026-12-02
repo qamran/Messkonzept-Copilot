@@ -453,3 +453,38 @@ class Messkonzept(Base):
         BigInteger, ForeignKey("review_decision.id"), nullable=True
     )
     committed_at: Mapped[datetime] = _created()
+
+
+# --- MKC-37: the advisor's rule table (lane B, decisions 108 to 110) ----------------------
+
+RULE_STATUSES = ("derived", "machine_verified", "needs_review", "human_verified")
+
+
+class AdvisorRule(Base):
+    """One rule row of the advisor (MKC-37, `mkc.advisor.rules.Rule`). `body` is the
+    reviewable `RuleBody` (title, when, lbs, concept), `provenance` its sources, models and
+    citation. `verified_*` is set only on a human-verified row, `review_requested_*` when an
+    admin sent a machine-verified row back to review (decision 110)."""
+
+    __tablename__ = "advisor_rule"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('derived', 'machine_verified', 'needs_review', 'human_verified')",
+            name="ck_advisor_rule_status",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    concept_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(16))
+    body: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    provenance: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    verified_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    edited: Mapped[bool] = mapped_column(Boolean, default=False)
+    review_requested_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    review_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime] = _updated()

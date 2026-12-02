@@ -1,127 +1,463 @@
 # Lane B: Advisor
 
-**Last updated:** 27.11.2026, 21:23
+**Last updated:** 02.12.2026, 16:26
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-36` → `MKC-37` (waits on lane A's MKC-30) → `MKC-38`
-- **Branch and worktree:** `mkc-36-site-facts`
-- **Owns:** `backend/src/mkc/advisor/`, the advisor API routes (`/api/advisor/*`), the advisor UI pages and components (`frontend/src/pages/AdvisorPage*`, `frontend/src/components/advisor/`, `frontend/src/lib/advisor*`)
-- **Decision numbers:** 65–67
+- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (advisor: candidates that depend on unknown facts; built, PR #316 open)
+- **Branch and worktree:** `mkc-315-conditional-candidates` in `mkc-lanes/lane-b`, cut from `main` `427088e`
+- **Owns:** `backend/src/mkc/advisor/`, the advisor API routes (`/api/advisor/*`), the advisor UI pages and components (`frontend/src/pages/AdvisorPage*`, `frontend/src/pages/AdvisorRulesPage*`, `frontend/src/components/advisor/`, `frontend/src/lib/advisor*`)
+- **Decision numbers:** 111–113 (MKC-38 used 111, MKC-315 112; assigned by the coordinator); 108–110 (MKC-37); MKC-36 used 65–66 (67 not used)
 
 ## In progress
 
-- `MKC-36` (`#36`): the test agent's red tests are committed (red commits `f1d3a05` to `6de3f64`, tightened in `4be85d4`). The development agent builds against the interfaces below.
+### MKC-315 (`#315`, advisor: show candidates that depend on unknown facts)
 
-### Development agent
+- **Why (production, 02.12.2026, the user's first live try):** "Einfamilienhaus mit PV-Anlage, Überschusseinspeisung, Speicher mit eigenem Wechselrichter, keine Wärmepumpe." gave PV surplus, a battery on a separate inverter, no §14a device, the generation meter and further households unknown, and "No matching concept". The questions had no answer control ("Options: yes, no" as text) and the edit form had only feed-in, inverter and §14a module. The ticket's comment widens the scope to answer controls and a full edit form.
+- **State:** the test agent's red tests are committed (`7f72ec6` to `ecb367c`) and green; built by the development agent (`a8cf386` on); the gate passes; PR #316 open (Testing). The test agent's mutation pass is done (below): backend 41 tried, 40 killed, 1 survived; frontend 47 tried, 41 killed, 6 survived; all 7 survivors equivalent or near-equivalent. No sub-issues (a single-lane fix ticket; the commits name `#315`). Decision 112 (lane B block 111–113, the coordinator's rulings below).
+- **Coordinator rulings (02.12.2026) on the open points below:** (1) `conditional` is a `Recommendation.status` only; `MatchResult.status` keeps its MKC-37 meaning, `MatchResult.conditional` is the new list; decision 112. (2) Mixed case (a confirmed match plus conditional concepts): the explanation names the confirmed concept as the recommendation and lists the conditional ones as depending on the answer, never mixed; pinned by the development agent's `test_explain_mixed.py` (red first). (3) Production's 2.2 drafted row is already `human_verified` there (the user reviewed all 5 on 02.12.2026); no action. **Success criterion 3 (the user tries the site in production) is checked with the user after the deploy.** (4) The households question naming no concept is fine; its text stays honest (no "leads to" part when no concept depends on it).
+- **Inverter check (the ticket's comment):** the edit form's inverter select starts from the facts. `FactsCard.edit.test.tsx` "shows the separate inverter the read view showed" (a pin, green before the change and after) renders the production facts, reads "Battery: separate inverter" and finds the select at `separate`. So "shared" in production was the user's change or a card kept from older facts; the card is now remounted after each answer (`AdvisorPage.answers.confirm.test.tsx`).
+- **Built:** the matcher's conditional concepts (`match.py`: `Dependency`, `ConditionalConcept`, `MatchResult.conditional`, `open_facts`); the explainer's `conditional` status, `Recommendation.conditional`, `OpenQuestion.answers` and the stricter `check_citations` (`explain.py`); the frontend types (`advisor.ts`) the card's "Depends on your answer" region (`RecommendationCard.tsx`); the full edit form (`FactsCard.tsx`); the answer controls on `/advisor` (`AdvisorPage.tsx`, `applyAnswer` in `advisor.ts`).
 
-Sub-issues (all assigned to `qamran`, on the board, linked to #36): `MKC-36.1` (#176) SiteFacts model and extraction, `MKC-36.2` (#177) follow-up questions, `MKC-36.3` (#178) API routes, `MKC-36.4` (#180) facts card and advisor page, `MKC-36.5` (#183) docs.
+#### MKC-315 red tests (test agent, 02.12.2026)
 
-- `MKC-36.1` (#176): built `mkc/advisor/facts.py`; `test_facts.py` and `test_facts_mapping.py` green (`22 passed`). Own tests in `test_facts_mapping.py` (prompt wrapping, note order).
-- `MKC-36.2` (#177): built `mkc/advisor/questions.py`; `test_questions.py` and `test_questions_text.py` green (`17 passed`). Own tests in `backend/tests/advisor/test_questions_text.py` (texts, options, order).
-- `MKC-36.3` (#178): built `mkc/advisor/api.py` and the `include_router` line in `mkc/api/app.py`; `uv run pytest tests/advisor -q` gives `53 passed`. Own tests in `test_api_errors.py`; `conftest.py` re-exports the fixtures of `test_api.py`.
-- `MKC-36.4` (#180): built `frontend/src/lib/advisor.ts`, `frontend/src/components/advisor/FactsCard.tsx`, `frontend/src/pages/AdvisorPage.tsx` and the `/advisor` route in `App.tsx` (two operators as a constant); `npx vitest run`: `Test Files  10 passed (10)`, `Tests  49 passed (49)`; eslint, `tsc -b` and `npm run build` pass. `/advisor` has no nav link (`AppShell` is not lane B's file). Own tests in `FactsCard.details.test.tsx` and `AdvisorPage.details.test.tsx`.
-- `MKC-36.5` (#183): decisions 65 and 66 (67 not used so far), design section 7 `SiteFacts`, the backlog's MKC-36 entry (questions route), the status doc's MKC-36 line.
-- **Live calls:** 27.11.2026 20:49, a scratch script outside the repo, three `extract_facts` calls on synthetic text (`openrouter:google/gemini-3.8-flash`, role `facts`): the German example, a bakery, Modul 3. The provider accepted the schema; results matched (household facts; `commercial`; `modul3`). Costs from the trace: €0.0034271802, €0.005025954825, €0.004685212125; sum €0.013138. Nothing recorded for replay.
+Backend, `backend/tests/advisor/`:
+
+- `conditional_fixtures.py`: synthetic records shaped like the operator's 2.1, 2.2, 3.2 and 3.3 (PV and battery; stated 9992000000042 or 9992000000133; a bare `concept_key`, as the real catalogue stores it), their rows from `derive_rules`, and the four concepts' drafted rows read from the real `rules.yaml`. One deliberate change: 2.2's prose row is `needs_review` in the file, so `PROSE` holds it as `human_verified`; `PROSE_AS_FILED` holds it as `needs_review`. Both set 2.2's status explicitly, so a re-draft of the file cannot change the tests. Helpers `production_facts()` and `answered()`.
+- `test_match_conditional.py` (17): the production case gives 2.2 (needs `pv.generation_metered` "no") and 3.3 ("yes"); each carries its record like a candidate; 2.1 and 3.2 (shared inverter) never appear; answering narrows to one match (2.2 or 3.3); the generation meter alone decides it (no row uses `extra_households`); a concept with an own `needs_review` row is never conditional (answered, it is in `pending_review`, as in MKC-37). Synthetic: a full match has no conditional concept; candidates and conditional concepts side by side (a general PV row gives `ambiguous` 2, 4, 8; C3 is conditional on "yes"); an open generation meter gives 2, 8 ("no") and 3 ("yes"), scores 5, 5, 4; a `None` nobody asks is not open (the dev scenario `pv-generation-meter-unknown` stays `none`); an unknown battery gives 4 (battery yes, inverter shared), then 2 and 8 (battery no); an absent battery is a known fact; no PV contradicts every PV row; an open module; open households ("0", "1 or more"); a general `needs_review` row never makes a concept conditional; deterministic under shuffles.
+- `test_explain_conditional.py` (13): status `conditional`, `concepts` empty, `conditional` 2.2 then 3.3 with their dependencies, no `no_match` and no `ambiguous` question; one citation per conditional concept (record page, document hash column) passing `check_citations`; LBS provenance kept; the generation-meter question's `answers` are yes to 3.3 and no to 2.2, the households question's are empty, both texts are `required_questions`'s; the explanation names 2.2 and 3.3 and says "depend", never "fits the confirmed site facts"; both answers give one match (2.2) and no question; a full match has no conditional concept; `no_match` only when nothing fits even conditionally; the unknown-battery answers; inferred stays inferred; `check_citations` rejects an uncited conditional concept, a confirmed concept in a `conditional` result and a conditional one in a `none` result.
+- `test_recommend_api.py` (one test appended): the route returns the conditional shape for an open generation meter (2, 8, 3; `depends_on`, citations, `answers`).
+
+Frontend:
+
+- `src/components/advisor/FactsCard.edit.test.tsx` (9): every field starts from the facts; the separate inverter the read view showed (a pin, green before the change); an unstated fact starts as not stated; every fact set on an empty site; the production questions answered in the form leave `unknown`; an answered battery leaves `unknown` (else the matcher reads it unknown while no question asks it); "not stated" lists the fact unknown; "no" removes the PV and battery fields; a §14a device is removed.
+- `src/pages/AdvisorPage.answers.test.tsx` (10): an answer control per question (option buttons; a number input and "Answer" without options); answering posts the new facts to `/questions` and then `/recommend` (bodies asserted: the value set, the key out of `unknown`); a number answer; a second answer keeps the first; the facts card (read view and a fresh Edit) shows the answered value; one case each for `battery.present` yes and no, `battery.inverter`, `pv.feed_in`, `sve.modul14a`.
+- `src/components/advisor/RecommendationCard.conditional.test.tsx` (9): the "Depends on your answer" region with one article per conditional concept, each heading once on the card; the condition text; LBS marks; citations; no "No matching concept"; "yes: Messkonzept 3.3" in the question; a confirmed concept stays out of the region; no region without conditional concepts; an uncited conditional concept hides the recommendation.
+
+Red state (red run measured at 15:10; committed in `ecb367c` at 15:11) (`DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b`):
+
+- `uv run pytest tests/advisor/test_match_conditional.py tests/advisor/test_explain_conditional.py tests/advisor/test_recommend_api.py -q`: `30 failed, 7 passed in 2.42s`. Reasons: 16 `AttributeError: 'MatchResult' object has no attribute 'conditional'`, 6 the same for `Recommendation`, 2 `DID NOT RAISE CitationError`, the rest status `none` where `conditional` is pinned, and the no-match explanation. The 7 passes: the six MKC-38 route tests and the determinism guard (vacuous until `conditional` exists).
+- `uv run pytest tests/advisor -q`: `30 failed, 318 passed in 18.13s` (MKC-36, 37 and 38 stay green).
+- `npx vitest run` over the three new files: `Test Files  3 failed (3)`, `Tests  24 failed | 4 passed (28)`. Failures: no group per question; no "PV system", "Own generation meter" or "Remove §14a device"; no "Depends on your answer" heading. The 4 passes are pins: the separate inverter, the citations list, no "No matching concept" for a status other than `none`, no region without conditional concepts.
+- `npx vitest run src/components/advisor src/pages/AdvisorPage src/lib/advisor`: `Test Files  3 failed | 15 passed (18)`, `Tests  24 failed | 73 passed (97)`.
+- `ruff check .`, `ruff format --check .`, `uv run mypy`, `npm run typecheck` and `npm run lint` pass (new names are read through `Any` or the module; the card's input is cast).
+- Not done: a scratch stub over the production modules (as the MKC-38 pass did) was refused by the permission classifier (the test agent does not edit production files). The expected values were worked out by hand from the fixtures and the matcher's rules; that every test can go green together is not proven by a run. The Berlin fixtures were run through today's `match`: the production facts give `none` (as in production); answered, `match ['2.2']` and `['3.3']`.
+- `python scripts/commit_report.py origin/main`: over 200 lines, to disclose in the PR (test files): `7f72ec6` 424, `bb1c6f4` 250, `cc7c7a4` 430.
+
+#### MKC-315 pinned interfaces (the development agent follows these; also in each test file's header)
+
+`mkc/advisor/match.py`:
+
+- `Dependency(field: FactKey, value: str)`. The value is in the question's option vocabulary: `pv.feed_in` `surplus` or `full`; `pv.generation_metered` and `battery.present` `yes` or `no`; `battery.inverter` `shared` or `separate`; `sve.modul14a` `"1"` or `"2"`; `extra_households` `"0"` (condition false) or `"1 or more"` (true).
+- `ConditionalConcept(RankedConcept)` adds `depends_on: list[Dependency]` (in `FACT_KEYS` order).
+- `MatchResult.conditional: list[ConditionalConcept] = []`, ordered like `candidates` (score, natural number, id; the score counts the open conditions too). `status`, `candidates` and `pending_review` keep their MKC-37 meaning. A concept is a candidate or conditional, never both.
+- **Open fact:** a field of `required_questions(facts)`, plus `battery.inverter` while `battery.present` is open. A condition on an open fact becomes a dependency; any other condition must hold (a `None` nobody asks still satisfies nothing). A concept with an own `needs_review` row is never conditional; a general `needs_review` row never counts.
+
+`mkc/advisor/explain.py`:
+
+- `Recommendation.status`: `match`, `ambiguous`, `conditional` or `none`. `conditional` when no concept fits on the known facts and at least one fits conditionally; `none` only when nothing fits even conditionally.
+- `Recommendation.conditional: list[ConditionalRecommendation] = []`; `ConditionalRecommendation(RecommendedConcept)` adds `depends_on: list[Dependency]`. `concepts` holds only confirmed concepts.
+- `citations`: one per concept in `concepts` and one per concept in `conditional`, confirmed first.
+- `OpenQuestion.answers: list[AnswerOutcome] = []`, `AnswerOutcome(answer: str, record_keys: list[str])`: on `unknown_fact` questions, only answers that lead to a conditional concept, in option order (households: `"0"` before `"1 or more"`). `text` and `field` stay `required_questions`'s.
+- No `no_match` in a `conditional` result; no `ambiguous` question for conditional concepts. The explanation names each conditional concept and says it depends on the answers, never that it fits the confirmed facts.
+- `check_citations` also raises for an uncited conditional concept, a confirmed concept in a `none` or `conditional` result, and a conditional concept in a `none` result.
+- Route: `POST /api/advisor/recommend` returns the new fields (no route change expected).
+
+Frontend:
+
+- `src/lib/advisor.ts`: `Dependency`, `ConditionalConcept`, `AnswerOutcome`; `OpenQuestion.answers`; `Recommendation.status` gains `'conditional'`; `Recommendation.conditional`.
+- `/advisor` questions: each a `role="group"` named by the question text; option buttons named by the option; without options a number input and a button "Answer". Answering sets the fact on the confirmed facts, removes its key from `unknown`, posts `/questions` and then `/recommend` (no extra click); the new facts become the confirmed facts and the facts card's facts (read view and Edit). Mapping: yes and no to booleans; `battery.present` yes `{present: true, inverter: null}`, no `{present: false, inverter: null}`; `sve.modul14a` to a number on every device without one; households the typed number.
+- `FactsCard` edit labels: "PV system", "PV feed-in", "Own generation meter", "Battery", "Battery inverter", "Add §14a device" (adds a heat pump without a module), "§14a device type", `§14a module (<type>)`, "Remove §14a device", "Further households" (a number). A value takes the fact out of `unknown`; "not stated" puts it in.
+- `RecommendationCard`: a region with the heading "Depends on your answer" (only when `conditional` is not empty), one `<article>` per conditional concept: the heading `Messkonzept <number>: <title>`, the list "LBS codes", the condition `if <fact> is <value>` (joined by " and "; fact names: PV feed-in, own generation meter, battery, battery inverter, §14a module, further households). A question with `answers` shows `<answer>: Messkonzept <number>` per answer. An uncited conditional concept hides the recommendation ("without a citation"). Never "No matching concept" for `conditional`.
+
+#### MKC-315 open points for the coordinator (answered: see the rulings above)
+
+1. The status: a new `conditional` on `Recommendation` only (`MatchResult.status` unchanged). Not `ambiguous`: MKC-38 pins that as tied confirmed concepts under "Recommendation".
+2. Conditional concepts beside a confirmed match: both lists are filled (`test_candidates_and_conditional_concepts_side_by_side`), and on the card a confirmed concept stays out of the region. The explainer's status, text and questions for that mix are not pinned.
+3. **Production's 2.2 row:** `rules.yaml` holds 2.2's prose row as `needs_review`. Unless a person verified it on `/advisor/rules`, production holds 2.2 back: with the open generation meter 2.2 does not show as conditional, and the answer "no" ends at "waits for review", not at a match. Success criterion 3 (the user tries the site in production) then needs that review first. The fixture has only four concepts: in production 4.2 and 5.2 also fit a separate inverter with a generation meter (the MKC-37 data above), so the answer "yes" probably ends `ambiguous` (3.3, 4.2, 5.2); only "no" narrows to one concept.
+4. No rule row conditions on `extra_households` (derive leaves it unset; no drafted row sets it), so its question names no concept.
+
+#### MKC-315 conflicts with existing tests (unchanged; for the development agent)
+
+- `FactsCard.details.test.tsx` "shows no edit fields for parts the site does not have": expects no combobox in the edit form of an empty site; the new "PV system", "Battery" and "Further households" fields are always there. Change it with a reason in the PR body (for example: no feed-in, generation-meter or inverter field without PV or battery).
+- `AdvisorPage.details.test.tsx` "shows the options of a question" (`Options: surplus, full`): stays green only if the page keeps that text next to the buttons; if the text goes, change the test with a reason.
+- `advisor.recommend.test.ts`: its header comment lists the MKC-38 `Recommendation` type; a comment only, no assertion.
+- No backend conflict found (every test in `tests/advisor` with an open fact checked by hand): the dev scenario `pv-generation-meter-unknown` (a `None` not listed unknown) stays `none` under the open-fact rule; `test_a_needed_unknown_fact_becomes_an_open_question` keeps the question text; `test_match.py::test_unknown_battery_satisfies_no_battery_condition` asserts only `MatchResult.status`, which stays `none`.
+- Watch: `test_explain_more.py::test_open_facts_are_named_in_the_explanation` (`pv(feed_in=None)`, an open feed-in) becomes `conditional` (2 and 8 on "surplus", 7 on "full"); it stays green only if the conditional explanation keeps the words "open questions".
+- Watch: `FactsCard` copies `facts` into its draft once, at mount. After an answer the page must give the card the new facts (for example a `key`), or "Confirm" re-posts the old ones.
+
+#### MKC-315 changed tests (development agent; reasons also in the PR body)
+
+- `FactsCard.details.test.tsx` "shows no edit fields for parts the site does not have": the empty site's form now always has "PV system", "Battery", "Add §14a device" and "Further households" (every matcher fact can be set). The test now expects exactly the two selects "PV system" and "Battery", no feed-in, generation-meter, inverter or §14a fields, and still that an untouched Confirm sends the facts unchanged.
+- `AdvisorPage.test.tsx` "asks the questions for the edited facts, not the extracted ones" (MKC-36, not flagged by the test agent): it expected `battery.inverter` to stay in `unknown` after the user set the inverter in the form. Under the MKC-315 pin a value takes its fact out of `unknown` (as the answer flow does), so the expected body now has `unknown: []`; the edited inverter is still asserted.
+- The test agent's tests are unchanged (`git diff ecb367c -- <their files>` is empty). `AdvisorPage.details.test.tsx` ("Options: surplus, full") and `test_explain_more.py` ("open questions") stay green unchanged: the page keeps the "Options: …" text beside the buttons, the conditional explanation says "your answers to the open questions".
+
+#### MKC-315 development agent's tests
+
+- `backend/tests/advisor/test_explain_mixed.py` (2, ruling 2, red first at `dff89f5`): a confirmed match (7) beside a conditional concept (3): status `match`, citations 7 then 3, no `ambiguous` question, the meter question's `yes` leads to 3; the explanation names 7, says "fits the confirmed site facts" once, then "depend on your answer", then 3 with `if own generation meter is yes`.
+- `frontend/src/components/advisor/FactsCard.pv.test.tsx` (1, red first at `43846ef`): a PV system switched on in the form lists `pv.generation_metered` unknown (the meter question is asked only when listed; otherwise nothing asks it and the matcher reads it unknown).
+- `frontend/src/pages/AdvisorPage.answers.confirm.test.tsx` (1, the coordinator's risk, red first at `8d0ab9b`): after an answer, Confirm posts the answered facts (`generation_metered: true`, `unknown: ['pv.kwp']`), not the old ones.
+
+#### MKC-315 mutation pass (test agent, 02.12.2026)
+
+One mutant at a time on `ee0a012`, in a scratch copy of the tree exported with `git archive` (the lane worktree's production files were never touched), each file restored after its run; the script is not committed. Backend: `pytest tests/advisor -x -q` (`DATABASE_URL` on `mkc_lane_b`, the copy's `src` first on `PYTHONPATH`); frontend: `npx vitest run src/components/advisor src/pages/AdvisorPage src/lib/advisor --bail 1` (the lane's `node_modules` linked in). Scope: the conditional logic in `match.py`; the conditional parts of `explain.py` (status, answers, explanation, `check_citations`); `applyAnswer` in `advisor.ts`; the edit form in `FactsCard.tsx`; the answer controls in `AdvisorPage.tsx`; the conditional region in `RecommendationCard.tsx`.
+
+| Part | First run | Gap tests | Survivors again | Final |
+|---|---|---|---|---|
+| Backend (`match.py`, `explain.py`) | tried 39, killed 24, survived 15 | `test_conditional_gaps.py` (12 tests, `b829602`) | tried 17 (the 15 and E8, E20, first applied in this round), killed 16, survived 1 | 41 tried, 40 killed, 1 survived |
+| Frontend (lib, form, page, card) | tried 47, killed 26, survived 21 | `FactsCard.edit.gaps.test.tsx` (10), `AdvisorPage.answers.gaps.test.tsx` (4), `RecommendationCard.conditional.gaps.test.tsx` (1) (`42d941c`) | tried 21, killed 15, survived 6 | 47 tried, 41 killed, 6 survived |
+
+Real gaps found and killed:
+
+- Backend: a battery "no" with an inverter need (M7, M19); two rows needing different answers (M6); a bound row whose needs the drawing lacks (M9, untested since MKC-37); the row choice by more conditions, then fewer answers (M13, M14); dependencies in fact order for bound rows (M17); a bound conditional concept's score (M20); a held-back concept with an open fact named pending (M10); the households answers and their order (E1, E15); answers limited to the question's fact (E3); the "wait for a rule review" sentence (E6); the explanation's order (E14).
+- Frontend: an empty number answer posted as 0 (P7); answer buttons not disabled while sending (P6); a stale card after a failed answer (P9); every module overwritten (L5); `unknown` after PV off, feed-in, battery "no", inverter "not stated", duplicates (F2, F3, F4, F10, F12, F19); an absent battery shown as "not stated" (F7); the added device's type (F14); negative households (F18); "not stated" offered for the PV system (F21); only the first concept of an answer named (R8).
+
+Final survivors, all equivalent or near-equivalent:
+
+- M5: `_satisfied` without `value is not None`: equivalent; a rule condition's wanted value is never `None`, so `None == wanted` is always false.
+- P8: `onAnswer(count)` for `String(Number(count))`: equivalent; the button needs digits only, and `applyAnswer` takes `Number(answer)`.
+- P10: no `confirmed === null` guard in `onAnswer`: equivalent; answer controls render only with questions, which only a confirmation sets.
+- L3: a `battery.present` answer keeps the old inverter: equivalent; that question is asked only while `battery` is null.
+- L4: a `battery.inverter` answer keeps the old `present`: equivalent; that question is asked only while a battery is present.
+- F8: "Battery: yes" drops an earlier inverter: near-equivalent; the form nulls the inverter whenever the battery goes, so only an extracted `{present: false, inverter: x}` would differ.
+- F22: "PV system: yes" always starts from no PV: equivalent; the select fires "yes" only when there is no PV.
+
+Gap tests run against the real code: backend `12 passed`, frontend `Test Files  3 passed (3)`, `Tests  15 passed (15)`; `ruff`, `npm run typecheck` and `npm run lint` pass. `commit_report.py`: `b829602` 216 and `42d941c` 313 lines (test files), to disclose.
+
+## MKC-313 (done: PR #314 merged 02.12.2026 13:54)
+
+- **Why:** after the MKC-38 deploy, `POST /api/advisor/facts` answered 503 (`ModelConfigError`): production ran with the default `MKC_MODEL_MODE=replay` and had no OpenRouter key. The coordinator added `MKC_OPENROUTER_API_KEY` to `mkc-secrets` on the VM (02.12.2026); the live mode was missing.
+- **No test agent** (a one-line config change); the development agent wrote the red check itself. No sub-issues; the commits name `#313`. No decision number.
+- **Red check:** `scripts/check_helm.py` (run by the CI `docs` job and the pre-PR gate) now requires `env.MKC_MODEL_MODE: live` in the chart's `values.yaml`, `replay` in `ci-values.yaml` (the kind test calls no provider) and no override in `deploy/vm/values-production.yaml`. Seen red at `d24dc61` (the check over `main` `58162c2`): two problems, exit 1.
+- **Board:** #313 added to the board and set to In progress; PR #314 (`Closes #313`, assigned to `qamran`) added; both set to Testing. PR #314 merged 02.12.2026 13:54 (merge commit `427088e`).
+- **Fix:** `values.yaml` `env.MKC_MODEL_MODE: live`; `ci-values.yaml` `MKC_MODEL_MODE: replay` (the kind smoke test reads only `/health` and `/api/version`, which build no model client; the worker builds one only once it holds a run, and kind starts none). `python scripts/check_helm.py` exit 0. A copy with `MKC_MODEL_MODE: replay` added to the production values gives the override problem. No VM copy of the production values is needed: the deploy fetches the chart at the commit.
+- **Docs:** runbook section "Production model settings (MKC-313)" (key, mode, what is live, spend limits, key rotation), the `backend/.env` and `mkc-secrets` rows; status doc MKC-313 line; backlog MKC-313 section.
+
+## MKC-38 (done: PR #312 merged 02.12.2026 12:50)
+
+- `MKC-38` (`#38`, explainer with checked citations): the test agent's red tests are committed (`8720fda` to `4cea1d5`, with this file in `6b32217` and `beb044c`); built by the development agent (`ebadddd` to `56d422f`, lane file `a3717cf`); PR #312 (`Closes #38`, assigned to `qamran`) merged 02.12.2026 12:50 after a review PASS; #38 closed. No sub-issues: the ticket is small and the commits name `#38`, as MKC-307 did. The test agent's mutation pass is done (below): backend 40 tried, 37 killed, 3 survived; frontend 25 tried, 23 killed, 2 survived; all 5 survivors equivalent or wording only.
+- **Coordinator rulings (02.12.2026) on the test agent's open points:**
+  1. The explanation is a template built by code from the match, the records and the facts. No model call in MKC-38 and no live call; `recommend` accepts `client` and does not use it.
+  2. Accepted deviations from the ticket text: `check_citations(rec, concepts)` takes the approved set; the route body is a bare `SiteFacts`. The backlog's "Interfaces" and "As built" and the design doc say so.
+  3. Each shown concept carries only its matched LBS code.
+  4. The extra "Get recommendation" click after the questions.
+  5. Decisions 111–113 for MKC-38.
+- **Development agent, commits so far:**
+  - `mkc.advisor.explain`: models, `recommend` (template), `check_citations`, `recommend_site`; `test_explain.py` 35 passed.
+  - `POST /api/advisor/recommend` in `mkc.advisor.api` (no model client; a `CitationError` is a 500); `test_recommend_api.py` 6 passed.
+  - `recommend(facts)` and the `Recommendation` types in `frontend/src/lib/advisor.ts`; `advisor.recommend.test.ts` 2 passed.
+  - `RecommendationCard` (`frontend/src/components/advisor/`): concept headings, LBS codes stated or inferred, the explanation, citations (operator, Messkonzept number, page, the document hash's first 12 characters), open questions; nothing but a notice when a shown concept has no citation.
+  - `/advisor`: "Get recommendation" appears once `/questions` has answered (also with questions still open: they come back as the card's `unknown_fact` questions) and posts the confirmed facts; a new extraction or confirmation clears the card. `AdvisorPage.recommend.test.tsx` 11 passed; the development agent's `AdvisorPage.recommend.flow.test.tsx` (2 tests, written next to the code, each checked to fail on a page without the behaviour).
+  - `test_explain_more.py` (development agent, 2 tests): a citation with another record's number is rejected; an open fact is named in the explanation also without a match (red first: the no-match text left it out; fixed in the next commit).
+  - Docs: design doc (section 7 `Recommendation`, section 9 step 5, decision 111, feature 55), backlog MKC-38 ("Interfaces" with both accepted deviations, "As built"), status doc (MKC-37 and MKC-307 done, the MKC-38 line, the 111–113 block row). No runbook step: the route reads the rule table and catalogue production already holds.
+
+### MKC-38 red tests (test agent, 02.12.2026; the red state below is as it stood at 11:55, before the development agent)
+
+Backend, `backend/tests/advisor/` (the module is imported inside each test, so each test fails on its own, not the collection):
+
+- `test_explain.py` (35 tests, pure, no database): the ticket's three named tests `test_citation_to_unapproved_record_rejected`, `test_ambiguous_result_lists_questions_for_operator`, `test_explanation_mentions_inferred_lbs_as_inferred`; a match shows one concept with its stated LBS; one citation per shown concept, of its record's page; citations name the `document_hash` column, not the body; an inferred LBS never marked stated in an ambiguous result; no match shows no concept and no citation; an unknown fact becomes an open question; a concept waiting for rule review becomes an open question; an out-of-scope site lists its notes; another operator's records never shown; every dev scenario passes the citation check (10); same input, same output; `check_citations`: a valid one passes, and another operator's record, a wrong page, another record's id, the body's document, a record missing from the approved set, a concept without a citation and a concept in a `none` result are each rejected; `CitationError` is a `ValueError`; a model reply never marks an inferred code stated; model calls use role `explain`, `chat`, no tools, no record data in the system message; a model error never loses the recommendation.
+- `test_recommend_api.py` (6 tests, database): the match with checked citations (column hash, record page), questions for an ambiguous site, no match shows nothing to cite, a citation that fails the check is never returned (500, detail `The recommendation failed its citation check`), 401 without a token, 422 for a body that is not `SiteFacts`. The fixture makes `ModelClient.from_settings` and `DecisionClient.from_settings` raise, so the route can only use the replaced `get_model_client`.
+
+Frontend:
+
+- `src/lib/advisor.recommend.test.ts` (2): `recommend(facts)` posts the confirmed facts to `/api/advisor/recommend`; it throws with the backend status.
+- `src/pages/AdvisorPage.recommend.test.tsx` (11): posts after the questions; no button before the facts are confirmed; concept number and title; LBS stated or inferred, never an inferred one as stated; the explanation; citations with operator, record and PDF page; open questions; no match says so and still lists the questions; no concept without a citation is shown as a recommendation; nothing of the recommendation when one of two concepts has no citation; the status when the request fails.
+
+Red state at 11:55 (`DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b`):
+
+- `uv run pytest tests/advisor/test_explain.py tests/advisor/test_recommend_api.py -q`: `41 failed in 2.01s`: 36 `ModuleNotFoundError: No module named 'mkc.advisor.explain'` (all of `test_explain.py` and the tampered-citation route test), 5 `404` (no route).
+- `uv run pytest tests/advisor -q`: `41 failed, 265 passed in 17.81s` (MKC-36 and MKC-37 stay green).
+- `npx vitest run src/lib/advisor.recommend.test.ts src/pages/AdvisorPage.recommend.test.tsx`: `Test Files  2 failed (2)`, `Tests  12 failed | 1 passed (13)`. The lib tests fail on "`recommend` is exported from @/lib/advisor"; the page tests on the missing "Get recommendation" button; the one pass is the guard "offers no recommendation before the facts are confirmed".
+- `ruff check .`, `ruff format --check .`, `uv run mypy`, `npm run lint` and `npm run typecheck` pass (the lib test reads `recommend` through the module namespace, so the typecheck needs no export yet).
+- Each file was checked once against a scratch stub (an `explain.py`, a route and a page card; not committed, removed): backend `41 passed`, frontend `Test Files  6 passed (6)`, `Tests  29 passed (29)` together with the four other `AdvisorPage*` files (MKC-36 and MKC-47), so the pinned flow keeps them green. A route that skips the check and builds its own client: `4 failed, 2 passed`.
+- `python scripts/commit_report.py origin/main`: over 200 lines, to disclose in the PR: `8720fda` 383, `c3ec6af` 230 (test files).
+
+### MKC-38 pinned interfaces (the development agent follows these; also in each test file's header; built as pinned, with the rulings above)
+
+`mkc/advisor/explain.py` (new):
+
+- `LbsMark(code, provenance: "stated" | "inferred")`; `RecommendedConcept(concept_id, record_key, number, title, lbs: list[LbsMark])`; `record_key` is `Concept.record_key`.
+- `RecordCitation(record_key, concept_id, number, document, page)`: `document` is `Concept.document` (the `document_hash` column), `page` the record's `body.source.page`. Not named `Citation`: `mkc.advisor.rules.Citation` is a rule's quote.
+- `OpenQuestion(kind, text, record_keys: list[str] = [], field: FactKey | None = None)`, `kind` one of `ambiguous`, `pending_review`, `unknown_fact`, `no_match`, `out_of_scope`.
+- `Recommendation(operator_id, status: "match" | "ambiguous" | "none", concepts, explanation, citations, questions)`: design section 7's "ranked concept ids, LBS code" became `concepts` with their LBS marks.
+- `recommend(facts, *, rules, concepts, client: ModelClient | None = None) -> Recommendation`, pure like `match`; the operator is `facts.operator_id`. Shown concepts: the top candidate for `match`, every candidate tied at the top for `ambiguous`, none for `none`, in rank order, each with the matched LBS code and its provenance. Exactly one citation per shown concept, nothing else. Questions: one `ambiguous` (the tied record keys; the text names each number); one `pending_review` (`MatchResult.pending_review`); one `unknown_fact` per `required_questions(facts)` entry (same `field` and `text`); one `out_of_scope` per scope note (its `message`, and nothing else); `no_match` when the status is `none`, the site is in scope and no concept waits for review. For a stated-only match without open facts, `questions` is empty and the explanation never says "inferred".
+- `recommend_site(session, facts, client=None)`: `recommend` (read from the module at call time) over `load_rules` and `load_concepts(session, facts.operator_id)`, then `check_citations` against those concepts; a `CitationError` propagates.
+- `CitationError(ValueError)`; `check_citations(rec, concepts) -> None`: the ticket's `check_citations(rec)` gets the approved set (`concepts`) as its second argument. It raises when a citation names a record not in `concepts` or another operator's, when its document, page or id is not that record's, when a shown concept has no citation, or when a `none` result shows a concept.
+- The explanation, LBS marks, citations and questions come from code. A model is optional: if used, role `explain` (already in `models.yaml`), `ModelClient.chat`, no tools, record and site data only in user messages, wrapped as data; its reply can never mark an inferred code stated, and a `ModelError` falls back to the code-built text. Decided by the coordinator (ruling 1, decision 111): no model call in MKC-38; `client` is accepted and not used.
+
+API: `POST /api/advisor/recommend` (any signed-in user), body a bare `SiteFacts` (as `/questions`), returns `Recommendation` from `recommend_site`; a `CitationError` becomes 500 with the detail `The recommendation failed its citation check`; 401 without a token, 422 for a bad body. The route takes its client only from `get_model_client` (the tests replace it with a fake) or uses none; it never builds a `ModelClient` or `DecisionClient` itself.
+
+Frontend:
+
+- `src/lib/advisor.ts`: the types above and `recommend(facts): Promise<Recommendation>` (POST, JSON, throws with the status like `requiredQuestions`).
+- `/advisor`: after "Confirm" the page asks `/questions` as before; once they are shown (also while some are open), a button "Get recommendation" posts the confirmed facts. No automatic call: the MKC-36 tests mock facts then questions in order and count the calls.
+- The card: a heading "Recommendation"; per shown concept a heading `Messkonzept <number>: <title>` and a list labelled "LBS codes" with items `<code> (stated)` or `<code> (inferred)`; the explanation as sent; a list labelled "Citations" (each item names the operator id, `Messkonzept <number>` and `page <page>`); a list labelled "Open questions" (every status); status `none`: "No matching concept" and no concept heading; if any shown concept has no citation, nothing of the recommendation is shown (no concept heading, no LBS code, no explanation), and the text "without a citation" says why.
+
+### MKC-38 mutation pass (test agent, 02.12.2026)
+
+One mutant at a time on `7d8f34e`, applied by a scratch script, the file restored after each run; production code unchanged, nothing of the script committed. Backend: `uv run pytest -x -q` over `test_explain.py`, `test_explain_more.py`, `test_recommend_api.py` (and `test_explain_gaps.py` once written), `DATABASE_URL` on the lane B server. Frontend: `npx vitest run` over `advisor.recommend.test.ts`, `AdvisorPage.recommend.test.tsx`, `AdvisorPage.recommend.flow.test.tsx` (and `AdvisorPage.recommend.gaps.test.tsx` once written). Scope: `mkc/advisor/explain.py`, the `/recommend` route in `mkc/advisor/api.py`, `recommend()` in `src/lib/advisor.ts`, `RecommendationCard.tsx` and the flow in `AdvisorPage.tsx`.
+
+| Part | First run | Gap tests | Survivors again | Final |
+|---|---|---|---|---|
+| Backend (`explain.py`, route) | tried 40, killed 27, survived 13 | `test_explain_gaps.py` (9 tests, `b8e840a`) | tried 13, killed 10, survived 3 | 40 tried, 37 killed, 3 survived |
+| Frontend (lib, card, page) | tried 25, killed 15, survived 10 | `AdvisorPage.recommend.gaps.test.tsx` (6 tests, `c5c9de3`) | tried 10, killed 8, survived 2 | 25 tried, 23 killed, 2 survived |
+
+Real gaps found and killed:
+
+- Backend: lower-ranked candidates shown (B2); the pending-review question named the record key or read " and Messkonzept 4" (B3, B8); the out-of-scope and pending-review explanations (B15, B16); a single match explained as a tie (B18); `record_key` taken from the bare `concept_key`, as the real catalogue stores it (B23); three citation checks masked by the uncited check (another operator's record as an extra citation B30, a concept and citation agreeing on a wrong id B31, a shown concept with a wrong id B36).
+- Frontend: a single citation hidden (F10); a citation matched by record key only, or by key or id (F4, F5); the button before the questions arrive (F17), not disabled while loading (F18, F25); a stale card after a new confirm (F20) or a failed second request (F21).
+
+Final survivors, all equivalent or wording only:
+
+- B17: the no-match explanation without the operator id: wording; the card names the operator in each citation.
+- B22: the explanation without the page: wording; every shown concept's page is in its citation, which the tests pin.
+- B27: `by_key` without the operator filter: equivalent; `pending_review` holds only the asked operator's record keys, which carry the operator prefix.
+- F23: a new extraction no longer clears `confirmed`: equivalent; the button also needs `questions`, which the extraction clears, and only a confirmation sets them again, with the new facts.
+- F24: the card also waits for `questions`: equivalent; every path that clears `questions` clears the recommendation too.
+
+## MKC-37 (done: PR #306 merged 02.12.2026 09:23; MKC-307, PR #308, merged 10:39)
+
+The MKC-37 notes below are kept as they stood before the merge.
+
+- `MKC-37` (`#37`): PR #306 is open (`Closes #37`); #37, sub-issues MKC-37.1 to 37.8 (#296 to #303) and the PR are assigned to `qamran` and set to Testing. Decisions 108–110 recorded. Built, mutation pass done, live drafting run done: `rules.yaml` holds the 12 drafted Berlin rows (7 `machine_verified`, 5 `needs_review`, EUR 0.125892).
+- **Review:** the review agent's verdict on `74fd0f9` was FAIL, docs and PR body only (this file stale, a local path in this file, the old "user-verified" wording in the backlog and design doc, the status doc's "empty until the live run", a changed test without a reason in the PR body). This round fixes them; then the review agent checks again.
+- **Test agent tests changed (each with its reason in the PR body):**
+  - `test_rules_file.py` (ruling E: the file holds only drafted rows; the derived-row check became `test_the_file_holds_only_drafted_rows`; the non-empty check was relaxed until the live run and is back).
+  - `test_derive.py` (ruling 1, decision 109 (2): `feed_in` only from a stated LBS structure; changed red first in `d1fcfd6`, built in `ecff6bf`).
+  - `test_rules_db.py` (`221a35a`: `test_load_concepts_keeps_the_operators_records` also asserts `document_hash`; the guard bug fix: the live-run guard now compares the record's document hash column, not `body.source.document`).
+  - `tests/models/test_config.py::test_roles_match_the_ticket` (the two new roles appended).
+- **The development agent's own tests:** `test_match_bound.py` was seen red first; `test_rules_review.py`, `test_drafting_more.py`, `test_rules_cli.py`, `test_rules_api_review.py` (partly) and the two frontend `*.review.test.*` files were mostly written next to the code; the mutation pass (below) weighed them and added gap tests.
+- **Interfaces beyond the pinned ones below:** `Rule.concept_key`, `Rule.review_requested_by/at`, `Rule.review_reason`, `RuleBody` holds the one-condition check (`RuleWhen` may be empty, for a drafter that finds none), `Concept.record_key`, `Concept.document_hash`, `MatchResult.pending_review`, `send_to_review`, `SyncResult`, `rules_path()`, `lbs_path()` (settings `MKC_RULES_FILE`, `MKC_LBS_FILE`, shipped in the image), `draft_with_cost`, `NoProseCondition`, `POST /api/advisor/rules/{id}/review`, `sendToReview`.
+- **Shared files touched:** `mkc/models/types.py` `Role` and `models.yaml` (lane B block), `mkc/db/models.py` (appended `AdvisorRule`), migration `0020_advisor_rule.py` (`down_revision` 0019), `mkc/cli.py` (appended `advisor` mount), `mkc/models/client.py` (a read-only `config` property, 5 lines), `mkc/config.py` and `.env.example` (lane B block), `backend/Dockerfile` (the two data files), `frontend/src/App.tsx` (one route). `mkc/api/app.py` unchanged: the rule routes are on the existing advisor router.
+- **Changed success criterion (the user, 01.12.2026):** "User task: only rows the two models disagree on are verified by the user; hours logged." (replaces "rule table verified; hours logged"). The rule table is derived plus two-model checked (decisions 108–110); the user reviews only the `needs_review` rows.
+- **User task moved (the coordinator, 02.12.2026):** the user found the current `/advisor/rules` page too hard to use, so the review of the 5 `needs_review` rows and its hours move to MKC-307 (#307, the redesigned review page, criterion "The user reviews the 5 needs-review rows on the new page"). In PR #306 that criterion is marked as moved, not ticked.
+
+### Coordinator rulings (wave 8; the development agent records them in decisions 108+)
+
+1. **New ruling 1 (the user, 01.12.2026, "can we minimize reliance on me?"):**
+   a. Derived first: rows built deterministically from verified data (the approved catalogue `messkonzept`, `lbs_structures.yaml`); status `derived`, sources record key and LBS structure; no further verification.
+   b. AI only for prose conditions: role `rule_draft` drafts the condition with a page citation; a second model of a different family (role `rule_check`, the `ensure_independent` idea from `mkc/gold`) checks it against the cited text.
+   c. Both agree and the quote is on the cited page: `machine_verified` (both model ids recorded); else `needs_review`.
+   d. The user reviews only `needs_review` rows, in a form in the product; `human_verified` needs a human verifier and time.
+   e. `match` uses `derived`, `machine_verified` and `human_verified`, never `needs_review`; each `RankedConcept` carries the rule's status and provenance.
+   f. The matcher calls no LLM. The drafting and cross-check run is one live run on the coordinator's go, budget EUR 0.30, logged here. Tests use fakes and replay.
+2. (Folded into 1 (f).)
+3. Tests run on fixtures: synthetic catalogue rows and dev scenarios, not the 19 local Berlin records.
+4. Migration: the next free number from `main` (0020); lane A may pick it too, the coordinator re-chains whichever PR lands second.
 
 ### Red tests (test agent)
 
 Backend, `backend/tests/advisor/`:
 
-- `fakes.py`: a real `ModelClient` over the fake chat model of `tests/models/fakes.py`; it answers with one `FactsExtraction` tool call, which the client validates against the schema the code passes.
-- `test_facts.py`: `test_extracts_pv_battery_heatpump_modul2`, `test_english_input_handled`, `test_plugin_pv_out_of_scope`, `test_commercial_site_out_of_scope`, `test_empty_input_rejected`, `test_modul3_answered_as_out_of_scope`, `test_site_facts_reject_modul3`, plus user text sent as data, opaque `operator_id`, `unknown[]` filtering, medium voltage and off-topic.
-- `test_questions.py`: `test_only_result_changing_unknowns_are_asked` and the gating cases.
-- `test_api.py`: both routes, auth, 422 cases, Modul 3 through the route.
+- `scenarios.py`: synthetic operator `musterstadt-netz` (8 concepts, record keys `musterstadt-netz:<n>`) and `andere-netz` (1); 7 synthetic rules in all usable statuses; 10 `DEV_SCENARIOS` (no dev scenario set exists yet; E3 brings it). Rule semantics and ordering in its docstring.
+- `test_match.py`: `test_dev_scenarios` (10), `test_no_match_returns_none_status`, `test_two_equal_candidates_returns_ambiguous`, `test_same_input_same_output` (shuffled rules and concepts), ranking, `test_needs_review_rules_are_ignored`, `test_usable_rule_statuses_match` (3), `test_ranked_concept_carries_the_rule_provenance`, operator filter, out of scope, unknown battery, extra households, LBS provenance, concept needs.
+- `test_match_no_llm.py`: static import check of `match`, `rules`, `derive`; runtime check with every client entry point raising.
+- `test_rules_model.py`: the four statuses and their provenance rules, `human_verified` only with verifier and time, `RuleBody` refuses status, provenance and verifier, file loader refusals.
+- `test_rules_file.py`: the real `rules.yaml` (exists, not empty, holds only drafted rows each bound to a concept (ruling E; first pinned as "derived rows cite their LBS code"), sources, machine-verified rows name two families, unique ids, Codeliste codes, no human-verified row) and roles `rule_draft`, `rule_check` in `models.yaml`, independent.
+- `test_derive.py`: one derived rule per concept, deterministic, sources, conditions read from the drawing except the feed-in, which comes only from a stated LBS structure that decides it (ruling 1; a stated, inferred and optional case), own rule never excludes its concept, non-Codeliste codes dropped, derived rules alone match three drawn scenarios.
+- `test_drafting.py`: agreement plus valid citation is `machine_verified`; disagreement, a quote not on the page or a missing page is `needs_review`; the checker sees condition and cited text; page text never in the system message; stable id; same-model and same-family checker refused.
+- `test_rules_db.py` (DB): sync stores status and provenance, refuses `human_verified`, replaces rows that aren't human-verified, never overwrites a human-verified one; `verify_rule` only for `needs_review` (`NotReviewableError`), keeps provenance, marks `edited`, refuses a blank verifier; `load_concepts` (keeps the record's `document_hash`, asserted since `221a35a`); `match_site` never uses `needs_review` rows, uses derived ones.
+- `test_rules_api.py` (DB): list with status and provenance; verify sets `human_verified`, admin and time; 409 for derived and machine-verified rows; 422 for status, verifier, time, provenance or `edited` in the body and for bad bodies; 404; 401 and 403; `GET /api/advisor/lbs`.
 
-Frontend:
+Frontend: `src/lib/advisorRules.test.ts`, `src/pages/AdvisorRulesPage.test.tsx` (lists only `needs_review` rows).
 
-- `src/lib/advisor.test.ts`, `src/components/advisor/FactsCard.test.tsx`, `src/pages/AdvisorPage.test.tsx`.
+Red state at 21:16 (backend with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b`):
 
-Red state at 20:33: `uv run pytest tests/advisor -q` gives `3 errors in 0.65s` (each `ModuleNotFoundError: No module named 'mkc.advisor'`; collection errors also stop the full suite). `npx vitest run` on the three files gives `Test Files  3 failed (3)` (failed to resolve the missing modules); the full run gives `Test Files  3 failed | 5 passed (8)`, `Tests  26 passed (26)`. `npm run typecheck` gives 5 errors, all TS2307 for the missing modules. `ruff check`, `ruff format --check` and `npm run lint` pass.
-
-`backend/pyproject.toml` got `[tool.ruff.lint.isort] known-first-party = ["mkc", "tests"]`: ruff matches the full module path, so imports of modules that did not exist yet sorted as third-party. Say so in the PR.
+- `uv run pytest tests/advisor -q`: `8 errors in 0.68s`, each a `ModuleNotFoundError`: `mkc.advisor.match` (4 files), `mkc.advisor.rules` (2), `mkc.advisor.derive` (1), `mkc.advisor.drafting` (1); collection errors stop the run. With `--continue-on-collection-errors`: `54 passed, 8 errors in 11.25s` (MKC-36 stays green).
+- `npx vitest run src/lib/advisorRules.test.ts src/pages/AdvisorRulesPage.test.tsx`: `Test Files  2 failed (2)`, `Tests  no tests` (failed to resolve `./advisorRules` and `./AdvisorRulesPage`).
+- `npm run typecheck`: 3 errors, all TS2307 for the missing modules.
+- `ruff check`, `ruff format --check`, `uv run mypy` and `npm run lint` pass.
+- The fixtures were checked once from a scratch script (stub `match` and `rules` modules, nothing committed): the 9 concept bodies validate as `MesskonzeptDraft`, the 10 scenarios as `SiteFacts`, every fixture LBS code is in the Codeliste.
+- `python scripts/commit_report.py origin/main`: commits over 200 lines, to disclose in the PR: `42a1abe` 253, `df5bd73` 201, `79fe97b` 220, `4637793` 272, `5e7e837` 227.
+- Full `npx vitest run` at 21:00: `Test Files  4 failed | 31 passed (35)`, `Tests  2 failed | 170 passed (172)`: the 2 new files plus two 5 s timeouts (`ReviewPage.gold.diff.test.tsx`, `BlindPanel.test.tsx`), load-dependent (alone on this branch: failed once, passed once; passed on `106c99a`); not lane B's files.
 
 ### Pinned interfaces (the development agent follows these)
 
-`mkc/advisor/facts.py`:
+`mkc/advisor/rules.py` (no model, decision, RAG, HTTP or drafting import):
 
-- `FactKey = Literal["pv.kwp", "pv.feed_in", "pv.generation_metered", "battery.present", "battery.inverter", "sve.modul14a", "extra_households"]`
-- `ScopeReason = Literal["modul3", "plug_in_pv", "commercial", "medium_voltage", "off_topic"]`
-- `Pv(kwp: float | None, feed_in: "surplus" | "full" | None, generation_metered: bool | None)`
-- `Battery(present: bool, inverter: "shared" | "separate" | None)`
-- `Sve(type: "heat_pump" | "wallbox" | "other", modul14a: Literal[1, 2] | None)`: 3 fails validation (design 7)
-- `ScopeNote(reason: ScopeReason, message: str)`: the message says "not covered, clarify with the operator" (it contains "operator")
-- `SiteFacts(operator_id: str (min length 1), pv: Pv | None = None, battery: Battery | None = None, sve: list[Sve] = [], extra_households: int | None = None, unknown: list[FactKey] = [], out_of_scope: list[ScopeNote] = [])`
-- `FactsExtraction`: the model-facing schema (class name is the tool name the fake answers with): `site_kind: "household" | "commercial" | "medium_voltage" | "off_topic"`, `pv: {kwp, feed_in, generation_metered, plug_in: bool} | None`, `battery: Battery | None`, `sve: list[{type, modul14a: Literal[1, 2, 3] | None}]`, `extra_households: int | None`, `unknown: list[str]`
-- `MAX_TEXT_CHARS = 2000`
-- `class EmptyInputError(ValueError)`
-- `extract_facts(text: str, operator_id: str, client: ModelClient) -> SiteFacts`:
-  - blank text raises `EmptyInputError` before any model call
-  - one `client.chat_structured("facts", messages, FactsExtraction)`; the user text goes only into a `user` message, never the system message
-  - mapping: `site_kind` other than household, `pv.plug_in`, or any `modul14a == 3` adds a `ScopeNote`; with any note, `pv`, `battery`, `extra_households` are `None` and `sve`, `unknown` are empty (never a forced match)
-  - `unknown` keeps only `FactKey` values, in order
+- `RuleWhen` (extra forbidden), all optional, `None` = any: `pv`, `generation_metered`, `battery`, `sve`, `extra_households: bool`; `feed_in: "surplus" | "full"`; `battery_inverter: "shared" | "separate"`; `sve_modul14a: Literal[1, 2]`; at least one condition set
+- `ConceptNeeds` (extra forbidden): `meter_purposes`, `no_meter_purposes: list[Purpose]`, `components`, `no_components: list[ComponentKind]`
+- `RuleBody` (extra forbidden): `title`, `when`, `lbs` (at least one; each in the Codeliste), `concept`
+- `Citation(document, page >= 1, quote)`; `Provenance(sources: list[str] (min 1, non-blank), drafted_by, checked_by: str | None, citation: Citation | None)`
+- `RuleStatus = "derived" | "machine_verified" | "needs_review" | "human_verified"`; `USABLE_STATUSES`
+- `Rule(RuleBody)`: `id`, `status`, `provenance`, `verified_by`, `verified_at`, `edited = False`; derived: no model ids or citation; machine_verified: drafter, checker, citation; needs_review: drafter, citation; human_verified if and only if verifier (not blank) and time
+- `RULES_FILE`, `RulesFileError(ValueError)`, `load_rules_file(path=RULES_FILE)` (refuses bad rows, duplicate ids, human-verified rows)
+- table `advisor_rule`; `sync_rules(session, rules)`; `load_rules(session)` by id; `UnknownRuleError(LookupError)`, `NotReviewableError(ValueError)`; `verify_rule(session, rule_id, body, verified_by, at) -> Rule` (needs_review only)
 
-`mkc/advisor/questions.py`:
+`mkc/advisor/derive.py` (no LLM): `derive_rules(concepts, structures) -> list[Rule]` (mapping in the test file's docstring).
 
-- `Question(field: FactKey, text: str, options: list[str])`
-- `required_questions(facts: SiteFacts) -> list[Question]`, plain code, no model call:
-  - out of scope: `[]`
-  - asked: `unknown` keys that change the result (all `FactKey` except `pv.kwp`), plus missing values: PV present and `feed_in` is `None`; battery present and `inverter` is `None`; an SVE with `modul14a` `None`
-  - not asked: PV keys without PV; `battery.inverter` without a present battery; `sve.modul14a` without an SVE
-  - each field once; `options` are the allowed values (`pv.feed_in`: `["surplus", "full"]`, `battery.inverter`: `["shared", "separate"]`)
+`mkc/advisor/drafting.py`: roles `rule_draft`, `rule_check` (in `Role` and `models.yaml`); `DraftedCondition(when, page, quote)`, `ConditionCheck(supported, reason)`; `draft_rule(concept, pages, client) -> Rule` (refuses a same-family checker before any call); `ensure_rule_checker_independent(config)` (`ModelConfigError`).
 
-`mkc/advisor/api.py`:
+Files outside lane B's package the development agent must edit (shared-file rules apply): `mkc/models/types.py` (`Role`), `mkc/models/models.yaml` (two roles), `mkc/db/models.py` (the `advisor_rule` model), a new migration, `mkc/api/app.py` (if a new router), `frontend/src/App.tsx` (the `/advisor/rules` route).
 
-- `router` (an `APIRouter`), included by `create_app` in `mkc/api/app.py`
-- `get_model_client() -> ModelClient` (a FastAPI dependency, `ModelClient.from_settings`); tests replace it with `app.dependency_overrides`
-- `POST /api/advisor/facts`, body `{text, operator_id}` → `SiteFacts`; `require_user` (any signed-in user, not admin); blank text, text over `MAX_TEXT_CHARS` and an empty `operator_id` are 422 with no model call; out of scope is a 200 with `out_of_scope` notes
-- `POST /api/advisor/questions`, body `SiteFacts` → `list[Question]`; `require_user`; no model call
+`mkc/advisor/match.py` (no LLM): `Concept(id, concept_key, body: MesskonzeptDraft)`; `MatchedRule(id, status, provenance)`; `RankedConcept(concept_id, concept_key, number, title, lbs_code, lbs_provenance, score, rules: list[MatchedRule], document, page)`; `MatchResult(status, candidates)`; `match(facts, operator_id, *, rules, concepts)`; `load_concepts(session, operator_id)`; `match_site(session, facts, operator_id)`.
 
-Frontend:
+API: `GET /api/advisor/rules` (admin, by id, all statuses), `POST /api/advisor/rules/{rule_id}` (admin, `RuleBody`, needs_review only: 409 otherwise, 404, 422), `GET /api/advisor/lbs` (signed-in).
 
-- `src/lib/advisor.ts`: types `SiteFacts`, `Question`, `ScopeNote` (the JSON above); `extractFacts(text, operatorId): Promise<SiteFacts>` and `requiredQuestions(facts): Promise<Question[]>` through `apiFetch`, `POST` with `Content-Type: application/json`; a non-ok response throws an error naming the status
-- `src/components/advisor/FactsCard.tsx`: `FactsCard({ facts, onConfirm })`; shows the facts (e.g. "10 kWp", "surplus", "shared", "Modul 2"); buttons "Edit" and "Confirm"; edit mode has selects labelled "PV feed-in", "Battery inverter" and one "§14a module" per SVE (values `1` and `2` only); "Confirm" calls `onConfirm` with the edited facts; an out-of-scope site shows the note and no "Edit" or "Confirm"
-- `src/pages/AdvisorPage.tsx`: `AdvisorPage({ operators: { id, label }[] })`; a textarea labelled "Site description", a select labelled "Operator", a button "Extract facts" (disabled while the description is blank); shows the facts card, then the questions after the confirm; shows request errors with the status
-- `App.tsx`: route `/advisor` with the two catalogue operators as a constant until lane A serves an operator list (not tested here)
+Frontend: `src/lib/advisorRules.ts` (`RuleRow`, `RuleBody`, `listRules`, `listLbs`, `verifyRule`); `src/pages/AdvisorRulesPage.tsx` (labels in the test file's header); route `/advisor/rules` under `RequireAdmin` (not tested).
 
-### Assumptions (the coordinator may overrule)
+### Coordinator answers (01.12.2026; decisions 108–110)
 
-1. **Out of scope is a 200 `SiteFacts` with `out_of_scope` notes**, not an error status. MKC-47's scope guard builds on this shape.
-2. **English input is extracted like German** ("handled"), not rejected; Review Focus 2's "not covered" applies to plug-in PV, commercial, medium voltage, off-topic and Modul 3.
-3. **The result-changing facts** are those design section 9 names: feed-in, battery inverter, generation meter, §14a module, extra household, and whether there is a battery. The PV size alone is not asked for a household site. MKC-37's rule table may widen the set.
-4. **`POST /api/advisor/questions`** is added so the UI can show the follow-up questions (feature 52); the ticket names only `required_questions`.
-5. **`operator_id` is opaque:** any non-empty string; no operator lookup in lane B.
-6. **Shared files:** the development agent edits `mkc/api/app.py` (one `include_router` line) and `frontend/src/App.tsx` (one route).
+- A. A prose row narrows its concept: a concept's own rows (bound by `concept_key`) are ANDed; an own `needs_review` row holds the concept back and names it in `MatchResult.pending_review` (tests in `test_match_bound.py`).
+- B. `match` stays pure; `match_site(session, facts, operator_id)` is the ticket's `match`.
+- C. Human verification lives in the database; no export back to `rules.yaml`.
+- D. Ranking by specificity; equal top candidates are `ambiguous`; the drawing-to-condition mapping is in decision 109.
+- E. `rules.yaml` holds only drafted prose rows; derived rows come from each environment's own catalogue at sync time (`mkc advisor rules sync`, never overwrites a row a human verified or sent to review).
+- F. Derived rows follow the catalogue (MKC-288); machine-verified rows have "Send to review" (`POST /api/advisor/rules/{id}/review`, who and when recorded).
+- G. One live drafting run (`rule_draft` plus `rule_check`) over Berlin's prose conditions, budget EUR 0.30, only after the coordinator's go.
+- H. The two 5 s vitest timeouts in lane A's files are not lane B's; re-run and note them in the PR body.
 
-### Mutation pass (test agent, 27.11.2026)
+### Coordinator rulings on the open questions (01.12.2026; decisions 108 (8) to (10), 109 (2))
 
-One mutant at a time on `37151fe`, each reverted before the next, none committed. Backend runs `uv run pytest tests/advisor -q -x`; frontend runs `npx vitest run src/lib/advisor src/components/advisor src/pages/AdvisorPage`.
+1. The drawing doesn't decide the feed-in: derived rows set `feed_in` only from a stated LBS structure that decides it (required Verbrauch MaLo: `surplus`); otherwise unset, and a drafted row may state it. Built (`ecff6bf`, test changed test-first in `d1fcfd6`).
+2. Drafted rows only narrow: a contradiction with the derived row is `needs_review` with `contradicts derived <field>`. Built (`5fc6e0f`).
+3. Quotes: verbatim, at most 300 characters with the page, cut at a sentence boundary with "…". Built (`5fc6e0f`).
+4. Ambiguous results with several Berlin concepts are fine; MKC-38 asks follow-up questions.
+5. Live drafting go granted once 1 to 3 are built and the gate exits 0: one run, failed items not retried, cap EUR 0.30, own page only; then `mkc advisor rules sync` into `mkc_lane_b` after importing the catalogue backup.
 
-- Backend (`facts.py`, `questions.py`, `api.py`): `back: tried 40, killed 37, survived 3`.
-- Frontend (`advisor.ts`, `FactsCard.tsx`, `AdvisorPage.tsx`): `front: tried 30, killed 27, survived 3`.
+Derived rows alone over the 19 local Berlin records before the rulings (`mkc_lane_a`, read-only):
 
-Killed: Modul 3 allowed in `Sve`; each scope rule (site kind, plug-in PV, Modul 3) switched off; facts kept when out of scope; `unknown` not filtered or reordered; the blank check and strip removed; user text in the system message; data tags or `<` escaping removed; every question condition in `questions.py` except the out-of-scope guard; the API 422 checks, auth and 503 mapping; every API helper, facts card and page mutant except those below.
+- PV surplus, no generation meter: `ambiguous ['1', '2', '8']`; with a generation meter: `ambiguous ['3', '4', '5', '7.1', '6.2']`
+- PV surplus, battery shared: `ambiguous ['1.2', '2.1', '2.2']`; generation meter and battery separate: `ambiguous ['3.2', '3.3', '4.1', '4.2', '5.1', '5.2']`
+- PV full feed-in: `none []`; no PV: `none []`; heat pump Modul 2: `match ['11']`; PV, generation meter and heat pump: `match ['11.1']`
 
-Survivors (file:line at `37151fe`):
+### Live drafting run (the coordinator ran it, 01.12.2026 22:36:48 to 22:39:33)
 
-1. `backend/src/mkc/advisor/questions.py:70`: `if facts.out_of_scope:` changed to `if False:`. **Killed now** by the new acceptance test `test_out_of_scope_gaps_are_never_asked` (`ac30db9`).
-2. `frontend/src/pages/AdvisorPage.tsx:48`: `requiredQuestions(confirmed)` changed to `requiredQuestions(facts)`, so the questions use the extracted facts and not the edited ones. **Killed now** by the new page test "asks the questions for the edited facts, not the extracted ones" (`ac30db9`).
-3. `backend/src/mkc/advisor/facts.py:179`: role `"facts"` changed to `"explain"`. No test checks which role the call uses. Left open: not one of the ticket's criteria.
-4. `backend/src/mkc/advisor/facts.py:29`: `MAX_TEXT_CHARS` changed from 2000 to 20000. The test reads the constant, so the value itself is not pinned. Left open: the ticket names no limit.
-5. `frontend/src/pages/AdvisorPage.tsx:67`: the textarea's `maxLength` removed. Left open: the backend 422 still covers it.
-6. `frontend/src/pages/AdvisorPage.tsx:29`: `event.preventDefault()` removed. jsdom does not navigate on a form submit. Left open.
+One run, no retries, from this worktree at `f2a1cda` against `mkc_lane_b`, `--max-eur 0.30`; drafter `openrouter:google/gemini-3.8-flash`, checker `openrouter:anthropic/claude-haiku-5.5`; each concept saw only its own page. 12 concepts, 24 calls (one drafter and one checker call each; the CLI prints the cost per concept, both calls together). The console output went to a temp file on the coordinator's PC.
 
-With the two new tests: `uv run pytest tests/advisor -q` gives `54 passed in 10.58s`; `npx vitest run src/pages/AdvisorPage` gives `Tests  13 passed (13)`. Re-running survivors 1 and 2 against them: both killed.
+| Concept | Status | EUR (2 calls) |
+|---|---|---|
+| `stromnetz-berlin:1` | needs_review | 0.005509 |
+| `stromnetz-berlin:11` | needs_review | 0.002927 |
+| `stromnetz-berlin:11.1` | needs_review | 0.020441 |
+| `stromnetz-berlin:1.2` | needs_review | 0.012648 |
+| `stromnetz-berlin:2.1` | machine_verified | 0.009847 |
+| `stromnetz-berlin:2.2` | needs_review | 0.006939 |
+| `stromnetz-berlin:3.2` | machine_verified | 0.008116 |
+| `stromnetz-berlin:3.3` | machine_verified | 0.010892 |
+| `stromnetz-berlin:4.1` | machine_verified | 0.012569 |
+| `stromnetz-berlin:4.2` | machine_verified | 0.012659 |
+| `stromnetz-berlin:5.1` | machine_verified | 0.011539 |
+| `stromnetz-berlin:5.2` | machine_verified | 0.011806 |
+
+- Printed total: `total: 0.125892 EUR; 12 rows written to <lane-b>\backend\data\rules.yaml`.
+- Sync (the coordinator): `19 derived, 12 drafted: 12 added, 19 replaced, 0 kept (verified or sent to review by a person)`.
+- `rules.yaml`: valid UTF-8, no replacement characters (the `�` was the console's code page); longest quote 215 characters; the table's rows equal the file's.
+- Status counts after the sync (31 rows): `derived` 19, `machine_verified` 7, `needs_review` 5, `human_verified` 0.
+
+The 5 `needs_review` rows, from the stored data (no new call):
+
+- `1` (`feed_in: full`, page 8): `checker: ...does not state a "feed_in" field with the value "full"...` The checker reads the field name literally.
+- `11` (`sve_modul14a: 2`, page 31): `checker: ...does not define a field named sve_modul14a...` Same cause.
+- `11.1` (`sve_modul14a: 2`, page 32): `checker: ...does not say that the SVE/§14a module for the Messkonzept is 2...` Same cause.
+- `1.2` (`feed_in: full`, `battery_inverter: separate`, page 10): `checker: ...the more accurate verdict is that both fields are supported.` The checker returned `supported: false` with a reason that ends supportive. Our code reads the verdict correctly (the `checker:` prefix is only written when `supported` is false). Not a code bug: `ConditionCheck` asks for `supported` before `reason`, so the model commits to the verdict before it reasons.
+- `2.2` (`battery_inverter: separate`, page 13): `quote not on page 13`. The page text reads `2.2 Überschusseinspeisung ohne Erzeugungsmessung Messkonzepte und mit Speicher (separate Wechselrichter)`: the running header word `Messkonzepte` sits inside the heading in the PDF's text layer, and the drafter dropped it. The check is right (the quote is not verbatim). The checker agreed.
+
+Findings for the final eval or a later ticket (no re-run: one run only):
+
+1. **Checker prompt `rule_check.v2`:** add a field glossary (`feed_in: full` = Volleinspeisung, `surplus` = Überschusseinspeisung; `battery_inverter: shared` = gemeinsamer Wechselrichter, `separate` = getrennte or separate Wechselrichter; `sve_modul14a: 1 | 2` = §14a EnWG Modul 1 or 2; `extra_households`), so the checker judges meaning, not field names (rows 1, 11, 11.1).
+2. **`ConditionCheck` field order:** `reason` before `supported`, so the verdict follows the reasoning (row 1.2).
+3. **Quotes across interleaved header words:** tell the drafter to copy every word as it stands in the page text, header words inside a heading included (row 2.2).
+
+### Data-quality finding (not lane B's to fix: extractor or catalogue)
+
+The 19 approved Berlin records' `body.source.document` holds no document hash: `stromnetz-berlin` (14 records), `unknown` (11), `edition-1` (11.1), `dummy` (2.1), `ed1` (3.2), and another document's hash `b0eb66699b8a…` (4.1). The record's `document_hash` column is right (`4e12c90faeb3…` for all 19). Lane B now reads the column (`Concept.document_hash`).
+
+### Mutation pass (test agent, 01.12.2026)
+
+One mutant at a time on `d83a9ca`, each reverted before the next; none committed. Backend: `uv run pytest tests/advisor tests/models/test_config.py -q -x` (`DATABASE_URL` on `mkc_lane_b`); frontend: `npx vitest run` on the rule-page test files. Scope: `rules.py`, `derive.py`, `drafting.py`, `match.py`, `cli.py`, the API routes, migration 0020, `advisorRules.ts`, `AdvisorRulesPage.tsx`.
+
+- First run: backend `tried 115, killed 77, survived 38`; frontend `tried 28, killed 25, survived 3`.
+- Gap tests (test-only commits `aa25db8` to `bec2bc7`), then the survivors again: backend `tried 38, killed 29, survived 9`, then M18 alone `tried 1, killed 1`; frontend `tried 3, killed 3, survived 0`.
+- Final: backend 115 tried, 107 killed, 8 survived (all equivalent or near-equivalent); frontend 28 tried, 28 killed.
+
+Real gaps found and killed: an absent battery's inverter (M2); `no_meter_purposes` (M8); `lbs_code` is the code the rule names (M10); own rows shut out general rows (M18); natural concept order (M24); blank title, blank verifier, `edited` and review reason outside review (R2, R11, R12, R15); the table dropped the review reason and `edited` (R27, R28); the status check constraint (MIG1); row-id edge dashes, duplicate row ids, an `sVE` meter or `SV` component alone (D1, D9, D7, D13); the 300-character cap at its edges (F7, F8: a cut quote could reach 301); the check's cost (F16); codes outside the Codeliste (F19); the checker sees the narrowed condition (F21); facts closing their tag (F22); the CLI's duplicate-id refusal, spend limit, no-prose cost, `sVE`-only candidate, rerun replace and exit codes (C1, C4, C5, C6, C8, C9, C10, C13); yes/no selects, Verify disabled while busy, "No rows need review" while loading (FE5, FE14, FE18).
+
+Survivors (verdicts): M29 `elif usable` to `else` (E: `usable == own`, non-empty, there); R22 and R26, the blank verifier and requester checks removed (E: `Rule` validation refuses them with `ValueError` anyway); R29, clearing the review reason on send-to-review (E: a machine-verified row never has one); D2, an optional Erzeugung MaLo (E on this Codeliste: no structure has one); D11, derived `components` needs emptied (NE: a derived row binds only its own concept, whose drawing always meets them; only the shown needs change); F4, the same-model check (E: the family check covers it); MIG2, `edited` nullable (NE: the ORM always writes it).
+
+The development agent's changes to the red tests hold: `test_derive.py` follows ruling 1 (decision 109: feed-in only from stated structures; C3 and C7 open, a new stated/inferred/optional case); `test_rules_file.py` follows ruling E (the file holds only drafted rows, so the derived-row check became "only drafted rows, each bound"; derived sources stay covered in `test_derive.py`), and the non-empty check is back. `test_match_bound.py` expectations follow mechanically from the fixtures; note `test_a_prose_row_never_qualifies_another_concept` keeps C7 (full feed-in drawing, optional Verbrauch MaLo) as a lower-ranked candidate for a surplus site, a consequence of ruling 1 worth knowing for the explainer.
+
+Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 deselected, 6 warnings in 217.01s (0:03:37)`, `pre-PR gate: all steps passed`. Frontend: `npx vitest run src/lib/advisorRules src/pages/AdvisorRulesPage` `Test Files  5 passed (5)`, `Tests  23 passed (23)`; `npm run typecheck` and `npm run lint` exit 0.
 
 ## Next steps
 
-1. Done: the test agent's mutation pass (above).
-2. Development agent (the coordinator's word came after the mutation pass): open the PR from this commit (`Closes #36`), move #36, #176, #177, #178, #180 and #183 to `Testing`. The PR number goes into the next lane commit.
-3. Review agent: starts when `gh pr checks` is green (the coordinator starts it).
-4. Then MKC-37 waits on lane A's MKC-30.
+1. Now: MKC-315 PR #316 (mutation pass done, gap tests pushed) waits for green CI, then the review agent.
+2. After the merge and deploy: the user tries the production site of 02.12.2026 (success criterion 3).
 
 ## Recent log
 
+- **02.12.2026 16:26** Test agent: the coordinator's docs-drift item on PR #316: the review-fix log entry said 15:10, `ecb367c` was committed at 15:11; the entry now says 15:11 and the red-state line says the red run was measured at 15:10. The gate at `a435ba0` (logged here, before this change): `DATABASE_URL=…/mkc_lane_b bash scripts/pre_pr.sh` exit 0, `2420 passed, 5 skipped, 24 deselected, 6 warnings in 220.39s (0:03:40)`, `pre-PR gate: all steps passed`; over 200 lines `7f72ec6` 424, `bb1c6f4` 250, `cc7c7a4` 430, `b829602` 216, `42d941c` 313 (test files). The gate on this commit is in the PR body.
+- **02.12.2026 16:16** Test agent: MKC-315 mutation pass on `ee0a012`: backend 41 tried, 40 killed, 1 survived; frontend 47 tried, 41 killed, 6 survived (all equivalent or near-equivalent); gap tests `b829602` (backend, 12) and `42d941c` (frontend, 15). The gate on this commit is in the PR body.
+- **02.12.2026 15:48** Development agent: `bash scripts/pre_pr.sh` on `2fb40c0`: exit 0, `2408 passed, 5 skipped, 24 deselected, 6 warnings in 234.16s (0:03:54)`, `pre-PR gate: all steps passed`; over 200 lines `7f72ec6` 424, `bb1c6f4` 250, `cc7c7a4` 430 (test agent). Frontend at `2fb40c0`: lint and typecheck pass, `npm test` `Test Files  54 passed (54)`, `Tests  279 passed (279)`, `npm run build` `✓ built in 2.58s`. Pushed; PR #316 opened over REST from the template (created 15:48), assigned to `qamran`, added to the board; PR and #315 set to Testing.
+- **02.12.2026 15:36** Development agent: the form lists a new PV system's generation meter unknown (`FactsCard.pv.test.tsx` red at `43846ef`, now green); decision 112 says it amends decision 111 (2), (3), (4), (6), with a pointer in 111; design section 12 and feature 52 name the full form and the answer clicks. The gate on `8f12338` (logged here, before this change): `DATABASE_URL=…/mkc_lane_b bash scripts/pre_pr.sh` exit 0, `2408 passed, 5 skipped, 24 deselected, 6 warnings in 230.08s (0:03:50)`, `pre-PR gate: all steps passed`, over 200 lines `7f72ec6` 424, `bb1c6f4` 250, `cc7c7a4` 430 (test agent). Frontend on `603ebb0`: lint and typecheck pass; the first `npm test` had 3 timeouts in lane A's untouched files (`ReviewPage.gold.diff`, `ReviewPage.linebreaks`, `BlindPanel`), green alone (`Tests  16 passed (16)`) and on the rerun `Test Files  53 passed (53)`, `Tests  278 passed (278)`; `npm run build` `✓ built in 2.54s`.
+- **02.12.2026 15:28** Development agent: docs: decision 112 in design section 18, the `Recommendation` line (section 7), section 9 step 6 and feature 55; status doc MKC-315 line (and the MKC-313 line set to done, PR #314 merged 13:54), the decision table row 111–113; backlog section MKC-315 with "As built"; this file's rulings, inverter check, changed tests and own tests. markdownlint found MD033 in the pinned-interfaces line (`<type>` outside a code span, from the red-test commit); put in a code span, `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0.
+- **02.12.2026 15:25** Development agent: the facts card remounts (a `key` bumped per answer) and starts from the answered facts; `npx vitest run src/pages/AdvisorPage src/components/advisor src/lib/advisor`: `Test Files  19 passed (19)`, `Tests  98 passed (98)`.
+- **02.12.2026 15:24** Development agent: answer controls on `/advisor` (a group per question, option buttons or a number and "Answer"; an answer posts `/questions` then `/recommend`). `AdvisorPage.test.tsx` "asks the questions for the edited facts" now expects `unknown: []` (reason in the MKC-315 section). Red test `AdvisorPage.answers.confirm.test.tsx`: Confirm after an answer re-posts the old facts (the meter question comes back); with "shows the answered fact in the facts card" `Tests  2 failed | 44 passed (46)` over `src/pages/AdvisorPage`.
+- **02.12.2026 15:22** Development agent: `FactsCard.tsx` edit form covers every matcher fact (PV system, feed-in, own generation meter, battery, inverter, §14a devices added, typed and removed, further households); a value leaves `unknown`, "not stated" joins it. `FactsCard.details.test.tsx` "shows no edit fields for parts the site does not have" changed (reason in the MKC-315 section). `npx vitest run src/components/advisor`: `Tests  33 passed (33)`.
+- **02.12.2026 15:20** Development agent: `advisor.ts` types and `RecommendationCard.tsx` (the "Depends on your answer" region, the conditions, the answer outcomes per question, an uncited conditional concept hides the card); `npx vitest run src/components/advisor/RecommendationCard src/pages/AdvisorPage.recommend`: `Tests  28 passed (28)`.
+- **02.12.2026 15:19** Development agent: `explain.py` builds the `conditional` status, the conditional concepts with their citations, the answers per open question and the three new `check_citations` refusals; `tests/advisor` `350 passed in 17.51s`; ruff and mypy pass.
+- **02.12.2026 15:18** Development agent: red test `test_explain_mixed.py` (ruling 2: a confirmed match beside a conditional concept; the explanation keeps them apart): `2 failed` (`'Recommendation' object has no attribute 'conditional'`, `substring not found`).
+- **02.12.2026 15:17** Development agent: `match.py` builds conditional concepts; `test_match_conditional.py` green, `tests/advisor` `14 failed, 334 passed in 17.44s` (the 14 are the explainer and route tests, next).
+- **02.12.2026 15:11** Test agent: review fixes to the MKC-315 red tests: a side-by-side matcher test, an answered battery leaves `unknown` in the form, 2.2's status set explicitly in the fixtures, a race fixed in "keeps the first answer"; backend `30 failed, 7 passed in 2.42s`, frontend `Tests  24 failed | 4 passed (28)`. Open point 3 corrected (production has 4.2 and 5.2 too).
+- **02.12.2026 15:02** Test agent: MKC-315 red tests committed (`7f72ec6`, `bb1c6f4`, `ce4461f`, `cc7c7a4`): backend `29 failed, 7 passed in 2.33s`, frontend `Tests  23 failed | 4 passed (27)`; the rest of the advisor suites stay green. Pinned interfaces, open points and conflicts in the MKC-315 section.
+
+- **02.12.2026 13:43** Development agent: the coordinator's docs-drift findings on PR #314 fixed: the status doc's MKC-38 line now says done (PR #312 merged 12:50; the coordinator allowed the edit); the runbook and status doc say "up to two" `decide` requests per waiting draft in the review queue (the injection guard only for non-blank region text) and that the queue still loads with the checks named unchecked when the decision client or a call fails. Gate runs not logged before: on `f939113` exit 0, `2375 passed, 5 skipped, 24 deselected, 6 warnings in 210.83s (0:03:30)`, `pre-PR gate: all steps passed`; on `8ad7a5a` exit 0, `2375 passed, 5 skipped, 24 deselected, 6 warnings in 210.40s (0:03:30)`, `pre-PR gate: all steps passed`; both with no commit over 200 lines. The gate on this commit is in the PR body.
+- **02.12.2026 13:36** Development agent: second docs-fresh pass. The runbook's "What is live" named only the facts route: `GET /api/review/queue` (admins) also calls `decide` (priority and injection guard per waiting draft), now in the runbook and the status doc's spend sentence. The MKC-38 section's first bullet still said PR #312 open; now merged. `scripts/kind_smoke.sh` checked to the end: its only HTTP calls are `/health` and `/api/version`.
+- **02.12.2026 13:31** Development agent: `bash scripts/pre_pr.sh` on `36e8e6a`: exit 0, `2375 passed, 5 skipped, 24 deselected, 6 warnings in 209.99s (0:03:29)`, `pre-PR gate: all steps passed`; no commit over 200 lines. Pushed; PR #314 opened from the template (created 13:30), assigned to `qamran`, added to the board; PR and #313 set to Testing.
+- **02.12.2026 13:26** Development agent: `bash scripts/pre_pr.sh` on `ffb4f6a` (with the two docs-fresh fixes below not yet committed): exit 0, `2375 passed, 5 skipped, 24 deselected, 6 warnings in 208.39s (0:03:28)`, `pre-PR gate: all steps passed`; no commit over 200 lines. Docs-fresh pass: the runbook called the `decide` calls a fallback (they are the fact checks of the decision layer, `MKC_DECISION_BACKEND=llm`); this file said the check was red "on `58162c2`" (it was red at `d24dc61`, the check over `58162c2`).
+- **02.12.2026 13:22** Development agent: the chart sets `MKC_MODEL_MODE: live`, the kind values `replay`; `python scripts/check_helm.py` exit 0. Runbook, status doc and backlog updated.
+- **02.12.2026 13:20** Development agent: MKC-313 red check in `scripts/check_helm.py`; `python scripts/check_helm.py` exit 1 with `deploy/helm/mkc/values.yaml: env.MKC_MODEL_MODE must be 'live', not None` and `deploy/helm/mkc/ci-values.yaml: env.MKC_MODEL_MODE must be 'replay', not None`. #313 on the board, In progress.
+- **02.12.2026 12:36** Test agent: mutation pass on `7d8f34e`. Backend 40 tried, 37 killed, 3 survived; frontend 25 tried, 23 killed, 2 survived (all equivalent or wording only). Gap tests `b8e840a` (backend, 9) and `c5c9de3` (frontend, 6), test-only. The gate at the final head and its output are in the PR #312 body.
+- **02.12.2026 12:14** Development agent: `bash scripts/pre_pr.sh` on `a3717cf`: exit 0, `2366 passed, 5 skipped, 24 deselected, 6 warnings in 217.84s (0:03:37)`, `pre-PR gate: all steps passed`. Pushed; PR #312 opened over REST from the template (created 12:14), assigned to `qamran`, added to the board; PR and #38 set to Testing.
+- **02.12.2026 12:09** Development agent: `bash scripts/pre_pr.sh` on `56d422f` (with this file's wording fixes not yet committed): exit 0, `2366 passed, 5 skipped, 24 deselected, 6 warnings in 221.16s (0:03:41)`, `pre-PR gate: all steps passed`; over 200 lines: `8720fda` 383, `c3ec6af` 230 (test agent), `ebadddd` 259 (`explain.py`, one module). Frontend CI commands: `npm run lint`, `npm run typecheck` pass, `npm test` `Test Files  48 passed (48)`, `Tests  243 passed (243)`, `npm run build` `✓ built in 2.39s`. Docs-fresh pass: this file's pinned-interfaces section said the model question was open and the button came "once they are answered"; both now match the build.
+- **02.12.2026 12:04** Development agent: `56d422f` decision 111 and the docs (design doc, backlog "Interfaces" and "As built", status doc).
+- **02.12.2026 12:04** Development agent: `c7a4429` red test (an open fact was not named in a no-match explanation), `a83bee0` the fix.
+- **02.12.2026 12:03** Development agent: `a753128` the recommendation card, `10356ea` "Get recommendation" on `/advisor` with two flow tests.
+- **02.12.2026 12:01** Development agent: `4e307b8` the route, `7211b1e` the `recommend()` client.
+- **02.12.2026 12:00** Development agent: `ebadddd` `mkc.advisor.explain` (template, no model call, per the coordinator's rulings of 02.12.2026).
+- **02.12.2026 11:54** Test agent: `c6f40ad` pins `check_citations` inside `recommend_site` (a tampered citation gives 500) and refuses a route-built client; adds a wrong record id case; `4cea1d5` hides an uncited recommendation in full. Backend `41 failed in 2.01s`; frontend `Tests  12 failed | 1 passed (13)`.
+- **02.12.2026 11:46** Test agent: MKC-38 red tests committed, `8720fda` to `c3ec6af` (4 commits). Backend `39 failed in 1.99s` (missing `mkc.advisor.explain`, route 404); frontend `Tests  12 failed | 1 passed (13)`. Interfaces pinned above.
+- **02.12.2026 09:12** Development agent: review FAIL fixes (docs and PR body only): `5cb2618` carries the user's ruling (derived plus two-model checked, the user reviews only `needs_review` rows; decisions 108–110) into the backlog (with an "As built" note), design section 3 and feature 53, points decision 16 to decision 108, and states the finished live run in the status doc; `6da4dea` adds the runbook section "Advisor rules (MKC-37)" (`mkc advisor rules sync` after every deploy). This file: "In progress" and "Next steps" brought up to the head, the local path in the live-run section removed. PR body: the reason for `221a35a`'s change to `test_rules_db.py`, and the user-task criterion marked as moved to MKC-307 (#307).
+- **02.12.2026 09:05** Review agent (Fable): FAIL on `74fd0f9`, docs and PR body only (stale lane file, a local path in it, the old "user-verified" wording, the status doc's "empty until the live run", a changed test without a reason). The coordinator: the user's review of the 5 `needs_review` rows moves to MKC-307.
+- **01.12.2026 23:44** Development agent: PR #306 opened over REST from the template (`Closes #37`, assigned to `qamran`); #37, sub-issues #296 to #303 and PR #306 set to Testing on the board. Waits for green CI, then the review agent.
+- **01.12.2026 23:42** Development agent: `bash scripts/pre_pr.sh` on `7c05010` (the merge of main): exit 0, `2323 passed, 5 skipped, 24 deselected, 6 warnings in 220.43s (0:03:40)`, `pre-PR gate: all steps passed`. Frontend CI commands: `npm ci`, lint, typecheck and build pass; `npm test`: `Test Files  38 passed (38)`, `Tests  195 passed (195)` (no timeout flake). Opening the PR.
+- **01.12.2026 23:37** Development agent: merged `origin/main` (`8258214`, MKC-31) into the branch with a merge commit; two conflicts resolved by keeping both sides (`mkc/cli.py`: lane A's `mkc eval` block, then lane B's `advisor` mount; design section 18: decisions 105–107, then 108–110). Migration 0020 stays (MKC-31 added none): `test_single_migration_head` and `test_revision_ids_are_unique`: `2 passed`.
+- **01.12.2026 23:35** Test agent: mutation pass on `d83a9ca`. Backend 115 tried, 107 killed, 8 survived (E or NE); frontend 28 tried, 28 killed. Gap tests `aa25db8` to `bec2bc7` (test-only). `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 deselected, 6 warnings in 217.01s (0:03:37)`.
+- **01.12.2026 22:46** Development agent: `bash scripts/pre_pr.sh` on `6374776`: exit 0, `2208 passed, 5 skipped, 24 deselected, 6 warnings in 218.66s (0:03:38)`, `pre-PR gate: all steps passed`. Ready for the test agent's mutation pass.
+- **01.12.2026 22:41** Development agent: `test_rules_file.py`: the test agent's non-empty check restored (the file now holds 12 rows); `tests/advisor`: `235 passed in 13.49s`.
+- **01.12.2026 22:41** Development agent: live drafting run logged (the coordinator ran it 22:36:48 to 22:39:33; EUR 0.125892; 7 `machine_verified`, 5 `needs_review`); `rules.yaml` checked (UTF-8, quotes at most 215 characters) and committed; the 5 `needs_review` rows investigated from stored data: no code bug; three findings for a later ticket (checker glossary `rule_check.v2`, reason before verdict, interleaved header words in quotes).
+- **01.12.2026 22:36** Development agent: `bash scripts/pre_pr.sh` on `221a35a`: exit 0, `2208 passed, 5 skipped, 24 deselected, 6 warnings in 231.16s (0:03:51)`, `pre-PR gate: all steps passed`. Pushed; the coordinator starts the live run.
+- **01.12.2026 22:31** Development agent: the coordinator's live run at 22:29:45 stopped before any call (EUR 0): `the PDF 4e12c90faeb3 is not the approved records' document`. Cause: the guard read `body.source.document`, which holds the operator id or a placeholder in the real catalogue. `Concept` now carries the record's `document_hash` (from `load_concepts`); the guard, the candidates and the citations use it. Fixtures made realistic (`_store` puts the operator id in the body); `test_document_hash.py`, `test_rules_cli.py::test_draft_writes_the_rows` and `test_rules_db.py::test_load_concepts_keeps_the_operators_records` seen red (`4 failed, 21 passed`); `tests/advisor`: `235 passed in 14.24s`. Data-quality finding recorded.
+- **01.12.2026 22:29** Development agent: `mkc advisor rules sync` into `mkc_lane_b` (derived rows only, no drafted rows yet): `19 derived, 0 drafted: 19 added, 0 replaced, 0 kept`. Status counts: `derived` 19, others 0. `feed_in` open: `stromnetz-berlin:1`, `stromnetz-berlin:1.2`. Matching on the synced rows: no PV `none []`; PV surplus, no generation meter `ambiguous ['2', '8', '1']`; with a generation meter `ambiguous ['3', '4', '5', '6.2', '7.1']`; PV full feed-in `match ['1']`; PV surplus, battery shared `ambiguous ['2.1', '2.2', '1.2']`; generation meter, battery separate `ambiguous ['3.2', '3.3', '4.1', '4.2', '5.1', '5.2']`; heat pump Modul 2 `match ['11']`; PV, generation meter, heat pump `match ['11.1']`; `pending_review` empty everywhere. Live run waits for a live model configuration in this worktree.
+- **01.12.2026 22:28** Development agent: gate on `3986cd6`: `2205 passed, 5 skipped, 24 deselected, 6 warnings in 292.40s (0:04:52)`, `pre-PR gate: all steps passed`. Catalogue backup `011220262025-catalogue-lane-a.json` imported into `mkc_lane_b` at 22:26: `19 records imported, 0 already stored`. Live drafting run started 22:27:04 and stopped before any model call: `ModelConfigError: mode 'replay' needs MKC_MODEL_REPLAY_DIR` (lane B's worktree has no `backend/.env`, so no live mode and no OpenRouter key; reading another checkout's `.env` was refused). No call, EUR 0. `draft` now exits 2 with the message instead of a traceback (`test_draft_without_a_usable_client_exits_2`, seen red).
+- **01.12.2026 22:21** Development agent: gate on `bc495d2`: `2205 passed, 5 skipped, 24 deselected, 6 warnings in 290.04s (0:04:50)`, markdownlint failed (MD033 on `<n>`, `<field>`, `<reason>` placeholders); placeholders put in code spans, `markdownlint-cli2@0.18.1`: `Summary: 0 error(s)`.
+- **01.12.2026 22:14** Development agent: live-run estimate recomputed (read-only, `mkc_lane_a` and lane A's cached PDF): 12 concepts (`1`, `1.2`, `2.1`, `2.2`, `3.2`, `3.3`, `4.1`, `4.2`, `5.1`, `5.2`, `11`, `11.1`; `1` added because its stated `9992000000034` leaves the feed-in open), at most 24 calls; about 6,900–9,200 drafter and 4,300–5,700 checker input tokens; EUR 0.03196–0.03493 expected, EUR 0.171 if every call spends 2,000 output tokens; cap EUR 0.30.
+- **01.12.2026 22:14** Development agent: found while recomputing the live-run list: the catalogue stores the bare concept number (`1.2`), so two operators' rows would share a binding and an id. Rows now bind by `Concept.record_key` (`<operator>:<number>`); `test_record_keys.py` seen red (`3 failed`), now `tests/advisor`: `232 passed`.
+- **01.12.2026 22:09** Development agent: coordinator rulings recorded: decisions 108 (8) to (10), 109 (2) rewritten (feed-in), 110 (review reason), status doc.
+- **01.12.2026 22:09** Development agent: the review page shows `Why it needs review: REASON`; `npx vitest run src/pages/AdvisorRulesPage src/lib/advisorRules`: `Tests  20 passed (20)`.
+- **01.12.2026 22:09** Development agent: `prose_candidates` adds PV concepts whose derived row leaves the feed-in open.
+- **01.12.2026 22:09** Development agent: rulings 2 and 3 built: drafted rows drop values the derived row repeats, a contradiction is `needs_review` with `review_reason` `contradicts derived <field>`, every `needs_review` row says why, quotes capped at 300 characters (`cap_quote`, `Citation` max 300); `feed_in` added to the drafted fields; column `review_reason` added to migration 0020 (not merged yet); `tests/advisor`: `229 passed`.
+- **01.12.2026 22:09** Development agent: ruling 1 built: `derive.py` takes `feed_in` only from stated Codeliste structures (surplus when every stated structure with an Erzeugung MaLo has a required Verbrauch MaLo); `test_match_bound.py` expectation now `match ['2', '7', '8']` (C7 and C8 leave the feed-in open).
+- **01.12.2026 22:05** Development agent: coordinator rulings 1 to 3 received (feed-in only from a stated LBS structure; drafted rows only narrow; quotes capped at 300 characters) and the live-run go once they are built and green. Red tests: `test_derive.py` changed (C3 and C7 `feed_in` now unset; a new stated/inferred/optional case), `test_match_bound.py` (C8's inferred code now makes [2, 8] a `match`), new `test_drafting_rulings.py`: `14 failed, 13 passed in 1.09s`.
+- **01.12.2026 22:02** Development agent: `bash scripts/pre_pr.sh` on `3e3378e`: exit 0, `2190 passed, 5 skipped, 24 deselected, 6 warnings in 246.13s (0:04:06)`, `pre-PR gate: all steps passed`. Branch pushed; PR waits for the mutation pass; live run waits for questions 1 to 3 and the go.
+- **01.12.2026 21:58** Development agent: decision 108 (4) wording (a general row's score is the largest condition count), 108 (7) and 109 (6); lane file: board done, tests never seen red named, interfaces beyond the pinned ones, real-catalogue match output and open questions 1 to 3, live-run figures for own pages.
+- **01.12.2026 21:58** Development agent: fixes after self-review: `draft` now sends only the concept's own page (the next page is often another concept's; `test_draft_writes_the_rows` asserts it, seen red on the old code); the image ships `rules.yaml` and `lbs_structures.yaml` with `MKC_RULES_FILE` and `MKC_LBS_FILE` (`test_rules_in_image.py`, seen red); `tests/advisor`: `217 passed in 17.43s`.
+- **01.12.2026 21:50** Development agent: `bash scripts/pre_pr.sh` on `7e1a596`: exit 0, `2187 passed, 5 skipped, 24 deselected, 6 warnings in 245.03s (0:04:05)`, `pre-PR gate: all steps passed`. CI frontend commands: lint and typecheck pass, `npx vitest run` `Test Files  37 passed (37)`, `Tests  192 passed (192)` (no timeout flake this run), build passes. Branch pushed; PR waits for the mutation pass.
+- **01.12.2026 21:44** Development agent: pre-PR gate run 1 failed: `tests/models/test_config.py::test_roles_match_the_ticket` (the role list did not name the two new roles; appended as earlier lanes did) and markdownlint MD032/MD022 in this file; both fixed.
+- **01.12.2026 21:39** Development agent: decisions 108–110 in design section 18, status doc (MKC-37 line, decision block 108–110), lane file (answers A to H, open question on Berlin's full feed-in, live-run request).
+- **01.12.2026 21:36** Development agent: `AdvisorRulesPage.tsx` and the `/advisor/rules` route under `RequireAdmin` (one route in `App.tsx`); machine-verified rows listed with "Send to review"; `npx vitest run src/lib/advisorRules src/pages/AdvisorRulesPage`: `Test Files  4 passed (4)`, `Tests  20 passed (20)`; lint and typecheck pass.
+- **01.12.2026 21:36** Development agent: `frontend/src/lib/advisorRules.ts` (`listRules`, `listLbs`, `verifyRule`, `sendToReview`); `npx vitest run src/lib/advisorRules` green.
+- **01.12.2026 21:33** Development agent: rule routes in `mkc/advisor/api.py` (the existing advisor router, so no `app.py` change): list, verify, send to review, LBS options; `test_rules_api.py`, `test_rules_api_review.py`: 24 passed.
+- **01.12.2026 21:32** Development agent: CLI `mkc advisor rules sync|draft` (`mkc/advisor/cli.py`, mounted in `mkc/cli.py` as an appended block); `test_rules_cli.py`: 9 passed.
+- **01.12.2026 21:32** Development agent: `mkc/advisor/drafting.py` (`draft_rule`, `draft_with_cost`, `NoProseCondition`, `ensure_rule_checker_independent` also refuses `-contributor` models) and a read-only `ModelClient.config` property (shared file `mkc/models/client.py`, 5 lines); `test_drafting.py`, `test_drafting_more.py`, `test_rules_file.py`: 26 passed.
+- **01.12.2026 21:29** Development agent: `mkc/advisor/match.py` (match, `pending_review`, `load_concepts`, `match_site`) and `test_match_bound.py` for ruling A; `test_match.py`, `test_derive.py`, `test_match_bound.py`: 40 passed.
+- **01.12.2026 21:29** Development agent: `mkc/advisor/derive.py`: one derived row per concept, bound by record key; `test_derive.py` green.
+- **01.12.2026 21:29** Development agent: `mkc/advisor/rules.py` (row, statuses, `concept_key`, file loader, `sync_rules`, `load_rules`, `verify_rule`, `send_to_review`); `rules.yaml` holds only drafted rows (ruling E), empty until the live run; the test agent's `test_rules_file.py` changed for ruling E (no non-empty check, no derived rows in the file); own tests `test_rules_review.py` (11 passed).
+- **01.12.2026 21:28** Development agent: `advisor_rule` table: ORM model and migration 0020 (down_revision 0019, main's head).
+- **01.12.2026 21:28** Development agent: sub-issues #296 to #303 (MKC-37.1 to .8) created, assigned to `qamran`, linked to #37; roles `rule_draft` (google/gemini-3.8-flash) and `rule_check` (anthropic/claude-haiku-5.5) added.
+- **01.12.2026 21:16** Test agent: `12fb59c` mints tokens per request in `test_rules_api.py`, makes the missing-page case real, keys the system-message check on a marker, and refuses a same-family checker in `draft_rule`. Backend `8 errors in 0.68s`; with `--continue-on-collection-errors` `54 passed, 8 errors in 11.25s`. Branch pushed.
+- **01.12.2026 21:08** Test agent: red tests adjusted for the new ruling 1, `2bf320a` to `5e7e837` (6 commits; new `test_derive.py`, `test_drafting.py`). Backend `8 errors in 0.76s` (missing `match`, `rules`, `derive`, `drafting`); frontend `Test Files  2 failed (2)`; typecheck 3 TS2307.
+- **01.12.2026 21:00** Test agent: MKC-37 red tests committed, `42a1abe` to `79fe97b` (8 commits). `scenarios.py` is over 200 lines (fixtures in one file).
 - **27.11.2026 21:23** Development agent: pulled the test agent's `ac30db9` and `f75c9fa`; on `f75c9fa` `bash scripts/pre_pr.sh` exits 0 (`716 passed, 1 skipped, 12 deselected in 128.09s (0:02:08)`, `pre-PR gate: all steps passed`) and CI's frontend commands exit 0 (`Test Files  10 passed (10)`, `Tests  54 passed (54)`). Opening the PR; tickets to `Testing`.
 - **27.11.2026 21:18** Test agent: mutation pass on `37151fe`. Backend `tried 40, killed 37, survived 3`; frontend `tried 30, killed 27, survived 3`. `ac30db9` adds two acceptance tests that kill survivors 1 and 2; survivors 3 to 6 are listed above.
 - **27.11.2026 21:00** Development agent: more frontend cases for the mutation pass (generation-meter wording, "Other consumer", the button disabled while extracting, a second extraction clears the questions); the card's `key` was redundant (the page unmounts the card on a new extraction) and is gone. `npx vitest run` gives `Test Files  10 passed (10)`, `Tests  53 passed (53)`.

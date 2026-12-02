@@ -4,6 +4,7 @@ import { AppShell } from '@/components/AppShell'
 import { RequireAdmin } from '@/components/RequireAdmin'
 import { AdminPage } from '@/pages/AdminPage'
 import { AdvisorPage } from '@/pages/AdvisorPage'
+import { AdvisorRulesPage } from '@/pages/AdvisorRulesPage'
 import { HomePage } from '@/pages/HomePage'
 import { ReviewPage } from '@/pages/ReviewPage'
 import { SignInPage } from '@/pages/SignInPage'
@@ -26,6 +27,14 @@ export default function App() {
           element={
             <RequireAdmin>
               <AdminPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/advisor/rules"
+          element={
+            <RequireAdmin>
+              <AdvisorRulesPage />
             </RequireAdmin>
           }
         />

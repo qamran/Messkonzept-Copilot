@@ -714,15 +714,37 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Scope:** features 53 and 54.
 - **Depends on:** MKC-30, MKC-12, MKC-36.
 - **Interfaces:**
-  - **Produces:** `backend/data/rules.yaml` (AI-drafted, user-verified; provenance per row) and `match(facts, operator_id) -> MatchResult(candidates: list[RankedConcept], status: match|ambiguous|none)`.
+  - **Produces:** `backend/data/rules.yaml` (prose rows drafted by one model and checked by a second of another family; provenance per row; amended by decisions 108–110, the user's ruling of 01.12.2026) and `match(facts, operator_id) -> MatchResult(candidates: list[RankedConcept], status: match|ambiguous|none)`.
 - **Test:**
   - table-driven tests over the dev scenarios
   - `test_no_match_returns_none_status`
   - `test_two_equal_candidates_returns_ambiguous`
   - `test_same_input_same_output`
 - **Success criteria:**
-  - [ ] **User task:** rule table verified; hours logged
+  - [ ] **User task (changed by the user, 01.12.2026):** only rows the two models disagree on, or whose citation fails (`needs_review`), are verified by the user in `/advisor/rules`; hours logged. Moved to MKC-307 (the redesigned review page).
   - [ ] The matcher calls no LLM (asserted)
+- **As built (decisions 108 to 110):**
+  - Rule rows with four statuses and provenance (`mkc.advisor.rules`, table `advisor_rule`, migration `0020`): `derived`, `machine_verified`, `needs_review`, `human_verified`.
+  - `derived` rows are built by code from the approved catalogue and `lbs_structures.yaml` (`mkc.advisor.derive`), one per concept, at sync time (`mkc advisor rules sync`); they are not stored in `rules.yaml`.
+  - Prose conditions are drafted by role `rule_draft` and checked by role `rule_check` (another model family) against the cited page (`mkc.advisor.drafting`, `mkc advisor rules draft`); agreement plus a verbatim quote is `machine_verified`, else `needs_review`. `rules.yaml` holds the 12 drafted Berlin rows of the one live run (7 `machine_verified`, 5 `needs_review`, EUR 0.125892).
+  - `match` is pure and calls no LLM; `match_site` reads the database; `needs_review` rows never count, and a concept held back by one is named in `pending_review`.
+  - The user reviews only `needs_review` rows in `/advisor/rules` (admin); `machine_verified` rows can be sent to review.
+
+### MKC-307: Rule review page, one rule at a time
+
+- **Goal:** the user checks the `needs_review` rule rows quickly; the page shows what each decision needs and nothing else.
+- **Scope:** the frontend of `/advisor/rules` (lane B); user feedback of 02.12.2026 on the MKC-37 page.
+- **Depends on:** MKC-37 (PR #306).
+- **Interfaces:** no API change; the page uses the MKC-37 routes (`POST /api/advisor/rules/<id>`, `POST /api/advisor/rules/<id>/review`).
+- **Test:** vitest component tests for the list, the progress count, the read view, edit mode and the collapsed section (`AdvisorRulesPage.{oneAtATime,edit,machine}.test.tsx`), the mutation-pass gap tests (`AdvisorRulesPage.gaps.test.tsx`, `AdvisorRulesPage.form.gaps.test.tsx`), the toggles' `aria-controls` (`AdvisorRulesPage.aria.test.tsx`) and the sentence helpers (`advisorRules.sentence.test.ts`); the MKC-37 page tests stay green, moved to the new flow where needed ("Edit", "Add LBS code", opening the collapsed section first).
+- **Success criteria:**
+  - [ ] A needs-review rule shows quote, reason and the condition sentence without scrolling at 1280×800 (manual check).
+  - [ ] Form fields are hidden until "Edit".
+  - [ ] Only selected LBS codes are shown until the picker is opened.
+  - [ ] Machine-verified rows are collapsed by default.
+  - [ ] Verify and edit work as before (same API calls).
+  - [ ] **User task:** the user reviews the 5 `needs_review` rows on the new page (after the merge, with the coordinator).
+- **As built:** a "Rules to review" list beside the open rule, with `Rule <i> of <n>` and previous and next; the open rule shows the quote (page), `Why it needs review: <reason>`, the condition sentence (`conditionSentence`) and the needs (`needsSentence`), then "Verify" and "Edit", and the provenance as one small line. Edit mode: the MKC-37 fields, LBS chips with `Remove <code>`, "Add LBS code" opens a searchable list, meters and components as pill toggles. "Checked by two models" always starts collapsed, also when nothing needs review; a row sent to review opens.
 
 ### MKC-38: Explainer with checked citations
 
@@ -730,13 +752,47 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Scope:** feature 55.
 - **Depends on:** MKC-37.
 - **Interfaces:**
-  - **Produces:** `POST /api/advisor/recommend {facts} -> Recommendation` (design 7) and `check_citations(rec) -> None | CitationError`.
+  - **Produces:** `POST /api/advisor/recommend SiteFacts -> Recommendation` (design 7; the body is a bare `SiteFacts`, as for `/questions`) and `check_citations(rec, concepts) -> None | CitationError` (the approved set to check against is the second argument). Both changes accepted by the coordinator, 02.12.2026 (decision 111).
 - **Test:**
   - `test_citation_to_unapproved_record_rejected`
   - `test_ambiguous_result_lists_questions_for_operator`
   - `test_explanation_mentions_inferred_lbs_as_inferred`
 - **Success criteria:**
   - [ ] The recommendation card in the UI shows concept, LBS (stated/inferred), explanation, citations and open questions
+- **As built (decision 111):**
+  - `mkc.advisor.explain`: `recommend(facts, *, rules, concepts)` builds the `Recommendation` by code from `match`: no model call (the explanation is a template), no live call. It shows the top candidate (`match`), the tied candidates (`ambiguous`) or none, each with its matched LBS code marked stated or inferred and one citation (record, document hash column, PDF page).
+  - Open questions: the tied concepts, concepts waiting for a rule review, each missing fact (`required_questions`), each scope note, and "no match" when nothing fits.
+  - `check_citations(rec, concepts)` rejects a citation outside the approved set or of another operator, a wrong id, number, document or page, a concept without a citation and a `none` result with a concept; `recommend_site` runs it, and the route answers a failure with 500.
+  - `/advisor`: "Get recommendation" after the questions (one click after "Confirm"); the card `RecommendationCard` shows concept, LBS (stated or inferred), explanation, citations and open questions, and nothing of a recommendation with an uncited concept.
+
+### MKC-313: Production makes live model calls
+
+- **Goal:** production makes live model calls, so `/advisor` extracts facts for a real site description.
+- **Scope:** infra fix given to lane B (02.12.2026): after the MKC-38 deploy, `POST /api/advisor/facts` answered 503 (`ModelConfigError`) because production ran in the default `replay` mode. The coordinator added `MKC_OPENROUTER_API_KEY` to `mkc-secrets` on the VM.
+- **Depends on:** nothing.
+- **Interfaces:** `deploy/helm/mkc/values.yaml` sets `env.MKC_MODEL_MODE: live` (API and worker read the same ConfigMap); `ci-values.yaml` sets `replay`, so the kind test calls no provider.
+- **Test:** `scripts/check_helm.py` (CI `docs` job): `live` in the chart values, `replay` in the kind values, no override in `deploy/vm/values-production.yaml`.
+- **Success criteria:**
+  - [ ] Production ConfigMap has `MKC_MODEL_MODE=live`; the kind CI run makes no live call.
+  - [ ] Runbook describes the production key and mode (section "Production model settings (MKC-313)").
+  - [ ] After deploy, `/advisor` extracts facts for a site description (the coordinator checks with the user).
+
+### MKC-315: Advisor, show candidates that depend on unknown facts
+
+- **Goal:** when a site fact is unknown, the advisor shows the concepts that would fit depending on the answer, instead of "No matching concept"; the user answers each open question with a click and can edit every fact.
+- **Scope:** fix found in production (02.12.2026, the user's first live try): an open generation meter gave "No matching concept", the questions had no answer control and the facts form lacked the generation meter and the households (issue #315 and its comment).
+- **Depends on:** MKC-37, MKC-38.
+- **Interfaces:**
+  - **Produces:** `MatchResult.conditional: list[ConditionalConcept]` (`depends_on: list[Dependency(field, value)]`); `Recommendation.status` `conditional`, `Recommendation.conditional`, `OpenQuestion.answers`; `applyAnswer(facts, field, answer)` in `frontend/src/lib/advisor.ts`. `POST /api/advisor/recommend` returns the new fields (no route change).
+- **Test:** the production site returns 2.2 (no generation meter) and 3.3 (generation meter) as conditional candidates with citations; answering "no generation meter, no further households" gives one match (2.2); the card, the answer controls and the facts form (frontend tests).
+- **Success criteria:**
+  - [ ] Unknown facts give conditional candidates with citations, not "no match".
+  - [ ] Answering the open questions narrows to one concept.
+  - [ ] The user tries the site above in production (checked with the user after the deploy; production's 2.2 row is already `human_verified`).
+- **As built (decision 112):**
+  - `mkc.advisor.match`: an open fact (a follow-up question's field, plus the inverter of an open battery) turns a failing condition into a `Dependency`; concepts that hold on the known facts with at least one dependency go to `conditional`. `status`, `candidates` and `pending_review` keep their MKC-37 meaning. A concept with an own `needs_review` row is never conditional.
+  - `mkc.advisor.explain`: status `conditional` when only conditional concepts fit; one citation per conditional concept; each open question names the concepts each answer leads to; beside a confirmed match the explanation names the confirmed concept first and lists the conditional ones apart. `check_citations` refuses an uncited conditional concept and a confirmed concept in a `none` or `conditional` result.
+  - `/advisor`: each open question is a group with its options as buttons (a number and "Answer" for the households); an answer re-runs the questions and the recommendation, and the facts card is remounted with the answered facts. The facts form covers PV system, feed-in, own generation meter, battery, inverter, §14a devices and further households; a value leaves `unknown`, "not stated" joins it, and a PV system switched on lists its generation meter unknown. The card shows the conditional concepts under "Depends on your answer" with `if <fact> is <value>`.
 
 ### MKC-39: E3, advisor evaluation
 

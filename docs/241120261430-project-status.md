@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 01.12.2026, 20:37
+**Last updated:** 02.12.2026, 12:04
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -107,6 +107,11 @@ This is the living status document. It is updated whenever a decision is made or
   - The user's rule (30.11.2026, in AGENTS.md "Model rules"): develop with minimal live calls; the extensive evals (E-runs) run after the product is built. Evaluation tickets build and test their runners on fixtures and replay until then.
   - **Wave 7 done (01.12.2026):** MKC-30 (lane A, PR #285, `c4f35ae`, decisions 102–104) merged after a review PASS and deployed. The user verified the 13 Berlin test-split gold items (drafted by Meta `muse-wonder-1.0`, decision 102) and approved the 19 drafts; 19 records committed to the local catalogue. **Next: wave 8** is MKC-31 (lane A) and MKC-37 (lane B); lane C's MKC-48 waits on MKC-31, lane D's MKC-51 on MKC-38.
   - Gold-draft spend (01.12.2026, role `gold_draft`, each run on the user's go, outside the €2.00 run budget; totals as printed by `mkc gold draft`): 10:34 Anthropic Haiku via OpenRouter ZDR, 13 keys: EUR 0.008140 (2 failed calls); 10:44 Meta `muse-wonder-1.0`, 2 keys: EUR 0.114441; 10:52 the same, 11 keys: EUR 0.739578 (stopped at `--max-eur 0.7`; the cap is checked before each call, so it overshoots by one call); 10:58 the same, 1 key: EUR 0.037718; 11:46 with the operator's legend, 13 keys: EUR 0.733049; 12:31 prompt `gold_draft.v2`, 13 keys: EUR 0.830483. Muse Wonder runs go to the Meta API directly (`api.meta.ai/v1`, public operator PDFs only), not through OpenRouter.
+- **MKC-37 done** (lane B, wave 8): PR #306 merged 02.12.2026 09:23 after a review PASS. Built: `mkc.advisor.rules` (rule rows, four statuses, `advisor_rule` table, migration `0020`), `mkc.advisor.derive` (rows derived from the approved catalogue), `mkc.advisor.match` (deterministic matcher, no LLM, `pending_review`), `mkc.advisor.drafting` (roles `rule_draft` and `rule_check`), `mkc advisor rules sync|draft`, the rule routes and the review page `/advisor/rules`; decisions 108–110. `rules.yaml` holds 12 drafted Berlin rows, 7 `machine_verified` and 5 `needs_review`. **Spend:** EUR 0.125892 (one live drafting run on the coordinator's go, 01.12.2026 22:36 to 22:39; logged in `handoff/lane-b.md`).
+- **MKC-307 done** (lane B): PR #308 merged 02.12.2026 10:39. The rule review page `/advisor/rules`, one rule at a time. No API change, no new decision. **User task:** review the 5 `needs_review` rows on the new page, with the coordinator.
+- **MKC-38 done** (lane B, wave 8): PR #312 merged 02.12.2026 12:50 after a review PASS. The explainer with checked citations. `mkc.advisor.explain` builds the recommendation by code from the match (no model call, no live call): the shown concepts with their LBS code stated or inferred, a template explanation, one citation per concept (approved record, document hash, PDF page) and the open questions; `check_citations(rec, concepts)` runs before `POST /api/advisor/recommend` answers. On `/advisor`, "Get recommendation" after the questions shows the recommendation card. Decision 111 (block 111–113). **Spend:** none.
+- **MKC-313 done** (lane B, wave 8): PR #314 merged 02.12.2026 13:54. Production makes live model calls. The chart's `values.yaml` sets `MKC_MODEL_MODE: live` (API and worker); the kind values set `replay`; `scripts/check_helm.py` checks both. The OpenRouter key is in `mkc-secrets` (the coordinator, 02.12.2026). Runbook section "Production model settings (MKC-313)". No decision number. **Spend:** none in the ticket; from the deploy, `/advisor` facts calls and the review queue's decision checks (up to two `decide` requests per waiting draft) spend on the OpenRouter key (no per-request limit; the key's credit limit caps them).
+- **MKC-315 in progress** (lane B, wave 8; branch `mkc-315-conditional-candidates`): the advisor shows the concepts that depend on unknown facts. Found in production (02.12.2026): an open generation meter gave "No matching concept" and the questions had no answer control. Built: `MatchResult.conditional` (concepts that fit depending on an open fact, with the answer each needs), the `conditional` recommendation status with a citation per conditional concept and the answers per open question, answer buttons on `/advisor` that re-run questions and recommendation, and a facts form that covers every fact the matcher uses. Decision 112 (block 111–113). Success criterion 3 (the user tries the production site) is checked with the user after the deploy. **Spend:** none (no model call, no live call).
 
 ## Key documents
 
@@ -185,6 +190,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 96–98 | lane C, decision layer (MKC-47 and on) | 6 |
 | 99–101 | lane A, extraction (MKC-29, pipelined) | 6 |
 | 102–104 | lane A, extraction (MKC-30) | 7 |
+| 108–110 | lane B, advisor (MKC-37) | 8 |
+| 111–113 | lane B, advisor (MKC-38 and MKC-315; 111 and 112 used) | 8 |
 | 105– | later waves: the coordinator assigns blocks when a wave starts | 8 |
 
 ## Open items
@@ -372,7 +379,7 @@ User choices:
 
 ## Commit and catalogue (MKC-30)
 
-- **State (01.12.2026):** built in lane A, branch `mkc-30-commit-catalogue`, sub-issues MKC-30.1 to 30.20 (`#265`–`#284`); the user's approval pass and the commit pass are done; PR for review. Earlier state (30.11.2026): sub-issues MKC-30.1 to 30.6 (`#265`–`#270`). Migration `0017` (`messkonzept`), granted by the coordinator. The PR waits for the user's blind labels and approval pass.
+- **State (01.12.2026):** built in lane A, branch `mkc-30-commit-catalogue`, sub-issues MKC-30.1 to 30.21 (`#265`–`#284`, `#286`); the user's approval pass and the commit pass are done; PR for review. Earlier state (30.11.2026): sub-issues MKC-30.1 to 30.6 (`#265`–`#270`). Migration `0017` (`messkonzept`), granted by the coordinator. The PR waits for the user's blind labels and approval pass.
 - **What it does (decisions 102 to 104):**
   - an approved draft becomes one record in the catalogue table `messkonzept`, once per concept of a document, also after a crash or two approvals at once
   - the worker commits approvals on its own, between runs, with no model call
@@ -404,6 +411,30 @@ User choices:
   - the 7 failed items (`step_limit`: `1.1`, `4.4`, `6`, `6.1`, `6.3`, `7`, `12`) are not retried (minimal live calls during development); they go to a later ticket
   - open item: the user approved the 19 drafts quickly to keep the work moving and will revisit them if they turn out wrong; the catalogue records were not compared one by one against the drawings
 - **LLM spend (MKC-30):** the Berlin run, see the lane file's live log (EUR 1.514600 of the €2.00 ceiling); the gold drafts of 01.12.2026 are listed under wave 7 in "Where we are" above.
+
+## Evaluation (MKC-31)
+
+- **State (01.12.2026):** built in lane A, branch `mkc-31-eval-runner`, sub-issues MKC-31.1 to 31.6 (`#290`–`#295`); decisions 105 to 107. No live model call in MKC-31 (coordinator ruling 1).
+- **What it does:**
+  - `mkc eval run --suite e1|e2|e9 --split test` writes a versioned report, `eval/reports/<ddMMyyyyHHmm>-<suite>.json` and `.md`, with the model ids, prompt versions, spend in EUR (the report's items and, apart, the whole run), set sizes overall and per operator, and pass or fail per case
+  - `mkc eval diff PREVIOUS CURRENT` lists the cases that passed before and fail now (exit 1 when there is one)
+  - E1 scores the stored drafts of a run against the verified gold, field by field (title, applications, meters, upstream links, components, LBS codes, footnotes), whitespace ignored; a failed extraction is a miss, not an exclusion (decision 105)
+  - E1 also reports the naive pdftotext baseline of MKC-22 on the LBS field
+  - E2 runs the LBS inference on the gold topology with the printed codes masked and scores the candidate set as it is: top-1 (the set is exactly the printed codes), top-2 (a printed code in a set of at most 2), recall and the mean set size; no ranking is invented (decision 106)
+  - E9 reads each item's trajectory from its stored turns: completion, steps, cost, tool-choice accuracy, valid-argument rate, refusals (decision 107)
+  - an operator without verified gold (SachsenNetze for now) gives set size 0 and no cases; the report says so
+  - `eval/iterations.md` is started: the log of changes made because of an eval result
+- **E1, Berlin run 2, test split** (`eval/reports/011220262233-e1.md`, 01.12.2026 22:33, no model call; components counted as a multiset, decision 107 (7)):
+  - set sizes: gold 13, drafted 9, edited 0 (an item a reviewer edited is scored from the extractor's own `save_draft`, decision 105 (1); `1.1`, `4.4`, `6.1`, `6.3` failed at the step limit and count as misses); SachsenNetze: no verified gold, set size 0
+  - exact match: 3 of 13 (0.231): `1`, `2`, `7.1`
+  - precision 1.000 in every field; recall: title 0.692, applications 0.649, meters 0.679, upstream 0.679, components 0.800, LBS codes 0.706, footnotes 0.633
+  - of the 9 drafted keys, the misses are: a footnote left out (`2.2`, `4.1`, `5.1`, `5.2`, `8`), two applications (`5.1`), a meter and its upstream link (`6.2`); no false positive in any field
+  - the 4 failed items count as misses in every field (coordinator ruling 2), so the recall above includes them
+  - model `openrouter:google/gemini-3.8-flash`, prompt `read_diagram.v1`; spend of the 13 items EUR 0.765968, of the whole run (26 items) EUR 1.481083 (recorded in the run, not spent again)
+- **Baseline (naive pdftotext, LBS field only):** TP 13, FP 0, FN 4, precision 1.000, recall 0.765 (the extractor: TP 12, FN 5, recall 0.706, with its 4 failed items counted as misses)
+- **E9, Berlin run 2, test split** (`eval/reports/011220262123-e9.md`, no model call): 13 items, 9 completed (0.692); mean steps 8.385; mean cost EUR 0.059 per item; tool-choice accuracy 1.000, valid-argument rate 1.000, 0 refusals; the 4 incomplete items stopped at the step limit (12 steps)
+- **E2:** the runner is built and tested on fixtures and a scripted model only; its live run on the test split is part of the final eval (coordinator ruling 1), so no E2 number yet
+- **LLM spend (MKC-31):** EUR 0 (no model call)
 
 ## Decision layer wiring (MKC-47)
 

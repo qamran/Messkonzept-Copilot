@@ -136,6 +136,11 @@ class ModelClient:
         self._tracers = list(tracers)
         self._classify = classify
 
+    @property
+    def config(self) -> ModelsConfig:
+        """The model configuration (read-only; MKC-37 checks role independence before a call)."""
+        return self._config
+
     @classmethod
     def from_settings(cls, settings: Settings, tracers: Sequence[Tracer] = ()) -> "ModelClient":
         """The client as configured by `MKC_MODEL_MODE`, `MKC_MODELS_FILE` and

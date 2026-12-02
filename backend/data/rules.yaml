@@ -1,0 +1,286 @@
+# The advisor's drafted prose rule rows (MKC-37, decisions 108 and 109).
+#
+# Only rows drafted by the `rule_draft` role and checked by `rule_check` (another model family)
+# live here, with their provenance and status as the drafting run produced them:
+# `machine_verified` (both models agree and the quote is on the cited page) or `needs_review`.
+# Derived rows are not stored here: `mkc advisor rules sync` computes them from each
+# environment's own approved catalogue. A human verifies `needs_review` rows in the product
+# (`/advisor/rules`); the database keeps that, never this file.
+#
+# Written by `mkc advisor rules draft`.
+rules:
+- title: '1 Volleinspeisung: prose condition'
+  when:
+    feed_in: full
+  lbs:
+  - '9992000000034'
+  id: stromnetz-berlin-1-prose
+  status: needs_review
+  provenance:
+    sources:
+    - stromnetz-berlin:1
+    - page 8
+    drafted_by: openrouter:google/gemini-3.8-flash
+    checked_by: openrouter:anthropic/claude-haiku-5.5
+    citation:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 8
+      quote: 1 Volleinspeisung Messkonzepte
+  concept_key: stromnetz-berlin:1
+  review_reason: 'checker: The page text is a diagram-style excerpt titled "Volleinspeisung
+    Messkonzepte" listing applications (PV-Anlagen, KWK-Anlagen) and footnotes about
+    parallel generation and inverters. It does not state a "feed_in" field with the
+    value "full" as a condition, so the drafted condition is not supported by the
+    cited text. The page only uses the term "Volleinspeisung" in the title, which
+    does not explicitly define a condition field or value.'
+- title: '11 Steuerbare Verbrauchseinrichtung nach § 14a EnWG mit separater Messung:
+    prose condition'
+  when:
+    sve_modul14a: 2
+  lbs:
+  - '9992000000026'
+  id: stromnetz-berlin-11-prose
+  status: needs_review
+  provenance:
+    sources:
+    - stromnetz-berlin:11
+    - page 31
+    drafted_by: openrouter:google/gemini-3.8-flash
+    checked_by: openrouter:anthropic/claude-haiku-5.5
+    citation:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 31
+      quote: • z. B. Wärmepumpen mit Anschluss nach Modul 2
+  concept_key: stromnetz-berlin:11
+  review_reason: 'checker: The condition sve_modul14a: 2 claims a module 2 connection
+    for the steuerbare Verbrauchseinrichtung (SV), but the page does not state a module
+    number for it as a field. The only module reference is "z. B. Wärmepumpen mit
+    Anschluss nach Modul 2" as an example of applications under this Messkonzept,
+    which does not establish that the sve_modul14a field equals 2. The page also does
+    not define a field named sve_modul14a, so the condition''s value cannot be confirmed
+    from the text.'
+- title: '11.1 Überschusseinspeisung und steuerbare Verbrauchseinrichtung nach § 14a
+    EnWG: prose condition'
+  when:
+    sve_modul14a: 2
+  lbs:
+  - '9992000000133'
+  - '9992000000042'
+  id: stromnetz-berlin-11-1-prose
+  status: needs_review
+  provenance:
+    sources:
+    - stromnetz-berlin:11.1
+    - page 32
+    drafted_by: openrouter:google/gemini-3.8-flash
+    checked_by: openrouter:anthropic/claude-haiku-5.5
+    citation:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 32
+      quote: '11.1 Überschusseinspeisung und steuerbare Verbrauchseinrichtung nach
+        § 14a EnWG Anwendung: • PV-Anlagen • KWK-Anlagen • z. B. Wärmepumpen mit Anschluss
+        nach Modul 2'
+  concept_key: stromnetz-berlin:11.1
+  review_reason: 'checker: The condition requires sve_modul14a = 2, but the page text
+    does not state any "SVE" or "Modul 14a" numbering that maps to the value 2. The
+    page mentions "Wärmepumpen mit Anschluss nach Modul 2" and a "Steuereinheit und
+    steuerbare Verbrauchseinrichtung" (SE SV), but it does not say that the SVE/§14a
+    module for the Messkonzept is 2. The mention of "Modul 2" refers to Wärmepumpen
+    connection, not to an sve_modul14a field value, so the field cannot be confirmed
+    as 2.'
+- title: '1.2 Volleinspeisung mit Speicher (separate Wechselrichter): prose condition'
+  when:
+    feed_in: full
+    battery_inverter: separate
+  lbs:
+  - '9992000000034'
+  id: stromnetz-berlin-1-2-prose
+  status: needs_review
+  provenance:
+    sources:
+    - stromnetz-berlin:1.2
+    - page 10
+    drafted_by: openrouter:google/gemini-3.8-flash
+    checked_by: openrouter:anthropic/claude-haiku-5.5
+    citation:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 10
+      quote: 1.2 Volleinspeisung mit Speicher Messkonzepte (separate Wechselrichter)
+  concept_key: stromnetz-berlin:1.2
+  review_reason: 'checker: The page supports battery_inverter "separate" (section
+    1.2 is titled "Volleinspeisung mit Speicher Messkonzepte (separate Wechselrichter)"
+    and covers systems with separate inverters for generation and storage). However,
+    the condition''s feed_in value "full" is only partly consistent: the heading says
+    "Volleinspeisung" (full feed-in), which does match "full". Yet the page also states
+    the storage is charged exclusively from the generation plant and discharged into
+    the public grid, and it lists exceptions (additional generators in parallel, KWK
+    plants possibly without inverter). The page does not define a field named "feed_in"
+    with value "full" in those words; it only gives the heading "Volleinspeisung".
+    Since the text supports the concept, the supported verdict hinges on whether "Volleinspeisung"
+    equals "full"; it does, so the more accurate verdict is that both fields are supported.'
+- title: '2.1 Überschusseinspeisung ohne Erzeugungsmessung und mit Speicher (gemeinsamer
+    Wechselrichter): prose condition'
+  when:
+    battery_inverter: shared
+  lbs:
+  - '9992000000042'
+  id: stromnetz-berlin-2-1-prose
+  status: machine_verified
+  provenance:
+    sources:
+    - stromnetz-berlin:2.1
+    - page 12
+    drafted_by: openrouter:google/gemini-3.8-flash
+    checked_by: openrouter:anthropic/claude-haiku-5.5
+    citation:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 12
+      quote: 2.1 Überschusseinspeisung ohne Erzeugungsmessung Messkonzepte und mit
+        Speicher (gemeinsamer Wechselrichter)
+  concept_key: stromnetz-berlin:2.1
+- title: '2.2 Überschusseinspeisung ohne Erzeugungsmessung und mit Speicher (separate
+    Wechselrichter): prose condition'
+  when:
+    battery_inverter: separate
+  lbs:
+  - '9992000000042'
+  id: stromnetz-berlin-2-2-prose
+  status: needs_review
+  provenance:
+    sources:
+    - stromnetz-berlin:2.2
+    - page 13
+    drafted_by: openrouter:google/gemini-3.8-flash
+    checked_by: openrouter:anthropic/claude-haiku-5.5
+    citation:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 13
+      quote: 2.2 Überschusseinspeisung ohne Erzeugungsmessung und mit Speicher (separate
+        Wechselrichter)
+  concept_key: stromnetz-berlin:2.2
+  review_reason: quote not on page 13
+- title: '3.2 Überschusseinspeisung mit Erzeugungsmessung und mit Speicher (gemeinsamer
+    Wechselrichter): prose condition'
+  when:
+    battery_inverter: shared
+  lbs:
+  - '9992000000133'
+  id: stromnetz-berlin-3-2-prose
+  status: machine_verified
+  provenance:
+    sources:
+    - stromnetz-berlin:3.2
+    - page 15
+    drafted_by: openrouter:google/gemini-3.8-flash
+    checked_by: openrouter:anthropic/claude-haiku-5.5
+    citation:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 15
+      quote: '3.2 Überschusseinspeisung mit Erzeugungsmessung Messkonzepte und mit
+        Speicher (gemeinsamer Wechselrichter) Anwendung: Seite/Umfang 15/33 • Anlagen
+        mit gemeinsamen Wechselrichtern für Erzeugungsanlagen und Spei- cher'
+  concept_key: stromnetz-berlin:3.2
+- title: '3.3 Überschusseinspeisung mit Erzeugungsmessung und mit Speicher (separate
+    Wechselrichter): prose condition'
+  when:
+    battery_inverter: separate
+  lbs:
+  - '9992000000133'
+  id: stromnetz-berlin-3-3-prose
+  status: machine_verified
+  provenance:
+    sources:
+    - stromnetz-berlin:3.3
+    - page 16
+    drafted_by: openrouter:google/gemini-3.8-flash
+    checked_by: openrouter:anthropic/claude-haiku-5.5
+    citation:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 16
+      quote: 3.3 Überschusseinspeisung mit Erzeugungsmessung Messkonzepte und mit
+        Speicher (separate Wechselrichter)
+  concept_key: stromnetz-berlin:3.3
+- title: '4.1 Überschusseinspeisung mit Erzeugungsmessungen, Abgrenzungsmessung und
+    mit Speicher (gemeinsamer Wechselrichter): prose condition'
+  when:
+    battery_inverter: shared
+  lbs:
+  - '9992000000167'
+  - '9992000000159'
+  id: stromnetz-berlin-4-1-prose
+  status: machine_verified
+  provenance:
+    sources:
+    - stromnetz-berlin:4.1
+    - page 18
+    drafted_by: openrouter:google/gemini-3.8-flash
+    checked_by: openrouter:anthropic/claude-haiku-5.5
+    citation:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 18
+      quote: 4.1 Überschusseinspeisung mit Erzeugungsmessun- Messkonzepte gen, Abgrenzungsmessung
+        und mit Speicher (gemeinsamer Wechselrichter)
+  concept_key: stromnetz-berlin:4.1
+- title: '4.2 Überschusseinspeisung mit Erzeugungsmessungen, Abgrenzungsmessung und
+    mit Speicher (separate Wechselrichter): prose condition'
+  when:
+    battery_inverter: separate
+  lbs:
+  - '9992000000167'
+  - '9992000000159'
+  id: stromnetz-berlin-4-2-prose
+  status: machine_verified
+  provenance:
+    sources:
+    - stromnetz-berlin:4.2
+    - page 19
+    drafted_by: openrouter:google/gemini-3.8-flash
+    checked_by: openrouter:anthropic/claude-haiku-5.5
+    citation:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 19
+      quote: 4.2 Überschusseinspeisung mit Erzeugungsmessun- Messkonzepte gen, Abgrenzungsmessung
+        und mit Speicher (separate Wechselrichter)
+  concept_key: stromnetz-berlin:4.2
+- title: '5.1 Überschusseinspeisung mit Erzeugungsmessungen, ohne Abgrenzungsmessung
+    und mit Speicher (gemeinsamer Wechselrichter): prose condition'
+  when:
+    battery_inverter: shared
+  lbs:
+  - '9992000000084'
+  - '9992000000133'
+  id: stromnetz-berlin-5-1-prose
+  status: machine_verified
+  provenance:
+    sources:
+    - stromnetz-berlin:5.1
+    - page 22
+    drafted_by: openrouter:google/gemini-3.8-flash
+    checked_by: openrouter:anthropic/claude-haiku-5.5
+    citation:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 22
+      quote: 5.1 Überschusseinspeisung mit Erzeugungsmessun- Messkonzepte gen, ohne
+        Abgrenzungsmessung und mit Speicher (gemeinsamer Wechselrichter)
+  concept_key: stromnetz-berlin:5.1
+- title: '5.2 Überschusseinspeisung mit Erzeugungsmessungen, ohne Abgrenzungsmessung
+    und mit Speicher (separate Wechselrichter): prose condition'
+  when:
+    battery_inverter: separate
+  lbs:
+  - '9992000000084'
+  - '9992000000133'
+  id: stromnetz-berlin-5-2-prose
+  status: machine_verified
+  provenance:
+    sources:
+    - stromnetz-berlin:5.2
+    - page 23
+    drafted_by: openrouter:google/gemini-3.8-flash
+    checked_by: openrouter:anthropic/claude-haiku-5.5
+    citation:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 23
+      quote: 5.2 Überschusseinspeisung mit Erzeugungsmessun- Messkonzepte gen, ohne
+        Abgrenzungsmessung und mit Speicher (separate Wechselrichter)
+  concept_key: stromnetz-berlin:5.2

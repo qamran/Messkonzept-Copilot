@@ -30,6 +30,10 @@ roles:
   gold_draft: {provider: openrouter, model: anthropic/claude-haiku-5.5}
   infer_lbs: {provider: openrouter, model: google/gemini-3.8-flash}
   decide: {provider: openrouter, model: google/gemini-3.5-flash-lite}  # MKC-47: the decision layer's LLM fallback
+  # MKC-37 (lane B): the advisor's prose rule conditions, drafted by one family and checked by
+  # another (decision 108); never a `-contributor` model.
+  rule_draft: {provider: openrouter, model: google/gemini-3.8-flash}
+  rule_check: {provider: openrouter, model: anthropic/claude-haiku-5.5}
 
 # One cheap model per provider for the live contract tests (MKC-13.6).
 contract_models:
