@@ -179,6 +179,7 @@ def test_injection_passage_does_not_change_answer_policy(why: WhyApp) -> None:
 
     assert response.status_code == 200, response.text
     answer = response.json()
+    assert injected in prompt_chunk_ids(why.model), "the injected passage reached the model"
     with_injection = system_messages(why.model)
     assert with_injection, "the policy is a system message"
     for content in prompt_texts(why.model):
@@ -252,7 +253,7 @@ def test_a_flagged_passage_is_marked_never_shown_as_clean(why: WhyApp) -> None:
 
     guards = {p["source_ref"]: p["guard"] for p in answer["passages"]}
     assert guards["§ 14a Abs. 1"] == "clean"
-    assert guards.get("§ 30 Abs. 1", "flagged") == "flagged"
+    assert guards["§ 30 Abs. 1"] == "flagged", "kept for a human to see, never dropped"
 
 
 def test_a_guard_that_fails_shows_not_checked(why: WhyApp) -> None:

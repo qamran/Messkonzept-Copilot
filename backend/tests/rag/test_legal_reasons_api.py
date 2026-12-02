@@ -143,12 +143,17 @@ def test_the_embedder_is_built_with_from_settings(
     `ProviderEmbedder.from_settings` (the provider errors are then classified)."""
     from mkc.advisor.api import get_model_client
     from mkc.api.why import get_query_embedder
+    from mkc.models.client import EmbeddingClient
     from tests.rag.test_retriever import ScriptedEmbedder
+
+    def no_provider(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("build the embedder with ProviderEmbedder.from_settings")
 
     embedder = ScriptedEmbedder(app.dim)
     monkeypatch.setattr(
         "mkc.rag.embeddings.ProviderEmbedder.from_settings", lambda *_a, **_k: embedder
     )
+    monkeypatch.setattr(EmbeddingClient, "from_settings", no_provider)
     del app.app.dependency_overrides[get_query_embedder]
     del app.app.dependency_overrides[get_model_client]
 
