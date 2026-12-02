@@ -21,6 +21,9 @@ Checks, for the non-merge commits in BASE..HEAD:
   - it names the ticket (`MKC-<n>` from the branch `mkc-<n>-<slug>`) and, with a PR
     number, `PR #<n>`, each as a whole word (`MKC-30` is not named by `MKC-309`, but
     `MKC-30.1` names it; `PR #7` is not named by `PR #70`; MKC-334.2).
+- **"Last updated" lines** (MKC-334.3, decision 131), on every branch: each Markdown file
+  the branch changed that has a `**Last updated:** dd.MM.yyyy, HH:mm` line carries a time
+  no older than the last branch commit that changed it, less 10 minutes.
 - **Ticket docs**, when the branch changed a non-Markdown file: the status doc gains a
   line naming `MKC-<n>`; the backlog gains one too, or a warning is printed (PR #304
   passed review without it).
@@ -39,12 +42,15 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 
 STATUS = "docs/241120261430-project-status.md"
 BACKLOG = "docs/superpowers/plans/241120261500-ticket-backlog.md"
 PYTEST = re.compile(r"^=+ (\d+ (?:passed|failed|error).*?) in [\d.]+s(?: \([\d:]+\))? =+\s*$")
 BRANCH = re.compile(r"^mkc-(\d+)-")
+STAMP = re.compile(r"^\*\*Last updated:\*\* (\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2})", re.MULTILINE)
+STAMP_SLACK = timedelta(minutes=10)  # decision 131: `date`, then the commit
 
 
 def git(*args: str) -> str:
@@ -181,6 +187,32 @@ def restart_problems(base: str, history: list[tuple[str, list[str]]], pr: int | 
     return found
 
 
+def stamp_problems(history: list[tuple[str, list[str]]]) -> list[str]:
+    """A `**Last updated:**` line older than the last branch commit that changed its file,
+    less STAMP_SLACK, is stale (MKC-334.3). Every Markdown file the branch's non-merge
+    commits changed, on code and docs-only branches alike; the commit's own wall-clock
+    time, as the line is local time taken with `date`."""
+    last: dict[str, str] = {}
+    for sha, files in history:
+        last.update((f, sha) for f in files if f.endswith(".md"))
+    root = Path(git("rev-parse", "--show-toplevel").strip())
+    found: list[str] = []
+    for path, sha in sorted(last.items()):
+        file = root / path
+        match = STAMP.search(file.read_text(encoding="utf-8")) if file.is_file() else None
+        if not match:
+            continue
+        stamp = datetime.strptime(match.group(1), "%d.%m.%Y, %H:%M")
+        when = datetime.fromisoformat(git("log", "-1", "--format=%cI", sha).strip())
+        when = when.replace(tzinfo=None)
+        if stamp < when - STAMP_SLACK:
+            found.append(
+                f"Last updated: {path} says {match.group(1)}, but {sha[:7]} changed it at "
+                f"{when:%d.%m.%Y, %H:%M}; take the time with `date` and update the line"
+            )
+    return found
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--base", default="origin/main")
@@ -207,6 +239,7 @@ def main(argv: list[str]) -> int:
     elif not pr:
         print("no PR body (no --body, no --pr): body checks skipped")
     found += restart_problems(args.base, history, pr)
+    found += stamp_problems(history)
     print(f"{len(history)} commits in {args.base}..HEAD (merges skipped)")
     for p in found:
         print(f"FAILED: {p}")
