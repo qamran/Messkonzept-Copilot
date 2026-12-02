@@ -19,6 +19,9 @@ The injection guard (decision 129): each relevant passage is screened once. A fl
 still goes to the model, inside its wrapper, with `FLAGGED_NOTE` before it; it is shown marked
 `flagged`, never dropped. No decision client, or a guard that raises: `not_checked`.
 
+Legal reasons (feature 72): `find_legal_reasons` searches with a query built from the site
+facts (`legal_query`); no model call. It never fails the recommendation: a search that cannot
+run is `unavailable`.
 """
 
 import json
@@ -36,6 +39,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.types import BigInteger
 
 from mkc.advisor.explain import RecordCitation
+from mkc.advisor.facts import SiteFacts
 from mkc.advisor.match import Concept, load_concepts
 from mkc.config import get_settings
 from mkc.decision.client import DecisionClient
@@ -43,7 +47,7 @@ from mkc.decision.wiring import guard_text
 from mkc.models.client import ModelClient
 from mkc.models.types import Message
 from mkc.rag.embeddings import QueryEmbedder
-from mkc.rag.passages import Guard, QuotedPassage
+from mkc.rag.passages import Guard, LegalReasons, QuotedPassage
 from mkc.rag.retriever import RetrievedChunk, retrieve, screen
 
 log = logging.getLogger(__name__)
@@ -59,6 +63,9 @@ MAX_QUESTION_CHARS = 1000
 
 WHY_K = 5
 """Passages retrieved per question."""
+
+LEGAL_K = 3
+"""Passages retrieved for a recommendation's legal reasons."""
 
 LINK_REMOVED = "[link removed]"
 """Replaces a link in the answer text that is not the URL of a cited passage."""
@@ -78,6 +85,8 @@ _DOCUMENTS = text(
     "SELECT c.id, d.source_id, d.title, d.url FROM chunk c "
     "JOIN corpus_document d ON d.id = c.document_id WHERE c.id = ANY(:ids)"
 ).bindparams(bindparam("ids", type_=ARRAY(BigInteger)))
+
+SVE_WORDS = {"heat_pump": "Wärmepumpe", "wallbox": "Ladepunkt Wallbox", "other": ""}
 
 
 class AnswerDraft(BaseModel):
@@ -178,6 +187,52 @@ def _quote(
 
 def _min_cosine(min_cosine: float | None) -> float:
     return get_settings().rag_min_cosine if min_cosine is None else min_cosine
+
+
+# --- legal reasons (feature 72) -------------------------------------------------------------
+
+
+def legal_query(facts: SiteFacts) -> str:
+    """The search for a site's legal reasons, from its facts (German, like the corpus)."""
+    parts = ["Messstellenbetrieb Messkonzept"]
+    for sve in facts.sve:
+        words = f"steuerbare Verbrauchseinrichtung {SVE_WORDS[sve.type]}".strip()
+        parts.append(f"§ 14a {words} Modul {sve.modul14a}" if sve.modul14a else words)
+    if facts.pv is not None:
+        parts.append("Erzeugungsanlage Photovoltaik Einspeisung")
+    if facts.battery is not None and facts.battery.present:
+        parts.append("Stromspeicher Batterie")
+    return " ".join(dict.fromkeys(parts))
+
+
+def find_legal_reasons(
+    session: Session,
+    facts: SiteFacts,
+    *,
+    embedder: QueryEmbedder | None,
+    decisions: DecisionClient | None,
+    min_cosine: float | None = None,
+) -> LegalReasons:
+    """The relevant passages for the site, quoted with their sources. Never raises: a search
+    that cannot run (no embedder, a provider or database error) is `unavailable`. The search
+    runs in a savepoint, so a database error leaves the caller's transaction usable."""
+    if embedder is None:
+        return LegalReasons(status="unavailable")
+    try:
+        with session.begin_nested():
+            relevant = _relevant(
+                session, legal_query(facts), LEGAL_K, embedder, _min_cosine(min_cosine)
+            )
+        if not relevant:
+            return LegalReasons(status="not_covered")
+        guards = _screen(relevant, decisions)
+        with session.begin_nested():
+            found = _quote(session, relevant, guards)
+    except Exception as error:
+        # The class only: a provider or database message can quote the query.
+        log.warning("legal reasons unavailable: %s", type(error).__name__)
+        return LegalReasons(status="unavailable")
+    return LegalReasons(status="found", passages=[f.quote for f in found])
 
 
 # --- "ask why" (feature 73) -----------------------------------------------------------------
