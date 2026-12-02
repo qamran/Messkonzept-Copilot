@@ -25,6 +25,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
   - `RecommendationCard` (`frontend/src/components/advisor/`): concept headings, LBS codes stated or inferred, the explanation, citations (operator, Messkonzept number, page, the document hash's first 12 characters), open questions; nothing but a notice when a shown concept has no citation.
   - `/advisor`: "Get recommendation" appears once `/questions` has answered (also with questions still open: they come back as the card's `unknown_fact` questions) and posts the confirmed facts; a new extraction or confirmation clears the card. `AdvisorPage.recommend.test.tsx` 11 passed; the development agent's `AdvisorPage.recommend.flow.test.tsx` (2 tests, written next to the code, each checked to fail on a page without the behaviour).
   - `test_explain_more.py` (development agent, 2 tests): a citation with another record's number is rejected; an open fact is named in the explanation also without a match (red first: the no-match text left it out; fixed in the next commit).
+  - Docs: design doc (section 7 `Recommendation`, section 9 step 5, decision 111, feature 55), backlog MKC-38 ("Interfaces" with both accepted deviations, "As built"), status doc (MKC-37 and MKC-307 done, the MKC-38 line, the 111–113 block row). No runbook step: the route reads the rule table and catalogue production already holds.
 
 ### MKC-38 red tests (test agent, 02.12.2026)
 
