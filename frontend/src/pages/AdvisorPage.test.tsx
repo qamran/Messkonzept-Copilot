@@ -86,9 +86,11 @@ describe('AdvisorPage (MKC-36)', () => {
     await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2))
     const [path, init] = vi.mocked(apiFetch).mock.calls[1]
     expect(path).toBe('/api/advisor/questions')
+    // MKC-315: a value set in the form takes its fact out of `unknown`.
     expect(JSON.parse(String(init?.body))).toEqual({
       ...FACTS,
       battery: { present: true, inverter: 'separate' },
+      unknown: [],
     })
   })
 

@@ -6,6 +6,7 @@ import { RecommendationCard } from '@/components/advisor/RecommendationCard'
 import { Button } from '@/components/ui/button'
 import {
   MAX_TEXT_CHARS,
+  applyAnswer,
   extractFacts,
   recommend,
   requiredQuestions,
@@ -17,6 +18,9 @@ import {
 // MKC-36: describe a site, confirm the extracted facts, see the follow-up questions.
 // MKC-38: then "Get recommendation" posts the confirmed facts and shows the recommendation.
 // The button waits for a click (no automatic call); open facts come back as open questions.
+// MKC-315: each open question has an answer control. An answer sets the fact on the confirmed
+// facts and re-runs the questions and the recommendation (no extra click); the facts card
+// shows the new facts.
 
 export interface Operator {
   id: string
@@ -27,12 +31,63 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+/** The question's options as buttons, or a number input and "Answer" without options. */
+function AnswerControl({
+  question,
+  disabled,
+  onAnswer,
+}: {
+  question: Question
+  disabled: boolean
+  onAnswer: (answer: string) => void
+}) {
+  const [count, setCount] = useState('')
+  if (question.options.length > 0) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        {question.options.map((option) => (
+          <Button
+            key={option}
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            onClick={() => onAnswer(option)}
+          >
+            {option}
+          </Button>
+        ))}
+        <span className="text-muted-foreground">Options: {question.options.join(', ')}</span>
+      </div>
+    )
+  }
+  const valid = /^\d+$/.test(count)
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        type="number"
+        min={0}
+        step={1}
+        aria-label="Number"
+        value={count}
+        onChange={(event) => setCount(event.target.value)}
+        className="w-24 rounded-md border bg-background px-2 py-1"
+      />
+      <Button type="button" size="sm" disabled={disabled || !valid} onClick={() => onAnswer(String(Number(count)))}>
+        Answer
+      </Button>
+    </div>
+  )
+}
+
 export function AdvisorPage({ operators }: { operators: Operator[] }) {
   const textId = useId()
   const operatorId = useId()
   const [text, setText] = useState('')
   const [operator, setOperator] = useState(operators[0]?.id ?? '')
   const [facts, setFacts] = useState<SiteFacts | null>(null)
+  /** Bumped on each answer: the facts card starts again from the answered facts. */
+  const [answers, setAnswers] = useState(0)
   const [questions, setQuestions] = useState<Question[] | null>(null)
   const [confirmed, setConfirmed] = useState<SiteFacts | null>(null)
   const [recommendation, setRecommendation] = useState<Recommendation | null>(null)
@@ -66,6 +121,25 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
       setQuestions(await requiredQuestions(site))
     } catch (caught) {
       setError(message(caught))
+    }
+  }
+
+  async function onAnswer(question: Question, answer: string) {
+    if (confirmed === null) return
+    const next = applyAnswer(confirmed, question.field, answer)
+    setBusy(true)
+    setError(null)
+    setConfirmed(next)
+    setFacts(next)
+    setAnswers((count) => count + 1)
+    setRecommendation(null)
+    try {
+      setQuestions(await requiredQuestions(next))
+      setRecommendation(await recommend(next))
+    } catch (caught) {
+      setError(message(caught))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -127,7 +201,7 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
         </p>
       )}
       {facts !== null && <DecisionNotices flagged={facts.flagged} unchecked={facts.unchecked} />}
-      {facts !== null && <FactsCard facts={facts} onConfirm={onConfirm} />}
+      {facts !== null && <FactsCard key={answers} facts={facts} onConfirm={onConfirm} />}
       {questions !== null &&
         (questions.length === 0 ? (
           <p>No further questions: the facts are complete.</p>
@@ -135,10 +209,14 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
           <ul className="space-y-2">
             {questions.map((question) => (
               <li key={question.field}>
-                <p>{question.text}</p>
-                {question.options.length > 0 && (
-                  <p className="text-muted-foreground">Options: {question.options.join(', ')}</p>
-                )}
+                <fieldset className="space-y-1">
+                  <legend>{question.text}</legend>
+                  <AnswerControl
+                    question={question}
+                    disabled={busy}
+                    onAnswer={(answer) => void onAnswer(question, answer)}
+                  />
+                </fieldset>
               </li>
             ))}
           </ul>

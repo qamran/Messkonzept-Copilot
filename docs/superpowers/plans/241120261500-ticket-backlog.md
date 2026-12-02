@@ -777,6 +777,23 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - [ ] Runbook describes the production key and mode (section "Production model settings (MKC-313)").
   - [ ] After deploy, `/advisor` extracts facts for a site description (the coordinator checks with the user).
 
+### MKC-315: Advisor, show candidates that depend on unknown facts
+
+- **Goal:** when a site fact is unknown, the advisor shows the concepts that would fit depending on the answer, instead of "No matching concept"; the user answers each open question with a click and can edit every fact.
+- **Scope:** fix found in production (02.12.2026, the user's first live try): an open generation meter gave "No matching concept", the questions had no answer control and the facts form lacked the generation meter and the households (issue #315 and its comment).
+- **Depends on:** MKC-37, MKC-38.
+- **Interfaces:**
+  - **Produces:** `MatchResult.conditional: list[ConditionalConcept]` (`depends_on: list[Dependency(field, value)]`); `Recommendation.status` `conditional`, `Recommendation.conditional`, `OpenQuestion.answers`; `applyAnswer(facts, field, answer)` in `frontend/src/lib/advisor.ts`. `POST /api/advisor/recommend` returns the new fields (no route change).
+- **Test:** the production site returns 2.2 (no generation meter) and 3.3 (generation meter) as conditional candidates with citations; answering "no generation meter, no further households" gives one match (2.2); the card, the answer controls and the facts form (frontend tests).
+- **Success criteria:**
+  - [ ] Unknown facts give conditional candidates with citations, not "no match".
+  - [ ] Answering the open questions narrows to one concept.
+  - [ ] The user tries the site above in production (checked with the user after the deploy; production's 2.2 row is already `human_verified`).
+- **As built (decision 112):**
+  - `mkc.advisor.match`: an open fact (a follow-up question's field, plus the inverter of an open battery) turns a failing condition into a `Dependency`; concepts that hold on the known facts with at least one dependency go to `conditional`. `status`, `candidates` and `pending_review` keep their MKC-37 meaning. A concept with an own `needs_review` row is never conditional.
+  - `mkc.advisor.explain`: status `conditional` when only conditional concepts fit; one citation per conditional concept; each open question names the concepts each answer leads to; beside a confirmed match the explanation names the confirmed concept first and lists the conditional ones apart. `check_citations` refuses an uncited conditional concept and a confirmed concept in a `none` or `conditional` result.
+  - `/advisor`: each open question is a group with its options as buttons (a number and "Answer" for the households); an answer re-runs the questions and the recommendation, and the facts card is remounted with the answered facts. The facts form covers PV system, feed-in, own generation meter, battery, inverter, §14a devices and further households; a value leaves `unknown`, "not stated" joins it, and a PV system switched on lists its generation meter unknown. The card shows the conditional concepts under "Depends on your answer" with `if <fact> is <value>`.
+
 ### MKC-39: E3, advisor evaluation
 
 - **Goal:** measure the advisor on the test scenarios for both operators.

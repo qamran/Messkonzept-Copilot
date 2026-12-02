@@ -65,12 +65,19 @@ describe('FactsCard details (MKC-36.4)', () => {
   })
 
   it('shows no edit fields for parts the site does not have', async () => {
+    // MKC-315: "PV system", "Battery", "Add §14a device" and "Further households" are always
+    // there now (every fact the matcher uses can be set); the fields of a part stay hidden
+    // while the site does not have it, and an untouched form confirms the facts unchanged.
     const onConfirm = vi.fn()
     render(<FactsCard facts={EMPTY} onConfirm={onConfirm} />)
 
     await userEvent.click(screen.getByRole('button', { name: /edit/i }))
 
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('combobox')).toEqual([screen.getByLabelText('PV system'), screen.getByLabelText('Battery')])
+    expect(screen.queryByLabelText(/PV feed-in/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/own generation meter/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Battery inverter/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/§14a/i)).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /confirm/i }))
     expect(onConfirm).toHaveBeenCalledWith(EMPTY)
   })

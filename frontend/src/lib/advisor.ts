@@ -116,17 +116,39 @@ export interface RecordCitation {
   page: number
 }
 
+// MKC-315 (decision 112): concepts that fit only depending on the answer to an open question.
+
+/** An open fact and the answer a conditional concept needs (the question's option). */
+export interface Dependency {
+  field: FactKey
+  value: string
+}
+
+export interface ConditionalConcept extends RecommendedConcept {
+  depends_on: Dependency[]
+}
+
+/** The conditional concepts one answer to an open question leads to. */
+export interface AnswerOutcome {
+  answer: string
+  record_keys: string[]
+}
+
 export interface OpenQuestion {
   kind: 'ambiguous' | 'pending_review' | 'unknown_fact' | 'no_match' | 'out_of_scope'
   text: string
   record_keys: string[]
   field: FactKey | null
+  /** MKC-315: on an `unknown_fact` question, the answers that lead to a conditional concept. */
+  answers: AnswerOutcome[]
 }
 
 export interface Recommendation {
   operator_id: string
-  status: 'match' | 'ambiguous' | 'none'
+  status: 'match' | 'ambiguous' | 'conditional' | 'none'
   concepts: RecommendedConcept[]
+  /** MKC-315: shown apart, never as the confirmed answer. */
+  conditional: ConditionalConcept[]
   explanation: string
   citations: RecordCitation[]
   questions: OpenQuestion[]
@@ -135,4 +157,31 @@ export interface Recommendation {
 /** The recommendation for confirmed facts, its citations checked in the backend. */
 export function recommend(facts: SiteFacts): Promise<Recommendation> {
   return postJson<Recommendation>('/api/advisor/recommend', facts)
+}
+
+const NO_PV: Pv = { kwp: null, feed_in: null, generation_metered: null }
+
+/** MKC-315: the facts after an answer to an open question; its key leaves `unknown`. */
+export function applyAnswer(facts: SiteFacts, field: FactKey, answer: string): SiteFacts {
+  const pv = facts.pv ?? NO_PV
+  const next: SiteFacts = { ...facts, unknown: facts.unknown.filter((key) => key !== field) }
+  switch (field) {
+    case 'pv.kwp':
+      return { ...next, pv: { ...pv, kwp: Number(answer) } }
+    case 'pv.feed_in':
+      return { ...next, pv: { ...pv, feed_in: answer as FeedIn } }
+    case 'pv.generation_metered':
+      return { ...next, pv: { ...pv, generation_metered: answer === 'yes' } }
+    case 'battery.present':
+      return { ...next, battery: { present: answer === 'yes', inverter: null } }
+    case 'battery.inverter':
+      return { ...next, battery: { present: true, inverter: answer as Inverter } }
+    case 'sve.modul14a':
+      return {
+        ...next,
+        sve: facts.sve.map((sve) => (sve.modul14a === null ? { ...sve, modul14a: Number(answer) as Modul14a } : sve)),
+      }
+    case 'extra_households':
+      return { ...next, extra_households: Number(answer) }
+  }
 }
