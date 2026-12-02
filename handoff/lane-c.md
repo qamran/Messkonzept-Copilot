@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 02.12.2026, 23:23
+**Last updated:** 02.12.2026, 23:25
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -285,6 +285,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **02.12.2026 23:25** Development agent (MKC-48.1): bands pinned per model id. `mkc.decision.thresholds` gains `BANDS_FILE`, `load_bands` and `pin_bands`; `Settings.decision_bands_file` (`MKC_DECISION_BANDS_FILE`, append blocks in `config.py` and `.env.example`); `backend/data/decision_bands.yaml` pins no model yet; the Dockerfile copies it and sets the variable (new test `tests/decision/test_bands_in_image.py`, red on the old Dockerfile). `triage_pages`, `guard_text` and the advisor's `apply_decisions` (three band reads in `mkc/advisor/facts.py`, lane B's file) read the bands of the model that answered. `uv run pytest -q tests/decision tests/advisor tests/test_config.py`: "537 passed, 3 deselected".
 
 - **02.12.2026 23:23** Development agent (MKC-48): sub-issues MKC-48.1 to 48.4 (#351 to #354) created, assigned, on the board, `In progress`. N4 fixed: `replay_key` takes an optional `output_method` (in the key only when set, so older keys stay as they were) and `ModelClient.chat_structured` passes its `method` through `_call`. `tests/decision/test_replay_method.py` and `tests/models`: "159 passed, 12 deselected".
 

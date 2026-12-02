@@ -1,0 +1,4 @@
+# Decision bands pinned per model id (MKC-48, decision 125). Written by
+# `mkc eval e8 --pin` from the dev split; a model id or band not listed keeps
+# `DEFAULT_BANDS`. Format: models: {<model id>: {<band name>: {low: .., high: ..}}}
+models: {}

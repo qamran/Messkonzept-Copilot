@@ -20,7 +20,7 @@ from typing import Any, Literal, get_args
 from pydantic import BaseModel, Field
 
 from mkc.decision.client import DecisionClient
-from mkc.decision.thresholds import DEFAULT_BANDS
+from mkc.decision.thresholds import load_bands
 from mkc.decision.types import Decisions, Flagged
 from mkc.decision.wiring import (
     INJECTION_QID,
@@ -248,17 +248,20 @@ def apply_decisions(facts: SiteFacts, decided: Decisions, text: str) -> SiteFact
     """The advisor's decisions on extracted facts (decisions 96 and 97). Fail-safe: only a
     confident label takes a household out of scope (never brings a site back), only a
     confident "stated" keeps a value, and anything but confidently clean input is flagged."""
+    bands = load_bands(decided.model_id)  # pinned for the answering model (MKC-48)
     injection = decided.nouls[INJECTION_QID].probability
-    flagged = [Flagged(text=text, source="user_input")] if flags(injection) else []
+    flagged = (
+        [Flagged(text=text, source="user_input")] if flags(injection, bands["injection"]) else []
+    )
     scope = decided.choices[SCOPE_QID]
     reason = _SCOPE_REASON.get(scope.choice)
-    confident = DEFAULT_BANDS["scope"].verdict(scope.confidence) == "yes"
+    confident = bands["scope"].verdict(scope.confidence) == "yes"
     if not facts.out_of_scope and reason is not None and confident:
         note = ScopeNote(reason=reason, message=NOT_COVERED[reason])
         return SiteFacts(operator_id=facts.operator_id, out_of_scope=[note], flagged=flagged)
     if facts.out_of_scope:
         return facts.model_copy(update={"flagged": flagged})
-    band = DEFAULT_BANDS["stated"]
+    band = bands["stated"]
     unstated = [
         key
         for key in FACT_KEYS

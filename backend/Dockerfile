@@ -50,12 +50,15 @@ COPY data/gold_split.yaml ./data/gold_split.yaml
 # The advisor's drafted rule rows and the Codeliste (MKC-37), through MKC_RULES_FILE and MKC_LBS_FILE.
 COPY data/rules.yaml ./data/rules.yaml
 COPY data/lbs_structures.yaml ./data/lbs_structures.yaml
+# The decision bands pinned per model id (MKC-48), through MKC_DECISION_BANDS_FILE.
+COPY data/decision_bands.yaml ./data/decision_bands.yaml
 
 ENV MKC_OPERATORS_FILE=/app/data/operators.yaml
 ENV MKC_PROMPTS_DIR=/app/prompts
 ENV MKC_GOLD_SPLIT_FILE=/app/data/gold_split.yaml
 ENV MKC_RULES_FILE=/app/data/rules.yaml
 ENV MKC_LBS_FILE=/app/data/lbs_structures.yaml
+ENV MKC_DECISION_BANDS_FILE=/app/data/decision_bands.yaml
 ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
