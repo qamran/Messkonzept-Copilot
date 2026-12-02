@@ -1,6 +1,6 @@
 # Lane E: runs page and trace view
 
-**Last updated:** 02.12.2026, 19:06
+**Last updated:** 02.12.2026, 19:07
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -74,6 +74,7 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 ## Recent log
 
+- **02.12.2026 19:07** Development agent: red tests for `created_at` and the Langfuse link form (`tests/runs/test_runs_extra.py`, 2 failed).
 - **02.12.2026 19:06** Development agent: sub-issues MKC-40.1 to 40.4 (#326–#329); the start logic moves to `mkc.harness.start`, `mkc run start` calls it (MKC-40.1).
 - **02.12.2026 19:00** Test agent: the trace test seeds the stored turns (`d4a7372`), the route test serves each endpoint's shape (`73ffd1a`); red run again: backend 30 failed, frontend 3 failed plus one file that fails on the missing page.
 - **02.12.2026 18:55** Test agent: red tests committed (`eee549b`..`ac00cee`, 7 commits).
