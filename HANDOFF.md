@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 02.12.2026, 20:37
+**Last updated:** 02.12.2026, 20:46
 
 This file is how agents resume work after a session restart.
 
@@ -23,7 +23,7 @@ This file is how agents resume work after a session restart.
 - **Remotes:**
   - `origin` = qamran/Messkonzept-Copilot (home, public)
   - `turing` = TuringCollegeSubmissions/qshahz-AE.CAP.AFA.1.1 (code-only mirror, no issues; ADR 005 option (c), decision 35)
-  - Both at `6c3a429` (merge of PR #318).
+  - Both at `c779de7` (merge of PR #330).
 - **`main` is protected:** PRs only, enforced for admins. Required checks: the `ci` jobs `backend`, `frontend`, `gitleaks`, `dependency-scan` and `docs` (since 25.11.2026 09:50, MKC-6.5) `image` (since 13:52, MKC-8) and `kind` (since 15:42, MKC-9); the branch must be up to date with `main`. `publish` is not required (skipped on PRs).
 - **Agent rules:** `AGENTS.md` (CLAUDE.md imports it). The development agent continues without asking and stops only for genuine decisions (decision 36).
 - **Done:**
@@ -67,7 +67,7 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 | C. Decision layer | MKC-46 → (47 after MKC-36, MKC-26) → (48 after MKC-31) | `handoff/lane-c.md` | MKC-47 done (PR #255, `5b3a101`); MKC-48 unblocked (MKC-31 merged 01.12.2026) |
 | D. RAG | MKC-49 → 50 → (51 after MKC-38) | `handoff/lane-d.md` | MKC-50 done (PR #216, `3636edb`); MKC-51 unblocked (MKC-38 merged 02.12.2026) |
 | E. Runs page | MKC-40 | `handoff/lane-e.md` | wave 9: PR #331 open (decisions 115–116 used, 117 not used); worktree `<lanes>/lane-e`, branch `mkc-40-runs-page` from `0abfd0c`; mutation pass running |
-| F. Catalogue view | MKC-41 | `handoff/lane-f.md` | wave 9: PR #330 open (decisions 118–119 used, 120 not used); worktree `<lanes>/lane-f`, branch `mkc-41-catalogue-view` from `0abfd0c`; mutation pass done (52/44/8), docs refresh before review |
+| F. Catalogue view | MKC-41 | `handoff/lane-f.md` | MKC-41 done (PR #330, `c779de7`, 02.12.2026; decisions 118–119, 120 not used); mutation pass 52/44/8; the lane's chain is done |
 
 Wave 7's worktree (cut from `origin/main` `77c9128`, branch pushed at 19:48): `<lanes>/lane-a` on `mkc-30-commit-catalogue`. It uses the Compose DB `qshahz-aecapafa11-db-1` on 5433, started by the coordinator.
 
@@ -153,7 +153,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 ## Next steps
 
 - **Next session, in this order (the user chose the core flow first):**
-  1. Merge queue: PR #330 (MKC-41), PR #331 (MKC-40) and this branch's PR (MKC-309), each after green CI, the docs-drift check and a review PASS; after each merge, update the other open PRs from `main` (expected conflicts: the router and nav lines and `app.py`'s `include_router` lines of lanes E and F).
+  1. Merge queue: PR #332 (MKC-309) and PR #331 (MKC-40), each after green CI, the docs-drift check and a review PASS; `main` (with PR #330) is merged into both by the coordinator (lane E's expected conflicts: the router and nav lines and `app.py`'s `include_router` lines).
   2. MKC-309 criterion 4: after its merge, record here the review verdicts of the next three lane PRs (no stale-docs finding).
   3. Lane F's open point: the catalogue shows operator ids (`stromnetz-berlin`); serve labels from lane A's operator config in a later ticket. Lane E's: `mkc run resume` keeps its own code; `resume_run` could replace it.
   4. MKC-317 (lane B: facts that separate 3.3, 4.2 and 5.2; today the answer "own generation meter: yes" ends with three candidates).
@@ -374,6 +374,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **02.12.2026 20:46** MKC-41 done. PR #330: CI green at `ca37fe6` (the coordinator's merge of `main`, two doc conflicts); docs-drift check FOUND two PR-body slips, fixed in the body; review PASS in round 1 (comment 7356636019, 19:44:00Z = 20:44); merged as `c779de7` (19:44:04Z = 20:44). `turing` both `c779de7`. #41 and sub-issues #323–#325 closed and Done. `cd` run 46955339523 queued behind run 46946873095 (PR #318's, whose `frontend` job still waits for a runner after the incident); the coordinator's script approves both runs' gates. Review notes (non-blocking): `/catalogue` has no client-side guard (MKC-43 makes it public); one invalid stored body would make both routes answer 500 (matters for MKC-288); the table shows operator ids. `main` merged into this branch (conflicts in the status doc and the design log resolved; MKC-41's status line set to done).
 - **02.12.2026 20:37** MKC-309: the gate passed at `dd1bf16` (2442 passed, 5 skipped); the PR body passed `pr_docs_report.py --body`. This commit names PR #332 here, so the report's "names the PR" check holds once it opens. PR #330 (lane F): `main` merged in by the coordinator (`ca37fe6`, two doc conflicts resolved); its docs-drift check found two PR-body slips ("wave 8", the merge in the commit list), fixed in the body.
 - **02.12.2026 20:29** MKC-309: the gate at `14b47d5` failed on `ruff format --check` (`test_pr_docs_report.py`, one signature); reformatted. Its new last step ran as designed: summary for `14b47d5`, no PR body yet, restart-file and status-doc checks passed.
 - **02.12.2026 20:21** PR #318 (MKC-289): CI ran on `fc66522` after the PR was closed and reopened (run 46941129254, `success`); review round 2 PASS (comment 7355085195, 18:44:35Z = 19:44); merged as `6c3a429` (18:44:40Z = 19:44); #289 closed and Done. `main` pushed to `turing` at 19:45:05: both `6c3a429`. `cd` run 46946873095 (created 19:03:51Z, delayed by the incident): `backend` gate approved 20:14:52, job `success` (19:14:54Z to 19:15:40Z); `frontend` queued for a runner, approved by the coordinator's script when its gate appears. Wave 9 started: #322 opened; lanes E (MKC-40) and F (MKC-41) cut from `0abfd0c`, red tests from 18:51 (F `f257000`) and 18:52 (E `eee549b`); PR #330 opened 19:18 and #331 19:27. `main` merged into this branch.
