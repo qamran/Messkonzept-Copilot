@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 02.12.2026, 23:32
+**Last updated:** 02.12.2026, 23:40
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -72,7 +72,7 @@ The tests import these; module paths and names are fixed, internals are free.
   - `WhyPanel({ recommendation })` in `@/components/advisor/WhyPanel`:
     - region "Legal reasons", only when the field exists: a blockquote per passage, a link named by the title (`https:` URLs only), the `source_ref`, "Flagged" or "Not checked" inside the passage's `li`, `article` or `figure` (the element around its blockquote); "Not covered by the sources"; "Legal reasons are unavailable";
     - region "Ask why" when a concept is shown: text box "Question", button "Ask" (disabled while blank), a "Concept" select when several concepts are shown;
-    - region "Answer": the text, its passages, "Messkonzept <n>, page <p>"; an alert when the request fails;
+    - region "Answer": the text, its passages, `Messkonzept <n>, page <p>`; an alert when the request fails;
     - no request before "Ask".
 
 ### Not covered by red tests (resolved by the development agent)
@@ -89,6 +89,7 @@ The tests import these; module paths and names are fixed, internals are free.
 
 ## Recent log
 
+- **02.12.2026 23:40** Development agent: `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc bash scripts/pre_pr.sh` exit 1 at `f39cf41`: every step green (`2565 passed, 5 skipped, 24 deselected, 6 warnings in 353.33s (0:05:53)`) except markdownlint: a double blank line at the end of ADR 004 (mine) and `MD033` on this file's pinned panel line (`Messkonzept <n>, page <p>` outside a code span). Both fixed.
 - **02.12.2026 23:32** Development agent: MKC-51.5, docs: decisions 127–129 in the design doc's decision log, ADR 004 amendment "the answer side", the status doc's MKC-51 line in wave 9 and its lane D section, the runbook section "Legal reasons and \"ask why\" (MKC-51)" (`MKC_RAG_MIN_COSINE`), the backlog's MKC-51 "As built" note; issue #51's Interfaces line amended on GitHub; this file's rulings, built list and lane B lines. Every `scripts/check_*.py` exits 0.
 - **02.12.2026 23:30** Development agent: own tests `frontend/src/components/advisor/WhyPanel.more.test.tsx` (null `legal_reasons`, no link from the answer text, the answer cleared on a new recommendation, a conditional concept, "Ask" disabled while the request runs): `Tests  5 passed (5)`; with the clearing removed by hand: `Tests  1 failed | 4 passed (5)`.
 - **02.12.2026 23:30** Development agent: MKC-51.4, the UI: `frontend/src/lib/why.ts` (`askWhy`, the types; `legal_reasons` may be null), `frontend/src/components/advisor/WhyPanel.tsx` (legal reasons, "Ask why", the answer; https links only; an answer is cleared when the recommendation changes; conditional concepts can be asked about), and in lane B's `AdvisorPage.tsx` one import line and one render line. The three red vitest files: `Test Files  3 passed (3)`, `Tests  19 passed (19)`. CI's frontend commands: `npm ci` exit 0, `npm run lint` and `npm run typecheck` clean, `npm test`: `Test Files  70 passed (70)`, `Tests  361 passed (361)` (with the next commit's test file), `npm run build` built.

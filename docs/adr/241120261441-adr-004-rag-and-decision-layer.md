@@ -146,4 +146,3 @@ Decisions 127 to 129, by the development agent of lane D.
 - **Untrusted passages:** a flagged passage still reaches the model, inside its wrapper, with a note before it, and is shown marked; a guard that could not run gives "not checked", never "clean".
 - **Legal reasons:** the recommendation quotes up to three relevant passages found from the site facts, with no model call; a search that cannot run is "unavailable" and never costs the recommendation.
 - **No live call** was made for MKC-51; the answer quality and the floor are measured in E7.
-
