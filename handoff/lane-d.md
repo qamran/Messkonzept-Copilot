@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 02.12.2026, 23:03
+**Last updated:** 02.12.2026, 23:08
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,19 +11,19 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-51` (`#51`), legal reasons and "ask why" (features 72 and 73): the test agent's red tests are committed and pushed: `bc20053`, `69fc04f` (backend) and `8310e51` (frontend). Next: the development agent.
+- `MKC-51` (`#51`), legal reasons and "ask why" (features 72 and 73): the test agent's red tests are committed and pushed: `bc20053`, `69fc04f`, `2e21a03` (backend) and `8310e51`, `9ad0d67` (frontend); red head `9ad0d67`. Next: the development agent.
 - Coordinator rulings (wave 9 brief): a stateless "why" request (recommendations have no id; amend #51's Interfaces line and say so in the PR body); no live model or embedding calls; "not covered" when no passage passes the threshold; carried findings N3 and N7 (MKC-47 review) and the MKC-50 trace and ranking items.
 
 ### Red tests (MKC-51)
 
 - Backend: `backend/tests/rag/why_fixtures.py` (shared: synthetic catalogue and corpus, scripted embedder, fake model, decision fakes), `test_why_api.py`, `test_legal_reasons_api.py`, `test_retriever_guard_unchecked.py`, `test_embed_trace_withheld_unit.py`.
-  - `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc uv run pytest tests/rag/test_why_api.py tests/rag/test_legal_reasons_api.py tests/rag/test_retriever_guard_unchecked.py tests/rag/test_embed_trace_withheld_unit.py -q`: `28 failed in 9.06s`.
+  - `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc uv run pytest tests/rag/test_why_api.py tests/rag/test_legal_reasons_api.py tests/rag/test_retriever_guard_unchecked.py tests/rag/test_embed_trace_withheld_unit.py -q` at `9ad0d67`: `28 failed in 14.49s`.
   - Reasons: the route is missing (`404 == 200`, detail `Not Found`); `ModuleNotFoundError: No module named 'mkc.rag.answer'` or `'mkc.api.why'`; `KeyError: 'legal_reasons'`; the raising guard escapes `retrieve` (`TransientModelError: decision provider down`); the embed trace keeps the message (`'Leaky: bad input: …' == 'Leaky: message withheld'`).
   - Untouched neighbours still green: `tests/rag/test_retriever_guard.py tests/advisor/test_recommend_api.py`: `10 passed in 1.98s`.
 - Frontend: `frontend/src/lib/why.test.ts`, `frontend/src/components/advisor/WhyPanel.test.tsx`, `frontend/src/pages/AdvisorPage.why.test.tsx`.
-  - `npx vitest run` on the three: `Test Files  3 failed (3)`, `Tests  2 failed | 1 passed (3)`.
-  - The two module files fail at collection (`Failed to resolve import "./why"` and `"./WhyPanel"`), so vitest prints no per-test count for them (2 and 14 tests). The page file's 2 fail on the missing regions. The 1 pass is the guard "adds no request to the recommendation flow" (true today, must stay true).
-  - `npx tsc -b`: `TS2307` for both missing modules. `npx eslint` on the three files: clean.
+  - `npx vitest run` on the three at `9ad0d67`: `Test Files  3 failed (3)`, `Tests  18 failed | 1 passed (19)`.
+  - The module files load `./why.ts` and `./WhyPanel.tsx` through `import.meta.glob`, so each test fails on its own: `AssertionError: src/components/advisor/WhyPanel.tsx exists: expected undefined to be defined` (14 lines printed) and `src/lib/why.ts exists` (2 lines printed). The page file's 2 fail on the missing regions. The 1 pass is the guard "adds no request to the recommendation flow" (true today, must stay true).
+  - `npx tsc -b`: no output. `npx eslint` on the three files: clean.
 
 ### Pinned interfaces (MKC-51)
 
@@ -41,9 +41,9 @@ The tests import these; module paths and names are fixed, internals are free.
   - no valid citation left: `not_covered` with `mkc.rag.answer.NOT_COVERED`;
   - nothing relevant (an empty corpus; or no shared term, no § reference and cosine 0): `not_covered` and no model call;
   - one model call per question; the record's title is in the prompt.
-- Injection: passage text only inside `<retrieved_passage>` blocks, with as many open as close tags in every message; the system messages are the same with and without the injected passage; a flagged passage, if shown, says `flagged`; a guard that raises, or no decision client: `not_checked`.
+- Injection: the injected passage reaches the model, its text only inside `<retrieved_passage>` blocks, with as many open as close tags in every message; the system messages are the same with and without the injected passage; a flagged passage the model cites is shown, marked `flagged` (never dropped); a guard that raises, or no decision client: `not_checked`.
 - Model-facing schema `mkc.rag.answer.AnswerDraft` (the fake answers with a tool call of that name): `text: str`, `passage_ids: list[int]`, `cites_record: bool`. Role: the existing `explain`.
-- `mkc.api.why.get_query_embedder`: the FastAPI dependency for the query embedder, built with `ProviderEmbedder.from_settings` (N7); `None`, never a provider embedder, while a test replaces `get_model_client`. The why route uses `mkc.advisor.api.get_model_client` and `get_decision_client`.
+- `mkc.api.why.get_query_embedder`: the FastAPI dependency for the query embedder, built with `ProviderEmbedder.from_settings` (N7; the test refuses `EmbeddingClient.from_settings`, so it never builds a provider embedder); `None`, never a provider embedder, while a test replaces `get_model_client`. The why route uses `mkc.advisor.api.get_model_client` and `get_decision_client`.
 - `POST /api/advisor/recommend` gains `legal_reasons: {"status": "found" | "not_covered" | "unavailable", "passages": [QuotedPassage]}`:
   - `found`: at least one relevant passage (the `§ 14a` heat-pump site finds a `§ 14a` Absatz);
   - an empty corpus: `not_covered`;
@@ -54,7 +54,7 @@ The tests import these; module paths and names are fixed, internals are free.
 - Frontend:
   - `@/lib/why` exports `askWhy(recordKey, question)` (POST `{record_key, question}`, throws with the status) and the types.
   - `WhyPanel({ recommendation })` in `@/components/advisor/WhyPanel`:
-    - region "Legal reasons", only when the field exists: a blockquote per passage, a link named by the title (`https:` URLs only), the `source_ref`, "Flagged" or "Not checked"; "Not covered by the sources"; "Legal reasons are unavailable";
+    - region "Legal reasons", only when the field exists: a blockquote per passage, a link named by the title (`https:` URLs only), the `source_ref`, "Flagged" or "Not checked" inside the passage's `li`, `article` or `figure` (the element around its blockquote); "Not covered by the sources"; "Legal reasons are unavailable";
     - region "Ask why" when a concept is shown: text box "Question", button "Ask" (disabled while blank), a "Concept" select when several concepts are shown;
     - region "Answer": the text, its passages, "Messkonzept <n>, page <p>"; an alert when the request fails;
     - no request before "Ask".
@@ -73,6 +73,7 @@ The tests import these; module paths and names are fixed, internals are free.
 
 ## Recent log
 
+- **02.12.2026 23:08** Test agent: after the advisor's review of the red tests: `2e21a03` (the flagged passage must be shown as flagged, the injected passage must reach the model, the N7 test refuses `EmbeddingClient.from_settings`) and `9ad0d67` (vitest loads the missing modules through `import.meta.glob`, so every test runs and fails on its own), both 23:07. Backend: `28 failed in 14.49s`. Frontend: `Tests  18 failed | 1 passed (19)`.
 - **02.12.2026 23:03** Test agent: red tests committed: `bc20053` and `69fc04f` (22:58), `8310e51` (23:01). Backend: `28 failed in 9.06s`. Frontend: `Test Files  3 failed (3)`, `Tests  2 failed | 1 passed (3)` (two files fail at collection). Commits over 200 lines (test files, split by concern): `bc20053` 601 lines (the shared fixtures and the "why" route tests), `69fc04f` 255 lines, `8310e51` 437 lines.
 - **28.11.2026 00:48** Development agent: `bash scripts/pre_pr.sh` exit 0 at `ab214ee` (00:45): `1056 passed, 1 skipped, 18 deselected, 4 warnings in 103.61s (0:01:43)`; `33 commits in origin/main..HEAD`; over 200 lines: `29ca7cd 282 lines`. Pushed; PR #216 opened (createdAt `2026-11-27T23:47:26Z`, 00:47 CET), assigned to `qamran`; `#50` and `#203`–`#207` set to Testing on the board.
 - **28.11.2026 00:43** Development agent: `bash scripts/pre_pr.sh` exit 1 at `0b92b87` (00:43): only `ruff format --check` failed (`tests/rag/test_retrieval_trace.py`, line endings of the appended pin test); `ruff format` fixed it.
