@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 23:08
+**Last updated:** 02.12.2026, 23:15
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -15,7 +15,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 - **Why (production, 02.12.2026):** PV surplus, a battery on its own inverter and an own generation meter "yes" gave 3.3, 4.2 and 5.2 at once. Their titles differ in "Erzeugungsmessung" / "Erzeugungsmessungen" and "Abgrenzungsmessung" / "ohne Abgrenzungsmessung"; no site fact covered either.
 - **Coordinator rulings (brief, 02.12.2026):** the new facts come from what the approved records print (the titles); derive (MKC-37) fills them, the questions (MKC-315) ask them with answer buttons, conditional candidates depend on them; fixtures shaped like 3.3, 4.2, 5.2 (synthetic, no live drafting run); migration `0021` only if the rule table needs columns (the tests need none: `when` is stored as JSON); if production's rule table must be re-derived after the deploy, the PR body says so (the coordinator runs `mkc advisor rules sync`). Criterion 2 (the user tries production) is a user task after the deploy.
-- **State:** red tests committed (`b3944bc` to `5e7812f`); the development agent builds next.
+- **State:** red tests committed (`b3944bc` to `5e7812f`, the race fix `30948fb`); the development agent builds next.
 
 #### MKC-317 red tests (test agent, 02.12.2026)
 
@@ -47,6 +47,12 @@ Red state (measured at 23:03, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/
 - Joint green was checked on a throwaway copy of `mkc/advisor` in the scratchpad (outside the worktree, not committed) built to the pinned interface: `tests/advisor` and `tests/decision` `553 passed`. The frontend has no such check. The production code is the development agent's to write.
 - `python scripts/commit_report.py origin/main`: over 200 lines, to disclose (test files): `b3944bc` 433, `beb7d1a` 234, `9dbc01e` 244.
 
+Fix after the red run (`30948fb`): the `/advisor` answers test's mock answered `/recommend` with 5.2 while the delimitation was still open, so a heading could come from the first answer; it now returns no concept until both answers are in. `separating_fixtures._machine_verified` also drops a review reason a re-draft may leave. Counts after the fix (measured at 23:13) are in the log entry of 23:15.
+
+#### Likely conflicts with existing frontend tests (for the development agent)
+
+These pin an exact `pv` or rule `when` and would fail if the new fields are always sent as `null`: `FactsCard.pv.test.tsx:33` (a new PV system), `FactsCard.edit.test.tsx:115`, `AdvisorPage.answers.test.tsx:135`, `AdvisorRulesPage.edit.test.tsx:146`, `AdvisorRulesPage.form.gaps.test.tsx:55`, `AdvisorRulesPage.test.tsx:244`. Either send the new fields only when the input has them, or change those expectations with a reason in the PR body.
+
 #### MKC-317 pinned interfaces (also in each test file's header)
 
 - `mkc/advisor/facts.py`: `Pv.several_plants: bool | None = None`, `Pv.delimitation: bool | None = None`; `FACT_KEYS` = `pv.kwp`, `pv.feed_in`, `pv.generation_metered`, `pv.several_plants`, `pv.delimitation`, `battery.present`, `battery.inverter`, `sve.modul14a`, `extra_households`; a `FACT_TEXT` line each; `ExtractedPv` carries both.
@@ -59,14 +65,16 @@ Red state (measured at 23:03, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/
 
 #### Open questions for the coordinator (MKC-317)
 
-1. Title against drawing: the tests pin the title (the ruling's "what the records print"). If a production 4.x or 5.x record's title does not say "Erzeugungsmessungen" (for example a hyphen left from the PDF, "Erzeugungsmessun- gen"), derive gives `several_plants: false`. Worth a look at the real records before the deploy.
+1. Title against drawing: the tests pin the title (the ruling's "what the records print"); the rule runs on every operator's records, not only Berlin's. If a production 4.x or 5.x record's title does not say "Erzeugungsmessungen" (for example a hyphen left from the PDF, "Erzeugungsmessun- gen"), derive gives `several_plants: false`. Worth a look at the real records before the deploy.
 2. The several-plants question is asked at every site with an own generation meter, also at an operator whose concepts never use it (feature 52 asks only result-changing facts; the questions do not see the rules). The alternative, asking only when the extraction listed it, would leave an unasked `None` and "no match" again.
 3. Production's rule table needs `mkc advisor rules sync` after the deploy (the derived rows gain the new conditions).
+4. Pinned without a ruling, for the coordinator to confirm: the delimitation is asked only after "several plants: yes" (nested, as the battery inverter); 3.3 gets an explicit one-plant condition, so in the production case of MKC-315 it now ranks before 2.2 with two dependencies; the frontend's new fields are optional and the UI strings are pinned exactly.
+5. Cross-lane: `FACT_TEXT` grows by two, so every advisor decision request carries two more "is it stated?" questions (lane C, MKC-48, evaluates that layer).
 
 ## MKC-315 (done: PR #316 merged 02.12.2026 16:41)
 
 - **Why (production, 02.12.2026, the user's first live try):** "Einfamilienhaus mit PV-Anlage, Überschusseinspeisung, Speicher mit eigenem Wechselrichter, keine Wärmepumpe." gave PV surplus, a battery on a separate inverter, no §14a device, the generation meter and further households unknown, and "No matching concept". The questions had no answer control ("Options: yes, no" as text) and the edit form had only feed-in, inverter and §14a module. The ticket's comment widens the scope to answer controls and a full edit form.
-- **State:** the test agent's red tests are committed (`7f72ec6` to `ecb367c`) and green; built by the development agent (`a8cf386` on); the gate passes; PR #316 open (Testing). The test agent's mutation pass is done (below): backend 41 tried, 40 killed, 1 survived; frontend 47 tried, 41 killed, 6 survived; all 7 survivors equivalent or near-equivalent. No sub-issues (a single-lane fix ticket; the commits name `#315`). Decision 112 (lane B block 111–113, the coordinator's rulings below).
+- **State:** the test agent's red tests are committed (`7f72ec6` to `ecb367c`) and green; built by the development agent (`a8cf386` on); the gate passes; PR #316 merged 02.12.2026 16:41 (Done). The test agent's mutation pass is done (below): backend 41 tried, 40 killed, 1 survived; frontend 47 tried, 41 killed, 6 survived; all 7 survivors equivalent or near-equivalent. No sub-issues (a single-lane fix ticket; the commits name `#315`). Decision 112 (lane B block 111–113, the coordinator's rulings below).
 - **Coordinator rulings (02.12.2026) on the open points below:** (1) `conditional` is a `Recommendation.status` only; `MatchResult.status` keeps its MKC-37 meaning, `MatchResult.conditional` is the new list; decision 112. (2) Mixed case (a confirmed match plus conditional concepts): the explanation names the confirmed concept as the recommendation and lists the conditional ones as depending on the answer, never mixed; pinned by the development agent's `test_explain_mixed.py` (red first). (3) Production's 2.2 drafted row is already `human_verified` there (the user reviewed all 5 on 02.12.2026); no action. **Success criterion 3 (the user tries the site in production) is checked with the user after the deploy.** (4) The households question naming no concept is fine; its text stays honest (no "leads to" part when no concept depends on it).
 - **Inverter check (the ticket's comment):** the edit form's inverter select starts from the facts. `FactsCard.edit.test.tsx` "shows the separate inverter the read view showed" (a pin, green before the change and after) renders the production facts, reads "Battery: separate inverter" and finds the select at `separate`. So "shared" in production was the user's change or a card kept from older facts; the card is now remounted after each answer (`AdvisorPage.answers.confirm.test.tsx`).
 - **Built:** the matcher's conditional concepts (`match.py`: `Dependency`, `ConditionalConcept`, `MatchResult.conditional`, `open_facts`); the explainer's `conditional` status, `Recommendation.conditional`, `OpenQuestion.answers` and the stricter `check_citations` (`explain.py`); the frontend types (`advisor.ts`) the card's "Depends on your answer" region (`RecommendationCard.tsx`); the full edit form (`FactsCard.tsx`); the answer controls on `/advisor` (`AdvisorPage.tsx`, `applyAnswer` in `advisor.ts`).
@@ -438,6 +446,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **02.12.2026 23:15** Test agent: MKC-317 race fix `30948fb` (the `/advisor` answers mock gives no concept until both answers are in; `_machine_verified` drops a stale review reason); measured at 23:13: backend new files `44 failed, 12 passed in 1.33s`; `tests/advisor` `51 failed, 367 passed in 32.08s`; frontend new files `Tests  20 failed | 3 passed (23)`, the advisor set `Tests  20 failed | 159 passed (179)`; the scratchpad copy of the pinned interface `553 passed`. Lint, format, typecheck pass. MKC-315 state line set to merged.
 - **02.12.2026 23:08** Test agent: MKC-317 red tests `b3944bc` to `5e7812f` (7 commits, branch `mkc-317-separating-facts` from `0ebb9e3`). Backend new files `44 failed, 12 passed in 1.12s`; `tests/advisor` `51 failed, 367 passed in 21.70s`; frontend new files `Tests  20 failed | 3 passed (23)`. Lint, format, mypy, typecheck pass. PR #316 (MKC-315) merged 16:41 (from `gh`).
 - **02.12.2026 16:26** Test agent: the coordinator's docs-drift item on PR #316: the review-fix log entry said 15:10, `ecb367c` was committed at 15:11; the entry now says 15:11 and the red-state line says the red run was measured at 15:10. The gate at `a435ba0` (logged here, before this change): `DATABASE_URL=…/mkc_lane_b bash scripts/pre_pr.sh` exit 0, `2420 passed, 5 skipped, 24 deselected, 6 warnings in 220.39s (0:03:40)`, `pre-PR gate: all steps passed`; over 200 lines `7f72ec6` 424, `bb1c6f4` 250, `cc7c7a4` 430, `b829602` 216, `42d941c` 313 (test files). The gate on this commit is in the PR body.
 - **02.12.2026 16:16** Test agent: MKC-315 mutation pass on `ee0a012`: backend 41 tried, 40 killed, 1 survived; frontend 47 tried, 41 killed, 6 survived (all equivalent or near-equivalent); gap tests `b829602` (backend, 12) and `42d941c` (frontend, 15). The gate on this commit is in the PR body.
