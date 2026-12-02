@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 02.12.2026, 23:19
+**Last updated:** 02.12.2026, 23:24
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -73,6 +73,7 @@ The tests import these; module paths and names are fixed, internals are free.
 
 ## Recent log
 
+- **02.12.2026 23:24** Development agent: MKC-51.2, the "why" route: `mkc.rag.passages` (`QuotedPassage`, `LegalReasons`; a leaf, so `explain.py` can use it), `mkc.rag.answer` (`answer_why`, `AnswerDraft`, `GroundedAnswer`, `ground`, `NOT_COVERED`, `MAX_QUESTION_CHARS = 1000`, `WHY_K = 5`, `LINK_REMOVED`, `FLAGGED_NOTE`), the prompt `backend/prompts/ask_why.v1.md` (its System section names the tags without angle brackets), `mkc.api.embedder.get_query_embedder` (a leaf; re-exported by `mkc.api.why`), `mkc.api.why` and two lines in `mkc/api/app.py` (the `why` import and `include_router`). `tests/rag/test_why_api.py tests/rag/test_why_policy.py tests/advisor`: `386 passed in 27.53s`.
 - **02.12.2026 23:19** Development agent: own red tests for the "why" policy (`tests/rag/test_why_policy.py`: links that are no cited source removed, a question cannot forge a passage, a flagged passage reaches the model with a note outside its wrapper, no embedder 503): `6 failed in 3.24s`.
 - **02.12.2026 23:18** Development agent: MKC-51.1: `RetrievedChunk.cosine` and `named` (the `_ROWS` query computes `1 - (embedding <=> query)`), `flagged: bool | None` (a raising guard gives None, logged by class, N3), `EmbedTrace.error` `<Class>: message withheld` (own helper; `CallTrace` keeps `_err`), `mkc.rag.answer.is_relevant` and `DEFAULT_MIN_COSINE = 0.5`, the `MKC_RAG_MIN_COSINE` block in `config.py` and `.env.example`. The relevance, guard-unchecked and trace-withheld tests plus the MKC-50 retriever and `tests/models` tests: `244 passed, 12 deselected in 22.44s`.
 - **02.12.2026 23:17** Development agent: sub-issues `#342`–`#346` created, on the board, linked to `#51`, In progress. Own red tests for the relevance signals (`tests/rag/test_relevance.py`: `cosine` and `named` per chunk, `is_relevant`, `MKC_RAG_MIN_COSINE` both sides of the floor): `11 failed in 16.27s`.

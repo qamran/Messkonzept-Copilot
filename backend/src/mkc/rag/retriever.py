@@ -204,11 +204,11 @@ def retrieve(
             tracers,
         )
     if guard is not None:
-        found = [replace(chunk, flagged=_screen(guard, chunk.text)) for chunk in found]
+        found = [replace(chunk, flagged=screen(guard, chunk.text)) for chunk in found]
     return found
 
 
-def _screen(guard: Callable[[str], bool], text: str) -> bool | None:
+def screen(guard: Callable[[str], bool], text: str) -> bool | None:
     """The guard's verdict, or None when it raises (a decision provider outage): the chunk
     is kept, marked not checked, and the retrieval goes on (MKC-47 review N3)."""
     try:

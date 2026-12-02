@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from mkc.advisor.api import router as advisor_router
-from mkc.api import catalogue, review, runs, runs_page
+from mkc.api import catalogue, review, runs, runs_page, why
 from mkc.api.auth import (
     KeyResolver,
     TokenVerifier,
@@ -100,4 +100,5 @@ def create_app(
     app.include_router(runs.router)  # MKC-30
     app.include_router(runs_page.build_router(settings))  # MKC-40
     app.include_router(catalogue.router)  # MKC-41
+    app.include_router(why.router)  # MKC-51
     return app
