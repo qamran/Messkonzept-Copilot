@@ -119,7 +119,7 @@ function FactsEdit({ facts, onChange }: { facts: SiteFacts; onChange: (facts: Si
         notStated={false}
         onChange={(value) =>
           value === 'yes'
-            ? set({ pv: pv ?? NO_PV }, [], [])
+            ? set({ pv: pv ?? NO_PV }, pv === null ? ['pv.generation_metered'] : [], [])
             : set({ pv: null }, [], ['pv.kwp', 'pv.feed_in', 'pv.generation_metered'])
         }
       />

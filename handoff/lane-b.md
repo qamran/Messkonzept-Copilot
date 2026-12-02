@@ -1,10 +1,10 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 15:28
+**Last updated:** 02.12.2026, 15:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (advisor: candidates that depend on unknown facts; built, PR next)
+- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (advisor: candidates that depend on unknown facts; built, PR opened)
 - **Branch and worktree:** `mkc-315-conditional-candidates` in `mkc-lanes/lane-b`, cut from `main` `427088e`
 - **Owns:** `backend/src/mkc/advisor/`, the advisor API routes (`/api/advisor/*`), the advisor UI pages and components (`frontend/src/pages/AdvisorPage*`, `frontend/src/pages/AdvisorRulesPage*`, `frontend/src/components/advisor/`, `frontend/src/lib/advisor*`)
 - **Decision numbers:** 111–113 (MKC-38 used 111, MKC-315 112; assigned by the coordinator); 108–110 (MKC-37); MKC-36 used 65–66 (67 not used)
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 ### MKC-315 (`#315`, advisor: show candidates that depend on unknown facts)
 
 - **Why (production, 02.12.2026, the user's first live try):** "Einfamilienhaus mit PV-Anlage, Überschusseinspeisung, Speicher mit eigenem Wechselrichter, keine Wärmepumpe." gave PV surplus, a battery on a separate inverter, no §14a device, the generation meter and further households unknown, and "No matching concept". The questions had no answer control ("Options: yes, no" as text) and the edit form had only feed-in, inverter and §14a module. The ticket's comment widens the scope to answer controls and a full edit form.
-- **State:** the test agent's red tests are committed (`7f72ec6` to `ecb367c`); the development agent builds against them. No sub-issues (a single-lane fix ticket; the commits name `#315`). Decision 112 (lane B block 111–113, the coordinator's rulings below).
+- **State:** the test agent's red tests are committed (`7f72ec6` to `ecb367c`) and green; built by the development agent (`a8cf386` on); the gate passes; PR next (number in the log). No sub-issues (a single-lane fix ticket; the commits name `#315`). Decision 112 (lane B block 111–113, the coordinator's rulings below).
 - **Coordinator rulings (02.12.2026) on the open points below:** (1) `conditional` is a `Recommendation.status` only; `MatchResult.status` keeps its MKC-37 meaning, `MatchResult.conditional` is the new list; decision 112. (2) Mixed case (a confirmed match plus conditional concepts): the explanation names the confirmed concept as the recommendation and lists the conditional ones as depending on the answer, never mixed; pinned by the development agent's `test_explain_mixed.py` (red first). (3) Production's 2.2 drafted row is already `human_verified` there (the user reviewed all 5 on 02.12.2026); no action. **Success criterion 3 (the user tries the site in production) is checked with the user after the deploy.** (4) The households question naming no concept is fine; its text stays honest (no "leads to" part when no concept depends on it).
 - **Inverter check (the ticket's comment):** the edit form's inverter select starts from the facts. `FactsCard.edit.test.tsx` "shows the separate inverter the read view showed" (a pin, green before the change and after) renders the production facts, reads "Battery: separate inverter" and finds the select at `separate`. So "shared" in production was the user's change or a card kept from older facts; the card is now remounted after each answer (`AdvisorPage.answers.confirm.test.tsx`).
 - **Built:** the matcher's conditional concepts (`match.py`: `Dependency`, `ConditionalConcept`, `MatchResult.conditional`, `open_facts`); the explainer's `conditional` status, `Recommendation.conditional`, `OpenQuestion.answers` and the stricter `check_citations` (`explain.py`); the frontend types (`advisor.ts`) the card's "Depends on your answer" region (`RecommendationCard.tsx`); the full edit form (`FactsCard.tsx`); the answer controls on `/advisor` (`AdvisorPage.tsx`, `applyAnswer` in `advisor.ts`).
@@ -95,6 +95,7 @@ Frontend:
 #### MKC-315 development agent's tests
 
 - `backend/tests/advisor/test_explain_mixed.py` (2, ruling 2, red first at `dff89f5`): a confirmed match (7) beside a conditional concept (3): status `match`, citations 7 then 3, no `ambiguous` question, the meter question's `yes` leads to 3; the explanation names 7, says "fits the confirmed site facts" once, then "depend on your answer", then 3 with `if own generation meter is yes`.
+- `frontend/src/components/advisor/FactsCard.pv.test.tsx` (1, red first at `43846ef`): a PV system switched on in the form lists `pv.generation_metered` unknown (the meter question is asked only when listed; otherwise nothing asks it and the matcher reads it unknown).
 - `frontend/src/pages/AdvisorPage.answers.confirm.test.tsx` (1, the coordinator's risk, red first at `8d0ab9b`): after an answer, Confirm posts the answered facts (`generation_metered: true`, `unknown: ['pv.kwp']`), not the old ones.
 
 ## MKC-313 (done: PR #314 merged 02.12.2026 13:54)
@@ -354,10 +355,11 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. Now: MKC-315 PR (development agent), then the test agent's mutation pass on `match.py`, `explain.py`, `advisor.ts`, `FactsCard.tsx`, `RecommendationCard.tsx` and `AdvisorPage.tsx`.
+1. Now: MKC-315 PR waits for green CI; then the test agent's mutation pass on `match.py`, `explain.py`, `advisor.ts`, `FactsCard.tsx`, `RecommendationCard.tsx` and `AdvisorPage.tsx`.
 
 ## Recent log
 
+- **02.12.2026 15:36** Development agent: the form lists a new PV system's generation meter unknown (`FactsCard.pv.test.tsx` red at `43846ef`, now green); decision 112 says it amends decision 111 (2), (3), (4), (6), with a pointer in 111; design section 12 and feature 52 name the full form and the answer clicks. The gate on `8f12338` (logged here, before this change): `DATABASE_URL=…/mkc_lane_b bash scripts/pre_pr.sh` exit 0, `2408 passed, 5 skipped, 24 deselected, 6 warnings in 230.08s (0:03:50)`, `pre-PR gate: all steps passed`, over 200 lines `7f72ec6` 424, `bb1c6f4` 250, `cc7c7a4` 430 (test agent). Frontend on `603ebb0`: lint and typecheck pass; the first `npm test` had 3 timeouts in lane A's untouched files (`ReviewPage.gold.diff`, `ReviewPage.linebreaks`, `BlindPanel`), green alone (`Tests  16 passed (16)`) and on the rerun `Test Files  53 passed (53)`, `Tests  278 passed (278)`; `npm run build` `✓ built in 2.54s`.
 - **02.12.2026 15:28** Development agent: docs: decision 112 in design section 18, the `Recommendation` line (section 7), section 9 step 6 and feature 55; status doc MKC-315 line (and the MKC-313 line set to done, PR #314 merged 13:54), the decision table row 111–113; backlog section MKC-315 with "As built"; this file's rulings, inverter check, changed tests and own tests. markdownlint found MD033 in the pinned-interfaces line (`<type>` outside a code span, from the red-test commit); put in a code span, `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0.
 - **02.12.2026 15:25** Development agent: the facts card remounts (a `key` bumped per answer) and starts from the answered facts; `npx vitest run src/pages/AdvisorPage src/components/advisor src/lib/advisor`: `Test Files  19 passed (19)`, `Tests  98 passed (98)`.
 - **02.12.2026 15:24** Development agent: answer controls on `/advisor` (a group per question, option buttons or a number and "Answer"; an answer posts `/questions` then `/recommend`). `AdvisorPage.test.tsx` "asks the questions for the edited facts" now expects `unknown: []` (reason in the MKC-315 section). Red test `AdvisorPage.answers.confirm.test.tsx`: Confirm after an answer re-posts the old facts (the meter question comes back); with "shows the answered fact in the facts card" `Tests  2 failed | 44 passed (46)` over `src/pages/AdvisorPage`.
