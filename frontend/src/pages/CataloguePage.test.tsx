@@ -133,6 +133,22 @@ describe('CataloguePage (MKC-41)', () => {
     }
   })
 
+  it('never marks an inferred code as stated anywhere on the page, the per-operator lists included', async () => {
+    serve(CATALOGUE, COMPARISON)
+    await table()
+
+    // 3-5 and 2.1 carry only inferred codes; Berlin's list also holds 1.1, stated on 2.1's code.
+    const inferredOnly = screen
+      .getAllByRole('listitem')
+      .filter((li) => [S35, B21].some((c) => (li.textContent ?? '').includes(`Messkonzept ${c.number}`)))
+    expect(inferredOnly.length).toBeGreaterThanOrEqual(2)
+    for (const li of inferredOnly) {
+      const text = li.textContent ?? ''
+      expect(text).not.toContain('(stated)')
+      if (/\d{13}/.test(text)) expect(text).toContain('(inferred)')
+    }
+  })
+
   it('lists two concepts of one operator that share a code in one cell, with the condition', async () => {
     serve(CATALOGUE, COMPARISON)
     const grid = await table()
