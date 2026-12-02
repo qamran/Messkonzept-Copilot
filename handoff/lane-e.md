@@ -1,6 +1,6 @@
 # Lane E: confirm before resuming a run (MKC-333)
 
-**Last updated:** 02.12.2026, 23:06
+**Last updated:** 02.12.2026, 23:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -32,6 +32,15 @@ All five fail with `TestingLibraryElementError: Unable to find role="dialog"` (t
 - PR #337 opened 02.12.2026 23:05; #333 and #336 are `Testing`.
 - Decision 130: not used (decision 116 applies unchanged). Docs: status doc (MKC-333 line, Resume note, decision table), design log row 130, backlog line under MKC-40.
 - CI's frontend commands: lint and typecheck clean, 67 files and 342 tests passed, build ok.
+
+## MKC-333: mutation pass (test agent)
+
+Mutated by hand, one at a time, reverted after each (`git checkout --`): `StartDialog.tsx` (`action` prop) and `RunsPage.tsx` (resume flow, Start disabled). Run: `npx vitest run src/pages/RunsPage src/components/runs`.
+
+- Tried 18, killed by the existing tests 10, survived 8, all 8 real gaps, all killed now.
+- Killed at once: the operator label shown as the id; no cost limit load on open; the confirm keeps the dialog open; the confirm resumes the first run; the confirm posts nothing; the cancel keeps the dialog open; the row lookup takes the first run; no dialog opens; a fixed cost limit; the start dialog confirming a resume.
+- Survivors (gap): the title always "Start a run", the button always "Confirm start", the default action turned to resume, the title condition inverted, the action prop not passed (five mutants, one wording gap); a null operator not named "an unknown operator"; the previous limit still shown when the dialog opens again; Start run not disabled while the resume dialog is open (unlike F22, a Start click would then open a second dialog, so a gap, not NE).
+- New tests: `frontend/src/pages/RunsPage.resume.mutants.test.tsx` (6 tests, green on the real code, each red on its mutant when re-run; Refs #336).
 
 ## In progress
 
