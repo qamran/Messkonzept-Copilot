@@ -1,6 +1,6 @@
 # Lane E: runs page and trace view
 
-**Last updated:** 02.12.2026, 19:59
+**Last updated:** 02.12.2026, 20:00
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -81,6 +81,7 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 
 ## Recent log
 
+- **02.12.2026 20:00** Development agent: the start confirmation dialog (`StartDialog`, `loadCostLimit`); `npx vitest run src/pages/RunsPage`: 25 passed.
 - **02.12.2026 19:59** Development agent: baseline cost and steps from `run_log`, `GET /api/runs/limits`; `uv run pytest -q tests/runs`: 36 passed.
 - **02.12.2026 19:58** Development agent: coordinator rulings on PR #331: red tests for baseline cost and steps from `run_log` and `GET /api/runs/limits` (2 failed), and for the start confirmation dialog (5 failed, including the test agent's start test, now confirming first).
 - **02.12.2026 19:39** Development agent: the status doc names PR #331; final gate next.

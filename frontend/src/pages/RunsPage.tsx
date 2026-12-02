@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 
 import { RunTable } from '@/components/runs/RunTable'
+import { StartDialog } from '@/components/runs/StartDialog'
 import { StatusPanel } from '@/components/runs/StatusPanel'
 import { TraceView } from '@/components/runs/TraceView'
 import { Button } from '@/components/ui/button'
 import {
   type BackupStatus,
   loadBackup,
+  loadCostLimit,
   loadRuns,
   loadTrace,
   loadUsage,
@@ -33,6 +35,10 @@ export function RunsPage({ operators }: { operators: Operator[] }) {
   const [operator, setOperator] = useState(operators[0]?.id ?? '')
   const [busy, setBusy] = useState(false)
   const [reloads, setReloads] = useState(0)
+  // The start waiting for confirmation (the user's decision, 02.12.2026) and the cost limit
+  // it names: undefined while loading, null when unreadable.
+  const [confirming, setConfirming] = useState<string | null>(null)
+  const [costLimit, setCostLimit] = useState<string | null | undefined>(undefined)
 
   useEffect(() => {
     let active = true
@@ -67,6 +73,18 @@ export function RunsPage({ operators }: { operators: Operator[] }) {
     }
   }
 
+  function askToStart(operatorId: string) {
+    setConfirming(operatorId)
+    setCostLimit(undefined)
+    void loadCostLimit().then(setCostLimit)
+  }
+
+  function confirmStart() {
+    const operatorId = confirming
+    setConfirming(null)
+    if (operatorId) void act(() => startRun(operatorId))
+  }
+
   async function openTrace(runId: number) {
     setMessage(null)
     try {
@@ -85,7 +103,7 @@ export function RunsPage({ operators }: { operators: Operator[] }) {
         className="flex flex-wrap items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault()
-          if (operator) void act(() => startRun(operator))
+          if (operator) askToStart(operator)
         }}
       >
         <label className="flex flex-col text-sm">
@@ -102,10 +120,18 @@ export function RunsPage({ operators }: { operators: Operator[] }) {
             ))}
           </select>
         </label>
-        <Button type="submit" disabled={busy || !operator}>
+        <Button type="submit" disabled={busy || !operator || confirming !== null}>
           Start run
         </Button>
       </form>
+      {confirming && (
+        <StartDialog
+          operator={operators.find((o) => o.id === confirming)?.label ?? confirming}
+          costLimit={costLimit}
+          onCancel={() => setConfirming(null)}
+          onConfirm={confirmStart}
+        />
+      )}
       {message && (
         <p role="alert" className="text-sm text-red-700">
           {message}

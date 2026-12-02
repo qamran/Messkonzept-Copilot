@@ -122,3 +122,15 @@ export function when(iso: string): string {
 export function linkTarget(url: string | null): string | undefined {
   return url && /^https?:\/\//i.test(url) ? url : undefined
 }
+
+/** The configured run cost limit in EUR (`GET /api/runs/limits`), or null when unreadable. */
+export async function loadCostLimit(): Promise<string | null> {
+  try {
+    const body = await json<{ max_cost_eur?: unknown }>('/api/runs/limits')
+    return typeof body.max_cost_eur === 'string' || typeof body.max_cost_eur === 'number'
+      ? String(body.max_cost_eur)
+      : null
+  } catch {
+    return null
+  }
+}
