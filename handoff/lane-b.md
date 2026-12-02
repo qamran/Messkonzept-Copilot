@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 12:03
+**Last updated:** 02.12.2026, 12:04
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -24,6 +24,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
   - `recommend(facts)` and the `Recommendation` types in `frontend/src/lib/advisor.ts`; `advisor.recommend.test.ts` 2 passed.
   - `RecommendationCard` (`frontend/src/components/advisor/`): concept headings, LBS codes stated or inferred, the explanation, citations (operator, Messkonzept number, page, the document hash's first 12 characters), open questions; nothing but a notice when a shown concept has no citation.
   - `/advisor`: "Get recommendation" appears once `/questions` has answered (also with questions still open: they come back as the card's `unknown_fact` questions) and posts the confirmed facts; a new extraction or confirmation clears the card. `AdvisorPage.recommend.test.tsx` 11 passed; the development agent's `AdvisorPage.recommend.flow.test.tsx` (2 tests, written next to the code, each checked to fail on a page without the behaviour).
+  - `test_explain_more.py` (development agent, 2 tests): a citation with another record's number is rejected; an open fact is named in the explanation also without a match (red first: the no-match text left it out).
 
 ### MKC-38 red tests (test agent, 02.12.2026)
 
