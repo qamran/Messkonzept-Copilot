@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 02.12.2026, 13:26
+**Last updated:** 02.12.2026, 13:31
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -16,7 +16,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 - **Why:** after the MKC-38 deploy, `POST /api/advisor/facts` answered 503 (`ModelConfigError`): production ran with the default `MKC_MODEL_MODE=replay` and had no OpenRouter key. The coordinator added `MKC_OPENROUTER_API_KEY` to `mkc-secrets` on the VM (02.12.2026); the live mode was missing.
 - **No test agent** (a one-line config change); the development agent wrote the red check itself. No sub-issues; the commits name `#313`. No decision number.
 - **Red check:** `scripts/check_helm.py` (run by the CI `docs` job and the pre-PR gate) now requires `env.MKC_MODEL_MODE: live` in the chart's `values.yaml`, `replay` in `ci-values.yaml` (the kind test calls no provider) and no override in `deploy/vm/values-production.yaml`. Seen red at `d24dc61` (the check over `main` `58162c2`): two problems, exit 1.
-- **Board:** #313 added to the board and set to In progress.
+- **Board:** #313 added to the board and set to In progress; PR #314 (`Closes #313`, assigned to `qamran`) added; both set to Testing.
 - **Fix:** `values.yaml` `env.MKC_MODEL_MODE: live`; `ci-values.yaml` `MKC_MODEL_MODE: replay` (the kind smoke test reads only `/health` and `/api/version`, which build no model client; the worker builds one only once it holds a run, and kind starts none). `python scripts/check_helm.py` exit 0. A copy with `MKC_MODEL_MODE: replay` added to the production values gives the override problem. No VM copy of the production values is needed: the deploy fetches the chart at the commit.
 - **Docs:** runbook section "Production model settings (MKC-313)" (key, mode, what is live, spend limits, key rotation), the `backend/.env` and `mkc-secrets` rows; status doc MKC-313 line; backlog MKC-313 section.
 
@@ -268,11 +268,12 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. Now: MKC-313, the chart setting, the runbook and the docs; then the gate and the PR.
+1. Now: PR #314 waits for green CI (including the kind job, which now runs with `MKC_MODEL_MODE: replay` set), then the review agent.
 2. After the MKC-313 merge and deploy: the coordinator checks `/advisor` extracts facts for a site description, then shows the user the core flow (MKC-38) with the production catalogue (19 Berlin records) and rule table.
 
 ## Recent log
 
+- **02.12.2026 13:31** Development agent: `bash scripts/pre_pr.sh` on `36e8e6a`: exit 0, `2375 passed, 5 skipped, 24 deselected, 6 warnings in 209.99s (0:03:29)`, `pre-PR gate: all steps passed`; no commit over 200 lines. Pushed; PR #314 opened from the template (created 13:30), assigned to `qamran`, added to the board; PR and #313 set to Testing.
 - **02.12.2026 13:26** Development agent: `bash scripts/pre_pr.sh` on `ffb4f6a` (with the two docs-fresh fixes below not yet committed): exit 0, `2375 passed, 5 skipped, 24 deselected, 6 warnings in 208.39s (0:03:28)`, `pre-PR gate: all steps passed`; no commit over 200 lines. Docs-fresh pass: the runbook called the `decide` calls a fallback (they are the fact checks of the decision layer, `MKC_DECISION_BACKEND=llm`); this file said the check was red "on `58162c2`" (it was red at `d24dc61`, the check over `58162c2`).
 - **02.12.2026 13:22** Development agent: the chart sets `MKC_MODEL_MODE: live`, the kind values `replay`; `python scripts/check_helm.py` exit 0. Runbook, status doc and backlog updated.
 - **02.12.2026 13:20** Development agent: MKC-313 red check in `scripts/check_helm.py`; `python scripts/check_helm.py` exit 1 with `deploy/helm/mkc/values.yaml: env.MKC_MODEL_MODE must be 'live', not None` and `deploy/helm/mkc/ci-values.yaml: env.MKC_MODEL_MODE must be 'replay', not None`. #313 on the board, In progress.
