@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 02.12.2026, 23:18
+**Last updated:** 02.12.2026, 23:19
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -73,6 +73,7 @@ The tests import these; module paths and names are fixed, internals are free.
 
 ## Recent log
 
+- **02.12.2026 23:19** Development agent: own red tests for the "why" policy (`tests/rag/test_why_policy.py`: links that are no cited source removed, a question cannot forge a passage, a flagged passage reaches the model with a note outside its wrapper, no embedder 503): `6 failed in 3.24s`.
 - **02.12.2026 23:18** Development agent: MKC-51.1: `RetrievedChunk.cosine` and `named` (the `_ROWS` query computes `1 - (embedding <=> query)`), `flagged: bool | None` (a raising guard gives None, logged by class, N3), `EmbedTrace.error` `<Class>: message withheld` (own helper; `CallTrace` keeps `_err`), `mkc.rag.answer.is_relevant` and `DEFAULT_MIN_COSINE = 0.5`, the `MKC_RAG_MIN_COSINE` block in `config.py` and `.env.example`. The relevance, guard-unchecked and trace-withheld tests plus the MKC-50 retriever and `tests/models` tests: `244 passed, 12 deselected in 22.44s`.
 - **02.12.2026 23:17** Development agent: sub-issues `#342`–`#346` created, on the board, linked to `#51`, In progress. Own red tests for the relevance signals (`tests/rag/test_relevance.py`: `cosine` and `named` per chunk, `is_relevant`, `MKC_RAG_MIN_COSINE` both sides of the floor): `11 failed in 16.27s`.
 - **02.12.2026 23:08** Test agent: after the advisor's review of the red tests: `2e21a03` (the flagged passage must be shown as flagged, the injected passage must reach the model, the N7 test refuses `EmbeddingClient.from_settings`) and `9ad0d67` (vitest loads the missing modules through `import.meta.glob`, so every test runs and fails on its own), both 23:07. Backend: `28 failed in 14.49s`. Frontend: `Tests  18 failed | 1 passed (19)`.
