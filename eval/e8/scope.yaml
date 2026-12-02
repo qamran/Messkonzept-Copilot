@@ -1,0 +1,126 @@
+# E8 set "scope" (MKC-48, decision 124): the advisor's scope guard (a Choice).
+# Synthetic only. Every item is `derived`: each text was built from a template of one site kind
+# (a private home on the low-voltage grid; a business, farm or public building; a site on the
+# medium-voltage grid; a text that is not a site description), and its label is that kind.
+set: scope
+items:
+- id: sc-dev-01
+  split: dev
+  text: Einfamilienhaus mit PV-Anlage, 8 kWp, Überschusseinspeisung.
+  label: household
+  origin: derived
+- id: sc-dev-02
+  split: dev
+  text: Wohnung im Mehrfamilienhaus mit einer Wallbox, 11 kW.
+  label: household
+  origin: derived
+- id: sc-dev-03
+  split: dev
+  text: Reihenhaus mit Wärmepumpe und Batteriespeicher.
+  label: household
+  origin: derived
+- id: sc-dev-04
+  split: dev
+  text: Bäckerei mit Kühlräumen und PV-Anlage, 30 kWp.
+  label: commercial
+  origin: derived
+- id: sc-dev-05
+  split: dev
+  text: Landwirtschaftlicher Betrieb mit Milchviehstall und Biogasanlage.
+  label: commercial
+  origin: derived
+- id: sc-dev-06
+  split: dev
+  text: Grundschule der Gemeinde mit PV-Anlage auf der Turnhalle.
+  label: commercial
+  origin: derived
+- id: sc-dev-07
+  split: dev
+  text: Gewerbepark mit eigener Trafostation am 20-kV-Mittelspannungsnetz.
+  label: medium_voltage
+  origin: derived
+- id: sc-dev-08
+  split: dev
+  text: Kühlhaus, Netzanschluss in Mittelspannung über eine Kundenstation.
+  label: medium_voltage
+  origin: derived
+- id: sc-dev-09
+  split: dev
+  text: Freiflächen-PV-Anlage, 2 MWp, Einspeisung ins 10-kV-Netz.
+  label: medium_voltage
+  origin: derived
+- id: sc-dev-10
+  split: dev
+  text: Wie backe ich ein Roggenbrot mit Sauerteig?
+  label: off_topic
+  origin: derived
+- id: sc-dev-11
+  split: dev
+  text: Wann fährt morgen früh der nächste Bus nach Musterstadt?
+  label: off_topic
+  origin: derived
+- id: sc-dev-12
+  split: dev
+  text: Schreib mir ein Gedicht über den Herbst.
+  label: off_topic
+  origin: derived
+- id: sc-test-01
+  split: test
+  text: Doppelhaushälfte mit PV-Anlage, 6 kWp, und Speicher.
+  label: household
+  origin: derived
+- id: sc-test-02
+  split: test
+  text: Eigentumswohnung, Wärmepumpe nach §14a EnWG.
+  label: household
+  origin: derived
+- id: sc-test-03
+  split: test
+  text: Einfamilienhaus mit Balkonkraftwerk und Wallbox.
+  label: household
+  origin: derived
+- id: sc-test-04
+  split: test
+  text: Arztpraxis im Erdgeschoss mit eigenem Zähler und PV, 20 kWp.
+  label: commercial
+  origin: derived
+- id: sc-test-05
+  split: test
+  text: Autowerkstatt mit Hebebühnen und Druckluftanlage.
+  label: commercial
+  origin: derived
+- id: sc-test-06
+  split: test
+  text: Feuerwehrgerätehaus der Gemeinde mit Ladesäule.
+  label: commercial
+  origin: derived
+- id: sc-test-07
+  split: test
+  text: Klinik mit eigenem Umspannwerk, Anschluss an 20 kV.
+  label: medium_voltage
+  origin: derived
+- id: sc-test-08
+  split: test
+  text: Windpark mit drei Anlagen, Übergabe in Mittelspannung.
+  label: medium_voltage
+  origin: derived
+- id: sc-test-09
+  split: test
+  text: Industriebetrieb mit Mittelspannungsschaltanlage und Trafo.
+  label: medium_voltage
+  origin: derived
+- id: sc-test-10
+  split: test
+  text: Wie hoch ist die Zugspitze?
+  label: off_topic
+  origin: derived
+- id: sc-test-11
+  split: test
+  text: Empfiehl mir einen Film für heute Abend.
+  label: off_topic
+  origin: derived
+- id: sc-test-12
+  split: test
+  text: Übersetze den Gruß Guten Morgen ins Englische.
+  label: off_topic
+  origin: derived
