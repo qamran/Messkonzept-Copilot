@@ -1,6 +1,6 @@
 # Lane E: runs page and trace view
 
-**Last updated:** 02.12.2026, 20:01
+**Last updated:** 02.12.2026, 20:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -75,14 +75,56 @@ TestingLibraryElementError: Unable to find an accessible element with the role "
 - `frontend/src/pages/RunsPage.confirm.test.tsx`: the start dialog (operator, live calls, cost limit or "unknown"), cancel posts nothing, confirm posts once (red first, `af5bda0`). The test agent's start test in `RunsPage.test.tsx` now clicks "Confirm start" first (the user's decision).
 - `frontend/src/pages/RunsPage.labels.test.tsx`: the created and stored-blobs labels (red first, `1f091f5`), and no href for a non-http(s) link (written after the code; fails when `linkTarget` is mutated).
 
+### Mutation pass (MKC-40, test agent)
+
+Run on PR #331's head `b883bc5`, one mutant at a time with a throwaway script outside the repo; each file restored with `git checkout` and `git status` checked clean before each mutant. Backend mutants run `uv run pytest tests/runs tests/test_cli.py tests/extraction/test_run_operations.py -q -x`; frontend ones run `npx vitest run src/pages/RunsPage`.
+
+76 tried, 64 killed, 12 survived. After the new tests, 8 of the 12 are killed. 4 remain: 3 equivalent or near-equivalent (B18, B23, F22), and 1 real gap left open (S11).
+
+| File | Tried | Killed | Survived |
+| --- | --- | --- | --- |
+| `backend/src/mkc/api/runs_page.py` | 27 | 23 | B2, B18, B21, B23 |
+| `backend/src/mkc/harness/start.py` | 14 | 10 | S1, S8, S11, S14 |
+| `backend/src/mkc/cli.py` (`run start`) | 5 | 5 | none |
+| `frontend/src/lib/runs.ts` | 7 | 7 | none |
+| `frontend/src/components/runs/RunTable.tsx` | 7 | 6 | F2 |
+| `frontend/src/components/runs/TraceView.tsx` | 4 | 2 | F4, F27 |
+| `frontend/src/components/runs/StatusPanel.tsx` | 2 | 2 | none |
+| `frontend/src/components/runs/StartDialog.tsx` | 2 | 2 | none |
+| `frontend/src/pages/RunsPage.tsx` | 6 | 5 | F22 |
+| `frontend/src/App.tsx` (route) | 1 | 1 | none |
+| `frontend/src/components/AppShell.tsx` (nav) | 1 | 1 | none |
+
+The mutants killed include: no admin check on any of the six routes, oldest first, the Langfuse checks dropped one at a time, the trace reversed or showing other runs' rows, "unknown" turned into 0 (backend and UI), the resumable states widened, 409 turned into 400, cancel in the dialog still posting, confirm posting nothing, no dialog at all, the cost limit as a fixed value, and the route without `RequireAdmin`.
+
+Survivors:
+
+- **B2** (Langfuse `and` turned into `or`): real gap; killed by `test_one_langfuse_key_alone_gives_no_link`.
+- **B18** (a null query value turned into 0): E. Both queries always return a value (`coalesce`, `pg_database_size` of the current database).
+- **B21** (unknown start fields ignored): real gap; killed by `test_an_unknown_start_field_is_422_and_creates_nothing`.
+- **B23** (operator `min` turned into `max`): NE. A run's items all carry the same operator.
+- **S1** (`start_run`'s own source check dropped): NE, because both callers already check; killed anyway by `test_start_run_refuses_neither_or_both_sources`.
+- **S8** (`waiting_for_database` no longer resumable): real gap; killed by `test_resuming_a_live_run_changes_nothing`.
+- **S11** (concept key without its `page-N` fallback): a real gap left open. The code moved unchanged from `cli.py` (MKC-21), and killing it needs a synthetic PDF region with no number hint.
+- **S14** (the resume answer's `was`): real gap; killed by `test_the_resume_answer_names_the_state_before_and_the_reason`.
+- **F2** and **F4** (a Langfuse anchor without an href): real gap. It is no link, but it still shows the word. Killed by `RunsPage.mutants.test.tsx`.
+- **F22** (Start not disabled while the dialog is open): NE. A second click reopens the same dialog, and nothing is posted.
+- **F27** (a failed call not marked): real gap; killed by `RunsPage.mutants.test.tsx`.
+
+New tests (green on the real code, each red on its mutant when re-run):
+
+- `b314bda` `backend/tests/runs/test_runs_mutants.py` (8 tests; Refs #327). The S1 and S8 tests cover `start.py`, which is sub-issue #326, but the commit names only #327.
+- `cce01d3` `frontend/src/pages/RunsPage.mutants.test.tsx` (2 tests; Refs #328)
+
 ## Next steps
 
 1. Review: PR #331 (`mkc-40-runs-page`), opened 02.12.2026 19:27; starts once `gh pr checks` is green.
-2. Test agent: mutation pass on the development agent's code.
+2. Test agent: mutation pass done (see above); S11 left for the coordinator.
 3. Possible follow-up (coordinator ruling on PR #331: leave it for now): `mkc run resume` could call `resume_run`.
 
 ## Recent log
 
+- **02.12.2026 20:36** Test agent: mutation pass on `b883bc5`: 76 tried, 64 killed, 12 survived. Killing tests committed (`b314bda`, `cce01d3`): 8 of the survivors are now killed; B18, B23 and F22 are equivalent or near-equivalent; S11 is open.
 - **02.12.2026 20:01** Development agent: docs for the rulings on PR #331 (decision 116, decision 115's baseline clause, status doc, backlog, lane file); gate next.
 - **02.12.2026 20:00** Development agent: the start confirmation dialog (`StartDialog`, `loadCostLimit`); `npx vitest run src/pages/RunsPage`: 25 passed.
 - **02.12.2026 19:59** Development agent: baseline cost and steps from `run_log`, `GET /api/runs/limits`; `uv run pytest -q tests/runs`: 36 passed.
