@@ -410,3 +410,54 @@ def tune_bands(result: E8Result, backend: str, *, precision: float = 1.0) -> dic
             yes_only=question_type(set_name) == "choice",
         )
     return bands
+
+
+# --- spend meters (coordinator ruling 3) ---------------------------------------------------
+
+
+class TraceMeter:
+    """A `ModelClient` trace hook that sums the EUR cost of the `llm` backend's calls (on
+    replay: the cost recorded with each reply)."""
+
+    def __init__(self) -> None:
+        self._eur = Decimal(0)
+
+    def __call__(self, trace: Any) -> None:
+        if trace.usage is not None:
+            self._eur += Decimal(str(trace.usage.cost_eur))
+
+    def spend(self) -> Decimal:
+        return self._eur
+
+
+class UsdMeter:
+    """The `jev` backend's spend: OpenRouter's `usage.cost` (USD) of each response, read on
+    the HTTP client this meter builds (`ClassifierResponse.usage` drops the field), in EUR at
+    `eur_per_usd` (the rate of `models.yaml`). A response without a cost makes the spend
+    unknown (None), never 0."""
+
+    def __init__(self, *, eur_per_usd: float) -> None:
+        self._rate = Decimal(str(eur_per_usd))
+        self._usd = Decimal(0)
+        self._unpriced = 0
+
+    def http_client(self, *, timeout: float, transport: Any = None) -> Any:
+        """The client to pass to `build_decision_model` (`transport`: a test seam)."""
+        from mkc.models.providers import decision_http_client
+
+        return decision_http_client(timeout=timeout, on_response=self._read, transport=transport)
+
+    def _read(self, response: Any) -> None:
+        response.read()
+        try:
+            cost = response.json()["usage"]["cost"]
+            self._usd += Decimal(str(cost))
+        except (ValueError, KeyError, TypeError):
+            self._unpriced += 1
+
+    def usd(self) -> Decimal | None:
+        return None if self._unpriced else self._usd
+
+    def spend(self) -> Decimal | None:
+        usd = self.usd()
+        return None if usd is None else usd * self._rate
