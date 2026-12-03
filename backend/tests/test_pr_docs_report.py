@@ -337,6 +337,7 @@ def test_a_status_doc_change_from_a_merge_of_main_passes(repo: Path) -> None:
     _commit(repo, "MKC-41: coordinator", {STATUS: "- MKC-41 line\n"})
     _git(repo, "checkout", "-q", "mkc-42-thing")
     _git(repo, "merge", "-q", "--no-edit", "main")
+    _git(repo, "tag", "-f", "base", "main")  # the base is origin/main, which holds it
     code, out = _report(repo)
     assert code == 0, out
 

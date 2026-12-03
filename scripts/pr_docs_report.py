@@ -21,9 +21,9 @@ Checks, for the non-merge commits in BASE..HEAD:
     non-Markdown file; a commit that touches only `uv.lock` or migrations is exempt (the
     coordinator's `uv lock` and migration re-chain on a lane branch; all or nothing, so a
     re-chain commit touches only those files, decision 131);
-  - it names the ticket (`MKC-<n>` from the branch `mkc-<n>-<slug>`) and, with a PR
-    number, `PR #<n>`, each as a whole word (`MKC-30` is not named by `MKC-309`, but
-    `MKC-30.1` names it; `PR #7` is not named by `PR #70`; MKC-334.2).
+  - it names the ticket (`MKC-<n>` from the branch `mkc-<n>-<slug>`) as a whole word
+    (`MKC-30` is not named by `MKC-309`, but `MKC-30.1` names it; MKC-334.2). It need not
+    name the PR: MKC-396 (decision 142) dropped the PR-naming commit.
 - **"Last updated" lines** (MKC-334.3, decision 131), on every branch: each Markdown file
   the branch changed that has a `**Last updated:** dd.MM.yyyy, HH:mm` line carries a time
   no older than the last branch commit that changed it, less 10 minutes.
@@ -33,9 +33,16 @@ Checks, for the non-merge commits in BASE..HEAD:
   head, is no later than the committer time (its own offset, minute precision) of the
   branch commit that last wrote it (`git blame`). A line from `main` is not checked; a
   later commit that corrects a late line clears it.
-- **Ticket docs**, when the branch changed a non-Markdown file: the status doc gains a
-  line naming `MKC-<n>`; the backlog gains one too, or a warning is printed (PR #304
-  passed review without it).
+- **One writer for the status doc** (MKC-396, decision 142), on every branch: a branch
+  whose non-merge commits change a `handoff/lane-*.md` file (a lane PR) and the status
+  doc fails; the coordinator writes the status doc. Lines a merge of `main` brings in are
+  not the branch's own.
+- **Ticket docs**, when the branch changed a non-Markdown file: a warning when the
+  backlog or, on a branch without a lane file, the status doc gains no line naming
+  `MKC-<n>` (MKC-396: the coordinator's PR adds a lane ticket's status doc line).
+- **A carried pytest line** (MKC-396): a docs-only gate writes "pytest carried forward
+  from the green gate at <sha>" into its log; the summary keeps that head as
+  `carried_from`, and the report prints it.
 
 Usage:
   python scripts/pr_docs_report.py [--base BASE] [--body FILE | --pr N]
@@ -61,6 +68,8 @@ BRANCH = re.compile(r"^mkc-(\d+)-")
 STAMP = re.compile(r"^\*\*Last updated:\*\* (\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2})", re.MULTILINE)
 STAMP_SLACK = timedelta(minutes=10)  # decision 131: `date`, then the commit
 LOG_ENTRY = re.compile(r"^- \*\*(\d{2}\.\d{2}\.\d{4} \d{2}:\d{2})\*\*")
+CARRIED = re.compile(r"^pytest carried forward from the green gate at ([0-9a-f]{7,40})\s*$", re.M)
+LANE_FILE = re.compile(r"handoff/lane-[\w-]+\.md")
 
 
 def git(*args: str) -> str:
@@ -80,12 +89,18 @@ def pytest_counts(text: str) -> list[str]:
 
 
 def write_summary(log: Path, summary: Path) -> None:
-    counts = pytest_counts(log.read_text(encoding="utf-8", errors="replace"))
+    text = log.read_text(encoding="utf-8", errors="replace")
+    counts = pytest_counts(text)
     head = git("rev-parse", "HEAD").strip()
     summary.parent.mkdir(parents=True, exist_ok=True)
-    data = {"head": head, "pytest": counts[-1] if counts else None}
+    data: dict[str, str | None] = {"head": head, "pytest": counts[-1] if counts else None}
+    carried = CARRIED.search(text)
+    note = ""
+    if carried:  # MKC-396: a docs-only gate carries the last green gate's line forward
+        data["carried_from"] = carried.group(1)
+        note = f" (carried from {carried.group(1)[:7]}, docs only since)"
     summary.write_text(json.dumps(data), encoding="utf-8")
-    print(f"gate summary: head {head[:7]}, pytest {data['pytest']}")
+    print(f"gate summary: head {head[:7]}, pytest {data['pytest']}{note}")
 
 
 def commits(base: str) -> list[tuple[str, list[str]]]:
@@ -166,13 +181,26 @@ def added_lines(base: str, path: str) -> str:
     return "\n".join(l for l in diff.splitlines() if l.startswith("+") and not l.startswith("+++"))
 
 
-def restart_problems(base: str, history: list[tuple[str, list[str]]], pr: int | None) -> list[str]:
+def status_writer_problems(history: list[tuple[str, list[str]]]) -> list[str]:
+    """MKC-396 (decision 142): a lane PR touches no status-doc line; the coordinator
+    writes the status doc. Only the branch's non-merge commits count."""
+    touched = {f for _, files in history for f in files}
+    lanes = sorted(f for f in touched if LANE_FILE.fullmatch(f))
+    if lanes and STATUS in touched:
+        return [
+            f"status doc: {STATUS} changed on a lane branch ({', '.join(lanes)}); "
+            "lanes never edit the status doc, the coordinator writes it"
+        ]
+    return []
+
+
+def restart_problems(base: str, history: list[tuple[str, list[str]]]) -> list[str]:
     code = [i for i, (_, files) in enumerate(history) if any(map(is_code, files)) and not exempt(files)]
     if not code:
         return []
     found: list[str] = []
     touched = {f for _, files in history for f in files}
-    lanes = sorted(f for f in touched if re.fullmatch(r"handoff/lane-[\w-]+\.md", f))
+    lanes = sorted(f for f in touched if LANE_FILE.fullmatch(f))
     candidates = lanes or (["HANDOFF.md"] if "HANDOFF.md" in touched else [])
     branch = git("rev-parse", "--abbrev-ref", "HEAD").strip()
     match = BRANCH.match(branch)
@@ -187,13 +215,13 @@ def restart_problems(base: str, history: list[tuple[str, list[str]]], pr: int | 
         text = Path(git("rev-parse", "--show-toplevel").strip(), path).read_text(encoding="utf-8")
         if key and not names(key, text):
             found.append(f"restart file: {path} does not name {key}")
-        if pr and not names(f"PR #{pr}", text):
-            found.append(f"restart file: {path} does not name PR #{pr}")
     if key:
-        if not names(key, added_lines(base, STATUS)):
-            found.append(f"status doc: {STATUS} gains no line naming {key}")
-        if not names(key, added_lines(base, BACKLOG)):
-            print(f"warning: {BACKLOG} gains no line naming {key}; check its section is current")
+        docs = [(BACKLOG, "check its section")]
+        if not lanes:  # a lane branch never writes the status doc
+            docs.insert(0, (STATUS, "add it in the coordinator's PR"))
+        for doc, who in docs:
+            if not names(key, added_lines(base, doc)):
+                print(f"warning: {doc} gains no line naming {key}; {who}")
     return found
 
 
@@ -306,7 +334,8 @@ def main(argv: list[str]) -> int:
         found += body_problems(body, [sha for sha, _ in history], summary)
     elif not pr:
         print("no PR body (no --body, no --pr): body checks skipped")
-    found += restart_problems(args.base, history, pr)
+    found += status_writer_problems(history)
+    found += restart_problems(args.base, history)
     found += stamp_problems(args.base, history)
     print(f"{len(history)} commits in {args.base}..HEAD (merges skipped)")
     for p in found:
