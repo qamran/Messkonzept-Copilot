@@ -1,6 +1,6 @@
 # Lane G: pr_docs_report.py hardening and written times
 
-**Last updated:** 03.12.2026, 01:52
+**Last updated:** 03.12.2026, 01:59
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-305` (`#305`): red tests committed (`71c832f`, `dc2cd3d`); the development agent built sub-issues #361 (the late check), #362 (gate and CI), #363 (AGENTS.md, the template stamp) and #364 (decision 132, ADR 005, status doc, backlog). The check covers `**Last updated:**` lines and `- **dd.MM.yyyy HH:MM**` log entries in `HANDOFF.md`, `handoff/lane-*.md` and the status doc; each line, as it stands at the head, must be no later than the committer time of the branch commit that last wrote it (`git blame`, the commit's own offset, minute precision); lines from `main` and merge commits are skipped; a correcting commit clears a late line.
+- `MKC-305` (`#305`): PR #366 open (assigned to `qamran`; the ticket and sub-issues #361–#364 in `Testing`); red tests committed (`71c832f`, `dc2cd3d`); the development agent built sub-issues #361 (the late check), #362 (gate and CI), #363 (AGENTS.md, the template stamp) and #364 (decision 132, ADR 005, status doc, backlog). The check covers `**Last updated:**` lines and `- **dd.MM.yyyy HH:MM**` log entries in `HANDOFF.md`, `handoff/lane-*.md` and the status doc; each line, as it stands at the head, must be no later than the committer time of the branch commit that last wrote it (`git blame`, the commit's own offset, minute precision); lines from `main` and merge commits are skipped; a correcting commit clears a late line.
 - The coordinator's rulings on the test agent's questions (03.12.2026, decision 132): (1) a late line that a later commit corrects clears (blame at the head, only lines whose commit is a non-merge commit of `base..HEAD`); (2) CI's `docs` job gets `fetch-depth: 0` and a literal `python3 scripts/pr_docs_report.py --base origin/main` step; (3) `handoff/TEMPLATE.md` is not covered; (4) the pinned interface (`path:line`, the literal CI command) stands.
 - Changed tests of earlier tickets (reasons in the PR body): `test_pre_pr.py` (the gate now runs the report twice: its own call, then CI's line), `test_check_handoff.py` (the template stamp read from the file, criterion 3).
 
@@ -32,11 +32,12 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Next steps
 
-1. Development agent: the gate, the docs-fresh pass, the PR body (`--body`), push, the PR, the PR-naming step and `--pr <n>`.
+1. Coordinator: the docs-drift pass and the review of PR #366 once `gh pr checks` is green.
 2. Test agent: the mutation pass on `scripts/pr_docs_report.py` (`late_problems`, `blamed_lines`, `is_logged`), `check_agents.py` and `pre_pr.sh`.
 
 ## Recent log
 
+- **03.12.2026 01:59** Development agent: PR #366 opened (assigned to `qamran`); #305 and sub-issues #361–#364 set to `Testing`. The gate at `e070abe` exited 0 (`2690 passed, 5 skipped, 24 deselected, 6 warnings in 313.69s (0:05:13)`); `pr_docs_report.py --body` exit 0. This commit names the PR.
 - **03.12.2026 01:52** Development agent: the gate at `299850a` exited 0 (`2690 passed, 5 skipped, 24 deselected, 6 warnings in 310.46s (0:05:10)`). Docs-fresh pass: the test section names the red state at `dc2cd3d`; decisions 114 and 131 point to decision 132.
 - **03.12.2026 01:46** Development agent: MKC-305.4: decision 132 (the rulings 1 to 4) in the design doc, the ADR 005 amendment, the status doc (MKC-305 line in wave 9, block 132 in the table, stamp), the backlog section. markdownlint: `0 error(s)`.
 - **03.12.2026 01:44** Development agent: MKC-305.3: AGENTS.md "Restart files" names `scripts/pr_docs_report.py` and the "later than" rule (fix in a new commit); `check_agents.py` fails the paragraph without either. `test_check_handoff.py` reads the template stamp from `handoff/TEMPLATE.md`. The four test files: `111 passed`.
