@@ -403,6 +403,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **03.12.2026 19:46** Development agent (MKC-355.1): own tests in `backend/tests/eval/test_e8_form_details.py`; with the acceptance tests, `uv run pytest tests/eval/test_e8_form_details.py tests/eval/test_e8_form_api.py -q`: "38 passed in 4.14s"; `uv run pytest tests/eval tests/decision tests/api tests/test_config.py tests/test_cli.py -q`: "491 passed, 3 deselected in 29.52s".
+
 - **03.12.2026 19:46** Development agent (MKC-355.1): the answer route and `GET /api/eval/answers`. `uv run pytest tests/eval/test_e8_form_api.py -q`: "23 passed in 2.82s".
 
 - **03.12.2026 19:42** Development agent (MKC-355.1): `mkc.api.eval_sets` with `GET /api/eval/disagreements` and the 503 for a missing directory; one `include_router` line. `uv run pytest tests/eval/test_e8_form_api.py -q`: "17 failed, 6 passed" (the answer routes are next).
