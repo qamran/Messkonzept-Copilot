@@ -1,6 +1,6 @@
 # Lane G: pr_docs_report.py hardening and written times
 
-**Last updated:** 03.12.2026, 01:38
+**Last updated:** 03.12.2026, 01:40
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -34,6 +34,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **03.12.2026 01:40** Development agent: MKC-305.1: `late_problems` in `pr_docs_report.py`, beside the stale side (`stamp_problems` calls it): `git blame --line-porcelain base..HEAD` of the logged files the branch changed; a stamp or log entry later than its commit minute fails with `path:line`. `tests/test_pr_docs_report.py`: `67 passed`. The report on this branch finds no late line.
 - **03.12.2026 01:38** Development agent: sub-issues #361–#364 created (board, parent #305, assigned, `In progress`). Coordinator rulings: (1) a late line a later commit corrects clears (`git blame` at the head, only lines whose commit is in `base..HEAD`); (2) CI `docs` job gets `fetch-depth: 0` and a literal report step; (3) `handoff/TEMPLATE.md` is not covered; (4) the pinned interface stands. Red correction-case test: `1 failed`.
 - **03.12.2026 01:32** Test agent: red commits `71c832f` and `dc2cd3d` pushed to `origin/mkc-305-late-stamps`; at `dc2cd3d`: `18 failed, 66 passed in 72.66s (0:01:12)`. MKC-334: PR #349 merged 03.12.2026 01:18 as `23c5079`.
 - **03.12.2026 01:29** Test agent: red wiring tests in `tests/test_late_stamps_wiring.py` (gate, CI `docs` job, AGENTS.md, the template stamp); `18 failed, 66 passed in 62.43s (0:01:02)` on the three test files.
