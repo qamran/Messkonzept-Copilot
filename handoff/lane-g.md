@@ -58,7 +58,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 ### Follow-ups (MKC-431, for the coordinator)
 
 1. Empty `MKC_CORS_ORIGIN_REGEX` on the VM (`/etc/mkc/values.yaml`) and in `deploy/vm/values-production.yaml`, to close decision 45's accepted look-alike-host risk now that no preview needs it.
-2. Criterion 3 after the merge: a PR cut before the merge carries the old `vercel.json` and keeps building previews until it is updated from `main` (lane A's open PR is one). If a new PR still shows a `Vercel` check, switch off the project's `gitProviderOptions.createDeployments` (runbook "Vercel previews").
+2. Criterion 3 after the merge: a PR cut before the merge carries the old `vercel.json` and keeps building previews until it is updated from `main` (lane A's open PR is one). If a new PR still shows a `Vercel` check, switch off the project's `gitProviderOptions.createDeployments` (runbook "Deploy and rollback", "Vercel previews").
 3. `handoff/lane-b-next.md` holds literal backspace bytes (0x08) too, the same escaping slip; lane B's to fix.
 
 ## MKC-391 history (wave 11)
@@ -223,6 +223,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **04.12.2026 00:39** Development agent: MKC-431 docs-fresh pass: decision 163 named the runbook's "Server setup" for the project's `createDeployments` switch; the line is in "Deploy and rollback" ("Vercel previews"); fixed in the decision row and this file.
 - **04.12.2026 00:39** Development agent: MKC-431.2 docs: decision 163 (amends 18; decision 45's `MKC_CORS_ORIGIN_REGEX` kept with the reason, decision 31's Clerk preview check stands as history), ADR 002 "Production-only Vercel", design section 13, the runbook's preview lines, the backlog entry; "For the status doc" and three follow-ups in this file. `uv run pytest tests/test_vercel_production_only.py -q`: `23 passed in 0.18s`.
 - **04.12.2026 00:38** Development agent: MKC-431.2: the test agent's decision-163 test held two literal backspace bytes where `\b` was meant; each is now the escape (reason in "Built for MKC-431"). The same bytes in this file's MKC-391 history are fixed too.
 - **04.12.2026 00:36** Development agent: sub-issues MKC-431.1 (#432) and MKC-431.2 (#433) created (board, parent #431, assigned, `In progress`). MKC-431.1: `vercel.json` sets `"deploymentEnabled": false`; `check_vercel.py` refuses any other value; `21 passed`, 2 failed (the docs tests, for MKC-431.2).
