@@ -31,9 +31,12 @@
   `toJSON(secrets)`. `ci.yml` runs the deploy script tests.
 - The frontend job's `Vercel CLI` install step (MKC-310, decision 134) retries inside the
   step: exactly two attempts (a `for x in 1 2;` loop, or two installs), each
-  `timeout <n> npm install --global --ignore-scripts vercel@<pinned>` with one limit of
-  1 to 10 minutes, `exit 1` after the last attempt, no `|| true` or `continue-on-error`,
-  and a step `timeout-minutes` above both attempts and below the job's.
+  `timeout -k <grace> <n> npm install --global --ignore-scripts vercel@<pinned>` with one
+  limit of 1 to 10 minutes, `exit 1` after the last attempt, no `|| true` or
+  `continue-on-error`, and a step `timeout-minutes` above both attempts and below the job's.
+  MKC-391: `-k` is required (an `npm` that ignores SIGTERM is killed after the grace, which
+  counts towards the attempt), and each install is the condition of an `if ...; then`
+  (under `bash -e` a bare failed install ends the step, so nothing retries).
 
 Usage: python scripts/check_workflows.py  (exit code 0 = ok, 1 = problems)
 """
@@ -80,7 +83,11 @@ GITLEAKS_INIT = re.compile(r"\bgit init\b[^\n]*?(\S+)[ \t]*$", re.MULTILINE)
 GITLEAKS_KEY = '"ghp_" "$suffix"'
 # The Vercel CLI install (MKC-310): the pinned version, each attempt under its own timeout.
 VERCEL_CLI_INSTALL = "npm install --global --ignore-scripts vercel@65.14.0"
-VERCEL_CLI_TIMEOUT = re.compile(r"\btimeout\s+(\d+)\s*([smh]?)\s+npm install\b")
+# Groups: the `-k` grace (number, unit; empty without `-k`), then the limit (number, unit).
+VERCEL_CLI_TIMEOUT = re.compile(
+    r"\btimeout\s+(?:-k\s+(\d+)([smh]?)\s+)?(\d+)\s*([smh]?)\s+npm install\b")
+# An install as the condition of an `if`, so a failed attempt does not end a `bash -e` step.
+VERCEL_CLI_IF = re.compile(r"^\s*(?:el)?if\s[^\n;]*\bnpm install\b[^\n;]*;\s*then\b", re.MULTILINE)
 VERCEL_CLI_LOOP = re.compile(r"\bfor\s+\w+\s+in\s+([\d ]+?)\s*;")
 VERCEL_CLI_ATTEMPTS = 2
 TIME_UNITS = {"": 1, "s": 1, "m": 60, "h": 3600}
@@ -221,11 +228,18 @@ def vercel_cli_problems(job: str) -> list[str]:
     if pinned != installs:
         found.append(f"every Vercel CLI install must be '{VERCEL_CLI_INSTALL}'")
     timed = VERCEL_CLI_TIMEOUT.findall(step)
-    limits = {int(n) * TIME_UNITS[u] for n, u in timed}
+    limits = {int(n) * TIME_UNITS[u] for _, _, n, u in timed}
+    graces = [int(k) * TIME_UNITS[ku] for k, ku, _, _ in timed if k]
     if len(timed) != installs or len(limits) != 1:
         found.append("every Vercel CLI install attempt needs one inner 'timeout <n> npm install'")
     elif not 60 <= min(limits) <= 600:
         found.append("the Vercel CLI inner timeout must be 1 to 10 minutes")
+    if len(graces) != len(timed):
+        found.append("every Vercel CLI inner timeout needs a kill grace ('timeout -k <grace> "
+                     "<n> npm install'): an npm that ignores SIGTERM would never be retried")
+    if len(VERCEL_CLI_IF.findall(step)) != installs:
+        found.append("every Vercel CLI install must be the condition of an 'if ...; then': "
+                     "a bare failed install ends the step, so nothing retries")
     loop = VERCEL_CLI_LOOP.search(step)
     attempts = installs * (len(loop.group(1).split()) if loop else 1)
     if attempts != VERCEL_CLI_ATTEMPTS:
@@ -239,7 +253,8 @@ def vercel_cli_problems(job: str) -> list[str]:
     job_limit = re.search(r"^    timeout-minutes:\s*(\d+)\s*$", job, re.MULTILINE)
     if not step_limit:
         found.append("the Vercel CLI step needs its own timeout-minutes")
-    elif len(limits) == 1 and int(step_limit.group(1)) * 60 <= attempts * min(limits):
+    elif len(limits) == 1 and int(step_limit.group(1)) * 60 <= attempts * (
+            min(limits) + max(graces, default=0)):
         found.append("the Vercel CLI step timeout-minutes must be above both attempts")
     if step_limit and (not job_limit or int(step_limit.group(1)) >= int(job_limit.group(1))):
         found.append("the Vercel CLI step timeout-minutes must be below the job's")

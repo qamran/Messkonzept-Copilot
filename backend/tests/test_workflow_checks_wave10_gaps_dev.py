@@ -8,6 +8,14 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import check_workflows
 
+RUN = """\
+for attempt in 1 2; do
+  if timeout -k {k} 5m npm install --global --ignore-scripts vercel@65.14.0; then
+    exit 0
+  fi
+done
+exit 1
+"""
 RANGED = """\
 git init -q -b main /tmp/rangetest
 git -C /tmp/rangetest checkout -b side
@@ -18,6 +26,27 @@ git -C /tmp/rangetest commit -q -m side
 /tmp/gitleaks git /tmp/rangetest
 [ "$control" -ne 1 ]
 """
+
+
+def _vercel(k: str, step_limit: str = "12") -> str:
+    body = "".join(f"          {line}\n" for line in RUN.format(k=k).splitlines())
+    job = (
+        "    timeout-minutes: 20\n    steps:\n      - name: Vercel CLI (pinned)\n"
+        f"        timeout-minutes: {step_limit}\n        run: |\n{body}"
+    )
+    return "\n".join(check_workflows.vercel_cli_problems(job))
+
+
+def test_the_kill_grace_counts_towards_the_step_limit() -> None:
+    # 2 x (300 s + 10 s) is below 12 minutes; 2 x (300 s + 60 s) fills them.
+    assert _vercel("10s") == ""
+    assert "above both attempts" in _vercel("60s")
+    assert "above both attempts" in _vercel("1m")
+    assert "above both attempts" not in _vercel("60s", "13")
+
+
+def test_a_grace_that_is_not_a_duration_is_no_inner_timeout() -> None:
+    assert "one inner 'timeout <n> npm install'" in _vercel("soon")
 
 
 def test_the_control_range_self_test_is_accepted() -> None:
