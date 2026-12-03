@@ -154,26 +154,27 @@ def _stored_value(body: Any, *path: str) -> Any:
 def _check_key(body: dict[str, Any], stored: Stored, operator: str | None) -> None:
     """Decision 140 (2): the body keeps the record's key and document. Each field may hold
     the record's own value or the value of the body it replaces (a stored body names its
-    document as the extractor wrote it, e.g. the operator id)."""
+    document as the extractor wrote it, e.g. the operator id). Decision 141: the stored
+    values are read leniently; only a non-empty string counts, so a list or an object in an
+    invalid stored body is no allowed value (never hashed, never a 500)."""
     fields = (
-        ("number", body.get("number"), {stored.concept_key, _stored_value(stored.body, "number")}),
-        ("operator", body.get("operator"), {operator, _stored_value(stored.body, "operator")}),
+        ("number", body.get("number"), (stored.concept_key, _stored_value(stored.body, "number"))),
+        ("operator", body.get("operator"), (operator, _stored_value(stored.body, "operator"))),
         (
             "source.document",
             _stored_value(body, "source", "document"),
-            {stored.document_hash, _stored_value(stored.body, "source", "document")},
+            (stored.document_hash, _stored_value(stored.body, "source", "document")),
         ),
     )
-    errors = [
-        {
-            "code": "record_key_mismatch",
-            "message": f"{name} {value!r} is not this record's"
-            f" ({', '.join(sorted(str(a) for a in allowed if a))}); a revision never moves a"
-            " record to another key or document",
-        }
-        for name, value, allowed in fields
-        if value not in allowed - {None}
-    ]
+    errors = []
+    for name, value, candidates in fields:
+        allowed = sorted({a for a in candidates if isinstance(a, str) and a})
+        if value not in allowed:
+            errors.append({
+                "code": "record_key_mismatch",
+                "message": f"{name} {value!r} is not this record's ({', '.join(allowed)}); a"
+                " revision never moves a record to another key or document",
+            })  # fmt: skip
     if errors:
         raise RevisionRefused(
             422, {"message": "the revision does not match the record's key", "errors": errors}
