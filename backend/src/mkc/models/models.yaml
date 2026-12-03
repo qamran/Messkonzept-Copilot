@@ -37,6 +37,10 @@ roles:
   # MKC-39 (lane B): the E3 judge of the advisor's explanations (decision 148); the explanation
   # is a template (decision 111), so no model judges its own text. Never a `-contributor` model.
   e3_judge: {provider: openrouter, model: anthropic/claude-haiku-5.5}
+  # MKC-52 (lane D): the judge of E7's faithfulness, answer relevancy and context precision
+  # (decision 154): another family than `explain`, whose answers it judges; never a
+  # `-contributor` model.
+  e7_judge: {provider: openrouter, model: anthropic/claude-haiku-5.5}
 
 # One cheap model per provider for the live contract tests (MKC-13.6).
 contract_models:

@@ -526,3 +526,64 @@ def eval_e3(
     )
     json_path, md_path = write_report(report, out, now=datetime.now())
     typer.echo(f"e3 on {split.value}: {json_path} and {md_path}")
+
+
+# --- MKC-52: `mkc eval e7` (lane D) -------------------------------------------------------
+
+
+@eval_app.command("e7")
+def eval_e7(
+    split: Annotated[SplitSide, typer.Option("--split", help="The set's side.")] = SplitSide.dev,
+    questions: Annotated[Path | None, typer.Option("--set", help="The question set.")] = None,
+    out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+    judge: Annotated[
+        bool, typer.Option("--judge", help="Add faithfulness, relevancy, context precision.")
+    ] = False,
+) -> None:
+    """E7, the RAG evaluation (MKC-52): precision@k and recall@k for hybrid, vector and
+    keyword retrieval on the corpus of DATABASE_URL. `--judge` adds faithfulness, answer
+    relevancy and context precision for the questions that name a record: the product's "ask
+    why" answers them and the `e7_judge` role judges, both through the model client. The query
+    embedder runs only with MKC_MODEL_MODE=live, so the whole command does. Exit 2 for a bad
+    set, 1 when a model, embedding or database call fails (nothing is written)."""
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from mkc.eval import e7, e7_set
+    from mkc.models.types import ModelConfigError, ModelError
+    from mkc.rag.embeddings import ProviderEmbedder
+
+    path = questions or e7_set.SET_FILE
+    try:
+        loaded = e7_set.load_questions(path)
+    except (OSError, ValueError) as error:
+        raise _fail(f"set {path}: {error}", 2) from error
+    problems = e7_set.check_questions(loaded)
+    if problems:
+        raise _fail("set: " + "; ".join(problems), 2)
+    settings = get_settings()
+    meter = e7.CallMeter() if judge else None
+    try:
+        embedder = e7.make_embedder(settings)
+        with _sessions()() as session:
+            client, answer = None, None
+            if meter is not None:
+                client = make_client(settings, [meter])
+                answer = e7.why_answerer(
+                    session,
+                    loaded,
+                    client=client,
+                    embedder=embedder,
+                    min_cosine=settings.rag_min_cosine,
+                )
+            result = e7.run_e7(
+                session, loaded, split=split.value, embedder=embedder, client=client, answer=answer
+            )
+    except ModelConfigError as error:  # a setup error: its message names the setting
+        raise _fail(f"e7 not run, nothing written: {error}", 1) from error
+    except (ModelError, SQLAlchemyError) as error:
+        # The class only: a provider or database message can quote a question.
+        raise _fail(f"e7 not run, nothing written: {type(error).__name__}", 1) from error
+    embedding_eur = embedder.cost_eur if isinstance(embedder, ProviderEmbedder) else None
+    report = e7.e7_report(result, calls=meter, embedding_eur=embedding_eur)
+    json_path, md_path = write_report(report, out, now=datetime.now())
+    typer.echo(f"e7 on {split}: {json_path} and {md_path}")

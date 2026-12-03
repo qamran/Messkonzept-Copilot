@@ -1014,9 +1014,15 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Goal:** measure retrieval and grounding quality.
 - **Scope:** feature 74.
 - **Depends on:** MKC-51, MKC-31.
+- **Coordinator ruling (03.12.2026):** the gold passages for about 20 "why" questions are drafted by one model and cross-checked by a second in MKC-365; the user verifies only the disagreements in the product's form (MKC-355's page). The live retrieval and judge runs are deferred to MKC-365; this ticket builds and tests the runner and the metrics on fixtures, replay or fakes. RAGAs-style metrics are our own code through `ModelClient` (no direct provider SDK).
 - **Success criteria:**
-  - [ ] **User task:** gold passages for about 20 "why" questions verified; hours logged
-  - [ ] precision@k and recall@k for hybrid vs vector vs keyword; RAGAs faithfulness, answer relevancy, context precision
+  - [ ] The E7 question set (about 20 questions) with gold-passage slots, checked by a set check
+  - [ ] precision@k and recall@k for hybrid vs vector vs keyword; faithfulness, answer relevancy, context precision (built and shown on fixtures, replay or fakes)
+  - [ ] MKC-365's scope names the E7 live run, the gold-passage verification (hours logged there) and setting `MKC_RAG_MIN_COSINE`
+- **As built (decisions 152 to 154; sub-issues MKC-52.1 to 52.4):**
+  - `mkc.rag.retriever.retrieve(..., mode=)` (`hybrid`, `vector`, `keyword`); `mkc.eval.e7_set` and the set `eval/e7/questions.yaml` (21 questions, every gold slot empty and unverified); `mkc.eval.e7` (`run_e7`, `e7_report`, `why_answerer`) and `mkc eval e7 [--judge]`; the role `e7_judge` and the prompts `e7_*.v1.md`; `mkc.rag.answer.answer_why_sourced`.
+  - Under `--judge` the answer is the product's own "ask why" for questions that name a `record_key`; the others get the retrieval metrics only and are counted as not judged.
+  - Waits for MKC-365: the gold passages and record keys, the user's verification, the live runs, `MKC_RAG_MIN_COSINE`.
 
 ### MKC-53: Re-run E3/E5 and update the release
 
