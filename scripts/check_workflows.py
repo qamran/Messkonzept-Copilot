@@ -20,6 +20,9 @@
   `if:`, `fetch-depth: 0`). Before the scan come two self-tests: a fake key in a directory
   is caught (`gitleaks dir`), and in a throwaway git repo under `/tmp/` a key on a side
   branch passes a scan with the same range (exit 0) while a scan without it fails (exit 1).
+  The self-test's `git init` command itself names a path under `/tmp/` (MKC-391: the binary's
+  `/tmp/gitleaks` and a path after `&&`, `;`, `||` or `|` do not count), and no `gitleaks git` line repeats `--log-opts`
+  (gitleaks keeps the last one, so an earlier `HEAD` would hide a later `--all`).
 - CD (MKC-10.4): `.github/workflows/cd.yml` runs only on a push to `main` (no other event),
   every job has the home-repo guard (the Turing mirror runs Actions too), every job that
   reads a secret runs in the `production` environment, the concurrency group never cancels
@@ -28,9 +31,13 @@
   `toJSON(secrets)`. `ci.yml` runs the deploy script tests.
 - The frontend job's `Vercel CLI` install step (MKC-310, decision 134) retries inside the
   step: exactly two attempts (a `for x in 1 2;` loop, or two installs), each
-  `timeout <n> npm install --global --ignore-scripts vercel@<pinned>` with one limit of
-  1 to 10 minutes, `exit 1` after the last attempt, no `|| true` or `continue-on-error`,
-  and a step `timeout-minutes` above both attempts and below the job's.
+  `timeout -k <grace> <n> npm install --global --ignore-scripts vercel@<pinned>` with one
+  limit of 1 to 10 minutes, `exit 1` after the last attempt, no `|| true` or
+  `continue-on-error`, and a step `timeout-minutes` above both attempts and below the job's.
+  MKC-391: `-k` with a grace above 0 is required (an `npm` that ignores SIGTERM is killed
+  after the grace, which counts towards the attempt; `-k 0` turns the kill off), and each
+  install is the condition of an `if ...; then` (under `bash -e` a bare failed install
+  ends the step, so nothing retries), never a negated one (`if ! ...`).
 
 Usage: python scripts/check_workflows.py  (exit code 0 = ok, 1 = problems)
 """
@@ -71,12 +78,22 @@ ALL_SECRETS = re.compile(r"toJSON\(\s*secrets\s*\)|^\s*secrets:\s*inherit\b", re
 WRITE_PERMISSION = re.compile(r":\s*write(-all)?\s*$", re.MULTILINE)
 # The gitleaks scan range (MKC-360): `--log-opts HEAD` or `--log-opts=HEAD`, quoted or not.
 GITLEAKS_RANGE = re.compile(r"--log-opts(?:=|\s+)[\"']?HEAD[\"']?(?=\s|$)")
+# The range self-test's repo: the target of its `git init` command, a path under /tmp/. The
+# command ends at `&&`, `;`, `||` or `|`, so a path of a later command on the line is not read.
+GITLEAKS_INIT = re.compile(r"\bgit init\b([^\n;&|]*)")
 # The self-tests build the fake key at runtime from two parts, so no file contains it.
 GITLEAKS_KEY = '"ghp_" "$suffix"'
 # The Vercel CLI install (MKC-310): the pinned version, each attempt under its own timeout.
 VERCEL_CLI_INSTALL = "npm install --global --ignore-scripts vercel@65.14.0"
-VERCEL_CLI_TIMEOUT = re.compile(r"\btimeout\s+(\d+)\s*([smh]?)\s+npm install\b")
-VERCEL_CLI_LOOP = re.compile(r"\bfor\s+\w+\s+in\s+([\d ]+?)\s*;")
+# Groups: the `-k` grace (number, unit; empty without `-k`), then the limit (number, unit).
+VERCEL_CLI_TIMEOUT = re.compile(
+    r"\btimeout\s+(?:-k\s+(\d+)([smh]?)\s+)?(\d+)\s*([smh]?)\s+npm install\b")
+# An install as the condition of an `if`, so a failed attempt does not end a `bash -e` step.
+VERCEL_CLI_IF = re.compile(r"^\s*(?:el)?if\s[^\n;]*\bnpm install\b[^\n;]*;\s*then\b", re.MULTILINE)
+# A `!` before the install in that condition: the `then` branch would run on a failed install.
+VERCEL_CLI_NEGATED = re.compile(
+    r"^\s*(?:el)?if\s(?:[^\n;]*\s)?!\s[^\n;]*\bnpm install\b", re.MULTILINE)
+VERCEL_CLI_LOOP =re.compile(r"\bfor\s+\w+\s+in\s+([\d ]+?)\s*;")
 VERCEL_CLI_ATTEMPTS = 2
 TIME_UNITS = {"": 1, "s": 1, "m": 60, "h": 3600}
 PUBLISH_JOB = "publish"
@@ -216,11 +233,21 @@ def vercel_cli_problems(job: str) -> list[str]:
     if pinned != installs:
         found.append(f"every Vercel CLI install must be '{VERCEL_CLI_INSTALL}'")
     timed = VERCEL_CLI_TIMEOUT.findall(step)
-    limits = {int(n) * TIME_UNITS[u] for n, u in timed}
+    limits = {int(n) * TIME_UNITS[u] for _, _, n, u in timed}
+    graces = [int(k) * TIME_UNITS[ku] for k, ku, _, _ in timed if k and int(k)]
     if len(timed) != installs or len(limits) != 1:
         found.append("every Vercel CLI install attempt needs one inner 'timeout <n> npm install'")
     elif not 60 <= min(limits) <= 600:
         found.append("the Vercel CLI inner timeout must be 1 to 10 minutes")
+    if len(graces) != len(timed):
+        found.append("every Vercel CLI inner timeout needs a kill grace above 0 ('timeout -k "
+                     "<grace> <n> npm install'): an npm that ignores SIGTERM is never retried")
+    if len(VERCEL_CLI_IF.findall(step)) != installs:
+        found.append("every Vercel CLI install must be the condition of an 'if ...; then': "
+                     "a bare failed install ends the step, so nothing retries")
+    if VERCEL_CLI_NEGATED.search(step):
+        found.append("a Vercel CLI install must not be a negated condition ('if ! ...'): "
+                     "its 'then' branch would run on a failed install")
     loop = VERCEL_CLI_LOOP.search(step)
     attempts = installs * (len(loop.group(1).split()) if loop else 1)
     if attempts != VERCEL_CLI_ATTEMPTS:
@@ -234,7 +261,8 @@ def vercel_cli_problems(job: str) -> list[str]:
     job_limit = re.search(r"^    timeout-minutes:\s*(\d+)\s*$", job, re.MULTILINE)
     if not step_limit:
         found.append("the Vercel CLI step needs its own timeout-minutes")
-    elif len(limits) == 1 and int(step_limit.group(1)) * 60 <= attempts * min(limits):
+    elif len(limits) == 1 and int(step_limit.group(1)) * 60 <= attempts * (
+            min(limits) + max(graces, default=0)):
         found.append("the Vercel CLI step timeout-minutes must be above both attempts")
     if step_limit and (not job_limit or int(step_limit.group(1)) >= int(job_limit.group(1))):
         found.append("the Vercel CLI step timeout-minutes must be below the job's")
@@ -258,6 +286,10 @@ def gitleaks_problems(text: str) -> list[str]:
     code = _strip_comments(job)
     where = f"{CI.as_posix()}: job 'gitleaks'"
     found: list[str] = []
+    commands = re.findall(r"gitleaks git [^\n]*", re.sub(r"\\\n\s*", " ", code))
+    if any(len(re.findall(r"--log-opts\b", c)) > 1 for c in commands):
+        found.append(f"{where}: a 'gitleaks git' line has a repeated --log-opts "
+                     "(gitleaks keeps only the last one)")
     if re.search(r"github\.(event|base_ref|head_ref)", code):
         found.append(f"{where}: the scan range must not depend on the event (gitleaks scans HEAD)")
     if re.search(r"^    if:", code, re.MULTILINE):
@@ -306,8 +338,11 @@ def _first_self_test_ok(code: str) -> bool:
 
 def _range_self_test_problems(code: str, flag: str | None) -> list[str]:
     found: list[str] = []
-    if not re.search(r"/tmp/\w+", code) or "GITHUB_WORKSPACE" in code:
+    if "GITHUB_WORKSPACE" in code:
         found.append("must work in a throwaway repo under /tmp/, not in the checkout")
+    inits = [(command.split() or [""])[-1] for command in GITLEAKS_INIT.findall(code)]
+    if not inits or not all(re.fullmatch(r"/tmp/[\w.-]*\w", path) for path in inits):
+        found.append("must 'git init' its throwaway repo at a path under /tmp/")
     if not re.search(r"git (?:-C \S+ )?(?:checkout -b|switch -c|branch)\b", code):
         found.append("must put the key on a side branch")
     if GITLEAKS_KEY not in code or not re.search(r"git (?:-C \S+ )?commit\b", code):

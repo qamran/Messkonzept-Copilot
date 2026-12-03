@@ -685,12 +685,15 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Depends on:** MKC-20, MKC-31.
 - **Test:**
   - suite runs on **replay** for fault mechanics
-  - one live no-fault and one live fault run
+  - the live no-fault and fault runs (and the live recording of each fault arm, decision 60) are deferred to MKC-365 (coordinator ruling, 03.12.2026, the minimal-live-calls rule)
 - **Success criteria:**
-  - [ ] No-fault arm: overhead in time, cost and steps, reported for full vs baseline
-  - [ ] Fault arm: completion rate, cost, repeated side effects (= 0 for full), recovery time, for each fault type
-  - [ ] Report + README-ready chart data committed
-- **Note (decision 60):** a re-prompt, a faulted tool result or a resume context changes the next request, so its replay key differs from a no-fault recording. Record each fault arm once (`MKC_MODEL_MODE=record`) before replaying it; a `ReplayMiss` stops the run with `setup_error`. Fault plans: `backend/data/e4_faults.yaml`; run them with `mkc run start --inline --mode full|baseline --faults ... --plan ...`. An injected tool timeout, 429 or malformed reply has no `run_log` row (it never reaches the registry or the provider); count it from the fault plan and the turn rows. Run baseline arms with `--inline`: a baseline crash loop in the worker has no cap across attempts. Repeated side effects in baseline are the extra entries in `RunMemory.approvals` and the extra `save_draft` rows in `run_log`. Open points from the PR #167 review (findings 3 to 6): fence before a baseline stop writes its report; CLI exit code 0 also for a run that ended `stopped`; `start --inline` creates and claims the run in two transactions, `--faults` without `--inline` is ignored, Ctrl-C leaves the lease to expire; baseline limits restart per attempt.
+  - [x] No-fault arm: overhead in time, cost and steps, reported for full vs baseline (built and shown on replay or fakes)
+  - [x] Fault arm: completion rate, cost, repeated side effects (= 0 for full), recovery time, for each fault type (built and shown on replay or fakes)
+  - [x] Report + README-ready chart data written by the runner; the report made with the scripted model committed, the live report in MKC-365
+  - [x] MKC-365's scope names the E4 live runs
+- **As built (decisions 143 to 145):** `mkc.eval.e4.run_e4` runs the items of `eval/e4/items.yaml` once per fault plan in `full` and in `baseline` mode; `mkc eval e4 --items FILE [--faults FILE] [--plan NAME]... [--out DIR] [--max-eur EUR] [--allow-existing-runs]` writes `<ddMMyyyyHHmm>-e4.json`, `.md` and `-e4-chart.csv`. The committed report `eval/reports/031220262028-e4.*` was made with the test suite's scripted fake model (`tests.eval.fixtures.e4.make_report`), so its `model_mode` is `scripted`, its spend is 0 and its numbers show the mechanics, not real model behaviour. The live runs are in MKC-365.
+- **Known limits:** `steps` counts the billed call lost in a kill. `repeated_side_effects` is measured from `run_log` in both modes (repeated saves plus repeated enqueues). All arms share the items' record keys, so E4 runs on a database of its own and `mkc eval e4` refuses one that holds runs unless `--allow-existing-runs` is given. `--max-eur` is checked before each arm, so one arm can overshoot it: set `MKC_RUN_MAX_COST_EUR` low for a live run as well. PR #167 finding 5 is fixed for E4 (each run is created leased); findings 3, 4 and 6 and the rest of 5 stay open (decision 145).
+- **Note (decision 60):** a re-prompt, a faulted tool result or a resume context changes the next request, so its replay key differs from a no-fault recording. Record each fault arm once (`MKC_MODEL_MODE=record`) before replaying it; a `ReplayMiss` stops the run with `setup_error`. Fault plans: `backend/data/e4_faults.yaml`; run them with `mkc run start --inline --mode full|baseline --faults ... --plan ...`. An injected tool timeout, 429 or malformed reply has no `run_log` row (it never reaches the registry or the provider); E4 counts it from the injector (`FaultInjector.fired`; a fault that never fired counts 0 and fails the case), decision 143 (2). Run baseline arms with `--inline`: a baseline crash loop in the worker has no cap across attempts. Repeated side effects (`repeated_side_effects`) are measured from `run_log` the same way in both modes: the ok `save_draft` calls beyond the first per item plus the `enqueue_approval` operations beyond the first per item (decision 144 (2)); the extra entries in a baseline's `RunMemory.approvals` feed only the secondary field `repeated_stored`. Open points from the PR #167 review (findings 3 to 6): fence before a baseline stop writes its report; CLI exit code 0 also for a run that ended `stopped`; `start --inline` creates and claims the run in two transactions, `--faults` without `--inline` is ignored, Ctrl-C leaves the lease to expire; baseline limits restart per attempt.
 
 ### MKC-33: E5, safeguard suite
 
@@ -846,9 +849,12 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Scope:** feature 56.
 - **Depends on:** MKC-38, MKC-31.
 - **Test:** 25 scenarios × 2 operators (test split reported); an LLM judge with a rubric for explanation quality, spot-checked by the user.
+- **Coordinator ruling (03.12.2026):** the expected answers are derived from verified data (the approved catalogue and the verified rule table) where possible; drafted ones are cross-checked by a second model in MKC-365. The user verifies only the disagreements and a blind subset, in the product's form (MKC-355's page), in MKC-365. The live advisor run and the live judge are deferred to MKC-365; this ticket builds and tests the runner and the judge on replay or fakes.
 - **Success criteria:**
-  - [ ] **User task:** E3 expected answers + blind subset verified; hours logged
-  - [ ] Report with top-1 concept, LBS accuracy, citation validity, question precision and judge scores
+  - [ ] The E3 scenario set (both operators, test split marked), each expected answer marked derived or drafted, and checked by a set check
+  - [ ] Report with top-1 concept, LBS accuracy, citation validity, question precision and judge scores (built and shown on replay or fakes)
+  - [ ] MKC-365's scope names the E3 live run and the user's verification (hours logged there)
+- **As built (decisions 146 to 148):** sub-issues MKC-39.1 to 39.3 (`#412`, `#413`, `#415`). The sets are in `eval/e3/` (one file per operator, checked by `mkc.eval.e3_sets.check_set`); the runner is `mkc.eval.e3`; the judge is role `e3_judge` with the prompt `backend/prompts/e3_judge.v1.md`; the command is `mkc eval e3`. Top-1 counts only a single confirmed concept; ambiguous and conditional results are counted per operator. SachsenNetze's expected answers are all drafted, with inferred LBS codes.
 
 ---
 
@@ -899,6 +905,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Success criteria:**
   - [ ] Catalogue, comparison and precomputed advisor examples, plus a "how it works" panel
   - [ ] Linked from the README
+- **As built (decisions 155 to 157):** `mkc.api.public` serves `GET /api/public/catalogue`, `/comparison` (the signed-in routes' JSON) and `/examples` without sign-in, GET only, rate-limited per client (`MKC_PUBLIC_RATE_LIMIT_PER_MINUTE`, 429; `X-Forwarded-For` only from `MKC_TRUSTED_PROXIES`, which the Helm chart sets to the k3s pod network). The examples are computed from five fixed synthetic Berlin sites with `recommend_site` (no model, no write) and kept per app for `MKC_DEMO_EXAMPLES_CACHE_SECONDS`; nothing is stored in the pod. `mkc demo build` writes the same JSON to a file as a preview. The page `/demo` (`pages/demo/DemoPage`, `lib/publicApi.ts`) shows "How it works", the examples, the LBS comparison and the catalogue; the README links it. Sub-issues MKC-43.1 to 43.3 (`#422`, `#423`, `#425`).
 
 ### MKC-44: README, security notes, runbook, demo script, presentation
 
@@ -966,6 +973,21 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - `mkc.eval.e8_sets` and the four synthetic sets in `eval/e8/`; `mkc.eval.e8` (`run_e8`, `e8_report`, `tune_bands`) and `mkc eval e8`; bands pinned per model id in `backend/data/decision_bands.yaml` (`MKC_DECISION_BANDS_FILE`); the replay key includes the structured-output method (N4).
   - Waits for the final eval: the user's verification of the sets (form: MKC-355), the live run of both backends, the real tuning.
 
+### MKC-355: E8 sets, the user's form for the disagreements
+
+- **Goal:** the user verifies the E8 labelled sets by answering only the disagreements, in a form.
+- **Scope:** a page in the product that lists `mkc.eval.e8_sets.disagreements(set)` for the four sets in `eval/e8/`; the answer is written into the item's `verified` field; the time of each answer is recorded. Follow-up of MKC-48 (coordinator ruling 5, 02.12.2026). Sub-issues MKC-355.1 to 355.3 (`#406`–`#408`).
+- **Depends on:** MKC-48.
+- **Success criteria:**
+  - [ ] the user sees only the unverified disagreements, with what is needed to answer each
+  - [ ] answers land in `verified` in the set files, with the times the hours are summed from (shown by tests)
+  - [ ] the user's real pass and the hours in the status doc happen in MKC-365 (coordinator ruling, 03.12.2026: the sets hold no drafted item until MKC-365's cross-check)
+- **As built (decisions 149 to 151):**
+  - `mkc.api.eval_sets`: `GET /api/eval/disagreements`, `POST /api/eval/disagreements/{set}/{id}` (`If-Match`), `GET /api/eval/answers`, admin only; the setting `MKC_EVAL_SETS_DIR`; 503 "not available here" where the sets directory is missing (production).
+  - `Item.answered_at` and `Item.opened_at` in `mkc.eval.e8_sets` (optional); one atomic write per answer.
+  - The page `/eval/sets` (`EvalSetsPage`, `lib/evalSets.ts`), nav link "Eval sets".
+  - Waits for the final eval (MKC-365): the drafted items and their cross-check, the user's pass in the form, and the hours in the status doc (summed from the `opened_at`/`answered_at` pairs).
+
 ### MKC-49: Corpus loader, chunking and embeddings
 
 - **Goal:** the narrow legal corpus is loaded, chunked per paragraph, embedded and indexed.
@@ -1015,9 +1037,15 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Goal:** measure retrieval and grounding quality.
 - **Scope:** feature 74.
 - **Depends on:** MKC-51, MKC-31.
+- **Coordinator ruling (03.12.2026):** the gold passages for about 20 "why" questions are drafted by one model and cross-checked by a second in MKC-365; the user verifies only the disagreements in the product's form (MKC-355's page). The live retrieval and judge runs are deferred to MKC-365; this ticket builds and tests the runner and the metrics on fixtures, replay or fakes. RAGAs-style metrics are our own code through `ModelClient` (no direct provider SDK).
 - **Success criteria:**
-  - [ ] **User task:** gold passages for about 20 "why" questions verified; hours logged
-  - [ ] precision@k and recall@k for hybrid vs vector vs keyword; RAGAs faithfulness, answer relevancy, context precision
+  - [ ] The E7 question set (about 20 questions) with gold-passage slots, checked by a set check
+  - [ ] precision@k and recall@k for hybrid vs vector vs keyword; faithfulness, answer relevancy, context precision (built and shown on fixtures, replay or fakes)
+  - [ ] MKC-365's scope names the E7 live run, the gold-passage verification (hours logged there) and setting `MKC_RAG_MIN_COSINE`
+- **As built (decisions 152 to 154; sub-issues MKC-52.1 to 52.4):**
+  - `mkc.rag.retriever.retrieve(..., mode=)` (`hybrid`, `vector`, `keyword`); `mkc.eval.e7_set` and the set `eval/e7/questions.yaml` (21 questions, every gold slot empty and unverified); `mkc.eval.e7` (`run_e7`, `e7_report`, `why_answerer`) and `mkc eval e7 [--judge]`; the role `e7_judge` and the prompts `e7_*.v1.md`; `mkc.rag.answer.answer_why_sourced`.
+  - Under `--judge` the answer is the product's own "ask why" for questions that name a `record_key`; the others get the retrieval metrics only and are counted as not judged.
+  - Waits for MKC-365: the gold passages and record keys, the user's verification, the live runs, `MKC_RAG_MIN_COSINE`.
 
 ### MKC-53: Re-run E3/E5 and update the release
 
@@ -1123,6 +1151,17 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] The status doc carries no temporary state words; a check enforces it.
   - [ ] No PR-naming commit is required.
 - **As built (decision 142):** sub-issues MKC-396.1 to 396.3 (#397–#399); a PR is also updated after another migration or `uv.lock` PR merged; the coordinator approves the deploy gates only after `main`'s `ci` run is green.
+
+### MKC-391: Workflow checks catch the wave 10 review gaps
+
+- **Goal:** the workflow checks catch the gaps the wave 10 reviews found (PR #379 review notes 1 and 2, PR #390 review notes 1 and 2).
+- **Scope:** `scripts/check_workflows.py`: (1) the gitleaks range self-test's `/tmp/` rule reads the `git init` path; (2) a repeated `--log-opts` on a `gitleaks git` line is refused; (3) the `Vercel CLI (pinned)` step in `cd.yml` uses `timeout -k 10s 5m` and the checker requires `-k`; (4) the checker requires each install to be the condition of an `if`. Sub-issues MKC-391.1 to 391.3 (`#403`–`#405`).
+- **Depends on:** MKC-360, MKC-310 (done).
+- **Interfaces:** the problem lines: case 1 contains `git init`, case 2 `--log-opts` and `repeated`, case 3 `-k`, case 4 `if`.
+- **Test:** `test_workflow_checks_wave10_gaps.py` (a tmp copy of `.github/` per case), `test_workflow_checks_wave10_gaps_dev.py`, `test_workflow_checks_391_gaps.py` (the mutation pass's gap tests), `test_vercel_cli_retry_shell.py` (a fake `npm` that ignores SIGTERM).
+- **Success criteria:**
+  - [ ] All four cases are caught by the checker (or the shell test for 3).
+- **As built (decision 161):** gitleaks keeps the last of a repeated `--log-opts` (read from its source); the `-k` grace counts towards the attempt when the checker compares both attempts with the step's `timeout-minutes`.
 
 ## Coverage check (spec → tickets)
 

@@ -51,6 +51,11 @@ MAX_K = 20
 CANDIDATES = 50
 """How many chunks each side ranks before fusion (at least `MAX_K`)."""
 
+MODES = ("hybrid", "vector", "keyword")
+"""MKC-52 (E7): `hybrid` fuses every side (the default, what the product uses); `vector` and
+`keyword` rank by that one side alone, without the reference side, so an evaluation can
+compare them."""
+
 PASSAGE_OPEN = "<retrieved_passage>"
 PASSAGE_CLOSE = "</retrieved_passage>"
 
@@ -158,9 +163,15 @@ def retrieve(
     tracers: Sequence[RetrievalTracer] = (),
     scope: TraceScope | None = None,
     guard: Callable[[str], bool] | None = None,
+    mode: str = "hybrid",
 ) -> list[RetrievedChunk]:
     """The `k` chunks that best match `query`, best first. `ValueError` for `k` outside
-    1..`MAX_K` or a blank query, before anything runs (and untraced).
+    1..`MAX_K`, a blank query or a `mode` that is not one of `MODES`, before anything runs
+    (and untraced).
+
+    MKC-52: `mode` picks the sides (`MODES`). A single mode runs only its own side's search
+    (the trace counts the others as 0); the query is still embedded, for each chunk's
+    `cosine`.
 
     MKC-47: with `guard` (True = flagged; e.g. `mkc.decision.wiring.guard_text` bound to a
     decision client), each returned chunk's text is screened once and flagged chunks are
@@ -169,6 +180,8 @@ def retrieve(
         raise ValueError(f"k must be between 1 and {MAX_K}, not {k}")
     if not query.strip():
         raise ValueError("the query is blank")
+    if mode not in MODES:
+        raise ValueError(f"mode must be one of {MODES}, not {mode!r}")
     start = time.perf_counter()
     keyword: list[int] = []
     vector: list[int] = []
@@ -177,11 +190,16 @@ def retrieve(
     error: str | None = None
     try:
         query_vector = embedder.embed_query(query)
-        keyword = list(session.scalars(_KEYWORD, {"query": query, "limit": CANDIDATES}))
-        vector = list(
-            session.scalars(_VECTOR, {"vector": _vector_text(query_vector), "limit": CANDIDATES})
-        )
-        reference = _reference_ranking(session, query)
+        if mode != "vector":
+            keyword = list(session.scalars(_KEYWORD, {"query": query, "limit": CANDIDATES}))
+        if mode != "keyword":
+            vector = list(
+                session.scalars(
+                    _VECTOR, {"vector": _vector_text(query_vector), "limit": CANDIDATES}
+                )
+            )
+        if mode == "hybrid":
+            reference = _reference_ranking(session, query)
         found = _chunks(
             session, rrf_merge([keyword, vector, reference])[:k], query_vector, set(reference)
         )

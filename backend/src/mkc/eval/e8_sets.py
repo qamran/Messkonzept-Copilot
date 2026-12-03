@@ -5,13 +5,16 @@ synthetic only. An item's `origin` says where its label comes from: `derived` (i
 from how the text was built) or `drafted` (written by hand or a model; it needs a `check`,
 the label of an independent cross-check). The user verifies only the drafted items whose
 check disagrees (`disagreements`); their answer goes into `verified`, which wins over the
-label ("minimize user verification").
+label ("minimize user verification"). The form (MKC-355, decision 150) writes the answer's
+times next to it: `answered_at` (the server's clock) and `opened_at` (when the page was
+opened), both optional, so a file without them loads and checks as before.
 
 `check_set` lists structural problems, each naming the item id or the split; a set the user
 has not verified yet is still a sound one.
 """
 
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -38,6 +41,8 @@ class Item(BaseModel):
     origin: Literal["derived", "drafted"]
     check: Label | None = None
     verified: Label | None = None
+    answered_at: datetime | None = None
+    opened_at: datetime | None = None
 
     @property
     def truth(self) -> Label:

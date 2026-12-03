@@ -1,5 +1,6 @@
 """Settings from environment variables (prefix MKC_)."""
 
+import ipaddress
 import re
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -238,6 +239,43 @@ class Settings(BaseSettings):
     """One overall deadline for a recommendation's legal reasons: the query embedding and
     every guard decision together. On expiry, or when every worker of the bounded pool is
     busy, the recommendation comes back with `legal_reasons` `unavailable`."""
+    # MKC-355 (lane C): the eval sets the disagreements form reads and writes (decision 149).
+    eval_sets_dir: str = ""
+    """The directory holding `e8/<set>.yaml`. Empty = the repo's `eval/` next to the source;
+    the image has none, so the form's API answers 503 "not available here" in production."""
+
+    # MKC-43 (lane F): the public read-only demo (decisions 155 to 157).
+    public_rate_limit_per_minute: int = Field(default=120, ge=1)
+    """Requests one client may make to `/api/public/...` per minute, over all public routes
+    together; the next one gets 429. One load of the demo page is three requests."""
+    trusted_proxies: OriginList = Field(default_factory=list)
+    """Addresses or CIDR ranges of the reverse proxies in front of the API, comma-separated.
+    Only when the TCP peer is one of them is `X-Forwarded-For` read (from the right). Empty =
+    the header is never read and the peer is the client."""
+    demo_examples_file: str = ""
+    """A stored examples file (`mkc demo build` writes one). When it is set and exists,
+    `GET /api/public/examples` serves it as stored; otherwise the examples are computed."""
+    demo_examples_cache_seconds: float = Field(default=300.0, ge=0)
+    """How long one app keeps the computed demo examples before it computes them again."""
+
+    @field_validator("trusted_proxies", mode="before")
+    @classmethod
+    def _split_proxies(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [item.strip() for item in value.split(",") if item.strip()]
+        return value
+
+    @field_validator("trusted_proxies")
+    @classmethod
+    def _proxies_are_networks(cls, proxies: list[str]) -> list[str]:
+        """A mistyped range stops the app at start instead of trusting nothing silently."""
+        for proxy in proxies:
+            try:
+                ipaddress.ip_network(proxy, strict=False)
+            except ValueError as error:
+                raise ValueError(f"MKC_TRUSTED_PROXIES: {error}") from error
+        return proxies
+
     # MKC-33 (lane H, safeguards): the cap on one reply's tool calls (decision 158).
     item_max_calls_per_reply: int = Field(default=8, ge=1)
     """Tool calls one model reply may run. A call beyond the cap is answered with a refusal

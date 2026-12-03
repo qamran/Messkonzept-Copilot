@@ -464,6 +464,240 @@ def eval_e8(
                 typer.echo(f"pinned {', '.join(sorted(tuned))} for {model_id} in {path}")
 
 
+# --- MKC-39: `mkc eval e3` (lane B) -------------------------------------------------------
+
+
+@eval_app.command("e3")
+def eval_e3(
+    split: Annotated[SplitSide, typer.Option("--split", help="The sets' side.")] = SplitSide.test,
+    sets: Annotated[Path | None, typer.Option("--sets", help="The sets' folder.")] = None,
+    out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+    no_judge: Annotated[bool, typer.Option("--no-judge", help="Skip the LLM judge.")] = False,
+) -> None:
+    """E3, the advisor on the scenario sets (MKC-39): top-1 concept, LBS accuracy, citation
+    validity, question precision and the judge's scores, per operator. The advisor is
+    `recommend` on each scenario's facts over this environment's rule table and approved
+    catalogue (no model call); the judge runs through the model client (MKC_MODEL_MODE, so
+    it replays). The sets are checked first."""
+    from mkc.advisor.explain import Recommendation, recommend
+    from mkc.advisor.match import load_concepts
+    from mkc.advisor.rules import load_rules
+    from mkc.eval import e3, e3_judge, e3_sets
+    from mkc.models.client import CallTrace
+    from mkc.models.types import ModelConfigError
+
+    folder = sets or e3_sets.SETS_DIR
+    try:
+        loaded = [e3_sets.load_set(path) for path in sorted(folder.glob("*.yaml"))]
+    except ValueError as error:
+        raise _fail(f"sets: {error}", 2) from error
+    if not loaded:
+        raise _fail(f"sets: no set file (*.yaml) in {folder}", 2)
+    problems = [f"{s.operator}: {p}" for s in loaded for p in e3_sets.check_set(s)]
+    if problems:
+        raise _fail("sets: " + "; ".join(problems), 2)
+    settings = get_settings()
+    traces: list[CallTrace] = []
+    judge: e3.Judge | None = None
+    if not no_judge:
+        try:
+            e3_judge.load_prompt()
+            client = make_client(settings, [traces.append])
+        except ModelConfigError as error:
+            raise _fail(f"judge: {error}", 2) from error
+
+        def judge(scenario: e3_sets.Scenario, rec: Recommendation) -> e3_judge.Judgement:
+            return e3_judge.judge(client, scenario, rec)
+
+    with _sessions()() as session:
+        rules = load_rules(session)
+        concepts = [c for s in loaded for c in load_concepts(session, s.operator)]
+
+    def advise(scenario: e3_sets.Scenario) -> Recommendation:
+        return recommend(scenario.facts, rules=rules, concepts=concepts)
+
+    result = e3.run_e3(loaded, advise, concepts=concepts, split=split.value, judge=judge)
+    spend = sum((Decimal(str(t.usage.cost_eur)) for t in traces if t.usage), Decimal(0))
+    report = e3.e3_report(
+        result,
+        mode=settings.model_mode,
+        models=sorted({t.model_id for t in traces}),
+        spend_eur=str(spend) if judge is not None else None,
+    )
+    json_path, md_path = write_report(report, out, now=datetime.now())
+    typer.echo(f"e3 on {split.value}: {json_path} and {md_path}")
+
+
+# --- MKC-52: `mkc eval e7` (lane D) -------------------------------------------------------
+
+
+@eval_app.command("e7")
+def eval_e7(
+    split: Annotated[SplitSide, typer.Option("--split", help="The set's side.")] = SplitSide.dev,
+    questions: Annotated[Path | None, typer.Option("--set", help="The question set.")] = None,
+    out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+    judge: Annotated[
+        bool, typer.Option("--judge", help="Add faithfulness, relevancy, context precision.")
+    ] = False,
+) -> None:
+    """E7, the RAG evaluation (MKC-52): precision@k and recall@k for hybrid, vector and
+    keyword retrieval on the corpus of DATABASE_URL. `--judge` adds faithfulness, answer
+    relevancy and context precision for the questions that name a record: the product's "ask
+    why" answers them and the `e7_judge` role judges, both through the model client. The query
+    embedder runs only with MKC_MODEL_MODE=live, so the whole command does. Exit 2 for a bad
+    set, 1 when a model, embedding or database call fails (nothing is written)."""
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from mkc.eval import e7, e7_set
+    from mkc.models.types import ModelConfigError, ModelError
+    from mkc.rag.embeddings import ProviderEmbedder
+
+    path = questions or e7_set.SET_FILE
+    try:
+        loaded = e7_set.load_questions(path)
+    except (OSError, ValueError) as error:
+        raise _fail(f"set {path}: {error}", 2) from error
+    problems = e7_set.check_questions(loaded)
+    if problems:
+        raise _fail("set: " + "; ".join(problems), 2)
+    settings = get_settings()
+    meter = e7.CallMeter() if judge else None
+    try:
+        embedder = e7.make_embedder(settings)
+        with _sessions()() as session:
+            client, answer = None, None
+            if meter is not None:
+                client = make_client(settings, [meter])
+                answer = e7.why_answerer(
+                    session,
+                    loaded,
+                    client=client,
+                    embedder=embedder,
+                    min_cosine=settings.rag_min_cosine,
+                )
+            result = e7.run_e7(
+                session, loaded, split=split.value, embedder=embedder, client=client, answer=answer
+            )
+    except ModelConfigError as error:  # a setup error: its message names the setting
+        raise _fail(f"e7 not run, nothing written: {error}", 1) from error
+    except (ModelError, SQLAlchemyError) as error:
+        # The class only: a provider or database message can quote a question.
+        raise _fail(f"e7 not run, nothing written: {type(error).__name__}", 1) from error
+    embedding_eur = embedder.cost_eur if isinstance(embedder, ProviderEmbedder) else None
+    report = e7.e7_report(result, calls=meter, embedding_eur=embedding_eur)
+    json_path, md_path = write_report(report, out, now=datetime.now())
+    typer.echo(f"e7 on {split}: {json_path} and {md_path}")
+
+
+# --- MKC-43: `mkc demo build` (lane F) ----------------------------------------------------
+demo_app = typer.Typer(no_args_is_help=True, help="The public demo's advisor examples.")
+app.add_typer(demo_app, name="demo")
+
+
+@demo_app.command("build")
+def demo_build(
+    sites: Annotated[
+        Path | None, typer.Option("--sites", help="A YAML list of {id, title, facts}.")
+    ] = None,
+    out: Annotated[
+        Path | None, typer.Option("--out", help="The file (default: MKC_DEMO_EXAMPLES_FILE).")
+    ] = None,
+) -> None:
+    """Write the demo's advisor examples to a file, as `GET /api/public/examples` computes
+    them: the deterministic recommendation per site (the default sites without `--sites`).
+    A preview: no model call, no database write. The route serves the file as stored only
+    while MKC_DEMO_EXAMPLES_FILE names it (decision 155)."""
+    from mkc.advisor.explain import CitationError
+    from mkc.api import public
+
+    target = out or Path(get_settings().demo_examples_file or "")
+    if not target.name:
+        raise _fail("give --out or set MKC_DEMO_EXAMPLES_FILE", 2)
+    try:
+        chosen = public.load_sites(sites) if sites else list(public.DEFAULT_SITES)
+    except ValueError as error:
+        raise _fail(str(error), 2) from error
+    try:
+        with _sessions()() as session:
+            examples = public.build_examples(session, chosen)
+    except CitationError as error:
+        raise _fail(f"citation check failed, nothing written: {error}", 1) from error
+    public.write_examples(target, examples)
+    typer.echo(f"{len(examples)} examples written to {target}")
+
+
+# --- MKC-32: `mkc eval e4` (lane A) -------------------------------------------------------
+
+E4_FAULTS = Path(__file__).resolve().parents[2] / "data" / "e4_faults.yaml"
+
+
+@eval_app.command("e4")
+def eval_e4(
+    items: Annotated[Path, typer.Option("--items", help="YAML list of items (as `run start`).")],
+    faults: Annotated[Path, typer.Option("--faults", help="YAML fault plans.")] = E4_FAULTS,
+    plan: Annotated[
+        list[str] | None, typer.Option("--plan", help="Only these fault plans (and no_faults).")
+    ] = None,
+    out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+    max_eur: Annotated[
+        float | None, typer.Option("--max-eur", help="Start no arm once this much is spent.")
+    ] = None,
+    allow_existing_runs: Annotated[
+        bool, typer.Option("--allow-existing-runs", help="Run on a database that holds runs.")
+    ] = False,
+) -> None:
+    """E4, harness vs baseline (MKC-32): run the items once per fault plan in full and in
+    baseline mode, and write the report and the chart data. The model client follows
+    MKC_MODEL_MODE (replay needs each arm's recordings). It creates runs and drafts, so it
+    refuses a database that holds runs unless --allow-existing-runs is given. Exit 1 when a
+    full-mode case fails or --max-eur left arms out (the report is written)."""
+    from mkc.eval import e4
+    from mkc.harness.limits import Limits
+    from mkc.models.types import ModelError
+
+    specs = _read_items(items)
+    try:
+        plans = load_fault_plans(faults)
+    except (OSError, ValueError, yaml.YAMLError) as error:
+        raise _fail(f"fault file {faults}: {error}", 2) from error
+    if e4.NO_FAULTS not in plans:
+        raise _fail(f"fault file {faults} has no plan {e4.NO_FAULTS!r} (the no-fault arm)", 2)
+    unknown = [name for name in plan or [] if name not in plans]
+    if unknown:
+        raise _fail(f"no plan {', '.join(unknown)} in {faults} (plans: {', '.join(plans)})", 2)
+    if plan:
+        plans = {name: p for name, p in plans.items() if name == e4.NO_FAULTS or name in plan}
+    if max_eur is not None and max_eur <= 0:
+        raise _fail("--max-eur must be above 0", 2)
+    sessions = _sessions()
+    with sessions() as session:
+        held = session.scalar(select(func.count()).select_from(Run)) or 0
+    if held and not allow_existing_runs:
+        raise _fail(
+            f"the database holds {held} run{'s' if held != 1 else ''}: E4 creates runs and "
+            "drafts and needs a database of its own (or pass --allow-existing-runs)", 2,
+        )  # fmt: skip
+    settings = get_settings()
+    try:
+        make_client(settings, ())  # e.g. replay without MKC_MODEL_REPLAY_DIR
+    except ModelError as error:
+        raise _fail(f"model client: {error}", 2) from error
+    report = e4.run_e4(
+        sessions=sessions, make_client=lambda tracers: make_client(settings, tracers),
+        items=specs, plans=plans, limits=Limits.from_settings(settings), max_eur=max_eur,
+    )  # fmt: skip
+    json_path, md_path, chart_path = e4.write_e4(report, out, now=datetime.now())
+    typer.echo(f"e4 ({report['model_mode']}): {json_path}, {md_path} and {chart_path}")
+    failed = [c["key"] for c in report["cases"] if c["key"].endswith(":full") and not c["passed"]]
+    if report["not_run"]:
+        typer.echo(f"--max-eur {max_eur} reached; not run: " + ", ".join(report["not_run"]),
+                   err=True)  # fmt: skip
+    if failed:
+        raise _fail("full-mode cases failed: " + ", ".join(failed), 1)
+    if report["not_run"]:
+        raise typer.Exit(1)
+
+
 # --- MKC-33: `mkc eval e5` (lane H) -------------------------------------------------------
 
 

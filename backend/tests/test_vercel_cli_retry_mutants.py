@@ -15,7 +15,7 @@ import check_workflows
 
 GOOD = """\
 for attempt in 1 2; do
-  if timeout {t} npm install --global --ignore-scripts vercel@65.14.0; then
+  if timeout -k 10s {t} npm install --global --ignore-scripts vercel@65.14.0; then
     exit 0
   fi
   echo "::warning::attempt $attempt failed"
