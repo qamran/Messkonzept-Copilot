@@ -134,6 +134,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Recent log
 
+- **03.12.2026 20:09** Development agent (MKC-32): decision 143 (4) and the runbook's E4 section name the exit code 2 for a model setup that can't work, `MKC_MODEL_REPLAY_DIR` and the replay test.
+
 - **03.12.2026 20:09** Development agent (MKC-32): E4 on replay tested (`test_e4_runs_on_recordings_the_fault_arms_included`: record, then replay, same steps and cost per arm, `model_mode` `replay`, spend 0); `mkc eval e4` exits 2 when no model client can be built (red first: `1 failed, 9 passed in 38.67s` without the code, then `10 passed in 34.66s`); the client is built before the run is created. `test_e4_report.py` now differs from the red tests only by the label change of ruling 2; the pinned-interface lines of this file say `scripted`. `tests/eval tests/test_cli.py tests/harness/test_mode.py`: `249 passed in 177.87s (0:02:57)`.
 
 - **03.12.2026 19:59** Development agent (MKC-32): decisions 143 to 145 (design section 18; none unused), the backlog's MKC-32 entry (criteria ticked, as built, known limits), the runbook section "E4, harness vs baseline (MKC-32)" and this file's section "Development (MKC-32)" with the coordinator's five rulings. `tests/eval/test_e4_report.py tests/eval/test_eval_docs.py`: `9 passed in 8.03s`; markdownlint on the five changed Markdown files: `Summary: 0 error(s)`.
