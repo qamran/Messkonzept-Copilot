@@ -64,6 +64,10 @@ env:
   # MKC_OPENROUTER_API_KEY, lives in the Secret (mkc-secrets in production). The app's own
   # default is replay; ci-values.yaml sets replay for the kind test, so it calls no provider.
   MKC_MODEL_MODE: live
+  # MKC-43 (decision 156): the public demo's rate limit counts per visitor only when the API
+  # may read X-Forwarded-For, and it reads it only from these peers. 10.42.0.0/16 is the k3s
+  # pod network Traefik runs in. On another cluster, set the ingress controller's pod range.
+  MKC_TRUSTED_PROXIES: 10.42.0.0/16
 
 # Secret settings (for example DATABASE_URL). Rendered into a Secret and loaded with
 # envFrom. Leave empty here.

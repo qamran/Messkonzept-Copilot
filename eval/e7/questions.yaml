@@ -1,0 +1,162 @@
+# E7 set (MKC-52, feature 74): "why" questions for the RAG evaluation (`mkc eval e7`).
+# Public or synthetic text only: the questions are written for this set; `source` names the
+# law paragraphs a question rests on (MsbG, or EnWG § 14a, the corpus's part of the EnWG).
+#
+# Gold passages: each `gold` slot is one corpus passage a good retrieval finds, as
+# `source_id` (an id of backend/data/corpus_sources.yaml) and `source_ref` (a chunk reference
+# such as "§ 14a Abs. 1"). Every slot here is empty and unverified. MKC-365 drafts them with
+# one model, cross-checks them with a second (`check`), and the user verifies only the
+# disagreements (`verified`). A question without a drafted slot is not scored.
+#
+# `record_key`: the approved catalogue record the question is about (<operator>:<number>),
+# also set in MKC-365. With it, `mkc eval e7 --judge` answers the question through the
+# product's "ask why" path; without it the question gets the retrieval metrics only.
+set: e7
+items:
+- id: e7-dev-01
+  split: dev
+  question: "Warum darf der Netzbetreiber die Leistung meiner Wärmepumpe vorübergehend reduzieren?"
+  source: "EnWG § 14a"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-dev-02
+  split: dev
+  question: "Warum muss eine neue Wallbox vom Netzbetreiber steuerbar sein?"
+  source: "EnWG § 14a"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-dev-03
+  split: dev
+  question: "Warum zahle ich für eine steuerbare Verbrauchseinrichtung ein reduziertes Netzentgelt?"
+  source: "EnWG § 14a"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-dev-04
+  split: dev
+  question: "Warum braucht eine steuerbare Verbrauchseinrichtung eine Steuerungseinrichtung an der Messstelle?"
+  source: "EnWG § 14a"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-dev-05
+  split: dev
+  question: "Warum wird bei einer steuerbaren Verbrauchseinrichtung ein intelligentes Messsystem eingebaut?"
+  source: "MsbG § 29"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-dev-06
+  split: dev
+  question: "Warum bekommt ein Haushalt mit einer PV-Anlage über 7 kW ein intelligentes Messsystem?"
+  source: "MsbG § 29"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-dev-07
+  split: dev
+  question: "Warum ist der Netzbetreiber als grundzuständiger Messstellenbetreiber für meinen Zähler zuständig?"
+  source: "MsbG §§ 2, 3"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-dev-08
+  split: dev
+  question: "Warum darf ich als Anschlussnutzer einen anderen Messstellenbetreiber wählen?"
+  source: "MsbG § 5"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-dev-09
+  split: dev
+  question: "Warum darf der Anschlussnehmer den Messstellenbetreiber für das ganze Gebäude auswählen?"
+  source: "MsbG § 6"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-dev-10
+  split: dev
+  question: "Warum gibt es für den Messstellenbetrieb eine Preisobergrenze?"
+  source: "MsbG § 30"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-dev-11
+  split: dev
+  question: "Warum bekommt ein Haushalt mit geringem Verbrauch nur eine moderne Messeinrichtung?"
+  source: "MsbG § 29"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-dev-12
+  split: dev
+  question: "Warum braucht der Messstellenbetrieb einen Messstellenvertrag?"
+  source: "MsbG § 9"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-dev-13
+  split: dev
+  question: "Warum wird der Stromverbrauch mit einem intelligenten Messsystem viertelstündlich gemessen?"
+  source: "MsbG § 55"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-dev-14
+  split: dev
+  question: "Warum muss ein Smart-Meter-Gateway zertifiziert sein?"
+  source: "MsbG §§ 22, 24"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-test-01
+  split: test
+  question: "Warum darf der Netzbetreiber den Leistungsbezug meiner Wallbox begrenzen?"
+  source: "EnWG § 14a"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-test-02
+  split: test
+  question: "Warum darf der Netzbetreiber den Anschluss einer Wärmepumpe nicht wegen fehlender Netzkapazität ablehnen?"
+  source: "EnWG § 14a"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-test-03
+  split: test
+  question: "Warum zählt ein Stromspeicher als steuerbare Verbrauchseinrichtung?"
+  source: "EnWG § 14a"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-test-04
+  split: test
+  question: "Warum muss ich den Einbau eines intelligenten Messsystems dulden?"
+  source: "MsbG § 29"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-test-05
+  split: test
+  question: "Warum gehören Einbau, Betrieb und Wartung des Zählers zum Messstellenbetrieb?"
+  source: "MsbG § 3"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-test-06
+  split: test
+  question: "Warum kann ich ein intelligentes Messsystem auf eigenen Wunsch vorzeitig einbauen lassen?"
+  source: "MsbG § 34"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
+- id: e7-test-07
+  split: test
+  question: "Warum darf der Messstellenbetreiber meine Messwerte an den Netzbetreiber übermitteln?"
+  source: "MsbG §§ 50, 60"
+  record_key: null
+  gold:
+  - {source_id: null, source_ref: null, check: null, verified: null}
