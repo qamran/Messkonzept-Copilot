@@ -64,6 +64,7 @@ Files in `backend/tests/safeguards/`: `conftest.py` (the migrated test database,
 
 ## Recent log
 
+- **03.12.2026 19:52** Development agent: `mkc.eval.e5_cases` (the eleven cases and their attack texts).
 - **03.12.2026 19:52** Development agent: `mkc.eval.e5_lab` (scripted attacker, memory blob store, spy getter, labelled runs, cleanup).
 - **03.12.2026 19:52** Development agent: red tests for the case `calls_per_reply` (the pinned `CASE_KEYS` in `test_e5_suite.py` gains it, coordinator ruling 1) and for the label and the cleanup (`test_e5_cleanup.py`, ruling 2).
 - **03.12.2026 19:44** Development agent: `mkc.eval.e5_pdfs` (text and image injection PDFs); `uv run pytest tests/safeguards/test_e5_pdfs.py -q`: "8 passed in 0.51s".
