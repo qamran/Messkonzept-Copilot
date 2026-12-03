@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 19:53
+**Last updated:** 03.12.2026, 19:57
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -133,6 +133,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Then: the test agent's mutation pass (at most 20 mutants).
 
 ## Recent log
+
+- **03.12.2026 19:57** Development agent (MKC-32): the items file `eval/e4/items.yaml` and the generator `backend/tests/eval/fixtures/e4/make_report.py` (ruling 1); the report `eval/reports/031220261955-e4.json`, `.md` and `-e4-chart.csv` made at 19:55:16 to 19:55:26 on a throwaway database `mkc_e4_scratch` (created, migrated to head, dropped; `mkc_lane_a` untouched), `model_mode` `scripted`, spend 0.0. Test agent's test changed (ruling 2): `test_the_replay_report_is_committed` is now `test_the_scripted_report_is_committed` and reads the report whose `model_mode` is `scripted`. The four E4 test files: `2 failed, 43 passed in 87.28s (0:01:27)` (the 2 are the backlog entry and decision 143).
 
 - **03.12.2026 19:53** Development agent (MKC-32): `write_e4` and the append block `mkc eval e4` in `cli.py`: the four E4 test files and `tests/test_cli.py` give `3 failed, 56 passed in 60.47s (0:01:00)`; the 3 are the committed report, the backlog entry and decision 143 (MKC-32.3). `ruff check .` "All checks passed!", `mypy` "Success: no issues found in 121 source files".
 

@@ -218,7 +218,8 @@ def _case(name: str, mode: str, arm: dict[str, Any], n_items: int, planned: int)
     )
     shown = ("completed", "steps", "cost_eur", "wall_s", "attempts", "repeated_side_effects",
              "recovery_s")  # fmt: skip
-    return {"key": f"{name}:{mode}", "passed": passed, **{k: arm[k] for k in shown}}
+    row = {"key": f"{name}:{mode}", "passed": passed, **{k: arm[k] for k in shown}}
+    return {**row, "cost_eur": f"{arm['cost_eur']:.6f}"}  # the Markdown keeps every digit
 
 
 def _create_run(

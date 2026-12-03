@@ -1,11 +1,13 @@
-"""MKC-32 (E4): red tests for the written report, its chart data, the committed replay report
-and the docs (lane A, wave 11; coordinator rulings 1, 3 and 5).
+"""MKC-32 (E4): red tests for the written report, its chart data, the committed scripted
+report and the docs (lane A, wave 11; coordinator rulings 1, 3 and 5).
 
 - `write_e4(report, out_dir, *, now)` writes `<ddMMyyyyHHmm>-e4.json` and `.md` the way
   MKC-31's `mkc.eval.report.write_report` names them, plus the README-ready chart data
   `<ddMMyyyyHHmm>-e4-chart.csv` (one row per arm and mode, columns `CHART_COLUMNS`).
-- The runner's replay report is committed under `eval/reports/` (criterion 3); the live one
-  is MKC-365's (ruling 1).
+- The runner's report made with the scripted model is committed under `eval/reports/`
+  (criterion 3) with `model_mode` `scripted`, not `replay`: no provider recording is behind
+  it (the coordinator's ruling of 03.12.2026 on the label; changed by the development
+  agent). The live one is MKC-365's (ruling 1).
 """
 
 import csv
@@ -19,7 +21,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.harness.faults import load_fault_plans
-from tests.eval.test_e4_runner import E4_FILE, FAULT_TYPES, MODES, run
+from tests.eval.test_e4_runner import E4_FILE, FAULT_TYPES, LIMITS, MODES, run
 
 ROOT = Path(__file__).resolve().parents[3]
 REPORTS = ROOT / "eval" / "reports"
@@ -86,20 +88,25 @@ def test_the_chart_csv_holds_the_report_rows(
     assert int(base["repeated_side_effects"]) == 1
 
 
-# --- the committed replay report (criterion 3, ruling 3) ---------------------------------
+# --- the committed scripted report (criterion 3, ruling 3) -------------------------------
 
 
-def _replay_reports() -> list[tuple[Path, dict[str, Any]]]:
-    """The committed E4 reports made on replay (MKC-365's live one may sit beside them)."""
+def _scripted_reports() -> list[tuple[Path, dict[str, Any]]]:
+    """The committed E4 reports made with the scripted model (MKC-365's live one may sit
+    beside them)."""
     found = [(p, json.loads(p.read_text(encoding="utf-8"))) for p in REPORTS.glob("*-e4.json")]
-    return [(p, r) for p, r in found if r.get("model_mode") == "replay"]
+    return [(p, r) for p, r in found if r.get("model_mode") == "scripted"]
 
 
-def test_the_replay_report_is_committed() -> None:
-    reports = _replay_reports()
-    assert reports, "no committed E4 replay report in eval/reports/"
+def test_the_scripted_report_is_committed() -> None:
+    reports = _scripted_reports()
+    assert reports, "no committed scripted E4 report in eval/reports/"
     path, report = reports[0]
     assert report["suite"] == "e4"
+    assert report["spend_eur"] == 0.0  # nothing was paid
+    notes = " ".join(report["notes"])
+    assert "not real model behaviour" in notes and "MKC-365" in notes
+    assert not any("gemini" in m or "claude" in m for m in report["models"])
     assert set(report["arms"]) == {"no_faults", *FAULT_TYPES}
     for plan, modes in report["arms"].items():
         assert set(modes) == set(MODES), plan
@@ -138,3 +145,23 @@ def test_the_decision_log_records_the_e4_build(number: int) -> None:
     ]
     assert len(rows) == 1
     assert "MKC-32" in rows[0]
+
+
+def test_the_generator_writes_a_scripted_report_from_the_committed_items(
+    engine: Engine, tmp_path: Path
+) -> None:
+    """`tests.eval.fixtures.e4.make_report` (how the committed report is made) on the
+    committed `eval/e4/items.yaml`; it refuses a database that already has runs."""
+    from tests.eval.fixtures.e4.make_report import main
+
+    paths = main(tmp_path, now=NOW, limits=LIMITS)
+    assert [p.name for p in paths] == [
+        "031220261405-e4.json", "031220261405-e4.md", "031220261405-e4-chart.csv",
+    ]  # fmt: skip
+    report = json.loads(paths[0].read_text(encoding="utf-8"))
+    assert report["model_mode"] == "scripted" and report["spend_eur"] == 0.0
+    assert report["set_sizes"] == {"items": 3, "plans": 6, "runs": 12}
+    assert all(c["passed"] for c in report["cases"] if c["key"].endswith(":full"))
+    with pytest.raises(SystemExit, match="empty"):
+        main(tmp_path / "again", now=NOW, limits=LIMITS)
+    assert not (tmp_path / "again").exists()

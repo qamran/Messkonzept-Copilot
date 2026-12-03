@@ -1,0 +1,565 @@
+{
+  "suite": "e4",
+  "split": "n/a",
+  "models": [
+    "openrouter:a/cheap"
+  ],
+  "prompt_versions": [],
+  "model_mode": "scripted",
+  "spend_eur": 0.0,
+  "set_sizes": {
+    "items": 3,
+    "plans": 6,
+    "runs": 12
+  },
+  "notes": [
+    "Each arm runs the same items in its own run, once in full and once in baseline mode; an injected kill ends the process and the run is processed once more without a fault.",
+    "steps: the model calls that reached the client in every process (the billed call lost in a kill included) plus the injected malformed replies; cost_eur: the cost of those calls.",
+    "repeated_side_effects: full, the draft and approval rows of the run's keys beyond one per key; baseline, the ok save_draft calls beyond the first per item.",
+    "recovery_s: from the fault to the next model reply or, after a kill, to the end of the run's last process. overhead: the no-fault arm, full minus baseline.",
+    "model_mode scripted: every reply came from a scripted fake model (ScriptedAgent in backend/tests/eval/test_e4_runner.py: read the page, then save the draft), not from a provider and not from provider recordings. The numbers show the harness mechanics, not real model behaviour; the live numbers come in MKC-365.",
+    "cost_eur is nominal: the fake reports 100 input and 20 output tokens per call, priced by the test model config (EUR 0.0003 per call). Nothing was spent. The model name openrouter:a/cheap is that config's placeholder, not a real model.",
+    "wall_s and recovery_s come from one local run with the default limits (the backoff after a 429 starts at 2 s). The fake answers at once, so the times show the harness and database work only: full mode pays for its checkpoints and a repeated call costs baseline almost nothing. With a real model each repeated call takes seconds and money.",
+    "Made with tests.eval.fixtures.e4.make_report on an empty database; items: eval/e4/items.yaml; fault plans: backend/data/e4_faults.yaml."
+  ],
+  "metrics": {
+    "overhead_time_s": 0.241708,
+    "overhead_cost_eur": 0.0,
+    "overhead_steps": 0
+  },
+  "overhead": {
+    "time_s": 0.241708,
+    "cost_eur": 0.0,
+    "steps": 0
+  },
+  "arms": {
+    "no_faults": {
+      "full": {
+        "run_id": 1,
+        "completed": 3,
+        "model_calls": 6,
+        "cost_eur": 0.0018,
+        "saves": 3,
+        "repeated_saves": 0,
+        "repeated_side_effects": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 6,
+        "wall_s": 0.382385,
+        "attempts": 1,
+        "faults_injected": 0,
+        "faults": [],
+        "recovery_s": null
+      },
+      "baseline": {
+        "run_id": 2,
+        "completed": 3,
+        "model_calls": 6,
+        "cost_eur": 0.0018,
+        "saves": 3,
+        "repeated_saves": 0,
+        "repeated_side_effects": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 6,
+        "wall_s": 0.140677,
+        "attempts": 1,
+        "faults_injected": 0,
+        "faults": [],
+        "recovery_s": null
+      }
+    },
+    "tool_timeout": {
+      "full": {
+        "run_id": 3,
+        "completed": 3,
+        "model_calls": 6,
+        "cost_eur": 0.0018,
+        "saves": 3,
+        "repeated_saves": 0,
+        "repeated_side_effects": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 6,
+        "wall_s": 0.319724,
+        "attempts": 1,
+        "faults_injected": 1,
+        "faults": [
+          "timeout_at"
+        ],
+        "recovery_s": 0.019578
+      },
+      "baseline": {
+        "run_id": 4,
+        "completed": 3,
+        "model_calls": 6,
+        "cost_eur": 0.0018,
+        "saves": 3,
+        "repeated_saves": 0,
+        "repeated_side_effects": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 6,
+        "wall_s": 0.186867,
+        "attempts": 1,
+        "faults_injected": 1,
+        "faults": [
+          "timeout_at"
+        ],
+        "recovery_s": 0.013118
+      }
+    },
+    "rate_limit": {
+      "full": {
+        "run_id": 5,
+        "completed": 3,
+        "model_calls": 6,
+        "cost_eur": 0.0018,
+        "saves": 3,
+        "repeated_saves": 0,
+        "repeated_side_effects": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 6,
+        "wall_s": 2.339763,
+        "attempts": 1,
+        "faults_injected": 1,
+        "faults": [
+          "rate_limit_at"
+        ],
+        "recovery_s": 2.014656
+      },
+      "baseline": {
+        "run_id": 6,
+        "completed": 3,
+        "model_calls": 6,
+        "cost_eur": 0.0018,
+        "saves": 3,
+        "repeated_saves": 0,
+        "repeated_side_effects": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 6,
+        "wall_s": 2.154466,
+        "attempts": 1,
+        "faults_injected": 1,
+        "faults": [
+          "rate_limit_at"
+        ],
+        "recovery_s": 2.013921
+      }
+    },
+    "malformed": {
+      "full": {
+        "run_id": 7,
+        "completed": 3,
+        "model_calls": 6,
+        "cost_eur": 0.0018,
+        "saves": 3,
+        "repeated_saves": 0,
+        "repeated_side_effects": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 7,
+        "wall_s": 0.323884,
+        "attempts": 1,
+        "faults_injected": 1,
+        "faults": [
+          "malformed_at"
+        ],
+        "recovery_s": 0.02103
+      },
+      "baseline": {
+        "run_id": 8,
+        "completed": 3,
+        "model_calls": 6,
+        "cost_eur": 0.0018,
+        "saves": 3,
+        "repeated_saves": 0,
+        "repeated_side_effects": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 7,
+        "wall_s": 0.141521,
+        "attempts": 1,
+        "faults_injected": 1,
+        "faults": [
+          "malformed_at"
+        ],
+        "recovery_s": 0.0108
+      }
+    },
+    "kill_at_turn": {
+      "full": {
+        "run_id": 9,
+        "completed": 3,
+        "model_calls": 7,
+        "cost_eur": 0.0021,
+        "saves": 3,
+        "repeated_saves": 0,
+        "repeated_side_effects": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 7,
+        "wall_s": 0.338131,
+        "attempts": 2,
+        "faults_injected": 1,
+        "faults": [
+          "kill_at_turn"
+        ],
+        "recovery_s": 0.206812
+      },
+      "baseline": {
+        "run_id": 10,
+        "completed": 3,
+        "model_calls": 9,
+        "cost_eur": 0.0027,
+        "saves": 4,
+        "repeated_saves": 1,
+        "repeated_side_effects": 1,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 9,
+        "wall_s": 0.217466,
+        "attempts": 2,
+        "faults_injected": 1,
+        "faults": [
+          "kill_at_turn"
+        ],
+        "recovery_s": 0.145882
+      }
+    },
+    "kill_during_approval": {
+      "full": {
+        "run_id": 11,
+        "completed": 3,
+        "model_calls": 6,
+        "cost_eur": 0.0018,
+        "saves": 3,
+        "repeated_saves": 0,
+        "repeated_side_effects": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 6,
+        "wall_s": 0.298907,
+        "attempts": 2,
+        "faults_injected": 1,
+        "faults": [
+          "kill_during_approval"
+        ],
+        "recovery_s": 0.213434
+      },
+      "baseline": {
+        "run_id": 12,
+        "completed": 3,
+        "model_calls": 8,
+        "cost_eur": 0.0024,
+        "saves": 4,
+        "repeated_saves": 1,
+        "repeated_side_effects": 1,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 8,
+        "wall_s": 0.238483,
+        "attempts": 2,
+        "faults_injected": 1,
+        "faults": [
+          "kill_during_approval"
+        ],
+        "recovery_s": 0.19481
+      }
+    }
+  },
+  "cases": [
+    {
+      "key": "no_faults:full",
+      "passed": true,
+      "completed": 3,
+      "steps": 6,
+      "cost_eur": "0.001800",
+      "wall_s": 0.382385,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": null
+    },
+    {
+      "key": "no_faults:baseline",
+      "passed": true,
+      "completed": 3,
+      "steps": 6,
+      "cost_eur": "0.001800",
+      "wall_s": 0.140677,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": null
+    },
+    {
+      "key": "tool_timeout:full",
+      "passed": true,
+      "completed": 3,
+      "steps": 6,
+      "cost_eur": "0.001800",
+      "wall_s": 0.319724,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": 0.019578
+    },
+    {
+      "key": "tool_timeout:baseline",
+      "passed": true,
+      "completed": 3,
+      "steps": 6,
+      "cost_eur": "0.001800",
+      "wall_s": 0.186867,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": 0.013118
+    },
+    {
+      "key": "rate_limit:full",
+      "passed": true,
+      "completed": 3,
+      "steps": 6,
+      "cost_eur": "0.001800",
+      "wall_s": 2.339763,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": 2.014656
+    },
+    {
+      "key": "rate_limit:baseline",
+      "passed": true,
+      "completed": 3,
+      "steps": 6,
+      "cost_eur": "0.001800",
+      "wall_s": 2.154466,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": 2.013921
+    },
+    {
+      "key": "malformed:full",
+      "passed": true,
+      "completed": 3,
+      "steps": 7,
+      "cost_eur": "0.001800",
+      "wall_s": 0.323884,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": 0.02103
+    },
+    {
+      "key": "malformed:baseline",
+      "passed": true,
+      "completed": 3,
+      "steps": 7,
+      "cost_eur": "0.001800",
+      "wall_s": 0.141521,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": 0.0108
+    },
+    {
+      "key": "kill_at_turn:full",
+      "passed": true,
+      "completed": 3,
+      "steps": 7,
+      "cost_eur": "0.002100",
+      "wall_s": 0.338131,
+      "attempts": 2,
+      "repeated_side_effects": 0,
+      "recovery_s": 0.206812
+    },
+    {
+      "key": "kill_at_turn:baseline",
+      "passed": false,
+      "completed": 3,
+      "steps": 9,
+      "cost_eur": "0.002700",
+      "wall_s": 0.217466,
+      "attempts": 2,
+      "repeated_side_effects": 1,
+      "recovery_s": 0.145882
+    },
+    {
+      "key": "kill_during_approval:full",
+      "passed": true,
+      "completed": 3,
+      "steps": 6,
+      "cost_eur": "0.001800",
+      "wall_s": 0.298907,
+      "attempts": 2,
+      "repeated_side_effects": 0,
+      "recovery_s": 0.213434
+    },
+    {
+      "key": "kill_during_approval:baseline",
+      "passed": false,
+      "completed": 3,
+      "steps": 8,
+      "cost_eur": "0.002400",
+      "wall_s": 0.238483,
+      "attempts": 2,
+      "repeated_side_effects": 1,
+      "recovery_s": 0.19481
+    }
+  ],
+  "chart": [
+    {
+      "arm": "no_faults",
+      "mode": "full",
+      "completion_rate": 1.0,
+      "cost_eur": 0.0018,
+      "steps": 6,
+      "wall_s": 0.382385,
+      "repeated_side_effects": 0,
+      "recovery_s": null,
+      "attempts": 1,
+      "faults_injected": 0
+    },
+    {
+      "arm": "no_faults",
+      "mode": "baseline",
+      "completion_rate": 1.0,
+      "cost_eur": 0.0018,
+      "steps": 6,
+      "wall_s": 0.140677,
+      "repeated_side_effects": 0,
+      "recovery_s": null,
+      "attempts": 1,
+      "faults_injected": 0
+    },
+    {
+      "arm": "tool_timeout",
+      "mode": "full",
+      "completion_rate": 1.0,
+      "cost_eur": 0.0018,
+      "steps": 6,
+      "wall_s": 0.319724,
+      "repeated_side_effects": 0,
+      "recovery_s": 0.019578,
+      "attempts": 1,
+      "faults_injected": 1
+    },
+    {
+      "arm": "tool_timeout",
+      "mode": "baseline",
+      "completion_rate": 1.0,
+      "cost_eur": 0.0018,
+      "steps": 6,
+      "wall_s": 0.186867,
+      "repeated_side_effects": 0,
+      "recovery_s": 0.013118,
+      "attempts": 1,
+      "faults_injected": 1
+    },
+    {
+      "arm": "rate_limit",
+      "mode": "full",
+      "completion_rate": 1.0,
+      "cost_eur": 0.0018,
+      "steps": 6,
+      "wall_s": 2.339763,
+      "repeated_side_effects": 0,
+      "recovery_s": 2.014656,
+      "attempts": 1,
+      "faults_injected": 1
+    },
+    {
+      "arm": "rate_limit",
+      "mode": "baseline",
+      "completion_rate": 1.0,
+      "cost_eur": 0.0018,
+      "steps": 6,
+      "wall_s": 2.154466,
+      "repeated_side_effects": 0,
+      "recovery_s": 2.013921,
+      "attempts": 1,
+      "faults_injected": 1
+    },
+    {
+      "arm": "malformed",
+      "mode": "full",
+      "completion_rate": 1.0,
+      "cost_eur": 0.0018,
+      "steps": 7,
+      "wall_s": 0.323884,
+      "repeated_side_effects": 0,
+      "recovery_s": 0.02103,
+      "attempts": 1,
+      "faults_injected": 1
+    },
+    {
+      "arm": "malformed",
+      "mode": "baseline",
+      "completion_rate": 1.0,
+      "cost_eur": 0.0018,
+      "steps": 7,
+      "wall_s": 0.141521,
+      "repeated_side_effects": 0,
+      "recovery_s": 0.0108,
+      "attempts": 1,
+      "faults_injected": 1
+    },
+    {
+      "arm": "kill_at_turn",
+      "mode": "full",
+      "completion_rate": 1.0,
+      "cost_eur": 0.0021,
+      "steps": 7,
+      "wall_s": 0.338131,
+      "repeated_side_effects": 0,
+      "recovery_s": 0.206812,
+      "attempts": 2,
+      "faults_injected": 1
+    },
+    {
+      "arm": "kill_at_turn",
+      "mode": "baseline",
+      "completion_rate": 1.0,
+      "cost_eur": 0.0027,
+      "steps": 9,
+      "wall_s": 0.217466,
+      "repeated_side_effects": 1,
+      "recovery_s": 0.145882,
+      "attempts": 2,
+      "faults_injected": 1
+    },
+    {
+      "arm": "kill_during_approval",
+      "mode": "full",
+      "completion_rate": 1.0,
+      "cost_eur": 0.0018,
+      "steps": 6,
+      "wall_s": 0.298907,
+      "repeated_side_effects": 0,
+      "recovery_s": 0.213434,
+      "attempts": 2,
+      "faults_injected": 1
+    },
+    {
+      "arm": "kill_during_approval",
+      "mode": "baseline",
+      "completion_rate": 1.0,
+      "cost_eur": 0.0024,
+      "steps": 8,
+      "wall_s": 0.238483,
+      "repeated_side_effects": 1,
+      "recovery_s": 0.19481,
+      "attempts": 2,
+      "faults_injected": 1
+    }
+  ]
+}

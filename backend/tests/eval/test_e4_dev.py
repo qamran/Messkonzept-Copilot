@@ -50,6 +50,7 @@ def test_a_fault_that_never_fires_is_not_counted_and_fails_the_case(
         a = report["arms"]["too_late"][mode]
         assert (a["faults_injected"], a["attempts"], a["recovery_s"]) == (0, 1, None), mode
         assert a["completed"] == 3, mode
+    assert {c["cost_eur"] for c in report["cases"]} == {"0.001800"}  # text, for the Markdown
     cases = {c["key"]: c["passed"] for c in report["cases"]}
     assert cases["too_late:full"] is False  # the arm measured nothing
     assert cases["no_faults:full"] is True

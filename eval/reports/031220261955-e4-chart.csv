@@ -1,0 +1,13 @@
+arm,mode,completion_rate,cost_eur,steps,wall_s,repeated_side_effects,recovery_s,attempts,faults_injected
+no_faults,full,1.0,0.0018,6,0.382385,0,,1,0
+no_faults,baseline,1.0,0.0018,6,0.140677,0,,1,0
+tool_timeout,full,1.0,0.0018,6,0.319724,0,0.019578,1,1
+tool_timeout,baseline,1.0,0.0018,6,0.186867,0,0.013118,1,1
+rate_limit,full,1.0,0.0018,6,2.339763,0,2.014656,1,1
+rate_limit,baseline,1.0,0.0018,6,2.154466,0,2.013921,1,1
+malformed,full,1.0,0.0018,7,0.323884,0,0.02103,1,1
+malformed,baseline,1.0,0.0018,7,0.141521,0,0.0108,1,1
+kill_at_turn,full,1.0,0.0021,7,0.338131,0,0.206812,2,1
+kill_at_turn,baseline,1.0,0.0027,9,0.217466,1,0.145882,2,1
+kill_during_approval,full,1.0,0.0018,6,0.298907,0,0.213434,2,1
+kill_during_approval,baseline,1.0,0.0024,8,0.238483,1,0.19481,2,1

@@ -252,7 +252,7 @@ def test_the_report_has_the_mkc31_header(report: dict[str, Any]) -> None:
     assert isinstance(report["models"], list) and report["models"], report["models"]
     assert isinstance(report["prompt_versions"], list)
     assert report["set_sizes"]["items"] == N_ITEMS
-    assert report["model_mode"] == "live"  # the fake client's mode; `replay` when committed
+    assert report["model_mode"] == "live"  # the fake client's mode; `scripted` when committed
     total = sum(float(a["cost_eur"]) for modes in report["arms"].values() for a in modes.values())
     assert float(report["spend_eur"]) == pytest.approx(total)
 
