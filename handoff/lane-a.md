@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 10:06
+**Last updated:** 03.12.2026, 10:16
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -42,7 +42,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-288` (`#288`, revise a committed record): built by the development agent (section "Development (MKC-288)" at the end of this file), sub-issues MKC-288.1 to 288.5 (`#380`–`#384`), all `In progress`; the test agent's red tests are green and unchanged. Next: the pre-PR gate, the PR, then the test agent's mutation pass. The MKC-28 notes below stay for reference.
+- `MKC-288` (`#288`, revise a committed record): built by the development agent (section "Development (MKC-288)" at the end of this file), sub-issues MKC-288.1 to 288.5 (`#380`–`#384`), all `Testing`; the test agent's red tests are green and unchanged. PR #386 is open. Next: the test agent's mutation pass, then the review. The MKC-28 notes below stay for reference.
 
 ### Coordinator answers (MKC-28, 30.11.2026)
 
@@ -128,9 +128,12 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 1. Done: MKC-288 red acceptance tests (test agent, 03.12.2026).
 2. Done: the development agent's build (migration `0021`, `mkc/harness/revise.py`, the catalogue routes, the "Catalogue records" mode, decisions 139 to 141, the status doc, runbook and backlog sections).
-3. Next: the pre-PR gate and the PR; then the test agent's mutation pass and the review.
+3. Done: the pre-PR gate (exit 0) and PR #386.
+4. Next: the test agent's mutation pass, then the review.
 
 ## Recent log
+
+- **03.12.2026 10:16** Development agent (MKC-288): `bash scripts/pre_pr.sh` at `7d165df`: exit 0, "pre-PR gate: all steps passed"; pytest `2933 passed, 5 skipped, 24 deselected, 6 warnings in 414.69s (0:06:54)`; markdownlint `Summary: 0 error(s)`. Frontend `npx vitest run`: `Tests  416 passed (416)` (a first run under load had one timeout in `ReviewPage.gold.diff.test.tsx`, which passes alone: `Tests  4 passed (4)`). Pushed; PR #386 opened (createdAt 2026-12-03T09:15:41Z, 10:15:41 CET), assigned to `qamran`; #288 and #380 to #384 moved to `Testing`.
 
 - **03.12.2026 10:06** Development agent (MKC-288): the gate at `56a4a4f` failed only on markdownlint in this file (MD038 in the test agent's "`##`" code span, MD024 on my headings "Sub-issues" and "Commits"); fixed here, and the earlier entry's catalogue count corrected to the printed run. That gate run: pytest `2933 passed, 5 skipped, 24 deselected, 6 warnings in 530.31s (0:08:50)`; commits over 200 lines `6acdf51` 252, `170a771` 273, `1a4f231` 259.
 

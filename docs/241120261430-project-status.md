@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 03.12.2026, 09:55
+**Last updated:** 03.12.2026, 10:16
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -529,7 +529,7 @@ User choices:
 
 ## Revise a committed record (MKC-288)
 
-- **State (03.12.2026):** built in lane A (wave 10), branch `mkc-288-revise-record`, sub-issues MKC-288.1 to 288.5 (`#380`–`#384`); decisions 139 to 141. PR to open.
+- **State (03.12.2026):** built in lane A (wave 10), branch `mkc-288-revise-record`, sub-issues MKC-288.1 to 288.5 (`#380`–`#384`); decisions 139 to 141. PR #386 for review.
 - **What it does (decisions 139 and 140):**
   - `/review` has a mode "Catalogue records": the committed records one at a time beside their list, each read-only with its earlier bodies ("History": the title, who approved it and when it was revised; never a raw Clerk id)
   - "Revise" opens the label form filled with the record (a form, not JSON); "Save revision" checks the form, then sends `POST /api/catalogue/{record_id}/revision` with `If-Match: "<body_hash>"`
