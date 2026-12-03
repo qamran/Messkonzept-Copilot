@@ -64,8 +64,11 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 | D. RAG | MKC-49 → MKC-50 → MKC-51 | `mkc/rag/`, corpus loader, retriever | MKC-51 waits on B (MKC-38) |
 | E. Runs page (wave 9) | MKC-40 | the runs routes in `mkc/api/runs.py` and the runs-page router, `mkc/harness/start.py`, the runs UI pages | none (MKC-30, MKC-19, MKC-11 done) |
 | F. Catalogue view (wave 9) | MKC-41 | `mkc/api/catalogue.py`, the catalogue UI page | none (MKC-30 done) |
+| G. Process (waves 9 and 10) | MKC-334 → MKC-305 → MKC-360 → MKC-310 | `scripts/pr_docs_report.py`, `scripts/check_workflows.py`, the CI and CD workflow steps its tickets name | none |
 
 **Wave 1 (from 27.11.2026):** MKC-21 (lane A), MKC-36 (lane B), MKC-46 (lane C), MKC-49 (lane D); MKC-46 and MKC-49 are Phase 7 tickets built early.
+
+**Wave 10 (from 03.12.2026, coordinator issue MKC-369):** MKC-360 then MKC-310 (lane G), MKC-367 (lane D), MKC-311 (lane B), MKC-288 (lane A); decisions 133–141. All four lanes run in parallel; no ticket waits on another lane.
 
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
