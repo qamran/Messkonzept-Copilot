@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from mkc.api.public import DEFAULT_SITES
 from mkc.models.client import ModelClient
 from tests.advisor.test_rules_api import user
 from tests.catalogue.shelf import (
@@ -41,7 +42,7 @@ from tests.review.desk import Desk
 @pytest.fixture
 def api(engine: Engine, monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> TestClient:
     """The app over the emptied test database; a high limit, so only the limit tests hit it;
-    the examples file in `tmp_path` (not built: the route serves no example)."""
+    the examples file in `tmp_path` (not built: the route computes the examples)."""
     monkeypatch.setenv("MKC_PUBLIC_RATE_LIMIT_PER_MINUTE", "1000")
     monkeypatch.setenv("MKC_DEMO_EXAMPLES_FILE", str(tmp_path / "demo_examples.json"))
     return app_client()
@@ -68,8 +69,16 @@ def test_a_public_route_answers_without_a_token(
     public_get(api, path)
 
 
-def test_the_examples_before_the_first_build_are_empty(api: TestClient) -> None:
-    assert public_get(api, PUBLIC_EXAMPLES) == {"examples": []}
+def test_the_examples_without_a_stored_file_are_computed(api: TestClient) -> None:
+    """Decision 155 (coordinator ruling of 03.12.2026): no file is needed. The default sites
+    are computed; with an empty catalogue each one honestly says that nothing fits."""
+    examples = public_get(api, PUBLIC_EXAMPLES)["examples"]
+
+    assert [e["id"] for e in examples] == [site.id for site in DEFAULT_SITES]
+    for example in examples:
+        assert example["recommendation"]["status"] == "none"
+        assert example["recommendation"]["concepts"] == []
+        assert example["recommendation"]["legal_reasons"] is None
 
 
 # --- the catalogue and the comparison: the signed-in view, public ---------------------------

@@ -6,6 +6,13 @@ model, embedding or decision client, no database write:
 - `GET /api/public/catalogue` and `GET /api/public/comparison`: the approved records, the
   same JSON as the signed-in `GET /api/catalogue` and `GET /api/catalogue/comparison`
   (`mkc.api.catalogue`'s own functions). The admin routes are not offered here.
+- `GET /api/public/examples`: `{"examples": [{id, title, facts, recommendation}]}`. Each
+  `recommendation` is `recommend_site` (the deterministic match over the stored rule table
+  and the approved catalogue, checked by `check_citations`) for one site of the fixed list
+  `DEFAULT_SITES`, with `legal_reasons` null. Decision 155: the examples are computed from
+  the live catalogue and kept per app for `demo_examples_cache_seconds`; nothing is stored
+  in the pod. When `demo_examples_file` is set and the file exists, the route serves that
+  file's examples as stored (`mkc demo build` writes such a file as a preview).
 
 Decision 156, the rate limit: `public_rate_limit_per_minute` requests per client and minute
 over all public routes together, then 429. The counter lives in the router, so in one app.
@@ -15,16 +22,26 @@ proxy appends the address it saw, so anything left of that is the visitor's own 
 """
 
 import ipaddress
+import json
 import logging
+import os
 import threading
 import time
 from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import Any
 
+import yaml
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+from sqlalchemy.orm import Session
 
+from mkc.advisor.explain import CitationError, recommend_site
+from mkc.advisor.facts import SiteFacts
 from mkc.api import catalogue
 from mkc.api.auth import User
 from mkc.config import Settings
+from mkc.db.session import get_engine
 
 log = logging.getLogger("mkc.public")
 
@@ -36,6 +53,133 @@ Clock = Callable[[], float]
 
 _VISITOR = User(id="public-demo", role=None, is_admin=False)
 """Passed to the catalogue's route functions, which take the signed-in user and ignore it."""
+
+
+class DemoSite(BaseModel):
+    """One example site: synthetic facts, as the advisor's form would send them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    facts: SiteFacts
+
+
+def _site(id: str, title: str, **facts: Any) -> DemoSite:
+    return DemoSite(id=id, title=title, facts=SiteFacts(operator_id="stromnetz-berlin", **facts))
+
+
+_PV = {"kwp": 9.5, "feed_in": "surplus", "generation_metered": False}
+
+DEFAULT_SITES: tuple[DemoSite, ...] = (
+    _site("berlin-pv-surplus", "Synthetic house in Berlin: PV with surplus feed-in", pv=_PV),
+    _site(
+        "berlin-pv-battery",
+        "Synthetic house in Berlin: PV and a battery on the PV inverter",
+        pv=_PV,
+        battery={"present": True, "inverter": "shared"},
+    ),
+    _site(
+        "berlin-pv-full-feed-in",
+        "Synthetic house in Berlin: PV that feeds in all of its generation",
+        pv=_PV | {"feed_in": "full"},
+    ),
+    _site(
+        "berlin-heat-pump",
+        "Synthetic house in Berlin: a heat pump under Paragraph 14a, Modul 2",
+        sve=[{"type": "heat_pump", "modul14a": 2}],
+    ),
+    _site(
+        "berlin-pv-meter-open",
+        "Synthetic house in Berlin: PV, generation meter not yet known",
+        pv=_PV | {"generation_metered": None},
+        unknown=["pv.generation_metered"],
+    ),
+)
+"""The demo's fixed sites (decision 157): all synthetic, all of an operator with approved
+records in production (Stromnetz Berlin). A constant, so the image needs no data file."""
+
+_SITES = TypeAdapter(list[DemoSite])
+
+
+def load_sites(path: Path) -> list[DemoSite]:
+    """The sites of a YAML list of `{id, title, facts}`; `ValueError` for a file that can't
+    be read, is not such a list, is empty or repeats an id."""
+    try:
+        sites = _SITES.validate_python(yaml.safe_load(path.read_text(encoding="utf-8")))
+    except (OSError, yaml.YAMLError, ValidationError) as error:
+        raise ValueError(f"sites file {path}: {error}") from error
+    ids = [site.id for site in sites]
+    if not sites or len(set(ids)) != len(ids):
+        raise ValueError(f"sites file {path}: needs at least one site and unique ids")
+    return sites
+
+
+def build_example(session: Session, site: DemoSite) -> dict[str, Any]:
+    """One example as JSON: the site and its deterministic recommendation. No model client
+    is passed, so none is used; a `CitationError` propagates."""
+    recommendation = recommend_site(session, site.facts)
+    return site.model_dump(mode="json") | {"recommendation": recommendation.model_dump(mode="json")}
+
+
+def build_examples(session: Session, sites: Sequence[DemoSite]) -> list[dict[str, Any]]:
+    return [build_example(session, site) for site in sites]
+
+
+def write_examples(path: Path, examples: list[dict[str, Any]]) -> None:
+    """Write `{"examples": [...]}`; the file is replaced in one step, never half-written."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(path.name + ".partial")
+    partial.write_text(
+        json.dumps({"examples": examples}, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    os.replace(partial, path)
+
+
+def stored_examples(file: str) -> list[Any] | None:
+    """The examples of a stored file, as they are; None when no file is set, it does not
+    exist or it is not `{"examples": [...]}` (the route then computes them)."""
+    if not file or not Path(file).is_file():
+        return None
+    try:
+        examples = json.loads(Path(file).read_text(encoding="utf-8"))["examples"]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        log.warning("demo examples file unreadable (%s); computing", type(error).__name__)
+        return None
+    return examples if isinstance(examples, list) else None
+
+
+def computed_examples() -> list[dict[str, Any]]:
+    """The default sites against the live catalogue and rule table. Read-only. A site whose
+    recommendation fails its citation check is left out, never shown without a citation."""
+    examples = []
+    with Session(get_engine()) as session:
+        for site in DEFAULT_SITES:
+            try:
+                examples.append(build_example(session, site))
+            except CitationError:
+                log.warning("demo example %s failed its citation check; left out", site.id)
+    return examples
+
+
+class ExamplesCache:
+    """The computed examples of one app, recomputed after `seconds`. A failed computation
+    is not kept: the error propagates and the next request tries again."""
+
+    def __init__(self, seconds: float, clock: Clock = time.monotonic) -> None:
+        self._seconds = seconds
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._kept: tuple[float, list[dict[str, Any]]] | None = None
+
+    def get(self, compute: Callable[[], list[dict[str, Any]]]) -> list[dict[str, Any]]:
+        with self._lock:
+            now = self._clock()
+            if self._kept is not None and now < self._kept[0]:
+                return self._kept[1]
+            examples = compute()
+            self._kept = (now + self._seconds, examples)
+            return examples
 
 
 def parse_networks(proxies: Sequence[str]) -> list[Network]:
@@ -99,8 +243,9 @@ class RateLimiter:
 
 
 def build_router(settings: Settings, clock: Clock = time.monotonic) -> APIRouter:
-    """The public routes with their own rate limiter (one per app)."""
+    """The public routes with their own rate limiter and examples cache (one per app)."""
     limiter = RateLimiter(settings.public_rate_limit_per_minute, clock=clock)
+    cache = ExamplesCache(settings.demo_examples_cache_seconds, clock=clock)
     trusted = parse_networks(settings.trusted_proxies)
 
     def limit(request: Request) -> None:
@@ -122,5 +267,12 @@ def build_router(settings: Settings, clock: Clock = time.monotonic) -> APIRouter
     @router.get("/comparison")
     def public_comparison() -> catalogue.Comparison:
         return catalogue.comparison(_VISITOR)
+
+    @router.get("/examples")
+    def public_examples() -> dict[str, list[Any]]:
+        stored = stored_examples(settings.demo_examples_file)
+        if stored is not None:
+            return {"examples": stored}
+        return {"examples": cache.get(computed_examples)}
 
     return router
