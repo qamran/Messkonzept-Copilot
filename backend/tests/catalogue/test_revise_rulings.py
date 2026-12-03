@@ -158,3 +158,40 @@ def test_a_revision_replaces_an_invalid_stored_body(sessions: sessionmaker[Sessi
     assert response.status_code == 200, response.text
     listed = api.get("/api/catalogue", headers=reviser()).json()
     assert listed["invalid"] == [] and "Konzept 3" in str(listed["operators"])
+
+
+@pytest.mark.parametrize(
+    "stored_body",
+    [
+        {"number": ["3"], "title": "Synthetic broken record"},
+        {"number": {"n": "3"}, "title": "Synthetic broken record"},
+        {"operator": {"id": "x"}, "number": "3"},
+        {"operator": ["x"], "number": "3"},
+        {"source": {"document": ["a"], "page": 1}},
+        {"source": {"document": {"d": "a"}, "page": 1}},
+        {"source": ["not", "a", "dict"], "number": "3"},
+        {"number": ["3"], "operator": {"id": "x"}, "source": {"document": ["a"]}},
+    ],
+)
+def test_a_revision_repairs_a_stored_body_with_unhashable_key_values(
+    sessions: sessionmaker[Session], stored_body: Any
+) -> None:
+    """Review B1 (PR #386): a list or an object in the stored body's `number`, `operator` or
+    `source.document` (or a `source` that is not an object) never makes the revision answer
+    500; such a stored value is no allowed value, so the record's own key decides (decision
+    141)."""
+    desk = Desk(sessions)
+    with sessions.begin() as session:
+        row = Messkonzept(
+            document_hash=desk.digest, concept_key="3", body=stored_body, body_hash="e" * 64,
+            approved_by="user_importer", approved_at=AT,
+        )  # fmt: skip
+        session.add(row)
+        session.flush()
+        record_id = row.id
+    api = client(desk.store)
+
+    response = revise(api, record_id, desk.body("Konzept 3"), if_match=f'"{"e" * 64}"')
+
+    assert response.status_code == 200, response.text
+    assert len(history(sessions, record_id)) == 1
