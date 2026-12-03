@@ -1,7 +1,8 @@
 """Fixtures for the MKC-30 tests: the migrated test database, emptied, with the catalogue.
 
-The table `messkonzept` comes with migration `0017` (MKC-30). Until it exists the fixture
-empties the other tables only, so a test fails on the missing model or module, not here.
+The table `messkonzept` comes with migration `0017` (MKC-30), its history table
+`messkonzept_revision` with `0021` (MKC-288). Until a table exists the fixture empties the
+other tables only, so a test fails on the missing model or module, not here.
 """
 
 from collections.abc import Iterator
@@ -28,8 +29,10 @@ def engine(database_env: URL) -> Iterator[Engine]:
     command.upgrade(Config(str(ALEMBIC_INI)), "head")
     eng = create_engine(database_env)
     with eng.begin() as conn:
-        catalogue = conn.execute(text("select to_regclass('messkonzept')")).scalar()
-        tables = TABLES + (", messkonzept" if catalogue is not None else "")
+        tables = TABLES
+        for optional in ("messkonzept", "messkonzept_revision"):
+            found = conn.execute(text(f"select to_regclass('{optional}')")).scalar()
+            tables += f", {optional}" if found is not None else ""
         conn.execute(text(f"truncate {tables} restart identity cascade"))
     try:
         yield eng
