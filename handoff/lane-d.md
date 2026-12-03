@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 09:43
+**Last updated:** 03.12.2026, 09:52
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-367` (`#367`), legal reasons never hold up a recommendation (PR #358 review notes 1, 3, 4): In progress. The test agent's red tests: `a8f3e19`, `c688add`, `69c0372`, `b9c6a52` (red head `b9c6a52`). Development agent: sub-issues `#375` (MKC-367.1, the deadline and the bounded pool), `#376` (367.2, the why route's 503s), `#377` (367.3, the docs), assigned to `qamran`, on project 1, linked to `#367`, In progress.
+- `MKC-367` (`#367`), legal reasons never hold up a recommendation (PR #358 review notes 1, 3, 4): Testing, PR #385 (opened 03.12.2026 09:52, createdAt `2026-12-03T08:52:19Z`, assigned to `qamran`). The test agent's red tests: `a8f3e19`, `c688add`, `69c0372`, `b9c6a52` (red head `b9c6a52`). Development agent: sub-issues `#375` (MKC-367.1, the deadline and the bounded pool), `#376` (367.2, the why route's 503s), `#377` (367.3, the docs), assigned to `qamran`, on project 1, linked to `#367`; `#367` and `#375`–`#377` set to Testing on the board.
 - Coordinator rulings (03.12.2026): the status doc's `- **MKC-51 done**` line may be fixed (only its "no model call" phrase); a conditional result has no recommended concept, so `legal_reasons` is `null` and no search runs (`ambiguous` still searches); a prompt file without its sections is 503 on the why route; an embedder build that raises any exception is 503 on the why route and `unavailable` on the recommend route; decision 129 stands (a raising guard gives `not_checked`; only an expired deadline or a busy pool gives `unavailable`). Recorded in decisions 135–137.
 
 ### Built (MKC-367)
@@ -138,11 +138,12 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. Development agent: the gate and the PR.
+1. Coordinator: docs-drift pass and review of PR #385.
 2. Test agent: mutation pass on the development agent's code.
 
 ## Recent log
 
+- **03.12.2026 09:52** Development agent: `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d bash scripts/pre_pr.sh` exit 0 at `97353ba`: `2928 passed, 5 skipped, 24 deselected, 6 warnings in 380.41s (0:06:20)`; `7 commits in origin/main..HEAD`; over 200 lines: `a8f3e19` 397, `69c0372` 202 (the test agent's red files). Body checked with `--body` (exit 0). The three red files run three times: `32 passed in 18.34s`, `32 passed in 10.54s`, `32 passed in 9.67s`. Pushed; PR #385 opened (createdAt `2026-12-03T08:52:19Z`), assigned to `qamran`; `#367` and `#375`–`#377` set to Testing.
 - **03.12.2026 09:43** Development agent: MKC-367.3, the docs. `tests/rag/test_legal_reasons_docs.py -q`: `14 passed in 0.81s`; every `scripts/check_*.py` exits 0; `markdownlint-cli2@0.18.1` on the six changed Markdown files: `Summary: 0 error(s)`.
 - **03.12.2026 09:39** Development agent: MKC-367.2, the why route's 503s. `tests/rag/test_why_unavailable.py tests/rag/test_why_api.py tests/rag/test_why_policy.py tests/rag/test_why_mutation_gaps.py -q`: `45 passed in 10.21s`.
 - **03.12.2026 09:39** Development agent: MKC-367.1, the deadline and the bounded pool (see "Built (MKC-367)"). `tests/rag/test_legal_reasons_deadline.py -q`: `11 passed in 23.19s`. `tests/rag tests/advisor -q` (before 367.2 and the docs): `16 failed, 717 passed, 2 deselected in 200.28s (0:03:20)`: the 6 why-route 503 tests and 9 doc tests (next sub-issues) and my own `test_the_configured_floor_reaches_the_legal_reasons` (its conditional site now has no search; changed to the ambiguous PV site, then green).

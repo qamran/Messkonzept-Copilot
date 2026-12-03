@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 03.12.2026, 09:42
+**Last updated:** 03.12.2026, 09:52
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -298,7 +298,7 @@ User choices:
 
 ## Legal reasons deadline (MKC-367)
 
-- **State (03.12.2026):** in progress (lane D, wave 10), branch `mkc-367-legal-reasons-deadline`; the PR #358 review notes 1 to 4; sub-issues MKC-367.1 to 367.3 (`#375`–`#377`); decisions 135–137.
+- **State (03.12.2026):** in review (lane D, wave 10), PR #385, branch `mkc-367-legal-reasons-deadline`; the PR #358 review notes 1 to 4; sub-issues MKC-367.1 to 367.3 (`#375`–`#377`); decisions 135–137.
 - **The calls:** a recommendation's legal reasons make one query embedding and up to three guard decisions (the injection guard, one per relevant passage; chat-model calls on the default `llm` decision backend).
 - **The deadline (decision 135):** `MKC_LEGAL_REASONS_DEADLINE_SECONDS` (default 6) covers all of them together. On expiry the recommendation comes back at once with legal reasons `unavailable`, the rest unchanged.
 - **The bounded pool:** the search runs in a pool of two workers with its own database session. When both are busy, a request is `unavailable` at once, with no embedding call. A call that outlives the deadline keeps its worker until the provider's own timeout ends it, and asks no further guard decision.
