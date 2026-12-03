@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 11: MKC-391 workflow checks; wave 10 history below)
 
-**Last updated:** 03.12.2026, 20:12
+**Last updated:** 03.12.2026, 20:15
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -76,13 +76,14 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - Follow-up 2: `VERCEL_CLI_NEGATED` gives "a Vercel CLI install must not be a negated condition ('if ! ...')" for `if ! timeout -k 10s 5m npm install ...; then` (also `if true && ! timeout ...`).
 - Red first: `14 failed, 12 passed in 0.40s` in the dev test file (4 of the 5 accepted-target controls were red too: the old rule read the line's last word). After the fix, the eight test files: `171 passed in 23.05s`; `python scripts/check_workflows.py` exit 0.
 - Decision 161 (1) and (4) and the checker's docstring say so. No new test file, so the backlog's test line stands.
+- Known limits, not fixed here (follow-ups for the coordinator; found by a direct call): the rule reads the last word of the `git init` command, which is not always its target, so `git init -q . > /tmp/log`, `git init -q . --template /tmp/t` and `git init --separate-git-dir /tmp/x` give no problem line. The negated rule is strict: any `!` word before the install in the `if` condition is refused, also `if [ ! -f x ] && timeout ... npm install ...; then`.
 
 ### For the status doc (the coordinator writes it)
 
 - MKC-391, decision 161: `check_workflows.py` reads the range self-test's `git init` path (under `/tmp/`), refuses a repeated `--log-opts` (gitleaks keeps the last one; read from its source), requires `timeout -k <grace>` and an `if` (not negated) around each Vercel CLI install.
 - `cd.yml`: the `Vercel CLI (pinned)` step's attempts run under `timeout -k 10s 5m` (the status doc's MKC-310 line still says `timeout 5m`).
 - Spend: none (no live call).
-- Follow-ups: the mutation pass's two are fixed in this ticket ("Mutation follow-up fixes"); none open.
+- Follow-ups: the mutation pass's two are fixed in this ticket; one open (the `git init` rule's known limits, in "Mutation follow-up fixes").
 
 - `MKC-310` (`#310`): built (sub-issues MKC-310.1 to 310.3, #387–#389); PR #390 open (assigned to `qamran`), #310 and #387–#389 in `Testing`; the test agent's mutation pass is done. Next: review. Ruling: the retry sits inside the frontend job's `Vercel CLI (pinned)` step (a step `timeout-minutes` alone kills the step and retries nothing): each attempt under an inner `timeout`, one retry, a step `timeout-minutes` above both attempts; no new action; no change to the deploy steps. Decision 134.
 
@@ -169,6 +170,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **03.12.2026 20:15** Development agent: MKC-391 docs-fresh pass: "Mutation follow-up fixes" lists the known limits of the `git init` rule (a redirect, `--template`, `--separate-git-dir`) as a follow-up; markdownlint on this file and the design doc: `Summary: 0 error(s)`.
 - **03.12.2026 20:12** Development agent: MKC-391 mutation follow-ups fixed: `GITLEAKS_INIT` reads the `git init` command's own target (it stops at `&&`, `;`, `||`, `|`), and `VERCEL_CLI_NEGATED` refuses a negated install condition (`if !`) with its own problem line. The eight test files (the three gaps files, the three Vercel CLI files, the two gitleaks files): `171 passed in 23.05s`; `python scripts/check_workflows.py` exit 0. Decision 161 (1) and (4) updated.
 - **03.12.2026 20:11** Development agent: MKC-391 mutation follow-ups, red tests in `backend/tests/test_workflow_checks_wave10_gaps_dev.py`: a `/tmp/` path after the `git init` command (`&&`, `;`, `||`, `|`) must not count, a `/tmp/` target before another command must be accepted, and a negated install condition (`if !`) must give a line containing `negated` and `if !`. `uv run pytest tests/test_workflow_checks_wave10_gaps_dev.py -q`: `14 failed, 12 passed in 0.40s`.
 - **03.12.2026 20:08** Test agent: MKC-391 docs-fresh pass: the backlog's `### MKC-391` test line names the gap-test file `test_workflow_checks_391_gaps.py`. The gate on the gap-test commit exited 0 (`3196 passed, 5 skipped, 24 deselected, 6 warnings in 510.84s (0:08:30)`).
