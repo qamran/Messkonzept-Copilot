@@ -821,3 +821,17 @@ def test_editing_the_template_with_a_bumped_stamp_passes(repo: Path) -> None:
     )
     code, out = _report(repo)
     assert code == 0, out
+
+
+def test_a_late_line_corrected_by_a_later_commit_passes(repo: Path) -> None:
+    """MKC-305, coordinator ruling 1: each line is checked as it stands at the head, against
+    the commit that last wrote it. Commit 1 (11:00:30) writes an 11:01 stamp and entry;
+    commit 2 (11:05:30) corrects both to 11:00, so the branch passes without a rewrite."""
+    late = _logged("Lane", "03.12.2026, 11:01", ["- **03.12.2026 11:01** MKC-42 started."])
+    _dated_commit(repo, "MKC-42: log", {LANE: late}, LATE_COMMIT)
+    code, out = _report(repo)
+    assert code == 1, out
+    fixed = _logged("Lane", "03.12.2026, 11:00", ["- **03.12.2026 11:00** MKC-42 started."])
+    _dated_commit(repo, "MKC-42: fix the times", {LANE: fixed}, "2026-12-03T11:05:30+01:00")
+    code, out = _report(repo)
+    assert code == 0, out
