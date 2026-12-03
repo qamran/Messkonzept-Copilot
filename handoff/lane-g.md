@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 11: MKC-391 workflow checks; wave 10 history below)
 
-**Last updated:** 03.12.2026, 19:37
+**Last updated:** 03.12.2026, 19:57
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -17,7 +17,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-391` (`#391`): built (sub-issues MKC-391.1 to 391.3, #403–#405); decision 161. Next: the gate, the PR, then the test agent's mutation pass and the review.
+- `MKC-391` (`#391`): built (sub-issues MKC-391.1 to 391.3, #403–#405); decision 161; the PR is open and the test agent's mutation pass is done (below). Next: the review.
 
 ### Red tests for MKC-391 (test agent, 03.12.2026)
 
@@ -54,12 +54,28 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
   - Development agent: `test_vercel_cli_retry_mutants.py`, `GOOD` uses `timeout -k 10s {t}`. Reason: the same; without `-k` its control and limit cases (`== []`) would report the new `-k` line. Its step limits still hold with the 10 s grace.
 - No live call, no migration, no new dependency, no runbook change (the runbook names the `gitleaks` job only as a required check and does not describe the install step).
 
+### Mutation pass (MKC-391) (test agent, 03.12.2026)
+
+- 20 hand mutants (the cap), one at a time, each reverted with `git checkout`: 19 on the new logic of `scripts/check_workflows.py`, 1 on the `cd.yml` step line. Killed = one of the seven test files (the two gaps files, the three Vercel CLI files, the two gitleaks files) or `python scripts/check_workflows.py` fails. Baseline on the real code: `139 passed`.
+  - `git init` path (5): `all` to `any` over the init lines; the "no `git init`" half dropped; `fullmatch` to `match`; a path that may end in `/`; a path that may hold `/`.
+  - Repeated `--log-opts` (5): `> 1` to `> 2`; the line-break join dropped; the space form only; only the scan of `.`; comments not stripped.
+  - `-k` grace (6): a grace of 0 accepted; one grace enough for all installs; the grace not counted in the step limit; `max` to `min` of the graces; the grace's unit ignored; `<=` to `<` in the step-limit rule.
+  - `if` rule (2): a `;` allowed between the install and `then`; one `if` enough for all installs.
+  - Other (2): the `GITHUB_WORKSPACE` rule dropped (it was split from the old `/tmp` rule); `cd.yml` with `-k 20s`.
+- Counts before the gap tests: 20 tried, 12 killed, 8 survived. All 8 are gaps (no E, no NE): every existing test has one `git init` line and one install line in a loop, so a rule over every line was proven for one line only.
+  - `all` to `any` over the init lines; no `git init` at all; `fullmatch` to `match` (`/tmp/a/../../home/...` accepted); a repeated `--log-opts` in a comment reported; one grace enough; `min` of the graces; `if install; true; then` accepted; one `if` enough.
+- Gap tests, `backend/tests/test_workflow_checks_391_gaps.py` (new file, 17 cases), red against the mutant and green on the real code: two `git init` lines with one outside `/tmp/` (both orders); a self-test with no `git init`; four paths that only start under `/tmp/`; a repeated flag in a comment line and in a trailing comment; a two-install step where the second has no grace or a grace of 0; two installs with graces `10s` and `60s` (or `1m`) against the step's 12 minutes; one bare install of two; an install that is not the last command of the `if` condition (`; true; then`, `; echo tried; then`); controls with no problem.
+- Counts after: 20 tried, 20 killed, 0 survived. The 8 gap mutants re-run against the new file: 8 killed. `uv run pytest tests/test_workflow_checks_391_gaps.py -q`: `17 passed`. No production code changed.
+- Follow-ups for the coordinator (weak spots of the production rules, found by a direct call, not mutants; not fixed here):
+  1. `GITLEAKS_INIT` reads the last word of the `git init` line, so `git init -q . && cd /tmp/rangetest` (or `git init -q .; mkdir /tmp/x`) gives no problem line.
+  2. `VERCEL_CLI_IF` accepts a negated condition: `if ! timeout -k 10s 5m npm install ...; then exit 0` gives no problem line (the step would exit 0 on a failed install).
+
 ### For the status doc (the coordinator writes it)
 
 - MKC-391, decision 161: `check_workflows.py` reads the range self-test's `git init` path (under `/tmp/`), refuses a repeated `--log-opts` (gitleaks keeps the last one; read from its source), requires `timeout -k <grace>` and an `if` around each Vercel CLI install.
 - `cd.yml`: the `Vercel CLI (pinned)` step's attempts run under `timeout -k 10s 5m` (the status doc's MKC-310 line still says `timeout 5m`).
 - Spend: none (no live call).
-- Follow-ups: none.
+- Follow-ups: two, in "Mutation pass (MKC-391)".
 
 - `MKC-310` (`#310`): built (sub-issues MKC-310.1 to 310.3, #387–#389); PR #390 open (assigned to `qamran`), #310 and #387–#389 in `Testing`; the test agent's mutation pass is done. Next: review. Ruling: the retry sits inside the frontend job's `Vercel CLI (pinned)` step (a step `timeout-minutes` alone kills the step and retries nothing): each attempt under an inner `timeout`, one retry, a step `timeout-minutes` above both attempts; no new action; no change to the deploy steps. Decision 134.
 
@@ -142,10 +158,11 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Next steps
 
-1. MKC-391: the test agent's mutation pass (at most 20 mutants), then the review agent once `gh pr checks` is green.
+1. MKC-391: the review agent, once `gh pr checks` is green.
 
 ## Recent log
 
+- **03.12.2026 19:57** Test agent: mutation pass for MKC-391 (capped at 20 mutants): 20 tried, 12 killed, 8 survived (all gaps); gap tests `backend/tests/test_workflow_checks_391_gaps.py` (17 cases) leave 20 killed, 0 survived. No production code changed. Two follow-ups listed in "Mutation pass (MKC-391)".
 - **03.12.2026 19:37** Development agent: MKC-391.2: a grace of 0 is refused too. GNU `timeout` reads `-k 0` as no kill (`timeout -k 0 1s` on a shell that ignores SIGTERM and sleeps 4 s: exit 124 after 4 s, Git Bash), so `-k 0`, `0s` and `00m` give the `-k` line. Red first (`3 failed, 8 passed` in the dev test file); the seven files now: `139 passed`. Decision 161 (3) says so.
 - **03.12.2026 19:34** Development agent: MKC-391.1 fix: the line-break join in `gitleaks_problems` and its test both held a backslash and the letter n, not a line break (an escaping slip in the first commit), so the test passed without proving the rule. Now the join is a regex on a backslash and a real line break, and the test (a real line break in the job text) is red against the old line (`1 failed, 7 passed`) and green now (`8 passed`).
 - **03.12.2026 19:33** Development agent: MKC-391.3: decision 161 in the design doc section 18 (rows 133 and 134 point to it); the backlog section `### MKC-391`; this file ("Built for MKC-391", "For the status doc"). The status doc is left to the coordinator.
