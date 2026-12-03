@@ -1,72 +1,85 @@
-# Lane F: Catalogue and comparison view
+# Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 02.12.2026, 20:17
+**Last updated:** 03.12.2026, 19:35
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-41` (catalogue and comparison view, feature 59)
-- **Branch and worktree:** `mkc-41-catalogue-view` in `mkc-lanes/lane-f`, cut from `main` `0abfd0c`
-- **Owns:** `backend/src/mkc/api/catalogue.py` (or a module under `backend/src/mkc/catalogue/`; lane A's code read-only), one `include_router` line in `backend/src/mkc/api/app.py`, `frontend/src/pages/CataloguePage*`, `frontend/src/components/catalogue/`, `frontend/src/lib/catalogue*`, one route in `frontend/src/App.tsx` and one nav link in `frontend/src/components/AppShell.tsx`, new backend tests under `backend/tests/catalogue/` or `backend/tests/api/`
-- **Decision numbers:** 118–120 (118 and 119 used; 120 not used)
+- **Tickets, in order:** `MKC-41` (catalogue and comparison view, feature 59; done, PR #330), `MKC-43` (public read-only demo, feature 61; wave 11)
+- **Branch and worktree:** `mkc-43-public-demo` in `mkc-lanes/lane-f`, cut from `main` `1371dae`; lane DB `mkc_lane_f`
+- **Owns (MKC-43 grants):** `backend/src/mkc/api/public.py`; one `include_router` line in `backend/src/mkc/api/app.py`; one append block in `backend/src/mkc/config.py` and `.env.example` (rate limit and its settings); one `mkc demo` block at the end of `backend/src/mkc/cli.py`; `frontend/src/pages/demo/`, a public fetch helper `frontend/src/lib/publicApi.ts`, one route block in `frontend/src/App.tsx`; one README line; tests in `backend/tests/public/` and the frontend tests. Read-only: `mkc/advisor/`, `mkc/api/catalogue.py`.
+- **Decision numbers:** 155 to 157 (MKC-43); MKC-41 used 118 and 119, 120 not used
+- **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 
-### MKC-41 (`#41`, catalogue and comparison view)
+### MKC-43 (`#43`, public read-only demo)
 
-- **State:** the test agent's red tests are committed (`f257000` to `20180f2`, the lane file in `fbcbc49`). Built, PR #330 for review: sub-issues MKC-41.1 (`#323`, API routes), MKC-41.2 (`#324`, page, client, route and nav) and MKC-41.3 (`#325`, docs). Red first: `tests/catalogue/test_catalogue_operators.py` (3 tests, coordinator ruling 1: only operators with committed records are listed; a fourth pins decision 119 (3), the comparison names an operator whose concepts carry no code, and fails on a mutant that names only operators with a code). Backend built: `mkc/api/catalogue.py` (both routes, Pydantic response models, reads the `messkonzept` table directly), router included in `app.py`; `uv run pytest tests/catalogue -q`: `87 passed`. Frontend client `src/lib/catalogue.ts` (`fetchCatalogue`, `fetchComparison`, the types, `marker`: anything not `stated` reads "(inferred)"). Page `src/pages/CataloguePage.tsx` with `components/catalogue/ComparisonTable.tsx` and `OperatorConcepts.tsx`: the lib and page vitests pass (13). Route `/catalogue` (any signed-in user) in `App.tsx` and the "Catalogue" link in `AppShell.tsx`; `npx vitest run`: `Test Files  60 passed (60)`, `Tests  309 passed (309)`.
-- **Coordinator rulings (pinned in the tests):** (1) only committed records, per operator; a draft or pending approval never appears; (2) rows grouped by LBS code from the data, each concept with its own stated or inferred marker, concepts without a code listed apart; (3) `GET /api/catalogue` and `GET /api/catalogue/comparison`, read-only; (4) the page never renders an inferred code as stated; (5) synthetic records only, Berlin alone handled cleanly; (6) no model calls.
-- **Access (test agent's choice, confirmed by the coordinator):** any signed-in user (`require_user`), not admin. `/api/advisor/recommend` reads the same table for any signed-in user, and MKC-43 makes the view public.
+- **State:** the test agent's red tests are committed (`923f4e3` to `bad4520`), not pushed. Next: the development agent (sub-issues, build, gate, PR).
 
-#### Red tests (test agent, 02.12.2026)
+#### Coordinator rulings (03.12.2026)
 
-Backend, `backend/tests/catalogue/`:
+1. Visitors use the demo without signing in, at zero LLM cost. Public API routes under one prefix (`/api/public/...`) in a new `backend/src/mkc/api/public.py`: the catalogue (approved records only, read-only), the comparison view's data, precomputed advisor examples, and nothing that writes. The ticket's named tests: `test_public_routes_make_no_model_calls` (a ModelClient/EmbeddingClient/DecisionClient spy: zero calls across every public route), `test_public_routes_rate_limited` (a per-client limit, 429 after it; the limit from a setting; read the client address safely behind the Traefik proxy), `test_public_routes_are_read_only` (no POST/PUT/PATCH/DELETE under the prefix; no DB write).
+2. Precomputed advisor examples: a fixed list of example sites whose results come from the deterministic matching (rule table, catalogue, citations) with no model call, stored in a table or a data file and served as they are. A CLI command (one `mkc demo ...` block in `cli.py`) builds them with no model call; the coordinator runs it in production after the deploy. No explanation text that would need a model.
+3. Frontend: public pages without sign-in (e.g. `/demo`), showing the catalogue, the comparison, the examples and a "how it works" panel (the pipeline: fetch, extract, human approval, catalogue, advisor; plain English). One route block in the router, a new `frontend/src/pages/demo/` folder, a public fetch helper that sends no token.
+4. README: one line linking the demo (the success criterion); check `scripts/check_readme.py` still passes.
+5. Grants: `mkc/api/public.py`, one `include_router` line in `app.py`, an append block in `config.py`/`.env.example` (rate limit), the `mkc demo` CLI block, the frontend files above, one README line, tests in `backend/tests/api/` (or a new `backend/tests/public/`) and frontend tests. Read-only use of `mkc/advisor/` and `mkc/api/catalogue.py`. Decisions 155 to 157. A migration (a table for the examples) only with the coordinator's go; a data file is preferred.
 
-- `shelf.py` (fixtures, no tests): synthetic records `Rec` and `seed` (committed `messkonzept` rows; operator in `body.operator`; the `document_hash` column per operator differs from the body's `source.document`); dataset A (Berlin 4.4 stated and SachsenNetze 3-5 inferred on one code; Berlin 1.1 with two codes, one with a condition; Berlin 2.1 sharing 1.1's code; Berlin 1; SachsenNetze 1 without a code); dataset B (other pairings and a fictional third operator `musterstadt-netz`); `client()` builds the app with the Clerk test key.
-- `test_catalogue_api.py` (17): 401 without a token on both routes; 200 for a signed-in user without the admin role; POST, PUT, PATCH and DELETE give 405 on both routes; the records per operator (operators sorted; `record_id`, `concept_key`, `number`, `title`, `document` = the `document_hash` column, `page` = `source.page`, `lbs` with `code`, `provenance`, `condition`; the two "1"s stay apart; no `approved_by`); Berlin alone; an empty catalogue; a draft pending approval (`Desk.pending`) never appears on either route; no model, decision or embedding client is built.
-- `test_catalogue_comparison.py` (4): `test_comparison_groups_by_lbs` (rows sorted by code; `by_operator` cells; the 4.4/3-5 row keeps stated and inferred; a concept with two codes is in two rows; two concepts of one operator in one cell; the condition; `no_lbs` lists the concept without a code); rows follow other data (dataset B; the third operator is a column; code A is absent); every row matches the stored records (nothing added or dropped); Berlin alone gives rows without a partner.
+#### Red tests (test agent, 03.12.2026)
+
+Backend, `backend/tests/public/` (helpers in `stage.py`; the catalogue fixtures come from `tests/catalogue/conftest.py`):
+
+- `test_public_routes.py` (16): the three named routes exist and answer without a token; the examples are `{"examples": []}` before the first build; the public catalogue and comparison equal the signed-in routes' JSON (datasets A and B of `tests/catalogue/shelf.py`); a draft pending approval, its code and `approved_by` never appear; no admin route (the record detail, the revision) and no path parameter under the prefix; `test_public_routes_make_no_model_calls` (every GET route under the prefix, read from `app.routes`, under a construction spy on `ModelClient`, `EmbeddingClient`, `DecisionClient` and `ProviderEmbedder`); `test_public_routes_are_read_only` (every route under the prefix is GET or HEAD only; POST, PUT, PATCH and DELETE give 405 on the named routes; a SQL write detector on every engine sees no INSERT, UPDATE, DELETE or DDL). Guards, green today: the detector sees a seed insert, the spy sees a client being built, both stay silent on the signed-in catalogue, the signed-in routes still give 401 without a token.
+- `test_public_rate_limit.py` (12): `test_public_routes_rate_limited` (limit 2 and 4 from `MKC_PUBLIC_RATE_LIMIT_PER_MINUTE`, counted over all public routes together, then 429); per client inside one app; per `create_app()`; `/health`, `/api/version` and the signed-in catalogue still answer after the limit; a direct visitor who rotates `X-Forwarded-For` stays in one bucket; behind a trusted proxy (`MKC_TRUSTED_PROXIES` = `10.42.0.0/16`) the spoofed left part does not count, two visitors have two buckets, a trusted hop inside the header is skipped; without trusted proxies the proxy is one client; the settings read the environment (defaults: a positive limit, no trusted proxy).
+- `test_demo_examples.py` (7): `mkc demo build --sites FILE` over the advisor's synthetic scenarios (`tests/advisor/scenarios.py`) stores per site `recommend_site`'s JSON (`legal_reasons` null) in the sites' order; every stored example passes `check_citations` (match, ambiguous, conditional); an inferred code stays inferred; no client built and no DB write during the build; a bad sites file exits 2 and leaves the file unchanged; the default list (no `--sites`) has at least 3 examples with unique ids and covers `stromnetz-berlin` and `sachsennetze`; the route serves the file's examples as they are (a title changed in the file is served changed).
+- `test_demo_readme.py` (2): the README links `https://messkonzept-copilot.vercel.app/demo`; `check_readme.problems()` stays empty (guard).
 
 Frontend:
 
-- `src/pages/CataloguePage.fixtures.ts` (fixtures): synthetic responses in the backend's shapes for datasets A and B and Berlin alone.
-- `src/lib/catalogue.test.ts` (3): `fetchCatalogue()` reads `GET /api/catalogue`, `fetchComparison()` reads `GET /api/catalogue/comparison`, both throw with the status; types `Catalogue` and `Comparison`.
-- `src/pages/CataloguePage.test.tsx` (10): `CataloguePage` (no props); a level-1 heading "Catalogue"; a table named "LBS comparison" with a column header per operator and a row header per code; 4.4 and 3-5 in their operators' cells of the shared code's row; each list item reads `Messkonzept <number>`, the title, `page <page>` and "(stated)" or "(inferred)", and an inferred item never contains "(stated)"; every list item of an inferred-only concept anywhere on the page (the per-operator lists too) never reads "(stated)" and reads "(inferred)" when it shows the code; two concepts in one cell with the condition; a region "No LBS code"; a region per operator; other data gives other columns and rows; Berlin alone without a partner column or alert; an alert and no table on error.
-- `src/App.catalogue.test.tsx` (2): `/catalogue` shows the page to a signed-in user without the admin role; the navigation has a link "Catalogue" to `/catalogue`.
+- `src/pages/demo/DemoPage.fixtures.ts` (fixtures): MKC-41's catalogue and comparison, two synthetic examples (a match on an inferred code, a conditional result with its question).
+- `src/lib/publicApi.test.ts` (8): `publicFetch` sends no Authorization header and never calls `getToken`, even when Clerk has a token; it refuses any path outside `/api/public/` (5 cases); the three readers read their routes (the examples unwrapped from `{examples}`) and throw with the status.
+- `src/pages/demo/DemoPage.test.tsx` (6): a level-1 heading naming the demo; a region "How it works" with a list of the steps (fetch, extract, approval by a human, catalogue, advisor) in order; the "LBS comparison" table and a region "Catalogue" with every concept title; a region "Advisor examples" with one article per example, named by its title, showing "Messkonzept" with the number, "(inferred)" and never "(stated)" for the inferred code, "page" with the citation page, the explanation and the open question; only the three public URLs, no Authorization header, `apiFetch` and `getToken` never called; an alert and no table on a 429.
+- `src/App.demo.test.tsx` (1): `/demo` shows the page to a signed-out visitor; its public requests carry no token.
 
-Red run (backend 02.12.2026, 18:55; frontend re-run after `20180f2`, 18:59; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc`):
+Red run (03.12.2026, 19:33; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`):
 
-- `uv run pytest tests/catalogue/test_catalogue_api.py tests/catalogue/test_catalogue_comparison.py -q`: `21 failed in 3.67s`. Every failure is the missing route: 10 `AssertionError: assert 404 == 200`, 9 `AssertionError: {"detail":"Not Found"}` (`assert 404 == 200`), 2 `AssertionError: assert 404 == 401`.
-- `uv run pytest tests/catalogue -q`: `21 failed, 63 passed in 13.95s` (MKC-30's tests stay green).
-- `npx vitest run src/lib/catalogue.test.ts src/pages/CataloguePage.test.tsx src/App.catalogue.test.tsx`: `Test Files  3 failed (3)`, `Tests  2 failed (2)`. Reasons: `Failed to resolve import "./catalogue"`, `Failed to resolve import "./CataloguePage"`, `Unable to find role="heading" and name /catalogue/i`, `Unable to find an accessible element with the role "link" and name "Catalogue"`.
-- `npx vitest run`: `Test Files  3 failed | 57 passed (60)`, `Tests  2 failed | 294 passed (296)`.
-- `ruff check .`, `ruff format --check .`, `uv run mypy` and `eslint` on the new files pass. `tsc -b` reports only the two missing modules.
-- Satisfiable: a throwaway route and page kept in the scratchpad, outside the repo, made all 21 backend tests and the 13 lib and page tests pass. With that page printing "(stated)" for every code in the table, the marker test and the other-data test failed; with its per-operator lists printing bare codes or "(stated)", the page-wide marker test failed. The two `App.catalogue` tests were not run against a stub.
-- `python scripts/commit_report.py origin/main`: over 200 lines, to disclose in the PR: `af37505` 202 lines (a test file).
+- `uv run pytest tests/public -q`: `29 failed, 7 passed in 6.71s`. Reasons: the routes give 404 (no `/api/public` router; `public_paths` is empty); `mkc demo build` exits 2 (no `demo` command); the README has no demo link; the settings `public_rate_limit_per_minute` and `trusted_proxies` do not exist. The 7 passing are the guards above.
+- `npx vitest run`: `Test Files  3 failed | 86 passed (89)`, `Tests  1 failed | 449 passed (450)`. Reasons: `Failed to resolve import "./publicApi"`, `Failed to resolve import "./DemoPage"`, `Unable to find role="heading" and name /demo/i`.
+- `ruff check` and `ruff format --check` on `tests/public` pass; `mypy` reports nothing in `tests/public`; `eslint` on the new frontend files passes; `tsc -b` reports only the two missing modules.
+- Not run against a throwaway implementation: writing a stub into the worktree was refused (the test agent writes no production code), so satisfiability rests on reading the code.
+- `python scripts/commit_report.py origin/main`: over 200 lines, to disclose in the PR: `923f4e3` 291 lines and `d1a7310` 219 lines (test files).
 
-#### Mutation pass (test agent, 02.12.2026)
+#### Pinned interfaces
 
-52 mutants, one at a time, by a throwaway script outside the repo (each restored with `git checkout`), on the head `4f94ffa`. Tests run per mutant: the four backend `test_catalogue_*` files of this lane, or the three frontend test files. Mutants 37 to 39 were run again on their own after a git lock left mutant 36 in place during the first run.
+- `mkc.api.public`, included by `create_app`; routes under `/api/public`, GET only, no sign-in: `GET /api/public/catalogue` and `GET /api/public/comparison` (the same JSON as `GET /api/catalogue` and `GET /api/catalogue/comparison`), `GET /api/public/examples` (`{"examples": [...]}`, an empty list before the first build). No path parameters under the prefix.
+- Settings (environment, appended to `config.py`): `public_rate_limit_per_minute` (`MKC_PUBLIC_RATE_LIMIT_PER_MINUTE`, a positive default), `trusted_proxies` (`MKC_TRUSTED_PROXIES`, comma-separated addresses or CIDR ranges, default empty), `demo_examples_file` (`MKC_DEMO_EXAMPLES_FILE`). The limiter reads the limit from the `Settings` given to `create_app`, keeps its counter per app and per client over all public routes, answers 429 over it, and leaves every other route alone.
+- Client address: the TCP peer; only a peer inside `trusted_proxies` makes the app read `X-Forwarded-For`, from the right, taking the first address that is not a trusted proxy.
+- `mkc demo build [--sites FILE]`: a YAML list of `{id, title, facts}`; writes `{"examples": [{id, title, facts, recommendation}]}` to `demo_examples_file`; `recommendation` is `recommend_site(session, facts)` as JSON; exit 0, or 2 for a bad sites file (nothing written); no model client, no DB write. Without `--sites`: the shipped default list (at least 3, unique ids, both catalogue operators).
+- Frontend: `src/lib/publicApi.ts` exports `publicFetch(path)`, `fetchPublicCatalogue()`, `fetchPublicComparison()`, `fetchPublicExamples()` (the `examples` array) and the type `DemoExample`; `src/pages/demo/DemoPage.tsx` exports `DemoPage` (no props); the route `/demo` in `App.tsx`, outside `RequireAdmin`.
+- README: a Markdown link to `https://messkonzept-copilot.vercel.app/demo`.
 
-- `backend/src/mkc/api/catalogue.py` and `app.py`: 22 tried, 19 killed, 3 survived.
-- `frontend/src/lib/catalogue.ts`: 5 tried, 4 killed, 1 survived.
-- `frontend/src/components/catalogue/ComparisonTable.tsx`: 8 tried, 8 killed.
-- `frontend/src/components/catalogue/OperatorConcepts.tsx`: 5 tried, 3 killed, 2 survived.
-- `frontend/src/pages/CataloguePage.tsx`, `App.tsx`, `AppShell.tsx`: 12 tried, 10 killed, 2 survived.
-- Total: 52 tried, 44 killed, 8 survived.
+#### For the development agent
 
-Survivors:
+- `mkc.api.catalogue` is read-only for this lane: reuse its record reading and response models, do not edit it.
+- uvicorn runs without `--forwarded-allow-ips` (`backend/Dockerfile`), so `request.client.host` is the Traefik pod. The k3s pod range is `10.42.0.0/16`. `TestClient(app, client=(host, port))` sets the peer.
+- Keep the limiter state inside `create_app` (a router factory such as `runs_page.build_router(settings)`), not module-global: the tests build many apps.
+- The examples route may read the file when called or when the app is built: the tests write it before they build the app. `Recommendation` already carries the deterministic explanation (decision 111); `legal_reasons` stays null.
+- The default sites can be a data file or a constant in `public.py`; the CLI runs in the production image, so a data file must be shipped there.
+- The demo page may reuse `components/catalogue/ComparisonTable` and `OperatorConcepts` read-only; no nav link (not granted).
 
-- Real gap, killed by a new test: dropping the sort of the comparison rows (dataset A in storage order is already sorted by code) and reading the body's number as `concept_key` (the fixtures used the number as the key): `test_catalogue_view_mutants.py` (2 tests, `86342d9`). `marker` with `provenance !== 'inferred'` (an unknown provenance would read "(stated)"): `src/lib/catalogue.marker.test.ts` (1 test, `7dd3aa1`). All three tests fail on their mutant and pass on the real code (re-run: 3 tried, 3 killed).
-- NE: no `order_by(Messkonzept.id)` (the order inside a cell is not part of the contract); the per-operator list without its codes, or without their conditions (the table shows both; no code is shown as stated); no "Loading the catalogue…" text (transient).
-- E: the `live` flag dropped in the page's effect (it matters only when the page unmounts before the fetch ends).
+#### Open questions for the coordinator
 
-After the pass: `uv run pytest tests/catalogue -q`: `90 passed in 15.07s`; `npx vitest run`: `Test Files  61 passed (61)`, `Tests  310 passed (310)`.
+1. Storage of the built examples: a file written by `mkc demo build` inside a pod is lost on restart or redeploy, and only the pod that ran the build would see it. A data file baked into the image (built from the production catalogue and committed) or a table (migration 0022) would survive. The tests pin the file setting; a table would change only the storage assertions of `test_demo_examples.py`.
+2. `MKC_TRUSTED_PROXIES` in production needs a Helm value (`deploy/`), outside this lane's grants. Without it every visitor behind Traefik shares one bucket (safe, but a stricter limit).
+3. A default sites data file needs a `COPY` in `backend/Dockerfile`, also outside the grants (a constant in `public.py` avoids it).
 
 ## Next steps
 
-1. Review of PR #330 (Fable) once `gh pr checks` is green.
+1. Development agent: sub-issues, build `mkc/api/public.py`, the settings, the `mkc demo` block, the frontend, the README line; decisions 155 to 157; gate and PR.
+2. Test agent: mutation pass (at most 20 mutants) after the build.
 
 ## Recent log
 
+- **03.12.2026 19:32** Test agent (MKC-43): red tests committed (`923f4e3` to `bad4520`): backend 29 failed (404, no demo command, no README link, no settings), 7 guards pass; frontend 3 files failed (2 missing modules, no `/demo` route).
 - **02.12.2026 20:17** Development agent: docs-fresh pass after the mutation pass: the status doc section and the backlog's "As built" name `test_catalogue_view_mutants.py` and `catalogue.marker.test.ts`; "Last updated" no later than the last commit.
 - **02.12.2026 19:40** Test agent: mutation pass on PR #330: 52 tried, 44 killed, 8 survived (3 real gaps, now killed by `86342d9` and `7dd3aa1`; 4 NE; 1 E).
 - **02.12.2026 19:25** Development agent: the decision 119 (3) test in `test_catalogue_operators.py` (green; fails on the mutant that names only operators with a code); the lane log split per commit time.
