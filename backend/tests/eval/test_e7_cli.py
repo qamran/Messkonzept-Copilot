@@ -17,6 +17,7 @@ One CLI block appended to `mkc/cli.py` (`# --- MKC-52: ... (lane D) ---`). Pinne
 """
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -80,5 +81,8 @@ def test_mkc_eval_e7_refuses_a_bad_set_before_running(
 def test_mkc_eval_e7_offers_its_options() -> None:
     result = runner.invoke(app, ["eval", "e7", "--help"])
     assert result.exit_code == 0, result.output
+    # Typer forces a Rich terminal when GITHUB_ACTIONS (or FORCE_COLOR, PY_COLORS) is set, as
+    # in CI; Rich then styles the "-" and "-split" of an option apart. Read the plain text.
+    text = re.sub(r"\x1b\[[0-9;]*m", "", result.output)
     for option in ("--split", "--set", "--out", "--judge"):
-        assert option in result.output, option
+        assert option in text, option
