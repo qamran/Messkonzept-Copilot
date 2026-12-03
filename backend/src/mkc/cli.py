@@ -394,3 +394,71 @@ def eval_diff(previous: Path, current: Path) -> None:
 from mkc.advisor.cli import advisor_app  # noqa: E402  (kept with its mount for parallel lanes)
 
 app.add_typer(advisor_app, name="advisor")
+
+
+# --- MKC-48: `mkc eval e8` (lane C) -------------------------------------------------------
+
+
+class E8Backend(StrEnum):
+    llm = "llm"
+    jev = "jev"
+
+
+@eval_app.command("e8")
+def eval_e8(
+    split: Annotated[SplitSide, typer.Option("--split", help="The sets' side.")] = SplitSide.dev,
+    backend: Annotated[
+        list[E8Backend] | None, typer.Option("--backend", help="llm (default) and/or jev.")
+    ] = None,
+    sets: Annotated[Path | None, typer.Option("--sets", help="The sets' folder.")] = None,
+    out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+    pin: Annotated[bool, typer.Option("--pin", help="Tune the bands on dev and pin them.")] = False,
+    precision: Annotated[float, typer.Option("--precision", min=0.0, max=1.0)] = 1.0,
+) -> None:
+    """E8, the decision layer on the labelled sets (MKC-48): accuracy, calibration, latency
+    and spend per set and backend. `llm` runs through the model client (MKC_MODEL_MODE, so it
+    replays); `jev` has no replay and runs only with MKC_MODEL_MODE=live. `--pin` writes the
+    bands tuned on dev for each answering model into MKC_DECISION_BANDS_FILE."""
+    from mkc.decision.client import DecisionClient
+    from mkc.decision.llm import LlmDecisionModel
+    from mkc.decision.thresholds import BANDS_FILE, pin_bands
+    from mkc.eval import e8, e8_sets
+    from mkc.models import providers
+    from mkc.models.config import DEFAULT_MODELS_FILE, load_models_config
+
+    chosen = list(dict.fromkeys(backend or [E8Backend.llm]))
+    settings = get_settings()
+    if pin and split != SplitSide.dev:
+        raise _fail("--pin tunes on the dev split only (--split dev)", 2)
+    if E8Backend.jev in chosen and settings.model_mode != "live":
+        raise _fail("jev has no replay: it runs only with MKC_MODEL_MODE=live", 2)
+    folder = sets or e8_sets.SETS_DIR
+    labelled = [e8_sets.load_set(folder / f"{name}.yaml") for name in e8_sets.SET_NAMES]
+    problems = [p for s in labelled for p in e8_sets.check_set(s)]
+    if problems:
+        raise _fail("sets: " + "; ".join(problems), 2)
+    rate = load_models_config(Path(settings.models_file or DEFAULT_MODELS_FILE)).eur_per_usd
+    backends: dict[str, e8.Backend] = {}
+    for name in chosen:
+        if name == E8Backend.llm:
+            meter = e8.TraceMeter()
+            model = LlmDecisionModel(client=make_client(settings, [meter]))
+            client = DecisionClient(model, classify=providers.classify_decision_error)
+            backends[name.value] = e8.Backend(client=client, spend=meter.spend)
+        else:
+            usd = e8.UsdMeter(eur_per_usd=rate)
+            http = usd.http_client(timeout=settings.turn_timeout_seconds)
+            jev = providers.build_decision_model(settings, http_client=http)
+            client = DecisionClient(jev, classify=providers.classify_decision_error)
+            backends[name.value] = e8.Backend(client=client, spend=usd.spend)
+    result = e8.run_e8(labelled, backends, split=split.value)
+    report = e8.e8_report(result, eur_per_usd=rate, mode=settings.model_mode)
+    json_path, md_path = write_report(report, out, now=datetime.now())
+    typer.echo(f"e8 on {split}: {json_path} and {md_path}")
+    if pin:
+        path = Path(settings.decision_bands_file or BANDS_FILE)
+        for key in backends:
+            tuned = e8.tune_bands(result, key, precision=precision)
+            for model_id in result.models[key]:
+                pin_bands(model_id, tuned, path)
+                typer.echo(f"pinned {', '.join(sorted(tuned))} for {model_id} in {path}")

@@ -10,3 +10,6 @@ b3944bc5e3d73b1056b21b0dfff822321226b762:backend/tests/advisor/separating_fixtur
 # since) and in lane B's handoff/lane-b.md (a9f5b70, line 450).
 d1bca1e64724d738e9fc3dab5e42cccda80fc5ba:HANDOFF.md:generic-api-key:377
 a9f5b7011ae941cfe9df3259db292097194df134:handoff/lane-b.md:generic-api-key:450
+# Wave 9, MKC-48 (lane C): a SHA-256 replay key asserted as a literal (no secret) in
+# backend/tests/decision/test_e8_mutation_kills.py, commit 54ddff0, line 92.
+54ddff0e5634adfa9c7e793ad7115642f40ea9c6:backend/tests/decision/test_e8_mutation_kills.py:generic-api-key:92

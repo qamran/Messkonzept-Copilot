@@ -230,6 +230,7 @@ class ModelClient:
             lambda model: model.with_structured_output(schema, include_raw=True, **extra),
             schema=schema,
             scope=scope,
+            output_method=method,
         )
 
     # --- one call ---------------------------------------------------------------------
@@ -244,6 +245,7 @@ class ModelClient:
         tools: Sequence[ToolSpec] = (),
         schema: type[BaseModel] | None = None,
         scope: TraceScope | None = None,
+        output_method: str | None = None,
     ) -> ModelReply:
         target = self._config.roles[role]
         model_id = f"{target.provider}:{target.model}"
@@ -255,6 +257,7 @@ class ModelClient:
             messages=messages,
             tools=tools,
             schema=schema,
+            output_method=output_method,
         )
         start = time.perf_counter()
         try:
