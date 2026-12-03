@@ -18,7 +18,7 @@ extraction and the review queue; this module imports nothing from them.
 from collections.abc import Iterable, Sequence
 
 from mkc.decision.client import DecisionClient
-from mkc.decision.thresholds import DEFAULT_BANDS, Band
+from mkc.decision.thresholds import DEFAULT_BANDS, Band, bands_for
 from mkc.decision.types import ChoiceQuestion, Flagged, NoulQuestion, Source
 
 INJECTION_QUESTION = NoulQuestion(
@@ -53,6 +53,7 @@ REVIEW_QUESTION = (
 
 SCOPE_QID = "scope"
 INJECTION_QID = "injection"
+PAGE_QID = "page"
 
 SCOPE_QUESTION = ChoiceQuestion(
     instructions="Which kind of site does this description describe?",
@@ -86,8 +87,10 @@ def flags(probability: float, band: Band | None = None) -> bool:
 
 def guard_text(decisions: DecisionClient, text: str, source: Source) -> Flagged | None:
     """The injection guard on one text: `Flagged` (the text as given) or None when clean."""
-    probability = decisions.decide(text, {INJECTION_QID: INJECTION_QUESTION}).nouls[INJECTION_QID]
-    return Flagged(text=text, source=source) if flags(probability.probability) else None
+    decided = decisions.decide(text, {INJECTION_QID: INJECTION_QUESTION})
+    band = bands_for(decided.model_id)["injection"]  # the answering model's band (MKC-48)
+    flagged = flags(decided.nouls[INJECTION_QID].probability, band)
+    return Flagged(text=text, source=source) if flagged else None
 
 
 def guard_extracted_text(decisions: DecisionClient, text: str) -> Flagged | None:
@@ -97,13 +100,14 @@ def guard_extracted_text(decisions: DecisionClient, text: str) -> Flagged | None
 
 def triage_pages(decisions: DecisionClient, pages: Sequence[str]) -> list[bool]:
     """One verdict per page, in order: True = extract it. Yes and unsure keep the page;
-    only a confident no skips it, so no concept is dropped silently. One request per page."""
-    band = DEFAULT_BANDS["triage"]
-    return [
-        band.verdict(decisions.decide(page, {"page": PAGE_QUESTION}).nouls["page"].probability)
-        != "no"
-        for page in pages
-    ]
+    only a confident no skips it, so no concept is dropped silently. One request per page,
+    read with the band pinned for the model that answered it (MKC-48)."""
+    kept = []
+    for page in pages:
+        decided = decisions.decide(page, {PAGE_QID: PAGE_QUESTION})
+        band = bands_for(decided.model_id)["triage"]
+        kept.append(band.verdict(decided.nouls[PAGE_QID].probability) != "no")
+    return kept
 
 
 def review_priority(decisions: DecisionClient, text: str) -> float:

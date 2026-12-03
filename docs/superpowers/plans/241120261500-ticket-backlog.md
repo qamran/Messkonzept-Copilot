@@ -918,6 +918,9 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Success criteria:**
   - [ ] **User task:** labelled sets verified (scope, fact-stated, injection, page triage); hours logged
   - [ ] Accuracy, calibration, latency and cost per question and backend; thresholds tuned on dev, pinned in config
+- **As built (decisions 124 to 126; sub-issues MKC-48.1 to 48.4):**
+  - `mkc.eval.e8_sets` and the four synthetic sets in `eval/e8/`; `mkc.eval.e8` (`run_e8`, `e8_report`, `tune_bands`) and `mkc eval e8`; bands pinned per model id in `backend/data/decision_bands.yaml` (`MKC_DECISION_BANDS_FILE`); the replay key includes the structured-output method (N4).
+  - Waits for the final eval: the user's verification of the sets (form: MKC-355), the live run of both backends, the real tuning.
 
 ### MKC-49: Corpus loader, chunking and embeddings
 
@@ -961,6 +964,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - `test_injection_passage_does_not_change_answer_policy`
 - **Success criteria:**
   - [ ] UI shows quoted passages with source links
+- **As built (MKC-51, decisions 127 to 129):** the interface is `POST /api/advisor/why {record_key, question} -> GroundedAnswer(status, text, passages, records)`: recommendations are not stored, so the request names the approved record it asks about (coordinator ruling, 02.12.2026). The recommendation gains `legal_reasons` (`found`, `not_covered`, `unavailable`). A passage is relevant when the question names its paragraph or its cosine reaches `MKC_RAG_MIN_COSINE` (default 0.5). The citation policy is enforced in code after the model call. Follow-ups: the reference side ignores the law name, and `§ 14A` and the second number of `§§ 14a, 14b` are missed (MKC-50 review).
 
 ### MKC-52: E7, RAG evaluation
 

@@ -224,6 +224,16 @@ class Settings(BaseSettings):
     """The Codeliste the advisor checks rule rows against. Empty = `backend/data/
     lbs_structures.yaml` next to the source; the image sets `/app/data/lbs_structures.yaml`."""
 
+    # MKC-48 (lane C): the decision bands pinned per model id (decision 125).
+    decision_bands_file: str = ""
+    """The tuned decision bands. Empty = `backend/data/decision_bands.yaml` next to the
+    source; the image sets `/app/data/decision_bands.yaml`."""
+    # MKC-51 (lane D, RAG): legal reasons and "ask why" (decision 128).
+    rag_min_cosine: float = Field(default=0.5, ge=-1.0, le=1.0)
+    """The cosine floor of a relevant passage: a retrieved chunk counts when the question
+    names its paragraph or its cosine to the query reaches this (`mkc.rag.answer`). Below
+    it, and unnamed, the answer is "not covered". Tuned on real data with the final eval."""
+
     @model_validator(mode="after")
     def _lease_outlives_renewals(self) -> "Settings":
         """A lease must survive two missed renewals, or a slow database loses it."""

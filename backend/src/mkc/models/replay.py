@@ -1,8 +1,9 @@
 """Record/replay of model replies (MKC-13.4).
 
 The key is a sha256 over canonical JSON of everything that shapes a reply: role, model,
-method, messages (image bytes as digests), tools and the structured-output schema. A stored
-file holds the reply only, never the request text or images.
+method, messages (image bytes as digests), tools and the structured-output schema (and its
+method, when one is given: MKC-48). A stored file holds the reply only, never the request
+text or images.
 """
 
 import hashlib
@@ -38,7 +39,10 @@ def replay_key(
     messages: Sequence[Message],
     tools: Sequence[ToolSpec],
     schema: type[BaseModel] | None,
+    output_method: str | None = None,
 ) -> str:
+    """`output_method` is `chat_structured`'s structured-output method (MKC-48, review N4);
+    it enters the key only when set, so every key recorded without one stays as it was."""
     payload = {
         "role": role,
         "model_id": model_id,
@@ -50,6 +54,8 @@ def replay_key(
         ],
         "schema": schema.model_json_schema() if schema is not None else None,
     }
+    if output_method is not None:
+        payload["output_method"] = output_method
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 

@@ -1,0 +1,184 @@
+import { useId, useState } from 'react'
+
+import { Button } from '@/components/ui/button'
+import type { Recommendation, RecommendedConcept } from '@/lib/advisor'
+import { askWhy, type GroundedAnswer, type QuotedPassage, type WithLegalReasons } from '@/lib/why'
+
+// MKC-51 (features 72 and 73, decisions 127-129): under the recommendation, the legal reasons
+// quoted with their source links, and "Ask why" about a shown concept. A passage is untrusted
+// text: React escapes it, and only an https: URL becomes a link. A flagged passage is shown
+// marked, never dropped; a passage that was not checked says so. The answer text is plain
+// text (no links made from it). Nothing is requested until "Ask".
+
+const MAX_QUESTION_CHARS = 1000
+
+type WhyRecommendation = Recommendation & WithLegalReasons
+type Props = { recommendation: WhyRecommendation }
+
+function safeUrl(url: string): string | null {
+  try {
+    return new URL(url).protocol === 'https:' ? url : null
+  } catch {
+    return null
+  }
+}
+
+function GuardNote({ passage }: { passage: QuotedPassage }) {
+  if (passage.guard === 'flagged') {
+    return <p className="text-sm font-medium text-destructive">Flagged: this passage may contain instructions.</p>
+  }
+  if (passage.guard === 'not_checked') {
+    return <p className="text-sm text-muted-foreground">Not checked for injected instructions.</p>
+  }
+  return null
+}
+
+function Passages({ passages }: { passages: QuotedPassage[] }) {
+  return (
+    <ul className="space-y-3">
+      {passages.map((passage) => {
+        const href = safeUrl(passage.url)
+        return (
+          <li key={passage.chunk_id} className="space-y-1">
+            <blockquote className="border-l-2 pl-3 text-sm whitespace-pre-line">{passage.quote}</blockquote>
+            <p className="text-sm">
+              {href !== null ? (
+                <a href={href} target="_blank" rel="noopener noreferrer" className="underline">
+                  {passage.title}
+                </a>
+              ) : (
+                <span>{passage.title}</span>
+              )}
+              , {passage.source_ref}
+            </p>
+            <GuardNote passage={passage} />
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function LegalReasonsSection({ recommendation }: Props) {
+  const headingId = useId()
+  const reasons = recommendation.legal_reasons
+  if (reasons === undefined || reasons === null) return null
+  return (
+    <section aria-labelledby={headingId} className="space-y-2">
+      <h3 id={headingId} className="font-medium">
+        Legal reasons
+      </h3>
+      {reasons.status === 'found' && <Passages passages={reasons.passages} />}
+      {reasons.status === 'not_covered' && <p className="text-sm">Not covered by the sources.</p>}
+      {reasons.status === 'unavailable' && <p className="text-sm">Legal reasons are unavailable right now.</p>}
+    </section>
+  )
+}
+
+function AnswerSection({ answer }: { answer: GroundedAnswer }) {
+  const headingId = useId()
+  return (
+    <section aria-labelledby={headingId} className="space-y-2">
+      <h4 id={headingId} className="font-medium">
+        Answer
+      </h4>
+      <p className="whitespace-pre-line">{answer.text}</p>
+      {answer.passages.length > 0 && <Passages passages={answer.passages} />}
+      {answer.records.length > 0 && (
+        <ul className="text-sm">
+          {answer.records.map((record) => (
+            <li key={record.record_key}>
+              Messkonzept {record.number}, page {record.page}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+type Asked = { recommendation: WhyRecommendation; answer: GroundedAnswer | null; error: string | null }
+
+function AskWhy({ recommendation, concepts }: Props & { concepts: RecommendedConcept[] }) {
+  const headingId = useId()
+  const questionId = useId()
+  const conceptId = useId()
+  const [question, setQuestion] = useState('')
+  const [picked, setPicked] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [asked, setAsked] = useState<Asked | null>(null)
+  const recordKey = concepts.find((c) => c.record_key === picked)?.record_key ?? concepts[0].record_key
+  // An answer belongs to the recommendation it was asked about; a new recommendation clears it.
+  const current = asked !== null && asked.recommendation === recommendation ? asked : null
+
+  async function onAsk() {
+    setBusy(true)
+    try {
+      const answer = await askWhy(recordKey, question)
+      setAsked({ recommendation, answer, error: null })
+    } catch (error) {
+      setAsked({ recommendation, answer: null, error: error instanceof Error ? error.message : String(error) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section aria-labelledby={headingId} className="space-y-2">
+      <h3 id={headingId} className="font-medium">
+        Ask why
+      </h3>
+      {concepts.length > 1 && (
+        <div className="space-y-1">
+          <label htmlFor={conceptId} className="block text-sm">
+            Concept
+          </label>
+          <select
+            id={conceptId}
+            value={recordKey}
+            onChange={(event) => setPicked(event.target.value)}
+            className="rounded-md border px-2 py-1"
+          >
+            {concepts.map((concept) => (
+              <option key={concept.record_key} value={concept.record_key}>
+                Messkonzept {concept.number}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div className="space-y-1">
+        <label htmlFor={questionId} className="block text-sm">
+          Question
+        </label>
+        <textarea
+          id={questionId}
+          value={question}
+          maxLength={MAX_QUESTION_CHARS}
+          onChange={(event) => setQuestion(event.target.value)}
+          className="w-full rounded-md border p-2"
+          rows={2}
+        />
+      </div>
+      <Button type="button" onClick={() => void onAsk()} disabled={busy || question.trim() === ''}>
+        Ask
+      </Button>
+      {current?.error != null && (
+        <p role="alert" className="text-destructive">
+          {current.error}
+        </p>
+      )}
+      {current?.answer != null && <AnswerSection answer={current.answer} />}
+    </section>
+  )
+}
+
+export function WhyPanel({ recommendation }: Props) {
+  const concepts = [...recommendation.concepts, ...(recommendation.conditional ?? [])]
+  return (
+    <div className="space-y-4 rounded-md border p-4">
+      <LegalReasonsSection recommendation={recommendation} />
+      {concepts.length > 0 && <AskWhy recommendation={recommendation} concepts={concepts} />}
+    </div>
+  )
+}

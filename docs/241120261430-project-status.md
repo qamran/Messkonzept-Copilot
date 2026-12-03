@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 03.12.2026, 01:45
+**Last updated:** 03.12.2026, 01:53
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -123,6 +123,8 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-333** (lane E, wave 9): Resume on `/runs` asks for confirmation (ticket #333, PR #337, sub-issue MKC-333.1, #336). It reuses the start dialog of decision 116 (operator, live model calls, cost limit from `GET /api/runs/limits`, "unknown" when unreadable); cancel posts nothing, confirm posts the resume once. Decision 130 is not used. Details: section "Runs page (MKC-40)". **Spend:** none (no model call).
 - **MKC-317** (lane B, wave 9; decisions 121–123; sub-issues MKC-317.1 to 317.3, #347, #348, #350): the advisor separates 3.3, 4.2 and 5.2. Found in production (02.12.2026): PV surplus, a battery on its own inverter and an own generation meter "yes" gave all three as `ambiguous`. Built: two PV facts (several generation plants, a delimitation measurement), derived from the approved records' titles (PDF hyphenation normalised); their questions are asked, with answer buttons, only when a remaining concept depends on them (feature 52); the facts card and the rules page show and edit them. After the deploy the coordinator runs `mkc advisor rules sync` in production; then the user tries the 'yes' case (success criterion 2). **Spend:** none (no model call, no live call).
 - **MKC-334 in progress** (lane G, wave 9; a coordinator ticket built by lane agents; decision 131, amends decision 114): `scripts/pr_docs_report.py` never passes a check it could not run. With `--pr N`, a PR body `gh` can't read fails the report; the ticket key and `PR #<n>` match as whole words (`MKC-30.1` names `MKC-30`, `MKC-309` does not); a `**Last updated:**` line older than the last branch commit that changed its file (less 10 minutes) fails, on docs-only branches too; `test_pre_pr.py` proves `PR_BODY` reaches the report. AGENTS.md names the hand-written shell `commit-msg` hook and says never to run `pre-commit install --hook-type commit-msg` (a plain install writes only the `pre-commit` hook), and ticket-flow step 4 names the PR-naming step; `check_agents.py` holds both. Sub-issues MKC-334.1 to 334.4 (#338–#341). **Spend:** none (no model call).
+- **MKC-48** (lane C, wave 9; decisions 124 to 126): E8, the decision-layer evaluation, built on replay and synthetic sets with no live call; sub-issues MKC-48.1 to 48.4 (#351–#354). Built: the four labelled sets in `eval/e8/` and their check, the E8 runner and report (`mkc eval e8`), tuning on dev with the bands pinned per model id (`MKC_DECISION_BANDS_FILE`), and the replay key fix N4. Waits for the final eval: the user's verification of the sets (form: follow-up MKC-355), the live run of both backends and the real tuning. Details: section "Decision layer evaluation (MKC-48)". **Spend:** none (no live call).
+- **MKC-51 in review** (lane D, wave 9; PR #358; decisions 127–129): legal reasons and "ask why" (features 72 and 73). The recommendation quotes the relevant law passages with source links (`legal_reasons`, no model call), and `POST /api/advisor/why {record_key, question}` answers grounded only in the retrieved passages and the approved record, with the citation policy enforced in code. A passage counts as relevant when the question names its paragraph or its cosine reaches `MKC_RAG_MIN_COSINE` (default 0.5). Sub-issues MKC-51.1 to 51.5 (#342–#346). Details: section "Lane D: RAG corpus (MKC-49) and retriever (MKC-50)". **Spend:** none (no live call).
 - **MKC-305 in progress** (lane G, wave 9; a coordinator ticket built by lane agents; decision 132, extends decision 131): written times are never later than their commits. `scripts/pr_docs_report.py` fails a `**Last updated:**` line or `- **dd.MM.yyyy HH:MM**` log entry in `HANDOFF.md`, a lane file or the status doc that is later than the committer time of the branch commit that last wrote it (`git blame`, minute precision; a correcting commit clears it; lines from `main` and `handoff/TEMPLATE.md` are not checked). CI's `docs` job now runs `python3 scripts/pr_docs_report.py --base origin/main` with the full history, and `scripts/pre_pr.sh` runs the same line. AGENTS.md "Restart files" names the check; `test_check_handoff.py` reads the template's stamp from the file. Sub-issues MKC-305.1 to 305.4 (#361–#364). **Spend:** none (no model call).
 
 ## Key documents
@@ -283,6 +285,13 @@ User choices:
   - latency per query: `RetrievalTrace`; with a run scope a `run_log` row of kind `retrieval` and a Langfuse `retriever` observation, otherwise a log line (decision 80); `EmbeddingClient` trace hooks (`EmbedTrace`)
   - MKC-49 review findings: https-only tests, the `§` heading rule, any cache inside the repo refused, the image ships `corpus_sources.yaml` and `MKC_CORPUS_SOURCES_FILE` (decision 81)
 - **LLM spend (MKC-50):** two live runs of `tests/rag/test_retriever_live.py` (EnWG § 14a and the synthetic law loaded, two query embeddings): run 2 cost EUR 0.0000178 (1,949 tokens); run 1's cost was not printed (the same texts). Logged in `handoff/lane-d.md`.
+- **MKC-51 (02.12.2026):** in review (PR #358); sub-issues MKC-51.1 to 51.5 (`#342`–`#346`).
+  - `mkc.rag.answer`: `answer_why` ("ask why", decision 127), `find_legal_reasons` (decision 128), the relevance rule `is_relevant` (`MKC_RAG_MIN_COSINE`, default 0.5); `mkc.rag.passages` (`QuotedPassage`, `LegalReasons`); the prompt `backend/prompts/ask_why.v1.md`
+  - `mkc.api.why` (`POST /api/advisor/why`) and `mkc.api.embedder` (`get_query_embedder`, built with `ProviderEmbedder.from_settings`); the recommend route attaches `legal_reasons`
+  - the injection guard on retrieved passages: flagged passages reach the model with a note and are shown marked; a failed guard is "not checked" (decision 129); `EmbedTrace.error` withholds the provider's message
+  - the UI: `WhyPanel` under the recommendation (legal reasons with source links, "Ask why", the answer)
+  - follow-ups (MKC-50 review): the reference side ignores the law name (`§ 3` names every law's § 3), and `§ 14A` and the second number of `§§ 14a, 14b` are missed
+- **LLM spend (MKC-51):** none; built and tested on fakes and replay. The answer quality and the floor wait for the final eval (E7).
 
 ## Lane A2: SachsenNetze (MKC-27) and gold tooling (MKC-24)
 
@@ -474,6 +483,17 @@ User choices:
 - **For MKC-51:** bind `retrieve(..., guard=lambda t: guard_text(decisions, t, "retrieved") is not None)` and show `RetrievedChunk.flagged`.
 - **Not built:** the Noul `confidence` the pinned library drops (it cannot be read without changing the library).
 - **LLM spend (MKC-47):** 7 live calls on synthetic text: `llm` EUR 0.00018238788, 0.00027802629, 0.00018452781 and the advisor's nine-question request EUR 0.00092115756; `jev` USD 1.3356e-05, 1.6884e-05, 1.4826e-05. Logged in `handoff/lane-c.md`.
+
+## Decision layer evaluation (MKC-48)
+
+- **State (02.12.2026):** built in lane C, branch `mkc-48-decision-eval`, sub-issues MKC-48.1 to 48.4 (`#351`–`#354`); PR #359 for review. No live call.
+- **What it does (decisions 124 to 126, ADR 004 amendment):**
+  - four synthetic labelled sets in `eval/e8/` (scope, stated, injection, triage), every item `derived`; `mkc.eval.e8_sets` checks them and lists the disagreements the user answers
+  - `mkc eval e8` asks each item what production asks (the advisor's one combined request; the page question alone for triage) through `llm` (replays) and `jev` (live only) and writes `<ddMMyyyyHHmm>-e8.json` and `.md`: accuracy, unsure share, confident accuracy, Brier score, ECE, latency and spend (EUR, with the USD amount and the rate of `models.yaml`) per set and backend; Score is listed as not measured
+  - `--pin` tunes the bands on dev and pins them per answering model id in `backend/data/decision_bands.yaml` (`MKC_DECISION_BANDS_FILE`, in the image); the wiring and the advisor read the bands of the model that answered
+  - the replay key includes `chat_structured`'s structured-output method (N4)
+- **Waits for the final eval:** the user's verification of the sets (form: follow-up MKC-355; drafted, cross-checked items come with it), the live run of both backends, and the real tuning and pinning (`mkc eval e8 --split dev --backend llm --backend jev --pin` with `MKC_MODEL_MODE=live`, then `--split test` for the report).
+- **Lane B's MKC-317 facts:** done. After the merge of `main`, the `stated` set covers all nine facts, `pv.several_plants` and `pv.delimitation` included (`6baaabe`).
 
 ## Catalogue view (MKC-41)
 
