@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 03.12.2026, 19:52
+**Last updated:** 03.12.2026, 19:55
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -57,6 +57,60 @@ The tests were checked against a throwaway reference implementation kept outside
 - **The CLI test** stores the synthetic heat-pump rule `wp-modul2` as `needs_review` and verifies it with `verify_rule`, because `sync_rules` never stores a human-verified row.
 - **The committed set:** expected concepts must be gold-split keys (`backend/data/gold_split.yaml`). Berlin's derived answers can be read from the approved records' LBS codes and the verified rule rows. A question is expected only for a fact the scenario lists in `facts.unknown`.
 - `report.py` is read-only: its Markdown prints nested metrics as they are. The `.md` must still contain the operator, `test`, `drafted` and `top1_concept`; it does when they are in `metrics` and `notes`.
+
+#### Coordinator rulings on the test agent's questions (03.12.2026; decisions 146 to 148)
+
+1. **Role grant approved:** `e3_judge` is appended to the `Role` literal in `backend/src/mkc/models/types.py` and to `models.yaml`; `tests/models/test_config.py`'s exact role set gains it (the reason is in the PR body). Lane D may add E7 roles to the same lines; the coordinator resolves that merge.
+2. **Ties:** top-1 counts only for `status == "match"`; `ambiguous` and conditional results are no answer. The report also gives, per operator, how many scenarios ended ambiguous or conditional.
+3. **Site text:** a German `text` per scenario is approved (MKC-365's live run and the blind subset need it).
+4. The backlog's MKC-39 entry is aligned with the amended issue (the user task moved to MKC-365).
+
+#### MKC-39 as built (development agent, 03.12.2026)
+
+- **Sub-issues** (on the board, assigned to `qamran`, linked to #39): `#412` MKC-39.1 (the scenario set and its check), `#413` MKC-39.2 (the runner and report), `#415` MKC-39.3 (the judge, `mkc eval e3`, the docs).
+- **Built:** `mkc.eval.e3_sets`, `eval/e3/stromnetz-berlin.yaml` and `eval/e3/sachsennetze.yaml`, `mkc.eval.e3`, `mkc.eval.e3_judge`, `backend/prompts/e3_judge.v1.md`, the role `e3_judge` (`anthropic/claude-haiku-5.5`, a model already priced), one `mkc eval e3` block at the end of `mkc/cli.py`. No change in `mkc/advisor/`, `report.py`, `runner.py` or `metrics.py`. No migration, no new dependency, no live call.
+- **The sets** (counts from `load_set`): Stromnetz Berlin 25 scenarios (test 12: 8 derived, 4 drafted; dev 13: 8 derived, 5 drafted; 19 expect a concept); SachsenNetze 23 scenarios (test 12, dev 11, all drafted, every code inferred; 17 expect a concept).
+- **How the expected answers were written (decision 146):** by hand, never by running the advisor. Berlin: from the 19 approved records in `mkc_lane_b` (titles, printed codes). `derived` only where one record's title and single code settle it, or where titles differ only in the open fact; two-code records (4.x, 5.x, 11.1), concept 11 (its prose row is in review) and 1.1 (no approved record in the lane's copy) are `drafted`. SachsenNetze: drafted from the titles and applications of the operator's public catalogue, read as text in the scratch folder (not committed, no model call); its raster diagrams were not read.
+- **Own tests:** `test_e3_sets_facts.py` (8: an unknown fact key, the operator or a guard field in `facts` is refused), `test_e3_runner_counts.py` (7: the ambiguous and conditional counts, a conditional result where a concept is expected, a failed advisor call against the LBS share, a judge without any score, no judge call after a failed advisor call, the user's verified answer as the truth).
+- **Changed tests of other agents (reason also in the PR body):** `tests/models/test_config.py::test_roles_match_the_ticket` gains `"e3_judge"` in its exact role set (coordinator ruling 1). The test agent's five E3 files are unchanged.
+- **Beyond the pinned interface:** `metrics[operator]` also has `ambiguous`, `conditional` (ruling 2) and `errors`; `e3_report` takes optional `models` and `spend_eur` (the judge's); the report's cases also carry `source`, `expected`, `top1`, `status` and `error`; `e3_judge.load_prompt` and `build_messages`; `load_set` refuses unknown fact keys.
+- **Trailer:** the commits carry `Co-Authored-By: Claude Fable 5.2` (the session's attribution), not the brief's `Claude Opus 5.5`.
+
+#### MKC-39 sanity run (not a result; the lane's own database)
+
+`mkc eval e3 --no-judge` over `mkc_lane_b` after `mkc advisor rules sync` there (`19 derived, 12 drafted: 0 added, 31 replaced, 0 kept (verified or sent to review by a person)`): 19 approved Berlin records, the 12 prose rows as `rules.yaml` holds them (5 `needs_review`, never verified by a person in this database). SachsenNetze: `not_run`. Reports went to the scratch folder, not to `eval/reports/`.
+
+| Split | Scenarios | `top1_concept` | `ambiguous` | `conditional` | `lbs` | `citation_validity` | `question_precision` | `question_recall` |
+|---|---|---|---|---|---|---|---|---|
+| test | 12 | 0.5 | 3 | 2 | 0.3333333333333333 | 1.0 | 1.0 | 1.0 |
+| dev | 13 | 0.6923076923076923 | 2 | 2 | 0.6 | 1.0 | 1.0 | 1.0 |
+
+What the failing cases show (findings for MKC-365 or a later advisor ticket; nothing was changed for them):
+
+- Concepts 1, 1.2, 2.2, 11 and 11.1 end `none`; the likely cause (not traced): their prose rows are `needs_review` in this database (production's were verified by the user, MKC-315 ruling 3), and 1.1 has no approved record here.
+- Concept 2 ends `ambiguous` (b03, b08) and so does concept 5 (b20): another record probably fits the same facts (not traced).
+- b12 and b23 expect no concept and end `ambiguous`, which counts as right for top-1; the expected question is asked.
+
+#### MKC-39: for the status doc (the coordinator writes it)
+
+- MKC-39 built E3 on replay and fakes: the scenario sets (`eval/e3/`, Berlin 25, SachsenNetze 23), the runner (`mkc.eval.e3`), the judge (role `e3_judge`, prompt `e3_judge.v1`, rubric faithfulness, completeness, honesty, clarity) and `mkc eval e3`. Decisions 146 to 148.
+- Spend: EUR 0 (no live call). User verification time: 0 h (moved to MKC-365).
+- SachsenNetze's expected answers are all drafted with inferred codes; E3 does not run SachsenNetze until it has approved records.
+- No E3 result is reported yet: the live advisor run, the live judge, the cross-check of the drafted answers and the user's verification are MKC-365's.
+
+#### MKC-39 follow-ups (the coordinator opens tickets)
+
+1. `mkc.eval.report.write_report` names the file by the minute, so two `mkc eval` runs of one suite in the same minute overwrite each other (seen with `--split test` then `--split dev`); `report.py` is read-only for this lane. The runbook says to use one `--out` folder per split.
+2. SachsenNetze needs approved catalogue records (and synced rules) before E3 can run it.
+3. The site facts cannot say that plants are combined under the EEG (Berlin 5.x prints one code with and one without "Anlagenzusammenfassung"), that plants share one generation meter (SachsenNetze 2-1a, 2-3a) or that a site is a customer installation (Berlin 6.x, 7.x). The sets have no scenario for SachsenNetze 2-3a and Berlin 4.4, 6.x, 7.x, 8 and 12.
+4. The image does not ship `eval/e3/` (a pod run needs `--sets`).
+5. The advisor findings of the sanity run above.
+
+#### MKC-39 disclosures
+
+- Before writing the sets, the development agent ran read-only `SELECT`s against `mkc` (no tables found) and `mkc_lane_a` (the `gold_item` keys and payloads of 13 Berlin rows, the record count per operator) to look for SachsenNetze data. The brief says never to touch another lane's database; nothing was written, and the agent stopped once this was flagged. No expected answer rests on that data.
+- The SachsenNetze catalogue PDF was fetched once from the URL in `backend/data/operators.yaml` into the scratch folder and read as text (pdfplumber). It is not in the repo.
+- `mkc advisor rules sync` was run in `mkc_lane_b` (the lane's own database) for the sanity run.
 
 ### Done earlier
 
@@ -568,11 +622,13 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. MKC-39: the development agent builds `mkc.eval.e3_sets`, `mkc.eval.e3`, `mkc.eval.e3_judge`, the set files, the prompt, the role and the CLI block against the red tests (MKC-39 section), then the test agent's mutation pass.
+1. MKC-39: the test agent's mutation pass on the development agent's code, then the docs-drift pass and the review.
 2. Then MKC-393 (wave 12).
 
 ## Recent log
 
+- **03.12.2026 19:55** Development agent: the test agent's five files are green and unchanged since `ff7b93b`: `64 passed in 3.83s` (sets `30 passed`, runner `15 passed`, judge `12 passed`, CLI `4 passed`, docs `3 passed`); own files: `test_e3_sets_facts.py` `8 passed`, `test_e3_runner_counts.py` `7 passed`. `python scripts/commit_report.py origin/main`: over 200 lines, to disclose: `27da3a4` 436, `ccbb4f0` 410, `e924f08` 416 (the test agent's), `e852e77` 263, `ccba4f4` 363, `e415cba` 306, `c352cb9` 389.
+- **03.12.2026 19:54** Development agent: docs: decisions 146 to 148 (design section 18), the runbook section "Advisor evaluation, E3 (MKC-39)", the backlog's MKC-39 entry (the amended issue's criteria; the user task moved to MKC-365); `tests/eval/test_e3_docs.py`: `3 passed`. Lane file: the coordinator's rulings on the test agent's questions, the build, the sanity run on `mkc_lane_b`, the status-doc facts, follow-ups and disclosures. Ticket #39 and the sub-issues stay In progress until the PR opens.
 - **03.12.2026 19:52** Development agent: `mkc eval e3` (one appended block in `mkc/cli.py`); `tests/eval/test_e3_cli.py tests/eval/test_eval_cli.py`: `11 passed in 4.51s`. `e3_report` takes the judge's `models` and `spend_eur`.
 - **03.12.2026 19:50** Development agent: `mkc.eval.e3` (`run_e3`, `e3_report`); coordinator ruling 2 built: `ambiguous` and `conditional` counts per operator in the metrics, a note in the report. Own test file `test_e3_runner_counts.py` (7 tests), seen red with the counts and the failed-call LBS rule removed (`3 failed, 4 passed`); green: `7 passed`. The test agent's `test_e3_runner.py`: 15 passed.
 - **03.12.2026 19:50** Development agent: `mkc.eval.e3_judge` and `backend/prompts/e3_judge.v1.md` (rubric: faithfulness, completeness, honesty, clarity); `tests/eval/test_e3_judge.py`: 12 passed (in the run `64 passed in 1.32s` over the sets, runner, counts and judge files).

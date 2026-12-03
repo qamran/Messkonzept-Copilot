@@ -842,9 +842,12 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Scope:** feature 56.
 - **Depends on:** MKC-38, MKC-31.
 - **Test:** 25 scenarios × 2 operators (test split reported); an LLM judge with a rubric for explanation quality, spot-checked by the user.
+- **Coordinator ruling (03.12.2026):** the expected answers are derived from verified data (the approved catalogue and the verified rule table) where possible; drafted ones are cross-checked by a second model in MKC-365. The user verifies only the disagreements and a blind subset, in the product's form (MKC-355's page), in MKC-365. The live advisor run and the live judge are deferred to MKC-365; this ticket builds and tests the runner and the judge on replay or fakes.
 - **Success criteria:**
-  - [ ] **User task:** E3 expected answers + blind subset verified; hours logged
-  - [ ] Report with top-1 concept, LBS accuracy, citation validity, question precision and judge scores
+  - [ ] The E3 scenario set (both operators, test split marked), each expected answer marked derived or drafted, and checked by a set check
+  - [ ] Report with top-1 concept, LBS accuracy, citation validity, question precision and judge scores (built and shown on replay or fakes)
+  - [ ] MKC-365's scope names the E3 live run and the user's verification (hours logged there)
+- **As built (decisions 146 to 148):** sub-issues MKC-39.1 to 39.3 (`#412`, `#413`, `#415`). The sets are in `eval/e3/` (one file per operator, checked by `mkc.eval.e3_sets.check_set`); the runner is `mkc.eval.e3`; the judge is role `e3_judge` with the prompt `backend/prompts/e3_judge.v1.md`; the command is `mkc eval e3`. Top-1 counts only a single confirmed concept; ambiguous and conditional results are counted per operator. SachsenNetze's expected answers are all drafted, with inferred LBS codes.
 
 ---
 
