@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 11: MKC-431 Vercel production only; MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 00:39
+**Last updated:** 04.12.2026, 00:52
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -18,7 +18,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-431` (`#431`): sub-issues MKC-431.1 (#432, `vercel.json` and the check) and MKC-431.2 (#433, the docs), both built. MKC-431.1: `vercel.json` has `"deploymentEnabled": false`; `check_vercel.py` refuses any other value. MKC-431.2: decision 163, ADR 002, design section 13, the runbook and the backlog entry. Next: the gate, the push and the PR; then the review. No mutation pass (decision 162).
+- `MKC-431` (`#431`): sub-issues MKC-431.1 (#432, `vercel.json` and the check) and MKC-431.2 (#433, the docs), both built. MKC-431.1: `vercel.json` has `"deploymentEnabled": false`; `check_vercel.py` refuses any other value. MKC-431.2: decision 163, ADR 002, design section 13, the runbook and the backlog entry. The gate passed, the branch is pushed and the PR is open; `#431`, `#432` and `#433` are in `Testing`. Next: the review. No mutation pass (decision 162).
 
 ### Red tests for MKC-431 (test agent, 04.12.2026)
 
@@ -219,10 +219,11 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Next steps
 
-1. MKC-431: the gate on the final head, the push, the PR, `#431`, `#432` and `#433` to `Testing`; then the review (the coordinator). No mutation pass (decision 162).
+1. MKC-431: the review (the coordinator starts it once `gh pr checks` is green); after the merge, the coordinator checks criterion 3. No mutation pass (decision 162).
 
 ## Recent log
 
+- **04.12.2026 00:52** Development agent: MKC-431: the gate at `2ebaac6` exited 0 (`3551 passed, 5 skipped, 24 deselected, 6 warnings in 518.78s (0:08:38)`); branch pushed, PR opened, `#431`, `#432`, `#433` set to `Testing`. Docs-fresh fix: ADR 002's CD "Frontend:" paragraph put the per-PR previews in the past tense; this file's state and next steps say the PR is open.
 - **04.12.2026 00:39** Development agent: MKC-431 docs-fresh pass: decision 163 named the runbook's "Server setup" for the project's `createDeployments` switch; the line is in "Deploy and rollback" ("Vercel previews"); fixed in the decision row and this file.
 - **04.12.2026 00:39** Development agent: MKC-431.2 docs: decision 163 (amends 18; decision 45's `MKC_CORS_ORIGIN_REGEX` kept with the reason, decision 31's Clerk preview check stands as history), ADR 002 "Production-only Vercel", design section 13, the runbook's preview lines, the backlog entry; "For the status doc" and three follow-ups in this file. `uv run pytest tests/test_vercel_production_only.py -q`: `23 passed in 0.18s`.
 - **04.12.2026 00:38** Development agent: MKC-431.2: the test agent's decision-163 test held two literal backspace bytes where `\b` was meant; each is now the escape (reason in "Built for MKC-431"). The same bytes in this file's MKC-391 history are fixed too.
