@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 03.12.2026, 12:04
+**Last updated:** 03.12.2026, 14:11
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -116,18 +116,20 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-315 done** (lane B, wave 8): PR #316 merged 02.12.2026 16:41 after a review PASS. The advisor shows the concepts that depend on unknown facts. Found in production (02.12.2026): an open generation meter gave "No matching concept" and the questions had no answer control. Built: `MatchResult.conditional` (concepts that fit depending on an open fact, with the answer each needs), the `conditional` recommendation status with a citation per conditional concept and the answers per open question, answer buttons on `/advisor` that re-run questions and recommendation, and a facts form that covers every fact the matcher uses. Decision 112 (block 111–113). Success criterion 3 was checked with the user in production after the deploy: the site with an open generation meter shows 2.2, 3.3, 4.2 and 5.2 under "Depends on your answer", and answering "no" gives 2.2 (LBS `9992000000042`, page 13). Follow-up MKC-317. **Spend:** none (no model call, no live call).
 - **Wave 8 done (02.12.2026):** MKC-31 (lane A) and, in lane B, MKC-37, MKC-307, MKC-38, MKC-313 and MKC-315, each merged after a review PASS and deployed. Production now has the 19 approved Berlin records, the rule table (the 5 `needs_review` rows verified by the user) and live model calls; the core advisor flow works there (the user's site gave Messkonzept 2.2, LBS `9992000000042`, page 13). Decision 113 is not used. **Next: wave 9** is MKC-309 (a gate check for stale docs), MKC-40 and MKC-41 (runs and catalogue pages), MKC-317 (lane B) and the unblocked MKC-48 (lane C) and MKC-51 (lane D).
 - **Wave 9 started (02.12.2026):** MKC-309 (coordinator, decision 114), MKC-40 (lane E, runs page and trace view, decisions 115–117) and MKC-41 (lane F, catalogue and comparison view, decisions 118–120), both lanes cut from `main` `0abfd0c`; the coordinator's log is MKC-322 (#322). No live model calls in the wave so far. The user's decision for MKC-40: starting a run asks for confirmation, naming the operator, the live model calls and the cost limit.
-- **MKC-309 done** (coordinator, wave 9; decision 114): PR #332 merged 02.12.2026 21:58 as `0ebb9e3` after a review PASS. The pre-PR gate catches stale docs. `scripts/pr_docs_report.py` runs last in `scripts/pre_pr.sh`: the PR body names the head and every commit and carries the gate's pytest counts for the head; the restart file was updated after the last code change and names the ticket (and, checked with `--pr N`, the PR); the status doc names the ticket (the backlog only warns). AGENTS.md has the docs-fresh pass (development agent, before every push) and the docs-drift pass (coordinator, before every review); the PR template names the head and the commits. Success criterion 4 (the next three lane PRs get no stale-docs finding) is tracked in `HANDOFF.md` after the merge. MKC-334 (decision 131) sharpens the report: `--pr N` fails when the body can't be read, the ticket key and `PR #<n>` match as whole words, and a stale "Last updated" line fails. **Spend:** none.
+- **MKC-309 done** (coordinator, wave 9; decision 114): PR #332 merged 02.12.2026 21:58 as `0ebb9e3` after a review PASS. The pre-PR gate catches stale docs. `scripts/pr_docs_report.py` runs last in `scripts/pre_pr.sh`: the PR body names the head and every commit and carries the gate's pytest counts for the head; the restart file was updated after the last code change and names the ticket (and, checked with `--pr N`, the PR); the status doc names the ticket (the backlog only warns). AGENTS.md has the docs-fresh pass (development agent, before every push) and the docs-drift pass (coordinator, before every review); the PR template names the head and the commits. Success criterion 4 (the next three lane PRs get no stale-docs finding) was not met literally (PRs #349 and #359); the user closed it as met in practice on 03.12.2026 (no stale-docs review FAIL in wave 10's five lane PRs; recorded on #309). MKC-334 (decision 131) sharpens the report: `--pr N` fails when the body can't be read, the ticket key and `PR #<n>` match as whole words, and a stale "Last updated" line fails. **Spend:** none.
 - **MKC-41 done** (lane F, wave 9): PR #330 merged 02.12.2026 20:44 as `c779de7` after a review PASS. The catalogue and comparison view (feature 59). `GET /api/catalogue` and `GET /api/catalogue/comparison` (any signed-in user, read-only) and the page `/catalogue` with a "Catalogue" link in the navigation. Decisions 118 and 119 (block 118–120; 120 not used). Details: section "Catalogue view (MKC-41)". **Spend:** none (no model call).
 - **MKC-40 done** (lane E, wave 9): PR #331 merged 02.12.2026 21:07 as `cb8f15c` after a review PASS (sub-issues MKC-40.1 to 40.4, #326–#329). The runs page `/runs` and its trace view. Built: `mkc.harness.start` (one start function for `mkc run start` and `POST /api/runs`), `mkc.api.runs_page` (run list, start, resume, trace, usage), the page with backup status and usage, and a confirmation before a start that names the cost limit. Decisions 115 and 116 (block 115–117; 117 not used). Follow-ups: MKC-333 (Resume asks for confirmation too, the user's decision after the review) and the open mutation survivor S11 (the concept key's `page-N` fallback, moved unchanged from MKC-21). Details: section "Runs page (MKC-40)". **Spend:** none (no model call, no live call).
 - **Wave 9, second part (02.12.2026; coordinator log MKC-322):** PR #335 (the first mid-wave coordinator PR) merged and deployed. Lanes started from `main` `0ebb9e3`: B (MKC-317, decisions 121–123), C (MKC-48, 124–126), D (MKC-51, 127–129), E (MKC-333, 130) and G (MKC-334, a coordinator ticket built by lane agents, 131). No live model calls: MKC-48 builds its runner and sets on replay and fixtures (the live run and the user's verification of the sets come with the final eval), MKC-51 tests on replay and fakes. CI's `gitleaks` job scans every fetched branch, so one lane's false positive (lane B's fixture names, `b3944bc`) failed other PRs; its fingerprints are in `.gitleaksignore` (MKC-322).
 - **MKC-333 done** (lane E, wave 9; PR #337 merged 03.12.2026 00:23 as `287aa4f`, deployed): Resume on `/runs` asks for confirmation (ticket #333, PR #337, sub-issue MKC-333.1, #336). It reuses the start dialog of decision 116 (operator, live model calls, cost limit from `GET /api/runs/limits`, "unknown" when unreadable); cancel posts nothing, confirm posts the resume once. Decision 130 is not used. Details: section "Runs page (MKC-40)". **Spend:** none (no model call).
-- **MKC-317 done** (lane B, wave 9; PR #357 merged 03.12.2026 01:08 as `0dcc9ed`, deployed; the production `mkc advisor rules sync` and the user's try are pending; decisions 121–123; sub-issues MKC-317.1 to 317.3, #347, #348, #350): the advisor separates 3.3, 4.2 and 5.2. Found in production (02.12.2026): PV surplus, a battery on its own inverter and an own generation meter "yes" gave all three as `ambiguous`. Built: two PV facts (several generation plants, a delimitation measurement), derived from the approved records' titles (PDF hyphenation normalised); their questions are asked, with answer buttons, only when a remaining concept depends on them (feature 52); the facts card and the rules page show and edit them. After the deploy, `mkc advisor rules sync` runs in production (the user runs it: the permission check refuses production writes from the coordinator's session); then the user tries the 'yes' case (success criterion 2). **Spend:** none (no model call, no live call).
+- **MKC-317 done** (lane B, wave 9; PR #357 merged 03.12.2026 01:08 as `0dcc9ed`, deployed; the production `mkc advisor rules sync` and the user's try were done by the user on 03.12.2026; decisions 121–123; sub-issues MKC-317.1 to 317.3, #347, #348, #350): the advisor separates 3.3, 4.2 and 5.2. Found in production (02.12.2026): PV surplus, a battery on its own inverter and an own generation meter "yes" gave all three as `ambiguous`. Built: two PV facts (several generation plants, a delimitation measurement), derived from the approved records' titles (PDF hyphenation normalised); their questions are asked, with answer buttons, only when a remaining concept depends on them (feature 52); the facts card and the rules page show and edit them. In production the user ran `mkc advisor rules sync` and tried the 'yes' case on 03.12.2026 (success criterion 2): the two separating questions gave Messkonzept 4.2 or 5.2 (recorded on #317). **Spend:** none (no model call, no live call).
 - **MKC-334 done** (lane G, wave 9; PR #349 merged 03.12.2026 01:18 as `23c5079`; its own `cd` run failed (`ci` on `main` failed `gitleaks`, no image), so it reached production with `004a612`; a coordinator ticket built by lane agents; decision 131, amends decision 114): `scripts/pr_docs_report.py` never passes a check it could not run. With `--pr N`, a PR body `gh` can't read fails the report; the ticket key and `PR #<n>` match as whole words (`MKC-30.1` names `MKC-30`, `MKC-309` does not); a `**Last updated:**` line older than the last branch commit that changed its file (less 10 minutes) fails, on docs-only branches too; `test_pre_pr.py` proves `PR_BODY` reaches the report. AGENTS.md names the hand-written shell `commit-msg` hook and says never to run `pre-commit install --hook-type commit-msg` (a plain install writes only the `pre-commit` hook), and ticket-flow step 4 names the PR-naming step; `check_agents.py` holds both. Sub-issues MKC-334.1 to 334.4 (#338–#341). **Spend:** none (no model call).
 - **MKC-48 done** (lane C, wave 9; PR #359 merged 03.12.2026 02:05 as `004a612`, deployed; the live run, the real tuning and the user's verification of the sets are in MKC-365 and MKC-355; decisions 124 to 126): E8, the decision-layer evaluation, built on replay and synthetic sets with no live call; sub-issues MKC-48.1 to 48.4 (#351–#354). Built: the four labelled sets in `eval/e8/` and their check, the E8 runner and report (`mkc eval e8`), tuning on dev with the bands pinned per model id (`MKC_DECISION_BANDS_FILE`), and the replay key fix N4. Waits for the final eval: the user's verification of the sets (form: follow-up MKC-355), the live run of both backends and the real tuning. Details: section "Decision layer evaluation (MKC-48)". **Spend:** none (no live call).
-- **MKC-51 done** (lane D, wave 9; PR #358 merged 03.12.2026 02:23 as `5cf2912`, deployed; the production corpus load is pending, the user's go; follow-up MKC-367; decisions 127–129): legal reasons and "ask why" (features 72 and 73). The recommendation quotes the relevant law passages with source links (`legal_reasons`: one query embedding and up to three guard decisions), and `POST /api/advisor/why {record_key, question}` answers grounded only in the retrieved passages and the approved record, with the citation policy enforced in code. A passage counts as relevant when the question names its paragraph or its cosine reaches `MKC_RAG_MIN_COSINE` (default 0.5). Sub-issues MKC-51.1 to 51.5 (#342–#346). Details: section "Lane D: RAG corpus (MKC-49) and retriever (MKC-50)". **Spend:** none (no live call).
+- **MKC-51 done** (lane D, wave 9; PR #358 merged 03.12.2026 02:23 as `5cf2912`, deployed; the production corpus load was done by the user on 03.12.2026 (EUR 0.000475); follow-up MKC-367; decisions 127–129): legal reasons and "ask why" (features 72 and 73). The recommendation quotes the relevant law passages with source links (`legal_reasons`: one query embedding and up to three guard decisions), and `POST /api/advisor/why {record_key, question}` answers grounded only in the retrieved passages and the approved record, with the citation policy enforced in code. A passage counts as relevant when the question names its paragraph or its cosine reaches `MKC_RAG_MIN_COSINE` (default 0.5). Sub-issues MKC-51.1 to 51.5 (#342–#346). Details: section "Lane D: RAG corpus (MKC-49) and retriever (MKC-50)". **Spend:** none (no live call).
 - **MKC-305 done** (lane G, wave 9; PR #366 merged 03.12.2026 03:08 as `4a8bb1f`, deployed; a coordinator ticket built by lane agents; decision 132, extends decision 131): written times are never later than their commits. `scripts/pr_docs_report.py` fails a `**Last updated:**` line or `- **dd.MM.yyyy HH:MM**` log entry in `HANDOFF.md`, a lane file or the status doc that is later than the committer time of the branch commit that last wrote it (`git blame`, minute precision; a correcting commit clears it; lines from `main` and `handoff/TEMPLATE.md` are not checked). CI's `docs` job now runs `python3 scripts/pr_docs_report.py --base origin/main` with the full history, and `scripts/pre_pr.sh` runs the same line. AGENTS.md "Restart files" names the check; `test_check_handoff.py` reads the template's stamp from the file. Sub-issues MKC-305.1 to 305.4 (#361–#364). **Spend:** none (no model call).
 - **Wave 9 follow-ups (coordinator log MKC-322, 03.12.2026):** MKC-360 (gitleaks scans only the PR's own history; one branch's false positive failed other PRs and once `main`'s `ci`, which held a deploy); MKC-365 (the final live evaluation run: E8, E2, the RAG floor, MKC-317's prompt wording); MKC-367 (legal reasons never hold up a recommendation). MKC-309's criterion 4 (three lane PRs with no stale-docs finding) was not met: PRs #349 and #359 each failed round 1 on stale doc lines.
 - **Wave 9 done (03.12.2026; coordinator log MKC-322 #322):** MKC-309, MKC-40, MKC-41, MKC-333, MKC-317, MKC-334, MKC-48, MKC-51 and MKC-305, each merged after a docs-drift pass and a Fable review and deployed; decisions 114–132 used, 117, 120 and 130 not used. No live model call in the wave. Pending in production, the user's tasks: `mkc advisor rules sync` (MKC-317) and the corpus load (MKC-51, a live embedding spend). **Next:** MKC-360 (gitleaks), MKC-367, the small fixes (MKC-311, MKC-310, MKC-288, MKC-333's two-dialog note) and MKC-365 at the end.
+- **Wave 10 started (03.12.2026; coordinator log MKC-369 #369):** lane G MKC-360 (gitleaks scans only the PR's own history, decision 133), then MKC-310 (Vercel CLI install timeout and retry, decision 134); lane D MKC-367 (legal reasons never hold up a recommendation, decisions 135–137); lane B MKC-311 (one Verify click verifies one rule, decision 138); lane A MKC-288 (revise a committed record, decisions 139–141). All cut from `main` `2483fd8`. No live model calls in the wave. MKC-37's sub-issues #296–#303, still open after PR #306, were closed.
+- **Wave 10 done (03.12.2026; coordinator log MKC-369 #369):** MKC-360 (PR #379), MKC-311 (PR #378), MKC-367 (PR #385), MKC-310 (PR #390) and MKC-288 (PR #386, after one FAIL round), each merged after a docs-drift pass and a Fable review and deployed; decisions 133–141 used. Production: the user ran `mkc advisor rules sync` and the corpus load (EUR 0.000475). From this wave: one gate run per push and mutation passes of about 20 mutants (the user, to save tokens). Follow-ups MKC-391, MKC-392, MKC-393 and, from the user's MKC-317 try in production (4.2 and 5.2 told apart as designed), MKC-394. MKC-309 criterion 4 closed as met in practice (the user). **Next:** wave 11 per the backlog's "Roadmap by wave".
 
 ## Key documents
 
@@ -302,7 +304,7 @@ User choices:
 
 ## Legal reasons deadline (MKC-367)
 
-- **State (03.12.2026):** in review (lane D, wave 10), PR #385, branch `mkc-367-legal-reasons-deadline`; the PR #358 review notes 1 to 4; sub-issues MKC-367.1 to 367.3 (`#375`–`#377`); decisions 135–137.
+- **State (03.12.2026):** done (lane D, wave 10): PR #385 merged as `9ca8dfc` and deployed; branch `mkc-367-legal-reasons-deadline`; the PR #358 review notes 1 to 4; sub-issues MKC-367.1 to 367.3 (`#375`–`#377`); decisions 135–137.
 - **The calls:** a recommendation's legal reasons make one query embedding and up to three guard decisions (the injection guard, one per relevant passage; chat-model calls on the default `llm` decision backend).
 - **The deadline (decision 135):** `MKC_LEGAL_REASONS_DEADLINE_SECONDS` (default 6) covers all of them together. On expiry the recommendation comes back at once with legal reasons `unavailable`, the rest unchanged.
 - **The bounded pool:** the search runs in a pool of two workers with its own database session. When both are busy, a request is `unavailable` at once, with no embedding call. A call that outlives the deadline keeps its worker until the provider's own timeout ends it, and asks no further guard decision.
@@ -387,7 +389,7 @@ User choices:
 
 ## Validation and LBS inference (MKC-28)
 
-- **State (30.11.2026):** built in lane A, branch `mkc-28-validate-lbs`, sub-issues MKC-28.1 to 28.5 (`#250`–`#254`); in review.
+- **State (30.11.2026):** built in lane A, branch `mkc-28-validate-lbs`, sub-issues MKC-28.1 to 28.5 (`#250`–`#254`); done: PR #256 merged as `a2838c8` (30.11.2026) and deployed.
 - **What it does (decisions 93 to 95):**
   - `validate_draft` checks a draft by code against what the item prints: its region's text (diagram labels, `LBS` bullets, footnotes), the document's legend and LBS table (the item's own row), and the object compositions of the Codeliste
   - errors: schema, labels the region does not print, stated codes invalid or not printed, dangling or cyclic wiring, no meter at the grid connection, an inferred code outside the candidates
@@ -414,7 +416,7 @@ User choices:
 
 ## Review queue (MKC-29)
 
-- **State (30.11.2026):** built in lane A, branch `mkc-29-review-queue`, sub-issues MKC-29.1 to 29.5 (`#257`–`#261`); PR for review. Migration `0016` (`review_decision`), granted by the coordinator.
+- **State (30.11.2026):** built in lane A, branch `mkc-29-review-queue`, sub-issues MKC-29.1 to 29.5 (`#257`–`#261`); done: PR #262 merged as `1b80b65` (30.11.2026) and deployed. Migration `0016` (`review_decision`), granted by the coordinator.
 - **What it does (decisions 99 to 101):**
   - `/review` (admins only) lists the drafts waiting for a decision, each beside its rendered source region
   - each draft shows its LBS codes (an inferred one marked "inferred"), the errors and warnings of `validate_draft`'s code-only rules, the review priority, a flag when the region's text reads like instructions to an AI, and the checks that did not run
@@ -428,7 +430,7 @@ User choices:
 
 ## Commit and catalogue (MKC-30)
 
-- **State (01.12.2026):** built in lane A, branch `mkc-30-commit-catalogue`, sub-issues MKC-30.1 to 30.21 (`#265`–`#284`, `#286`); the user's approval pass and the commit pass are done; PR for review. Earlier state (30.11.2026): sub-issues MKC-30.1 to 30.6 (`#265`–`#270`). Migration `0017` (`messkonzept`), granted by the coordinator. The PR waits for the user's blind labels and approval pass.
+- **State (01.12.2026):** built in lane A, branch `mkc-30-commit-catalogue`, sub-issues MKC-30.1 to 30.21 (`#265`–`#284`, `#286`); the user's approval pass and the commit pass are done; done: PR #285 merged as `c4f35ae` (01.12.2026) and deployed. Earlier state (30.11.2026): sub-issues MKC-30.1 to 30.6 (`#265`–`#270`). Migration `0017` (`messkonzept`), granted by the coordinator. The PR waits for the user's blind labels and approval pass.
 - **What it does (decisions 102 to 104):**
   - an approved draft becomes one record in the catalogue table `messkonzept`, once per concept of a document, also after a crash or two approvals at once
   - the worker commits approvals on its own, between runs, with no model call
@@ -487,7 +489,7 @@ User choices:
 
 ## Decision layer wiring (MKC-47)
 
-- **State (30.11.2026):** built in lane C, branch `mkc-47-decision-wiring`, sub-issues MKC-47.1 to 47.3 (`#247`–`#249`); PR for review. The shared role-set test (`tests/models/test_config.py`) gains `decide`; lane A's MKC-28 adds `infer_lbs` to the same line, and the coordinator merges the line to both roles when the second PR lands.
+- **State (30.11.2026):** built in lane C, branch `mkc-47-decision-wiring`, sub-issues MKC-47.1 to 47.3 (`#247`–`#249`); done: PR #255 merged as `5b3a101` (30.11.2026) and deployed. The shared role-set test (`tests/models/test_config.py`) gains `decide`; lane A's MKC-28 adds `infer_lbs` to the same line, and the coordinator merges the line to both roles when the second PR lands.
 - **What it does (decisions 96 to 98, ADR 004 amendment):**
   - `DecisionClient` gives `noul`, `choice` and `score`; `MKC_DECISION_BACKEND` picks `llm` (default) or `jev`
   - the LLM fallback answers a whole decision request with one structured-output call (role `decide`, `json_schema`)
@@ -504,7 +506,7 @@ User choices:
 
 ## Decision layer evaluation (MKC-48)
 
-- **State (02.12.2026):** built in lane C, branch `mkc-48-decision-eval`, sub-issues MKC-48.1 to 48.4 (`#351`–`#354`); PR #359 for review. No live call.
+- **State (02.12.2026):** built in lane C, branch `mkc-48-decision-eval`, sub-issues MKC-48.1 to 48.4 (`#351`–`#354`); PR #359 merged as `004a612` (03.12.2026) and deployed. No live call.
 - **What it does (decisions 124 to 126, ADR 004 amendment):**
   - four synthetic labelled sets in `eval/e8/` (scope, stated, injection, triage), every item `derived`; `mkc.eval.e8_sets` checks them and lists the disagreements the user answers
   - `mkc eval e8` asks each item what production asks (the advisor's one combined request; the page question alone for triage) through `llm` (replays) and `jev` (live only) and writes `<ddMMyyyyHHmm>-e8.json` and `.md`: accuracy, unsure share, confident accuracy, Brier score, ECE, latency and spend (EUR, with the USD amount and the rate of `models.yaml`) per set and backend; Score is listed as not measured
@@ -515,7 +517,7 @@ User choices:
 
 ## Catalogue view (MKC-41)
 
-- **State (02.12.2026):** built in lane F, branch `mkc-41-catalogue-view`, sub-issues MKC-41.1 to 41.3 (`#323`–`#325`); PR #330 for review.
+- **State (02.12.2026):** built in lane F, branch `mkc-41-catalogue-view`, sub-issues MKC-41.1 to 41.3 (`#323`–`#325`); PR #330 merged as `c779de7` (02.12.2026) and deployed.
 - **What it does (decisions 118 and 119):**
   - `GET /api/catalogue`: the committed catalogue records (`messkonzept`) per operator; only operators with a record are listed, sorted by id
   - `GET /api/catalogue/comparison`: the same records side by side, one row per distinct LBS code, sorted by code; each concept keeps its own code's `stated` or `inferred`; a concept with two codes is in two rows; concepts without a code are listed apart (`no_lbs`)
@@ -528,7 +530,7 @@ User choices:
 
 ## Runs page (MKC-40)
 
-- **State (02.12.2026):** built in lane E, branch `mkc-40-runs-page`, sub-issues MKC-40.1 to 40.4 (#326–#329); PR #331 for review; decisions 115 and 116.
+- **State (02.12.2026):** built in lane E, branch `mkc-40-runs-page`, sub-issues MKC-40.1 to 40.4 (#326–#329); PR #331 merged as `cb8f15c` (02.12.2026) and deployed; decisions 115 and 116.
 - **What it does (features 57 and 58):**
   - `/runs` (admins only) lists the runs, newest first: state badge, stop reason, items per state, cost, steps, start time (or "created", or "not started"), a Trace button, Resume on a stopped run and a Langfuse link
   - "Resume" asks first too (MKC-333): the same dialog, naming the run's operator; "Confirm resume" posts the resume once
@@ -544,7 +546,7 @@ User choices:
 
 ## gitleaks range (MKC-360)
 
-- **State (03.12.2026):** built in lane G, branch `mkc-360-gitleaks-pr-range`, sub-issues MKC-360.1 to 360.3 (#370–#372); decision 133.
+- **State (03.12.2026):** done (lane G, wave 10): PR #379 merged as `0d9902f` and deployed; branch `mkc-360-gitleaks-pr-range`, sub-issues MKC-360.1 to 360.3 (#370–#372); decision 133.
 - **What changed:**
   - CI's `gitleaks` job scans only the history reachable from the checked-out `HEAD` (`--log-opts HEAD`); the default range was `--all`, every fetched branch
   - on a PR, `HEAD` is the merge ref `refs/pull/<n>/merge`: `main`'s history plus the PR's commits, so one branch's false positive no longer fails another branch's PR
@@ -556,7 +558,7 @@ User choices:
 
 ## Verify once (MKC-311)
 
-- **State (03.12.2026):** built in lane B, branch `mkc-311-verify-once`, sub-issues MKC-311.1 and 311.2 (#373, #374); decision 138.
+- **State (03.12.2026):** done (lane B, wave 10): PR #378 merged as `0840b3b` and deployed; branch `mkc-311-verify-once`, sub-issues MKC-311.1 and 311.2 (#373, #374); decision 138.
 - **Why (production, 02.12.2026):** one click on "Verify" for rule 1.2; the page moved to rule 1 and rule 1 was verified too. "Verified by" showed the raw Clerk id.
 - **Root cause (decision 138):** the one page path found is a remount. The page kept the open rule and the verified ones only in its state; mounted again (the admin guard while Clerk loads, a reload), it read the rows again, the verified rule dropped out and the next rule opened with an armed "Verify" at the same spot. What remounted the page in production is not proven.
 - **What changed (frontend only):**
@@ -567,7 +569,7 @@ User choices:
 
 ## Vercel CLI install (MKC-310)
 
-- **State (03.12.2026):** built in lane G, branch `mkc-310-vercel-cli-retry`, sub-issues MKC-310.1 to 310.3 (#387–#389); decision 134.
+- **State (03.12.2026):** done (lane G, wave 10): PR #390 merged as `21ed5ea` and deployed; branch `mkc-310-vercel-cli-retry`, sub-issues MKC-310.1 to 310.3 (#387–#389); decision 134.
 - **Why:** `cd` run 46853131124 (02.12.2026): the frontend job's `npm install` of the pinned Vercel CLI hung until the job's 20-minute limit cancelled it; a re-run passed.
 - **What changed:**
   - the `Vercel CLI (pinned)` step tries the install twice, each attempt cut by `timeout 5m`, and exits 1 after the second failure
@@ -579,7 +581,7 @@ User choices:
 
 ## Revise a committed record (MKC-288)
 
-- **State (03.12.2026):** built in lane A (wave 10), branch `mkc-288-revise-record`, sub-issues MKC-288.1 to 288.5 (`#380`–`#384`); decisions 139 to 141. PR #386 for review. The test agent's mutation pass: 146 hand mutants tried, 135 killed, 11 survived (4 equivalent, 7 near-equivalent); no bug found. Review round 1 (FAIL, 03.12.2026) fixed: B1 (a list or object in a stored body's key fields no longer makes the revision answer 500), R1 (each history entry opens its earlier body read-only) and N3 (one failed record load no longer replaces the panel); back for review.
+- **State (03.12.2026):** done (lane A, wave 10): PR #386 merged as `0f06d65` after review round 2 and deployed (migration `0021`); branch `mkc-288-revise-record`, sub-issues MKC-288.1 to 288.5 (`#380`–`#384`); decisions 139 to 141. The test agent's mutation pass: 146 hand mutants tried, 135 killed, 11 survived (4 equivalent, 7 near-equivalent); no bug found. Review round 1 (FAIL, 03.12.2026) fixed: B1 (a list or object in a stored body's key fields no longer makes the revision answer 500), R1 (each history entry opens its earlier body read-only) and N3 (one failed record load no longer replaces the panel); review round 2 PASS.
 - **What it does (decisions 139 and 140):**
   - `/review` has a mode "Catalogue records": the committed records one at a time beside their list, each read-only (meters, components, LBS codes) with its earlier bodies ("History": the title, who approved it and when it was revised, never a raw Clerk id; "Show this body" opens the earlier body in the same read-only view, decision 139 (8))
   - "Revise" opens the label form filled with the record (a form, not JSON); "Save revision" checks the form, then sends `POST /api/catalogue/{record_id}/revision` with `If-Match: "<body_hash>"`

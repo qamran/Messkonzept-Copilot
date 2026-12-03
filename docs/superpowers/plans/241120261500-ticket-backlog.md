@@ -57,17 +57,44 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 | Lane | Tickets, in order | Owns (new code) | Waits on another lane |
 |---|---|---|---|
-| A. Extraction | MKC-21 → MKC-22 → MKC-23 → MKC-25 → MKC-26 → MKC-28 → MKC-29 → MKC-30 | `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`, the review queue and commit (MKC-29, MKC-30) | none |
+| A. Extraction | MKC-21 → MKC-22 → MKC-23 → MKC-25 → MKC-26 → MKC-28 → MKC-29 → MKC-30 → MKC-31 → MKC-288 (wave 10) | `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`, the review queue and commit (MKC-29, MKC-30) | none |
 | A2. SachsenNetze and gold | MKC-27 → MKC-24 | `mkc/extraction/sachsen*.py`, the gold tooling | MKC-27 on A (MKC-21); MKC-24 on A (MKC-23) |
-| B. Advisor | MKC-36 → MKC-37 → MKC-38 | `mkc/advisor/`, advisor API routes, advisor UI pages | MKC-37 waits on A (MKC-30) |
+| B. Advisor | MKC-36 → MKC-37 → MKC-38 → MKC-317 → MKC-311 (wave 10) | `mkc/advisor/`, advisor API routes, advisor UI pages | MKC-37 waits on A (MKC-30) |
 | C. Decision layer | MKC-46 → MKC-47 → MKC-48 | `mkc/decision/` (`DecisionClient`) | MKC-47 waits on B (MKC-36) and A (MKC-26); MKC-48 on MKC-31 (eval runner, no lane yet) |
-| D. RAG | MKC-49 → MKC-50 → MKC-51 | `mkc/rag/`, corpus loader, retriever | MKC-51 waits on B (MKC-38) |
+| D. RAG | MKC-49 → MKC-50 → MKC-51 → MKC-367 (wave 10) | `mkc/rag/`, corpus loader, retriever | MKC-51 waits on B (MKC-38) |
 | E. Runs page (wave 9) | MKC-40 | the runs routes in `mkc/api/runs.py` and the runs-page router, `mkc/harness/start.py`, the runs UI pages | none (MKC-30, MKC-19, MKC-11 done) |
 | F. Catalogue view (wave 9) | MKC-41 | `mkc/api/catalogue.py`, the catalogue UI page | none (MKC-30 done) |
+| G. Process (waves 9 and 10) | MKC-334 → MKC-305 → MKC-360 → MKC-310 | `scripts/pr_docs_report.py`, `scripts/check_workflows.py`, the CI and CD workflow steps its tickets name | none |
 
 **Wave 1 (from 27.11.2026):** MKC-21 (lane A), MKC-36 (lane B), MKC-46 (lane C), MKC-49 (lane D); MKC-46 and MKC-49 are Phase 7 tickets built early.
 
+**Wave 10 (from 03.12.2026, coordinator issue MKC-369):** MKC-360 then MKC-310 (lane G), MKC-367 (lane D), MKC-311 (lane B), MKC-288 (lane A); decisions 133–141. All four lanes run in parallel; no ticket waits on another lane.
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
+
+## Roadmap by wave
+
+Added 03.12.2026 (MKC-369, the user asked for a plan to the end). Past waves are as built; waves 11 to 15 are the plan, built from each open ticket's "Depends on" line. The coordinator checks each new wave against this table and updates it when the plan changes. Follow-ups found in reviews join the nearest wave.
+
+| Wave | Tickets | State |
+|---|---|---|
+| Before lanes | MKC-1 to MKC-20 (foundation, pipeline, harness core), MKC-168 (parallel lanes) | done 23.–27.11.2026 |
+| 1 | MKC-21 (A), MKC-36 (B), MKC-46 (C), MKC-49 (D) | done 27.11.2026 |
+| 2 | MKC-27 (A2), MKC-22 (A), MKC-50 (D) | done 28.11.2026 |
+| 3 | MKC-23 (A) | done 28.11.2026 |
+| 4 | MKC-25 (A), MKC-24 (A2) | done 30.11.2026 |
+| 5 | MKC-26 (A) | done 30.11.2026 |
+| 6 | MKC-28 (A), MKC-47 (C), MKC-29 (A, pipelined) | done 30.11.2026 |
+| 7 | MKC-30 (A) | done 01.12.2026 |
+| 8 | MKC-31 (A); MKC-37, MKC-307, MKC-38, MKC-313, MKC-315 (B) | done 02.12.2026 |
+| 9 | MKC-309, MKC-40 (E), MKC-41 (F), MKC-333 (E), MKC-317 (B), MKC-334 and MKC-305 (G), MKC-48 (C), MKC-51 (D) | done 03.12.2026 |
+| 10 | MKC-360 then MKC-310 (G), MKC-367 (D), MKC-311 (B), MKC-288 (A) | done 03.12.2026; follow-ups MKC-391–394, to place in waves 11 and 12 |
+| 11 | MKC-32 (E4), MKC-33 (E5), MKC-39 (E3), MKC-52 (E7), MKC-355 (E8 form), MKC-43 (public demo) | planned; runners built and tested on replay, no live calls |
+| 12 | MKC-34 (E6), MKC-35 (CI eval gate) | planned |
+| 13 | MKC-42 (eval report page) | planned; needs MKC-31 to MKC-35 and MKC-39 |
+| 14 | MKC-365 (final live evaluation run), then MKC-53 (re-run E3/E5, update the release; may fold into MKC-365) | planned; the one live run, after the product is built |
+| 15 | MKC-44 (README, security notes, runbook, demo script, presentation), then MKC-45 (showcase upload, the user's task) | planned; the release |
+| Optional | MKC-54 (MCP server), MKC-55 (LangGraph arm), MKC-56 (third operator), MKC-57 to MKC-60 (deferred) | only if time is left |
 
 ## Ticket format
 
