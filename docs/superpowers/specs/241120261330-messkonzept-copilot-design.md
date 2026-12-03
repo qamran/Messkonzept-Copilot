@@ -454,7 +454,7 @@ E3 and E5 are **re-run after Phase 7**, because the advisor and the injection gu
 - **Glue between the two:**
   - CORS allow-list on the backend: the production Vercel domain plus the preview-domain pattern, the same for the token's `azp` check (decision 45; the pattern matches no deployment since decision 163)
   - `VITE_API_URL` per Vercel environment
-  - **Clerk:** the **development instance for every environment** (local, previews, production; decision 39, ADR 002). Clerk production keys don't work on `*.vercel.app` previews, and the workaround needs Vercel Pro. Accepted limits: the "Development" badge, at most 100 users, a relaxed security posture.
+  - **Clerk:** the **development instance for every environment** (local and production, previews too until decision 163 turned them off; decision 39, ADR 002). Clerk production keys don't work on `*.vercel.app` previews, and the workaround needs Vercel Pro. Accepted limits: the "Development" badge, at most 100 users, a relaxed security posture.
   - Only admin users can start runs or approve. (Preview frontends pointed at the production backend until decision 163 turned them off.)
 - **Version sync:** the backend exposes `/api/version`. The frontend warns on a mismatched API version (decision 46), and CD deploys the backend before promoting the frontend.
 - **Containers:** one backend image (API and worker entrypoints), multi-arch (amd64 + arm64), on GHCR. The frontend container is only for local Compose.

@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 11: MKC-431 Vercel production only; MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 00:52
+**Last updated:** 04.12.2026, 00:56
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -223,6 +223,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **04.12.2026 00:56** Development agent: MKC-431 docs-drift fixes (the coordinator's pass on `7df69e4`): ADR 002's decision 45 sign-in rule and decision 46 version-warning line, design section 13's Clerk line, the `VersionWarning.tsx` comment and its test's name no longer speak of previews as current (behaviour unchanged). `npm run lint` and `npm run typecheck` exit 0; `npx vitest run src/components/VersionWarning.test.tsx`: `Tests  5 passed (5)`.
 - **04.12.2026 00:52** Development agent: MKC-431: the gate at `2ebaac6` exited 0 (`3551 passed, 5 skipped, 24 deselected, 6 warnings in 518.78s (0:08:38)`); branch pushed, PR opened, `#431`, `#432`, `#433` set to `Testing`. Docs-fresh fix: ADR 002's CD "Frontend:" paragraph put the per-PR previews in the past tense; this file's state and next steps say the PR is open.
 - **04.12.2026 00:39** Development agent: MKC-431 docs-fresh pass: decision 163 named the runbook's "Server setup" for the project's `createDeployments` switch; the line is in "Deploy and rollback" ("Vercel previews"); fixed in the decision row and this file.
 - **04.12.2026 00:39** Development agent: MKC-431.2 docs: decision 163 (amends 18; decision 45's `MKC_CORS_ORIGIN_REGEX` kept with the reason, decision 31's Clerk preview check stands as history), ADR 002 "Production-only Vercel", design section 13, the runbook's preview lines, the backlog entry; "For the status doc" and three follow-ups in this file. `uv run pytest tests/test_vercel_production_only.py -q`: `23 passed in 0.18s`.
