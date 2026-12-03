@@ -19,9 +19,13 @@ The injection guard (decision 129): each relevant passage is screened once. A fl
 still goes to the model, inside its wrapper, with `FLAGGED_NOTE` before it; it is shown marked
 `flagged`, never dropped. No decision client, or a guard that raises: `not_checked`.
 
-Legal reasons (feature 72): `find_legal_reasons` searches with a query built from the site
-facts (`legal_query`); no model call. It never fails the recommendation: a search that cannot
-run is `unavailable`.
+Legal reasons (feature 72, decisions 128, 135 and 136): `find_legal_reasons` searches with a
+query built from the site facts (`legal_query`). Its model calls are one query embedding and
+up to three guard decisions (the injection guard, one per relevant passage; chat-model calls
+on the default `llm` decision backend). `legal_reasons_within` runs it in a bounded pool with
+its own session under one overall deadline (`MKC_LEGAL_REASONS_DEADLINE_SECONDS`). It never
+fails the recommendation: a search that cannot run, an expired deadline or a busy pool is
+`unavailable`. The recommend route searches only when a concept is recommended.
 """
 
 import json

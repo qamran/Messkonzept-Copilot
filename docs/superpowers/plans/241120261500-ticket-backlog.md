@@ -957,14 +957,14 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Scope:** features 72 and 73.
 - **Depends on:** MKC-50, MKC-38.
 - **Interfaces:**
-  - **Produces:** `POST /api/advisor/why {recommendation_id, question} -> GroundedAnswer(text, citations)`.
+  - **Produces:** `POST /api/advisor/why {record_key, question} -> GroundedAnswer(status, text, passages, records)` (amended 02.12.2026; see "As built").
 - **Test:**
   - `test_answer_cites_only_retrieved_or_approved_sources`
   - `test_no_relevant_passage_returns_not_covered`
   - `test_injection_passage_does_not_change_answer_policy`
 - **Success criteria:**
   - [ ] UI shows quoted passages with source links
-- **As built (MKC-51, decisions 127 to 129):** the interface is `POST /api/advisor/why {record_key, question} -> GroundedAnswer(status, text, passages, records)`: recommendations are not stored, so the request names the approved record it asks about (coordinator ruling, 02.12.2026). The recommendation gains `legal_reasons` (`found`, `not_covered`, `unavailable`). A passage is relevant when the question names its paragraph or its cosine reaches `MKC_RAG_MIN_COSINE` (default 0.5). The citation policy is enforced in code after the model call. Follow-ups: the reference side ignores the law name, and `§ 14A` and the second number of `§§ 14a, 14b` are missed (MKC-50 review).
+- **As built (MKC-51, decisions 127 to 129):** the interface is `POST /api/advisor/why {record_key, question} -> GroundedAnswer(status, text, passages, records)`: recommendations are not stored, so the request names the approved record it asks about (coordinator ruling, 02.12.2026). The recommendation gains `legal_reasons` (`found`, `not_covered`, `unavailable`). A passage is relevant when the question names its paragraph or its cosine reaches `MKC_RAG_MIN_COSINE` (default 0.5). The citation policy is enforced in code after the model call. Follow-ups: the reference side ignores the law name, and `§ 14A` and the second number of `§§ 14a, 14b` are missed (MKC-50 review). MKC-367 (decisions 135–137): the legal reasons make one query embedding and up to three guard decisions under one overall deadline (`MKC_LEGAL_REASONS_DEADLINE_SECONDS`) in a bounded pool, only for a recommended concept (else `null`); "ask why" answers 503 whenever it cannot run.
 
 ### MKC-52: E7, RAG evaluation
 

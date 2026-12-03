@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 09:39
+**Last updated:** 03.12.2026, 09:43
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -20,6 +20,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `mkc.rag.answer.legal_reasons_within(bind, facts, *, embedder, decisions, deadline, min_cosine)`: the bounded pool (`SEARCH_WORKERS = 2`, a `ThreadPoolExecutor` plus a `BoundedSemaphore` taken without blocking, so a busy pool is `unavailable` at once, never queued), its own `Session(bind)` per search, `future.result(timeout=...)`. `find_legal_reasons` stays the synchronous search and gains `until` (a `time.monotonic()` value): past it, no further guard decision (`DeadlineExpiredError`, so an outliving call stops early).
 - Recommend route (lane B's `advisor/api.py`, the legal-reasons wiring only): no recommended concept returns the recommendation with `legal_reasons` `null`; otherwise `legal_reasons_within(session.get_bind(), ...)` with the deadline and floor from `get_settings()` per request.
 - `POST /api/advisor/why` (MKC-367.2): `mkc.rag.answer.PromptUnavailableError` (a prompt file that cannot be read or lacks its sections; was `FileNotFoundError` or `ValueError`), and the route maps it and `SQLAlchemyError` to 503 with `mkc.api.why.UNAVAILABLE` (404 is still checked first), logging the class only. `mkc.api.embedder.get_query_embedder` gives None for any build error (was `ModelError` only).
+- Docs (MKC-367.3): decisions 135–137 in design section 18 and decision 128 (4)'s wording; ADR 004's `- **Legal reasons` bullet and an MKC-367 bullet; the docstrings of `mkc.rag.answer` (the `find_legal_reasons` paragraph) and `mkc.advisor.api`; the status doc's `## Legal reasons deadline (MKC-367)` section, its decision-number row `135–137` and the `- **MKC-51 done**` line's phrase (coordinator grant); the backlog's MKC-51 `Produces` line (now the amended interface) and an MKC-367 sentence in "As built"; the runbook's `MKC_LEGAL_REASONS_DEADLINE_SECONDS` bullet.
 - Changed own test (not the test agent's): `tests/rag/test_why_policy.py::test_the_configured_floor_reaches_the_legal_reasons` used the conditional PV site, which recommends no concept now (decision 136); it uses the ambiguous PV site (`facts(pv=pv())`, also no `§` in its query).
 
 ### Red tests (MKC-367)
@@ -137,11 +138,12 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. Development agent: MKC-367.3 (the docs), then the gate and the PR.
+1. Development agent: the gate and the PR.
 2. Test agent: mutation pass on the development agent's code.
 
 ## Recent log
 
+- **03.12.2026 09:43** Development agent: MKC-367.3, the docs. `tests/rag/test_legal_reasons_docs.py -q`: `14 passed in 0.81s`; every `scripts/check_*.py` exits 0; `markdownlint-cli2@0.18.1` on the six changed Markdown files: `Summary: 0 error(s)`.
 - **03.12.2026 09:39** Development agent: MKC-367.2, the why route's 503s. `tests/rag/test_why_unavailable.py tests/rag/test_why_api.py tests/rag/test_why_policy.py tests/rag/test_why_mutation_gaps.py -q`: `45 passed in 10.21s`.
 - **03.12.2026 09:39** Development agent: MKC-367.1, the deadline and the bounded pool (see "Built (MKC-367)"). `tests/rag/test_legal_reasons_deadline.py -q`: `11 passed in 23.19s`. `tests/rag tests/advisor -q` (before 367.2 and the docs): `16 failed, 717 passed, 2 deselected in 200.28s (0:03:20)`: the 6 why-route 503 tests and 9 doc tests (next sub-issues) and my own `test_the_configured_floor_reaches_the_legal_reasons` (its conditional site now has no search; changed to the ambiguous PV site, then green).
 - **03.12.2026 09:28** Test agent: the status-doc checks narrowed (only the `- **MKC-51 done**` line; spend lines in the section may say "no model call") and the `answer.py` check reads the paragraph naming `find_legal_reasons`; every doc test seen failing on its stale line (`--tb=line`). The three files: `28 failed, 4 passed in 31.15s`.
