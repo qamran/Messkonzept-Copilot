@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 20:29
+**Last updated:** 03.12.2026, 23:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -133,6 +133,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Next: the test agent's mutation pass (at most 20 mutants), then the review agent.
 
 ## Recent log
+
+- **03.12.2026 23:33** Development agent (MKC-32, resumed): the rulings round checked at the head after the coordinator's merge of `main` (`2ae8d70`): rulings 1, 3, 4 and 6 are built and tested, nothing was missing. `test_e4_runner.py`, `test_e4_report.py`, `test_e4_cli.py`, `test_e4_dev.py`, `tests/test_cli.py`: `67 passed in 64.36s (0:01:04)`. The committed report holds baseline repeats 2 at `kill_at_turn` and 1 at `kill_during_approval`, full 0 everywhere. Next: one gate run on this head, the push and the PR body.
 
 - **03.12.2026 20:29** Development agent (MKC-32): lane file brought to the head for the second gate run: the rulings round's commits (`c105592`, `9cb3744`, `07abcd1`, `d4bc156`); `scripts/commit_report.py` lists one more commit over 200 lines, `07abcd1` 228 (the regenerated report).
 
