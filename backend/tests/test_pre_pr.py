@@ -342,3 +342,59 @@ def test_anything_but_a_docs_only_change_runs_the_full_gate(
     assert code == 0, out
     assert "uv run pytest -v" in calls, (change, calls)
     assert "carried forward" not in (stubs.parent / "gate.log").read_text(encoding="utf-8")
+
+
+# ---- PR #400 review round 1: F1 (a), F1 (b), N1, N2 ----
+
+
+@needs_bash
+def test_a_rename_of_code_to_markdown_runs_the_full_gate(gate_repo: Path, stubs: Path) -> None:
+    """F1 (a): `git diff` with rename detection lists only the new `.md` name."""
+    assert _gate(gate_repo, stubs)[0] == 0
+    _git(gate_repo, "mv", "backend/a.py", "backend/a.md")
+    _git(gate_repo, "commit", "-q", "-m", "MKC-1: rename")
+    code, out, calls = _gate(gate_repo, stubs)
+    assert code == 0, out
+    assert "uv run pytest -v" in calls, calls
+
+
+@needs_bash
+@pytest.mark.parametrize("dirt", ["modified", "untracked"])
+def test_a_gate_on_a_dirty_tree_keeps_no_marker(gate_repo: Path, stubs: Path, dirt: str) -> None:
+    """F1 (b): the pytest line was not run on the head's own tree."""
+    if dirt == "modified":
+        (gate_repo / "backend" / "a.py").write_text("x = 9\n", encoding="utf-8")
+    else:
+        (gate_repo / "backend" / "b.py").write_text("y = 1\n", encoding="utf-8")
+    code, out, _ = _gate(gate_repo, stubs)
+    assert code == 0, out
+    assert not _green(stubs).exists()
+
+
+@needs_bash
+def test_a_gate_with_only_markdown_dirt_keeps_its_marker(gate_repo: Path, stubs: Path) -> None:
+    (gate_repo / "notes.md").write_text("# Notes\n", encoding="utf-8")
+    code, out, _ = _gate(gate_repo, stubs)
+    assert code == 0, out
+    assert _green(stubs).exists()
+
+
+@needs_bash
+def test_a_markdown_file_under_backend_runs_the_full_gate(gate_repo: Path, stubs: Path) -> None:
+    """N1: `backend/prompts/*.md` are runtime prompts shipped in the image."""
+    assert _gate(gate_repo, stubs)[0] == 0
+    _commit(gate_repo, {"backend/prompts/extract.v1.md": "# Prompt\n"})
+    code, out, calls = _gate(gate_repo, stubs)
+    assert code == 0, out
+    assert "uv run pytest -v" in calls, calls
+
+
+@needs_bash
+def test_a_failed_docs_only_gate_keeps_the_marker(gate_repo: Path, stubs: Path) -> None:
+    """N2: a markdownlint failure on a docs-only gate does not cost a full gate next time."""
+    green = _git(gate_repo, "rev-parse", "HEAD")
+    assert _gate(gate_repo, stubs)[0] == 0
+    _commit(gate_repo, {"README.md": "# Readme\nMore.\n"})
+    code, out, calls = _gate(gate_repo, stubs, STUB_FAIL="npx --yes markdownlint-cli2")
+    assert code != 0 and _uv(calls) == [], out
+    assert json.loads(_green(stubs).read_text(encoding="utf-8"))["head"] == green
