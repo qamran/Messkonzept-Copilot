@@ -49,7 +49,7 @@ from mkc.eval.e7_set import GoldKey, Question, QuestionSet
 from mkc.models.client import ModelClient
 from mkc.models.types import Message, Role, TransientModelError
 from mkc.rag import retriever
-from mkc.rag.answer import load_prompt
+from mkc.rag.answer import PROMPT_VERSION, UnknownRecordError, answer_why_sourced, load_prompt
 from mkc.rag.embeddings import ProviderEmbedder, QueryEmbedder
 from mkc.rag.retriever import RetrievedChunk, retrieve
 
@@ -150,6 +150,57 @@ class NotJudged:
 
 
 Answerer = Callable[[str, list[RetrievedChunk]], "str | Answer | NotJudged"]
+
+NO_RECORD_KEY = "no_record_key"
+"""The question names no approved record, so the product has no "why" to answer."""
+UNKNOWN_RECORD = "unknown_record"
+"""The catalogue has no approved record with the question's `record_key`."""
+NOT_COVERED = "not_covered"
+"""The product answered "not covered": nothing relevant was retrieved (no model call), or
+the model's answer was left without a valid citation."""
+
+
+def why_answerer(
+    session: Session,
+    questions: QuestionSet,
+    *,
+    client: ModelClient,
+    embedder: QueryEmbedder,
+    min_cosine: float | None = None,
+) -> Answerer:
+    """The product's own "ask why" path as the answer step (decision 152): a question with a
+    `record_key` is answered by `mkc.rag.answer.answer_why_sourced`, which retrieves for
+    itself, and judged on the passages and the record that call sent to its model. The
+    injection guard is not run (no decision client): it marks passages, it never changes
+    which are sent. A question's record is found by its text (unique in a checked set)."""
+    record_keys = {item.question: item.record_key for item in questions.items}
+
+    def answer(question: str, _contexts: list[RetrievedChunk]) -> Answer | NotJudged:
+        record_key = record_keys.get(question)
+        if record_key is None:
+            return NotJudged(NO_RECORD_KEY)
+        try:
+            sourced = answer_why_sourced(
+                session,
+                record_key,
+                question,
+                client=client,
+                embedder=embedder,
+                decisions=None,
+                min_cosine=min_cosine,
+            )
+        except UnknownRecordError:
+            return NotJudged(UNKNOWN_RECORD)
+        if sourced.answer.status != "answered":
+            return NotJudged(NOT_COVERED)
+        return Answer(
+            text=sourced.answer.text,
+            contexts=sourced.sent,
+            record=sourced.record,
+            prompt_version=PROMPT_VERSION,
+        )
+
+    return answer
 
 
 # --- the judge ------------------------------------------------------------------------------
