@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 03.12.2026, 19:35
+**Last updated:** 03.12.2026, 19:44
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -573,6 +573,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **03.12.2026 19:44** Development agent: sub-issues #412 (MKC-39.1), #413 (MKC-39.2), #415 (MKC-39.3) created, assigned to `qamran`, on the board (In progress), linked to #39. Role `e3_judge` added to the `Role` literal, `models.yaml` (`anthropic/claude-haiku-5.5`, a model already priced) and `tests/models/test_config.py`'s exact role set (coordinator ruling 1); `uv run pytest tests/models -q`: `155 passed, 12 deselected`.
 - **03.12.2026 19:35** Test agent: MKC-39 red tests on `mkc-39-e3-advisor-eval` (from `1371dae`): 5 files, `64 failed in 3.01s` (missing modules, role, CLI command and docs); ruff check and format pass. Rulings, pinned interfaces and hints in the MKC-39 section. PR #378 (MKC-311) merged 03.12.2026 10:45 (`0840b3b`, from `gh`).
 - **03.12.2026 10:10** Test agent: MKC-311 mutation pass on `5d228f9` (section above): frontend 51 tried, 35 killed, 16 survived; gap tests `7eff268` (11); final 48 killed, 3 survived (all equivalent). No production file changed.
 - **03.12.2026 09:40** Development agent: `bash scripts/pre_pr.sh` on `8b6f459`: exit 0, `2896 passed, 5 skipped, 24 deselected, 6 warnings in 466.73s (0:07:46)`, `pre-PR gate: all steps passed`; frontend `npm test` `Tests  417 passed (417)` (earlier runs under load had 5-second timeouts in other pages' tests). Pushed; PR #378 opened, assigned to `qamran`; PR, #311, #373 and #374 set to Testing.
