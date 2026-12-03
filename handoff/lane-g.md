@@ -1,48 +1,64 @@
-# Lane G: pr_docs_report.py hardening and written times
+# Lane G: process tickets (wave 10: gitleaks range, Vercel CLI retry)
 
-**Last updated:** 03.12.2026, 02:41
+**Last updated:** 03.12.2026, 10:05
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-334` (done) → `MKC-305` (written times are never later than their commits)
-- **Branch and worktree:** `mkc-305-late-stamps` in `mkc-lanes/mkc-334`, cut from `main` `23c5079` (MKC-334 merged)
-- **Owns:** `scripts/pr_docs_report.py` (MKC-334's stamp code, extended so one place checks both sides of a stamp), `scripts/pre_pr.sh`, `scripts/check_pre_pr.py` and CI's `docs` job where the check must run, `backend/tests/test_check_handoff.py`, `handoff/TEMPLATE.md`, their tests, and the AGENTS.md "Restart files" line that names the check
-- **Decision numbers:** 132
+- **Tickets, in order:** `MKC-360` (gitleaks scans only the PR's own history) -> `MKC-310` (Vercel CLI install retry, after MKC-360 is merged)
+- **Branch and worktree:** `mkc-360-gitleaks-pr-range` in `mkc-lanes/lane-g`, cut from `main` `2483fd8`
+- **Owns:** `.github/workflows/ci.yml` (job `gitleaks` only), later `cd.yml` (the frontend job's CLI install step only), `scripts/check_workflows.py` and its tests, the gitleaks lines of ADR 005 / the design doc's CI notes, `.gitleaksignore` (every entry stays)
+- **Decision numbers:** 133 (MKC-360), 134 (MKC-310)
 
 ## In progress
 
-- `MKC-305` (`#305`): PR #366 open (assigned to `qamran`; the ticket and sub-issues #361–#364 in `Testing`); red tests committed (`71c832f`, `dc2cd3d`); the development agent built sub-issues #361 (the late check), #362 (gate and CI), #363 (AGENTS.md, the template stamp) and #364 (decision 132, ADR 005, status doc, backlog). The check covers `**Last updated:**` lines and `- **dd.MM.yyyy HH:MM**` log entries in `HANDOFF.md`, `handoff/lane-*.md` and the status doc; each line, as it stands at the head, must be no later than the committer time of the branch commit that last wrote it (`git blame`, the commit's own offset, minute precision); lines from `main` and merge commits are skipped; a correcting commit clears a late line.
-- The coordinator's rulings on the test agent's questions (03.12.2026, decision 132): (1) a late line that a later commit corrects clears (blame at the head, only lines whose commit is a non-merge commit of `base..HEAD`); (2) CI's `docs` job gets `fetch-depth: 0` and a literal `python3 scripts/pr_docs_report.py --base origin/main` step; (3) `handoff/TEMPLATE.md` is not covered; (4) the pinned interface (`path:line`, the literal CI command) stands.
-- The coordinator's answer to the development agent's question 1 (03.12.2026): CI's `docs` step keeps the full report (`python3 scripts/pr_docs_report.py --base origin/main`: restart file, "Last updated" lines and written times), not only the late check.
-- Changed tests of earlier tickets (reasons in the PR body): `test_pre_pr.py` (the gate now runs the report twice: its own call, then CI's line), `test_check_handoff.py` (the template stamp read from the file, criterion 3).
+- `MKC-360` (`#360`): built (sub-issues #370–#372): the scan range, the second self-test, the `check_workflows.py` rules, decision 133; PR #379 open (assigned to `qamran`), #360 and #370–#372 in `Testing`. Ruling: scan `--log-opts HEAD` (the checked-out HEAD: on a PR the merge ref, so `main` plus the PR's commits; on a push `main`), a second self-test step, the first self-test and `fetch-depth: 0` unchanged.
 
 ### Tests (test agent, 03.12.2026)
 
-- `backend/tests/test_pr_docs_report.py` (`71c832f`), docs-only throwaway repos with `+01:00` commit dates:
-  - red: a `**Last updated:**` line (`<file>:3`) or a new log entry (`<file>:9`) one minute after its commit (11:01 at 11:00:30), in the lane file, `HANDOFF.md` and the status doc; the message names `file:line`, the written time and the commit time. The commit that wrote the line counts, not the file's last commit (an 11:01 entry from an 11:00:30 commit still fails after a valid 12:00:30 commit). Committer time, not author time (authored 11:05, committed 11:00:30, stamp 11:03 fails). The next day (stamp `04.12.2026, 00:00` at 23:59:30) fails.
-  - controls, green on arrival (the red ones above are green at the development agent's head): 11:00 and 10:59 at 11:00:59 pass (three files); an 11:05 entry already on `main` that the branch did not add passes; a merge of `main` (its own commit late, merged at 11:02:00, `--base main`) passes; `handoff/TEMPLATE.md` edited with its stamp bumped to the commit minute passes.
-- `backend/tests/test_late_stamps_wiring.py` (`dc2cd3d`), all red at `dc2cd3d`, all green at the development agent's head:
-  - criterion 1: CI's `docs` job has a run command naming `pr_docs_report.py`, and `fetch-depth: 0` (or a `git fetch`); `pre_pr.sh` has the same line; `check_pre_pr.py` reports it missing from a copied `pre_pr.sh`; that command, run as CI runs it (HEAD detached on a merge of the branch into `main`, `origin/main` set), fails a late lane-file stamp and passes a current one.
-  - criterion 2: AGENTS.md "**Restart files.**" names `pr_docs_report.py` and says "later than"; `check_agents.py` fails without the name.
-  - criterion 3: a copy of `test_check_handoff.py` with the template's stamp bumped passes (at `dc2cd3d`, `assert drop in text` failed: the stamp `27.11.2026, 19:20` was hard-coded). The development agent changed that test to read the stamp from `handoff/TEMPLATE.md` (`0d50fea`).
-- Counts at `dc2cd3d`, `uv run pytest tests/test_late_stamps_wiring.py tests/test_pr_docs_report.py tests/test_check_handoff.py -q`: `18 failed, 66 passed in 72.66s (0:01:12)`. Both red commits are over 200 lines (`commit_report.py`: `71c832f` 216, `dc2cd3d` 210); the PR body discloses them. Each red test fails on its assertion (exit 0 where 1 is wanted, no report command in the `docs` job, AGENTS.md without the name, the hard-coded template stamp), none on an import or a typo.
+- `backend/tests/test_gitleaks_range.py`: pins the `gitleaks` job in `ci.yml` (job text via `check_workflows.job_text`) and `check_workflows.problems()` on a tmp copy of `.github/` with the job mutated. `check_workflows.py` had no pytest before; its rules were its own check.
+  - The pinned range is `--log-opts HEAD` (also `--log-opts=HEAD`, quoted or not). No `--all`, no `..`, no `github.event`/`base_ref`/`head_ref` in the job, no `if:` on the job or the scan step.
+  - The scan step is the one running `gitleaks git .`. The first self-test is the `Self-test...` step with `gitleaks dir` (its `/tmp/leaktest` command, `"ghp_" "$suffix"`, `-ne 1` check and message are pinned as they are). The second self-test is another step whose name starts `Self-test`, with `git init`, a side branch (`git checkout -b`, `git switch -c` or `git branch`), the key built as `"ghp_" "$suffix"`, a `git commit`, a `gitleaks git` scan carrying the scan step's exact range flag with an exit 0 check (`"$x" -ne 0`/`-eq 0`), and at least one `gitleaks git` scan without `--log-opts HEAD` with an exit 1 check (`"$x" -ne 1`/`-eq 1`). It works under `/tmp/<name>`, never `GITHUB_WORKSPACE`. Both self-tests come before the scan step.
+  - `check_workflows.problems()` must return a line containing `gitleaks` when, in a copy: the range is removed, the range is `--all`, the scan step is gone, the first self-test is gone, the second self-test is gone, the second self-test has no positive control scan, or its range is `main` instead of `HEAD`. On the real repo `problems()` stays `[]`.
+  - Not covered: running the self-test script (needs the binary, CI only; a skipping pytest would not be a pass). The development agent ran the new step's shell once locally with the Windows binary (see "Local run of the second self-test").
+- Counts at the red commit, `uv run pytest tests/test_gitleaks_range.py -q`: `16 failed, 5 passed in 6.69s`. The 5 green guards: first self-test unchanged, no `if:` on the scan, `fetch-depth: 0`, no committed key shape, the repo passes `check_workflows.problems()`. Each red test fails on an assertion (no `--log-opts` on the scan step, one self-test instead of two, `problems()` empty for a broken copy, "the mutation changed nothing").
+
+### Empirical check of `--log-opts` (gitleaks 8.30.1, windows_x64 zip, 03.12.2026)
+
+- Zip sha256 `d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e` equals the release's `gitleaks_8.30.1_checksums.txt` line; `gitleaks version` prints `8.30.1` (the pinned linux_x64 checksum `551f6fc8...` is in the same file).
+- Throwaway repo: commit `base` on `main`, branch `side` with one commit adding `leak.env` (`token = "ghp_<36 random>"`, built at runtime), back on `main`. `gitleaks git . --redact --no-banner <flags>`:
+
+| flags | exit |
+|---|---|
+| (default) | 1 |
+| `--log-opts=HEAD` (on `main`) | 0 |
+| `--log-opts HEAD` (space form, on `main`) | 0 |
+| `--log-opts=main` | 0 |
+| `--log-opts=--all` | 1 |
+| `--log-opts=side` | 1 |
+| `--log-opts=HEAD` (on `side`) | 1 |
+| `--log-opts="--first-parent HEAD"` (on `main`) | 0 |
+
+- So `--log-opts` replaces the default `--all`; `HEAD` from `main` passes and the side branch is found only when it is the range or `HEAD`. The side-branch positive control can be a scan with the default range (exit 1) or `--log-opts=side`.
+
+### Local run of the second self-test (development agent, 03.12.2026)
+
+- The step's `run:` block, read from `ci.yml` with PyYAML, with only the binary path `/tmp/gitleaks` replaced by the Windows gitleaks 8.30.1 binary (`gitleaks version`: `8.30.1`), run in Git Bash as `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 bash -e <step>.sh` (no global git identity, no default branch setting, as on the runner):
+  - range scan `gitleaks git /tmp/rangetest --redact --no-banner --log-opts HEAD`: `1 commits scanned`, `no leaks found`, exit 0
+  - positive control `gitleaks git /tmp/rangetest --redact --no-banner`: `2 commits scanned`, `leaks found: 1`, exit 1
+  - the step printed `Range scan passed (exit 0); the default scan caught the side branch (exit 1).` and exited 0
+- The real scan in this worktree, `gitleaks git . --redact --no-banner --log-opts HEAD`: `1370 commits scanned`, `no leaks found`, exit 0 (`git rev-list --count HEAD`: 1474, `--all`: 1482; gitleaks' count leaves out merge commits).
 
 ### Mutation pass (test agent, 03.12.2026)
 
-Hand mutants on the development agent's code at `c607011`, one at a time, each reverted with `git checkout`; killed when `test_pr_docs_report.py`, `test_late_stamps_wiring.py`, `test_agents_hook_and_pr_step.py` or `test_pre_pr.py` (by file), or `check_agents.py` / `check_pre_pr.py` / `check_workflows.py`, fails.
-
-- **37 tried, 22 killed, 15 survived** before the gap tests; with them **31 killed, 6 survived (4 E, 2 NE)**.
-- Killed on arrival: dropping `late_problems` from `stamp_problems`; `STATUS` or `HANDOFF.md` out of `is_logged`; the blame parser not resetting `sha`; only `STAMP` or only `LOG_ENTRY`; `>` to `>=`; `%cI` to `%aI`; the comma format swapped; no `:line` in the message; the HEAD time instead of the line's commit; `%M:%H`; short SHAs in `branch`; `check_agents` without `restart_files_problems`, reading the whole file, the `in` test inverted, or only "later than"; the gate without CI's step or with `--base "$BASE"`; CI without `fetch-depth: 0`, without the step, or with `--base main`.
-- Gaps (9), each killed by a new test:
-  - template or another doc covered (`is_logged` with `handoff/[\w-]+\.md`, `is_logged` always true, no `is_logged` filter on `paths`): `test_a_late_stamp_outside_the_logged_files_is_not_checked` (template and `docs/notes.md`, a late 11:01 line passes).
-  - `int(parts[1])` (the line number in the writing commit, not at the head): `test_the_message_names_the_line_at_the_head`.
-  - no `sha not in branch` filter (a line a merge commit wrote is checked): `test_a_line_a_merge_commit_wrote_is_not_checked` (ruling 1).
-  - no `is_file()` skip (blame of a deleted lane file crashes): `test_a_deleted_lane_file_is_not_blamed`.
-  - the commit time converted to the machine's zone (`.astimezone()`, or `%ct` with `fromtimestamp`): every test commit was `+01:00`, so a CET machine passed it; `test_the_commit_offset_counts_not_the_machine_zone` (a `+00:00` commit, 10:00 passes, 10:01 fails).
-  - `RESTART_FILES` without "later than": `test_check_agents_catches_restart_files_without_later_than` (`test_late_stamps_wiring.py`).
-- Survivors:
-  - E: `if not boundary` always true (the `sha not in branch` filter drops boundary lines too); blame of `HEAD` instead of `base..HEAD` (same filter); `LOG_ENTRY` without `^` (`.match` anchors); no `second=0, microsecond=0` (a written time has no seconds, so `written > when` holds the same for `when` and its minute).
-  - NE: `re.search` for `re.fullmatch` in `is_logged` (differs only for paths like `x/handoff/lane-a.md` or `handoff/lane-a.md.bak`, none in the repo); `docs_report_ci` without `cd "$ROOT"` (each step runs in a subshell of the gate, which runs from the worktree root).
+- 72 hand mutants, one at a time, each reverted with `git checkout`: 41 on the `gitleaks` job in `ci.yml`, 31 on `gitleaks_problems` and its helpers in `scripts/check_workflows.py`. Killed = `tests/test_gitleaks_range.py` or `python scripts/check_workflows.py` fails.
+  - Range flag (10): removed, `--all`, `main`, `HEAD~1`, `--first-parent HEAD`, `--log-opts=HEAD`, `origin/main..HEAD`, `HEAD --all`, `HEAD^`, `--branches`. All killed.
+  - Second self-test (17): the ranged scan without the range or with `main`; each check inverted or dropped; the control checking the wrong variable; the control with the range; a repo in the checkout; the side branch renamed, never left, or never committed; `ranged=$?` or `control=$?` not captured; the `exit 1` of either error branch dropped; `set -e` not restored. Step order, `fetch-depth`, job and step `if:`, event-specific range, `|| true` on the scan, first self-test (inverted, dropped, no `exit 1`, other path) and the checksum check: the rest of the 41.
+  - `gitleaks_problems` (31): each `if` rule dropped (event, job `if:`, `fetch-depth`, exactly one scan, no range, `--all`, `..`, scan-step `if:`, first self-test count, key, `-ne 1`, path, second self-test count, order both ways, `/tmp`, workspace, side branch, key, commit, exact range, `-ne 0`, positive control, `-ne 1` of the control); the range regex loosened (no lookahead) and tightened (space form only); comments not stripped; the self-test name prefix dropped; a range self-test repo outside `/tmp`.
+- Counts before the gap tests: 72 tried, 33 killed, 39 survived. Survivors: 4 not gaps and 35 gaps.
+  - Not gaps: `j5` (`--verbose` removed, cosmetic: E); `s13` (`set -e` not restored; both checks `exit 1` themselves: E); `s9` (side branch named `main2` instead of `side`: E); the `/tmp` rule of `_range_self_test_problems` (`/tmp/\w+` also matches the binary path `/tmp/gitleaks`, so a repo not under `/tmp` is not reported: NE, a weak check in production code that this pass does not change).
+  - Gaps: 10 in the job's shell (`s7`, `s10`, `s11`, `s14`, `s15`, `s17`, `s18`, `j4`, `t4`, `t6`) and 25 single rules of the checker that no test reached.
+- Gap tests, `backend/tests/test_gitleaks_range_mutants.py` (new file, `224cd13`), red against the mutant and green on the real code: 7 shell tests on `ci.yml` (no `|| true` or `continue-on-error`; every error branch of both self-tests has `::error::` and `exit 1`; `var=$?` right after each scan and each check reads the right variable; side branch, key, `add`, `commit`, return to `main`, then scan, in that order; first self-test captures its exit code; the checksum check), 25 cases that mutate the job and expect the rule's own message, 3 spellings of the range and a comment that names a forbidden word, both of which must be accepted.
+- Counts after: 72 tried, 69 killed, 3 survived (`j5` E, `s13` E, the `/tmp` rule NE). `s9` is also killed mechanically, because the "no side branch" case looks for the text `checkout -b side`; it stays E. `uv run pytest tests/test_gitleaks_range.py tests/test_gitleaks_range_mutants.py -q`: `57 passed`.
 
 ## Done
 
@@ -50,10 +66,20 @@ Hand mutants on the development agent's code at `c607011`, one at a time, each r
 
 ## Next steps
 
-1. Coordinator: the docs-drift pass and the review of PR #366 once `gh pr checks` is green (the mutation pass is done).
+1. Development agent: the CI `gitleaks` job log check on PR #379.
+2. Test agent: mutation pass done (see above); the review agent starts when `gh pr checks` is green.
+3. After MKC-360 is merged (the coordinator says when): MKC-310 on `mkc-310-vercel-cli-retry`.
 
 ## Recent log
 
+- **03.12.2026 10:05** Test agent: mutation pass on PR #379: 72 tried, 33 killed, 39 survived (3 E, 1 NE, 35 gaps); gap tests `224cd13` (`backend/tests/test_gitleaks_range_mutants.py`) leave 69 killed, 3 survived (2 E, 1 NE). The two test files: `57 passed`. No production code changed.
+- **03.12.2026, 09:42** Development agent: PR #379 opened (assigned to `qamran`); #360 and sub-issues #370–#372 set to `Testing`. The gate at `6302386` exited 0 (`2917 passed, 5 skipped, 24 deselected, 6 warnings in 554.61s (0:09:14)`); `pr_docs_report.py --body` exit 0 (one warning: the backlog has no MKC-360 section). This commit names the PR.
+- **03.12.2026, 09:31** Development agent: the gate at `7a6f2c2` failed only markdownlint (MD038 in this file, a code span ending in a space), `2917 passed, 5 skipped, 24 deselected, 6 warnings in 479.43s (0:07:59)`; fixed here.
+- **03.12.2026, 09:20** Development agent: MKC-360.3: decision 133 in the design doc section 18; the status doc section `## gitleaks range (MKC-360)`, the decision rows of wave 10 (the coordinator's text from `b9fb804`, so the merge is clean) and its stamp. ADR 005, the design doc's CI notes and the runbook name the `gitleaks` job only as a required check, so they need no change; the status doc's MKC-6 line ("full history") records MKC-6 and stays.
+- **03.12.2026, 09:19** Development agent: MKC-360.1 and 360.2: `check_workflows.gitleaks_problems` reports, each with "gitleaks" in the line: a scan without `--log-opts HEAD` or with `--all` or a `..` range, no or two scan steps, an event-specific range, an `if:`, no `fetch-depth: 0`, a missing or changed first self-test, a missing range self-test, one without the side branch, the runtime key, the scan step's exact range with exit 0 or the positive control with exit 1, and a self-test after the scan. `tests/test_gitleaks_range.py`: `21 passed in 0.43s`; `check_workflows.py` exit 0.
+- **03.12.2026, 09:18** Development agent: MKC-360.2: the second self-test step (`Self-test, the scan range leaves out a side branch`) before the scan: a throwaway repo in `/tmp/rangetest` (`git init -b main`, its own user name and email), the key built at runtime on branch `side`, back on `main`; the scan with `--log-opts HEAD` must exit 0, the default scan (the positive control) must exit 1. Local run with the Windows binary: see "Local run of the second self-test".
+- **03.12.2026 09:18** Development agent: sub-issues MKC-360.1 to 360.3 (#370–#372) created (board, parent #360, assigned, `In progress`). MKC-360.1: the scan step runs `gitleaks git .` with `--log-opts HEAD`; the workflow comment says what HEAD is on a PR and on a push.
+- **03.12.2026 09:13** Test agent: MKC-360 started on `mkc-360-gitleaks-pr-range`; red tests in `tests/test_gitleaks_range.py`: `16 failed, 5 passed in 6.69s`. Empirical `--log-opts` check with gitleaks 8.30.1 recorded above; header rewritten for wave 10.
 - **03.12.2026 02:41** Test agent: mutation pass on PR #366: 37 tried, 22 killed, 15 survived; 9 gaps closed by 6 new tests (8 cases), so 31 killed, 6 survived (4 E, 2 NE). The new tests: `8 passed`.
 - **03.12.2026 01:59** Development agent: PR #366 opened (assigned to `qamran`); #305 and sub-issues #361–#364 set to `Testing`. The gate at `e070abe` exited 0 (`2690 passed, 5 skipped, 24 deselected, 6 warnings in 313.69s (0:05:13)`); `pr_docs_report.py --body` exit 0. This commit names the PR.
 - **03.12.2026 01:52** Development agent: the gate at `299850a` exited 0 (`2690 passed, 5 skipped, 24 deselected, 6 warnings in 310.46s (0:05:10)`). Docs-fresh pass: the test section names the red state at `dc2cd3d`; decisions 114 and 131 point to decision 132.

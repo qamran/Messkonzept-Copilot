@@ -23,6 +23,11 @@ import { FIRST, expectHidden, openRule, serve, verifyPosts } from './AdvisorRule
 // - The API calls are the MKC-37 ones: POST `/api/advisor/rules/<id>` with `RuleBody`.
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
+// MKC-311.2: the page names the verifier from Clerk's signed-in user (a plain function, so a
+// `resetAllMocks` cannot blank it).
+vi.mock('@clerk/react', () => ({
+  useUser: () => ({ isLoaded: true, isSignedIn: true, user: { id: 'user_admin_1', fullName: 'Ada Admin', primaryEmailAddress: null } }),
+}))
 
 afterEach(() => vi.resetAllMocks())
 
@@ -149,6 +154,6 @@ describe('AdvisorRulesPage, read view and edit mode (MKC-307)', () => {
     expect(sent.concept.meter_purposes).toHaveLength(2)
     expect(sent.concept.no_components).toEqual(['B'])
     expect(sent.concept.components).toEqual(['G'])
-    expect(await screen.findByText(/verified by user_admin_1/i)).toBeInTheDocument()
+    expect(await screen.findByText(/verified by Ada Admin/i)).toBeInTheDocument()
   })
 })
