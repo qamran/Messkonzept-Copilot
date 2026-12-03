@@ -359,6 +359,25 @@ def test_mkc_eval_e7_exits_1_when_a_model_call_cannot_run(
     assert not list(out.glob("*"))
 
 
+def test_mkc_eval_e7_says_why_the_embedder_cannot_be_built(
+    why: WhyApp, questions_file: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Embeddings run only live: outside live mode the embedder's build is a setup error,
+    and the command prints its message (it names the setting, never a question)."""
+    from mkc.cli import app
+    from mkc.models.types import ModelConfigError
+
+    def no_embedder(_settings: Any) -> Any:
+        raise ModelConfigError("embeddings run in live mode only (MKC_MODEL_MODE=live)")
+
+    monkeypatch.setattr("mkc.eval.e7.make_embedder", no_embedder)
+    out = tmp_path / "reports"
+    result = runner.invoke(app, ["eval", "e7", "--set", str(questions_file), "--out", str(out)])
+    assert result.exit_code == 1, result.output
+    assert "MKC_MODEL_MODE=live" in result.output
+    assert not list(out.glob("*"))
+
+
 def test_mkc_eval_e7_runs_the_committed_set_without_gold(
     e7_engine: Any, monkeypatch: pytest.MonkeyPatch, dim: int, tmp_path: Path
 ) -> None:

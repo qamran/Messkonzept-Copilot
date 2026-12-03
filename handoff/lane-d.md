@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 19:53
+**Last updated:** 03.12.2026, 19:55
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -198,6 +198,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **03.12.2026 19:55** Development agent: MKC-52.3 (`#417`): `mkc eval e7` prints a `ModelConfigError`'s message (the embedder runs only with `MKC_MODEL_MODE=live`); `tests/eval/test_e7_product_path.py tests/eval/test_e7_cli.py`: `17 passed in 6.95s`.
 - **03.12.2026 19:53** Development agent: MKC-52.3 (`#417`): `e7.why_answerer`, the `mkc eval e7` block in `cli.py`, own tests `tests/eval/test_e7_product_path.py` (`13 passed in 4.76s`); the five red files: `71 passed in 7.21s`.
 - **03.12.2026 19:51** Development agent: MKC-52.3 (`#417`): `mkc.rag.answer.answer_why_sourced` (`SourcedAnswer`, `record_data`), additive; `tests/rag/test_why_sourced.py` red (`4 failed in 2.73s`, ImportError) then green with the why tests: `49 passed in 9.90s`.
 - **03.12.2026 19:49** Development agent: MKC-52.3 (`#417`): `mkc.eval.e7` (metrics, `run_e7`, the judge, `e7_report`) and the three `e7_*.v1.md` prompts; `tests/eval/test_e7_metrics.py tests/eval/test_e7_runner.py`: `37 passed in 3.86s`.

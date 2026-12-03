@@ -479,13 +479,13 @@ def eval_e7(
     """E7, the RAG evaluation (MKC-52): precision@k and recall@k for hybrid, vector and
     keyword retrieval on the corpus of DATABASE_URL. `--judge` adds faithfulness, answer
     relevancy and context precision for the questions that name a record: the product's "ask
-    why" answers them and the `e7_judge` role judges, both through the model client
-    (MKC_MODEL_MODE, so it replays). Exit 2 for a bad set, 1 when a model or embedding call
-    fails (nothing is written)."""
+    why" answers them and the `e7_judge` role judges, both through the model client. The query
+    embedder runs only with MKC_MODEL_MODE=live, so the whole command does. Exit 2 for a bad
+    set, 1 when a model, embedding or database call fails (nothing is written)."""
     from sqlalchemy.exc import SQLAlchemyError
 
     from mkc.eval import e7, e7_set
-    from mkc.models.types import ModelError
+    from mkc.models.types import ModelConfigError, ModelError
     from mkc.rag.embeddings import ProviderEmbedder
 
     path = questions or e7_set.SET_FILE
@@ -514,7 +514,10 @@ def eval_e7(
             result = e7.run_e7(
                 session, loaded, split=split.value, embedder=embedder, client=client, answer=answer
             )
+    except ModelConfigError as error:  # a setup error: its message names the setting
+        raise _fail(f"e7 not run, nothing written: {error}", 1) from error
     except (ModelError, SQLAlchemyError) as error:
+        # The class only: a provider or database message can quote a question.
         raise _fail(f"e7 not run, nothing written: {type(error).__name__}", 1) from error
     embedding_eur = embedder.cost_eur if isinstance(embedder, ProviderEmbedder) else None
     report = e7.e7_report(result, calls=meter, embedding_eur=embedding_eur)
