@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 03.12.2026, 03:55
+**Last updated:** 03.12.2026, 09:55
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -218,6 +218,7 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 130 | lane E, runs page (MKC-333; not used) | 9 |
 | 131 | lane G, gate report (MKC-334) | 9 |
 | 132 | lane G, written times (MKC-305) | 9 |
+| 139–141 | lane A, extraction (MKC-288) | 10 |
 | 133– | later waves: the coordinator assigns blocks when a wave starts | 10 |
 
 ## Open items
@@ -525,3 +526,18 @@ User choices:
   - "Stored blobs" counts the `blob` table (large tool outputs), not the operator PDFs in Supabase Storage
   - `mkc run resume` still has its own copy of the resume edge; `resume_run` could replace it
 - **LLM spend (MKC-40):** EUR 0 (no model call).
+
+## Revise a committed record (MKC-288)
+
+- **State (03.12.2026):** built in lane A (wave 10), branch `mkc-288-revise-record`, sub-issues MKC-288.1 to 288.5 (`#380`–`#384`); decisions 139 to 141. PR to open.
+- **What it does (decisions 139 and 140):**
+  - `/review` has a mode "Catalogue records": the committed records one at a time beside their list, each read-only with its earlier bodies ("History": the title, who approved it and when it was revised; never a raw Clerk id)
+  - "Revise" opens the label form filled with the record (a form, not JSON); "Save revision" checks the form, then sends `POST /api/catalogue/{record_id}/revision` with `If-Match: "<body_hash>"`
+  - the record stays one row per key and is updated in place; the replaced row goes into the new table `messkonzept_revision` (migration `0021`) with who revised it and when; nothing is deleted
+  - the reviser's submit is the approval (admin only, no second approver); no `review_decision` row is written (decision 139 (3))
+  - the revised body passes the schema, facts only and `validate_draft`'s code-only rules; an imported record is checked against the page of its body's `source.page`; a body naming another number, operator or document is refused; any refusal changes nothing; a stale hash is 412
+  - `GET /api/catalogue/{record_id}` (admin): the record and its history, newest first
+- **The PR #330 note (decision 141):** a stored body that is not a valid draft no longer makes `/api/catalogue` answer 500: the list routes leave it out and name it in `invalid`; the detail route answers 409.
+- **Advisor rules:** a revision never touches `advisor_rule`; run `mkc advisor rules sync` after one (the runbook).
+- **Tests:** the test agent's red tests (`tests/catalogue/test_revision_table.py`, `test_revise_record.py`, `test_revise_checks.py`, `test_revise_advisor_rules.py`, `test_catalogue_invalid_body.py`, `test_revision_docs.py`; `ReviewPage.revise.test.tsx`) and the development agent's `test_revise_rulings.py`.
+- **LLM spend (MKC-288):** EUR 0 (no model call).
