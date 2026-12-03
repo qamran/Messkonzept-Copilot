@@ -46,7 +46,7 @@ function Findings({ title, findings }: { title: string; findings: Finding[] }) {
   )
 }
 
-function LbsCodes({ codes }: { codes: LbsEntry[] }) {
+export function LbsCodes({ codes }: { codes: LbsEntry[] }) {
   if (codes.length === 0) return <p className="text-sm text-muted-foreground">No LBS code.</p>
   return (
     <ul className="space-y-1 text-sm">

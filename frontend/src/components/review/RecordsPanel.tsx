@@ -1,9 +1,10 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 
+import { LbsCodes } from '@/components/review/EntryCard'
 import { LabelForm } from '@/components/review/LabelForm'
 import { MasterDetail } from '@/components/review/MasterDetail'
 import { Button } from '@/components/ui/button'
-import { type CatalogueConcept, fetchCatalogue, fetchRecord, type RecordDetail, reviseRecord } from '@/lib/catalogue'
+import { type CatalogueConcept, fetchCatalogue, fetchRecord, type RecordDetail, type RecordHistoryEntry, reviseRecord } from '@/lib/catalogue'
 import { CurrentUser, verifierName } from '@/lib/currentUser'
 import {
   checkForm,
@@ -14,7 +15,7 @@ import {
   toForm,
   toLabel,
 } from '@/lib/messkonzept'
-import { type Finding, refusalFindings } from '@/lib/review'
+import { type Finding, type LbsEntry, refusalFindings } from '@/lib/review'
 import { readParam, writeParams } from '@/lib/urlState'
 
 // MKC-288 (decisions 139 to 141): the committed catalogue records in /review, one at a time
@@ -34,21 +35,78 @@ function titleOf(body: unknown): string {
   return typeof title === 'string' && title ? title : 'Untitled body'
 }
 
-function History({ record }: { record: RecordDetail }) {
+type Fields = Record<string, unknown>
+const isFields = (value: unknown): value is Fields => !!value && typeof value === 'object' && !Array.isArray(value)
+const fieldsIn = (value: unknown): Fields[] => (Array.isArray(value) ? value.filter(isFields) : [])
+const shown = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' ? String(value) : '')
+
+/**
+ * A body read-only (review R1): its meters, components and LBS codes, each code with its stated or
+ * inferred marker; with `meta`, also its concept, page and operator. Never JSON. A stored body
+ * that is not a record (decision 141) is named as such, never a crash.
+ */
+function RecordBody({ body, meta = false }: { body: unknown; meta?: boolean }) {
+  if (!isFields(body)) return <p className="text-sm text-destructive">This body is not a valid record; it is kept as stored.</p>
+  const source = isFields(body.source) ? body.source : {}
+  const codes = fieldsIn(body.lbs).filter((entry) => typeof entry.code === 'string') as unknown as LbsEntry[]
+  return (
+    <div className="space-y-2">
+      {meta ? (
+        <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted-foreground">
+          <span>Concept {shown(body.number) || '?'}</span>
+          <span>Page {shown(source.page) || '?'}</span>
+          <span>{shown(body.operator)}</span>
+        </p>
+      ) : null}
+      <ul className="list-disc pl-5 text-sm">
+        {fieldsIn(body.meters).map((meter, index) => (
+          <li key={`m${index}`}>
+            <span className="font-mono">{shown(meter.label)}</span> {shown(meter.purpose)}
+            {Array.isArray(meter.directions) ? ` (${meter.directions.map(shown).join(', ')})` : ''}
+            {meter.upstream ? ` under ${shown(meter.upstream)}` : ''}
+          </li>
+        ))}
+        {fieldsIn(body.components).map((component, index) => (
+          <li key={`c${index}`}>
+            {shown(component.kind)} on {shown(component.attached_to)}
+          </li>
+        ))}
+      </ul>
+      <LbsCodes codes={codes} />
+    </div>
+  )
+}
+
+function HistoryEntry({ entry }: { entry: RecordHistoryEntry }) {
   const me = useContext(CurrentUser)
+  const [open, setOpen] = useState(false)
+  return (
+    <li className="space-y-2 rounded-md border p-2">
+      <span className="block font-medium">{titleOf(entry.body)}</span>
+      <span className="block text-muted-foreground">
+        Approved by {verifierName(entry.approved_by, me)} on {when(entry.approved_at)}; revised by{' '}
+        {verifierName(entry.revised_by, me)} on {when(entry.revised_at)}
+      </span>
+      <Button type="button" variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen((was) => !was)}>
+        {open ? 'Hide this body' : 'Show this body'}
+      </Button>
+      {open ? (
+        <section aria-label={`Earlier body: ${titleOf(entry.body)}`} className="rounded-md bg-muted/40 p-2">
+          <RecordBody body={entry.body} meta />
+        </section>
+      ) : null}
+    </li>
+  )
+}
+
+function History({ record }: { record: RecordDetail }) {
   if (record.history.length === 0) return <p className="text-sm text-muted-foreground">No earlier bodies.</p>
   return (
     <div className="space-y-1">
       <h3 className="font-medium">Earlier bodies</h3>
       <ol aria-label="History" className="space-y-1 text-sm">
         {record.history.map((entry) => (
-          <li key={`${entry.body_hash}-${entry.revised_at}`} className="rounded-md border p-2">
-            <span className="block font-medium">{titleOf(entry.body)}</span>
-            <span className="block text-muted-foreground">
-              Approved by {verifierName(entry.approved_by, me)} on {when(entry.approved_at)}; revised by{' '}
-              {verifierName(entry.revised_by, me)} on {when(entry.revised_at)}
-            </span>
-          </li>
+          <HistoryEntry key={`${entry.body_hash}-${entry.revised_at}`} entry={entry} />
         ))}
       </ol>
     </div>
@@ -124,6 +182,7 @@ function RecordCard({ record, onRevised }: { record: RecordDetail; onRevised: (r
           </span>
         </p>
       </header>
+      <RecordBody body={body} />
       {form ? (
         <div className="space-y-4 rounded-lg border p-3">
           <h3 className="text-base font-semibold">Revise the record</h3>
