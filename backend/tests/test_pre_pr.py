@@ -5,6 +5,7 @@ not run inside itself. One case passes `uv run ruff format --check .` through to
 with a mis-formatted probe file in backend/.
 """
 
+import json
 import os
 import shutil
 import subprocess
@@ -57,6 +58,9 @@ echo "$call" >> "$STUB_LOG"
 if [ -n "${{STUB_FAIL:-}}" ]; then
   case "$call" in *"$STUB_FAIL"*) exit 1 ;; esac
 fi
+if [ -n "${{STUB_PYTEST:-}}" ] && [ "$call" = "uv run pytest -v" ]; then
+  echo "$STUB_PYTEST"
+fi
 if [ -n "${{REAL_UV:-}}" ] && [ "$call" = "uv run ruff format --check ." ]; then
   exec "$REAL_UV" "$@"
 fi
@@ -76,6 +80,10 @@ def stubs(tmp_path: Path) -> Path:
 
 
 def _run_gate(stubs: Path, **env: str) -> tuple[int, str, list[str]]:
+    return _run_gate_in(ROOT, GATE, stubs, **env)
+
+
+def _run_gate_in(cwd: Path, gate: Path, stubs: Path, **env: str) -> tuple[int, str, list[str]]:
     assert BASH is not None
     log = stubs.parent / "stub.log"
     full_env = {
@@ -94,9 +102,11 @@ def _run_gate(stubs: Path, **env: str) -> tuple[int, str, list[str]]:
         'case "$d" in [A-Za-z]:*) d="$(cygpath -u "$d")" ;; esac; '
         'PATH="$d:$PATH"; export PATH; exec "$BASH" "$0"'
     )
+    if log.exists():
+        log.unlink()  # each run's calls only
     done = subprocess.run(
-        [BASH, "-c", prepend, str(GATE)],
-        cwd=ROOT,
+        [BASH, "-c", prepend, str(gate)],
+        cwd=cwd,
         env=full_env,
         capture_output=True,
         text=True,
@@ -208,3 +218,127 @@ def test_check_pre_pr_reports_a_missing_ci_command(tmp_path: Path) -> None:
     (tmp_path / "scripts" / "pre_pr.sh").write_text(gate, encoding="utf-8")
     assert check_pre_pr.problems(tmp_path) == ["pre_pr.sh: missing CI backend command: uv run mypy"]
     assert check_pre_pr.problems(ROOT) == []
+
+
+# ---- MKC-396 (3): the docs-only gate ----
+#
+# In a throwaway git repository with the gate copied in: the gate's ROOT is that
+# repository, so its commits, working tree and untracked files are the test's own.
+
+PYTEST_LINE = "=== 7 passed, 1 skipped in 3.21s ==="
+
+
+def _git(repo: Path, *args: str) -> str:
+    done = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True)
+    return done.stdout.strip()
+
+
+def _commit(repo: Path, files: dict[str, str]) -> str:
+    for rel, text in files.items():
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_text(text, encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-q", "-m", "MKC-1: change")
+    return _git(repo, "rev-parse", "HEAD")
+
+
+@pytest.fixture
+def gate_repo(tmp_path: Path) -> Path:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _git(repo, "config", "user.email", "test@example.com")
+    _git(repo, "config", "user.name", "Test")
+    _git(repo, "config", "commit.gpgsign", "false")
+    (repo / "scripts").mkdir()
+    shutil.copy(GATE, repo / "scripts" / "pre_pr.sh")
+    _commit(repo, {"backend/a.py": "x = 1\n", "README.md": "# Readme\n"})
+    return repo
+
+
+def _gate(repo: Path, stubs: Path, **env: str) -> tuple[int, str, list[str]]:
+    return _run_gate_in(repo, repo / "scripts" / "pre_pr.sh", stubs, STUB_PYTEST=PYTEST_LINE, **env)
+
+
+def _uv(calls: list[str]) -> list[str]:
+    return [c for c in calls if c.startswith("uv ")]
+
+
+def _green(stubs: Path) -> Path:
+    return stubs.parent / "green.json"
+
+
+@needs_bash
+def test_a_green_full_gate_keeps_a_marker(gate_repo: Path, stubs: Path) -> None:
+    code, out, calls = _gate(gate_repo, stubs)
+    assert code == 0, out
+    assert "uv run pytest -v" in calls, calls
+    data = json.loads(_green(stubs).read_text(encoding="utf-8"))
+    assert data == {"head": _git(gate_repo, "rev-parse", "HEAD"), "pytest": PYTEST_LINE}
+
+
+@needs_bash
+def test_a_failed_gate_keeps_no_marker(gate_repo: Path, stubs: Path) -> None:
+    code, out, _ = _gate(gate_repo, stubs, STUB_FAIL="uv run mypy")
+    assert code != 0, out
+    assert not _green(stubs).exists()
+
+
+@needs_bash
+def test_a_docs_only_change_skips_the_backend_steps(gate_repo: Path, stubs: Path) -> None:
+    green = _git(gate_repo, "rev-parse", "HEAD")
+    assert _gate(gate_repo, stubs)[0] == 0
+    _commit(gate_repo, {"README.md": "# Readme\nMore.\n", "docs/new.md": "# New\n"})
+    code, out, calls = _gate(gate_repo, stubs)
+    assert code == 0, out
+    assert _uv(calls) == [], calls
+    assert any(c.startswith("npx --yes markdownlint-cli2") for c in calls), calls
+    report = [c for c in calls if c.startswith("python3 scripts/pr_docs_report.py")]
+    assert len(report) == 2 and "--gate-log" in report[0], calls
+    log = (stubs.parent / "gate.log").read_text(encoding="utf-8")
+    assert f"pytest carried forward from the green gate at {green}" in log, log
+    assert PYTEST_LINE in log, log
+    assert "docs only" in out, out
+
+
+@needs_bash
+def test_a_docs_only_run_keeps_the_full_gates_marker(gate_repo: Path, stubs: Path) -> None:
+    green = _git(gate_repo, "rev-parse", "HEAD")
+    assert _gate(gate_repo, stubs)[0] == 0
+    _commit(gate_repo, {"README.md": "# Readme\nMore.\n"})
+    assert _gate(gate_repo, stubs)[0] == 0
+    _commit(gate_repo, {"README.md": "# Readme\nMore and more.\n"})
+    code, out, calls = _gate(gate_repo, stubs)
+    assert code == 0 and _uv(calls) == [], out
+    assert json.loads(_green(stubs).read_text(encoding="utf-8"))["head"] == green
+
+
+@needs_bash
+@pytest.mark.parametrize(
+    "change",
+    ["committed code", "uncommitted code", "untracked code", "forced", "not an ancestor"],
+)
+def test_anything_but_a_docs_only_change_runs_the_full_gate(
+    gate_repo: Path, stubs: Path, change: str
+) -> None:
+    env: dict[str, str] = {}
+    if change == "not an ancestor":
+        _git(gate_repo, "checkout", "-q", "-b", "side")
+        _commit(gate_repo, {"backend/a.py": "x = 2\n"})
+    assert _gate(gate_repo, stubs)[0] == 0
+    if change == "committed code":
+        _commit(gate_repo, {"README.md": "# Readme\nMore.\n", "backend/a.py": "x = 3\n"})
+    elif change == "uncommitted code":
+        (gate_repo / "backend" / "a.py").write_text("x = 3\n", encoding="utf-8")
+    elif change == "untracked code":
+        (gate_repo / "backend" / "b.py").write_text("y = 1\n", encoding="utf-8")
+    elif change == "forced":
+        _commit(gate_repo, {"README.md": "# Readme\nMore.\n"})
+        env["PRE_PR_FULL"] = "1"
+    else:
+        _git(gate_repo, "checkout", "-q", "main")
+        _commit(gate_repo, {"README.md": "# Readme\nMore.\n"})
+    code, out, calls = _gate(gate_repo, stubs, **env)
+    assert code == 0, out
+    assert "uv run pytest -v" in calls, (change, calls)
+    assert "carried forward" not in (stubs.parent / "gate.log").read_text(encoding="utf-8")
