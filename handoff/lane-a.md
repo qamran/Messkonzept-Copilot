@@ -134,6 +134,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Recent log
 
+- **03.12.2026 20:29** Development agent (MKC-32): lane file brought to the head for the second gate run: the rulings round's commits (`c105592`, `9cb3744`, `07abcd1`, `d4bc156`); `scripts/commit_report.py` lists one more commit over 200 lines, `07abcd1` 228 (the regenerated report).
+
 - **03.12.2026 20:29** Development agent (MKC-32): decisions 143 (4, 6), 144 (2) and 145 (3, 4), the backlog entry and the runbook's E4 section follow the rulings; this file has the section "Coordinator rulings on PR #430" and the changed pinned-interface lines. `test_e4_report.py`, `test_e4_cli.py`, `test_eval_docs.py`, `tests/test_cli.py`: `30 passed in 16.62s`; markdownlint on the changed Markdown files: `Summary: 0 error(s)`.
 
 - **03.12.2026 20:29** Development agent (MKC-32): the committed report regenerated: `eval/reports/031220262028-e4.json`, `.md`, `-e4-chart.csv` (20:27:52 to 20:28:03, throwaway database `mkc_e4_scratch`, dropped); the 19:55 report is removed. Overhead: steps 0, cost 0.0, time 0.231951 s.
@@ -1204,4 +1206,4 @@ PR #430 (`https://github.com/qamran/Messkonzept-Copilot/pull/430`) was opened at
 5. The trailer: fine.
 6. This file brought up to date in the same push.
 
-Test agent's test changed for ruling 1: `test_repeated_side_effects_are_0_for_full_and_the_lost_save_for_baseline` expects 2 for baseline at `kill_at_turn` (the save and the enqueue of MK-1 are both done again) and 1 at `kill_during_approval` (before: 1 in both), and the docstring of `ARM_FIELDS` names the `run_log` count. Commits: `c105592` (red tests), then the code, the regenerated report and the docs.
+Test agent's test changed for ruling 1: `test_repeated_side_effects_are_0_for_full_and_the_lost_save_for_baseline` expects 2 for baseline at `kill_at_turn` (the save and the enqueue of MK-1 are both done again) and 1 at `kill_during_approval` (before: 1 in both), and the docstring of `ARM_FIELDS` names the `run_log` count. Commits: `c105592` (red tests), `9cb3744` (the code), `07abcd1` (the regenerated report; 228 lines, over 200, generated), `d4bc156` (decisions, backlog, runbook).
