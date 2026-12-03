@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 11:24
+**Last updated:** 03.12.2026, 11:41
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-367` (`#367`), legal reasons never hold up a recommendation (PR #358 review notes 1, 3, 4): Testing, PR #385 (opened 03.12.2026 09:52, createdAt `2026-12-03T08:52:19Z`, assigned to `qamran`); the test agent's mutation pass is done (`de23a93`, "Mutation pass (MKC-367)"). The test agent's red tests: `a8f3e19`, `c688add`, `69c0372`, `b9c6a52` (red head `b9c6a52`). Development agent: sub-issues `#375` (MKC-367.1, the deadline and the bounded pool), `#376` (367.2, the why route's 503s), `#377` (367.3, the docs), assigned to `qamran`, on project 1, linked to `#367`; `#367` and `#375`–`#377` set to Testing on the board.
+- `MKC-367` (`#367`), legal reasons never hold up a recommendation (PR #358 review notes 1 to 4): Testing, PR #385 (opened 03.12.2026 09:52, createdAt `2026-12-03T08:52:19Z`, assigned to `qamran`); the test agent's mutation pass is done (`de23a93`, "Mutation pass (MKC-367)"); the coordinator merged `main` (`0840b3b`, MKC-360 and MKC-311) into the branch as `ca21fa2` (03.12.2026 11:32, conflicts in the status doc and the design log resolved); the next commit (this lane file) is the head. The test agent's red tests: `a8f3e19`, `c688add`, `69c0372`, `b9c6a52` (red head `b9c6a52`). Development agent: sub-issues `#375` (MKC-367.1, the deadline and the bounded pool), `#376` (367.2, the why route's 503s), `#377` (367.3, the docs), assigned to `qamran`, on project 1, linked to `#367`; `#367` and `#375`–`#377` set to Testing on the board.
 - Coordinator rulings (03.12.2026): the status doc's `- **MKC-51 done**` line may be fixed (only its "no model call" phrase); a conditional result has no recommended concept, so `legal_reasons` is `null` and no search runs (`ambiguous` still searches); a prompt file without its sections is 503 on the why route; an embedder build that raises any exception is 503 on the why route and `unavailable` on the recommend route; decision 129 stands (a raising guard gives `not_checked`; only an expired deadline or a busy pool gives `unavailable`). Recorded in decisions 135–137.
 
 ### Built (MKC-367)
@@ -151,6 +151,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **03.12.2026 11:41** Test agent: after the coordinator's merge of `main` into the branch (`ca21fa2`, 11:32): the docs-drift findings fixed (review notes 1 to 4 in "In progress"; the merge recorded; the PR body's red-tests diff runs against the pre-merge head `646d9f2`).
 - **03.12.2026 11:24** Test agent: mutation pass on the MKC-367 production code, written up under "Mutation pass (MKC-367)": 53 tried, 48 killed, 5 survived (3 E, 2 NE); first run 33 killed, 20 survived; `de23a93` (`tests/rag/test_legal_reasons_deadline_gaps.py`, `12 passed in 7.81s`) killed 15 of the 20. The batch stopped early on the coordinator's token rule.
 - **03.12.2026 09:52** Development agent: `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d bash scripts/pre_pr.sh` exit 0 at `97353ba`: `2928 passed, 5 skipped, 24 deselected, 6 warnings in 380.41s (0:06:20)`; `7 commits in origin/main..HEAD`; over 200 lines: `a8f3e19` 397, `69c0372` 202 (the test agent's red files). Body checked with `--body` (exit 0). The three red files run three times: `32 passed in 18.34s`, `32 passed in 10.54s`, `32 passed in 9.67s`. Pushed; PR #385 opened (createdAt `2026-12-03T08:52:19Z`), assigned to `qamran`; `#367` and `#375`–`#377` set to Testing.
 - **03.12.2026 09:43** Development agent: MKC-367.3, the docs. `tests/rag/test_legal_reasons_docs.py -q`: `14 passed in 0.81s`; every `scripts/check_*.py` exits 0; `markdownlint-cli2@0.18.1` on the six changed Markdown files: `Summary: 0 error(s)`.
