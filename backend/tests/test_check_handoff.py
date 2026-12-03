@@ -23,6 +23,9 @@ assert TEMPLATE_STAMP, "handoff/TEMPLATE.md has no stamp"
 def root(tmp_path: Path) -> Path:
     shutil.copy(ROOT / "HANDOFF.md", tmp_path / "HANDOFF.md")
     shutil.copytree(ROOT / "handoff", tmp_path / "handoff")
+    status = "docs/241120261430-project-status.md"  # MKC-396 (4): its state words
+    (tmp_path / "docs").mkdir()
+    shutil.copy(ROOT / status, tmp_path / status)
     for lane in (tmp_path / "handoff").glob("lane-*.md"):
         lane.unlink()
     return tmp_path

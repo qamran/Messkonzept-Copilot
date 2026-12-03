@@ -1,6 +1,6 @@
 # Lane X: lane name
 
-**Last updated:** 27.11.2026, 19:20
+**Last updated:** 03.12.2026, 16:38
 
 Copy this file to `handoff/lane-<x>.md` when a lane starts (decision 61). Only this lane's agents write it; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -8,6 +8,7 @@ Copy this file to `handoff/lane-<x>.md` when a lane starts (decision 61). Only t
 - **Branch and worktree:** `mkc-<n>-<slug>`
 - **Owns:** the packages of this lane (AGENTS.md "Parallel lanes")
 - **Decision numbers:** the lane's block in the status doc
+- **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 

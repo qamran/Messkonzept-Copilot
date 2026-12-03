@@ -89,7 +89,7 @@ Why a separate test agent:
 - **Merge queue:**
   - one merge at a time, by the coordinator's order
   - review starts only when `gh pr checks` is green
-  - after each merge, every other open PR is updated from `main` (required by branch protection) and CI runs again; a migration re-chain happens here
+  - after each merge, every other open PR is updated from `main` (required by branch protection) and CI runs again; a migration re-chain happens here (changed 03.12.2026 by decision 142, MKC-396: branches need not be up to date; a PR is updated only on a conflict, or after another migration or `uv.lock` PR merged; AGENTS.md "Merge queue")
 - **Deploys:**
   - each merge deploys (the `cd` workflow); the coordinator approves the gates after each PASS merge (decision 51)
   - with several merges in a row, the coordinator approves them in order and checks production after each

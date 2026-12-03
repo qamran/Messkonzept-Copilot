@@ -52,6 +52,9 @@ TERMS = [
     "docs-fresh pass",
     "docs-drift pass",
     "scripts/pr_docs_report.py",
+    # MKC-396, decision 142: the faster merge loop
+    "only when GitHub reports a conflict",
+    "docs-only gate",
 ]
 
 # MKC-309.2: each role's bullet under "## Roles" names its own pass (case-insensitive).
@@ -60,8 +63,19 @@ ROLE_RULES = {
     "- **Development agent": "docs-fresh pass",
 }
 
-# MKC-334, decision 131: ticket-flow step 4 names the PR-naming step (case-sensitive).
-STEP_4 = ["PR #<n>", "restart file", "pre_pr.sh"]
+# MKC-334, decision 131: ticket-flow step 4 named the PR-naming step. MKC-396 (decision
+# 142) dropped it: step 4 names the gate, the `--pr <n>` body check and the docs-only gate
+# (case-sensitive), and no PR-naming commit (`PR #<n>`).
+STEP_4 = ["pre_pr.sh", "--pr <n>", "docs-only"]
+STEP_4_GONE = "PR #<n>"
+
+# MKC-396, decision 142: each bullet (by its start) names its rule (case-sensitive).
+BULLET_RULES = {
+    "- **Merge queue:**": ["only when GitHub reports a conflict", "migration", "uv.lock"],
+    "- **Coordinator": ["`ci` run on `main`"],
+    "  - Status doc": ["coordinator only", "Lanes never edit the status doc"],
+    "- [ ] **Docs updated:**": ["touches no status-doc line"],
+}
 
 # MKC-334, decision 131 (5): the installed commit-msg hook is a hand-written shell hook; an
 # install that writes the commit-msg hook (`--hook-type commit-msg`) moves it to
@@ -121,6 +135,16 @@ def hook_and_step_problems(text: str) -> list[str]:
         found.append("AGENTS.md: does not name the installed shell hook (/bin/sh)")
     step = _step_4(text)
     found += [f"AGENTS.md: ticket-flow step 4 does not name '{w}'" for w in STEP_4 if w not in step]
+    if STEP_4_GONE in step:
+        found.append(f"AGENTS.md: ticket-flow step 4 names a PR-naming commit ('{STEP_4_GONE}')")
+    return found
+
+
+def bullet_problems(text: str) -> list[str]:
+    found: list[str] = []
+    for start, rules in BULLET_RULES.items():
+        line = next((l for l in text.splitlines() if l.startswith(start)), "")
+        found += [f"AGENTS.md: bullet '{start.strip()}' does not name '{r}'" for r in rules if r not in line]
     return found
 
 
@@ -161,6 +185,7 @@ def problems(root: Path = ROOT) -> list[str]:
             found += [f"AGENTS.md: review checklist missing '{c}'" for c in CHECKLIST if c not in section]
         found += hook_and_step_problems(text)
         found += restart_files_problems(text)
+        found += bullet_problems(text)
         for bullet, rule in ROLE_RULES.items():
             line = next((l for l in text.splitlines() if l.startswith(bullet)), "")
             if rule not in line.lower():

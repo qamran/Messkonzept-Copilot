@@ -17,6 +17,15 @@
 # checks the PR body (from PR_BODY, a draft file; an open PR's body is checked after its
 # edit with --pr N) and the restart file against the head. MKC-305: the last step runs the
 # report once more exactly as CI's `docs` job does (no body, base origin/main).
+#
+# MKC-396 (decision 142): a fully passing gate keeps a green marker (green.json next to the
+# gate log: the head and its pytest line), only when its tree held no uncommitted code. When
+# every file changed since that head (commits without rename detection, working tree and
+# untracked files) is a `.md` file outside `backend/` (its prompts ship in the image), the
+# backend steps are skipped and the marker's pytest line is carried forward, marked with its
+# head; the docs steps, the commit check and the report still run. A failed full gate
+# removes the marker; a failed docs-only gate keeps it. CI runs the full `backend` job on
+# every push regardless. Set PRE_PR_FULL=1 to force the full gate.
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -24,7 +33,45 @@ BASE="${1:-origin/main}"
 LOG="${PRE_PR_LOG:-$ROOT/.cache/pre_pr/gate.log}"
 mkdir -p "$(dirname "$LOG")"
 : > "$LOG"
+GREEN="$(dirname "$LOG")/green.json"
 failed=()
+
+# MKC-396: the head of the last fully passing gate, when only Markdown changed since then.
+docs_only_since() {
+  local head changed tree
+  [ "${PRE_PR_FULL:-0}" = "1" ] && return 1
+  [ -f "$GREEN" ] || return 1
+  head="$(sed -n 's/.*"head": *"\([0-9a-f]\{40\}\)".*/\1/p' "$GREEN")"
+  [ -n "$head" ] || return 1
+  git -C "$ROOT" merge-base --is-ancestor "$head" HEAD 2>/dev/null || return 1
+  # The commits since the marker (round 2 F1: the tree alone can hide a committed change),
+  # then the working tree and untracked files; a failing git call never reads as "no code".
+  changed="$(git -C "$ROOT" diff --name-only --no-renames "$head" HEAD)" || return 1
+  tree="$(tree_changes)" || return 1
+  if printf '%s\n%s\n' "$changed" "$tree" | code_paths >/dev/null; then
+    return 1
+  fi
+  echo "$head"
+}
+# The paths a docs-only gate can't skip: not `.md`, or under backend/ (review round 1, N1).
+code_paths() {
+  awk 'NF && (!/\.md$/ || /^backend\//) { found = 1; print } END { exit !found }'
+}
+# The files the working tree changed against HEAD, then the untracked ones.
+tree_changes() {
+  git -C "$ROOT" diff --name-only --no-renames HEAD || return 1
+  git -C "$ROOT" ls-files --others --exclude-standard || return 1
+}
+# Uncommitted or untracked code: a pytest line from this tree is not the head's (F1 (b)).
+# A failing git call counts as dirty, so no marker is written (round 2 N9).
+dirty_code() {
+  local tree
+  tree="$(tree_changes)" || return 0
+  printf '%s\n' "$tree" | code_paths >/dev/null
+}
+green_line() {
+  sed -n 's/.*"pytest": *"\(.*\)"}.*/\1/p' "$GREEN"
+}
 
 if ! python3 -c 'import sys' >/dev/null 2>&1; then
   python3() { "${PYTHON:-python}" "$@"; }
@@ -102,11 +149,20 @@ docs_report_ci() {
   python3 scripts/pr_docs_report.py --base origin/main
 }
 
-step "backend: uv sync --locked" backend_sync
-step "backend: ruff check" backend_ruff
-step "backend: ruff format --check" backend_format
-step "backend: mypy" backend_mypy
-step "backend: pytest" backend_pytest
+GREEN_HEAD="$(docs_only_since)"
+if [ -n "$GREEN_HEAD" ]; then
+  {
+    echo "== backend: skipped, docs only since the green gate at ${GREEN_HEAD:0:7}"
+    echo "pytest carried forward from the green gate at $GREEN_HEAD"
+    green_line
+  } | tee -a "$LOG"
+else
+  step "backend: uv sync --locked" backend_sync
+  step "backend: ruff check" backend_ruff
+  step "backend: ruff format --check" backend_format
+  step "backend: mypy" backend_mypy
+  step "backend: pytest" backend_pytest
+fi
 step "docs: markdownlint" docs_markdownlint
 step "docs: check scripts" docs_check_scripts
 step "docs: deploy script tests" docs_deploy_tests
@@ -118,8 +174,19 @@ step "docs: PR docs report, as CI runs it" docs_report_ci
 
 echo
 if [ "${#failed[@]}" -eq 0 ]; then
+  if [ -z "$GREEN_HEAD" ] && ! dirty_code; then
+    # MKC-396: a full gate passed on the head's own tree; keep its head and pytest line.
+    # A pytest summary line holds no `"` or `\`, so it goes into the JSON as it is.
+    line="$(grep -E '^=+ [0-9]+ (passed|failed|error)' "$LOG" | tail -n 1 | tr -d '\r')"
+    if [ -n "$line" ]; then
+      printf '{"head": "%s", "pytest": "%s"}\n' "$(git -C "$ROOT" rev-parse HEAD)" "$line" > "$GREEN"
+    fi
+  fi
   echo "pre-PR gate: all steps passed"
   exit 0
+fi
+if [ -z "$GREEN_HEAD" ]; then
+  rm -f "$GREEN"  # a failed full gate leaves no marker; a failed docs-only gate keeps it
 fi
 echo "pre-PR gate FAILED: ${failed[*]}"
 exit 1

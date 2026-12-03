@@ -3,8 +3,9 @@
 (6) The installed `commit-msg` hook is the hand-written shell hook (MKC-246); running
 `pre-commit install --hook-type commit-msg` moves it to `commit-msg.legacy`, which
 pre-commit can't run on Windows (`/bin/sh` not found), and every commit fails.
-(7) Naming the PR in the restart file needs a commit after the number exists, plus a
-fresh gate run: ticket-flow step 4 says so.
+(7) Naming the PR in the restart file needed a commit after the number existed, plus a
+fresh gate run. MKC-396 (5) dropped that commit: ticket-flow step 4 names the gate, the
+`--pr <n>` body check and the docs-only gate, and no PR-naming commit.
 
 `scripts/check_agents.py` (run by CI's `docs` job) holds both lines.
 """
@@ -71,11 +72,13 @@ def test_agents_md_names_the_installed_shell_hook() -> None:
 # ---- (7) the PR-naming step ----
 
 
-def test_ticket_flow_step_4_names_the_pr_naming_step() -> None:
+def test_ticket_flow_step_4_has_no_pr_naming_commit() -> None:
+    """MKC-396 (5): no commit names the PR; the body is checked with `--pr <n>`."""
     step = _step_4((ROOT / "AGENTS.md").read_text(encoding="utf-8"))
-    assert "PR #<n>" in step, step
-    assert "restart file" in step.lower(), step
+    assert "PR #<n>" not in step, step
     assert "pre_pr.sh" in step, step
+    assert "--pr <n>" in step, step
+    assert "docs-only" in step, step
 
 
 # ---- check_agents.py holds both lines ----
@@ -98,9 +101,11 @@ def test_check_agents_catches_the_old_hook_line(tmp_path: Path) -> None:
     assert check_agents.problems(root) != []
 
 
-def test_check_agents_catches_a_step_4_without_the_pr_naming_step(tmp_path: Path) -> None:
+def test_check_agents_catches_the_pr_naming_commit_back_in_step_4(tmp_path: Path) -> None:
     text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
-    root = _copy(tmp_path, text.replace("PR #<n>", "the PR"))
+    step = _step_4(text)
+    old = step + " Then name the PR: commit `PR #<n>` into the restart file."
+    root = _copy(tmp_path, text.replace(step, old))
     assert check_agents.problems(root) != []
 
 
@@ -137,14 +142,12 @@ def test_check_agents_catches_a_missing_shell_hook(tmp_path: Path) -> None:
     assert check_agents.problems(root) != []
 
 
-@pytest.mark.parametrize("word", ["PR #<n>", "restart file", "pre_pr.sh"])
+@pytest.mark.parametrize("word", ["pre_pr.sh", "--pr <n>", "docs-only"])
 def test_check_agents_catches_a_word_missing_from_step_4_only(tmp_path: Path, word: str) -> None:
-    """The word is gone from step 4 but still elsewhere in AGENTS.md."""
+    """The word is gone from step 4."""
     text = _agents()
     step = _step_4(text)
     assert word in step
-    rest = text.replace(step, "")
-    assert word in rest or word == "PR #<n>", word
     root = _copy(tmp_path, text.replace(step, step.replace(word, "it")))
     assert check_agents.problems(root) != []
 

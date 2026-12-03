@@ -170,6 +170,9 @@ def test_a_bumped_template_stamp_passes_the_handoff_tests(tmp_path: Path) -> Non
     shutil.copy(ROOT / "scripts" / "check_handoff.py", tmp_path / "scripts" / "check_handoff.py")
     shutil.copy(ROOT / "HANDOFF.md", tmp_path / "HANDOFF.md")
     shutil.copytree(ROOT / "handoff", tmp_path / "handoff")
+    status = "docs/241120261430-project-status.md"  # MKC-396: check_handoff.py reads it
+    (tmp_path / "docs").mkdir()
+    shutil.copy(ROOT / status, tmp_path / status)
     tests = tmp_path / "backend" / "tests"
     tests.mkdir(parents=True)
     shutil.copy(
