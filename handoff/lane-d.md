@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 09:28
+**Last updated:** 03.12.2026, 09:39
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,15 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-367` (`#367`), legal reasons never hold up a recommendation (PR #358 review notes 1, 3, 4): In progress. The test agent's red tests are committed, not pushed: `a8f3e19`, `c688add`, `69c0372` and the fix of the status-doc checks in the commit after `69c0372` (red head: this file's last commit); the development agent builds next. No sub-issues yet (the development agent creates them).
+- `MKC-367` (`#367`), legal reasons never hold up a recommendation (PR #358 review notes 1, 3, 4): In progress. The test agent's red tests: `a8f3e19`, `c688add`, `69c0372`, `b9c6a52` (red head `b9c6a52`). Development agent: sub-issues `#375` (MKC-367.1, the deadline and the bounded pool), `#376` (367.2, the why route's 503s), `#377` (367.3, the docs), assigned to `qamran`, on project 1, linked to `#367`, In progress.
+- Coordinator rulings (03.12.2026): the status doc's `- **MKC-51 done**` line may be fixed (only its "no model call" phrase); a conditional result has no recommended concept, so `legal_reasons` is `null` and no search runs (`ambiguous` still searches); a prompt file without its sections is 503 on the why route; an embedder build that raises any exception is 503 on the why route and `unavailable` on the recommend route; decision 129 stands (a raising guard gives `not_checked`; only an expired deadline or a busy pool gives `unavailable`). Recorded in decisions 135–137.
+
+### Built (MKC-367)
+
+- `Settings.legal_reasons_deadline_seconds` (`MKC_LEGAL_REASONS_DEADLINE_SECONDS`, default 6.0, above 0), block `MKC-367` in `config.py` and `.env.example`.
+- `mkc.rag.answer.legal_reasons_within(bind, facts, *, embedder, decisions, deadline, min_cosine)`: the bounded pool (`SEARCH_WORKERS = 2`, a `ThreadPoolExecutor` plus a `BoundedSemaphore` taken without blocking, so a busy pool is `unavailable` at once, never queued), its own `Session(bind)` per search, `future.result(timeout=...)`. `find_legal_reasons` stays the synchronous search and gains `until` (a `time.monotonic()` value): past it, no further guard decision (`DeadlineExpiredError`, so an outliving call stops early).
+- Recommend route (lane B's `advisor/api.py`, the legal-reasons wiring only): no recommended concept returns the recommendation with `legal_reasons` `null`; otherwise `legal_reasons_within(session.get_bind(), ...)` with the deadline and floor from `get_settings()` per request.
+- Changed own test (not the test agent's): `tests/rag/test_why_policy.py::test_the_configured_floor_reaches_the_legal_reasons` used the conditional PV site, which recommends no concept now (decision 136); it uses the ambiguous PV site (`facts(pv=pv())`, also no `§` in its query).
 
 ### Red tests (MKC-367)
 
@@ -128,11 +136,12 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. Development agent: build MKC-367 to the pinned interfaces (sub-issues, decisions 135–137, the docs), make the red tests green, then the PR.
+1. Development agent: MKC-367.2 (the why route's 503s), MKC-367.3 (the docs), then the gate and the PR.
 2. Test agent: mutation pass on the development agent's code.
 
 ## Recent log
 
+- **03.12.2026 09:39** Development agent: MKC-367.1, the deadline and the bounded pool (see "Built (MKC-367)"). `tests/rag/test_legal_reasons_deadline.py -q`: `11 passed in 23.19s`. `tests/rag tests/advisor -q` (before 367.2 and the docs): `16 failed, 717 passed, 2 deselected in 200.28s (0:03:20)`: the 6 why-route 503 tests and 9 doc tests (next sub-issues) and my own `test_the_configured_floor_reaches_the_legal_reasons` (its conditional site now has no search; changed to the ambiguous PV site, then green).
 - **03.12.2026 09:28** Test agent: the status-doc checks narrowed (only the `- **MKC-51 done**` line; spend lines in the section may say "no model call") and the `answer.py` check reads the paragraph naming `find_legal_reasons`; every doc test seen failing on its stale line (`--tb=line`). The three files: `28 failed, 4 passed in 31.15s`.
 - **03.12.2026 09:22** Test agent: MKC-367 red tests `test_legal_reasons_deadline.py`, `test_why_unavailable.py`, `test_legal_reasons_docs.py`: `28 failed, 4 passed in 28.29s` (reasons and pinned interfaces above). Neighbours `tests/rag tests/advisor` without them: `701 passed, 34 deselected, 4 warnings in 149.01s (0:02:29)`. Not pushed.
 - **03.12.2026 01:30** Test agent: mutation pass on `c1f38c7`, written up under "Mutation pass (MKC-51)". Backend 93 tried, 86 killed, 7 survived (2 E, 5 NE); frontend 37 tried, 37 killed. New tests: `6ba91f6` (00:09, `tests/rag/test_legal_reasons_never_fail.py`, `11 passed in 22.76s`), `33ba32c` (01:19, `tests/rag/test_why_mutation_gaps.py`, `11 passed in 3.16s`), `429a5a4` (01:29, `WhyPanel.mutation.test.tsx`, `Tests  8 passed (8)`). CI's frontend commands at `429a5a4`: `npm ci` exit 0, `npm run lint` and `npm run typecheck` clean, `npm test`: `Test Files  71 passed (71)`, `Tests  369 passed (369)`, `npm run build` built. My first backend batch ran in the shared scratchpad folder `mut` and overwrote lane B's `run.py` there; I stopped it, reverted its open mutant in lane-d (`git status` clean), moved to `mut-lane-d` and reran every mutant; no result above comes from that first batch.

@@ -27,13 +27,16 @@ run is `unavailable`.
 import json
 import logging
 import re
+import threading
+import time
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import bindparam, text
+from sqlalchemy import Connection, Engine, bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Session
 from sqlalchemy.types import BigInteger
@@ -143,9 +146,24 @@ def _relevant(
     return [c for c in chunks if is_relevant(c, min_cosine)]
 
 
-def _screen(chunks: Sequence[RetrievedChunk], decisions: DecisionClient | None) -> list[Guard]:
+class DeadlineExpiredError(TimeoutError):
+    """The legal reasons' deadline passed; nobody waits for the rest of the search."""
+
+
+def _check(until: float | None) -> None:
+    if until is not None and time.monotonic() >= until:
+        raise DeadlineExpiredError("the legal reasons' deadline passed")
+
+
+def _screen(
+    chunks: Sequence[RetrievedChunk],
+    decisions: DecisionClient | None,
+    *,
+    until: float | None = None,
+) -> list[Guard]:
     """One guard verdict per chunk: `not_checked` without a decision client or when the
-    guard raises (then `flagged` is None)."""
+    guard raises (then `flagged` is None). Past `until` (a `time.monotonic()` value) no
+    further guard decision is asked: `DeadlineExpiredError`."""
     if decisions is None:
         return ["not_checked" for _ in chunks]
 
@@ -154,6 +172,7 @@ def _screen(chunks: Sequence[RetrievedChunk], decisions: DecisionClient | None) 
 
     verdicts: list[Guard] = []
     for chunk in chunks:
+        _check(until)
         flagged = screen(guard, chunk.text)
         verdicts.append("not_checked" if flagged is None else "flagged" if flagged else "clean")
     return verdicts
@@ -212,10 +231,12 @@ def find_legal_reasons(
     embedder: QueryEmbedder | None,
     decisions: DecisionClient | None,
     min_cosine: float | None = None,
+    until: float | None = None,
 ) -> LegalReasons:
     """The relevant passages for the site, quoted with their sources. Never raises: a search
     that cannot run (no embedder, a provider or database error) is `unavailable`. The search
-    runs in a savepoint, so a database error leaves the caller's transaction usable."""
+    runs in a savepoint, so a database error leaves the caller's transaction usable. Past
+    `until` (a `time.monotonic()` value) it asks no further guard decision: `unavailable`."""
     if embedder is None:
         return LegalReasons(status="unavailable")
     try:
@@ -225,7 +246,7 @@ def find_legal_reasons(
             )
         if not relevant:
             return LegalReasons(status="not_covered")
-        guards = _screen(relevant, decisions)
+        guards = _screen(relevant, decisions, until=until)
         with session.begin_nested():
             found = _quote(session, relevant, guards)
     except Exception as error:
@@ -233,6 +254,62 @@ def find_legal_reasons(
         log.warning("legal reasons unavailable: %s", type(error).__name__)
         return LegalReasons(status="unavailable")
     return LegalReasons(status="found", passages=[f.quote for f in found])
+
+
+SEARCH_WORKERS = 2
+"""Searches that may run at once (decision 135). A call that outlives its deadline keeps its
+worker until the provider's own timeout ends it; with every worker busy, a new request is
+`unavailable` at once instead of waiting in a queue."""
+
+_pool = ThreadPoolExecutor(max_workers=SEARCH_WORKERS, thread_name_prefix="legal-reasons")
+_slots = threading.BoundedSemaphore(SEARCH_WORKERS)
+
+
+def legal_reasons_within(
+    bind: Engine | Connection,
+    facts: SiteFacts,
+    *,
+    embedder: QueryEmbedder | None,
+    decisions: DecisionClient | None,
+    deadline: float,
+    min_cosine: float | None = None,
+) -> LegalReasons:
+    """`find_legal_reasons` with one overall deadline (`MKC_LEGAL_REASONS_DEADLINE_SECONDS`,
+    decision 135). The search runs in the bounded pool with its own session on `bind`, never
+    the caller's. Never raises: no embedder, a busy pool or an expired deadline is
+    `unavailable`; the recommendation does not wait for the call that is still running."""
+    if embedder is None:
+        return LegalReasons(status="unavailable")
+    if not _slots.acquire(blocking=False):
+        log.warning("legal reasons unavailable: every search worker is busy")
+        return LegalReasons(status="unavailable")
+    until = time.monotonic() + deadline
+
+    def search() -> LegalReasons:
+        try:
+            with Session(bind) as session:
+                return find_legal_reasons(
+                    session,
+                    facts,
+                    embedder=embedder,
+                    decisions=decisions,
+                    min_cosine=min_cosine,
+                    until=until,
+                )
+        finally:
+            _slots.release()
+
+    try:
+        future = _pool.submit(search)
+    except Exception as error:
+        _slots.release()
+        log.warning("legal reasons unavailable: %s", type(error).__name__)
+        return LegalReasons(status="unavailable")
+    try:
+        return future.result(timeout=max(0.0, until - time.monotonic()))
+    except Exception as error:
+        log.warning("legal reasons unavailable: %s", type(error).__name__)
+        return LegalReasons(status="unavailable")
 
 
 # --- "ask why" (feature 73) -----------------------------------------------------------------

@@ -141,10 +141,12 @@ def test_the_configured_floor_reaches_the_legal_reasons(
     from tests.advisor.scenarios import facts, pv
     from tests.rag.why_fixtures import RECOMMEND
 
-    site = facts(pv=pv(generation_metered=None)).model_dump(mode="json")
+    # MKC-367 (decision 136): a site with a recommended concept (PV, ambiguous); the
+    # conditional PV site of MKC-51 recommends none, so it no longer searches.
+    site = facts(pv=pv()).model_dump(mode="json")
     from mkc.rag.answer import legal_query
 
-    assert "§" not in legal_query(facts(pv=pv(generation_metered=None)))
+    assert "§" not in legal_query(facts(pv=pv()))
 
     def reasons() -> Any:
         response = why.client.post(RECOMMEND, json=site, headers=user())
