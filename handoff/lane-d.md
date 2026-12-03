@@ -198,6 +198,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **03.12.2026 19:46** Development agent: MKC-52.3 (`#417`): the `e7_judge` role in `models/types.py`, `models.yaml` and `tests/models/test_config.py`'s role set (ruling 2).
 - **03.12.2026 19:46** Development agent: MKC-52.2 (`#416`): `mkc.eval.e7_set` and `eval/e7/questions.yaml` (21 questions: 14 dev, 7 test; slots empty and unverified); own tests `tests/eval/test_e7_set_more.py`.
 - **03.12.2026 19:44** Development agent: MKC-52.1 (`#414`): the retriever's mode switch; sub-issues `#414`, `#416`, `#417`, `#418` created, assigned, on the board, In progress.
 - **03.12.2026 19:38** Test agent: after the advisor's review: the mode-switch docstring no longer calls the reference side's place free (the trace test pins it out of single modes); two judge-prompt pins and the CLI's item-id exit added under "Pinned interfaces (MKC-52)"; the MKC-367 entry marked merged. `uv run mypy` (src): `Success: no issues found in 120 source files`; markdownlint on this file: `Summary: 0 error(s)`.
