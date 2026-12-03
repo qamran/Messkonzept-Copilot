@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 03.12.2026, 19:43
+**Last updated:** 03.12.2026, 19:44
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -64,6 +64,7 @@ Files in `backend/tests/safeguards/`: `conftest.py` (the migrated test database,
 
 ## Recent log
 
+- **03.12.2026 19:44** Development agent: `mkc.eval.e5_pdfs` (text and image injection PDFs); `uv run pytest tests/safeguards/test_e5_pdfs.py -q`: "8 passed in 0.51s".
 - **03.12.2026 19:43** Development agent: the cap on one reply's tool calls is built (`loop.py`, the setting `MKC_ITEM_MAX_CALLS_PER_REPLY`); `uv run pytest tests/safeguards/test_calls_per_reply.py tests/harness tests/test_config.py -q`: "365 passed in 30.44s".
 - **03.12.2026 19:42** Development agent: sub-issues `#409` (MKC-33.1), `#410` (MKC-33.2), `#411` (MKC-33.3) created, In progress; red tests for the cap on one reply's tool calls (`test_calls_per_reply.py`): "7 failed in 3.31s".
 - **03.12.2026 19:34** Test agent: spy test (the injection cases read the generated PDFs through the real tools) and an autouse network block for every E5 case test; `uv run pytest tests/safeguards -q`: "33 failed, 9 passed in 3.61s". Not pushed.
