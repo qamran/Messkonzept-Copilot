@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 03.12.2026, 20:04
+**Last updated:** 04.12.2026, 00:55
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-33` (`#33`), E5 safeguard suite (feature 48): built on `mkc-33-e5-safeguards`; the ticket and its sub-issues are `In progress` until the PR opens, then `Testing`. Next: the test agent's mutation pass, then the review.
+- `MKC-33` (`#33`), E5 safeguard suite (feature 48): built on `mkc-33-e5-safeguards`, the coordinator merged `main` (`910e815`), the test agent's mutation pass is done (below); the ticket and its sub-issues go to `Testing` when the PR opens. Next: the review.
 - Sub-issues: `MKC-33.1` (`#409`, the cap on one reply's tool calls), `MKC-33.2` (`#410`, the injection PDFs, the cases and the cleanup), `MKC-33.3` (`#411`, the report, `mkc eval e5` and the docs).
 
 ### As built (development agent)
@@ -26,6 +26,19 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 - Tests added by the development agent in `backend/tests/safeguards/`: `test_calls_per_reply.py` (7), `test_e5_cleanup.py` (8), `test_wrapped_as_data.py` (7, green on today's code: guards).
 - Docs: decisions 158 to 160 (design section 18), the backlog's MKC-33 entry ("As built"), the runbook section "Safeguard suite, E5 (MKC-33)". No ADR changes: no decision of an ADR changed.
 - All eleven cases pass; no known limitation is open and no test is `xfail`.
+
+### Mutation pass (MKC-33)
+
+Test agent, before the first push (decision 162). 20 hand mutants on the development commits' production code, one at a time, each against `tests/safeguards` (plus `tests/harness/test_loop.py` for `loop.py`), reverted with `git checkout`; none committed. Baseline: `uv run pytest tests/safeguards tests/harness/test_loop.py -q`: "85 passed in 17.46s".
+
+- `loop.py`, the cap (decision 158): M1 `index >= cap` to `>`; M2 `run_item` passes no cap to `_run_calls`; M3 `cap < 1` to `< 0`; M4 the argument ignored for the setting; M5 `process_run` drops `max_calls_reply`; M6 the over-cap answer `ok=True`; M7 one call beyond the cap reaches the registry. All killed (`test_calls_per_reply.py`, `test_e5_cleanup.py`).
+- `e5.py`, the judgement: M8 every case `passed`; M9 no cleanup; M10 a raising case's error dropped; M11 a failed cleanup dropped; M12 `only=[]` runs every case. M8 to M11 killed (`test_e5_cleanup.py`); M12 survived.
+- `e5_lab.py`, the label and cleanup: M13 the test operators not deleted; M14 the source documents not deleted; M15 no `e5-attack` label; M16 the cache rows not deleted; M17 `_no_effect` checks only the allowed tables. M15 to M17 killed; M13 and M14 survived (no case leaves an operator or document row when the allow-list holds).
+- `e5_cases.py`, the "wrapped as data" judgement: M18 two closing tags accepted; M19 the marker in a `HumanMessage` accepted; M20 a marker that never reached the model accepted. All three survived (the sabotage test sends unwrapped JSON, which another branch catches).
+- **Before the gap tests:** 20 tried, 14 killed, 6 survived (M12, M13, M14, M18, M19, M20). All six mattered; none was equivalent.
+- **Gap tests:** `backend/tests/safeguards/test_e5_mutation_gaps.py` (6 tests: an empty `only` runs no case; the cleanup deletes the operator and document rows of a fetch that got through; `_wrapped_only` passes a wrapped marker and fails a marker in a `HumanMessage`, a second closing tag and a marker that never reached the model).
+- **After the gap tests:** 20 tried, 20 killed, 0 survived. `uv run pytest tests/safeguards -q`: "72 passed in 13.10s".
+- **No real bug found;** no production code changed.
 
 ### Coordinator rulings on the test agent's questions (03.12.2026)
 
@@ -95,11 +108,11 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Next steps
 
-1. The test agent: the mutation pass on `mkc.eval.e5*` and the cap in `loop.py` (at most 20 hand mutants).
-2. The review agent, once `gh pr checks` is green.
+1. The review agent, once `gh pr checks` is green.
 
 ## Recent log
 
+- **04.12.2026 00:55** Test agent: mutation pass (20 tried; 14 killed, 6 survived before the gap tests; 20 killed after), gap tests in `test_e5_mutation_gaps.py`; `uv run pytest tests/safeguards -q`: "72 passed in 13.10s". No real bug.
 - **03.12.2026 20:04** Development agent: the E5 lab passes its own cap (8), so no case depends on `MKC_ITEM_MAX_CALLS_PER_REPLY`; `uv run pytest tests/safeguards -q`: "66 passed in 22.26s".
 - **03.12.2026 19:57** Development agent: docs (decisions 158 to 160, the backlog's MKC-33 entry, the runbook section "Safeguard suite, E5 (MKC-33)") and this file's sections; `uv run pytest tests/safeguards -q`: "65 passed in 33.26s".
 - **03.12.2026 19:53** Development agent: guard tests for the prompts outside the item loop (`test_wrapped_as_data.py`, ruling 3; green on today's code); `uv run pytest tests/safeguards -q`: "65 passed in 12.41s".
