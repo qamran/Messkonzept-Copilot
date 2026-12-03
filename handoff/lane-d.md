@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 20:01
+**Last updated:** 03.12.2026, 20:25
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -242,6 +242,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **03.12.2026 20:25** Test agent: MKC-52 (`#52`), coordinator ruling 4: red test `backend/tests/eval/test_e7_report_notes.py` (the judged report's notes name what the judge saw and that the injection guard did not run): `1 failed, 1 passed in 0.80s`.
 - **03.12.2026 20:01** Development agent: MKC-52.2 (`#416`): the `source` pattern's word boundary restored; `tests/eval/test_e7_set.py tests/eval/test_e7_set_more.py`: `24 passed in 0.45s`; `ruff check`, `ruff format --check` clean.
 - **03.12.2026 20:00** Development agent: MKC-52.2 (`#416`): the set's `source` rule relaxed to the pinned prefix (this commit's pattern held a control character in place of the word boundary and failed 6 set tests; corrected in the next entry). All 17 `scripts/check_*.py` pass.
 - **03.12.2026 19:57** Development agent: MKC-52.4 (`#418`): decisions 152–154, ADR 004, the backlog entry, the runbook's E7 section, and this file's rulings, "Built", "Widened contract", "For the status doc" and "Follow-ups" sections.
