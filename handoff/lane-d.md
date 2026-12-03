@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 20:25
+**Last updated:** 03.12.2026, 20:29
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-52` (`#52`), E7 RAG evaluation (feature 74): built by the development agent (state: Testing once the PR is open; the PR body names the head and every commit). The test agent's red tests: `a796654` (mode switch), `0b4e3c2` (metrics, question set), `baf97d3` (runner, judge, report; 629 lines, over 200: disclosed in the PR), `1ba0d5d` (CLI), `f8fcda6` (pins made explicit; the red head). Sub-issues `#414` (MKC-52.1, mode switch), `#416` (52.2, the set), `#417` (52.3, metrics, runner, judge, report, CLI), `#418` (52.4, docs), all assigned to `qamran` and linked to `#52`. The test agent's tests are unchanged (`git diff f8fcda6 -- backend/tests/rag/test_retriever_modes.py backend/tests/eval/test_e7_metrics.py backend/tests/eval/test_e7_set.py backend/tests/eval/test_e7_runner.py backend/tests/eval/test_e7_cli.py backend/tests/eval/e7_fixtures.py` is empty).
+- `MKC-52` (`#52`), E7 RAG evaluation (feature 74): built by the development agent (state: Testing once the PR is open; the PR body names the head and every commit). The test agent's red tests: `a796654` (mode switch), `0b4e3c2` (metrics, question set), `baf97d3` (runner, judge, report; 629 lines, over 200: disclosed in the PR), `1ba0d5d` (CLI), `f8fcda6` (pins made explicit; the red head). Sub-issues `#414` (MKC-52.1, mode switch), `#416` (52.2, the set), `#417` (52.3, metrics, runner, judge, report, CLI), `#418` (52.4, docs), all assigned to `qamran` and linked to `#52`. The test agent's red tests are unchanged since the red head `f8fcda6` (`git diff f8fcda6 -- backend/tests/rag/test_retriever_modes.py backend/tests/eval/test_e7_metrics.py backend/tests/eval/test_e7_set.py backend/tests/eval/test_e7_runner.py backend/tests/eval/e7_fixtures.py` is empty), except the docstring of `backend/tests/eval/test_e7_cli.py`, which the test agent itself corrected in the mutation pass (ruling 1 on the development agent's questions: E7 does not replay; no test code changed).
 - Success criterion 3 (MKC-365's scope names the E7 live run, the gold-passage verification with hours logged, and setting `MKC_RAG_MIN_COSINE`) is already met in issue #365's body (read 03.12.2026: its "E7 (MKC-52)" and "MKC-51" scope bullets); no test can read GitHub, so the PR body cites it.
 
 ### Coordinator rulings (MKC-52, 03.12.2026)
@@ -34,12 +34,30 @@ Recorded in decisions 152–154.
 5. The backlog's `### MKC-52` entry is aligned with the amended issue (user task and live runs in MKC-365; our own metrics, no RAGAs package). Criterion 3 is met by issue #365's body; the PR body cites it.
 6. MKC-394 comes next in this lane and changes how the query is built; E7 keeps passing the question text unchanged.
 
+### Coordinator rulings on the development agent's questions (MKC-52, 03.12.2026)
+
+1. E7 runs only with `MKC_MODEL_MODE=live`, because `EmbeddingClient` has no record or replay: accepted. MKC-365 does one live run (the embeddings cost cents). The docstring of `backend/tests/eval/test_e7_cli.py` that said `--judge` replays is corrected.
+2. `not_covered` answers are left out of the judged means and counted beside them (`answers`): accepted.
+3. "RAGAs' metrics" in the design doc's tools table: accepted.
+4. The judge sees what the answering model saw; E7 runs without a decision client, so the injection guard does not run: accepted, and the report's notes must say so. They did not: the test agent added the note to `e7._notes` test-first (`backend/tests/eval/test_e7_report_notes.py`), a production edit the coordinator granted.
+
+### Mutation pass (MKC-52)
+
+By hand on the development commits' production code at `fb0633d` (`mkc/rag/retriever.py`, `mkc/eval/e7.py`, `mkc/eval/e7_set.py`, `mkc/rag/answer.py`), one mutant at a time, each reverted with `git checkout -- <file>`, none committed; the script is only in the lane's scratch folder. Command per mutant: `uv run pytest -q -x -p no:cacheprovider` on the files of that area (retriever: `tests/rag/test_retriever_modes.py`, `test_retriever.py`, `test_retriever_unit.py`, `test_retrieval_trace.py`, `test_reference_side.py`, `tests/eval/test_e7_runner.py`; E7 and the set: the six `tests/eval/test_e7_*.py` files; answer: `tests/rag/test_why_sourced.py`, `test_why_api.py`, `test_why_policy.py`, `test_why_mutation_gaps.py`, `tests/eval/test_e7_product_path.py`). Baseline on those and the neighbours: `138 passed in 17.46s`.
+
+- **22 tried (2 over the cap of 20: the test agent miscounted its list; said in its report), first run 17 killed, 5 survived.**
+- **Killed by the existing tests (17):** R1, R2 (a single mode also runs the other side's search), R3 (the reference side in a single mode); E1 (precision over the returned count, not k), E2 (recall counts two chunks of one gold passage twice), E3 (context precision adds 1/rank), E4 (None, not 0.0, when no context is useful), E5 (an `Answer` without contexts is judged), E6 (every exception marks the question `error`), E7 (`answers` filled without a judge), E10 (a `not_covered` answer is judged), E12 (a noncommittal answer gives None), E13 (the record is not sent to the faithfulness judge), E14 (`scored` from the slots, not the gold keys); S1 (a rejected slot stays gold), S2 (a slot with only a `source_id` passes the check); A1 (`sent` in reverse order).
+- **Gap tests** `backend/tests/eval/test_e7_mutation_gaps.py` (5 tests, `5 passed in 4.25s` on the real code) killed all 5 survivors: E8 (`passed` when hybrid recall@5 is above 0, not 1.0), E9 (`gold_unverified` counts a slot the user rejected), E11 (a question that retrieved nothing still reaches the answer step, so the product path would report `not_covered` instead of `no_context`), S3 (`disagreements` lists a slot the user has verified), A2 (a "not covered" `SourcedAnswer` without its record).
+- **Final: 22 tried, 22 killed, 0 survived.** No E or NE survivor. Not tried, as equivalent by reading: the `answered` filter in `e7_report`'s judged means (a question that is not answered has no judged value, and `_mean` drops None), so ruling 2 is enforced in `_judged` and `why_answerer` (E5, E10).
+- **No real bug found.**
+
 ### Built (MKC-52)
 
 - **Mode switch (`#414`):** `mkc.rag.retriever.MODES` and `retrieve(..., mode="hybrid")`; a single mode runs only its own side's SQL (the query is still embedded, for `cosine`).
 - **The set (`#416`):** `mkc.eval.e7_set` (`GoldSlot`, `Question`, `QuestionSet`, `load_questions`, `check_questions`, `disagreements`); `eval/e7/questions.yaml` with 21 questions (14 dev, 7 test), every slot empty and `verified: null`, every `record_key` null. The models check the shape only, so each rule about an item is reported with its id.
 - **Runner, judge, report (`#417`):** `mkc.eval.e7` (`precision_at_k`, `recall_at_k`, `context_precision`, `run_e7`, `e7_report`, `why_answerer`, `CallMeter`, `make_embedder`); one role `e7_judge` (`anthropic/claude-haiku-5.5`) in `models/types.py` and `models.yaml`; the prompts `e7_faithfulness.v1`, `e7_answer_relevancy.v1`, `e7_context_precision.v1`; `mkc.rag.answer.answer_why_sourced` (`SourcedAnswer`, `record_data`), with `answer_why` delegating to it; the `mkc eval e7` block at the end of `cli.py`.
 - **Docs (`#418`):** decisions 152–154 (design section 18); the design doc's four E7 lines that named RAGAs as a package (the budget row, the eval table's E7 row, the tools table's row 8, feature 74); ADR 004's MKC-52 bullet; the backlog's `### MKC-52` entry; the runbook's section "RAG evaluation, E7 (MKC-52)".
+- **Test agent, mutation pass:** `backend/tests/eval/test_e7_report_notes.py` (2) with the judged report's note (ruling 4 on the development agent's questions), `backend/tests/eval/test_e7_mutation_gaps.py` (5).
 - **Own tests:** `backend/tests/eval/test_e7_set_more.py` (5), `backend/tests/eval/test_e7_product_path.py` (14), `backend/tests/rag/test_why_sourced.py` (4).
 - **Changed outside the grants' file list:** `backend/src/mkc/models/types.py` (the `Role` literal, ruling 2), `backend/tests/models/test_config.py` (the exact role set gains `e7_judge`, ruling 2), `backend/src/mkc/rag/answer.py` (`answer_why_sourced`, ruling 1).
 - **No live call, no spend.**
@@ -62,10 +80,10 @@ Recorded in decisions 152–154.
 
 ### Follow-ups (MKC-52; the coordinator opens them)
 
-- E7's chat calls cannot be recorded for replay: the query embedder runs only with `MKC_MODEL_MODE=live` (`EmbeddingClient` refuses `record` and `replay`), so a live E7 run is live for its "ask why" and judge calls too. For MKC-365: either accept one live run, or give embeddings a record and replay mode first.
+- E7's chat calls cannot be recorded for replay: the query embedder runs only with `MKC_MODEL_MODE=live` (`EmbeddingClient` refuses `record` and `replay`), so a live E7 run is live for its "ask why" and judge calls too. Ruled (03.12.2026): accepted; MKC-365 does one live run.
 - The image does not ship `eval/e7/` (as with `eval/e8/`): a run in a pod needs `--set <file>`.
 - The committed questions name no `record_key` and no gold yet, so a run on the committed set scores and judges nothing until MKC-365 fills them.
-- E7 runs the product path without a decision client (no injection guard); if the guard's effect on answers is to be measured, that is a new metric.
+- E7 runs the product path without a decision client (no injection guard); the judged report's notes say so (ruling 4). If the guard's effect on answers is to be measured, that is a new metric.
 
 ### Red tests (MKC-52)
 
@@ -237,11 +255,12 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. Test agent: the mutation pass on the MKC-52 code (at most 20 mutants; see "Widened contract (MKC-52)").
-2. Review once `gh pr checks` is green. Then MKC-394 in this lane.
+1. Review of the MKC-52 PR once `gh pr checks` is green (the mutation pass is done: "Mutation pass (MKC-52)").
+2. Then MKC-394 in this lane.
 
 ## Recent log
 
+- **03.12.2026 20:29** Test agent: MKC-52 (`#52`): mutation pass (22 tried, 17 killed, 5 survived; all 5 killed by `backend/tests/eval/test_e7_mutation_gaps.py`, `5 passed in 4.25s`); the four rulings on the development agent's questions recorded; the `test_e7_cli.py` docstring corrected (E7 does not replay); `tests/eval/test_e7_cli.py tests/eval/test_e7_mutation_gaps.py tests/eval/test_e7_report_notes.py`: `10 passed in 2.80s`.
 - **03.12.2026 20:25** Test agent: MKC-52 (`#52`), coordinator ruling 4: the judged report's note in `e7._notes` (a production edit by the test agent, granted by the coordinator); `uv run pytest tests/eval -q -p no:cacheprovider -k e7`: `80 passed, 176 deselected in 14.07s`.
 - **03.12.2026 20:25** Test agent: MKC-52 (`#52`), coordinator ruling 4: red test `backend/tests/eval/test_e7_report_notes.py` (the judged report's notes name what the judge saw and that the injection guard did not run): `1 failed, 1 passed in 0.80s`.
 - **03.12.2026 20:01** Development agent: MKC-52.2 (`#416`): the `source` pattern's word boundary restored; `tests/eval/test_e7_set.py tests/eval/test_e7_set_more.py`: `24 passed in 0.45s`; `ruff check`, `ruff format --check` clean.

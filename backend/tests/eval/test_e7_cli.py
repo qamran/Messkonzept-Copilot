@@ -10,8 +10,10 @@ One CLI block appended to `mkc/cli.py` (`# --- MKC-52: ... (lane D) ---`). Pinne
 - The query embedder comes from `mkc.eval.e7.make_embedder(settings)` (the tests replace
   it, as `mkc.rag.cli.make_embedder` in the corpus tests).
 - Without `--judge` no model client is built: retrieval metrics only. `--judge` adds the
-  judged metrics through the model client (`MKC_MODEL_MODE`, so it replays); how the
-  answer under judgement is produced is the development agent's choice (see the lane file).
+  judged metrics through the model client. The query embedder runs only with
+  `MKC_MODEL_MODE=live` (`EmbeddingClient` has no record or replay), so the whole command
+  does: nothing of an E7 run is replayed. The answer under judgement is the product's own
+  "ask why" (decision 152; see the lane file).
 """
 
 import json
