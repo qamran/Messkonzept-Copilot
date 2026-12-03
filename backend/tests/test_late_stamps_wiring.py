@@ -190,3 +190,15 @@ def test_a_bumped_template_stamp_passes_the_handoff_tests(tmp_path: Path) -> Non
         text=True,
     )
     assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_check_agents_catches_restart_files_without_later_than(tmp_path: Path) -> None:
+    """Mutation pass: the paragraph without the rule ("later than") fails too, by name."""
+    text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    paragraph = _restart_files(text)
+    assert "later than" in paragraph, paragraph
+    without = paragraph.replace("later than", "after")
+    (tmp_path / "AGENTS.md").write_text(text.replace(paragraph, without), encoding="utf-8")
+    shutil.copy(ROOT / "CLAUDE.md", tmp_path / "CLAUDE.md")
+    found = check_agents.problems(tmp_path)
+    assert any("later than" in p for p in found), found

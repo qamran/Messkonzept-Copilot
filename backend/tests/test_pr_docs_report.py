@@ -835,3 +835,85 @@ def test_a_late_line_corrected_by_a_later_commit_passes(repo: Path) -> None:
     _dated_commit(repo, "MKC-42: fix the times", {LANE: fixed}, "2026-12-03T11:05:30+01:00")
     code, out = _report(repo)
     assert code == 0, out
+
+
+# Mutation pass (test agent): gap tests for the late check.
+
+
+@pytest.mark.parametrize("path", ["handoff/TEMPLATE.md", "docs/notes.md"])
+def test_a_late_stamp_outside_the_logged_files_is_not_checked(repo: Path, path: str) -> None:
+    """MKC-305 ruling 3 and the scope: only `HANDOFF.md`, `handoff/lane-*.md` and the status
+    doc. An 11:01 stamp and entry at 11:00:30 in the template or another doc pass."""
+    text = _logged("Doc", "03.12.2026, 11:01", ["- **03.12.2026 11:01** MKC-42 started."])
+    _dated_commit(repo, "MKC-42: notes", {path: text}, LATE_COMMIT)
+    code, out = _report(repo)
+    assert code == 0, out
+
+
+def test_the_message_names_the_line_at_the_head(repo: Path) -> None:
+    """Commit 1 writes a late entry on line 9; commit 2 adds an entry above it, so at the
+    head the late entry is on line 10, and the message names line 10."""
+    late = "- **03.12.2026 11:01** MKC-42 started."
+    _dated_commit(
+        repo, "MKC-42: log", {LANE: _logged("Lane", "03.12.2026, 11:00", [late])}, LATE_COMMIT
+    )
+    second = _logged("Lane", "03.12.2026, 12:00", ["- **03.12.2026 12:00** MKC-42 more.", late])
+    _dated_commit(repo, "MKC-42: log again", {LANE: second}, "2026-12-03T12:00:30+01:00")
+    code, out = _report(repo)
+    assert code == 1, out
+    assert f"{LANE}:10 says 03.12.2026 11:01" in out, out
+
+
+@pytest.mark.parametrize(
+    ("written", "expected"), [("10:00", 0), ("10:01", 1)], ids=["same-minute", "late"]
+)
+def test_the_commit_offset_counts_not_the_machine_zone(
+    repo: Path, written: str, expected: int
+) -> None:
+    """A commit at 10:00:30+00:00 (CET 11:00:30): its own offset counts, so 10:00 passes
+    and 10:01 fails on any machine (a conversion to local time passes 10:01 in CET)."""
+    text = _logged("Lane", f"03.12.2026, {written}", [f"- **03.12.2026 {written}** MKC-42."])
+    _dated_commit(repo, "MKC-42: log", {LANE: text}, "2026-12-03T10:00:30+00:00")
+    code, out = _report(repo)
+    assert code == expected, out
+
+
+def test_a_line_a_merge_commit_wrote_is_not_checked(repo: Path) -> None:
+    """Ruling 1: only lines whose commit is a non-merge commit of base..HEAD. A merge of
+    `main` (11:02:00) that adds an 11:05 entry while merging is not checked."""
+    import os
+
+    lane = _logged("Lane", "03.12.2026, 10:00", ["- **03.12.2026 10:00** MKC-42 started."])
+    _dated_commit(repo, "MKC-42: log", {LANE: lane}, "2026-12-03T10:00:30+01:00")
+    _git(repo, "checkout", "-q", "main")
+    _dated_commit(repo, "MKC-41: readme", {"README.md": "# Repo\n"}, LATE_COMMIT)
+    _git(repo, "checkout", "-q", "mkc-42-thing")
+    when = "2026-12-03T11:02:00+01:00"
+    env = {**os.environ, "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when}
+    subprocess.run(
+        ["git", "merge", "--no-ff", "--no-commit", "-q", "main"],
+        cwd=repo,
+        env=env,
+        check=True,
+        capture_output=True,
+    )
+    merged = lane + "- **03.12.2026 11:05** Written in the merge.\n"
+    (repo / LANE).write_text(merged, encoding="utf-8")
+    _git(repo, "add", LANE)
+    subprocess.run(
+        ["git", "commit", "-q", "--no-edit"], cwd=repo, env=env, check=True, capture_output=True
+    )
+    code, out = _report(repo)
+    assert code == 0, out
+
+
+def test_a_deleted_lane_file_is_not_blamed(repo: Path) -> None:
+    """A branch that writes a lane file and then deletes it passes: no blame of a file that
+    is gone at the head."""
+    lane = _logged("Lane", "03.12.2026, 11:00", ["- **03.12.2026 11:00** MKC-42 started."])
+    _dated_commit(repo, "MKC-42: log", {LANE: lane}, LATE_COMMIT)
+    (repo / LANE).unlink()
+    _dated_commit(repo, "MKC-42: drop the lane file", {}, "2026-12-03T11:05:30+01:00")
+    code, out = _report(repo)
+    assert code == 0, out
+    assert "Traceback" not in out, out

@@ -1,6 +1,6 @@
 # Lane G: pr_docs_report.py hardening and written times
 
-**Last updated:** 03.12.2026, 01:59
+**Last updated:** 03.12.2026, 02:41
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -13,6 +13,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 - `MKC-305` (`#305`): PR #366 open (assigned to `qamran`; the ticket and sub-issues #361–#364 in `Testing`); red tests committed (`71c832f`, `dc2cd3d`); the development agent built sub-issues #361 (the late check), #362 (gate and CI), #363 (AGENTS.md, the template stamp) and #364 (decision 132, ADR 005, status doc, backlog). The check covers `**Last updated:**` lines and `- **dd.MM.yyyy HH:MM**` log entries in `HANDOFF.md`, `handoff/lane-*.md` and the status doc; each line, as it stands at the head, must be no later than the committer time of the branch commit that last wrote it (`git blame`, the commit's own offset, minute precision); lines from `main` and merge commits are skipped; a correcting commit clears a late line.
 - The coordinator's rulings on the test agent's questions (03.12.2026, decision 132): (1) a late line that a later commit corrects clears (blame at the head, only lines whose commit is a non-merge commit of `base..HEAD`); (2) CI's `docs` job gets `fetch-depth: 0` and a literal `python3 scripts/pr_docs_report.py --base origin/main` step; (3) `handoff/TEMPLATE.md` is not covered; (4) the pinned interface (`path:line`, the literal CI command) stands.
+- The coordinator's answer to the development agent's question 1 (03.12.2026): CI's `docs` step keeps the full report (`python3 scripts/pr_docs_report.py --base origin/main`: restart file, "Last updated" lines and written times), not only the late check.
 - Changed tests of earlier tickets (reasons in the PR body): `test_pre_pr.py` (the gate now runs the report twice: its own call, then CI's line), `test_check_handoff.py` (the template stamp read from the file, criterion 3).
 
 ### Tests (test agent, 03.12.2026)
@@ -26,17 +27,34 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
   - criterion 3: a copy of `test_check_handoff.py` with the template's stamp bumped passes (at `dc2cd3d`, `assert drop in text` failed: the stamp `27.11.2026, 19:20` was hard-coded). The development agent changed that test to read the stamp from `handoff/TEMPLATE.md` (`0d50fea`).
 - Counts at `dc2cd3d`, `uv run pytest tests/test_late_stamps_wiring.py tests/test_pr_docs_report.py tests/test_check_handoff.py -q`: `18 failed, 66 passed in 72.66s (0:01:12)`. Both red commits are over 200 lines (`commit_report.py`: `71c832f` 216, `dc2cd3d` 210); the PR body discloses them. Each red test fails on its assertion (exit 0 where 1 is wanted, no report command in the `docs` job, AGENTS.md without the name, the hard-coded template stamp), none on an import or a typo.
 
+### Mutation pass (test agent, 03.12.2026)
+
+Hand mutants on the development agent's code at `c607011`, one at a time, each reverted with `git checkout`; killed when `test_pr_docs_report.py`, `test_late_stamps_wiring.py`, `test_agents_hook_and_pr_step.py` or `test_pre_pr.py` (by file), or `check_agents.py` / `check_pre_pr.py` / `check_workflows.py`, fails.
+
+- **37 tried, 22 killed, 15 survived** before the gap tests; with them **31 killed, 6 survived (4 E, 2 NE)**.
+- Killed on arrival: dropping `late_problems` from `stamp_problems`; `STATUS` or `HANDOFF.md` out of `is_logged`; the blame parser not resetting `sha`; only `STAMP` or only `LOG_ENTRY`; `>` to `>=`; `%cI` to `%aI`; the comma format swapped; no `:line` in the message; the HEAD time instead of the line's commit; `%M:%H`; short SHAs in `branch`; `check_agents` without `restart_files_problems`, reading the whole file, the `in` test inverted, or only "later than"; the gate without CI's step or with `--base "$BASE"`; CI without `fetch-depth: 0`, without the step, or with `--base main`.
+- Gaps (9), each killed by a new test:
+  - template or another doc covered (`is_logged` with `handoff/[\w-]+\.md`, `is_logged` always true, no `is_logged` filter on `paths`): `test_a_late_stamp_outside_the_logged_files_is_not_checked` (template and `docs/notes.md`, a late 11:01 line passes).
+  - `int(parts[1])` (the line number in the writing commit, not at the head): `test_the_message_names_the_line_at_the_head`.
+  - no `sha not in branch` filter (a line a merge commit wrote is checked): `test_a_line_a_merge_commit_wrote_is_not_checked` (ruling 1).
+  - no `is_file()` skip (blame of a deleted lane file crashes): `test_a_deleted_lane_file_is_not_blamed`.
+  - the commit time converted to the machine's zone (`.astimezone()`, or `%ct` with `fromtimestamp`): every test commit was `+01:00`, so a CET machine passed it; `test_the_commit_offset_counts_not_the_machine_zone` (a `+00:00` commit, 10:00 passes, 10:01 fails).
+  - `RESTART_FILES` without "later than": `test_check_agents_catches_restart_files_without_later_than` (`test_late_stamps_wiring.py`).
+- Survivors:
+  - E: `if not boundary` always true (the `sha not in branch` filter drops boundary lines too); blame of `HEAD` instead of `base..HEAD` (same filter); `LOG_ENTRY` without `^` (`.match` anchors); no `second=0, microsecond=0` (a written time has no seconds, so `written > when` holds the same for `when` and its minute).
+  - NE: `re.search` for `re.fullmatch` in `is_logged` (differs only for paths like `x/handoff/lane-a.md` or `handoff/lane-a.md.bak`, none in the repo); `docs_report_ci` without `cd "$ROOT"` (each step runs in a subshell of the gate, which runs from the worktree root).
+
 ## Done
 
 - `MKC-334` (`#334`): PR #349 merged 03.12.2026 01:18 as `23c5079` after the review agent's round 2 PASS. The tests and mutation pass are in this file's git history at `23c5079`.
 
 ## Next steps
 
-1. Coordinator: the docs-drift pass and the review of PR #366 once `gh pr checks` is green.
-2. Test agent: the mutation pass on `scripts/pr_docs_report.py` (`late_problems`, `blamed_lines`, `is_logged`), `check_agents.py` and `pre_pr.sh`.
+1. Coordinator: the docs-drift pass and the review of PR #366 once `gh pr checks` is green (the mutation pass is done).
 
 ## Recent log
 
+- **03.12.2026 02:41** Test agent: mutation pass on PR #366: 37 tried, 22 killed, 15 survived; 9 gaps closed by 6 new tests (8 cases), so 31 killed, 6 survived (4 E, 2 NE). The new tests: `8 passed`.
 - **03.12.2026 01:59** Development agent: PR #366 opened (assigned to `qamran`); #305 and sub-issues #361–#364 set to `Testing`. The gate at `e070abe` exited 0 (`2690 passed, 5 skipped, 24 deselected, 6 warnings in 313.69s (0:05:13)`); `pr_docs_report.py --body` exit 0. This commit names the PR.
 - **03.12.2026 01:52** Development agent: the gate at `299850a` exited 0 (`2690 passed, 5 skipped, 24 deselected, 6 warnings in 310.46s (0:05:10)`). Docs-fresh pass: the test section names the red state at `dc2cd3d`; decisions 114 and 131 point to decision 132.
 - **03.12.2026 01:46** Development agent: MKC-305.4: decision 132 (the rulings 1 to 4) in the design doc, the ADR 005 amendment, the status doc (MKC-305 line in wave 9, block 132 in the table, stamp), the backlog section. markdownlint: `0 error(s)`.
