@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 03.12.2026, 19:48
+**Last updated:** 03.12.2026, 19:50
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -573,8 +573,9 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **03.12.2026 19:50** Development agent: `mkc.eval.e3_judge` and `backend/prompts/e3_judge.v1.md` (rubric: faithfulness, completeness, honesty, clarity); `tests/eval/test_e3_judge.py`: 12 passed (in the run `64 passed in 1.32s` over the sets, runner, counts and judge files).
 - **03.12.2026 19:48** Development agent: `eval/e3/sachsennetze.yaml`: 23 scenarios (12 test, 11 dev), all drafted, all codes inferred; drafted from the titles and applications of the operator's public catalogue (read as text in the scratch folder, not committed; the raster diagrams were not read). `tests/eval/test_e3_sets.py tests/eval/test_e3_sets_facts.py`: `38 passed`.
-- **03.12.2026 19:48** Development agent: `eval/e3/stromnetz-berlin.yaml`: 25 scenarios (12 test, 13 dev; 15 derived, 10 drafted), written by hand from the approved records' titles and codes read in `mkc_lane_b` (never by running the advisor).
+- **03.12.2026 19:48** Development agent: `eval/e3/stromnetz-berlin.yaml`: 25 scenarios (12 test, 13 dev; 16 derived, 9 drafted), written by hand from the approved records' titles and codes read in `mkc_lane_b` (never by running the advisor).
 - **03.12.2026 19:45** Development agent: `mkc.eval.e3_sets` (`load_set`, `check_set`, `disagreements`, `truth`); own test file `test_e3_sets_facts.py` (8 tests: an unknown fact key, the operator or a guard field in `facts` is refused), seen red with the two checks switched off (`7 failed, 1 passed`). `tests/eval/test_e3_sets.py tests/eval/test_e3_sets_facts.py`: `5 failed, 33 passed` (the five committed-set tests wait for `eval/e3/`).
 - **03.12.2026 19:44** Development agent: sub-issues #412 (MKC-39.1), #413 (MKC-39.2), #415 (MKC-39.3) created, assigned to `qamran`, on the board (In progress), linked to #39. Role `e3_judge` added to the `Role` literal, `models.yaml` (`anthropic/claude-haiku-5.5`, a model already priced) and `tests/models/test_config.py`'s exact role set (coordinator ruling 1); `uv run pytest tests/models -q`: `155 passed, 12 deselected`.
 - **03.12.2026 19:35** Test agent: MKC-39 red tests on `mkc-39-e3-advisor-eval` (from `1371dae`): 5 files, `64 failed in 3.01s` (missing modules, role, CLI command and docs); ruff check and format pass. Rulings, pinned interfaces and hints in the MKC-39 section. PR #378 (MKC-311) merged 03.12.2026 10:45 (`0840b3b`, from `gh`).
