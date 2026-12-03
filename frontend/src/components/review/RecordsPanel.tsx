@@ -235,6 +235,7 @@ export function RecordsPanel() {
   const [details, setDetails] = useState<Record<string, RecordDetail>>({})
   const [selected, setSelected] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [failed, setFailed] = useState<Record<string, string>>({})
   const requested = useRef(new Set<string>())
 
   useEffect(() => {
@@ -262,8 +263,9 @@ export function RecordsPanel() {
     fetchRecord(Number(selected))
       .then((detail) => setDetails((all) => ({ ...all, [selected]: detail })))
       .catch((caught: unknown) => {
+        // Review N3: the error stands in place of this record only; the list stays.
         requested.current.delete(selected)
-        setError(caught instanceof Error ? caught.message : String(caught))
+        setFailed((all) => ({ ...all, [selected]: caught instanceof Error ? caught.message : String(caught) }))
       })
   }, [selected])
 
@@ -276,7 +278,7 @@ export function RecordsPanel() {
   if (!records) return <p className="text-muted-foreground">Loading the catalogue records…</p>
   if (records.length === 0 || selected === null) return <p className="text-muted-foreground">No committed records yet.</p>
   const record = details[selected]
-  if (!record && Object.keys(details).length === 0) return <p className="text-muted-foreground">Loading the record…</p>
+  if (!record && !failed[selected] && Object.keys(details).length === 0) return <p className="text-muted-foreground">Loading the record…</p>
 
   return (
     <MasterDetail
@@ -292,7 +294,11 @@ export function RecordsPanel() {
       onSelect={select}
       progress={`${records.length} ${records.length === 1 ? 'committed record' : 'committed records'}`}
     >
-      {record ? (
+      {failed[selected] && !record ? (
+        <p role="alert" className="text-destructive">
+          {failed[selected]}
+        </p>
+      ) : record ? (
         <RecordCard
           key={record.record_id}
           record={record}
