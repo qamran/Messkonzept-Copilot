@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 03.12.2026, 19:41
+**Last updated:** 03.12.2026, 19:42
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -402,6 +402,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **03.12.2026 19:42** Development agent (MKC-355.1): `mkc.api.eval_sets` with `GET /api/eval/disagreements` and the 503 for a missing directory; one `include_router` line. `uv run pytest tests/eval/test_e8_form_api.py -q`: "17 failed, 6 passed" (the answer routes are next).
 
 - **03.12.2026 19:41** Development agent (MKC-355.1): sub-issues created and set `In progress` (MKC-355.1 `#406`, MKC-355.2 `#407`, MKC-355.3 `#408`; assigned `qamran`, on the board, linked to #355). `Item.answered_at` and `Item.opened_at` (optional) and `Settings.eval_sets_dir`; own tests in `backend/tests/eval/test_e8_set_times.py` (red without the fields: "3 failed in 0.67s"; green: "3 passed in 0.37s").
 
