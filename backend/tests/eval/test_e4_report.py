@@ -21,7 +21,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.harness.faults import load_fault_plans
-from tests.eval.test_e4_runner import E4_FILE, FAULT_TYPES, LIMITS, MODES, run
+from tests.eval.test_e4_runner import E4_FILE, FAULT_TYPES, MODES, run
 
 ROOT = Path(__file__).resolve().parents[3]
 REPORTS = ROOT / "eval" / "reports"
@@ -103,10 +103,6 @@ def test_the_scripted_report_is_committed() -> None:
     assert reports, "no committed scripted E4 report in eval/reports/"
     path, report = reports[0]
     assert report["suite"] == "e4"
-    assert report["spend_eur"] == 0.0  # nothing was paid
-    notes = " ".join(report["notes"])
-    assert "not real model behaviour" in notes and "MKC-365" in notes
-    assert not any("gemini" in m or "claude" in m for m in report["models"])
     assert set(report["arms"]) == {"no_faults", *FAULT_TYPES}
     for plan, modes in report["arms"].items():
         assert set(modes) == set(MODES), plan
@@ -145,23 +141,3 @@ def test_the_decision_log_records_the_e4_build(number: int) -> None:
     ]
     assert len(rows) == 1
     assert "MKC-32" in rows[0]
-
-
-def test_the_generator_writes_a_scripted_report_from_the_committed_items(
-    engine: Engine, tmp_path: Path
-) -> None:
-    """`tests.eval.fixtures.e4.make_report` (how the committed report is made) on the
-    committed `eval/e4/items.yaml`; it refuses a database that already has runs."""
-    from tests.eval.fixtures.e4.make_report import main
-
-    paths = main(tmp_path, now=NOW, limits=LIMITS)
-    assert [p.name for p in paths] == [
-        "031220261405-e4.json", "031220261405-e4.md", "031220261405-e4-chart.csv",
-    ]  # fmt: skip
-    report = json.loads(paths[0].read_text(encoding="utf-8"))
-    assert report["model_mode"] == "scripted" and report["spend_eur"] == 0.0
-    assert report["set_sizes"] == {"items": 3, "plans": 6, "runs": 12}
-    assert all(c["passed"] for c in report["cases"] if c["key"].endswith(":full"))
-    with pytest.raises(SystemExit, match="empty"):
-        main(tmp_path / "again", now=NOW, limits=LIMITS)
-    assert not (tmp_path / "again").exists()

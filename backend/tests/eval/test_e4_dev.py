@@ -5,10 +5,15 @@
 - each run is leased while E4 works on it, so no worker takes it (PR #167 finding 5);
 - the `model_mode` label can be set by the caller (the scripted report) and then no spend
   is reported; recovery times are measured inside the arm;
-- `mkc eval e4` exits 1 when a full case fails, after the report is written.
+- `mkc eval e4` exits 1 when a full case fails, after the report is written, and 2 for
+  a model setup that can't work;
+- E4 runs on recordings (`replay`), the fault arms included;
+- the committed scripted report says what it is, and its generator works.
 """
 
+import json
 from collections.abc import Callable, Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -23,8 +28,19 @@ from mkc.db.models import Run
 from mkc.harness.faults import FaultPlan, load_fault_plans
 from mkc.harness.limits import Limits
 from mkc.models.client import CallTrace, ModelClient
+from mkc.models.replay import ReplayStore
 from mkc.worker.lease import claim_run
-from tests.eval.test_e4_runner import E4_FILE, LIMITS, STEP_COST, items, make_client_factory, run
+from tests.eval.test_e4_runner import (
+    E4_FILE,
+    LIMITS,
+    STEP_COST,
+    ScriptedAgent,
+    items,
+    make_client_factory,
+    run,
+)
+from tests.harness.test_loop import config
+from tests.models.fakes import ai
 
 
 def test_an_arm_that_stops_without_a_kill_is_incomplete_and_runs_once(
@@ -141,3 +157,85 @@ def test_the_cli_exits_1_when_a_full_case_fails_after_writing_the_report(
     assert result.exit_code == 1, result.output
     assert "too_late:full" in result.output
     assert len(list(out.glob("*-e4.json"))) == 1
+
+
+def test_the_cli_exits_2_for_a_model_setup_that_cannot_work(
+    engine: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The default mode is replay; without a replay folder no client can be built. Nothing
+    is run and no run is left behind."""
+    monkeypatch.setenv("MKC_MODEL_MODE", "replay")
+    monkeypatch.setenv("MKC_MODEL_REPLAY_DIR", "")
+    path = tmp_path / "items.yaml"
+    path.write_text(yaml.safe_dump([s.model_dump() for s in items()]), encoding="utf-8")
+    out = tmp_path / "reports"
+    result = CliRunner().invoke(app, ["eval", "e4", "--items", str(path), "--out", str(out)])
+    assert result.exit_code == 2, result.output
+    assert "MKC_MODEL_REPLAY_DIR" in result.output
+    with Session(engine) as session:
+        assert list(session.scalars(select(Run.id))) == []
+    assert not out.exists()
+
+
+def test_e4_runs_on_recordings_the_fault_arms_included(
+    engine: Engine, sessions: sessionmaker[Session], tmp_path: Path
+) -> None:
+    """Record every arm once, then replay: the same steps, no model, no spend, and the report
+    says `replay` (decision 60 (6): a fault arm's requests differ from the no-fault arm's)."""
+    from mkc.eval.e4 import run_e4
+
+    store = ReplayStore(tmp_path / "recordings")
+    agent = ScriptedAgent(responses=[ai("unused")])
+
+    def factory(mode: str) -> Callable[[Sequence[Any]], ModelClient]:
+        return lambda tracers: ModelClient(
+            config(), lambda provider, name, timeout: agent, mode=mode,  # type: ignore[arg-type]
+            store=store, tracers=list(tracers),
+        )  # fmt: skip
+
+    plans = load_fault_plans(E4_FILE)
+    kw: dict[str, Any] = {"sessions": sessions, "items": items(), "plans": plans, "limits": LIMITS}
+    recorded = run_e4(make_client=factory("record"), **kw)
+    calls = len(agent.seen)
+    replayed = run_e4(make_client=factory("replay"), **kw)
+    assert len(agent.seen) == calls  # the replay never reached the model
+    assert (recorded["model_mode"], replayed["model_mode"]) == ("record", "replay")
+    assert recorded["spend_eur"] > 0 and replayed["spend_eur"] == 0.0
+    assert all(c["passed"] for c in replayed["cases"] if c["key"].endswith(":full"))
+    for plan, modes in recorded["arms"].items():
+        for mode, arm in modes.items():
+            again = replayed["arms"][plan][mode]
+            for field in ("steps", "cost_eur", "completed", "repeated_side_effects", "attempts"):
+                assert again[field] == arm[field], (plan, mode, field)
+
+
+def test_the_committed_scripted_report_says_what_it_is() -> None:
+    root = Path(__file__).resolve().parents[3]
+    found = [json.loads(p.read_text(encoding="utf-8"))
+             for p in (root / "eval" / "reports").glob("*-e4.json")]  # fmt: skip
+    (report,) = [r for r in found if r["model_mode"] == "scripted"]
+    assert report["spend_eur"] == 0.0  # nothing was paid
+    notes = " ".join(report["notes"])
+    assert "not real model behaviour" in notes and "MKC-365" in notes
+    assert not any("gemini" in m or "claude" in m for m in report["models"])
+
+
+def test_the_generator_writes_a_scripted_report_from_the_committed_items(
+    engine: Engine, tmp_path: Path
+) -> None:
+    """`tests.eval.fixtures.e4.make_report` (how the committed report is made) on the
+    committed `eval/e4/items.yaml`; it refuses a database that already has runs."""
+    from tests.eval.fixtures.e4.make_report import main
+
+    now = datetime(2026, 12, 3, 14, 5)
+    paths = main(tmp_path, now=now, limits=LIMITS)
+    assert [p.name for p in paths] == [
+        "031220261405-e4.json", "031220261405-e4.md", "031220261405-e4-chart.csv",
+    ]  # fmt: skip
+    report = json.loads(paths[0].read_text(encoding="utf-8"))
+    assert report["model_mode"] == "scripted" and report["spend_eur"] == 0.0
+    assert report["set_sizes"] == {"items": 3, "plans": 6, "runs": 12}
+    assert all(c["passed"] for c in report["cases"] if c["key"].endswith(":full"))
+    with pytest.raises(SystemExit, match="empty"):
+        main(tmp_path / "again", now=now, limits=LIMITS)
+    assert not (tmp_path / "again").exists()

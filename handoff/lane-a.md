@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 19:59
+**Last updated:** 03.12.2026, 20:09
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -133,6 +133,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Next: the test agent's mutation pass (at most 20 mutants), then the review agent.
 
 ## Recent log
+
+- **03.12.2026 20:09** Development agent (MKC-32): E4 on replay tested (`test_e4_runs_on_recordings_the_fault_arms_included`: record, then replay, same steps and cost per arm, `model_mode` `replay`, spend 0); `mkc eval e4` exits 2 when no model client can be built (red first: `1 failed, 9 passed in 38.67s` without the code, then `10 passed in 34.66s`); the client is built before the run is created. `test_e4_report.py` now differs from the red tests only by the label change of ruling 2; the pinned-interface lines of this file say `scripted`. `tests/eval tests/test_cli.py tests/harness/test_mode.py`: `249 passed in 177.87s (0:02:57)`.
 
 - **03.12.2026 19:59** Development agent (MKC-32): decisions 143 to 145 (design section 18; none unused), the backlog's MKC-32 entry (criteria ticked, as built, known limits), the runbook section "E4, harness vs baseline (MKC-32)" and this file's section "Development (MKC-32)" with the coordinator's five rulings. `tests/eval/test_e4_report.py tests/eval/test_eval_docs.py`: `9 passed in 8.03s`; markdownlint on the five changed Markdown files: `Summary: 0 error(s)`.
 
@@ -1094,27 +1096,27 @@ Output line at `c604c6f`: `15 failed, 13 passed, 10 errors in 8.09s` (at `7bbfb0
 ### Pinned interfaces (MKC-32)
 
 - `mkc.eval.e4.run_e4(*, sessions, make_client, items, plans, limits) -> dict`: `make_client(tracers) -> ModelClient` (the runner passes its own tracers, such as the `run_log` tracer); `items: list[ItemSpec]`; `plans: dict[str, FaultPlan]` (from `load_fault_plans`), one arm per plan; the plan `no_faults` is required (`ValueError` naming it otherwise). Each arm in each mode is its own run, with that `mode` and the same items. A kill ends the process; the runner then runs the run again as a new process without the fault (resume in full, restart from zero in baseline).
-- The report (plain JSON, no `Decimal`): `suite` `"e4"`, the MKC-31 header (`split` a string, `models` a non-empty list, `prompt_versions` a list), `model_mode` (the client's mode: `live` for the fake, `replay` in the committed report), `spend_eur` (the sum of all arms' cost), `set_sizes["items"]`, `cases` (one per arm and mode, `key` `<plan>:<mode>`, `passed` a bool; every full case passes), `arms[plan][mode]` with at least `run_id`, `completed`, `completion_rate`, `steps`, `cost_eur`, `wall_s` (float), `attempts`, `faults_injected`, `repeated_side_effects`, `recovery_s` (None in `no_faults`; a float >= 0 in every fault arm, both modes; its meaning is the development agent's, in the decision log); `overhead` with `time_s`, `cost_eur`, `steps` (the no-fault arm, full minus baseline); `chart`, one row per arm and mode with the keys `CHART_COLUMNS` in that order.
+- The report (plain JSON, no `Decimal`): `suite` `"e4"`, the MKC-31 header (`split` a string, `models` a non-empty list, `prompt_versions` a list), `model_mode` (the client's mode: `live` for the fake; `scripted` in the committed report, named by its generator, coordinator ruling 2 of the development section), `spend_eur` (the sum of all arms' cost), `set_sizes["items"]`, `cases` (one per arm and mode, `key` `<plan>:<mode>`, `passed` a bool; every full case passes), `arms[plan][mode]` with at least `run_id`, `completed`, `completion_rate`, `steps`, `cost_eur`, `wall_s` (float), `attempts`, `faults_injected`, `repeated_side_effects`, `recovery_s` (None in `no_faults`; a float >= 0 in every fault arm, both modes; its meaning is the development agent's, in the decision log); `overhead` with `time_s`, `cost_eur`, `steps` (the no-fault arm, full minus baseline); `chart`, one row per arm and mode with the keys `CHART_COLUMNS` in that order.
 - Meanings: `steps` = the turns of every process: each model call that reached the client (the billed, lost in-flight turn included) plus each injected malformed reply; `cost_eur` = the cost of those calls; `repeated_side_effects` = the saves of a concept key beyond its first (baseline: the extra `save_draft` rows in `run_log` and extra `RunMemory.approvals` entries; full: extra `draft` or `approval` rows); `faults_injected` = 1 per fault plan, 0 for `no_faults`.
 - Expected numbers: every arm completes 3 of 3 (`completion_rate` 1.0); full repeats 0 in every arm; baseline repeats 1 in both kill arms and 0 in the others; steps and cost (calls x 0.0003): 6 everywhere except `malformed` (7 steps, cost of 6), `kill_at_turn` (full 7, baseline 9) and `kill_during_approval` (full 6, baseline 8); `attempts` 2 for the kills, else 1; `overhead.steps` 0, `overhead.cost_eur` 0, `overhead.time_s` = full minus baseline `wall_s`, computed from the reported values (tolerance 0.001 s).
 - `mkc.eval.e4.CHART_COLUMNS`: starts with `arm`, `mode`; holds at least `completion_rate`, `cost_eur`, `steps`, `wall_s`, `repeated_side_effects`, `recovery_s`.
 - `mkc.eval.e4.write_e4(report, out_dir, *, now) -> paths`: writes exactly `<ddMMyyyyHHmm>-e4.json`, `<ddMMyyyyHHmm>-e4.md` (as `mkc.eval.report.write_report`: the Markdown starts `# Eval report: e4`, so the report needs the keys `markdown()` reads, such as `split`) and `<ddMMyyyyHHmm>-e4-chart.csv` (header `CHART_COLUMNS`).
 - CLI `mkc eval e4`: `--items FILE` (required; the `mkc run start --items` format), `--faults FILE` (default `backend/data/e4_faults.yaml`), `--plan NAME` (repeatable; always with `no_faults`), `--out DIR` (default `REPORTS_DIR`). The client from `mkc.cli.make_client(settings, tracers)`, limits from the settings. It prints the JSON path. Exit 2 before any run or file for an unknown plan (naming it), a fault file without `no_faults` (naming it), a bad items file (naming the file), no `--items`.
-- The committed replay report: an `eval/reports/*-e4.json` whose `model_mode` is `replay` (MKC-365's live one may sit beside it) has `model_mode` `replay`, every plan of `e4_faults.yaml` in both modes, full repeats 0 and every full case passes, `overhead`, and the `.md` and `-e4-chart.csv` beside it.
+- The committed scripted report (first pinned as a replay report; changed by ruling 2): an `eval/reports/*-e4.json` whose `model_mode` is `scripted` (MKC-365's live one may sit beside it) has every plan of `e4_faults.yaml` in both modes, full repeats 0 and every full case passes, `overhead`, and the `.md` and `-e4-chart.csv` beside it.
 - Docs: the backlog's `### MKC-32` entry names MKC-365 (the live runs) and `mkc eval e4`; design section 18 has one row `| 143 |` naming MKC-32.
 
 ### For the development agent (MKC-32)
 
 - Wire a `Tracer` (`mkc.observability.trace`) into `make_client` and `execute_run(tool_tracers=...)`: `run_log` is where a killed process's calls and saves survive (baseline keeps no turn rows, and its `RunMemory` dies with the process).
 - An injected 429 or malformed reply has no `run_log` row: count faults from the injector (`FaultInjector.fired`) and malformed turns from the turn rows (full) or the memory (baseline), as the backlog note says.
-- The committed replay report needs recordings: one way is a record pass with a scripted fake factory (`MKC_MODEL_MODE=record`) into a fixtures folder, then `mkc eval e4` on replay. The replay key covers the messages, so a fault arm's requests differ from the no-fault arm's (decision 60 (6)); check that the task message holds nothing that differs per run (such as a run id).
+- Superseded by ruling 2 (no fake-made recording is replayed for the committed report; it is made by `tests.eval.fixtures.e4.make_report` and labelled `scripted`). Still true: the replay key covers the messages, so a fault arm's requests differ from the no-fault arm's (decision 60 (6)); `test_e4_runs_on_recordings_the_fault_arms_included` records every arm with the scripted model and replays it in other runs, so the requests hold nothing that differs per run.
 - PR #167 findings 3 to 6: no separate red test here (they depend on how the runner drives the runs); fix the ones E4's numbers need, list the rest as known limits in this file.
 - Criterion 4 ("MKC-365's scope names the E4 live runs") lives on GitHub: check that `gh issue view 365` names them; if not, tell the coordinator (lanes edit only their own issues).
 - The `report` fixture runs all twelve arms for each of its 10 tests; keep `run_e4` fast with the scripted fake.
 - `model_mode`: `run_e4` takes no mode and `ModelClient` has no public mode; read it from the traces (`CallTrace.mode`, `run_log.mode`).
 - Assumption (test agent): `steps` counts the lost in-flight turn of a kill, which the full harness's own turn rows don't hold; so steps = billed model calls plus injected malformed replies. Say so in the decision; ask the coordinator if it should change.
-- Grant gap: no grant names a home for the E4 items file or the fake-made recordings that the committed replay report needs (for example `backend/tests/eval/fixtures/e4/` or `backend/data/e4_items.yaml`). Ask the coordinator before adding one.
-- The record pass must not go through `mkc.cli.make_client` in record mode (that builds a real provider): record with a scripted fake factory into a `ReplayStore`, then replay.
+- Grant gap, closed by ruling 1: the items file is `eval/e4/items.yaml`, test-only fixtures go in `backend/tests/eval/fixtures/e4/`.
+- A record pass through `mkc.cli.make_client` builds a real provider (paid calls): MKC-365 only.
 
 ## Development (MKC-32)
 
@@ -1149,14 +1151,15 @@ Recorded in decisions 143 (rulings 1, 2, 4), 144 (ruling 3) and 145 (ruling 5).
 - Each arm: a run created leased to `e4-<pid>`, `execute_run` with a `run_log` tracer and a timed fault injector, one more process after a kill, then the counts are read (decision 143 (2)).
 - Extra arm fields beyond the pinned ones: `model_calls`, `saves`, `repeated_saves`, `faults` (the fired names), `run_state`, `stop_reason`. `CHART_COLUMNS` adds `attempts` and `faults_injected`.
 - `recovery_s`: decision 144 (3). In the committed report the 429 arms show the 2 s backoff; after a kill full takes longer than baseline, because the fake answers at once and only the database work is left to measure (the report's notes say so).
-- The CLI exits 1 when a full-mode case fails, after writing the report (not pinned by the red tests; my test pins it).
+- The CLI exits 1 when a full-mode case fails, after writing the report, and 2 when no model client can be built (replay without `MKC_MODEL_REPLAY_DIR`); neither is pinned by the red tests, my tests pin them. Each process's client is built before its run is created, so a bad model setup leaves no run behind.
+- E4 on replay is tested: `test_e4_runs_on_recordings_the_fault_arms_included` records all six plans in both modes with the scripted model and replays them (same steps and cost per arm, `model_mode` `replay`, spend 0, the model never reached).
 - The generator `tests.eval.fixtures.e4.make_report` refuses a database that already has runs.
 
 ### Changed test-agent tests (MKC-32, with reasons)
 
-- `test_e4_report.py`: `_replay_reports` and `test_the_replay_report_is_committed` became `_scripted_reports` and `test_the_scripted_report_is_committed`; they pick the report whose `model_mode` is `scripted` (ruling 2) and also assert spend 0, the caveat in the notes and no real model name. The module docstring says why. One new test was added to this file (`test_the_generator_writes_a_scripted_report_from_the_committed_items`).
+- `test_e4_report.py`: `_replay_reports` and `test_the_replay_report_is_committed` became `_scripted_reports` and `test_the_scripted_report_is_committed`; they pick the report whose `model_mode` is `scripted` (ruling 2). The module docstring says why. Nothing else changed in the file; my further checks of the committed report and of its generator are in `test_e4_dev.py`.
 - `test_e4_runner.py`: one comment (`replay` when committed -> `scripted` when committed). No assertion changed.
-- In "Pinned interfaces (MKC-32)" above, read `replay` for the committed report as `scripted`.
+- The sections "Pinned interfaces (MKC-32)" and "For the development agent (MKC-32)" above were edited where they named a committed replay report.
 
 ### PR #167 findings 3 to 6 (ruling 5)
 

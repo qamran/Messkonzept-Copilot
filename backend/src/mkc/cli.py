@@ -484,6 +484,7 @@ def eval_e4(
     database of its own. Exit 1 when a full-mode case fails (the report is written)."""
     from mkc.eval import e4
     from mkc.harness.limits import Limits
+    from mkc.models.types import ModelError
 
     specs = _read_items(items)
     try:
@@ -498,6 +499,10 @@ def eval_e4(
     if plan:
         plans = {name: p for name, p in plans.items() if name == e4.NO_FAULTS or name in plan}
     settings = get_settings()
+    try:
+        make_client(settings, ())  # e.g. replay without MKC_MODEL_REPLAY_DIR
+    except ModelError as error:
+        raise _fail(f"model client: {error}", 2) from error
     report = e4.run_e4(
         sessions=_sessions(), make_client=lambda tracers: make_client(settings, tracers),
         items=specs, plans=plans, limits=Limits.from_settings(settings),

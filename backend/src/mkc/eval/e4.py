@@ -253,6 +253,7 @@ def _run_arm(
     meter: _Meter,
 ) -> dict[str, Any]:
     owner = f"e4-{os.getpid()}"
+    client = make_client([tracer.span_model, meter])  # a bad model setup leaves no run behind
     run_id = _create_run(sessions, mode, items, owner, MAX_PROCESSES * limits.max_wall_s + 600)
     fired: list[str] = []
     fired_at: float | None = None
@@ -265,7 +266,6 @@ def _run_arm(
             killed, start = False, time.perf_counter()
             try:
                 with sessions() as session:
-                    client = make_client([tracer.span_model, meter])
                     memory = execute_run(
                         run_id, session=session, sessions=sessions, client=client,
                         limits=limits, tool_tracers=(tracer.span_tool,), faults=injector,
@@ -279,6 +279,7 @@ def _run_arm(
             if not killed:
                 break
             injector, memory = _TimedInjector(FaultPlan()), None
+            client = make_client([tracer.span_model, meter])  # a new process, a new client
     finally:
         with sessions.begin() as session:
             release_lease(session, run_id, owner=owner)
