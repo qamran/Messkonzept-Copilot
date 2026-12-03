@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 03.12.2026, 09:32
+**Last updated:** 03.12.2026, 10:31
 
 This file is how agents resume work after a session restart.
 
@@ -23,7 +23,7 @@ This file is how agents resume work after a session restart.
 - **Remotes:**
   - `origin` = qamran/Messkonzept-Copilot (home, public)
   - `turing` = TuringCollegeSubmissions/qshahz-AE.CAP.AFA.1.1 (code-only mirror, no issues; ADR 005 option (c), decision 35)
-  - Both at `2483fd8` (merge of PR #368).
+  - Both at `0d9902f` (merge of PR #379).
 - **`main` is protected:** PRs only, enforced for admins. Required checks: the `ci` jobs `backend`, `frontend`, `gitleaks`, `dependency-scan` and `docs` (since 25.11.2026 09:50, MKC-6.5) `image` (since 13:52, MKC-8) and `kind` (since 15:42, MKC-9); the branch must be up to date with `main`. `publish` is not required (skipped on PRs).
 - **Agent rules:** `AGENTS.md` (CLAUDE.md imports it). The development agent continues without asking and stops only for genuine decisions (decision 36).
 - **Done:**
@@ -68,7 +68,7 @@ From MKC-168 (decision 61), tickets run in parallel lanes. Each lane keeps its o
 | D. RAG | MKC-49 → 50 → (51 after MKC-38) | `handoff/lane-d.md` | MKC-50 done (PR #216, `3636edb`); MKC-51 unblocked (MKC-38 merged 02.12.2026); wave 9: MKC-51 done (PR #358, `5cf2912`, 03.12.2026; decisions 127–129); the production corpus load waits for the user's go; wave 10: MKC-367 in progress in `<lanes>/lane-d` |
 | E. Runs page | MKC-40 | `handoff/lane-e.md` | MKC-40 done (PR #331, `cb8f15c`, 02.12.2026; decisions 115–116, 117 not used); mutation pass 76/64/12 (8 killed after, S11 open); MKC-333 done (PR #337, `287aa4f`, 03.12.2026; decision 130 not used) |
 | F. Catalogue view | MKC-41 | `handoff/lane-f.md` | MKC-41 done (PR #330, `c779de7`, 02.12.2026; decisions 118–119, 120 not used); mutation pass 52/44/8; the lane's chain is done |
-| G. Gate report | MKC-334 | `handoff/lane-g.md` | MKC-334 done (PR #349, `23c5079`, 03.12.2026; decision 131); MKC-305 done (PR #366, `4a8bb1f`, 03.12.2026; decision 132); wave 10: MKC-360 in progress in `<lanes>/lane-g`, then MKC-310 |
+| G. Gate report | MKC-334 | `handoff/lane-g.md` | MKC-334 done (PR #349, `23c5079`, 03.12.2026; decision 131); MKC-305 done (PR #366, `4a8bb1f`, 03.12.2026; decision 132); wave 10: MKC-360 done (PR #379, `0d9902f`, 03.12.2026; decision 133); MKC-310 in progress in `<lanes>/lane-g` (branch `mkc-310-vercel-cli-retry` from `0d9902f`) |
 
 Wave 7's worktree (cut from `origin/main` `77c9128`, branch pushed at 19:48): `<lanes>/lane-a` on `mkc-30-commit-catalogue`. It uses the Compose DB `qshahz-aecapafa11-db-1` on 5433, started by the coordinator.
 
@@ -176,7 +176,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
     - The blind region sorts `edition` as text and segments the PDF on every request.
     - The queue makes two uncached decision requests per draft.
     - `drafts.py` cites "decision 100 (4)" where the design has 99 (7).
-  - **CI hardening:** the `gitleaks` job scans every fetched branch, so one branch's false positive fails every PR. Scan only the PR's commits. AGENTS.md and `check_workflows.py` forbid `paths` filters, so the deploy skip on docs-only merges (speed-up item 2) needs a rule change first.
+  - **CI hardening:** ~~the `gitleaks` job scans every fetched branch~~: done in MKC-360 (`0d9902f`). AGENTS.md and `check_workflows.py` forbid `paths` filters, so the deploy skip on docs-only merges (speed-up item 2) needs a rule change first.
   - **MKC-48 (lane C):** the default bands over-ask (N5); the replay key ignores `method` (N4).
   - **MKC-51 (lane D):** a retriever guard that raises fails the retrieval (N3); build the client with `from_settings` (N7).
   - **MKC-28 leftovers:**
@@ -375,6 +375,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **03.12.2026 10:31** MKC-360 done. PR #379 (lane G): mutation pass 72/33/39, after the gap tests 69 killed, 3 survivors (2 E, 1 NE: the checker's `/tmp/\w+` rule also matches `/tmp/gitleaks`); docs-drift pass at `fc1349c` NONE; CI green (run 47073937580); review PASS in round 1 (comment 7373581697); merged as `0d9902f` (09:23:16Z = 10:23). #360 and #370–#372 closed and Done. `turing` pushed at 10:24: both `0d9902f`. `cd` run 47075518876: gates approved 10:28:48 (backend) and 10:29:50 (frontend); jobs `backend` 09:28:49Z–09:29:30Z, `frontend` 09:29:52Z–09:30:34Z; run `success`; production `/api/version` reports `0d9902f`. `main`'s first push `ci` run with the new range (47075518950): both self-tests as designed, the scan `1378 commits scanned`, `no leaks found`. Review notes (non-blocking, for a later process ticket): tighten the `/tmp` rule to the `git init` path; a second `--log-opts` flag on the scan line passes the checker; lane G's log mixes `dd.MM.yyyy, HH:mm` and `dd.MM.yyyy HH:mm`. Lane G cut MKC-310 from `0d9902f`; its red tests `95d4c72` (18 failed, 6 passed). PR #378 (MKC-311): `main` merged in by the coordinator (`8271b3a`, conflicts in the status doc and design log, both sides kept, the later stamp kept). PR #386 (MKC-288, lane A) opened; PR #385 (MKC-367, lane D) open; both in their mutation passes.
 - **03.12.2026 09:32** The backlog has a new section "Roadmap by wave": past waves 1 to 9, wave 10, and the plan to release (waves 11 to 15, optional tickets), at the user's request. The coordinator checks each new wave against it. The user's local copy is in the gitignored `internal/` folder.
 - **03.12.2026 09:22** The backlog's "Parallel lanes and waves" now has lane G's row and the wave 10 line (the user asked where the wave plan is documented).
 - **03.12.2026 09:10** PR #368 (MKC-322, wave 9's close): review round 2 PASS (comment 7366329956, 03:13:10Z = 04:13); merged as `2483fd8` (03:13:14Z = 04:13); #322 closed and Done. `turing` pushed at 04:13:41: both `2483fd8`. `cd` run 47025950922: both `production` gates approved; jobs `image` 03:13:20Z–03:17:29Z, `backend` 03:17:38Z–03:18:21Z, `frontend` 03:18:35Z–03:19:21Z; run `success`. New session: MKC-37's sub-issues #296–#303 (still open in `Testing` after PR #306) closed and set to Done. Wave 10 started: #369 opened; #360, #367, #311 and #288 assigned and `In progress`, #310 `Ready` (after #360 in lane G); the old worktrees `<lanes>/lane-a` (MKC-31, merged) and `lane-b-next` (MKC-307, merged) were clean and reused; Docker Desktop and the Compose DB started.
