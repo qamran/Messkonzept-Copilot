@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 19:46
+**Last updated:** 03.12.2026, 19:49
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -198,6 +198,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **03.12.2026 19:49** Development agent: MKC-52.3 (`#417`): `mkc.eval.e7` (metrics, `run_e7`, the judge, `e7_report`) and the three `e7_*.v1.md` prompts; `tests/eval/test_e7_metrics.py tests/eval/test_e7_runner.py`: `37 passed in 3.86s`.
 - **03.12.2026 19:46** Development agent: MKC-52.3 (`#417`): the `e7_judge` role in `models/types.py`, `models.yaml` and `tests/models/test_config.py`'s role set (ruling 2).
 - **03.12.2026 19:46** Development agent: MKC-52.2 (`#416`): `mkc.eval.e7_set` and `eval/e7/questions.yaml` (21 questions: 14 dev, 7 test; slots empty and unverified); own tests `tests/eval/test_e7_set_more.py`.
 - **03.12.2026 19:44** Development agent: MKC-52.1 (`#414`): the retriever's mode switch; sub-issues `#414`, `#416`, `#417`, `#418` created, assigned, on the board, In progress.
