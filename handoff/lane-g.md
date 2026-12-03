@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 10: gitleaks range, Vercel CLI retry)
 
-**Last updated:** 03.12.2026, 10:26
+**Last updated:** 03.12.2026, 10:31
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-310` (`#310`): red tests written (test agent); the development agent builds next. Ruling: the retry sits inside the frontend job's `Vercel CLI (pinned)` step (a step `timeout-minutes` alone kills the step and retries nothing): each attempt under an inner `timeout`, one retry, a step `timeout-minutes` above both attempts; no new action; no change to the deploy steps. Decision 134.
+- `MKC-310` (`#310`): red tests written (test agent); the development agent is building it (sub-issues MKC-310.1 to 310.3, #387–#389, assigned, on the board, `In progress`). Ruling: the retry sits inside the frontend job's `Vercel CLI (pinned)` step (a step `timeout-minutes` alone kills the step and retries nothing): each attempt under an inner `timeout`, one retry, a step `timeout-minutes` above both attempts; no new action; no change to the deploy steps. Decision 134.
 
 ### Tests for MKC-310 (test agent, 03.12.2026)
 
@@ -89,6 +89,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **03.12.2026 10:31** Development agent: sub-issues MKC-310.1 to 310.3 (#387–#389) created (board, parent #310, assigned, `In progress`). Red shell test `backend/tests/test_vercel_cli_retry_shell.py` (coordinator's addition): it runs the step's `run` script from `cd.yml` with bash and a fake `npm` (fails or hangs on chosen calls, counter file), the inner `timeout` scaled to `2s`. Against the one-line step: `4 failed, 4 passed in 0.89s` (red: no retry after a failed first call; the two-failures case makes 1 call, not 2; no inner timeout, twice).
 - **03.12.2026 10:26** Test agent: MKC-310 started on `mkc-310-vercel-cli-retry` (from `main` `0d9902f`); header rewritten; red tests in `backend/tests/test_vercel_cli_retry.py`: `18 failed, 6 passed in 5.94s`. MKC-360's sections stay below as done (PR #379 merged).
 - **03.12.2026 10:05** Test agent: mutation pass on PR #379: 72 tried, 33 killed, 39 survived (3 E, 1 NE, 35 gaps); gap tests `224cd13` (`backend/tests/test_gitleaks_range_mutants.py`) leave 69 killed, 3 survived (2 E, 1 NE). The two test files: `57 passed`. No production code changed.
 - **03.12.2026, 09:42** Development agent: PR #379 opened (assigned to `qamran`); #360 and sub-issues #370–#372 set to `Testing`. The gate at `6302386` exited 0 (`2917 passed, 5 skipped, 24 deselected, 6 warnings in 554.61s (0:09:14)`); `pr_docs_report.py --body` exit 0 (one warning: the backlog has no MKC-360 section). This commit names the PR.
