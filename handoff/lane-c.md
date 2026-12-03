@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 03.12.2026, 01:12
+**Last updated:** 03.12.2026, 01:29
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -15,7 +15,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ### Development (MKC-48)
 
-- **Sub-issues** (assigned `qamran`, on the board, `In progress`): MKC-48.1 (#351, the replay key with the structured-output method (N4) and the pinned bands), MKC-48.2 (#352, the four labelled sets and their check), MKC-48.3 (#353, runner, report, tuning and `mkc eval e8`), MKC-48.4 (#354, docs).
+- **Sub-issues** (assigned `qamran`, on the board, now `Testing`): MKC-48.1 (#351, the replay key with the structured-output method (N4) and the pinned bands), MKC-48.2 (#352, the four labelled sets and their check), MKC-48.3 (#353, runner, report, tuning and `mkc eval e8`), MKC-48.4 (#354, docs).
 - **Coordinator's rulings on the open questions (02.12.2026)**, recorded in decisions 124 to 126:
   1. Score: no Score set in this ticket; the E8 report lists `score` as "not measured" with the reason.
   2. CLI: an appended `mkc eval e8` command now, runnable on replay, tested.
@@ -345,6 +345,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **03.12.2026 01:29** Test agent (MKC-48): after the coordinator's merge of `main` (MKC-334) at `bfd2434`, CI's `gitleaks` flagged the replay-key literal in `54ddff0` (`backend/tests/decision/test_e8_mutation_kills.py` line 92, a SHA-256, no secret); its fingerprint is appended to `.gitleaksignore` (the coordinator's grant). The sub-issues line above now says `Testing`.
 
 - **03.12.2026 01:12** Development agent (MKC-48.2): after the coordinator merged `main` (MKC-317, PR #357) into this branch at `d7e737b`, `FACT_KEYS` has `pv.several_plants` and `pv.delimitation`; `eval/e8/stated.yaml` gains 8 `derived` items (one true and one false per fact and side), now 18 dev and 18 test; decision 124 says so. `apply_decisions` in `mkc/advisor/facts.py` still reads `load_bands(decided.model_id)` after the merge. `uv run pytest -q tests/eval tests/decision tests/advisor`: "785 passed, 3 deselected".
 
