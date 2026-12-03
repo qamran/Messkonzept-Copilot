@@ -86,15 +86,16 @@ def test_the_production_case_gives_conditional_candidates() -> None:
 
     assert (result.status, result.candidates, result.pending_review) == ("none", [], [])
     shown = conditional(result)
-    assert numbers(shown) == ["2.2", "3.3"]
-    assert depends(shown[0]) == [(GENERATION, "no")]
-    assert depends(shown[1]) == [(GENERATION, "yes")]
+    # MKC-317: 3.3 also needs one plant (its derived row), so it scores 7 to 2.2's 6.
+    assert numbers(shown) == ["3.3", "2.2"]
+    assert depends(shown[0]) == [(GENERATION, "yes"), ("pv.several_plants", "no")]
+    assert depends(shown[1]) == [(GENERATION, "no")]
 
 
 def test_a_conditional_candidate_carries_its_record_like_a_candidate() -> None:
     first, second = conditional(berlin(production_facts()))
 
-    for item, record in ((first, B22), (second, B33)):
+    for item, record in ((first, B33), (second, B22)):  # MKC-317: rank order
         assert (item.concept_id, item.concept_key, item.title) == (
             record.id,
             record.concept_key,

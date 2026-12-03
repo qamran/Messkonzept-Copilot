@@ -23,7 +23,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.advisor.explain import CitationError, Recommendation, recommend_site
 from mkc.advisor.facts import MAX_TEXT_CHARS, SiteFacts, extract_facts
-from mkc.advisor.questions import Question, required_questions
+from mkc.advisor.match import site_questions
+from mkc.advisor.questions import Question
 from mkc.advisor.rules import (
     NotReviewableError,
     Rule,
@@ -109,11 +110,6 @@ def facts(
         raise _unavailable(error) from None
 
 
-@router.post("/questions")
-def questions(body: SiteFacts, _user: Annotated[User, Depends(require_user)]) -> list[Question]:
-    return required_questions(body)
-
-
 # --- MKC-37: the rule table (admin) ---------------------------------------------------------
 
 
@@ -124,6 +120,17 @@ def get_session() -> Iterator[Session]:
 
 
 Db = Annotated[Session, Depends(get_session)]
+
+
+@router.post("/questions")
+def questions(
+    body: SiteFacts, _user: Annotated[User, Depends(require_user)], session: Db
+) -> list[Question]:
+    """MKC-317 (decision 121): the plant count and the delimitation only when a concept of
+    the operator depends on them; the database is read only for those (`site_questions`)."""
+    return site_questions(session, body)
+
+
 Admin = Annotated[User, Depends(require_admin)]
 
 
