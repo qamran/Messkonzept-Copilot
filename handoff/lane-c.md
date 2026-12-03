@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 03.12.2026, 01:29
+**Last updated:** 03.12.2026, 01:46
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -334,7 +334,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. MKC-48: PR #359; the test agent's mutation pass is done (03.12.2026); next the review. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. Lane B's MKC-317 adds two facts: whichever PR merges second needs `stated` items for them (`test_the_committed_stated_set_covers_every_fact`).
+1. MKC-48: PR #359; review round 1 FAIL (two stale doc lines, note N1), fixes in this round; then the re-check. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. MKC-317's two facts have their `stated` items (`6baaabe`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
 3. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
 
@@ -345,6 +345,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **03.12.2026 01:46** Development agent (MKC-48): review round 1 of PR #359 FAIL (two stale lines; note N1); `#48` back to `In progress`. The status doc's "For lane B (MKC-317)" line and this file's "Next steps" item 1 now say the MKC-317 `stated` items are done (`6baaabe`); no other open wording on the branch's doc lines is out of date.
 
 - **03.12.2026 01:29** Test agent (MKC-48): after the coordinator's merge of `main` (MKC-334) at `bfd2434`, CI's `gitleaks` flagged the replay-key literal in `54ddff0` (`backend/tests/decision/test_e8_mutation_kills.py` line 92, a SHA-256, no secret); its fingerprint is appended to `.gitleaksignore` (the coordinator's grant). The sub-issues line above now says `Testing`.
 

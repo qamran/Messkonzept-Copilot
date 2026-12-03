@@ -483,7 +483,7 @@ User choices:
   - `--pin` tunes the bands on dev and pins them per answering model id in `backend/data/decision_bands.yaml` (`MKC_DECISION_BANDS_FILE`, in the image); the wiring and the advisor read the bands of the model that answered
   - the replay key includes `chat_structured`'s structured-output method (N4)
 - **Waits for the final eval:** the user's verification of the sets (form: follow-up MKC-355; drafted, cross-checked items come with it), the live run of both backends, and the real tuning and pinning (`mkc eval e8 --split dev --backend llm --backend jev --pin` with `MKC_MODEL_MODE=live`, then `--split test` for the report).
-- **For lane B (MKC-317):** two new facts in `FACT_TEXT` need `stated` items: `test_the_committed_stated_set_covers_every_fact` asks for every fact key.
+- **Lane B's MKC-317 facts:** done. After the merge of `main`, the `stated` set covers all nine facts, `pv.several_plants` and `pv.delimitation` included (`6baaabe`).
 
 ## Catalogue view (MKC-41)
 
