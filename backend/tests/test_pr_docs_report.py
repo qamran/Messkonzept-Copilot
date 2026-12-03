@@ -55,14 +55,14 @@ def _commit(repo: Path, message: str, files: dict[str, str]) -> str:
 
 
 def _good_branch(repo: Path) -> list[str]:
-    """Code, then the ticket's docs and lane file: a branch that passes."""
+    """Code, then the ticket's backlog entry and lane file: a lane branch that passes
+    (MKC-396: a lane branch never touches the status doc)."""
     return [
         _commit(repo, "MKC-42: code", {"backend/a.py": "x = 1\n"}),
         _commit(
             repo,
             "MKC-42: docs",
             {
-                STATUS: "- **MKC-42 done:** a thing.\n",
                 BACKLOG: "### MKC-42: thing\n",
                 LANE: "In progress: MKC-42, PR #7 open (Testing).\n",
             },
@@ -197,6 +197,26 @@ def test_the_gate_log_becomes_the_summary(tmp_path: Path, repo: Path) -> None:
     assert data == {"head": _git(repo, "rev-parse", "HEAD"), "pytest": COUNTS}
 
 
+def test_a_carried_pytest_line_is_marked_in_the_summary(tmp_path: Path, repo: Path) -> None:
+    """MKC-396 (3): a docs-only gate carries the last green gate's pytest line forward."""
+    shas = _good_branch(repo)
+    green = _git(repo, "rev-parse", "HEAD~1")
+    log = tmp_path / "gate.log"
+    log.write_text(
+        f"== backend: skipped, docs only since the green gate at {green[:7]}\n"
+        f"pytest carried forward from the green gate at {green}\n{PYTEST_LINE}\n",
+        encoding="utf-8",
+    )
+    summary = tmp_path / "out" / "summary.json"
+    body = str(_body(tmp_path, shas))
+    code, out = _report(repo, "--gate-log", str(log), "--summary", str(summary), "--body", body)
+    assert code == 0, out
+    data = json.loads(summary.read_text(encoding="utf-8"))
+    head = _git(repo, "rev-parse", "HEAD")
+    assert data == {"head": head, "pytest": COUNTS, "carried_from": green}
+    assert f"carried from {green[:7]}" in out, out
+
+
 # ---- the restart file ----
 
 
@@ -246,15 +266,19 @@ def test_a_coordinator_lock_or_rechain_commit_is_exempt(repo: Path, files: dict[
     assert code == 0, out
 
 
-def test_the_restart_file_must_name_the_open_pr(repo: Path) -> None:
-    _good_branch(repo)
-    code, out = _report(repo, "--pr", "8")
-    assert code == 1, out
-    assert "PR #8" in out
+def test_the_restart_file_need_not_name_the_open_pr(tmp_path: Path, repo: Path) -> None:
+    """MKC-396 (5): no PR-naming commit; `--pr N` checks the body, not the restart file."""
+    shas = _good_branch(repo)
+    summary = _summary(tmp_path, repo)
+    code, out = _report(
+        repo, "--body", str(_body(tmp_path, shas)), "--summary", str(summary), "--pr", "8"
+    )
+    assert code == 0, out
+    assert "PR #8" not in out, out
 
 
 def test_the_restart_file_must_name_the_ticket(repo: Path) -> None:
-    _commit(repo, "MKC-42: code", {"backend/a.py": "x = 1\n", STATUS: "MKC-42 line\n"})
+    _commit(repo, "MKC-42: code", {"backend/a.py": "x = 1\n"})
     _commit(repo, "MKC-42: lane", {LANE: "something else\n"})
     code, out = _report(repo)
     assert code == 1, out
@@ -264,18 +288,71 @@ def test_the_restart_file_must_name_the_ticket(repo: Path) -> None:
 # ---- the ticket's docs ----
 
 
-def test_code_without_a_status_doc_line_fails(repo: Path) -> None:
+def test_a_lane_branch_without_a_status_doc_line_passes(repo: Path) -> None:
+    """MKC-396 (2): the coordinator writes the status doc; a lane branch leaves it alone."""
     _commit(repo, "MKC-42: code", {"backend/a.py": "x = 1\n", LANE: "MKC-42\n"})
+    _commit(repo, "MKC-42: backlog", {BACKLOG: "### MKC-42\n"})
+    code, out = _report(repo)
+    assert code == 0, out
+    assert STATUS not in out, out
+
+
+def test_a_coordinator_branch_without_a_status_doc_line_only_warns(repo: Path) -> None:
+    """MKC-396 (2): "the status doc names the ticket" is a warning, never a failure."""
+    _commit(repo, "MKC-42: code", {"scripts/c.py": "z = 3\n"})
+    _commit(repo, "MKC-42: log", {"HANDOFF.md": "MKC-42 log\n", BACKLOG: "### MKC-42\n"})
+    code, out = _report(repo)
+    assert code == 0, out
+    assert "warning" in out.lower() and STATUS in out, out
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        {"backend/a.py": "x = 1\n", LANE: "MKC-42\n", STATUS: "- MKC-42 line\n"},
+        {LANE: "MKC-42 notes\n", STATUS: "- MKC-42 line\n"},
+    ],
+    ids=["code", "docs-only"],
+)
+def test_a_lane_branch_that_touches_the_status_doc_fails(repo: Path, files: dict[str, str]) -> None:
+    """MKC-396 (2): one writer per shared doc; a lane PR touches no status-doc line."""
+    _commit(repo, "MKC-42: work", files)
     code, out = _report(repo)
     assert code == 1, out
-    assert STATUS in out
+    assert STATUS in out and "lane" in out, out
+
+
+def test_a_lane_branch_with_the_status_doc_in_a_later_commit_fails(repo: Path) -> None:
+    _good_branch(repo)
+    _commit(repo, "MKC-42: status", {STATUS: "- MKC-42 line\n"})
+    code, out = _report(repo)
+    assert code == 1, out
+    assert STATUS in out, out
+
+
+def test_a_status_doc_change_from_a_merge_of_main_passes(repo: Path) -> None:
+    """The coordinator's status doc lines reach a lane branch through a merge of `main`."""
+    _good_branch(repo)
+    _git(repo, "checkout", "-q", "main")
+    _commit(repo, "MKC-41: coordinator", {STATUS: "- MKC-41 line\n"})
+    _git(repo, "checkout", "-q", "mkc-42-thing")
+    _git(repo, "merge", "-q", "--no-edit", "main")
+    code, out = _report(repo)
+    assert code == 0, out
+
+
+def test_a_coordinator_branch_may_touch_the_status_doc(repo: Path) -> None:
+    _commit(repo, "MKC-42: code", {"scripts/c.py": "z = 3\n"})
+    _commit(repo, "MKC-42: log", {"HANDOFF.md": "MKC-42 log\n", STATUS: "- MKC-42 line\n"})
+    code, out = _report(repo)
+    assert code == 0, out
 
 
 def test_an_untouched_backlog_is_only_a_warning(repo: Path) -> None:
     _commit(
         repo,
         "MKC-42: code",
-        {"backend/a.py": "x = 1\n", LANE: "MKC-42\n", STATUS: "MKC-42 line\n"},
+        {"backend/a.py": "x = 1\n", LANE: "MKC-42\n"},
     )
     code, out = _report(repo)
     assert code == 0, out
@@ -411,35 +488,24 @@ def _as_ticket_30(repo: Path) -> None:
     _git(repo, "branch", "-m", "mkc-30-thing")
 
 
-@pytest.mark.parametrize(
-    ("lane", "status", "named"),
-    [
-        ("In progress: MKC-309 only.\n", "- **MKC-30 done:** a thing.\n", LANE),
-        ("In progress: MKC-30.\n", "- **MKC-309 done:** another thing.\n", STATUS),
-    ],
-    ids=["lane-file-names-MKC-309", "status-doc-names-MKC-309"],
-)
-def test_the_ticket_key_is_a_whole_word(repo: Path, lane: str, status: str, named: str) -> None:
+def test_the_ticket_key_is_a_whole_word(repo: Path) -> None:
     """MKC-334 (3): `MKC-30` is not satisfied by `MKC-309`."""
     _as_ticket_30(repo)
     _commit(repo, "MKC-30: code", {"backend/a.py": "x = 1\n"})
-    _commit(repo, "MKC-30: docs", {LANE: lane, STATUS: status, BACKLOG: "### MKC-30: thing\n"})
+    lane = "In progress: MKC-309 only.\n"
+    _commit(repo, "MKC-30: docs", {LANE: lane, BACKLOG: "### MKC-30: thing\n"})
     code, out = _report(repo)
     assert code == 1, out
-    assert named in out, out
+    assert LANE in out, out
 
 
 @pytest.mark.parametrize(
-    ("lane", "status"),
-    [
-        ("In progress: MKC-30: a thing.\n", "- **MKC-30 done:** a thing.\n"),
-        ("Ticket `MKC-30` (#30).\n", "MKC-30, then MKC-309 later.\n"),
-    ],
+    "lane", ["In progress: MKC-30: a thing.\n", "Ticket `MKC-30` (#30), then MKC-309.\n"]
 )
-def test_the_ticket_key_as_a_word_still_passes(repo: Path, lane: str, status: str) -> None:
+def test_the_ticket_key_as_a_word_still_passes(repo: Path, lane: str) -> None:
     _as_ticket_30(repo)
     _commit(repo, "MKC-30: code", {"backend/a.py": "x = 1\n"})
-    _commit(repo, "MKC-30: docs", {LANE: lane, STATUS: status, BACKLOG: "### MKC-30: thing\n"})
+    _commit(repo, "MKC-30: docs", {LANE: lane, BACKLOG: "### MKC-30: thing\n"})
     code, out = _report(repo)
     assert code == 0, out
 
@@ -473,14 +539,19 @@ SECOND = "2026-12-03T11:00:30+01:00"
 def _dated_branch(repo: Path, restart: str, stale: str | None, second_stamp: str) -> None:
     """Code and docs on 02.12. 10:00; a second code and docs commit on 03.12. 11:00 that
     updates every "Last updated" line to `second_stamp`, except in `stale`."""
+
+    def status(text: str) -> dict[str, str]:
+        return {STATUS: text} if restart == "HANDOFF.md" else {}
+
     _dated_commit(
         repo,
         "MKC-42: code and docs",
         {
             "backend/a.py": "x = 1\n",
             restart: _doc("Restart", "02.12.2026, 10:00", "MKC-42 in progress, PR #7.\n"),
-            STATUS: _doc("Status", "02.12.2026, 10:00", "- **MKC-42:** a thing.\n"),
             BACKLOG: "# Backlog\n### MKC-42: thing\n",
+            # MKC-396 (2): only the coordinator's branch (HANDOFF.md) writes the status doc
+            **status(_doc("Status", "02.12.2026, 10:00", "- **MKC-42:** a thing.\n")),
         },
         FIRST,
     )
@@ -494,7 +565,7 @@ def _dated_branch(repo: Path, restart: str, stale: str | None, second_stamp: str
         {
             "backend/a.py": "x = 2\n",
             restart: _doc("Restart", stamp(restart), "MKC-42 in progress, PR #7.\nFixed.\n"),
-            STATUS: _doc("Status", stamp(STATUS), "- **MKC-42:** a thing.\n- MKC-42 fixed.\n"),
+            **status(_doc("Status", stamp(STATUS), "- **MKC-42:** a thing.\n- MKC-42 fixed.\n")),
         },
         SECOND,
     )
@@ -502,8 +573,8 @@ def _dated_branch(repo: Path, restart: str, stale: str | None, second_stamp: str
 
 @pytest.mark.parametrize(
     ("restart", "stale"),
-    [(LANE, LANE), (LANE, STATUS), ("HANDOFF.md", "HANDOFF.md"), ("HANDOFF.md", STATUS)],
-    ids=["lane-file", "status-doc-lane", "handoff", "status-doc-coordinator"],
+    [(LANE, LANE), ("HANDOFF.md", "HANDOFF.md"), ("HANDOFF.md", STATUS)],
+    ids=["lane-file", "handoff", "status-doc-coordinator"],
 )
 def test_a_stale_last_updated_line_fails(repo: Path, restart: str, stale: str) -> None:
     """MKC-334 (5): the file changed on 03.12. 11:00, its line still says 02.12. 10:00."""
@@ -533,27 +604,22 @@ def test_a_sub_issue_key_names_the_ticket(repo: Path) -> None:
     _commit(
         repo,
         "MKC-30.1: docs",
-        {LANE: "In progress: MKC-30.1.\n", STATUS: "- MKC-30.1 done.\n", BACKLOG: "MKC-30.1\n"},
+        {LANE: "In progress: MKC-30.1.\n", BACKLOG: "MKC-30.1\n"},
     )
     code, out = _report(repo)
     assert code == 0, out
 
 
-def test_the_pr_number_is_a_whole_word(tmp_path: Path, repo: Path) -> None:
-    """Ruling 5: `PR #7` is not satisfied by `PR #70`."""
+def test_no_pr_number_check_is_left(tmp_path: Path, repo: Path) -> None:
+    """MKC-396 (5) replaces ruling 5: a restart file naming `PR #70` passes `--pr 7` too."""
     _commit(repo, "MKC-42: code", {"backend/a.py": "x = 1\n"})
-    _commit(
-        repo,
-        "MKC-42: docs",
-        {STATUS: "- MKC-42 line\n", BACKLOG: "MKC-42\n", LANE: "MKC-42, PR #70 open.\n"},
-    )
+    _commit(repo, "MKC-42: docs", {BACKLOG: "MKC-42\n", LANE: "MKC-42, PR #70 open.\n"})
     shas = [_git(repo, "rev-parse", "--short=7", r) for r in ("HEAD~1", "HEAD")]
     summary = _summary(tmp_path, repo)
     code, out = _report(
         repo, "--body", str(_body(tmp_path, shas)), "--summary", str(summary), "--pr", "7"
     )
-    assert code == 1, out
-    assert "does not name PR #7" in out, out
+    assert code == 0, out
 
 
 # ---- MKC-334.3: the coordinator's ruling 1 (docs-only branches too) ----
@@ -621,7 +687,7 @@ def test_the_backlog_warning_needs_the_key_as_a_word(repo: Path) -> None:
     _commit(
         repo,
         "MKC-30: docs",
-        {LANE: "In progress: MKC-30.\n", STATUS: "- MKC-30 done.\n", BACKLOG: "### MKC-309\n"},
+        {LANE: "In progress: MKC-30.\n", BACKLOG: "### MKC-309\n"},
     )
     code, out = _report(repo)
     assert code == 0, out
