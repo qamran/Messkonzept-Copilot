@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 03.12.2026, 01:04
+**Last updated:** 03.12.2026, 01:12
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -345,6 +345,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **03.12.2026 01:12** Development agent (MKC-48.2): after the coordinator merged `main` (MKC-317, PR #357) into this branch at `d7e737b`, `FACT_KEYS` has `pv.several_plants` and `pv.delimitation`; `eval/e8/stated.yaml` gains 8 `derived` items (one true and one false per fact and side), now 18 dev and 18 test; decision 124 says so. `apply_decisions` in `mkc/advisor/facts.py` still reads `load_bands(decided.model_id)` after the merge. `uv run pytest -q tests/eval tests/decision tests/advisor`: "785 passed, 3 deselected".
 
 - **03.12.2026 01:04** Test agent (MKC-48): mutation pass on PR #359 (head `d053558`). Run 1: "mutants tried: 139, killed: 77, survived: 62"; run 2 (the survivors and two Dockerfile mutants, with the new tests): "mutants tried: 64, killed: 51, survived: 13" (all E or NE). New tests in `67fefdc` and `54ddff0`; no production code changed; no live call. The coordinator's three confirmations are recorded under "Mutation pass (MKC-48)". Next: the gate, the PR body, the review.
 

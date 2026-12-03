@@ -172,3 +172,51 @@ items:
   fact: extra_households
   label: false
   origin: derived
+- id: st-dev-15
+  split: dev
+  text: Zwei PV-Anlagen auf Haus und Garage, jede mit einem eigenen Erzeugungszähler.
+  fact: pv.several_plants
+  label: true
+  origin: derived
+- id: st-dev-16
+  split: dev
+  text: Haus mit PV-Anlage, 11 kWp, und Batteriespeicher.
+  fact: pv.several_plants
+  label: false
+  origin: derived
+- id: st-dev-17
+  split: dev
+  text: Für die PV-Anlage und das BHKW ist eine Abgrenzungsmessung erforderlich.
+  fact: pv.delimitation
+  label: true
+  origin: derived
+- id: st-dev-18
+  split: dev
+  text: Haus mit PV-Anlage und einem kleinen BHKW im Keller.
+  fact: pv.delimitation
+  label: false
+  origin: derived
+- id: st-test-15
+  split: test
+  text: Es gibt nur eine PV-Erzeugungsanlage am Netzanschluss.
+  fact: pv.several_plants
+  label: true
+  origin: derived
+- id: st-test-16
+  split: test
+  text: Reihenhaus mit PV-Anlage, 6 kWp, und Wallbox.
+  fact: pv.several_plants
+  label: false
+  origin: derived
+- id: st-test-17
+  split: test
+  text: Eine Abgrenzungsmessung zwischen den Erzeugungsanlagen ist nicht nötig.
+  fact: pv.delimitation
+  label: true
+  origin: derived
+- id: st-test-18
+  split: test
+  text: Einfamilienhaus mit PV-Anlage auf dem Dach und einer Windkleinanlage.
+  fact: pv.delimitation
+  label: false
+  origin: derived
