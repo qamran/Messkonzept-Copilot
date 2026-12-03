@@ -29,6 +29,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.db.models import Messkonzept
+from mkc.extraction.draft import MesskonzeptDraft
 from mkc.harness.drafts import body_hash
 from tests.catalogue.bench import decide, decision_id
 from tests.review.desk import Desk, token
@@ -111,3 +112,9 @@ def revise(
 
 def hash_of(body: dict[str, Any]) -> str:
     return body_hash(body)
+
+
+def normal(body: dict[str, Any]) -> dict[str, Any]:
+    """`body` as `MesskonzeptDraft` dumps it (defaults filled in, e.g. `formulas: []`), so the
+    tests don't pin whether the route stores the request verbatim or its validated dump."""
+    return MesskonzeptDraft.model_validate(body).model_dump(mode="json")

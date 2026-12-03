@@ -27,6 +27,14 @@ def test_a_revision_leaves_the_advisor_rules_alone(
 ) -> None:
     with engine.begin() as conn:
         conn.execute(text("truncate advisor_rule"))
+    try:
+        _check_untouched(sessions, monkeypatch)
+    finally:  # the synthetic rule rows never reach another test
+        with engine.begin() as conn:
+            conn.execute(text("truncate advisor_rule"))
+
+
+def _check_untouched(sessions: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch) -> None:
     desk = Desk(sessions)
     record_id = committed(desk)
     with sessions.begin() as session:

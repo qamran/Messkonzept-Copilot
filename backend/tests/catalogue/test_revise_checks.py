@@ -103,6 +103,10 @@ def test_a_body_that_fails_the_schema_is_refused(sessions: sessionmaker[Session]
     for bad in bad_bodies:
         response = revise(api, record_id, bad, sessions=sessions)
         assert response.status_code == 422, (bad, response.text)
+        # FastAPI's own shape: the page shows it at its field (`loc` body, body, <field>...)
+        assert [e["loc"][:2] for e in response.json()["detail"]] == [["body", "body"]] * len(
+            response.json()["detail"]
+        ), response.text
         _unchanged(sessions, before)
     assert revise(api, record_id, desk.body("Konzept 3 (ok)"), sessions=sessions).status_code == 200
 
@@ -115,7 +119,9 @@ def test_a_body_with_validation_errors_is_refused(sessions: sessionmaker[Session
     wrong = desk.body("Konzept 3", lbs=[lbs(OTHER_VALID)])
     response = revise(api, record_id, wrong, sessions=sessions)
     assert response.status_code == 422, response.text
-    assert LBS_NOT_PRINTED in response.text
+    detail = response.json()["detail"]  # as a queue edit's refusal: {message, errors}
+    assert isinstance(detail["message"], str) and detail["message"]
+    assert LBS_NOT_PRINTED in [finding["code"] for finding in detail["errors"]]
     _unchanged(sessions, before)
     right = desk.body("Konzept 3 (checked)", lbs=[lbs()])
     assert revise(api, record_id, right, sessions=sessions).status_code == 200

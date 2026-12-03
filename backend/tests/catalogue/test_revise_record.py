@@ -19,6 +19,7 @@ from tests.catalogue.revise import (
     committed,
     hash_of,
     history,
+    normal,
     record_path,
     revise,
     reviser,
@@ -45,7 +46,7 @@ def test_a_revision_replaces_the_body_once_and_keeps_the_earlier_one(
 ) -> None:
     desk, api, record_id = _setup(sessions)
     old = row(sessions, record_id)
-    new_body = desk.body("Konzept 3 (revised)")
+    new_body = normal(desk.body("Konzept 3 (revised)"))
 
     response = revise(api, record_id, new_body, sessions=sessions)
 
@@ -70,8 +71,8 @@ def test_a_revision_replaces_the_body_once_and_keeps_the_earlier_one(
 def test_a_second_revision_keeps_both_earlier_bodies(sessions: sessionmaker[Session]) -> None:
     desk, api, record_id = _setup(sessions)
     first = row(sessions, record_id)["body"]
-    second = desk.body("Konzept 3 (second)")
-    third = desk.body("Konzept 3 (third)")
+    second = normal(desk.body("Konzept 3 (second)"))
+    third = normal(desk.body("Konzept 3 (third)"))
     assert revise(api, record_id, second, sessions=sessions).status_code == 200
     assert revise(api, record_id, third, sessions=sessions).status_code == 200
 
@@ -86,7 +87,7 @@ def test_a_replay_with_the_old_hash_changes_nothing(sessions: sessionmaker[Sessi
     """ "Once": the same request sent again (a double click) names a hash that is gone."""
     desk, api, record_id = _setup(sessions)
     seen = f'"{row(sessions, record_id)["body_hash"]}"'
-    body = desk.body("Konzept 3 (revised)")
+    body = normal(desk.body("Konzept 3 (revised)"))
     assert revise(api, record_id, body, if_match=seen).status_code == 200
     after = catalogue_rows(sessions)
 
@@ -102,7 +103,7 @@ def test_two_parallel_revisions_with_one_hash_change_the_record_once(
 ) -> None:
     desk, api, record_id = _setup(sessions)
     seen = f'"{row(sessions, record_id)["body_hash"]}"'
-    bodies = [desk.body("Konzept 3 (tab A)"), desk.body("Konzept 3 (tab B)")]
+    bodies = [normal(desk.body("Konzept 3 (tab A)")), normal(desk.body("Konzept 3 (tab B)"))]
     start = threading.Barrier(2)
     codes: list[int] = []
 
@@ -138,10 +139,8 @@ def test_the_detail_shows_the_record_and_its_history(sessions: sessionmaker[Sess
     assert shown["approved_by"] == ADMIN_ID and shown["approved_at"]
     assert shown["history"] == []
 
-    assert (
-        revise(api, record_id, desk.body("Konzept 3 (revised)"), sessions=sessions).status_code
-        == 200
-    )
+    revised = normal(desk.body("Konzept 3 (revised)"))
+    assert revise(api, record_id, revised, sessions=sessions).status_code == 200
     [earlier] = api.get(record_path(record_id), headers=reviser()).json()["history"]
     assert earlier["body"] == old["body"] and earlier["body_hash"] == old["body_hash"]
     assert earlier["approved_by"] == ADMIN_ID and earlier["approved_at"]
@@ -154,10 +153,8 @@ def test_the_public_catalogue_shows_the_revision_and_no_approver(
     """`GET /api/catalogue` (any signed-in user) lists the revised body and still never
     sends an approver's or reviser's id."""
     desk, api, record_id = _setup(sessions)
-    assert (
-        revise(api, record_id, desk.body("Konzept 3 (revised)"), sessions=sessions).status_code
-        == 200
-    )
+    revised = normal(desk.body("Konzept 3 (revised)"))
+    assert revise(api, record_id, revised, sessions=sessions).status_code == 200
     listed = api.get("/api/catalogue", headers=reviser("member", sub="user_member_3"))
     assert listed.status_code == 200, listed.text
     assert "Konzept 3 (revised)" in listed.text
