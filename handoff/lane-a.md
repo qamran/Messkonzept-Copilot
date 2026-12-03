@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 09:24
+**Last updated:** 03.12.2026, 09:38
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -131,6 +131,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Then: the test agent's mutation pass, the PR and the review.
 
 ## Recent log
+
+- **03.12.2026 09:38** Test agent (MKC-288): `d4dae2d` (after an advisor check): the good bodies are compared as `MesskonzeptDraft` dumps them (`normal()` in `revise.py`), so the route may store the validated dump or the request; the refusals pin the 422 shapes the page reads (schema `loc` starts `["body", "body"]`; `validate_draft` `{message, errors}` with the finding code); the advisor-rules test truncates its rule rows afterwards. Full backend suite at this content: `30 failed, 2896 passed, 5 skipped, 24 deselected, 6 warnings in 480.25s (0:08:00)`; the 30 are exactly the new MKC-288 tests. Full frontend suite: the 9 new tests fail as pinned; other files hit `TestTimeoutError` under machine load, also with the new file excluded (`Tests  13 failed | 394 passed (407)`), and pass alone (e.g. `ReviewPage.gold.diff.test.tsx`: `Tests  4 passed (4)`), so not caused by this branch. No existing test compares a whole catalogue response, so the new `invalid` key breaks none.
 
 - **03.12.2026 09:24** Test agent (MKC-288): red acceptance tests committed, `b434a50` to `6acdf51` (6 commits; `6acdf51` has 252 lines, one test file). Backend: `30 failed in 14.16s` (the six new files in `backend/tests/catalogue/`); the existing catalogue tests and `tests/db/test_migration_heads.py` stay green with the extended fixture (`94 passed, 30 deselected in 24.16s`). Frontend: `Tests  9 failed (9)` in `src/pages/ReviewPage.revise.test.tsx`; `npm run lint` and `npm run typecheck` clean; ruff check and format clean. Pinned interfaces in section "Red tests (MKC-288)". No model call; no production code changed.
 
@@ -933,6 +935,7 @@ Test agent, 03.12.2026; cut from `main` `2483fd8`. No model call; no production 
 - `d7ffd59` the advisor rules stay untouched (`test_revise_advisor_rules.py`); the PR #330 note (`test_catalogue_invalid_body.py`).
 - `78f06e7` the docs check (`test_revision_docs.py`).
 - `6acdf51` the frontend (`frontend/src/pages/ReviewPage.revise.test.tsx`; 252 lines, one test file).
+- `d4dae2d` no storage form pinned (`normal()`), the 422 shapes pinned, the rule rows cleaned up.
 
 ### Pinned interfaces (MKC-288)
 
