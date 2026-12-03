@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 09:52
+**Last updated:** 03.12.2026, 11:24
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-367` (`#367`), legal reasons never hold up a recommendation (PR #358 review notes 1, 3, 4): Testing, PR #385 (opened 03.12.2026 09:52, createdAt `2026-12-03T08:52:19Z`, assigned to `qamran`). The test agent's red tests: `a8f3e19`, `c688add`, `69c0372`, `b9c6a52` (red head `b9c6a52`). Development agent: sub-issues `#375` (MKC-367.1, the deadline and the bounded pool), `#376` (367.2, the why route's 503s), `#377` (367.3, the docs), assigned to `qamran`, on project 1, linked to `#367`; `#367` and `#375`–`#377` set to Testing on the board.
+- `MKC-367` (`#367`), legal reasons never hold up a recommendation (PR #358 review notes 1, 3, 4): Testing, PR #385 (opened 03.12.2026 09:52, createdAt `2026-12-03T08:52:19Z`, assigned to `qamran`); the test agent's mutation pass is done (`de23a93`, "Mutation pass (MKC-367)"). The test agent's red tests: `a8f3e19`, `c688add`, `69c0372`, `b9c6a52` (red head `b9c6a52`). Development agent: sub-issues `#375` (MKC-367.1, the deadline and the bounded pool), `#376` (367.2, the why route's 503s), `#377` (367.3, the docs), assigned to `qamran`, on project 1, linked to `#367`; `#367` and `#375`–`#377` set to Testing on the board.
 - Coordinator rulings (03.12.2026): the status doc's `- **MKC-51 done**` line may be fixed (only its "no model call" phrase); a conditional result has no recommended concept, so `legal_reasons` is `null` and no search runs (`ambiguous` still searches); a prompt file without its sections is 503 on the why route; an embedder build that raises any exception is 503 on the why route and `unavailable` on the recommend route; decision 129 stands (a raising guard gives `not_checked`; only an expired deadline or a busy pool gives `unavailable`). Recorded in decisions 135–137.
 
 ### Built (MKC-367)
@@ -50,6 +50,15 @@ The tests use these; internals are free.
 - The hanging fakes wait on an Event at most 5 s (`HANG`) and then raise `TimeoutError`; the `gate` fixture releases them at teardown and polls until a plain search is `found` again, so a hung worker never reaches the next test. A hung worker may hold its own session; make sure it closes it when the call finally returns.
 - The existing tests call `find_legal_reasons(session, facts, embedder=..., decisions=...)` directly (`test_legal_reasons_more.py`, `test_why_mutation_gaps.py`) and patch `mkc.rag.answer.retrieve` and `mkc.rag.answer._quote` with a `session` first argument; keeping `find_legal_reasons` as the synchronous search (run in the worker with its own session) and adding a wrapper with the deadline keeps them valid. A changed test needs a reason in the PR body.
 - Decision 129 still holds inside the deadline: a guard that raises gives `not_checked`; only an expired deadline or a busy pool gives `unavailable`.
+
+### Mutation pass (MKC-367)
+
+By hand on the development commits `8e923a0`, `6bdbee4` (production code at `c91ecbb`), one mutant at a time, each reverted with `git checkout -- <file>`, none committed; script and logs only in the scratchpad folder `mut-lane-d`. Command per mutant: `uv run pytest -x -q -p no:warnings -p no:cacheprovider` on the ten files that exercise the changed code (`tests/rag/test_legal_reasons_{deadline,api,more,never_fail,docs}.py`, `tests/rag/test_why_{api,mutation_gaps,policy,unavailable}.py`, `tests/advisor/test_recommend_api.py`; baseline `100 passed in 30.53s`). The batch stopped after K2 on the coordinator's token rule (03.12.2026); the planned K3–K6, W13, W14, P12, P13 were not run. D5 (the deadline read at import) duplicates D4 (both give 6.0); counted once each as run.
+
+- **53 tried, first run 33 killed, 20 survived.** S4 (the worker's session never closed) hung the suite (the next fixture's `truncate` waited on the open transaction) and was stopped at the timeout: counted killed.
+- **Gap tests** `tests/rag/test_legal_reasons_deadline_gaps.py` (`de23a93`, 12 tests, `12 passed in 7.81s` on the real code) killed 15 of the 20: D2 (route waits twice the deadline), U1, U2, U4, U5, U6 (`until` ignored, or checked after the guard call), P4 (no slot release after a failed submit), P5 (one worker), P7 (one more slot than workers: a queue), P8 (one thread behind two slots), P11 (only `TimeoutError` caught around the result), S3 (the worker on the route session's connection), W12 (an undecodable prompt file not 503), O3 (the prompt read before the 404 check), C3 (only status `none` skipped: the red tests' "conditional" site has no open fact and gives `none`; the new test uses `unknown=["pv.generation_metered"]`, status `conditional`).
+- **Final: 53 tried, 48 killed, 5 survived.** D6 (`max(0.0, ...)` dropped: a negative timeout returns at once like 0) E; C9 (`min_cosine=None`: `_min_cosine` reads the same `get_settings()`) E; P9 (8 pool threads behind the 2 slots: the semaphore still caps the running searches at 2) E; U3 (`>=` to `>` in `_check`: only the exact same monotonic instant differs) NE; P10 (no `embedder is None` check in `legal_reasons_within`: the worker's `find_legal_reasons` returns `unavailable`, after taking a slot for an instant) NE.
+- Killed by the red tests: D1, D3, D4, D5, P1, P2, P3, P6, S1, S2, C1, C2, C4–C8, W1–W11, O1, O2, K1, K2.
 
 ### MKC-51 (wave 9, merged as `5cf2912`, PR #358)
 
@@ -138,11 +147,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. Coordinator: docs-drift pass and review of PR #385.
-2. Test agent: mutation pass on the development agent's code.
+1. Coordinator: docs-drift pass and review of PR #385 (mutation pass done, see "Mutation pass (MKC-367)").
 
 ## Recent log
 
+- **03.12.2026 11:24** Test agent: mutation pass on the MKC-367 production code, written up under "Mutation pass (MKC-367)": 53 tried, 48 killed, 5 survived (3 E, 2 NE); first run 33 killed, 20 survived; `de23a93` (`tests/rag/test_legal_reasons_deadline_gaps.py`, `12 passed in 7.81s`) killed 15 of the 20. The batch stopped early on the coordinator's token rule.
 - **03.12.2026 09:52** Development agent: `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d bash scripts/pre_pr.sh` exit 0 at `97353ba`: `2928 passed, 5 skipped, 24 deselected, 6 warnings in 380.41s (0:06:20)`; `7 commits in origin/main..HEAD`; over 200 lines: `a8f3e19` 397, `69c0372` 202 (the test agent's red files). Body checked with `--body` (exit 0). The three red files run three times: `32 passed in 18.34s`, `32 passed in 10.54s`, `32 passed in 9.67s`. Pushed; PR #385 opened (createdAt `2026-12-03T08:52:19Z`), assigned to `qamran`; `#367` and `#375`–`#377` set to Testing.
 - **03.12.2026 09:43** Development agent: MKC-367.3, the docs. `tests/rag/test_legal_reasons_docs.py -q`: `14 passed in 0.81s`; every `scripts/check_*.py` exits 0; `markdownlint-cli2@0.18.1` on the six changed Markdown files: `Summary: 0 error(s)`.
 - **03.12.2026 09:39** Development agent: MKC-367.2, the why route's 503s. `tests/rag/test_why_unavailable.py tests/rag/test_why_api.py tests/rag/test_why_policy.py tests/rag/test_why_mutation_gaps.py -q`: `45 passed in 10.21s`.
