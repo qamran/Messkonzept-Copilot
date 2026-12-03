@@ -78,3 +78,58 @@ def test_a_repeated_log_opts_on_a_continued_line_is_named(tmp_path: Path) -> Non
     assert any("repeated" in p for p in check_workflows.gitleaks_problems(job))
     one = job.replace(" \\\n            --log-opts --all", "")
     assert not any("repeated" in p for p in check_workflows.gitleaks_problems(one))
+
+
+# ---- mutation follow-ups: the `git init` command's own target, a negated install ----
+
+
+@pytest.mark.parametrize(
+    "init",
+    [
+        "git init -q . && cd /tmp/rangetest",
+        "git init -q .; mkdir /tmp/x",
+        "git init -q . || mkdir /tmp/x",
+        "git init -q . | tee /tmp/log",
+        "git init -q && cd /tmp/rangetest",
+        "git init -q /srv/repo&&cd /tmp/rangetest",
+    ],
+)
+def test_a_tmp_path_after_the_git_init_command_does_not_count(init: str) -> None:
+    code = RANGED.replace("git init -q -b main /tmp/rangetest", init)
+    assert any(
+        "git init" in p for p in check_workflows._range_self_test_problems(code, "--log-opts HEAD")
+    )
+
+
+@pytest.mark.parametrize(
+    "init",
+    [
+        "git init -q -b main /tmp/rangetest && cd /srv",
+        "git init -q -b main /tmp/rangetest; cd .",
+        "git init -q -b main /tmp/rangetest || exit 1",
+        "git init -q -b main /tmp/rangetest | cat",
+        "mkdir -p /tmp && git init -q /tmp/rangetest",
+    ],
+)
+def test_a_tmp_target_before_another_command_is_accepted(init: str) -> None:
+    code = RANGED.replace("git init -q -b main /tmp/rangetest", init)
+    assert check_workflows._range_self_test_problems(code, "--log-opts HEAD") == []
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        "if ! timeout",
+        "if  !  timeout",
+        "if true && ! timeout",
+        "if\t! timeout",
+    ],
+)
+def test_a_negated_install_condition_is_named(condition: str) -> None:
+    job = RUN.format(k="10s").replace("if timeout", condition)
+    body = "".join(f"          {line}\n" for line in job.splitlines())
+    found = check_workflows.vercel_cli_problems(
+        "    timeout-minutes: 20\n    steps:\n      - name: Vercel CLI (pinned)\n"
+        f"        timeout-minutes: 12\n        run: |\n{body}"
+    )
+    assert any("negated" in p and "if !" in p for p in found), found

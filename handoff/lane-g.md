@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 11: MKC-391 workflow checks; wave 10 history below)
 
-**Last updated:** 03.12.2026, 20:08
+**Last updated:** 03.12.2026, 20:11
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -162,6 +162,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **03.12.2026 20:11** Development agent: MKC-391 mutation follow-ups, red tests in `backend/tests/test_workflow_checks_wave10_gaps_dev.py`: a `/tmp/` path after the `git init` command (`&&`, `;`, `||`, `|`) must not count, a `/tmp/` target before another command must be accepted, and a negated install condition (`if !`) must give a line containing `negated` and `if !`. `uv run pytest tests/test_workflow_checks_wave10_gaps_dev.py -q`: `14 failed, 12 passed in 0.40s`.
 - **03.12.2026 20:08** Test agent: MKC-391 docs-fresh pass: the backlog's `### MKC-391` test line names the gap-test file `test_workflow_checks_391_gaps.py`. The gate on the gap-test commit exited 0 (`3196 passed, 5 skipped, 24 deselected, 6 warnings in 510.84s (0:08:30)`).
 - **03.12.2026 19:57** Test agent: mutation pass for MKC-391 (capped at 20 mutants): 20 tried, 12 killed, 8 survived (all gaps); gap tests `backend/tests/test_workflow_checks_391_gaps.py` (17 cases) leave 20 killed, 0 survived. No production code changed. Two follow-ups listed in "Mutation pass (MKC-391)".
 - **03.12.2026 19:37** Development agent: MKC-391.2: a grace of 0 is refused too. GNU `timeout` reads `-k 0` as no kill (`timeout -k 0 1s` on a shell that ignores SIGTERM and sleeps 4 s: exit 124 after 4 s, Git Bash), so `-k 0`, `0s` and `00m` give the `-k` line. Red first (`3 failed, 8 passed` in the dev test file); the seven files now: `139 passed`. Decision 161 (3) says so.
