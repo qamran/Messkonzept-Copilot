@@ -12,24 +12,42 @@ Read-only routes over the approved catalogue (`messkonzept`, MKC-30), for any si
 
 A record's `document` is its `document_hash` column (as the advisor's citations), its `page`
 the body's `source.page`. The approver (`approved_by`) is never sent.
+
+MKC-288 (decisions 139 to 141), admin only (401, 403):
+
+- `GET /api/catalogue/{record_id}`: the record with its approval and its earlier rows
+  (`history`, newest first); 404 for a missing record.
+- `POST /api/catalogue/{record_id}/revision` `{"body": <MesskonzeptDraft>}` with
+  `If-Match: "<body_hash>"` (428 without, 412 stale): `mkc.harness.revise.revise_record`.
 """
 
 from collections import defaultdict
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, Header, HTTPException, status
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from mkc.api.auth import User, require_user
+from mkc.api.auth import User, require_admin, require_user
+from mkc.api.review import get_blob_store
 from mkc.db.models import Messkonzept
 from mkc.db.session import get_engine
 from mkc.extraction.draft import MesskonzeptDraft
+from mkc.harness.blobs import BlobStore
+from mkc.harness.revise import (
+    Revision,
+    RevisionRefused,
+    document_check,
+    record_detail,
+    revise_record,
+)
 
 router = APIRouter(prefix="/api/catalogue", tags=["catalogue"])
 
 Reader = Annotated[User, Depends(require_user)]
+Admin = Annotated[User, Depends(require_admin)]
+Store = Annotated[BlobStore, Depends(get_blob_store)]
 
 
 class Cited(BaseModel):
@@ -139,3 +157,51 @@ def comparison(_user: Reader) -> Comparison:
         rows=[ComparisonRow(code=code, by_operator=dict(rows[code])) for code in sorted(rows)],
         no_lbs=no_lbs,
     )
+
+
+# --- MKC-288: one record, and its revision (admin only) -----------------------------------
+
+
+class RevisionBody(BaseModel):
+    """`{"body": <MesskonzeptDraft>}`: the reviser's whole revised body."""
+
+    model_config = ConfigDict(extra="forbid")
+    body: MesskonzeptDraft
+
+
+def _etag(value: str | None) -> str | None:
+    if value is None:
+        return None
+    return value.strip().removeprefix("W/").strip('"') or None
+
+
+@router.get("/{record_id}")
+def record(record_id: int, _admin: Admin) -> dict[str, Any]:
+    """The record, its approval and its earlier rows, newest first."""
+    try:
+        with Session(get_engine()) as session:
+            return record_detail(session, record_id)
+    except RevisionRefused as refused:
+        raise HTTPException(refused.status, detail=refused.detail) from None
+
+
+@router.post("/{record_id}/revision")
+def revise(
+    record_id: int,
+    request: RevisionBody,
+    admin: Admin,
+    store: Store,
+    if_match: Annotated[str | None, Header(max_length=200)] = None,
+) -> dict[str, Any]:
+    """Replace the record's body once with the admin's revision; the replaced row is kept."""
+    seen = _etag(if_match)
+    if seen is None:
+        raise HTTPException(
+            status.HTTP_428_PRECONDITION_REQUIRED, detail="the If-Match header is required"
+        )
+    sessions = sessionmaker(get_engine())
+    revision = Revision(record_id, request.body.model_dump(mode="json"), admin.id, seen)
+    try:
+        return revise_record(sessions, revision, document_check(sessions, store))
+    except RevisionRefused as refused:
+        raise HTTPException(refused.status, detail=refused.detail) from None
