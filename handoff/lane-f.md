@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 03.12.2026, 20:00
+**Last updated:** 03.12.2026, 20:02
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-43 (`#43`, public read-only demo)
 
-- **State:** built by the development agent on top of the test agent's red tests (`923f4e3` to `663d2db`): the backend routes, the settings, `mkc demo build`, the Helm value, the page, the README link and the docs. Sub-issues MKC-43.1 to 43.3 (`#422`, `#423`, `#425`), all `In progress` until the PR opens. Next: the gate, the PR, then the test agent's mutation pass.
+- **State:** built by the development agent on top of the test agent's red tests (`923f4e3` to `663d2db`): the backend routes, the settings, `mkc demo build`, the Helm value, the page, the README link and the docs. Sub-issues MKC-43.1 to 43.3 (`#422`, `#423`, `#425`), in `Testing` with the ticket once the PR is open from this branch (no commit names the PR). Next: the test agent's mutation pass, then the review.
 
 #### Coordinator rulings (03.12.2026)
 
@@ -60,12 +60,12 @@ Red run (03.12.2026, 19:39, on `663d2db`; `DATABASE_URL=postgresql://mkc:mkc@127
 
 - `backend/src/mkc/api/public.py`: `build_router(settings)` with its own `RateLimiter` (a fixed window of one minute per client, 429 with `Retry-After`) and `ExamplesCache`; `client_address` (the peer, or for a trusted peer the rightmost `X-Forwarded-For` entry that is not a trusted proxy); `DEFAULT_SITES` (five synthetic Berlin sites); `build_examples`, `load_sites`, `write_examples` for the CLI. The catalogue routes call `mkc.api.catalogue`'s own functions (that file is unchanged).
 - `backend/src/mkc/api/app.py`: one `include_router` line. `config.py` and `.env.example`: one block (`public_rate_limit_per_minute` 120, `trusted_proxies`, `demo_examples_file`, `demo_examples_cache_seconds` 300). `cli.py`: the `mkc demo build [--sites FILE] [--out FILE]` block.
-- `deploy/helm/mkc/values.yaml`: `MKC_TRUSTED_PROXIES: 10.42.0.0/16` under `env` (it reaches the pods through the ConfigMap). `python scripts/check_helm.py` exits 0. `helm` is not on this PC's PATH, so `helm lint` was not run here; CI runs it.
+- `deploy/helm/mkc/values.yaml`: `MKC_TRUSTED_PROXIES: 10.42.0.0/16` under `env` (it reaches the pods through the ConfigMap). `python scripts/check_helm.py` exits 0. `helm` is not on this PC's PATH, so `helm lint` was not run here; CI's `helm lint --strict` step (`ci.yml`) runs it.
 - Frontend: `src/lib/publicApi.ts`, `src/pages/demo/DemoPage.tsx`, one route block in `src/App.tsx` (`/demo`, outside `RequireAdmin`).
 - Docs: decisions 155 to 157 (design section 18, all three used), feature 61's line, the backlog's "As built", the runbook's section "Public demo", one README line.
 - Own tests: `backend/tests/public/test_demo_computed.py` (15), `test_public_limiter_units.py` (25), `frontend/src/pages/demo/DemoPage.gaps.test.tsx` (8).
 - Targeted runs (03.12.2026, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`): `uv run pytest tests/public -q`: `76 passed`; frontend `npm run lint`, `npm run typecheck` and `npm run build` exit 0, `npm test`: `Test Files  90 passed (90)`, `Tests  472 passed (472)`.
-- Commits over 200 lines, to disclose in the PR: `923f4e3` (291) and `d1a7310` (219), the test agent's; `187c162` (261), the routes with the limiter and its unit tests.
+- Commits over 200 lines, to disclose in the PR: `923f4e3` (291) and `d1a7310` (219), the test agent's; `187c162` (268), the routes with the limiter and its unit tests.
 - Commit trailers: the development agent's commits carry `Co-Authored-By: Claude Fable 5.2` (the model that wrote them), not the brief's Opus line.
 
 #### Changed tests of the test agent (reasons for the PR body)
@@ -117,11 +117,12 @@ Red run (03.12.2026, 19:39, on `663d2db`; `DATABASE_URL=postgresql://mkc:mkc@127
 
 ## Next steps
 
-1. Development agent: `bash scripts/pre_pr.sh` on the head, the PR body, push, open the PR, the ticket and sub-issues to `Testing`.
-2. Test agent: mutation pass (at most 20 mutants) after the build.
+1. Test agent: mutation pass (at most 20 mutants) on the PR's head.
+2. Development agent: gap tests for the survivors that matter, then the review's findings if any.
 
 ## Recent log
 
+- **03.12.2026 20:02** Development agent (MKC-43): a stored examples file without a list is logged before the route computes (decision 155 (5)); the lane file's state and next steps hold at the PR head; `commit_report.py` gives `187c162` 268 lines. The production deploy takes the chart from GitHub at the commit (`deploy/vm/mkc-deploy`), so `MKC_TRUSTED_PROXIES` needs no step on the VM.
 - **03.12.2026 20:00** Development agent (MKC-43): built on the red tests: settings (`bb1343a`), the public routes with the rate limit (`187c162`), the Helm value (`64efd13`), the computed examples (`a23fa22`), `mkc demo build` (`accd5be`), own tests (`cdf7351`), the README link (`5b9db7e`), the fetch helper, the page, the route and their gap tests (`f7476fd` to `9b4ebc9`), the docs (`834c224`). `uv run pytest tests/public -q`: `76 passed`; `npm test`: `Tests  472 passed (472)`. Sub-issues `#422`, `#423`, `#425` created and linked.
 - **03.12.2026 19:41** Test agent (MKC-43): review fixes (`07367f6`, `663d2db`): the spy before the app, the default sites need not cover SachsenNetze, the page tests find a concept by its title; red run unchanged (backend 29 failed, 7 passed; frontend 3 files failed).
 - **03.12.2026 19:32** Test agent (MKC-43): red tests committed (`923f4e3` to `bad4520`): backend 29 failed (404, no demo command, no README link, no settings), 7 guards pass; frontend 3 files failed (2 missing modules, no `/demo` route).

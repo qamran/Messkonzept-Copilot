@@ -146,7 +146,10 @@ def stored_examples(file: str) -> list[Any] | None:
     except (OSError, ValueError, KeyError, TypeError) as error:
         log.warning("demo examples file unreadable (%s); computing", type(error).__name__)
         return None
-    return examples if isinstance(examples, list) else None
+    if not isinstance(examples, list):
+        log.warning("demo examples file holds no list of examples; computing")
+        return None
+    return examples
 
 
 def computed_examples() -> list[dict[str, Any]]:
