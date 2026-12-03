@@ -15,6 +15,11 @@
 - The kind job (MKC-9.4) lints the chart, checks its tool downloads and runs
   `scripts/kind_smoke.sh`; `publish` needs every required job.
 - No `paths:` / `paths-ignore:` filters: a required check that never runs would block PRs.
+- The gitleaks job (MKC-360, decision 133) scans only the history reachable from the
+  checked-out HEAD (`gitleaks git .` with `--log-opts HEAD`, no event-specific range, no
+  `if:`, `fetch-depth: 0`). Before the scan come two self-tests: a fake key in a directory
+  is caught (`gitleaks dir`), and in a throwaway git repo under `/tmp/` a key on a side
+  branch passes a scan with the same range (exit 0) while a scan without it fails (exit 1).
 - CD (MKC-10.4): `.github/workflows/cd.yml` runs only on a push to `main` (no other event),
   every job has the home-repo guard (the Turing mirror runs Actions too), every job that
   reads a secret runs in the `production` environment, the concurrency group never cancels
@@ -59,6 +64,10 @@ SECRETS = re.compile(r"\bsecrets\s*[.\[]|^\s*secrets:\s*inherit\b", re.MULTILINE
 ALL_SECRETS = re.compile(r"toJSON\(\s*secrets\s*\)|^\s*secrets:\s*inherit\b", re.MULTILINE)
 # Any `<scope>: write` or `permissions: write-all`, top-level or per job.
 WRITE_PERMISSION = re.compile(r":\s*write(-all)?\s*$", re.MULTILINE)
+# The gitleaks scan range (MKC-360): `--log-opts HEAD` or `--log-opts=HEAD`, quoted or not.
+GITLEAKS_RANGE = re.compile(r"--log-opts(?:=|\s+)[\"']?HEAD[\"']?(?=\s|$)")
+# The self-tests build the fake key at runtime from two parts, so no file contains it.
+GITLEAKS_KEY = '"ghp_" "$suffix"'
 PUBLISH_JOB = "publish"
 PUBLISH_GUARD = (
     "github.event_name == 'push' && github.ref == 'refs/heads/main'"
@@ -133,6 +142,8 @@ def problems(root: Path = ROOT) -> list[str]:
     if "kind" in jobs:
         found += [f"{CI.as_posix()}: job 'kind' must {what}"
                   for needle, what in KIND_STEPS.items() if needle not in kind]
+    if "gitleaks" in jobs:
+        found += gitleaks_problems(ci.read_text(encoding="utf-8"))
     found += _publish_needs_problems(ci.read_text(encoding="utf-8"))
     ci_text = _strip_comments(ci.read_text(encoding="utf-8"))
     found += [f"{CI.as_posix()}: must run {test}" for test in DEPLOY_TESTS if test not in ci_text]
@@ -171,6 +182,86 @@ def cd_problems(root: Path = ROOT) -> list[str]:
         found.append(f"{rel}: job 'frontend' must need 'backend' (backend deploys first)")
     if "vercel deploy --prebuilt --prod" not in frontend:
         found.append(f"{rel}: job 'frontend' must run 'vercel deploy --prebuilt --prod'")
+    return found
+
+
+def _steps(job: str) -> list[str]:
+    """A job's steps, each from its `- ` line to the next one."""
+    parts = re.split(r"^(?=      - )", job, flags=re.MULTILINE)
+    return [p for p in parts if p.startswith("      - ")]
+
+
+def _step_name(step: str) -> str:
+    match = re.search(r"^      - name:\s*(.+)$", step, re.MULTILINE)
+    return match.group(1).strip() if match else ""
+
+
+def gitleaks_problems(text: str) -> list[str]:
+    """The gitleaks job scans HEAD's history only, after two self-tests (MKC-360)."""
+    job = job_text(text, "gitleaks")
+    code = _strip_comments(job)
+    where = f"{CI.as_posix()}: job 'gitleaks'"
+    found: list[str] = []
+    if re.search(r"github\.(event|base_ref|head_ref)", code):
+        found.append(f"{where}: the scan range must not depend on the event (gitleaks scans HEAD)")
+    if re.search(r"^    if:", code, re.MULTILINE):
+        found.append(f"{where}: must run on every event (no 'if:'), so pushes to main scan too")
+    if not re.search(r"fetch-depth:\s*0\b", code):
+        found.append(f"{where}: needs 'fetch-depth: 0' so gitleaks scans HEAD's full history")
+    steps = [(_step_name(s), _strip_comments(s)) for s in _steps(job)]
+    names = [name for name, _ in steps]
+    scans = [(n, c) for n, c in steps if re.search(r"gitleaks git \.", c)]
+    flag = None
+    if len(scans) != 1:
+        found.append(f"{where}: needs exactly one gitleaks scan step ('gitleaks git .')")
+    else:
+        name, scan = scans[0]
+        match = GITLEAKS_RANGE.search(scan)
+        flag = match.group(0) if match else None
+        if not flag or "--all" in scan or re.search(r"--log-opts\S*\s*\S*\.\.", scan):
+            found.append(f"{where}: the gitleaks scan must cover only the checked-out HEAD "
+                         "('--log-opts HEAD'), not --all or another range")
+        if re.search(r"^      - if:|^        if:", scan, re.MULTILINE):
+            found.append(f"{where}: the gitleaks scan step must have no 'if:'")
+    self_tests = [(n, c) for n, c in steps if n.lower().startswith("self-test")]
+    first = [(n, c) for n, c in self_tests if "gitleaks dir" in c]
+    ranged = [(n, c) for n, c in self_tests if "git init" in c]
+    if len(first) != 1 or not _first_self_test_ok(first[0][1]):
+        found.append(f"{where}: needs the gitleaks self-test that catches a fake key "
+                     "('gitleaks dir', key built at runtime, exit 1 expected)")
+    if len(ranged) != 1:
+        found.append(f"{where}: needs the gitleaks range self-test (a throwaway repo under "
+                     "/tmp/ with a key on a side branch)")
+    else:
+        found += [f"{where}: the gitleaks range self-test {p}"
+                  for p in _range_self_test_problems(ranged[0][1], flag)]
+    if scans and len(scans) == 1:
+        scan_at = names.index(scans[0][0])
+        for name, _ in first + ranged:
+            if names.index(name) > scan_at:
+                found.append(f"{where}: the gitleaks self-test '{name}' must run before the scan")
+    return found
+
+
+def _first_self_test_ok(code: str) -> bool:
+    return (GITLEAKS_KEY in code and "gitleaks dir /tmp/" in code
+            and bool(re.search(r'"\$\w+" -ne 1', code)))
+
+
+def _range_self_test_problems(code: str, flag: str | None) -> list[str]:
+    found: list[str] = []
+    if not re.search(r"/tmp/\w+", code) or "GITHUB_WORKSPACE" in code:
+        found.append("must work in a throwaway repo under /tmp/, not in the checkout")
+    if not re.search(r"git (?:-C \S+ )?(?:checkout -b|switch -c|branch)\b", code):
+        found.append("must put the key on a side branch")
+    if GITLEAKS_KEY not in code or not re.search(r"git (?:-C \S+ )?commit\b", code):
+        found.append("must commit a key built at runtime")
+    scans = re.findall(r"gitleaks git [^\n]*", code)
+    if not flag or not any(flag in s for s in scans) or not re.search(r'"\$\w+" -ne 0', code):
+        found.append("must scan with the scan step's exact range and expect exit 0")
+    if not any(not GITLEAKS_RANGE.search(s) for s in scans) or not re.search(
+            r'"\$\w+" -ne 1', code):
+        found.append("needs a positive control: a scan without the range that must exit 1")
     return found
 
 
