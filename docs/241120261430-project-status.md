@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 03.12.2026, 13:12
+**Last updated:** 03.12.2026, 13:24
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -129,7 +129,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **Wave 9 follow-ups (coordinator log MKC-322, 03.12.2026):** MKC-360 (gitleaks scans only the PR's own history; one branch's false positive failed other PRs and once `main`'s `ci`, which held a deploy); MKC-365 (the final live evaluation run: E8, E2, the RAG floor, MKC-317's prompt wording); MKC-367 (legal reasons never hold up a recommendation). MKC-309's criterion 4 (three lane PRs with no stale-docs finding) was not met: PRs #349 and #359 each failed round 1 on stale doc lines.
 - **Wave 9 done (03.12.2026; coordinator log MKC-322 #322):** MKC-309, MKC-40, MKC-41, MKC-333, MKC-317, MKC-334, MKC-48, MKC-51 and MKC-305, each merged after a docs-drift pass and a Fable review and deployed; decisions 114–132 used, 117, 120 and 130 not used. No live model call in the wave. Pending in production, the user's tasks: `mkc advisor rules sync` (MKC-317) and the corpus load (MKC-51, a live embedding spend). **Next:** MKC-360 (gitleaks), MKC-367, the small fixes (MKC-311, MKC-310, MKC-288, MKC-333's two-dialog note) and MKC-365 at the end.
 - **Wave 10 started (03.12.2026; coordinator log MKC-369 #369):** lane G MKC-360 (gitleaks scans only the PR's own history, decision 133), then MKC-310 (Vercel CLI install timeout and retry, decision 134); lane D MKC-367 (legal reasons never hold up a recommendation, decisions 135–137); lane B MKC-311 (one Verify click verifies one rule, decision 138); lane A MKC-288 (revise a committed record, decisions 139–141). All cut from `main` `2483fd8`. No live model calls in the wave. MKC-37's sub-issues #296–#303, still open after PR #306, were closed.
-- **Wave 10 done (03.12.2026; coordinator log MKC-369 #369):** MKC-360 (PR #379), MKC-311 (PR #378), MKC-367 (PR #385), MKC-310 (PR #390) and MKC-288 (PR #386, after one FAIL round), each merged after a docs-drift pass and a Fable review and deployed; decisions 133–141 used. Production: the user ran `mkc advisor rules sync` and the corpus load (EUR 0.000475). From this wave: one gate run per push and mutation passes of about 20 mutants (the user, to save tokens). Follow-ups MKC-391, MKC-392, MKC-393. **Next:** wave 11 per the backlog's "Roadmap by wave".
+- **Wave 10 done (03.12.2026; coordinator log MKC-369 #369):** MKC-360 (PR #379), MKC-311 (PR #378), MKC-367 (PR #385), MKC-310 (PR #390) and MKC-288 (PR #386, after one FAIL round), each merged after a docs-drift pass and a Fable review and deployed; decisions 133–141 used. Production: the user ran `mkc advisor rules sync` and the corpus load (EUR 0.000475). From this wave: one gate run per push and mutation passes of about 20 mutants (the user, to save tokens). Follow-ups MKC-391, MKC-392, MKC-393 and, from the user's MKC-317 try in production (4.2 and 5.2 told apart as designed), MKC-394. MKC-309 criterion 4 closed as met in practice (the user). **Next:** wave 11 per the backlog's "Roadmap by wave".
 
 ## Key documents
 
