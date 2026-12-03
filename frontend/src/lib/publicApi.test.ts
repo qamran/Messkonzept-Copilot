@@ -75,7 +75,7 @@ describe('the public readers', () => {
   })
 
   it('throw with the status', async () => {
-    fetchMock.mockResolvedValue(new Response('slow down', { status: 429 }))
+    fetchMock.mockImplementation(async () => new Response('slow down', { status: 429 }))
 
     await expect(fetchPublicCatalogue()).rejects.toThrow(/429/)
     await expect(fetchPublicComparison()).rejects.toThrow(/429/)

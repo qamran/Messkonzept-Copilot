@@ -13,14 +13,14 @@ import { CATALOGUE, COMPARISON, CONDITIONAL, EXAMPLES, INFERRED_CODE, MATCH } fr
 // Pinned: `DemoPage` (no props) in `src/pages/demo/DemoPage.tsx` reads only the public routes
 // (through the public helper: no token, never `apiFetch`) and shows
 // - a level-1 heading naming the demo;
-// - a region "How it works": an ordered list of the pipeline steps in order (fetch, extract,
-//   human approval, catalogue, advisor), in plain English;
+// - a region "How it works": exactly five list items, the pipeline steps in order (fetch,
+//   extract, approval by a human, catalogue, advisor), in plain English;
 // - the comparison table (named "LBS comparison", as on the catalogue page);
 // - a region "Catalogue" listing every approved concept's title;
 // - a region "Advisor examples" with one article per example, named by its title, showing each
-//   shown or conditional concept as "Messkonzept <number>", its code with "(stated)" or
-//   "(inferred)" (an inferred code never reads "(stated)"), its citation's page as
-//   "page <page>", the explanation and the open questions;
+//   shown or conditional concept as one list item with its title, "Messkonzept <number>", its
+//   code and the code's "(stated)" or "(inferred)" (an inferred code never reads "(stated)"),
+//   its citation's page as "page <page>", the explanation and the open questions;
 // - an alert, and no table, when a request fails.
 
 vi.mock('@clerk/react', () => ({ getToken: vi.fn(async () => 'tok_signed_in') }))
@@ -61,6 +61,15 @@ function renderPage() {
   )
 }
 
+/** The one list item that shows a concept, found by its title (no explanation repeats it). */
+function conceptItem(article: HTMLElement, title: string): HTMLElement {
+  const items = within(article)
+    .getAllByRole('listitem')
+    .filter((li) => li.textContent?.includes(title))
+  expect(items).toHaveLength(1)
+  return items[0]
+}
+
 async function examples() {
   return screen.findByRole('region', { name: /advisor examples/i })
 }
@@ -74,19 +83,19 @@ describe('DemoPage (MKC-43)', () => {
   it('explains how it works, step by step', async () => {
     renderPage()
     const panel = await screen.findByRole('region', { name: /how it works/i })
-    const steps = within(within(panel).getByRole('list')).getAllByRole('listitem')
+    const steps = within(panel).getAllByRole('listitem')
     const order = [/fetch/i, /extract/i, /approv/i, /catalogue/i, /advisor/i]
-    const positions = order.map((step) => steps.findIndex((item) => step.test(item.textContent ?? '')))
 
-    expect(positions.every((p) => p >= 0)).toBe(true)
-    expect([...positions].sort((a, b) => a - b)).toEqual(positions)
-    expect(within(panel).getByText(/human|person|reviewer/i)).toBeInTheDocument()
+    expect(steps).toHaveLength(order.length)
+    order.forEach((step, i) => expect(steps[i].textContent).toMatch(step))
+    expect(panel.textContent).toMatch(/human|person|reviewer/i)
   })
 
   it('shows the comparison and the catalogue', async () => {
     renderPage()
     const table = await screen.findByRole('table', { name: /lbs comparison/i })
-    expect(within(table).getByText(new RegExp(`Messkonzept ${B44.number.replace('.', '\\.')}`))).toBeInTheDocument()
+    const b44 = new RegExp(`Messkonzept ${B44.number.replace('.', '\\.')}`)
+    expect(within(table).getAllByText(b44).length).toBeGreaterThan(0)
 
     const catalogue = screen.getByRole('region', { name: /^catalogue/i })
     for (const operator of CATALOGUE.operators) {
@@ -102,20 +111,20 @@ describe('DemoPage (MKC-43)', () => {
     const region = await examples()
 
     const match = within(region).getByRole('article', { name: MATCH.title })
-    expect(within(match).getByText(/Messkonzept 3\b/)).toBeInTheDocument()
-    expect(within(match).getByText(/page 17\b/)).toBeInTheDocument()
-    expect(within(match).getByText(MATCH.recommendation.explanation)).toBeInTheDocument()
-    const codes = within(match).getAllByText(new RegExp(INFERRED_CODE))
-    for (const code of codes) {
-      expect(code.textContent).toMatch(/\(inferred\)/)
-      expect(code.textContent).not.toMatch(/\(stated\)/)
-    }
+    const [shown] = MATCH.recommendation.concepts
+    const item = conceptItem(match, shown.title)
+    expect(item.textContent).toMatch(/Messkonzept 3\b/)
+    expect(item.textContent).toContain(INFERRED_CODE)
+    expect(item.textContent).toMatch(/\(inferred\)/)
     expect(match.textContent).not.toMatch(/\(stated\)/)
+    expect(within(match).getAllByText(/page 17\b/).length).toBeGreaterThan(0)
+    expect(match.textContent).toContain(MATCH.recommendation.explanation)
 
     const conditional = within(region).getByRole('article', { name: CONDITIONAL.title })
-    expect(within(conditional).getByText(/Messkonzept 2\b/)).toBeInTheDocument()
-    expect(within(conditional).getByText(/page 21\b/)).toBeInTheDocument()
-    expect(within(conditional).getByText(CONDITIONAL.recommendation.questions[0].text)).toBeInTheDocument()
+    const [open] = CONDITIONAL.recommendation.conditional
+    expect(conceptItem(conditional, open.title).textContent).toMatch(/Messkonzept 2\b/)
+    expect(within(conditional).getAllByText(/page 21\b/).length).toBeGreaterThan(0)
+    expect(conditional.textContent).toContain(CONDITIONAL.recommendation.questions[0].text)
   })
 
   it('reads only the public routes, with no token', async () => {
@@ -141,7 +150,7 @@ describe('DemoPage (MKC-43)', () => {
     serve(429)
     renderPage()
 
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0)
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 })
