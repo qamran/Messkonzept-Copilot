@@ -1,6 +1,6 @@
 # Lane G: pr_docs_report.py hardening and written times
 
-**Last updated:** 03.12.2026, 01:28
+**Last updated:** 03.12.2026, 01:29
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,18 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-305` (`#305`): the test agent writes the red tests. The check covers `**Last updated:**` lines and new `- **dd.MM.yyyy HH:MM**` log entries in `HANDOFF.md`, `handoff/lane-*.md` and the status doc; each must be no later than the committer time of the commit that wrote it (local time, minute precision); merge commits are skipped.
+- `MKC-305` (`#305`): red tests committed (`71c832f` and the commit of this entry); next, the development agent. The check covers `**Last updated:**` lines and new `- **dd.MM.yyyy HH:MM**` log entries in `HANDOFF.md`, `handoff/lane-*.md` and the status doc; each must be no later than the committer time of the commit that wrote it (local time, minute precision); merge commits are skipped.
+
+### Tests (test agent, 03.12.2026)
+
+- `backend/tests/test_pr_docs_report.py` (`71c832f`), docs-only throwaway repos with `+01:00` commit dates:
+  - red: a `**Last updated:**` line (`<file>:3`) or a new log entry (`<file>:9`) one minute after its commit (11:01 at 11:00:30), in the lane file, `HANDOFF.md` and the status doc; the message names `file:line`, the written time and the commit time. The commit that wrote the line counts, not the file's last commit (an 11:01 entry from an 11:00:30 commit still fails after a valid 12:00:30 commit). Committer time, not author time (authored 11:05, committed 11:00:30, stamp 11:03 fails). The next day (stamp `04.12.2026, 00:00` at 23:59:30) fails.
+  - controls, green on arrival: 11:00 and 10:59 at 11:00:59 pass (three files); an 11:05 entry already on `main` that the branch did not add passes; a merge of `main` (its own commit late, merged at 11:02:00, `--base main`) passes; `handoff/TEMPLATE.md` edited with its stamp bumped to the commit minute passes.
+- `backend/tests/test_late_stamps_wiring.py`, all red:
+  - criterion 1: CI's `docs` job has a run command naming `pr_docs_report.py`, and `fetch-depth: 0` (or a `git fetch`); `pre_pr.sh` has the same line; `check_pre_pr.py` reports it missing from a copied `pre_pr.sh`; that command, run as CI runs it (HEAD detached on a merge of the branch into `main`, `origin/main` set), fails a late lane-file stamp and passes a current one.
+  - criterion 2: AGENTS.md "**Restart files.**" names `pr_docs_report.py` and says "later than"; `check_agents.py` fails without the name.
+  - criterion 3: a copy of `test_check_handoff.py` with the template's stamp bumped passes (today: `assert drop in text` fails, the stamp `27.11.2026, 19:20` is hard-coded). The development agent changes that test to read the stamp from `handoff/TEMPLATE.md`.
+- Counts before this commit, `uv run pytest tests/test_late_stamps_wiring.py tests/test_pr_docs_report.py tests/test_check_handoff.py -q`: `18 failed, 66 passed in 62.43s (0:01:02)`. Each red test fails on its assertion (exit 0 where 1 is wanted, no report command in the `docs` job, AGENTS.md without the name, the hard-coded template stamp), none on an import or a typo.
 
 ## Done
 
@@ -19,10 +30,11 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Next steps
 
-1. Test agent: red tests for every MKC-305 criterion, then the development agent.
+1. Development agent: sub-issues, then make the red tests green (`pr_docs_report.py`, `pre_pr.sh`, CI's `docs` job, AGENTS.md, `test_check_handoff.py`), decision 132.
 
 ## Recent log
 
+- **03.12.2026 01:29** Test agent: red wiring tests in `tests/test_late_stamps_wiring.py` (gate, CI `docs` job, AGENTS.md, the template stamp); `18 failed, 66 passed in 62.43s (0:01:02)` on the three test files.
 - **03.12.2026 01:28** Test agent: MKC-305 started on `mkc-305-late-stamps` (from `main` `23c5079`); header updated (decision block 132). Red report tests in `tests/test_pr_docs_report.py`.
 - **03.12.2026 00:58** Development agent: review round 1 fixes pushed (head `3d0adb8`, gate exit 0: `2569 passed, 5 skipped, 24 deselected, 6 warnings`); PR #349's body updated (red count, Review round 1 fixes) and `--pr 349` exit 0; #334 back to `Testing`.
 - **03.12.2026 00:50** Development agent: `handoff/TEMPLATE.md` left unchanged. An edit to it must bump its "Last updated" line (the report checks it), but `test_check_handoff.py::test_a_lane_file_without_a_part_fails` pins the template's stamp `27.11.2026, 19:20`: the gate on a commit that bumped it gave `1 failed, 2568 passed, 5 skipped, 24 deselected, 6 warnings`, so that unpushed commit was dropped. Whoever edits the template next changes that test to read the stamp from the file.
