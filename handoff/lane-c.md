@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 03.12.2026, 19:51
+**Last updated:** 03.12.2026, 19:54
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -435,6 +435,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **03.12.2026 19:54** Development agent (MKC-355.3): the runbook's "Open it" step names `MKC_CLERK_ISSUER` and `VITE_API_URL` and says the Compose `api` has no `eval/`. Checked: `gh api repos/qamran/Messkonzept-Copilot/issues/355/sub_issues` lists 406, 407, 408; `git diff --stat bb394f9 HEAD` on the test agent's four files prints nothing; `grep -c "origin: drafted" eval/e8/*.yaml` gives 0 for each of the four sets.
 
 - **03.12.2026 19:51** Development agent (MKC-355.3): decisions 149 to 151 (design section 18), the runbook section "E8 disagreements form (MKC-355)", the backlog entry, and this file's sections "Coordinator's answers", "Development (MKC-355)" and "For the status doc". Frontend, whole suite (`npm test`): "Test Files  88 passed (88)", "Tests  459 passed (459)". The test agent's tests are unchanged.
 
