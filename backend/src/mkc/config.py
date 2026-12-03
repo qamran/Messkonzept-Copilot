@@ -238,6 +238,10 @@ class Settings(BaseSettings):
     """One overall deadline for a recommendation's legal reasons: the query embedding and
     every guard decision together. On expiry, or when every worker of the bounded pool is
     busy, the recommendation comes back with `legal_reasons` `unavailable`."""
+    # MKC-355 (lane C): the eval sets the disagreements form reads and writes (decision 149).
+    eval_sets_dir: str = ""
+    """The directory holding `e8/<set>.yaml`. Empty = the repo's `eval/` next to the source;
+    the image has none, so the form's API answers 503 "not available here" in production."""
 
     @model_validator(mode="after")
     def _lease_outlives_renewals(self) -> "Settings":
