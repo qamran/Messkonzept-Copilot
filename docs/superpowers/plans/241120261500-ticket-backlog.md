@@ -88,7 +88,7 @@ Added 03.12.2026 (MKC-369, the user asked for a plan to the end). Past waves are
 | 7 | MKC-30 (A) | done 01.12.2026 |
 | 8 | MKC-31 (A); MKC-37, MKC-307, MKC-38, MKC-313, MKC-315 (B) | done 02.12.2026 |
 | 9 | MKC-309, MKC-40 (E), MKC-41 (F), MKC-333 (E), MKC-317 (B), MKC-334 and MKC-305 (G), MKC-48 (C), MKC-51 (D) | done 03.12.2026 |
-| 10 | MKC-360 then MKC-310 (G), MKC-367 (D), MKC-311 (B), MKC-288 (A) | done 03.12.2026; follow-ups MKC-391–393 |
+| 10 | MKC-360 then MKC-310 (G), MKC-367 (D), MKC-311 (B), MKC-288 (A) | done 03.12.2026; follow-ups MKC-391–394, to place in waves 11 and 12 |
 | 11 | MKC-32 (E4), MKC-33 (E5), MKC-39 (E3), MKC-52 (E7), MKC-355 (E8 form), MKC-43 (public demo) | planned; runners built and tested on replay, no live calls |
 | 12 | MKC-34 (E6), MKC-35 (CI eval gate) | planned |
 | 13 | MKC-42 (eval report page) | planned; needs MKC-31 to MKC-35 and MKC-39 |
