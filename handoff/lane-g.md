@@ -40,6 +40,14 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 - So `--log-opts` replaces the default `--all`; `HEAD` from `main` passes and the side branch is found only when it is the range or `HEAD`. The side-branch positive control can be a scan with the default range (exit 1) or `--log-opts=side`.
 
+### Local run of the second self-test (development agent, 03.12.2026)
+
+- The step's `run:` block, read from `ci.yml` with PyYAML, with only `/tmp/gitleaks ` replaced by the Windows gitleaks 8.30.1 binary (`gitleaks version`: `8.30.1`), run in Git Bash as `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 bash -e <step>.sh` (no global git identity, no default branch setting, as on the runner):
+  - range scan `gitleaks git /tmp/rangetest --redact --no-banner --log-opts HEAD`: `1 commits scanned`, `no leaks found`, exit 0
+  - positive control `gitleaks git /tmp/rangetest --redact --no-banner`: `2 commits scanned`, `leaks found: 1`, exit 1
+  - the step printed `Range scan passed (exit 0); the default scan caught the side branch (exit 1).` and exited 0
+- The real scan in this worktree, `gitleaks git . --redact --no-banner --log-opts HEAD`: `1370 commits scanned`, `no leaks found`, exit 0 (`git rev-list --count HEAD`: 1474, `--all`: 1482; gitleaks' count leaves out merge commits).
+
 ## Done
 
 - `MKC-334` (`#334`): PR #349 merged 03.12.2026 01:18 as `23c5079` after the review agent's round 2 PASS. The tests and mutation pass are in this file's git history at `23c5079`.
@@ -50,6 +58,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **03.12.2026, 09:18** Development agent: MKC-360.2: the second self-test step (`Self-test, the scan range leaves out a side branch`) before the scan: a throwaway repo in `/tmp/rangetest` (`git init -b main`, its own user name and email), the key built at runtime on branch `side`, back on `main`; the scan with `--log-opts HEAD` must exit 0, the default scan (the positive control) must exit 1. Local run with the Windows binary: see "Local run of the second self-test".
 - **03.12.2026 09:18** Development agent: sub-issues MKC-360.1 to 360.3 (#370–#372) created (board, parent #360, assigned, `In progress`). MKC-360.1: the scan step runs `gitleaks git .` with `--log-opts HEAD`; the workflow comment says what HEAD is on a PR and on a push.
 - **03.12.2026 09:13** Test agent: MKC-360 started on `mkc-360-gitleaks-pr-range`; red tests in `tests/test_gitleaks_range.py`: `16 failed, 5 passed in 6.69s`. Empirical `--log-opts` check with gitleaks 8.30.1 recorded above; header rewritten for wave 10.
 - **03.12.2026 02:41** Test agent: mutation pass on PR #366: 37 tried, 22 killed, 15 survived; 9 gaps closed by 6 new tests (8 cases), so 31 killed, 6 survived (4 E, 2 NE). The new tests: `8 passed`.
