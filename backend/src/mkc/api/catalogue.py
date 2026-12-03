@@ -221,7 +221,7 @@ def record(record_id: int, _admin: Admin) -> dict[str, Any]:
             status.HTTP_409_CONFLICT,
             detail={
                 "message": f"catalogue record {record_id} has an invalid stored body; revise"
-                " it (POST .../revision with this body_hash in If-Match) or restore it",
+                " it: POST .../revision with this body_hash in If-Match",
                 "record_id": record_id,
                 "body_hash": detail["body_hash"],
             },
