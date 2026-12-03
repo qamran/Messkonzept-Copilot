@@ -15,7 +15,7 @@ import { AdvisorRulesPage } from './AdvisorRulesPage'
 // Pinned: one region per `needs_review` rule, named by its title; no region for other rows;
 // "No rows need review" when there are none. In a region: the sources, "Drafted by <id>",
 // "Checked by <id>" (when set), the citation's quote and "page <n>". After a verify:
-// "Verified by <id>" with a <time dateTime=verified_at>. Form: a text input "Title"; selects
+// "Verified by <name>" (MKC-311.2: the signed-in user's name) with a <time dateTime=verified_at>. Form: a text input "Title"; selects
 // "PV", "Feed-in", "Generation metered", "Battery", "Battery inverter", "Controllable
 // consumer", "§14a module", "Extra households" (value '' = any; yes/no selects use 'yes' and
 // 'no'); one checkbox per Codeliste structure (name holds code and Bezeichnung); groups
@@ -24,6 +24,11 @@ import { AdvisorRulesPage } from './AdvisorRulesPage'
 // the form as `RuleBody`.
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
+// MKC-311.2: the page names the verifier from Clerk's signed-in user (a plain function, so a
+// `resetAllMocks` cannot blank it).
+vi.mock('@clerk/react', () => ({
+  useUser: () => ({ isLoaded: true, isSignedIn: true, user: { id: 'user_admin_1', fullName: 'Ada Admin', primaryEmailAddress: null } }),
+}))
 
 afterEach(() => vi.resetAllMocks())
 
@@ -215,7 +220,7 @@ describe('AdvisorRulesPage (MKC-37)', () => {
       lbs: PENDING.lbs,
       concept: PENDING.concept,
     })
-    expect(await screen.findByText(/verified by user_admin_1/i)).toBeInTheDocument()
+    expect(await screen.findByText(/verified by Ada Admin/i)).toBeInTheDocument()
     expect(document.querySelector('time[datetime="2026-12-01T11:00:00Z"]')).not.toBeNull()
   })
 

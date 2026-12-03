@@ -12,6 +12,11 @@ import { AdvisorRulesPage } from './AdvisorRulesPage'
 // there. A failed send shows its status.
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
+// MKC-311.2: the page names the verifier from Clerk's signed-in user (a plain function, so a
+// `resetAllMocks` cannot blank it).
+vi.mock('@clerk/react', () => ({
+  useUser: () => ({ isLoaded: true, isSignedIn: true, user: { id: 'user_admin_1', fullName: 'Ada Admin', primaryEmailAddress: null } }),
+}))
 
 afterEach(() => vi.resetAllMocks())
 
@@ -99,7 +104,7 @@ describe('AdvisorRulesPage, send to review (MKC-37)', () => {
     expect(vi.mocked(apiFetch)).toHaveBeenCalledWith('/api/advisor/rules/pv-speicher-gemeinsam/review', { method: 'POST' })
 
     await userEvent.click(row.getByRole('button', { name: 'Verify' }))
-    expect(await row.findByText(/verified by user_admin_1/i)).toBeInTheDocument()
+    expect(await row.findByText(/verified by Ada Admin/i)).toBeInTheDocument()
   })
 
   it('shows a failed send with its status', async () => {

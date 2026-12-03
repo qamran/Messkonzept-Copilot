@@ -14,6 +14,11 @@ import { FIRST, MACHINE_A, MACHINE_B, SECOND, THIRD, expectHidden, openRule, ser
 // leaves edit mode.
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
+// MKC-311.2: the page names the verifier from Clerk's signed-in user (a plain function, so a
+// `resetAllMocks` cannot blank it).
+vi.mock('@clerk/react', () => ({
+  useUser: () => ({ isLoaded: true, isSignedIn: true, user: { id: 'user_admin_1', fullName: 'Ada Admin', primaryEmailAddress: null } }),
+}))
 
 afterEach(() => vi.resetAllMocks())
 
@@ -45,7 +50,7 @@ describe('AdvisorRulesPage mutation pass, page (MKC-307)', () => {
     await userEvent.click(rule.getByRole('button', { name: 'Edit' }))
     await userEvent.click(rule.getByRole('button', { name: /verify/i }))
 
-    expect(await rule.findByText(/verified by user_admin_1/i)).toBeInTheDocument()
+    expect(await rule.findByText(/verified by Ada Admin/i)).toBeInTheDocument()
     expect(rule.queryByLabelText('Title')).toBeNull()
   })
 
@@ -68,7 +73,7 @@ describe('AdvisorRulesPage mutation pass, page (MKC-307)', () => {
     expect(rule.getByRole('button', { name: 'Verify' })).toBeEnabled()
 
     await userEvent.click(rule.getByRole('button', { name: 'Verify' }))
-    expect(await rule.findByText(/verified by user_admin_1/i)).toBeInTheDocument()
+    expect(await rule.findByText(/verified by Ada Admin/i)).toBeInTheDocument()
     expect(rule.queryByRole('alert')).toBeNull()
   })
 
