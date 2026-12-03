@@ -89,22 +89,23 @@ def test_the_chart_csv_holds_the_report_rows(
 # --- the committed replay report (criterion 3, ruling 3) ---------------------------------
 
 
-def _committed() -> Path:
-    found = sorted(REPORTS.glob("*-e4.json"))
-    assert found, "no committed E4 report in eval/reports/"
-    return found[-1]
+def _replay_reports() -> list[tuple[Path, dict[str, Any]]]:
+    """The committed E4 reports made on replay (MKC-365's live one may sit beside them)."""
+    found = [(p, json.loads(p.read_text(encoding="utf-8"))) for p in REPORTS.glob("*-e4.json")]
+    return [(p, r) for p, r in found if r.get("model_mode") == "replay"]
 
 
 def test_the_replay_report_is_committed() -> None:
-    path = _committed()
-    report = json.loads(path.read_text(encoding="utf-8"))
+    reports = _replay_reports()
+    assert reports, "no committed E4 replay report in eval/reports/"
+    path, report = reports[0]
     assert report["suite"] == "e4"
-    assert report["model_mode"] == "replay"  # never a live report (MKC-365's)
     assert set(report["arms"]) == {"no_faults", *FAULT_TYPES}
     for plan, modes in report["arms"].items():
         assert set(modes) == set(MODES), plan
         assert modes["full"]["repeated_side_effects"] == 0, plan
     assert set(report["overhead"]) >= {"time_s", "cost_eur", "steps"}
+    assert all(c["passed"] for c in report["cases"] if c["key"].endswith(":full"))
     assert path.with_suffix(".md").is_file()
     chart = path.with_name(path.name.replace("-e4.json", "-e4-chart.csv"))
     assert chart.is_file()

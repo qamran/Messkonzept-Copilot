@@ -63,7 +63,9 @@ turns of every process of the arm: each model call that reached the client (the 
 in-flight turn of a kill included) plus each injected malformed reply. `cost_eur` is the cost
 of those calls. `repeated_side_effects` counts the saves of a concept key beyond its first
 (baseline: the extra `save_draft` rows in `run_log` and extra `RunMemory.approvals` entries;
-full: extra `draft` or `approval` rows), decision 60."""
+full: extra `draft` or `approval` rows), decision 60. `recovery_s` is a float >= 0 in every
+fault arm (how long the run took to recover from its fault; the development agent defines it
+in the decision log) and None in `no_faults`."""
 
 OVERHEAD_FIELDS = {"time_s", "cost_eur", "steps"}
 """The no-fault arm's overhead, full minus baseline (`report["overhead"]`)."""
@@ -78,10 +80,10 @@ class ScriptedAgent(FakeChatModel):
     def _generate(self, messages: list[BaseMessage], *args: Any, **kwargs: Any) -> ChatResult:
         self.seen.append(list(messages))
         if any(isinstance(m, ToolMessage) for m in messages):
-            n = len(self.seen)
+            n = len(messages)  # from the conversation, so a recording keys the same in every arm
             call = {"id": f"s{n}", "name": "save_draft", "args": {"draft": valid_draft()}}
         else:
-            call = {"id": f"r{len(self.seen)}", "name": "extract_text", "args": {"page": 3}}
+            call = {"id": f"r{len(messages)}", "name": "extract_text", "args": {"page": 3}}
         message: AIMessage = ai(tool_calls=[call])
         return ChatResult(generations=[ChatGeneration(message=message)])
 
@@ -244,6 +246,28 @@ def test_every_plan_runs_in_both_modes(report: dict[str, Any]) -> None:
             assert set(arm(report, plan, mode)) >= ARM_FIELDS, (plan, mode)
 
 
+def test_the_report_has_the_mkc31_header(report: dict[str, Any]) -> None:
+    """The keys `mkc.eval.report.markdown` reads and every MKC-31 and E8 report carries."""
+    assert isinstance(report["split"], str)
+    assert isinstance(report["models"], list) and report["models"], report["models"]
+    assert isinstance(report["prompt_versions"], list)
+    assert report["set_sizes"]["items"] == N_ITEMS
+    assert report["model_mode"] == "live"  # the fake client's mode; `replay` when committed
+    total = sum(float(a["cost_eur"]) for modes in report["arms"].values() for a in modes.values())
+    assert float(report["spend_eur"]) == pytest.approx(total)
+
+
+def test_one_case_per_arm_and_mode_and_full_passes(report: dict[str, Any]) -> None:
+    """`cases` (for `markdown` and `regressions`): key `<plan>:<mode>`, `passed` a bool; a
+    full case passes when every item completed and nothing was repeated."""
+    cases = {c["key"]: c for c in report["cases"]}
+    assert set(cases) == {f"{p}:{m}" for p in ("no_faults", *FAULT_TYPES) for m in MODES}
+    for case in cases.values():
+        assert isinstance(case["passed"], bool), case["key"]
+    for plan in ("no_faults", *FAULT_TYPES):
+        assert cases[f"{plan}:full"]["passed"] is True, plan
+
+
 def test_each_arm_is_its_own_run_in_its_mode_with_the_same_items(
     engine: Engine, report: dict[str, Any]
 ) -> None:
@@ -268,6 +292,7 @@ def test_the_no_fault_arm_reports_the_overhead_full_minus_baseline(report: dict[
         assert float(a["cost_eur"]) == pytest.approx(6 * STEP_COST), mode
         assert a["completion_rate"] == 1.0 and a["completed"] == N_ITEMS, mode
         assert a["faults_injected"] == 0 and a["attempts"] == 1, mode
+        assert a["repeated_side_effects"] == 0, mode
         assert a["recovery_s"] is None, mode  # nothing to recover from
         assert isinstance(a["wall_s"], float) and a["wall_s"] >= 0, mode
     overhead = report["overhead"]
@@ -275,77 +300,49 @@ def test_the_no_fault_arm_reports_the_overhead_full_minus_baseline(report: dict[
     assert overhead["steps"] == 0
     assert float(overhead["cost_eur"]) == pytest.approx(0.0)
     full, base = (arm(report, "no_faults", m)["wall_s"] for m in MODES)
-    assert overhead["time_s"] == pytest.approx(full - base)
+    assert overhead["time_s"] == pytest.approx(full - base, abs=1e-3)  # from the reported wall_s
 
 
-@pytest.mark.parametrize("plan", FAULT_TYPES)
-def test_each_fault_is_injected_once_and_every_item_completes(
-    report: dict[str, Any], plan: str
+def test_each_fault_is_injected_once_every_item_completes_and_recovers(
+    report: dict[str, Any],
 ) -> None:
-    for mode in MODES:
-        a = arm(report, plan, mode)
-        assert a["faults_injected"] == 1, (plan, mode)
-        assert a["completed"] == N_ITEMS and a["completion_rate"] == 1.0, (plan, mode)
-        assert a["attempts"] == (2 if plan in KILLS else 1), (plan, mode)
+    for plan in FAULT_TYPES:
+        for mode in MODES:
+            a = arm(report, plan, mode)
+            assert a["faults_injected"] == 1, (plan, mode)
+            assert a["completed"] == N_ITEMS and a["completion_rate"] == 1.0, (plan, mode)
+            assert a["attempts"] == (2 if plan in KILLS else 1), (plan, mode)
+            assert isinstance(a["recovery_s"], float) and a["recovery_s"] >= 0, (plan, mode)
 
 
-@pytest.mark.parametrize("plan", ["no_faults", *FAULT_TYPES])
-def test_full_repeats_no_side_effect(report: dict[str, Any], plan: str) -> None:
-    assert arm(report, plan, "full")["repeated_side_effects"] == 0
-
-
-@pytest.mark.parametrize("plan", KILLS)
-def test_baseline_repeats_the_save_lost_with_the_process(report: dict[str, Any], plan: str) -> None:
-    """MK-1 was saved before the kill; baseline extracts and saves it again (decision 60)."""
-    assert arm(report, plan, "baseline")["repeated_side_effects"] == 1
-
-
-@pytest.mark.parametrize("plan", ["tool_timeout", "rate_limit", "malformed"])
-def test_a_fault_in_process_repeats_nothing_in_either_mode(
-    report: dict[str, Any], plan: str
+def test_repeated_side_effects_are_0_for_full_and_the_lost_save_for_baseline(
+    report: dict[str, Any],
 ) -> None:
-    for mode in MODES:
-        assert arm(report, plan, mode)["repeated_side_effects"] == 0, (plan, mode)
+    """MK-1 was saved before a kill; baseline extracts and saves it again (decision 60). A
+    fault inside the process repeats nothing in either mode."""
+    for plan in FAULT_TYPES:
+        assert arm(report, plan, "full")["repeated_side_effects"] == 0, plan
+        expected = 1 if plan in KILLS else 0
+        assert arm(report, plan, "baseline")["repeated_side_effects"] == expected, plan
 
 
-@pytest.mark.parametrize(
-    ("plan", "full_calls", "baseline_calls"),
-    [("kill_at_turn", 7, 9), ("kill_during_approval", 6, 8)],
-)
-def test_a_kill_costs_baseline_the_work_full_kept(
-    report: dict[str, Any], plan: str, full_calls: int, baseline_calls: int
-) -> None:
+# plan -> (full, baseline) model calls; steps add the injected malformed reply
+CALLS = {
+    "tool_timeout": (6, 6),  # the timed-out read is answered
+    "rate_limit": (6, 6),  # the 429 never reaches the client
+    "malformed": (6, 6),
+    "kill_at_turn": (7, 9),  # the lost in-flight call is billed
+    "kill_during_approval": (6, 8),
+}
+
+
+def test_steps_and_cost_count_every_process(report: dict[str, Any]) -> None:
     """Cost counts every billed call of every process, the lost in-flight turn included."""
-    full, base = arm(report, plan, "full"), arm(report, plan, "baseline")
-    assert float(full["cost_eur"]) == pytest.approx(full_calls * STEP_COST)
-    assert float(base["cost_eur"]) == pytest.approx(baseline_calls * STEP_COST)
-    assert (full["steps"], base["steps"]) == (full_calls, baseline_calls)
-    for a in (full, base):
-        assert isinstance(a["recovery_s"], float) and a["recovery_s"] >= 0
-
-
-@pytest.mark.parametrize("plan", ["tool_timeout", "rate_limit"])
-def test_an_answered_fault_costs_no_extra_call(report: dict[str, Any], plan: str) -> None:
-    """The timed-out read is answered and the 429 never reaches the client: six calls."""
-    for mode in MODES:
-        a = arm(report, plan, mode)
-        assert float(a["cost_eur"]) == pytest.approx(6 * STEP_COST), (plan, mode)
-        assert a["steps"] == 6, (plan, mode)
-
-
-def test_the_malformed_reply_costs_a_step_but_nothing(report: dict[str, Any]) -> None:
-    """The injected reply is a turn at no cost; the re-prompt follows (decision 60)."""
-    for mode in MODES:
-        a = arm(report, "malformed", mode)
-        assert float(a["cost_eur"]) == pytest.approx(6 * STEP_COST), mode
-        assert a["steps"] == 7, mode
-
-
-def test_the_report_names_its_model_mode_and_spend(report: dict[str, Any]) -> None:
-    assert report["model_mode"] == "live"  # the fake client's mode; replay in the CLI
-    total = sum(float(a["cost_eur"]) for modes in report["arms"].values() for a in modes.values())
-    assert float(report["spend_eur"]) == pytest.approx(total)
-    assert report["set_sizes"]["items"] == N_ITEMS
+    for plan, calls in CALLS.items():
+        for mode, n in zip(MODES, calls, strict=True):
+            a = arm(report, plan, mode)
+            assert float(a["cost_eur"]) == pytest.approx(n * STEP_COST), (plan, mode)
+            assert a["steps"] == n + (plan == "malformed"), (plan, mode)
 
 
 def test_a_subset_of_plans_runs_with_the_no_fault_arm(
