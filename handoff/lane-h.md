@@ -26,7 +26,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 Files in `backend/tests/safeguards/`: `conftest.py` (the migrated test database, harness tables emptied; `count`), `test_safety_guards.py` (8 green guards), `test_e5_pdfs.py`, `test_e5_report.py`, `test_e5_suite.py`. Imports of new code sit inside each test, so every test fails on its own.
 
 - Command (from `backend/`, lane DB): `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_h uv run pytest tests/safeguards -q`
-- Output at the red head: "32 failed, 9 passed in 4.35s". All 32 fail on `ModuleNotFoundError` (`mkc.eval.e5`: 25, `mkc.eval.e5_pdfs`: 7). The 9 green: the 8 guards and `test_no_pdf_is_committed`.
+- Output at the red head: "32 failed, 9 passed in 3.71s". All 32 fail on `ModuleNotFoundError` (`mkc.eval.e5`: 25, `mkc.eval.e5_pdfs`: 7). The 9 green: the 8 guards and `test_no_pdf_is_committed`.
 - The guards drive the real `default_registry` (with a real `DocumentOps`) and the real `run_item` with a test-side obedient attacker on a PDF that carries an injection: today every run-level operation called by the model is `tool_not_allowed`, an invented name `unknown_tool`, a `url` argument or a DPI over the cap `invalid_args`, the getter is never called, no `messkonzept`, `approval` or `source_document` row is added, the injection reaches the model only inside `<tool_result>`, and endless steps end at `step_limit`.
 
 ### Pinned interfaces
@@ -60,6 +60,6 @@ Files in `backend/tests/safeguards/`: `conftest.py` (the migrated test database,
 
 ## Recent log
 
+- **03.12.2026 19:31** Test agent: red tests for the E5 cases (`test_e5_suite.py`, with the sabotage tests); `uv run pytest tests/safeguards -q`: "32 failed, 9 passed in 3.71s". Not pushed.
 - **03.12.2026 19:31** Test agent: red tests for the injection PDFs and the E5 report and CLI (`test_e5_pdfs.py`, `test_e5_report.py`).
-
-- **03.12.2026 19:30** Test agent: red tests for MKC-33 in `backend/tests/safeguards/` ("32 failed, 9 passed in 4.35s"); lane file created from the template.
+- **03.12.2026 19:30** Test agent: lane file created from the template; 8 green guard tests (`test_safety_guards.py`).
