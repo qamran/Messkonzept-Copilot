@@ -895,6 +895,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Success criteria:**
   - [ ] Catalogue, comparison and precomputed advisor examples, plus a "how it works" panel
   - [ ] Linked from the README
+- **As built (decisions 155 to 157):** `mkc.api.public` serves `GET /api/public/catalogue`, `/comparison` (the signed-in routes' JSON) and `/examples` without sign-in, GET only, rate-limited per client (`MKC_PUBLIC_RATE_LIMIT_PER_MINUTE`, 429; `X-Forwarded-For` only from `MKC_TRUSTED_PROXIES`, which the Helm chart sets to the k3s pod network). The examples are computed from five fixed synthetic Berlin sites with `recommend_site` (no model, no write) and kept per app for `MKC_DEMO_EXAMPLES_CACHE_SECONDS`; nothing is stored in the pod. `mkc demo build` writes the same JSON to a file as a preview. The page `/demo` (`pages/demo/DemoPage`, `lib/publicApi.ts`) shows "How it works", the examples, the LBS comparison and the catalogue; the README links it. Sub-issues MKC-43.1 to 43.3 (`#422`, `#423`, `#425`).
 
 ### MKC-44: README, security notes, runbook, demo script, presentation
 
