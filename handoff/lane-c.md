@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 03.12.2026, 20:31
+**Last updated:** 03.12.2026, 22:17
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -474,6 +474,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **03.12.2026 22:17** Test agent (MKC-355, resumed on Claude Opus 5.5): checked the stopped pass `b4778b2`: the section "Mutation pass (MKC-355)" is complete; `git diff --stat 9544b5e HEAD -- backend/src/mkc/api/eval_sets.py backend/src/mkc/eval/e8_sets.py` prints nothing (no mutant left); `uv run pytest tests/eval/test_e8_form_mutation_gaps.py tests/eval/test_e8_form_api.py tests/eval/test_e8_form_details.py tests/eval/test_e8_set_times.py tests/eval/test_e8_sets.py -q`: "81 passed in 8.60s". The coordinator merged `main` into the branch (`f3d7dce`). The backlog entry's criteria now match the amended issue #355 (the pass and the hours move to MKC-365).
 
 - **03.12.2026 20:31** Test agent (MKC-355): mutation pass on head `9544b5e`. 20 hand mutants on `mkc/api/eval_sets.py`: run 1 killed 11, survived 9; with the new `backend/tests/eval/test_e8_form_mutation_gaps.py` ("10 passed in 2.05s" on the code as it is) 19 killed, 1 survived (M2, near-equivalent). No production code changed; one finding for the coordinator (a duplicate `verified` key when the item has an explicit `verified: null`). The coordinator's rulings recorded: #355 amended (the pass and the hours move to MKC-365), the nav link and the failing-set refusal accepted.
 

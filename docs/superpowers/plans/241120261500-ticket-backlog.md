@@ -972,7 +972,8 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Depends on:** MKC-48.
 - **Success criteria:**
   - [ ] the user sees only the unverified disagreements, with what is needed to answer each
-  - [ ] answers land in `verified` in the set files; hours logged in the status doc
+  - [ ] answers land in `verified` in the set files, with the times the hours are summed from (shown by tests)
+  - [ ] the user's real pass and the hours in the status doc happen in MKC-365 (coordinator ruling, 03.12.2026: the sets hold no drafted item until MKC-365's cross-check)
 - **As built (decisions 149 to 151):**
   - `mkc.api.eval_sets`: `GET /api/eval/disagreements`, `POST /api/eval/disagreements/{set}/{id}` (`If-Match`), `GET /api/eval/answers`, admin only; the setting `MKC_EVAL_SETS_DIR`; 503 "not available here" where the sets directory is missing (production).
   - `Item.answered_at` and `Item.opened_at` in `mkc.eval.e8_sets` (optional); one atomic write per answer.
