@@ -34,9 +34,10 @@
   `timeout -k <grace> <n> npm install --global --ignore-scripts vercel@<pinned>` with one
   limit of 1 to 10 minutes, `exit 1` after the last attempt, no `|| true` or
   `continue-on-error`, and a step `timeout-minutes` above both attempts and below the job's.
-  MKC-391: `-k` is required (an `npm` that ignores SIGTERM is killed after the grace, which
-  counts towards the attempt), and each install is the condition of an `if ...; then`
-  (under `bash -e` a bare failed install ends the step, so nothing retries).
+  MKC-391: `-k` with a grace above 0 is required (an `npm` that ignores SIGTERM is killed
+  after the grace, which counts towards the attempt; `-k 0` turns the kill off), and each
+  install is the condition of an `if ...; then` (under `bash -e` a bare failed install
+  ends the step, so nothing retries).
 
 Usage: python scripts/check_workflows.py  (exit code 0 = ok, 1 = problems)
 """
@@ -229,14 +230,14 @@ def vercel_cli_problems(job: str) -> list[str]:
         found.append(f"every Vercel CLI install must be '{VERCEL_CLI_INSTALL}'")
     timed = VERCEL_CLI_TIMEOUT.findall(step)
     limits = {int(n) * TIME_UNITS[u] for _, _, n, u in timed}
-    graces = [int(k) * TIME_UNITS[ku] for k, ku, _, _ in timed if k]
+    graces = [int(k) * TIME_UNITS[ku] for k, ku, _, _ in timed if k and int(k)]
     if len(timed) != installs or len(limits) != 1:
         found.append("every Vercel CLI install attempt needs one inner 'timeout <n> npm install'")
     elif not 60 <= min(limits) <= 600:
         found.append("the Vercel CLI inner timeout must be 1 to 10 minutes")
     if len(graces) != len(timed):
-        found.append("every Vercel CLI inner timeout needs a kill grace ('timeout -k <grace> "
-                     "<n> npm install'): an npm that ignores SIGTERM would never be retried")
+        found.append("every Vercel CLI inner timeout needs a kill grace above 0 ('timeout -k "
+                     "<grace> <n> npm install'): an npm that ignores SIGTERM is never retried")
     if len(VERCEL_CLI_IF.findall(step)) != installs:
         found.append("every Vercel CLI install must be the condition of an 'if ...; then': "
                      "a bare failed install ends the step, so nothing retries")

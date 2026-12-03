@@ -49,6 +49,12 @@ def test_a_grace_that_is_not_a_duration_is_no_inner_timeout() -> None:
     assert "one inner 'timeout <n> npm install'" in _vercel("soon")
 
 
+@pytest.mark.parametrize("k", ["0", "0s", "00m"])
+def test_a_zero_grace_is_no_grace(k: str) -> None:
+    # GNU timeout reads a duration of 0 as "off": no SIGKILL is ever sent.
+    assert "-k" in _vercel(k)
+
+
 def test_the_control_range_self_test_is_accepted() -> None:
     assert check_workflows._range_self_test_problems(RANGED, "--log-opts HEAD") == []
 
