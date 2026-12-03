@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 00:00
+**Last updated:** 04.12.2026, 00:13
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -134,6 +134,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 4. Next: the review agent.
 
 ## Recent log
+
+- **04.12.2026 00:13** Development agent (MKC-32): the coordinator's docs-drift pass on `57bcbeb` (FOUND, three lines) fixed: the backlog's MKC-32 "Note (decision 60)" counts faults from the injector and repeated side effects from `run_log` in both modes (`RunMemory.approvals` only for `repeated_stored`); "Changed test-agent tests" names the changed assertion in `test_e4_runner.py`; the test agent's commits over 200 lines name `7bbfb0e` 261 too. Docs only.
 
 - **04.12.2026 00:00** Test agent (MKC-32): mutation pass on the head `c0791fa`: 20 mutants, 15 killed, 5 survived; gap tests `backend/tests/eval/test_e4_mutation_gaps.py` (3 tests, green on the code as built) kill 3 more: **20 tried, 18 killed, 2 survived** (1 E, 1 NE). No real bug. Section "Mutation pass (MKC-32)" at the end of this file.
 
@@ -1086,7 +1088,7 @@ Test agent, 03.12.2026. Ticket `#32`, branch `mkc-32-e4-harness-vs-baseline` (cu
 - `cd70e0c` `backend/tests/eval/test_e4_runner.py`: the scripted fake, 13 guards (green) and the red runner tests.
 - `7bbfb0e` `backend/tests/eval/test_e4_report.py` and `backend/tests/eval/test_e4_cli.py`: the written report, chart CSV, committed replay report, docs and CLI.
 - `c604c6f` all three files tightened (see the log).
-- Over 200 lines (to disclose in the PR): `cd70e0c` (the runner tests, one file).
+- Over 200 lines (to disclose in the PR): `cd70e0c` 385 (the runner tests, one file) and `7bbfb0e` 261 (the report and CLI tests, two files).
 
 ### Run (MKC-32 red tests, 03.12.2026)
 
@@ -1179,7 +1181,7 @@ Recorded in decisions 143 (rulings 1, 2, 4), 144 (ruling 3) and 145 (ruling 5).
 ### Changed test-agent tests (MKC-32, with reasons)
 
 - `test_e4_report.py`: `_replay_reports` and `test_the_replay_report_is_committed` became `_scripted_reports` and `test_the_scripted_report_is_committed`; they pick the report whose `model_mode` is `scripted` (ruling 2). The module docstring says why. Nothing else changed in the file; my further checks of the committed report and of its generator are in `test_e4_dev.py`.
-- `test_e4_runner.py`: one comment (`replay` when committed -> `scripted` when committed). No assertion changed.
+- `test_e4_runner.py`: one comment (`replay` when committed -> `scripted` when committed) for ruling 2; for the coordinator's ruling 1 on PR #430, the assertion of `test_repeated_side_effects_are_0_for_full_and_the_lost_save_for_baseline` changed from `1 if plan in KILLS else 0` to `{"kill_at_turn": 2, "kill_during_approval": 1}` (0 for the other plans), and its docstring and the `ARM_FIELDS` docstring name the `run_log` count (`git diff 8376539 HEAD -- backend/tests/eval/test_e4_runner.py`).
 - The sections "Pinned interfaces (MKC-32)" and "For the development agent (MKC-32)" above were edited where they named a committed replay report.
 
 ### PR #167 findings 3 to 6 (ruling 5)
