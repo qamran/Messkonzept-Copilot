@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 10: gitleaks range, Vercel CLI retry)
 
-**Last updated:** 03.12.2026, 09:42
+**Last updated:** 03.12.2026, 10:05
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -48,6 +48,18 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
   - the step printed `Range scan passed (exit 0); the default scan caught the side branch (exit 1).` and exited 0
 - The real scan in this worktree, `gitleaks git . --redact --no-banner --log-opts HEAD`: `1370 commits scanned`, `no leaks found`, exit 0 (`git rev-list --count HEAD`: 1474, `--all`: 1482; gitleaks' count leaves out merge commits).
 
+### Mutation pass (test agent, 03.12.2026)
+
+- 72 hand mutants, one at a time, each reverted with `git checkout`: 41 on the `gitleaks` job in `ci.yml`, 31 on `gitleaks_problems` and its helpers in `scripts/check_workflows.py`. Killed = `tests/test_gitleaks_range.py` or `python scripts/check_workflows.py` fails.
+  - Range flag (10): removed, `--all`, `main`, `HEAD~1`, `--first-parent HEAD`, `--log-opts=HEAD`, `origin/main..HEAD`, `HEAD --all`, `HEAD^`, `--branches`. All killed.
+  - Second self-test (17): the ranged scan without the range or with `main`; each check inverted or dropped; the control checking the wrong variable; the control with the range; a repo in the checkout; the side branch renamed, never left, or never committed; `ranged=$?` or `control=$?` not captured; the `exit 1` of either error branch dropped; `set -e` not restored. Step order, `fetch-depth`, job and step `if:`, event-specific range, `|| true` on the scan, first self-test (inverted, dropped, no `exit 1`, other path) and the checksum check: the rest of the 41.
+  - `gitleaks_problems` (31): each `if` rule dropped (event, job `if:`, `fetch-depth`, exactly one scan, no range, `--all`, `..`, scan-step `if:`, first self-test count, key, `-ne 1`, path, second self-test count, order both ways, `/tmp`, workspace, side branch, key, commit, exact range, `-ne 0`, positive control, `-ne 1` of the control); the range regex loosened (no lookahead) and tightened (space form only); comments not stripped; the self-test name prefix dropped; a range self-test repo outside `/tmp`.
+- Counts before the gap tests: 72 tried, 33 killed, 39 survived. Survivors: 4 not gaps and 35 gaps.
+  - Not gaps: `j5` (`--verbose` removed, cosmetic: E); `s13` (`set -e` not restored; both checks `exit 1` themselves: E); `s9` (side branch named `main2` instead of `side`: E); the `/tmp` rule of `_range_self_test_problems` (`/tmp/\w+` also matches the binary path `/tmp/gitleaks`, so a repo not under `/tmp` is not reported: NE, a weak check in production code that this pass does not change).
+  - Gaps: 10 in the job's shell (`s7`, `s10`, `s11`, `s14`, `s15`, `s17`, `s18`, `j4`, `t4`, `t6`) and 25 single rules of the checker that no test reached.
+- Gap tests, `backend/tests/test_gitleaks_range_mutants.py` (new file, `224cd13`), red against the mutant and green on the real code: 7 shell tests on `ci.yml` (no `|| true` or `continue-on-error`; every error branch of both self-tests has `::error::` and `exit 1`; `var=$?` right after each scan and each check reads the right variable; side branch, key, `add`, `commit`, return to `main`, then scan, in that order; first self-test captures its exit code; the checksum check), 25 cases that mutate the job and expect the rule's own message, 3 spellings of the range and a comment that names a forbidden word, both of which must be accepted.
+- Counts after: 72 tried, 69 killed, 3 survived (`j5` E, `s13` E, the `/tmp` rule NE). `s9` is also killed mechanically, because the "no side branch" case looks for the text `checkout -b side`; it stays E. `uv run pytest tests/test_gitleaks_range.py tests/test_gitleaks_range_mutants.py -q`: `57 passed`.
+
 ## Done
 
 - `MKC-334` (`#334`): PR #349 merged 03.12.2026 01:18 as `23c5079` after the review agent's round 2 PASS. The tests and mutation pass are in this file's git history at `23c5079`.
@@ -55,11 +67,12 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 ## Next steps
 
 1. Development agent: the CI `gitleaks` job log check on PR #379.
-2. Test agent: the mutation pass on the PR.
+2. Test agent: mutation pass done (see above); the review agent starts when `gh pr checks` is green.
 3. After MKC-360 is merged (the coordinator says when): MKC-310 on `mkc-310-vercel-cli-retry`.
 
 ## Recent log
 
+- **03.12.2026 10:05** Test agent: mutation pass on PR #379: 72 tried, 33 killed, 39 survived (3 E, 1 NE, 35 gaps); gap tests `224cd13` (`backend/tests/test_gitleaks_range_mutants.py`) leave 69 killed, 3 survived (2 E, 1 NE). The two test files: `57 passed`. No production code changed.
 - **03.12.2026, 09:42** Development agent: PR #379 opened (assigned to `qamran`); #360 and sub-issues #370–#372 set to `Testing`. The gate at `6302386` exited 0 (`2917 passed, 5 skipped, 24 deselected, 6 warnings in 554.61s (0:09:14)`); `pr_docs_report.py --body` exit 0 (one warning: the backlog has no MKC-360 section). This commit names the PR.
 - **03.12.2026, 09:31** Development agent: the gate at `7a6f2c2` failed only markdownlint (MD038 in this file, a code span ending in a space), `2917 passed, 5 skipped, 24 deselected, 6 warnings in 479.43s (0:07:59)`; fixed here.
 - **03.12.2026, 09:20** Development agent: MKC-360.3: decision 133 in the design doc section 18; the status doc section `## gitleaks range (MKC-360)`, the decision rows of wave 10 (the coordinator's text from `b9fb804`, so the merge is clean) and its stamp. ADR 005, the design doc's CI notes and the runbook name the `gitleaks` job only as a required check, so they need no change; the status doc's MKC-6 line ("full history") records MKC-6 and stays.
