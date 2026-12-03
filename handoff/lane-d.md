@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 19:55
+**Last updated:** 03.12.2026, 19:57
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-52` (`#52`), E7 RAG evaluation (feature 74): In progress. The test agent's red tests are committed, not pushed: `a796654` (mode switch), `0b4e3c2` (metrics, question set), `baf97d3` (runner, judge, report; 629 lines, over 200: disclose in the PR), `1ba0d5d` (CLI); red head `1ba0d5d`, then this lane file. No sub-issues yet (the development agent creates them).
+- `MKC-52` (`#52`), E7 RAG evaluation (feature 74): built by the development agent; the gate and the PR are the next entries of the log. The test agent's red tests: `a796654` (mode switch), `0b4e3c2` (metrics, question set), `baf97d3` (runner, judge, report; 629 lines, over 200: disclosed in the PR), `1ba0d5d` (CLI), `f8fcda6` (pins made explicit; the red head). Sub-issues `#414` (MKC-52.1, mode switch), `#416` (52.2, the set), `#417` (52.3, metrics, runner, judge, report, CLI), `#418` (52.4, docs), all assigned to `qamran` and linked to `#52`. The test agent's tests are unchanged (`git diff f8fcda6 -- backend/tests/rag/test_retriever_modes.py backend/tests/eval/test_e7_metrics.py backend/tests/eval/test_e7_set.py backend/tests/eval/test_e7_runner.py backend/tests/eval/test_e7_cli.py backend/tests/eval/e7_fixtures.py` is empty).
 - Success criterion 3 (MKC-365's scope names the E7 live run, the gold-passage verification with hours logged, and setting `MKC_RAG_MIN_COSINE`) is already met in issue #365's body (read 03.12.2026: its "E7 (MKC-52)" and "MKC-51" scope bullets); no test can read GitHub, so the PR body cites it.
 
 ### Coordinator rulings (MKC-52, 03.12.2026)
@@ -22,6 +22,50 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 3. Question set under `eval/e7/` (match the `eval/e8/` layout) with a set check, each question's split, its source (MsbG/EnWG §§) and gold passage slots marked unverified. One `mkc eval e7` CLI block. The report written like MKC-31's (`mkc.eval.report`, read-only use).
 4. Grants: new `backend/src/mkc/eval/e7.py` (+ `e7_*.py`), `backend/tests/eval/test_e7*.py` (and `backend/tests/rag/` for a retriever mode switch), `eval/e7/`, the prompt files, role lines, the CLI block, `mkc/rag/` only for the mode switch. Decisions 152–154.
 5. Next in lane D after this ticket: MKC-394 then MKC-392 (later); keep E7 independent of how `mkc.rag` builds its query, since MKC-394 changes that.
+
+### Coordinator rulings on the test agent's questions (MKC-52, 03.12.2026)
+
+Recorded in decisions 152–154.
+
+1. The answer under `--judge` is the product's own path: a question may carry an optional `record_key`; with one, the default answer goes through `answer_why` (extended additively so the caller gets the passages it sent to the model; the route's response unchanged). Questions without a `record_key` get the retrieval metrics only and are reported as not judged. No separate `e7_*` answer prompt.
+2. The `Role` literal change is approved: the `e7_*` roles are appended to `backend/src/mkc/models/types.py` and `models.yaml`; `tests/models/test_config.py`'s exact role set is updated, with the reason in the PR body. Lane B adds `e3_judge` to the same lines in parallel; the coordinator resolves that merge.
+3. `backend/tests/eval/e7_fixtures.py` is approved.
+4. The test agent's choices are confirmed: single modes leave out the reference side (said in the report's notes); `gold_unverified` counts undrafted slots too; the judged metrics may run on questions without gold; `passed` is hybrid recall@5 == 1.0, and a question without gold is "not scored", not passed.
+5. The backlog's `### MKC-52` entry is aligned with the amended issue (user task and live runs in MKC-365; our own metrics, no RAGAs package). Criterion 3 is met by issue #365's body; the PR body cites it.
+6. MKC-394 comes next in this lane and changes how the query is built; E7 keeps passing the question text unchanged.
+
+### Built (MKC-52)
+
+- **Mode switch (`#414`):** `mkc.rag.retriever.MODES` and `retrieve(..., mode="hybrid")`; a single mode runs only its own side's SQL (the query is still embedded, for `cosine`).
+- **The set (`#416`):** `mkc.eval.e7_set` (`GoldSlot`, `Question`, `QuestionSet`, `load_questions`, `check_questions`, `disagreements`); `eval/e7/questions.yaml` with 21 questions (14 dev, 7 test), every slot empty and `verified: null`, every `record_key` null. The models check the shape only, so each rule about an item is reported with its id.
+- **Runner, judge, report (`#417`):** `mkc.eval.e7` (`precision_at_k`, `recall_at_k`, `context_precision`, `run_e7`, `e7_report`, `why_answerer`, `CallMeter`, `make_embedder`); one role `e7_judge` (`anthropic/claude-haiku-5.5`) in `models/types.py` and `models.yaml`; the prompts `e7_faithfulness.v1`, `e7_answer_relevancy.v1`, `e7_context_precision.v1`; `mkc.rag.answer.answer_why_sourced` (`SourcedAnswer`, `record_data`), with `answer_why` delegating to it; the `mkc eval e7` block at the end of `cli.py`.
+- **Docs (`#418`):** decisions 152–154 (design section 18); the design doc's four E7 lines that named RAGAs as a package (the budget row, the eval table's E7 row, the tools table's row 8, feature 74); ADR 004's MKC-52 bullet; the backlog's `### MKC-52` entry; the runbook's section "RAG evaluation, E7 (MKC-52)".
+- **Own tests:** `backend/tests/eval/test_e7_set_more.py` (5), `backend/tests/eval/test_e7_product_path.py` (14), `backend/tests/rag/test_why_sourced.py` (4).
+- **Changed outside the grants' file list:** `backend/src/mkc/models/types.py` (the `Role` literal, ruling 2), `backend/tests/models/test_config.py` (the exact role set gains `e7_judge`, ruling 2), `backend/src/mkc/rag/answer.py` (`answer_why_sourced`, ruling 1).
+- **No live call, no spend.**
+
+### Widened contract (MKC-52, by the development agent; for the mutation pass)
+
+- `Question.record_key: str | None` (`<operator>:<number>`); a malformed one is a problem naming the item. A question's text is unique in the whole set (a repeat names the second item), not only across the splits: `why_answerer` finds a question's record by its text.
+- `answer(question, contexts)` may return a `str` (judged on the hybrid chunks, as the red tests pin), an `e7.Answer(text, contexts, record=None, prompt_version=None)` (judged on those contexts and that record) or an `e7.NotJudged(reason)`.
+- `why_answerer(session, questions, *, client, embedder, min_cosine=None)`: the product path. Reasons: `no_record_key`, `unknown_record`, `not_covered` (nothing relevant and no model call, or an answer grounding left without a citation). `run_e7` adds `no_context` (nothing retrieved, or an `Answer` without contexts) and `error` (a `TransientModelError` in that question's answer or judge calls; any other `ModelError` propagates).
+- The judged metrics are means over the `answered` questions. The report gains `answers` (state counts; `{}` without a judge), per case `answer` and the three judged values, and `e7_report(result, *, calls=None, embedding_eur=None)`: with `calls` (an `e7.CallMeter` on the model client) `models` and `spend_eur` cover the answer step's calls too. `spend_eur` is a string (`"0"` without a call).
+- Faithfulness sees the question, the answer, the record (when there is one) and the passages; answer relevancy sees only the answer; context precision the question, the answer and one passage. Question, answer and record are JSON inside `question`, `answer` and `approved_record` tags with `<` and `>` escaped.
+- `mkc eval e7`: exit 1 with nothing written for a `ModelError` or `SQLAlchemyError` (the class only; a `ModelConfigError` prints its message).
+
+### For the status doc (MKC-52)
+
+- MKC-52 built: the retriever's mode switch, the E7 set (21 questions: 14 dev, 7 test; gold slots empty and unverified), `mkc.eval.e7` with precision@k and recall@k (k 1, 3, 5) for hybrid, vector and keyword and faithfulness, answer relevancy and context precision as our own code through the role `e7_judge`, `mkc eval e7 [--judge]`. Decisions 152–154.
+- Under `--judge` the answer is the product's own "ask why" (decision 152); `answer_why_sourced` is the additive extension.
+- Spend: EUR 0 (no live call). User verification: 0 h (the gold passages are MKC-365's).
+- Open for MKC-365: draft and cross-check the gold passages, set the questions' record keys, the user's verification of the disagreements, the live retrieval and judge runs, `MKC_RAG_MIN_COSINE`.
+
+### Follow-ups (MKC-52; the coordinator opens them)
+
+- E7's chat calls cannot be recorded for replay: the query embedder runs only with `MKC_MODEL_MODE=live` (`EmbeddingClient` refuses `record` and `replay`), so a live E7 run is live for its "ask why" and judge calls too. For MKC-365: either accept one live run, or give embeddings a record and replay mode first.
+- The image does not ship `eval/e7/` (as with `eval/e8/`): a run in a pod needs `--set <file>`.
+- The committed questions name no `record_key` and no gold yet, so a run on the committed set scores and judges nothing until MKC-365 fills them.
+- E7 runs the product path without a decision client (no injection guard); if the guard's effect on answers is to be measured, that is a new metric.
 
 ### Red tests (MKC-52)
 
@@ -52,7 +96,7 @@ The tests use these; internals are free.
 - The test `config()` (`tests/models/test_client.py`) maps every role to `openrouter:a/cheap` except `judge`, so `report["models"] == ["openrouter:a/cheap"]` holds only with new `e7_*` roles.
 - `JudgeModel` replies with a tool call named after the schema bound last (`with_structured_output`'s `bind_tools`), its arguments from the field names: keep any extra schema field optional. The responder for `useful` reads only the text inside `<retrieved_passage>` tags, so the question in the prompt does not decide it.
 - Retrieval needs the corpus documents' `source_id`: `RetrievedChunk` has none, so look it up by chunk id (`chunk.document_id` to `corpus_document.source_id`).
-- Open question for the coordinator (in the test agent's report): where the answer under judgement comes from in `mkc eval e7 --judge`. `answer_why` needs an approved `record_key` and does not return the passages it sent; the tests inject `answer`, so the default wiring is the development agent's choice (for example the `explain` role with an `e7_*` answer prompt over the hybrid contexts, or a question's optional `record_key` through `answer_why`); record the choice in decisions 152–154 and the PR body.
+- Answered by coordinator ruling 1 (above; decision 152). It was the open question for the coordinator (in the test agent's report): where the answer under judgement comes from in `mkc eval e7 --judge`. `answer_why` needs an approved `record_key` and does not return the passages it sent; the tests inject `answer`, so the default wiring is the development agent's choice (for example the `explain` role with an `e7_*` answer prompt over the hybrid contexts, or a question's optional `record_key` through `answer_why`); record the choice in decisions 152–154 and the PR body.
 - The committed set's gold slots may be drafted from each question's `source` or left null; either is sound, as long as every slot is `verified: null`.
 
 ### MKC-367 (wave 10, merged as `9ca8dfc`, PR #385, 03.12.2026 12:11)
@@ -193,11 +237,12 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. Development agent: the MKC-52 sub-issues, then the build against the red tests (see "For the development agent (MKC-52)").
-2. Test agent: the mutation pass on the MKC-52 code (at most 20 mutants).
+1. Test agent: the mutation pass on the MKC-52 code (at most 20 mutants; see "Widened contract (MKC-52)").
+2. Review once `gh pr checks` is green. Then MKC-394 in this lane.
 
 ## Recent log
 
+- **03.12.2026 19:57** Development agent: MKC-52.4 (`#418`): decisions 152–154, ADR 004, the backlog entry, the runbook's E7 section, and this file's rulings, "Built", "Widened contract", "For the status doc" and "Follow-ups" sections.
 - **03.12.2026 19:55** Development agent: MKC-52.3 (`#417`): `mkc eval e7` prints a `ModelConfigError`'s message (the embedder runs only with `MKC_MODEL_MODE=live`); `tests/eval/test_e7_product_path.py tests/eval/test_e7_cli.py`: `17 passed in 6.95s`.
 - **03.12.2026 19:53** Development agent: MKC-52.3 (`#417`): `e7.why_answerer`, the `mkc eval e7` block in `cli.py`, own tests `tests/eval/test_e7_product_path.py` (`13 passed in 4.76s`); the five red files: `71 passed in 7.21s`.
 - **03.12.2026 19:51** Development agent: MKC-52.3 (`#417`): `mkc.rag.answer.answer_why_sourced` (`SourcedAnswer`, `record_data`), additive; `tests/rag/test_why_sourced.py` red (`4 failed in 2.73s`, ImportError) then green with the why tests: `49 passed in 9.90s`.
