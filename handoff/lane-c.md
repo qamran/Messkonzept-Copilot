@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 03.12.2026, 01:46
+**Last updated:** 03.12.2026, 01:47
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -345,6 +345,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **03.12.2026 01:47** Development agent (MKC-48.1): N1 fixed. `bands_for(model_id)` in `mkc.decision.thresholds`: the settings' file read once per version (path, mtime, size); a file that cannot be read or is not valid gives `DEFAULT_BANDS` and a warning naming the file. `triage_pages`, `guard_text` and the advisor's `apply_decisions` read through it; `load_bands` (used by `mkc eval e8`) still raises, broken YAML now a `ValueError` too. Decision 125 (6), ADR 004 amendment and the runbook (also N2 and N3 as known limits) updated. `uv run pytest -q tests/decision tests/advisor tests/eval`: "798 passed, 3 deselected".
 
 - **03.12.2026 01:46** Development agent (MKC-48.1): red tests for review note N1, `tests/decision/test_bands_fail_safe.py`: a bands file that is not valid (bad band, broken YAML, wrong shape) gives `DEFAULT_BANDS` with a warning through `bands_for` in the guards and the advisor; `load_bands` still refuses it; the file is read once per version. "11 failed, 2 passed".
 

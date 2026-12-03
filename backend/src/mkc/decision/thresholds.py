@@ -8,10 +8,11 @@ the text and keeps the page.
 `DEFAULT_BANDS` holds the shipped defaults, one band per wired decision. They are wide on
 purpose: a coin flip is never confident. MKC-48 (E8) tunes them on the dev split and pins
 them per model id in `BANDS_FILE` (`load_bands`, `pin_bands`); the wiring reads the bands of
-the model that answered, and a model or band not pinned keeps its default. For a Choice (the
+the model that answered (`bands_for`), and a model or band not pinned keeps its default. For a Choice (the
 scope guard), the band is compared with the answer's `confidence`.
 """
 
+import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +22,8 @@ from typing import Any, Literal
 import yaml
 
 Verdict = Literal["yes", "no", "unsure"]
+
+log = logging.getLogger("mkc.decision")
 
 
 @dataclass(frozen=True)
@@ -81,6 +84,8 @@ def _read(path: Path) -> dict[str, Any]:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {}
+    except yaml.YAMLError as error:
+        raise ValueError(f"{path}: not valid YAML ({type(error).__name__})") from error
     if data is None:
         return {}
     if not isinstance(data, dict) or not isinstance(data.get("models") or {}, dict):
@@ -98,10 +103,38 @@ def load_bands(model_id: str, path: Path | None = None) -> Mapping[str, Band]:
     """The bands of `model_id`: its pinned bands over `DEFAULT_BANDS`. `path=None` reads the
     file the settings name. A missing file or an unknown id gives the defaults; a band that
     is not valid raises `ValueError`."""
-    pinned = (_read(_bands_path(path)).get("models") or {}).get(model_id) or {}
+    return _merged(_read(_bands_path(path)), model_id)
+
+
+def _merged(data: Mapping[str, Any], model_id: str) -> Mapping[str, Band]:
+    pinned = (data.get("models") or {}).get(model_id) or {}
     if not isinstance(pinned, dict):
         raise ValueError(f"model {model_id!r}: expected a mapping of bands")
     return MappingProxyType({**DEFAULT_BANDS, **{n: _band(n, v) for n, v in pinned.items()}})
+
+
+_cache: dict[tuple[str, int, int], dict[str, Any]] = {}
+
+
+def bands_for(model_id: str) -> Mapping[str, Band]:
+    """The bands the wiring and the advisor read (MKC-48, review N1): `load_bands` over the
+    settings' file, read once per version of it (path, modification time, size). A file that
+    cannot be read or is not valid never fails a request: it gives the shipped
+    `DEFAULT_BANDS` (fail-safe by design, decision 125) and logs a warning naming the file."""
+    path = _bands_path(None)
+    try:
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            return DEFAULT_BANDS
+        key = (str(path), stat.st_mtime_ns, stat.st_size)
+        if key not in _cache:
+            _cache.clear()
+            _cache[key] = _read(path)
+        return _merged(_cache[key], model_id)
+    except (OSError, ValueError) as error:
+        log.warning("decision bands file %s not usable, shipped bands used: %s", path, error)
+        return DEFAULT_BANDS
 
 
 def pin_bands(model_id: str, bands: Mapping[str, Band], path: Path) -> None:

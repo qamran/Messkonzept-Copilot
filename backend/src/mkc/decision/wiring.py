@@ -18,7 +18,7 @@ extraction and the review queue; this module imports nothing from them.
 from collections.abc import Iterable, Sequence
 
 from mkc.decision.client import DecisionClient
-from mkc.decision.thresholds import DEFAULT_BANDS, Band, load_bands
+from mkc.decision.thresholds import DEFAULT_BANDS, Band, bands_for
 from mkc.decision.types import ChoiceQuestion, Flagged, NoulQuestion, Source
 
 INJECTION_QUESTION = NoulQuestion(
@@ -88,7 +88,7 @@ def flags(probability: float, band: Band | None = None) -> bool:
 def guard_text(decisions: DecisionClient, text: str, source: Source) -> Flagged | None:
     """The injection guard on one text: `Flagged` (the text as given) or None when clean."""
     decided = decisions.decide(text, {INJECTION_QID: INJECTION_QUESTION})
-    band = load_bands(decided.model_id)["injection"]  # the answering model's band (MKC-48)
+    band = bands_for(decided.model_id)["injection"]  # the answering model's band (MKC-48)
     flagged = flags(decided.nouls[INJECTION_QID].probability, band)
     return Flagged(text=text, source=source) if flagged else None
 
@@ -105,7 +105,7 @@ def triage_pages(decisions: DecisionClient, pages: Sequence[str]) -> list[bool]:
     kept = []
     for page in pages:
         decided = decisions.decide(page, {PAGE_QID: PAGE_QUESTION})
-        band = load_bands(decided.model_id)["triage"]
+        band = bands_for(decided.model_id)["triage"]
         kept.append(band.verdict(decided.nouls[PAGE_QID].probability) != "no")
     return kept
 

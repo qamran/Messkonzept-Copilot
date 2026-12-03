@@ -20,7 +20,7 @@ from typing import Any, Literal, get_args
 from pydantic import BaseModel, Field
 
 from mkc.decision.client import DecisionClient
-from mkc.decision.thresholds import load_bands
+from mkc.decision.thresholds import bands_for
 from mkc.decision.types import Decisions, Flagged
 from mkc.decision.wiring import (
     INJECTION_QID,
@@ -268,7 +268,7 @@ def apply_decisions(facts: SiteFacts, decided: Decisions, text: str) -> SiteFact
     """The advisor's decisions on extracted facts (decisions 96 and 97). Fail-safe: only a
     confident label takes a household out of scope (never brings a site back), only a
     confident "stated" keeps a value, and anything but confidently clean input is flagged."""
-    bands = load_bands(decided.model_id)  # pinned for the answering model (MKC-48)
+    bands = bands_for(decided.model_id)  # pinned for the answering model (MKC-48)
     injection = decided.nouls[INJECTION_QID].probability
     flagged = (
         [Flagged(text=text, source="user_input")] if flags(injection, bands["injection"]) else []
