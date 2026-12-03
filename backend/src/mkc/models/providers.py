@@ -5,7 +5,7 @@ variable), the configured timeout and no retries of its own: retries belong to t
 so faults such as a 429 stay visible to it (E4).
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import cast
 
 import anthropic
@@ -222,6 +222,20 @@ def classify_decision_error(error: Exception) -> ModelError | None:
     if status is not None:
         return DecisionError(f"the decision call failed: HTTP {status} ({type(error).__name__})")
     return None
+
+
+def decision_http_client(
+    *,
+    timeout: float,
+    on_response: Callable[[httpx2.Response], None],
+    transport: httpx2.BaseTransport | None = None,
+) -> httpx2.Client:
+    """An HTTP client for `build_decision_model` that hands every response to `on_response`
+    (MKC-48: E8 reads OpenRouter's `usage.cost`, which `ClassifierResponse` drops).
+    `transport` is a test seam (a mock transport)."""
+    return httpx2.Client(
+        timeout=timeout, transport=transport, event_hooks={"response": [on_response]}
+    )
 
 
 # --- Embeddings (MKC-49) ------------------------------------------------------------------

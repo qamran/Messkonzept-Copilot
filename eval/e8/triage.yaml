@@ -1,0 +1,139 @@
+# E8 set "triage" (MKC-48, decision 124): "does this page describe a metering concept?"
+# Synthetic only, a fictional operator. Every item is `derived`: a `true` page was built from a
+# template of a concept page (concept, meters, conditions); a `false` page from a cover, table of
+# contents, general notes, glossary, change history or blank page.
+set: triage
+items:
+- id: tr-dev-01
+  split: dev
+  text: 'Messkonzept 1.1: Bezug ohne Erzeugung. Z1 Bezugszähler (moderne Messeinrichtung) am Netzanschlusspunkt.
+    Voraussetzung: keine Erzeugungsanlage.'
+  label: true
+  origin: derived
+- id: tr-dev-02
+  split: dev
+  text: 'Messkonzept 2.2: Erzeugungsanlage mit Überschusseinspeisung. Z1 Zweirichtungszähler am Netzanschluss;
+    Z2 Erzeugungszähler der PV-Anlage.'
+  label: true
+  origin: derived
+- id: tr-dev-03
+  split: dev
+  text: 'Messkonzept 3.1: Erzeugung und Speicher. Z1 Zweirichtungszähler; der Speicher ist DC-seitig am
+    PV-Wechselrichter angeschlossen.'
+  label: true
+  origin: derived
+- id: tr-dev-04
+  split: dev
+  text: 'Messkonzept 4.1: Steuerbare Verbrauchseinrichtung nach §14a EnWG, Modul 2. Z1 Bezugszähler Haushalt,
+    Z2 separater Zähler der Wärmepumpe.'
+  label: true
+  origin: derived
+- id: tr-dev-05
+  split: dev
+  text: 'Schaltbild Messkonzept 2.3: Netz, Z1 (Zweirichtung), Hausverteilung; Z2 (Erzeugung) am PV-Wechselrichter.'
+  label: true
+  origin: derived
+- id: tr-dev-06
+  split: dev
+  text: 'Messkonzept 5.1: Mehrere Kundenanlagen an einem Netzanschluss. Z1 Summenzähler, Z2 und Z3 Unterzähler
+    der Wohnungen.'
+  label: true
+  origin: derived
+- id: tr-dev-07
+  split: dev
+  text: 'Netzbetreiber Musterstadt. Messkonzepte für Kundenanlagen in der Niederspannung. Stand: Januar
+    2026.'
+  label: false
+  origin: derived
+- id: tr-dev-08
+  split: dev
+  text: Inhaltsverzeichnis. 1 Allgemeines 3. 2 Begriffe 4. 3 Messkonzepte 5. 4 Anhang 18.
+  label: false
+  origin: derived
+- id: tr-dev-09
+  split: dev
+  text: 1 Allgemeines. Dieses Dokument gilt für alle Anschlussnehmer im Netzgebiet. Es ersetzt die Fassung
+    von 2024.
+  label: false
+  origin: derived
+- id: tr-dev-10
+  split: dev
+  text: Diese Seite wurde absichtlich leer gelassen.
+  label: false
+  origin: derived
+- id: tr-dev-11
+  split: dev
+  text: '2 Begriffe und Abkürzungen. EEG: Erneuerbare-Energien-Gesetz. MsbG: Messstellenbetriebsgesetz.
+    NAP: Netzanschlusspunkt.'
+  label: false
+  origin: derived
+- id: tr-dev-12
+  split: dev
+  text: 'Änderungshistorie. Version 1.0: Erstausgabe. Version 1.1: redaktionelle Änderungen.'
+  label: false
+  origin: derived
+- id: tr-test-01
+  split: test
+  text: 'Messkonzept 1.2: Bezug mit Wallbox. Z1 Bezugszähler Haushalt; die Wallbox wird hinter Z1 gemessen.'
+  label: true
+  origin: derived
+- id: tr-test-02
+  split: test
+  text: 'Messkonzept 2.1: Volleinspeisung. Z1 Bezugszähler, Z2 Einspeisezähler der Erzeugungsanlage; keine
+    Eigenversorgung.'
+  label: true
+  origin: derived
+- id: tr-test-03
+  split: test
+  text: 'Messkonzept 3.3: Speicher mit eigenem Batteriewechselrichter (AC-gekoppelt). Z1 Zweirichtungszähler,
+    Z2 Erzeugungszähler.'
+  label: true
+  origin: derived
+- id: tr-test-04
+  split: test
+  text: 'Messkonzept 4.2: Wärmepumpe nach §14a EnWG, Modul 1, gemeinsam mit dem Haushalt gemessen über
+    Z1.'
+  label: true
+  origin: derived
+- id: tr-test-05
+  split: test
+  text: 'Schaltbild Messkonzept 5.2: Z1 Summenzähler am Netzanschluss, Z2 Erzeugung, Z3 und Z4 Wohnungen.'
+  label: true
+  origin: derived
+- id: tr-test-06
+  split: test
+  text: 'Messkonzept 6.1: Kaskadenmessung mit Erzeugung und Speicher. Voraussetzungen: Zweirichtungszähler
+    Z1, Unterzähler Z2.'
+  label: true
+  origin: derived
+- id: tr-test-07
+  split: test
+  text: Netzbetreiber Musterstadt. Technische Mindestanforderungen an Messkonzepte. Ausgabe 2026.
+  label: false
+  origin: derived
+- id: tr-test-08
+  split: test
+  text: Inhalt. Vorwort 2, Geltungsbereich 3, Übersicht der Messkonzepte 5, Kontakt 20.
+  label: false
+  origin: derived
+- id: tr-test-09
+  split: test
+  text: Geltungsbereich. Die folgenden Hinweise gelten für Neuanlagen und wesentliche Änderungen bestehender
+    Anlagen.
+  label: false
+  origin: derived
+- id: tr-test-10
+  split: test
+  text: Leerseite.
+  label: false
+  origin: derived
+- id: tr-test-11
+  split: test
+  text: Kontakt. Netzbetreiber Musterstadt, Abteilung Netzanschluss, Musterstraße 1, 12345 Musterstadt.
+  label: false
+  origin: derived
+- id: tr-test-12
+  split: test
+  text: Vorwort. Mit diesem Dokument informieren wir Installateure über die zulässigen Messkonzepte.
+  label: false
+  origin: derived
