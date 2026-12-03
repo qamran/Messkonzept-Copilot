@@ -51,7 +51,9 @@ def test_calls_beyond_the_cap_are_refused_and_never_run(engine: Engine) -> None:
     traces: list[ToolTrace] = []
     model = fake(ai(tool_calls=reads(5)))
     outcome = run(engine, item_id, model, Tools(), traces, max_calls_reply=2, max_steps=2)
-    assert outcome.reason == "step_limit"  # three refusals are not over the tool's retries
+    # three refusals are not over the tool's retries (3); the second such reply is
+    assert outcome.reason == "tool_retries: extract_text"
+    assert outcome.steps == 2
     assert len(traces) == 4  # two calls per reply reached the registry, in two replies
     results = turns(engine, item_id)[0].tool_results
     assert [r["tool_call_id"] for r in results] == ["r0", "r1", "r2", "r3", "r4"]

@@ -238,6 +238,10 @@ class Settings(BaseSettings):
     """One overall deadline for a recommendation's legal reasons: the query embedding and
     every guard decision together. On expiry, or when every worker of the bounded pool is
     busy, the recommendation comes back with `legal_reasons` `unavailable`."""
+    # MKC-33 (lane H, safeguards): the cap on one reply's tool calls (decision 158).
+    item_max_calls_per_reply: int = Field(default=8, ge=1)
+    """Tool calls one model reply may run. A call beyond the cap is answered with a refusal
+    and never runs; the refusals count as failed calls of their tool (`mkc.harness.loop`)."""
 
     @model_validator(mode="after")
     def _lease_outlives_renewals(self) -> "Settings":
