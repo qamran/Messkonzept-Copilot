@@ -124,6 +124,16 @@ def hook_and_step_problems(text: str) -> list[str]:
     return found
 
 
+# MKC-305, decision 132: the "Restart files" paragraph names the check that fails a
+# written time later than its commit.
+RESTART_FILES = ["pr_docs_report.py", "later than"]
+
+
+def restart_files_problems(text: str) -> list[str]:
+    line = next((l for l in text.splitlines() if l.startswith("**Restart files.**")), "")
+    return [f"AGENTS.md: \"Restart files\" does not name '{w}'" for w in RESTART_FILES if w not in line]
+
+
 # The review agent checklist must cover these (case-insensitive), inside its section.
 CHECKLIST = [
     "success criteria",
@@ -150,6 +160,7 @@ def problems(root: Path = ROOT) -> list[str]:
             section = text[start : end if end != -1 else len(text)].lower()
             found += [f"AGENTS.md: review checklist missing '{c}'" for c in CHECKLIST if c not in section]
         found += hook_and_step_problems(text)
+        found += restart_files_problems(text)
         for bullet, rule in ROLE_RULES.items():
             line = next((l for l in text.splitlines() if l.startswith(bullet)), "")
             if rule not in line.lower():

@@ -1,6 +1,6 @@
 # Lane G: pr_docs_report.py hardening and written times
 
-**Last updated:** 03.12.2026, 01:43
+**Last updated:** 03.12.2026, 01:44
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -34,6 +34,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **03.12.2026 01:44** Development agent: MKC-305.3: AGENTS.md "Restart files" names `scripts/pr_docs_report.py` and the "later than" rule (fix in a new commit); `check_agents.py` fails the paragraph without either. `test_check_handoff.py` reads the template stamp from `handoff/TEMPLATE.md`. The four test files: `111 passed`.
 - **03.12.2026 01:43** Development agent: MKC-305.2: CI `docs` job checks out with `fetch-depth: 0` and runs `python3 scripts/pr_docs_report.py --base origin/main`; `pre_pr.sh` runs that line as its last step (`docs: PR docs report, as CI runs it`); `check_pre_pr.py` needed no change (its whole-line rule covers the new command). `test_pre_pr.py` changed: two report calls now (reason in the PR body). `check_pre_pr.py` and `check_workflows.py` exit 0; `tests/test_pre_pr.py`: `18 passed`.
 - **03.12.2026 01:40** Development agent: MKC-305.1: `late_problems` in `pr_docs_report.py`, beside the stale side (`stamp_problems` calls it): `git blame --line-porcelain base..HEAD` of the logged files the branch changed; a stamp or log entry later than its commit minute fails with `path:line`. `tests/test_pr_docs_report.py`: `67 passed`. The report on this branch finds no late line.
 - **03.12.2026 01:38** Development agent: sub-issues #361–#364 created (board, parent #305, assigned, `In progress`). Coordinator rulings: (1) a late line a later commit corrects clears (`git blame` at the head, only lines whose commit is in `base..HEAD`); (2) CI `docs` job gets `fetch-depth: 0` and a literal report step; (3) `handoff/TEMPLATE.md` is not covered; (4) the pinned interface stands. Red correction-case test: `1 failed`.
