@@ -462,3 +462,128 @@ def eval_e8(
             for model_id in result.models[key]:
                 pin_bands(model_id, tuned, path)
                 typer.echo(f"pinned {', '.join(sorted(tuned))} for {model_id} in {path}")
+
+
+# --- MKC-39: `mkc eval e3` (lane B) -------------------------------------------------------
+
+
+@eval_app.command("e3")
+def eval_e3(
+    split: Annotated[SplitSide, typer.Option("--split", help="The sets' side.")] = SplitSide.test,
+    sets: Annotated[Path | None, typer.Option("--sets", help="The sets' folder.")] = None,
+    out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+    no_judge: Annotated[bool, typer.Option("--no-judge", help="Skip the LLM judge.")] = False,
+) -> None:
+    """E3, the advisor on the scenario sets (MKC-39): top-1 concept, LBS accuracy, citation
+    validity, question precision and the judge's scores, per operator. The advisor is
+    `recommend` on each scenario's facts over this environment's rule table and approved
+    catalogue (no model call); the judge runs through the model client (MKC_MODEL_MODE, so
+    it replays). The sets are checked first."""
+    from mkc.advisor.explain import Recommendation, recommend
+    from mkc.advisor.match import load_concepts
+    from mkc.advisor.rules import load_rules
+    from mkc.eval import e3, e3_judge, e3_sets
+    from mkc.models.client import CallTrace
+    from mkc.models.types import ModelConfigError
+
+    folder = sets or e3_sets.SETS_DIR
+    try:
+        loaded = [e3_sets.load_set(path) for path in sorted(folder.glob("*.yaml"))]
+    except ValueError as error:
+        raise _fail(f"sets: {error}", 2) from error
+    if not loaded:
+        raise _fail(f"sets: no set file (*.yaml) in {folder}", 2)
+    problems = [f"{s.operator}: {p}" for s in loaded for p in e3_sets.check_set(s)]
+    if problems:
+        raise _fail("sets: " + "; ".join(problems), 2)
+    settings = get_settings()
+    traces: list[CallTrace] = []
+    judge: e3.Judge | None = None
+    if not no_judge:
+        try:
+            e3_judge.load_prompt()
+            client = make_client(settings, [traces.append])
+        except ModelConfigError as error:
+            raise _fail(f"judge: {error}", 2) from error
+
+        def judge(scenario: e3_sets.Scenario, rec: Recommendation) -> e3_judge.Judgement:
+            return e3_judge.judge(client, scenario, rec)
+
+    with _sessions()() as session:
+        rules = load_rules(session)
+        concepts = [c for s in loaded for c in load_concepts(session, s.operator)]
+
+    def advise(scenario: e3_sets.Scenario) -> Recommendation:
+        return recommend(scenario.facts, rules=rules, concepts=concepts)
+
+    result = e3.run_e3(loaded, advise, concepts=concepts, split=split.value, judge=judge)
+    spend = sum((Decimal(str(t.usage.cost_eur)) for t in traces if t.usage), Decimal(0))
+    report = e3.e3_report(
+        result,
+        mode=settings.model_mode,
+        models=sorted({t.model_id for t in traces}),
+        spend_eur=str(spend) if judge is not None else None,
+    )
+    json_path, md_path = write_report(report, out, now=datetime.now())
+    typer.echo(f"e3 on {split.value}: {json_path} and {md_path}")
+
+
+# --- MKC-52: `mkc eval e7` (lane D) -------------------------------------------------------
+
+
+@eval_app.command("e7")
+def eval_e7(
+    split: Annotated[SplitSide, typer.Option("--split", help="The set's side.")] = SplitSide.dev,
+    questions: Annotated[Path | None, typer.Option("--set", help="The question set.")] = None,
+    out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+    judge: Annotated[
+        bool, typer.Option("--judge", help="Add faithfulness, relevancy, context precision.")
+    ] = False,
+) -> None:
+    """E7, the RAG evaluation (MKC-52): precision@k and recall@k for hybrid, vector and
+    keyword retrieval on the corpus of DATABASE_URL. `--judge` adds faithfulness, answer
+    relevancy and context precision for the questions that name a record: the product's "ask
+    why" answers them and the `e7_judge` role judges, both through the model client. The query
+    embedder runs only with MKC_MODEL_MODE=live, so the whole command does. Exit 2 for a bad
+    set, 1 when a model, embedding or database call fails (nothing is written)."""
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from mkc.eval import e7, e7_set
+    from mkc.models.types import ModelConfigError, ModelError
+    from mkc.rag.embeddings import ProviderEmbedder
+
+    path = questions or e7_set.SET_FILE
+    try:
+        loaded = e7_set.load_questions(path)
+    except (OSError, ValueError) as error:
+        raise _fail(f"set {path}: {error}", 2) from error
+    problems = e7_set.check_questions(loaded)
+    if problems:
+        raise _fail("set: " + "; ".join(problems), 2)
+    settings = get_settings()
+    meter = e7.CallMeter() if judge else None
+    try:
+        embedder = e7.make_embedder(settings)
+        with _sessions()() as session:
+            client, answer = None, None
+            if meter is not None:
+                client = make_client(settings, [meter])
+                answer = e7.why_answerer(
+                    session,
+                    loaded,
+                    client=client,
+                    embedder=embedder,
+                    min_cosine=settings.rag_min_cosine,
+                )
+            result = e7.run_e7(
+                session, loaded, split=split.value, embedder=embedder, client=client, answer=answer
+            )
+    except ModelConfigError as error:  # a setup error: its message names the setting
+        raise _fail(f"e7 not run, nothing written: {error}", 1) from error
+    except (ModelError, SQLAlchemyError) as error:
+        # The class only: a provider or database message can quote a question.
+        raise _fail(f"e7 not run, nothing written: {type(error).__name__}", 1) from error
+    embedding_eur = embedder.cost_eur if isinstance(embedder, ProviderEmbedder) else None
+    report = e7.e7_report(result, calls=meter, embedding_eur=embedding_eur)
+    json_path, md_path = write_report(report, out, now=datetime.now())
+    typer.echo(f"e7 on {split}: {json_path} and {md_path}")

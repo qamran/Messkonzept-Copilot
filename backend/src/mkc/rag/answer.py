@@ -37,7 +37,7 @@ from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Connection, Engine, bindparam, text
@@ -369,13 +369,18 @@ def _data(tag: str, value: object) -> str:
     return f"<{tag}>" + body.replace("<", "\\u003c").replace(">", "\\u003e") + f"</{tag}>"
 
 
+def record_data(concept: Concept) -> dict[str, Any]:
+    """The approved record as the prompt carries it: its key and body, without the source."""
+    return {"record_key": concept.record_key} | concept.body.model_dump(
+        mode="json", exclude={"source"}
+    )
+
+
 def build_messages(question: str, concept: Concept, found: Sequence[_Found]) -> list[Message]:
     """The fixed policy as the system message; the question, the record and the passages as
     data in the user message. A flagged passage gets `FLAGGED_NOTE` before its wrapper."""
     prompt = load_prompt()
-    record = {"record_key": concept.record_key} | concept.body.model_dump(
-        mode="json", exclude={"source"}
-    )
+    record = record_data(concept)
     lines = [prompt.instruction, _data("question", question), _data("approved_record", record)]
     for item in found:
         if item.quote.guard == "flagged":
@@ -412,6 +417,42 @@ def ground(draft: AnswerDraft, found: Sequence[_Found], concept: Concept) -> Gro
     return GroundedAnswer(status="answered", text=answer, passages=passages, records=records)
 
 
+@dataclass(frozen=True)
+class SourcedAnswer:
+    """MKC-52 (decision 152): an "ask why" answer with what its model was given, so the E7
+    evaluation judges the answer against the sources it really had."""
+
+    answer: GroundedAnswer
+    sent: tuple[RetrievedChunk, ...]
+    """The passages in the model's prompt, best first; empty when no model was called."""
+    record: dict[str, Any]
+    """The approved record as the prompt carried it (`record_data`)."""
+
+
+def answer_why_sourced(
+    session: Session,
+    record_key: str,
+    question: str,
+    *,
+    client: ModelClient,
+    embedder: QueryEmbedder | None,
+    decisions: DecisionClient | None,
+    min_cosine: float | None = None,
+) -> SourcedAnswer:
+    """`answer_why`, with the passages and the record sent to the model (MKC-52)."""
+    concept = load_record(session, record_key)
+    if embedder is None:
+        raise EmbedderUnavailableError("no query embedder is configured")
+    record = record_data(concept)
+    relevant = _relevant(session, question, WHY_K, embedder, _min_cosine(min_cosine))
+    if not relevant:
+        return SourcedAnswer(not_covered(), (), record)
+    found = _quote(session, relevant, _screen(relevant, decisions))
+    reply = client.chat_structured("explain", build_messages(question, concept, found), AnswerDraft)
+    answer = ground(AnswerDraft.model_validate(reply.parsed), found, concept)
+    return SourcedAnswer(answer, tuple(item.chunk for item in found), record)
+
+
 def answer_why(
     session: Session,
     record_key: str,
@@ -426,12 +467,12 @@ def answer_why(
     `EmbedderUnavailableError`, `PromptUnavailableError`, a database error, or the
     `ModelError` of a failed embedding or model call;
     "not covered" only when the search ran and found nothing relevant."""
-    concept = load_record(session, record_key)
-    if embedder is None:
-        raise EmbedderUnavailableError("no query embedder is configured")
-    relevant = _relevant(session, question, WHY_K, embedder, _min_cosine(min_cosine))
-    if not relevant:
-        return not_covered()
-    found = _quote(session, relevant, _screen(relevant, decisions))
-    reply = client.chat_structured("explain", build_messages(question, concept, found), AnswerDraft)
-    return ground(AnswerDraft.model_validate(reply.parsed), found, concept)
+    return answer_why_sourced(
+        session,
+        record_key,
+        question,
+        client=client,
+        embedder=embedder,
+        decisions=decisions,
+        min_cosine=min_cosine,
+    ).answer

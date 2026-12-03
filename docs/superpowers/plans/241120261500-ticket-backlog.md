@@ -842,9 +842,12 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Scope:** feature 56.
 - **Depends on:** MKC-38, MKC-31.
 - **Test:** 25 scenarios × 2 operators (test split reported); an LLM judge with a rubric for explanation quality, spot-checked by the user.
+- **Coordinator ruling (03.12.2026):** the expected answers are derived from verified data (the approved catalogue and the verified rule table) where possible; drafted ones are cross-checked by a second model in MKC-365. The user verifies only the disagreements and a blind subset, in the product's form (MKC-355's page), in MKC-365. The live advisor run and the live judge are deferred to MKC-365; this ticket builds and tests the runner and the judge on replay or fakes.
 - **Success criteria:**
-  - [ ] **User task:** E3 expected answers + blind subset verified; hours logged
-  - [ ] Report with top-1 concept, LBS accuracy, citation validity, question precision and judge scores
+  - [ ] The E3 scenario set (both operators, test split marked), each expected answer marked derived or drafted, and checked by a set check
+  - [ ] Report with top-1 concept, LBS accuracy, citation validity, question precision and judge scores (built and shown on replay or fakes)
+  - [ ] MKC-365's scope names the E3 live run and the user's verification (hours logged there)
+- **As built (decisions 146 to 148):** sub-issues MKC-39.1 to 39.3 (`#412`, `#413`, `#415`). The sets are in `eval/e3/` (one file per operator, checked by `mkc.eval.e3_sets.check_set`); the runner is `mkc.eval.e3`; the judge is role `e3_judge` with the prompt `backend/prompts/e3_judge.v1.md`; the command is `mkc eval e3`. Top-1 counts only a single confirmed concept; ambiguous and conditional results are counted per operator. SachsenNetze's expected answers are all drafted, with inferred LBS codes.
 
 ---
 
@@ -1025,9 +1028,15 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Goal:** measure retrieval and grounding quality.
 - **Scope:** feature 74.
 - **Depends on:** MKC-51, MKC-31.
+- **Coordinator ruling (03.12.2026):** the gold passages for about 20 "why" questions are drafted by one model and cross-checked by a second in MKC-365; the user verifies only the disagreements in the product's form (MKC-355's page). The live retrieval and judge runs are deferred to MKC-365; this ticket builds and tests the runner and the metrics on fixtures, replay or fakes. RAGAs-style metrics are our own code through `ModelClient` (no direct provider SDK).
 - **Success criteria:**
-  - [ ] **User task:** gold passages for about 20 "why" questions verified; hours logged
-  - [ ] precision@k and recall@k for hybrid vs vector vs keyword; RAGAs faithfulness, answer relevancy, context precision
+  - [ ] The E7 question set (about 20 questions) with gold-passage slots, checked by a set check
+  - [ ] precision@k and recall@k for hybrid vs vector vs keyword; faithfulness, answer relevancy, context precision (built and shown on fixtures, replay or fakes)
+  - [ ] MKC-365's scope names the E7 live run, the gold-passage verification (hours logged there) and setting `MKC_RAG_MIN_COSINE`
+- **As built (decisions 152 to 154; sub-issues MKC-52.1 to 52.4):**
+  - `mkc.rag.retriever.retrieve(..., mode=)` (`hybrid`, `vector`, `keyword`); `mkc.eval.e7_set` and the set `eval/e7/questions.yaml` (21 questions, every gold slot empty and unverified); `mkc.eval.e7` (`run_e7`, `e7_report`, `why_answerer`) and `mkc eval e7 [--judge]`; the role `e7_judge` and the prompts `e7_*.v1.md`; `mkc.rag.answer.answer_why_sourced`.
+  - Under `--judge` the answer is the product's own "ask why" for questions that name a `record_key`; the others get the retrieval metrics only and are counted as not judged.
+  - Waits for MKC-365: the gold passages and record keys, the user's verification, the live runs, `MKC_RAG_MIN_COSINE`.
 
 ### MKC-53: Re-run E3/E5 and update the release
 
@@ -1133,6 +1142,17 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] The status doc carries no temporary state words; a check enforces it.
   - [ ] No PR-naming commit is required.
 - **As built (decision 142):** sub-issues MKC-396.1 to 396.3 (#397–#399); a PR is also updated after another migration or `uv.lock` PR merged; the coordinator approves the deploy gates only after `main`'s `ci` run is green.
+
+### MKC-391: Workflow checks catch the wave 10 review gaps
+
+- **Goal:** the workflow checks catch the gaps the wave 10 reviews found (PR #379 review notes 1 and 2, PR #390 review notes 1 and 2).
+- **Scope:** `scripts/check_workflows.py`: (1) the gitleaks range self-test's `/tmp/` rule reads the `git init` path; (2) a repeated `--log-opts` on a `gitleaks git` line is refused; (3) the `Vercel CLI (pinned)` step in `cd.yml` uses `timeout -k 10s 5m` and the checker requires `-k`; (4) the checker requires each install to be the condition of an `if`. Sub-issues MKC-391.1 to 391.3 (`#403`–`#405`).
+- **Depends on:** MKC-360, MKC-310 (done).
+- **Interfaces:** the problem lines: case 1 contains `git init`, case 2 `--log-opts` and `repeated`, case 3 `-k`, case 4 `if`.
+- **Test:** `test_workflow_checks_wave10_gaps.py` (a tmp copy of `.github/` per case), `test_workflow_checks_wave10_gaps_dev.py`, `test_workflow_checks_391_gaps.py` (the mutation pass's gap tests), `test_vercel_cli_retry_shell.py` (a fake `npm` that ignores SIGTERM).
+- **Success criteria:**
+  - [ ] All four cases are caught by the checker (or the shell test for 3).
+- **As built (decision 161):** gitleaks keeps the last of a repeated `--log-opts` (read from its source); the `-k` grace counts towards the attempt when the checker compares both attempts with the step's `timeout-minutes`.
 
 ## Coverage check (spec → tickets)
 
