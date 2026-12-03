@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 03.12.2026, 03:55
+**Last updated:** 03.12.2026, 04:04
 
 This file is how agents resume work after a session restart.
 
@@ -156,11 +156,11 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 - **Next session, in this order:**
   0. **If PR #368 (this branch, wave 9's close) is still open:** check `gh pr checks 368`, run the docs-drift pass, start the review, merge on PASS, push `main` to `turing`, approve the `cd` gates. Its merge and deploy are logged in wave 10's coordinator issue (open one when wave 10 starts).
   1. The user's production tasks above (rules sync, corpus load, the MKC-317 try). Record what the commands print.
-  2. Wave 10: MKC-360 first (gitleaks scans only the PR's own history: one branch's false positive failed `gitleaks` in 15 PR `ci` runs in wave 9 (PRs #337, #356, #357, #359, #358, #366) and once `main`'s `ci` (run 47002244784), which held a deploy), then MKC-367 (legal reasons never hold up a recommendation) and the small fixes (MKC-311, MKC-310, MKC-288; PR #337's note: the start and resume dialogs can open together). New decision blocks from 133.
+  2. Wave 10: MKC-360 first (gitleaks scans only the PR's own history: one branch's false positive failed `gitleaks` in 17 PR `ci` runs in wave 9 (GitHub, `pull_request` runs 02.12 09:00Z to 03.12 03:00Z; PRs #337, #356, #357, #359, #358, #366) and once `main`'s `ci` (run 47002244784), which held a deploy), then MKC-367 (legal reasons never hold up a recommendation) and the small fixes (MKC-311, MKC-310, MKC-288; PR #337's note: the start and resume dialogs can open together). New decision blocks from 133.
   3. MKC-309 criterion 4 was not met (PRs #349 and #359 failed round 1 on stale doc lines). The drift pass now reads every "open / next / waiting" line; decide whether MKC-309 needs a follow-up or the criterion is closed as met in practice.
   4. MKC-365 (the final live evaluation run) once the product is built; MKC-355 (the user's form for the E8 sets) before it.
   5. Open points from the wave 9 reviews: the catalogue shows operator ids; `mkc run resume` keeps its own resume code; mutation survivor S11; one invalid stored record would make the catalogue routes answer 500 (matters for MKC-288); MKC-334's N2 (a commit with a non-CET offset reads a CET time as late); CI's `docs` job fails a code PR without a restart file (a bot PR would need an exemption).
-- **Open notes from today's reviews (non-blocking):** `check_helm.py`'s production-override rule passes a value with a trailing comment (PR #314); a rule row with only a `battery_inverter` condition while `battery.present` is open would not appear under the battery question's "yes" (PR #316); `check_citations` does not check LBS provenance (PR #312); two document versions of one concept share a `record_key`, and the citation check then fails closed (PR #312).
+- **Open notes from the 02.12.2026 reviews (non-blocking):** `check_helm.py`'s production-override rule passes a value with a trailing comment (PR #314); a rule row with only a `battery_inverter` condition while `battery.present` is open would not appear under the battery question's "yes" (PR #316); `check_citations` does not check LBS provenance (PR #312); two document versions of one concept share a `record_key`, and the citation check then fails closed (PR #312).
 - **Spend:** the OpenRouter key's credit limit is the only cap on production's `/advisor` and review-queue calls; the user was asked to check that one is set.
 
 - Wave 6 findings (PR #255, #256 and #262 reviews; all non-blocking), for the tickets named:
@@ -370,11 +370,12 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 - **Docker Desktop** must be running for the local DB tests (`docker compose up -d db`), kind and the Compose smoke test. Start it only when needed and shut it down afterwards (stop the containers, quit Docker Desktop, `wsl --shutdown`): the user asked that `vmmemWSL` not keep running. CI uses its own Postgres service.
 - Later setup tasks (design doc section 13): provider API keys with caps. Done on 25.11.2026: Supabase project, Oracle VM with k3s, API host, Vercel project, GitHub `production` environment with `VERCEL_TOKEN`.
 - **Deploys:** since decision 51 the development agent (with parallel lanes, the coordinator; decision 61) approves both `production` gates (`backend`, then `frontend`) itself after a PASS merge with green CI (runbook "Deploy and rollback"); the user no longer has to click.
-- **Waiting now:** nothing.
+- **Waiting now:** the user's production tasks from wave 9 (see "In progress", "Wave 9 done"): `mkc advisor rules sync` (MKC-317), the corpus load `mkc corpus load --source enwg-14a --source msbg` (MKC-51, a live embedding spend), then the user's MKC-317 try on `/advisor`.
 - **The user's PC:** it went down without a clean shutdown on 23.11 and 26.11.2026 (cause not found; graphics-driver hang reports on both days; a memory test is not done yet). Commit and push often. Two files exist only on the PC: the VM's admin SSH key and `backend/.env` (runbook "Only on the PC"); the user was advised to copy them into a password manager.
 
 ## Recent log
 
+- **03.12.2026 04:04** PR #368: the wider drift recheck at `f36f93c` FOUND "Waiting now: nothing" (the user's production tasks are waiting) and the `gitleaks` count (17 PR `ci` runs by GitHub's list, not 15); fixed here, with "today's reviews" dated.
 - **03.12.2026 03:55** PR #368 review round 1 FAIL (comment 7365999405, 02:55:01Z = 03:55): three stale state lines (the status doc's MKC-317 bullet said the coordinator runs the rules sync; lane B's table row named its removed worktree and "Next: MKC-317"; the MKC-309 bullet called MKC-334 Ready); fixed here, with notes N1 (the `gitleaks` failure count from GitHub), N2 (MKC-334 reached production with `004a612`) and N3 (#322 set to `Testing`).
 - **03.12.2026 03:32** PR #368's docs-drift pass FOUND the status doc's "MKC-51 ... in review" section line and the stuck `cd` run's ending (`failure`), fixed in `ecd0b19`. The user asked to plan for handoff whenever possible and to plan session resets; "Next session" item 0 covers PR #368 if it is still open. Session wrap-up: the lane worktrees `<lanes>/lane-b`, `lane-c`, `lane-d`, `lane-e` and `mkc-334` (all merged) were removed after checking each was clean and merged; Docker is shut down after PR #368 merges.
 - **03.12.2026 03:10** Wave 9 done. PR #366 (MKC-305, lane G): mutation pass 37/22/15, then 31 killed, 6 survivors (4 E, 2 NE); the coordinator merged `main` at `d09ca3c` (the later stamp kept, by the new AGENTS.md rule); docs-drift pass NONE; CI green; review PASS in round 1 (comment 7365126829, 02:08:18Z = 03:08); merged as `4a8bb1f` (02:08:21Z = 03:08). #305 and #361–#364 closed and Done. `turing` pushed at 03:08:51: both `4a8bb1f`. `cd` run 47017292266: gates approved 03:13:50 (backend) and 03:14:46 (frontend); jobs `backend` 02:13:52Z–02:14:42Z, `frontend` 02:14:48Z–02:15:38Z; smoke test `4a8bb1f`; run `success`. PR #368 (this branch) opened at 03:17 (02:17:00Z); it closes #322.
