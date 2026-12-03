@@ -398,3 +398,37 @@ def test_a_failed_docs_only_gate_keeps_the_marker(gate_repo: Path, stubs: Path) 
     code, out, calls = _gate(gate_repo, stubs, STUB_FAIL="npx --yes markdownlint-cli2")
     assert code != 0 and _uv(calls) == [], out
     assert json.loads(_green(stubs).read_text(encoding="utf-8"))["head"] == green
+
+
+# ---- PR #400 review round 2: F1 (a) and (b) ----
+
+
+@needs_bash
+@pytest.mark.parametrize("how", ["restored", "deleted"])
+def test_a_committed_code_change_hidden_in_the_tree_runs_the_full_gate(
+    gate_repo: Path, stubs: Path, how: str
+) -> None:
+    """Round 2 F1 (a): the change list compares the marker with HEAD, not only the tree."""
+    green = _git(gate_repo, "rev-parse", "HEAD")
+    assert _gate(gate_repo, stubs)[0] == 0
+    _commit(gate_repo, {"backend/a.py": "x = 2\n", "README.md": "# Readme\nMore.\n"})
+    if how == "restored":
+        _git(gate_repo, "restore", f"--source={green}", "--worktree", "--", "backend/a.py")
+    else:
+        (gate_repo / "backend" / "a.py").unlink()
+        _git(gate_repo, "restore", f"--source={green}", "--worktree", "--", "backend/a.py")
+    code, out, calls = _gate(gate_repo, stubs)
+    assert code == 0, out
+    assert "uv run pytest -v" in calls, calls
+
+
+@needs_bash
+def test_a_rename_of_code_outside_backend_runs_the_full_gate(gate_repo: Path, stubs: Path) -> None:
+    """Round 2 F1 (b): only `--no-renames` lists the old `.py` name here."""
+    _commit(gate_repo, {"scripts/tool.py": "z = 1\n"})
+    assert _gate(gate_repo, stubs)[0] == 0
+    _git(gate_repo, "mv", "scripts/tool.py", "scripts/tool.md")
+    _git(gate_repo, "commit", "-q", "-m", "MKC-1: rename")
+    code, out, calls = _gate(gate_repo, stubs)
+    assert code == 0, out
+    assert "uv run pytest -v" in calls, calls
