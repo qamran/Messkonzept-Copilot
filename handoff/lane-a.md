@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 10:16
+**Last updated:** 03.12.2026, 11:27
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -42,7 +42,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-288` (`#288`, revise a committed record): built by the development agent (section "Development (MKC-288)" at the end of this file), sub-issues MKC-288.1 to 288.5 (`#380`–`#384`), all `Testing`; the test agent's red tests are green and unchanged. PR #386 is open. Next: the test agent's mutation pass, then the review. The MKC-28 notes below stay for reference.
+- `MKC-288` (`#288`, revise a committed record): built by the development agent (section "Development (MKC-288)" at the end of this file), sub-issues MKC-288.1 to 288.5 (`#380`–`#384`), all `Testing`; the test agent's red tests are green and unchanged. PR #386 is open. The test agent's mutation pass is done (section "Mutation pass (MKC-288)" at the end of this file). Next: the review. The MKC-28 notes below stay for reference.
 
 ### Coordinator answers (MKC-28, 30.11.2026)
 
@@ -129,9 +129,12 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 1. Done: MKC-288 red acceptance tests (test agent, 03.12.2026).
 2. Done: the development agent's build (migration `0021`, `mkc/harness/revise.py`, the catalogue routes, the "Catalogue records" mode, decisions 139 to 141, the status doc, runbook and backlog sections).
 3. Done: the pre-PR gate (exit 0) and PR #386.
-4. Next: the test agent's mutation pass, then the review.
+4. Done: the test agent's mutation pass (146 tried, 135 killed, 11 survived: 4 E, 7 NE; no bug found).
+5. Next: the review.
 
 ## Recent log
+
+- **03.12.2026 11:27** Test agent (MKC-288): mutation pass on `2e2e388`: first run 146 tried, 100 killed, 46 not killed; 35 gaps closed by `test_revise_mutants.py` (13 tests, `b8f9089`) and `ReviewPage.revise.mutants.test.tsx` (9 tests, `1f04588`, `b5da836`), all green on the code as built (no bug found); after them 146 tried, 135 killed, 11 survived (4 E, 7 NE; section "Mutation pass (MKC-288)"). The new files alone: `13 passed in 10.93s` (before the A20 test was added: `12 passed in 11.77s`) and `Tests  9 passed (9)`. No production code changed, no model call.
 
 - **03.12.2026 10:16** Development agent (MKC-288): `bash scripts/pre_pr.sh` at `7d165df`: exit 0, "pre-PR gate: all steps passed"; pytest `2933 passed, 5 skipped, 24 deselected, 6 warnings in 414.69s (0:06:54)`; markdownlint `Summary: 0 error(s)`. Frontend `npx vitest run`: `Tests  416 passed (416)` (a first run under load had one timeout in `ReviewPage.gold.diff.test.tsx`, which passes alone: `Tests  4 passed (4)`). Pushed; PR #386 opened (createdAt 2026-12-03T09:15:41Z, 10:15:41 CET), assigned to `qamran`; #288 and #380 to #384 moved to `Testing`.
 
@@ -1007,3 +1010,24 @@ Development agent, 03.12.2026. No model call; spend EUR 0.
 - **Frontend:** the record card is a plain `article` (no region image: a record has no region route); the record list waits for the first record's detail, so the card and its "Revise" button render together; each record's detail is fetched once.
 - **Decision 141** is used for the invalid-body handling; none of 139 to 141 is unused.
 - **Test agent's tests:** unchanged.
+
+## Mutation pass (MKC-288; test agent, 03.12.2026, head `2e2e388`)
+
+- Method: one hand-written mutant at a time on the development agent's code: `mkc/harness/revise.py` (If-Match, the lock, the history copy, the key check, `document_check`, `record_detail`), the routes in `mkc/api/catalogue.py` (`_etag`, 428, admin, the request model, the refusal mapping, the 409, the list `invalid`), `check_draft`'s `task` path (`mkc/extraction/operations.py`), migration `0021` and the model, and the frontend (`RecordsPanel.tsx`, `lib/catalogue.ts`, `lib/messkonzept.ts`, `lib/urlState.ts`, `ReviewPage.tsx`). Exact string replacement (CRLF-aware, applied once, reverted with `git checkout`; `PYTHONDONTWRITEBYTECODE=1`). Backend mutants ran `tests/catalogue` with `-x` (plus `tests/review` and `test_validate_draft.py` for `operations.py`, `tests/db` for the migration and model); frontend mutants ran `npx vitest run --bail 1` on `src/pages/ReviewPage`, `src/components/review` and `src/pages/CataloguePage` (plus `src/lib` for the lib files). No mutant was committed; no production code changed; no model call. The coordinator's cap of 20 mutants (sent during the pass) came after the 146 had run; no mutant was added after it.
+- First run: **146 tried, 100 killed, 46 not killed** (backend 104, frontend 42). Not counted as kills: F22 (a timeout in an unrelated file, `ReviewPage.gold.diff.test.tsx`; rerun on the revise files it is killed by the new tests) and A14 (the 409 changed to `status.HTTP_422_UNPROCESSABLE_ENTITY`: failed only on the constant's deprecation warning; A14b, the same change with a literal `422`, passed the red test, which accepts 409 or 422).
+- New tests, green on the code at `2e2e388`: `backend/tests/catalogue/test_revise_mutants.py` (13 tests, `b8f9089`) and `frontend/src/pages/ReviewPage.revise.mutants.test.tsx` (9 tests, `1f04588`, the F34 test fixed in `b5da836`). Each of the 35 gaps re-applied: killed. After them: **146 tried, 135 killed, 11 survived** (4 E, 7 NE). No new test was red on the real code, so the pass found no bug.
+- Killed by the new tests (G): H1 (no fast 412 before the checks: a stale hash with a bad body answered 422), H18 (`decision_id` kept on the revised row), H23b (warnings refused), H28, H29, H30, H31, H37 (only one of the two allowed values of `number` or `operator`; the document's operator not read), H41 (a committed record checked against the whole page, not its item's region), H49 (the detail listed every record's history), H52, H53 (history stamps swapped), A2 (`W/` kept), A5 (an empty `If-Match` answered 412, not 428), A9 (extra request fields allowed), A14, A14b, A15, A15b (the 409's status, `body_hash`, `record_id`), A20 (the `invalid` entry's `document`), F10 (form left open after a save), F13, F14, F14b (history approver, reviser and times swapped), F22, F23, F24 (records mode and record in the URL), F28 (Cancel did nothing), F29 (a record read again), F31 (the finding's code hidden), F34 (no `key` on the card: an open form carried to the other record), F36 (old findings kept after a save), F37 (a failed read shown as loading), F38 (the header's approval), F40 (the empty list).
+- The lock (H2, H3) was killed by the parallel test in the first run; `test_a_revision_waits_for_the_row_lock_and_checks_the_hash_again` now kills both without a race (a second connection holds the row `FOR UPDATE` and changes its hash).
+- Survivors (11), the mutant, why (E equivalent, NE near-equivalent):
+  1. H4 no `populate_existing` under the lock. E: the locking read runs in a fresh session, so no stale row is in its identity map.
+  2. H7b the 404 under the lock answers 400. NE: only when a record is deleted between the two reads; nothing deletes a record (decision 56, and the history rows reference it).
+  3. H25 `allowed` keeps `None`. E: the schema makes `number`, `operator` and `source.document` required strings, so a value is never `None`.
+  4. H36 the document's operator from the oldest `source_document` row. NE: differs only when two operators register one PDF hash.
+  5. H42 a committed record's check runs with run id 0. NE: `check_draft` makes no inference call; only the tool-cache rows' run differs, not the findings.
+  6. A6 no `max_length` on `If-Match`. NE: an over-long tag answers 412 instead of 422; nothing changes either way.
+  7. A19 `except ValueError` for `except ValidationError`. E: `model_validate` raises only `ValidationError`, a `ValueError`.
+  8. A23 no warning log for an invalid body. NE: the log line only; the answer is the same.
+  9. F27 "Save revision" not disabled while saving. NE: a double click sends the same hash twice; the second is 412 and changes nothing.
+  10. F35 old field marks not cleared on "Revise" after Cancel. NE: the next save checks the form again and replaces them.
+  11. F39 the list label from `concept_key` instead of `number`. E: the number equals the concept key in every record (all 19 Berlin records, the test fixtures).
+- Logs and the runner are in the scratchpad folder `mut-lane-a` (not in the repo).

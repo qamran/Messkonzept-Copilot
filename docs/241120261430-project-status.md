@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 03.12.2026, 10:16
+**Last updated:** 03.12.2026, 11:27
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -529,7 +529,7 @@ User choices:
 
 ## Revise a committed record (MKC-288)
 
-- **State (03.12.2026):** built in lane A (wave 10), branch `mkc-288-revise-record`, sub-issues MKC-288.1 to 288.5 (`#380`–`#384`); decisions 139 to 141. PR #386 for review.
+- **State (03.12.2026):** built in lane A (wave 10), branch `mkc-288-revise-record`, sub-issues MKC-288.1 to 288.5 (`#380`–`#384`); decisions 139 to 141. PR #386 for review. The test agent's mutation pass: 146 hand mutants tried, 135 killed, 11 survived (4 equivalent, 7 near-equivalent); no bug found.
 - **What it does (decisions 139 and 140):**
   - `/review` has a mode "Catalogue records": the committed records one at a time beside their list, each read-only with its earlier bodies ("History": the title, who approved it and when it was revised; never a raw Clerk id)
   - "Revise" opens the label form filled with the record (a form, not JSON); "Save revision" checks the form, then sends `POST /api/catalogue/{record_id}/revision` with `If-Match: "<body_hash>"`
@@ -539,5 +539,5 @@ User choices:
   - `GET /api/catalogue/{record_id}` (admin): the record and its history, newest first
 - **The PR #330 note (decision 141):** a stored body that is not a valid draft no longer makes `/api/catalogue` answer 500: the list routes leave it out and name it in `invalid`; the detail route answers 409.
 - **Advisor rules:** a revision never touches `advisor_rule`; run `mkc advisor rules sync` after one (the runbook).
-- **Tests:** the test agent's red tests (`tests/catalogue/test_revision_table.py`, `test_revise_record.py`, `test_revise_checks.py`, `test_revise_advisor_rules.py`, `test_catalogue_invalid_body.py`, `test_revision_docs.py`; `ReviewPage.revise.test.tsx`) and the development agent's `test_revise_rulings.py`.
+- **Tests:** the test agent's red tests (`tests/catalogue/test_revision_table.py`, `test_revise_record.py`, `test_revise_checks.py`, `test_revise_advisor_rules.py`, `test_catalogue_invalid_body.py`, `test_revision_docs.py`; `ReviewPage.revise.test.tsx`) the development agent's `test_revise_rulings.py`, and the test agent's mutation-pass tests (`test_revise_mutants.py`, `ReviewPage.revise.mutants.test.tsx`).
 - **LLM spend (MKC-288):** EUR 0 (no model call).
