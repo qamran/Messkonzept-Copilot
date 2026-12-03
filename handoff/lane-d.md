@@ -242,6 +242,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **03.12.2026 20:25** Test agent: MKC-52 (`#52`), coordinator ruling 4: the judged report's note in `e7._notes` (a production edit by the test agent, granted by the coordinator); `uv run pytest tests/eval -q -p no:cacheprovider -k e7`: `80 passed, 176 deselected in 14.07s`.
 - **03.12.2026 20:25** Test agent: MKC-52 (`#52`), coordinator ruling 4: red test `backend/tests/eval/test_e7_report_notes.py` (the judged report's notes name what the judge saw and that the injection guard did not run): `1 failed, 1 passed in 0.80s`.
 - **03.12.2026 20:01** Development agent: MKC-52.2 (`#416`): the `source` pattern's word boundary restored; `tests/eval/test_e7_set.py tests/eval/test_e7_set_more.py`: `24 passed in 0.45s`; `ruff check`, `ruff format --check` clean.
 - **03.12.2026 20:00** Development agent: MKC-52.2 (`#416`): the set's `source` rule relaxed to the pinned prefix (this commit's pattern held a control character in place of the word boundary and failed 6 set tests; corrected in the next entry). All 17 `scripts/check_*.py` pass.

@@ -505,6 +505,12 @@ def _notes(
             "Faithfulness, answer relevancy and context precision: the mean over the "
             f"answered questions, judged by `{JUDGE_ROLE}`. Answers: {counted}."
         )
+        notes.append(
+            "The judge sees the passages and the record the answering model was given. "
+            'Under `mkc eval e7 --judge` the answers are the product\'s "ask why", run '
+            "without a decision client: the injection guard is not run, so its effect on "
+            "the answers is not measured."
+        )
     if embedding_eur is None:
         notes.append("Spend: the query embeddings are not counted.")
     return notes
