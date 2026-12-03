@@ -20,7 +20,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 CD = ROOT / ".github" / "workflows" / "cd.yml"
 INSTALL_ARGS = "install --global --ignore-scripts vercel@65.14.0"
-INNER = re.compile(r"\btimeout\s+\d+[smh]?(?=\s+npm install\b)")
+INNER = re.compile(r"\btimeout(\s+-k\s+\S+)?\s+\d+[smh]?(?=\s+npm install\b)")
 
 # The fake npm: call number N fails when N is in FAIL_CALLS and hangs when N is in HANG_CALLS
 # (`exec`, so `timeout`'s signal reaches the sleep and no orphan holds the output pipe).
@@ -29,6 +29,7 @@ FAKE_NPM = """\
 n=$(( $(cat "$NPM_COUNT_FILE" 2>/dev/null || echo 0) + 1 ))
 echo "$n" > "$NPM_COUNT_FILE"
 echo "npm $*" >> "$NPM_LOG_FILE"
+case " $DEAF_CALLS " in *" $n "*) trap '' TERM; exec sleep 60 ;; esac
 case " $HANG_CALLS " in *" $n "*) exec sleep 60 ;; esac
 case " $FAIL_CALLS " in *" $n "*) echo "fake npm: call $n fails" >&2; exit 1 ;; esac
 exit 0
@@ -50,7 +51,7 @@ def _step_run() -> str:
 
 def _scaled(script: str) -> tuple[str, int]:
     """The script with every inner `timeout <n> npm install` cut to `timeout 2s`."""
-    return INNER.subn("timeout 2s", script)
+    return INNER.subn(lambda m: "timeout" + (" -k 1s" if m.group(1) else "") + " 2s", script)
 
 
 class Run:
@@ -61,7 +62,7 @@ class Run:
         self.log = log
 
 
-def _run(tmp_path: Path, script: str, fail: str = "", hang: str = "") -> Run:
+def _run(tmp_path: Path, script: str, fail: str = "", hang: str = "", deaf: str = "") -> Run:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     npm = bin_dir / "npm"
@@ -77,6 +78,7 @@ def _run(tmp_path: Path, script: str, fail: str = "", hang: str = "") -> Run:
         "NPM_LOG_FILE": log.as_posix(),
         "FAIL_CALLS": fail,
         "HANG_CALLS": hang,
+        "DEAF_CALLS": deaf,
     }
     version = subprocess.run(
         [_bash(), "--noprofile", "--norc", "-c", "timeout --version"],
@@ -140,3 +142,18 @@ def test_the_scaling_covers_each_timeout_spelling(unit: str) -> None:
     """The control: the copy that runs never keeps the real limit."""
     script, n = _scaled(f"timeout {unit} npm install x\n")
     assert (script, n) == ("timeout 2s npm install x\n", 1)
+
+
+def test_an_attempt_that_ignores_sigterm_is_killed_and_retried(tmp_path: Path) -> None:
+    """MKC-391: `timeout -k`: an npm that ignores SIGTERM must not hold the step to its limit."""
+    script, n = _scaled(_step_run())
+    assert n > 0 and re.search(r"timeout -k \S+ \S+ npm install", script), (
+        "every inner timeout needs `-k <grace>` so a SIGTERM-deaf npm is killed"
+    )
+    run = _run(tmp_path, script, deaf="1")
+    assert run.code == 0, run.output
+    assert run.calls == 2, run.output
+
+
+def test_the_real_step_has_timeout_k_10s_5m() -> None:
+    assert "timeout -k 10s 5m npm install" in _step_run()
