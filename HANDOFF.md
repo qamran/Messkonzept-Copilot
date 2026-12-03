@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 03.12.2026, 03:17
+**Last updated:** 03.12.2026, 03:26
 
 This file is how agents resume work after a session restart.
 
@@ -379,7 +379,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
   - **PR #337** (MKC-333, lane E): PASS round 1; merged as `287aa4f` (23:23:05Z). Mutation pass 18/10/8, all 8 gaps killed. Deploy `cd` 46994119326: gates 00:27:06, 00:28:03; smoke test `287aa4f`.
   - **PR #356** (MKC-322 part 2): PASS; merged as `2be4495` (23:06:47Z). Deploy 46991551324: gates 00:10:50, 00:11:47; smoke test `2be4495`.
   - **PR #357** (MKC-317, lane B): drift FOUND 3 (lane file, body), fixed; PASS round 1; merged as `0dcc9ed` (00:08:24Z). Mutation pass backend 66/61/5 (E/NE), frontend 42/42. Deploy 47000766230: gates 01:13:42, 01:14:55; smoke test `0dcc9ed`. The production `mkc advisor rules sync` was refused by the permission check; the user runs it.
-  - **PR #349** (MKC-334, lane G): FAIL round 1 (README's hook line, a red count), fixed (the narrow hook rule everywhere; AGENTS.md: keep the later stamp on a merge conflict, re-chain commits touch only migrations and `uv.lock`); PASS round 2; merged as `23c5079` (00:18:55Z). Mutation pass 49/41/8 (E/NE). `ci` on `main` at `23c5079` failed `gitleaks` on lane C's test line (`54ddff0`, a SHA-256 replay key), so `publish` was skipped and `cd` 47002244685 waited for an image that never came (no user-facing change was in it); superseded by `004a612`.
+  - **PR #349** (MKC-334, lane G): FAIL round 1 (README's hook line, a red count), fixed (the narrow hook rule everywhere; AGENTS.md: keep the later stamp on a merge conflict, re-chain commits touch only migrations and `uv.lock`); PASS round 2; merged as `23c5079` (00:18:55Z). Mutation pass 49/41/8 (E/NE). `ci` on `main` at `23c5079` failed `gitleaks` on lane C's test line (`54ddff0`, a SHA-256 replay key), so `publish` was skipped and `cd` 47002244685 waited for an image that never came (its `image` job ran 00:19:02Z–00:59:29Z and failed; `backend` and `frontend` were skipped; run `failure`) (no user-facing change was in it); superseded by `004a612`.
   - **PR #359** (MKC-48, lane C): `stated` items for MKC-317's facts added after the merge; drift FOUND 4 (incl. the `gitleaks` failure), fixed with a reviewed fingerprint; FAIL round 1 (two stale "open" lines; N1: a broken bands file gave a 500, now `bands_for` falls back to the shipped bands); PASS round 2; merged as `004a612` (01:05:29Z). Mutation pass 139/77/62, then 64/51/13 (E/NE). Deploy 47008629440: gates 02:10:35, 02:11:49; smoke test `004a612`.
   - **PR #358** (MKC-51, lane D): drift FOUND 1 (the body's CI box), fixed; PASS round 1; merged as `5cf2912` (01:23:15Z). Mutation pass backend 93/86/7 (E/NE), frontend 37/37; "the recommendation never fails" pinned by 11 tests. Deploy 47011126416: gates 02:28:37, 02:30:08; smoke test `5cf2912`. Production needs the corpus load (the user's go; live embedding spend).
   - `turing` pushed after each merge; both at `5cf2912` (reflog 02:23:53). All tickets and sub-issues closed and Done.

@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 03.12.2026, 03:10
+**Last updated:** 03.12.2026, 03:26
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -287,7 +287,7 @@ User choices:
   - latency per query: `RetrievalTrace`; with a run scope a `run_log` row of kind `retrieval` and a Langfuse `retriever` observation, otherwise a log line (decision 80); `EmbeddingClient` trace hooks (`EmbedTrace`)
   - MKC-49 review findings: https-only tests, the `§` heading rule, any cache inside the repo refused, the image ships `corpus_sources.yaml` and `MKC_CORPUS_SOURCES_FILE` (decision 81)
 - **LLM spend (MKC-50):** two live runs of `tests/rag/test_retriever_live.py` (EnWG § 14a and the synthetic law loaded, two query embeddings): run 2 cost EUR 0.0000178 (1,949 tokens); run 1's cost was not printed (the same texts). Logged in `handoff/lane-d.md`.
-- **MKC-51 (02.12.2026):** in review (PR #358); sub-issues MKC-51.1 to 51.5 (`#342`–`#346`).
+- **MKC-51 (02.12.2026):** done: PR #358 merged 03.12.2026 02:23 as `5cf2912` after a review PASS, deployed; sub-issues MKC-51.1 to 51.5 (`#342`–`#346`).
   - `mkc.rag.answer`: `answer_why` ("ask why", decision 127), `find_legal_reasons` (decision 128), the relevance rule `is_relevant` (`MKC_RAG_MIN_COSINE`, default 0.5); `mkc.rag.passages` (`QuotedPassage`, `LegalReasons`); the prompt `backend/prompts/ask_why.v1.md`
   - `mkc.api.why` (`POST /api/advisor/why`) and `mkc.api.embedder` (`get_query_embedder`, built with `ProviderEmbedder.from_settings`); the recommend route attaches `legal_reasons`
   - the injection guard on retrieved passages: flagged passages reach the model with a note and are shown marked; a failed guard is "not checked" (decision 129); `EmbedTrace.error` withholds the provider's message
