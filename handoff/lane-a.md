@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 23:33
+**Last updated:** 04.12.2026, 00:00
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -44,7 +44,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-32` (`#32`, E4 harness vs baseline): the test agent's red tests are committed (`cd70e0c`, `7bbfb0e`, `c604c6f`; section "Red tests (MKC-32)") and the development agent has built to them (section "Development (MKC-32)" at the end of this file; sub-issues `#419` to `#421`); PR #430 is open and carries the coordinator's rulings on it ("Coordinator rulings on PR #430"). Next: the test agent's mutation pass, then the review. The MKC-28 notes below stay for reference.
+- `MKC-32` (`#32`, E4 harness vs baseline): the test agent's red tests are committed (`cd70e0c`, `7bbfb0e`, `c604c6f`; section "Red tests (MKC-32)") and the development agent has built to them (section "Development (MKC-32)" at the end of this file; sub-issues `#419` to `#421`); PR #430 is open and carries the coordinator's rulings on it ("Coordinator rulings on PR #430"). The test agent's mutation pass is done (section "Mutation pass (MKC-32)" at the end of this file). Next: the review. The MKC-28 notes below stay for reference.
 
 ### Coordinator answers (MKC-28, 30.11.2026)
 
@@ -130,9 +130,12 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 1. Done: MKC-32 red acceptance tests (test agent, 03.12.2026).
 2. Done: the development agent built `mkc.eval.e4`, the `mkc eval e4` block, the committed scripted report, decisions 143–145, the backlog note and the runbook section (03.12.2026).
-3. Next: the test agent's mutation pass (at most 20 mutants), then the review agent.
+3. Done: the test agent's mutation pass (20 mutants; section "Mutation pass (MKC-32)").
+4. Next: the review agent.
 
 ## Recent log
+
+- **04.12.2026 00:00** Test agent (MKC-32): mutation pass on the head `c0791fa`: 20 mutants, 15 killed, 5 survived; gap tests `backend/tests/eval/test_e4_mutation_gaps.py` (3 tests, green on the code as built) kill 3 more: **20 tried, 18 killed, 2 survived** (1 E, 1 NE). No real bug. Section "Mutation pass (MKC-32)" at the end of this file.
 
 - **03.12.2026 23:33** Development agent (MKC-32, resumed): the rulings round checked at the head after the coordinator's merge of `main` (`2ae8d70`): rulings 1, 3, 4 and 6 are built and tested, nothing was missing. `test_e4_runner.py`, `test_e4_report.py`, `test_e4_cli.py`, `test_e4_dev.py`, `tests/test_cli.py`: `67 passed in 64.36s (0:01:04)`. The committed report holds baseline repeats 2 at `kill_at_turn` and 1 at `kill_during_approval`, full 0 everywhere. Next: one gate run on this head, the push and the PR body.
 
@@ -1209,3 +1212,14 @@ PR #430 (`https://github.com/qamran/Messkonzept-Copilot/pull/430`) was opened at
 6. This file brought up to date in the same push.
 
 Test agent's test changed for ruling 1: `test_repeated_side_effects_are_0_for_full_and_the_lost_save_for_baseline` expects 2 for baseline at `kill_at_turn` (the save and the enqueue of MK-1 are both done again) and 1 at `kill_during_approval` (before: 1 in both), and the docstring of `ARM_FIELDS` names the `run_log` count. Commits: `c105592` (red tests), `9cb3744` (the code), `07abcd1` (the regenerated report; 228 lines, over 200, generated), `d4bc156` (decisions, backlog, runbook).
+
+## Mutation pass (MKC-32; test agent, 04.12.2026, head `c0791fa`)
+
+- Method: one hand-written mutant at a time on the development agent's code (`backend/src/mkc/eval/e4.py` and the `mkc eval e4` block of `backend/src/mkc/cli.py`): exact string replacement (CRLF-aware, applied once, reverted with `git checkout --`; `PYTHONDONTWRITEBYTECODE=1`), then only the relevant test files with `-x` (`test_e4_runner.py` and `test_e4_dev.py` for the counts; `test_e4_dev.py` for `--max-eur` and `--allow-existing-runs`; plus `test_e4_cli.py` for the CLI's exit 1). No mutant committed, no production code changed, no model call. Baseline of the four E4 test files: `52 passed in 60.07s (0:01:00)`.
+- Mutants: M1 `_extra` counts only `n > 2`; M2 `_extra` counts `n`, not `n - 1`; M3 the `ok` filter of the `save_draft` count dropped; M4 the `ok` filter of the `enqueue_approval` count dropped; M5 the saves grouped by run, not item; M6 `repeated_side_effects` without the enqueues; M7 the save count also counts enqueues; M8 `--max-eur` stop `spent >= max_eur` -> `>`; M9 `spent` not summed; M10 the no-fault arm not run first; M11 `run_e4` accepts `max_eur` 0; M12 the overhead with only one no-fault arm; M13 the CLI accepts `--max-eur 0`; M14 no exit 1 when arms were left out; M15 the `--allow-existing-runs` refusal only from 2 runs; M16 the refusal counts only runs not `done`; M17 exit 1 for a failed baseline case too; M18 a case passes with repeated side effects; M19 `repeated_stored` without the approval rows; M20 the fault time taken from the last process only.
+- First run: **20 tried, 15 killed, 5 survived** (M3, M4, M8, M18, M19).
+- Gap tests (`backend/tests/eval/test_e4_mutation_gaps.py`, 3 tests, green on the code as built): `test_max_eur_reached_exactly_starts_no_further_arm` (M8: two arms cost exactly 0.0036; with `max_eur` 0.0036 the third does not start), `test_a_baseline_arm_that_repeats_a_side_effect_fails_its_case` (M18), `test_a_refused_save_is_not_a_repeated_side_effect` (M3: a fake whose first save per item is refused, `invalid_args`; 6 refused rows in `run_log`, `repeated_saves` 0 in both modes). Re-run of the 5 survivors against them: M3, M8, M18 killed. After: **20 tried, 18 killed, 2 survived**.
+- Survivors (2), the mutant, why (E equivalent, NE near-equivalent):
+  1. M4 the `ok` filter of the `enqueue_approval` count dropped. NE: `enqueue_approval` is harness code run on a saved draft; it fails only on a database error, which the scripted fake can't provoke without a new fault type.
+  2. M19 `repeated_stored` without the approval rows (full). E: `approval.draft_id` is unique (`mkc/db/models.py`), so a draft never has two approval rows.
+- No real bug found.
