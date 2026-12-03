@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 10: gitleaks range, Vercel CLI retry)
 
-**Last updated:** 03.12.2026, 09:20
+**Last updated:** 03.12.2026, 09:31
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -42,7 +42,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### Local run of the second self-test (development agent, 03.12.2026)
 
-- The step's `run:` block, read from `ci.yml` with PyYAML, with only `/tmp/gitleaks ` replaced by the Windows gitleaks 8.30.1 binary (`gitleaks version`: `8.30.1`), run in Git Bash as `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 bash -e <step>.sh` (no global git identity, no default branch setting, as on the runner):
+- The step's `run:` block, read from `ci.yml` with PyYAML, with only the binary path `/tmp/gitleaks` replaced by the Windows gitleaks 8.30.1 binary (`gitleaks version`: `8.30.1`), run in Git Bash as `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 bash -e <step>.sh` (no global git identity, no default branch setting, as on the runner):
   - range scan `gitleaks git /tmp/rangetest --redact --no-banner --log-opts HEAD`: `1 commits scanned`, `no leaks found`, exit 0
   - positive control `gitleaks git /tmp/rangetest --redact --no-banner`: `2 commits scanned`, `leaks found: 1`, exit 1
   - the step printed `Range scan passed (exit 0); the default scan caught the side branch (exit 1).` and exited 0
@@ -60,6 +60,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **03.12.2026, 09:31** Development agent: the gate at `7a6f2c2` failed only markdownlint (MD038 in this file, a code span ending in a space), `2917 passed, 5 skipped, 24 deselected, 6 warnings in 479.43s (0:07:59)`; fixed here.
 - **03.12.2026, 09:20** Development agent: MKC-360.3: decision 133 in the design doc section 18; the status doc section `## gitleaks range (MKC-360)`, the decision rows of wave 10 (the coordinator's text from `b9fb804`, so the merge is clean) and its stamp. ADR 005, the design doc's CI notes and the runbook name the `gitleaks` job only as a required check, so they need no change; the status doc's MKC-6 line ("full history") records MKC-6 and stays.
 - **03.12.2026, 09:19** Development agent: MKC-360.1 and 360.2: `check_workflows.gitleaks_problems` reports, each with "gitleaks" in the line: a scan without `--log-opts HEAD` or with `--all` or a `..` range, no or two scan steps, an event-specific range, an `if:`, no `fetch-depth: 0`, a missing or changed first self-test, a missing range self-test, one without the side branch, the runtime key, the scan step's exact range with exit 0 or the positive control with exit 1, and a self-test after the scan. `tests/test_gitleaks_range.py`: `21 passed in 0.43s`; `check_workflows.py` exit 0.
 - **03.12.2026, 09:18** Development agent: MKC-360.2: the second self-test step (`Self-test, the scan range leaves out a side branch`) before the scan: a throwaway repo in `/tmp/rangetest` (`git init -b main`, its own user name and email), the key built at runtime on branch `side`, back on `main`; the scan with `--log-opts HEAD` must exit 0, the default scan (the positive control) must exit 1. Local run with the Windows binary: see "Local run of the second self-test".
