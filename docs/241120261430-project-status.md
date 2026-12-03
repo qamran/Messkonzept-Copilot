@@ -565,6 +565,18 @@ User choices:
   - "Verified by" shows the signed-in admin's full name, else the email, else "you"; another admin shows as "another admin" and the id's last 4 characters
 - **LLM spend (MKC-311):** EUR 0 (no model call).
 
+## Vercel CLI install (MKC-310)
+
+- **State (03.12.2026):** built in lane G, branch `mkc-310-vercel-cli-retry`, sub-issues MKC-310.1 to 310.3 (#387–#389); decision 134.
+- **Why:** `cd` run 46853131124 (02.12.2026): the frontend job's `npm install` of the pinned Vercel CLI hung until the job's 20-minute limit cancelled it; a re-run passed.
+- **What changed:**
+  - the `Vercel CLI (pinned)` step tries the install twice, each attempt cut by `timeout 5m`, and exits 1 after the second failure
+  - the retry is inside the step: a step `timeout-minutes` alone stops the step and retries nothing
+  - the step's `timeout-minutes: 12` covers both attempts and stays below the job's 20
+- **Not changed:** the pinned version `65.14.0`, `--ignore-scripts`, the actions and the deploy steps.
+- **Checks:** `scripts/check_workflows.py` reports a missing inner timeout, a retry count other than one, a step timeout that does not cover both attempts or fills the job, an unpinned install and an ignored failure; `backend/tests/test_vercel_cli_retry.py` pins the step. `cd.yml` runs only on a push to `main`, so `backend/tests/test_vercel_cli_retry_shell.py` runs the step's script with bash and a fake `npm`: a failed or hung first attempt is retried, two failures fail the step.
+- **LLM spend (MKC-310):** EUR 0 (no model call).
+
 ## Revise a committed record (MKC-288)
 
 - **State (03.12.2026):** built in lane A (wave 10), branch `mkc-288-revise-record`, sub-issues MKC-288.1 to 288.5 (`#380`–`#384`); decisions 139 to 141. PR #386 for review. The test agent's mutation pass: 146 hand mutants tried, 135 killed, 11 survived (4 equivalent, 7 near-equivalent); no bug found. Review round 1 (FAIL, 03.12.2026) fixed: B1 (a list or object in a stored body's key fields no longer makes the revision answer 500), R1 (each history entry opens its earlier body read-only) and N3 (one failed record load no longer replaces the panel); back for review.
