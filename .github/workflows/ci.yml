@@ -108,8 +108,45 @@ jobs:
             exit 1
           fi
           echo "gitleaks flagged the fake key (exit 1), as expected."
+      - name: Self-test, the scan range leaves out a side branch
+        # MKC-360: a throwaway repo with a key (built at runtime) on a side branch only.
+        # The scan with the job's range from the base branch must pass; the default
+        # range (--all) reaches the side branch and must fail (the positive control).
+        run: |
+          rm -rf /tmp/rangetest
+          git init -q -b main /tmp/rangetest
+          git -C /tmp/rangetest config user.name "gitleaks self-test"
+          git -C /tmp/rangetest config user.email "self-test@example.invalid"
+          echo "base" > /tmp/rangetest/README.txt
+          git -C /tmp/rangetest add README.txt
+          git -C /tmp/rangetest commit -q -m "base"
+          git -C /tmp/rangetest checkout -b side
+          suffix=$(head -c 512 /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 36)
+          printf 'token = "%s%s"\n' "ghp_" "$suffix" > /tmp/rangetest/leak.env
+          git -C /tmp/rangetest add leak.env
+          git -C /tmp/rangetest commit -q -m "side branch only"
+          git -C /tmp/rangetest checkout -q main
+          set +e
+          /tmp/gitleaks git /tmp/rangetest --redact --no-banner --log-opts HEAD
+          ranged=$?
+          /tmp/gitleaks git /tmp/rangetest --redact --no-banner
+          control=$?
+          set -e
+          if [ "$ranged" -ne 0 ]; then
+            echo "::error::the range scan reached the side branch (exit $ranged)"
+            exit 1
+          fi
+          if [ "$control" -ne 1 ]; then
+            echo "::error::the default scan missed the side-branch key (exit $control)"
+            exit 1
+          fi
+          echo "Range scan passed (exit 0); the default scan caught the side branch (exit 1)."
       - name: Scan the repository history
-        run: /tmp/gitleaks git . --redact --no-banner --verbose
+        # MKC-360, decision 133: only the history reachable from the checked-out HEAD.
+        # On a PR, actions/checkout checks out refs/pull/<n>/merge (main plus the PR's
+        # commits), so another branch's commits are never scanned; on a push to main,
+        # HEAD is main, so this is main's full history (fetch-depth: 0 above).
+        run: /tmp/gitleaks git . --redact --no-banner --verbose --log-opts HEAD
 
   dependency-scan:
     runs-on: ubuntu-24.04
