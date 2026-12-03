@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 11: MKC-391 workflow checks; wave 10 history below)
 
-**Last updated:** 03.12.2026, 19:26
+**Last updated:** 03.12.2026, 19:32
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -128,6 +128,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **03.12.2026 19:32** Development agent: sub-issues MKC-391.1 to 391.3 (#403–#405) created (board, parent #391, assigned, `In progress`). MKC-391.1: `gitleaks_problems` refuses a `gitleaks git` line with a repeated `--log-opts` (also over a `\` line break); `_range_self_test_problems` reads the path from the `git init` line (its last word must be `/tmp/<name>`), so `/tmp/gitleaks` no longer satisfies the rule. Cases 1 and 2 green; cases 3 and 4 wait for MKC-391.2 (`7 failed, 75 passed` on the two gaps files and the two gitleaks files).
 - **03.12.2026 19:26** Test agent: MKC-391 started on `mkc-391-workflow-checks` (from `main` `1371dae`); red tests for the four cases in `tests/test_workflow_checks_wave10_gaps.py` and the shell test; `18 failed, 110 passed`.
 - **03.12.2026 11:41** Test agent: docs-drift fix: the 10:33 entry said decision row 134 was already on `main`; only the status doc's number row was, the design doc row is added in this branch.
 - **03.12.2026 11:31** Test agent: the gate at `32aa967` failed only ruff on the new gap-test file (an unused `noqa`, formatting); fixed in the next commit.

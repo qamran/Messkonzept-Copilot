@@ -20,6 +20,9 @@
   `if:`, `fetch-depth: 0`). Before the scan come two self-tests: a fake key in a directory
   is caught (`gitleaks dir`), and in a throwaway git repo under `/tmp/` a key on a side
   branch passes a scan with the same range (exit 0) while a scan without it fails (exit 1).
+  The self-test's `git init` itself names a path under `/tmp/` (MKC-391: the binary's
+  `/tmp/gitleaks` does not count), and no `gitleaks git` line repeats `--log-opts`
+  (gitleaks keeps the last one, so an earlier `HEAD` would hide a later `--all`).
 - CD (MKC-10.4): `.github/workflows/cd.yml` runs only on a push to `main` (no other event),
   every job has the home-repo guard (the Turing mirror runs Actions too), every job that
   reads a secret runs in the `production` environment, the concurrency group never cancels
@@ -71,6 +74,8 @@ ALL_SECRETS = re.compile(r"toJSON\(\s*secrets\s*\)|^\s*secrets:\s*inherit\b", re
 WRITE_PERMISSION = re.compile(r":\s*write(-all)?\s*$", re.MULTILINE)
 # The gitleaks scan range (MKC-360): `--log-opts HEAD` or `--log-opts=HEAD`, quoted or not.
 GITLEAKS_RANGE = re.compile(r"--log-opts(?:=|\s+)[\"']?HEAD[\"']?(?=\s|$)")
+# The range self-test's repo: the last word of its `git init` line, a path under /tmp/.
+GITLEAKS_INIT = re.compile(r"\bgit init\b[^\n]*?(\S+)[ \t]*$", re.MULTILINE)
 # The self-tests build the fake key at runtime from two parts, so no file contains it.
 GITLEAKS_KEY = '"ghp_" "$suffix"'
 # The Vercel CLI install (MKC-310): the pinned version, each attempt under its own timeout.
@@ -258,6 +263,10 @@ def gitleaks_problems(text: str) -> list[str]:
     code = _strip_comments(job)
     where = f"{CI.as_posix()}: job 'gitleaks'"
     found: list[str] = []
+    commands = re.findall(r"gitleaks git [^\n]*", code.replace("\\n", " "))
+    if any(len(re.findall(r"--log-opts\b", c)) > 1 for c in commands):
+        found.append(f"{where}: a 'gitleaks git' line has a repeated --log-opts "
+                     "(gitleaks keeps only the last one)")
     if re.search(r"github\.(event|base_ref|head_ref)", code):
         found.append(f"{where}: the scan range must not depend on the event (gitleaks scans HEAD)")
     if re.search(r"^    if:", code, re.MULTILINE):
@@ -306,8 +315,11 @@ def _first_self_test_ok(code: str) -> bool:
 
 def _range_self_test_problems(code: str, flag: str | None) -> list[str]:
     found: list[str] = []
-    if not re.search(r"/tmp/\w+", code) or "GITHUB_WORKSPACE" in code:
+    if "GITHUB_WORKSPACE" in code:
         found.append("must work in a throwaway repo under /tmp/, not in the checkout")
+    inits = GITLEAKS_INIT.findall(code)
+    if not inits or not all(re.fullmatch(r"/tmp/[\w.-]*\w", path) for path in inits):
+        found.append("must 'git init' its throwaway repo at a path under /tmp/")
     if not re.search(r"git (?:-C \S+ )?(?:checkout -b|switch -c|branch)\b", code):
         found.append("must put the key on a side branch")
     if GITLEAKS_KEY not in code or not re.search(r"git (?:-C \S+ )?commit\b", code):
