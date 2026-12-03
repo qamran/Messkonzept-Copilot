@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 10: gitleaks range, Vercel CLI retry)
 
-**Last updated:** 03.12.2026, 10:49
+**Last updated:** 03.12.2026, 11:24
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-310` (`#310`): built (sub-issues MKC-310.1 to 310.3, #387–#389); PR #390 open (assigned to `qamran`), #310 and #387–#389 in `Testing`. Next: the test agent's mutation pass, then review. Ruling: the retry sits inside the frontend job's `Vercel CLI (pinned)` step (a step `timeout-minutes` alone kills the step and retries nothing): each attempt under an inner `timeout`, one retry, a step `timeout-minutes` above both attempts; no new action; no change to the deploy steps. Decision 134.
+- `MKC-310` (`#310`): built (sub-issues MKC-310.1 to 310.3, #387–#389); PR #390 open (assigned to `qamran`), #310 and #387–#389 in `Testing`; the test agent's mutation pass is done. Next: review. Ruling: the retry sits inside the frontend job's `Vercel CLI (pinned)` step (a step `timeout-minutes` alone kills the step and retries nothing): each attempt under an inner `timeout`, one retry, a step `timeout-minutes` above both attempts; no new action; no change to the deploy steps. Decision 134.
 
 ### Tests for MKC-310 (test agent, 03.12.2026)
 
@@ -25,6 +25,15 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
   - `check_workflows.problems(ROOT) == []` and `bash scripts/test_cd_deploy.sh` exit 0 (both green guards; the second skips without bash).
   - `check_workflows.problems()` must return a line containing `Vercel CLI` (case-insensitive) for each of 14 cases: no inner timeout, inner timeout 30m, no retry, two retries, no step timeout, step timeout equal to / below both attempts, step timeout 20 (fills the job), no `--ignore-scripts`, `vercel@latest`, version 65.13.0, failure ignored (`exit 0`), `continue-on-error`, step removed. A good step (`GOOD_RUN` in the test: `for attempt in 1 2`, `timeout 5m`, step 12 min) must give no such line.
 - Counts at the red commit, `uv run pytest tests/test_vercel_cli_retry.py -q`: `18 failed, 6 passed in 5.94s`. The 6 green guards: pinned version kept, no new action, deploy steps unchanged, the repository passes `check_workflows.problems()`, `test_cd_deploy.sh` passes, the good step is accepted. The 4 red real-file tests fail on an assertion (no inner `timeout`, one attempt, no step `timeout-minutes`, no `exit 1`); the 14 case tests fail because `check_workflows.py` reports nothing about the step.
+
+### Mutation pass for MKC-310 (test agent, 03.12.2026)
+
+- Capped at 20 hand mutants by the coordinator (token budget), on the riskiest logic, one at a time, each reverted with `git checkout`: 11 on the `Vercel CLI (pinned)` step in `cd.yml` (loop count, `exit 1` dropped, success `exit 1` or no `exit 0`, inner timeout `1m` and `300s`, step limit equal to the attempts total, no step limit, step limit at the job's 20, a bare call under `bash -e`, `exit 1` inside the loop) and 9 on `vercel_cli_problems` (one-limit rule, both bounds of the 1 to 10 minute rule, the range rule, attempts loosened to allow 3, `exit 1` searched from the last install, `|| true`, no job limit, a bare number read as minutes). Killed = `tests/test_vercel_cli_retry.py`, `tests/test_vercel_cli_retry_shell.py` or `python scripts/check_workflows.py` fails.
+- Counts before the gap tests: 20 tried, 9 killed, 11 survived.
+  - Not gaps: inner timeout `1m` (a valid value inside the 1 to 10 minute range, with the step limit still above both attempts: E); inner timeout `300s` (the same 5 minutes spelled in seconds: E).
+  - Gaps (9): the checker's one-limit rule, both range bounds, the range rule, 3 attempts, `exit 1` only inside the loop, `|| true`, a job without `timeout-minutes`, and a bare number read as minutes. Each rule was only covered by a case that asks for any message, so a neighbouring rule hid a dropped one.
+- Gap tests, `backend/tests/test_vercel_cli_retry_mutants.py` (new file, `0bc2087`, 18 cases), red against the mutant and green on the real code: each builds a frontend job around one step and expects the rule's own message (inclusive limits `60`, `60s`, `1m`, `600`, `600s`, `10m`; `59s`, `59`, `601`, `601s`, `30m` named; a bare number is seconds; different limits; 3 attempts; `exit 1` only inside the loop; `|| true` alone; no job limit).
+- Counts after: 20 tried, 18 killed, 2 survived (both E). The nine gap mutants re-run against the new file: 9 killed. `uv run pytest tests/test_vercel_cli_retry_mutants.py -q`: `18 passed`. No production code changed.
 
 ### MKC-360 (done, PR #379 merged)
 
@@ -83,11 +92,11 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Next steps
 
-1. Test agent: mutation pass on PR #390 (`cd.yml`'s `Vercel CLI (pinned)` step, `check_workflows.vercel_cli_problems`).
-2. Review agent starts when `gh pr checks` is green.
+1. Review agent starts when `gh pr checks` is green (the mutation pass on PR #390 is done).
 
 ## Recent log
 
+- **03.12.2026 11:24** Test agent: mutation pass on PR #390 (capped at 20 mutants): 20 tried, 9 killed, 11 survived (2 E, 9 gaps); gap tests `0bc2087` (`backend/tests/test_vercel_cli_retry_mutants.py`, 18 cases) leave 18 killed, 2 survived (both E). No production code changed.
 - **03.12.2026 10:49** Development agent: PR #390 opened (assigned to `qamran`); #310 and sub-issues #387–#389 set to `Testing`. The gate at `495e7de` exited 0 (`2985 passed, 5 skipped, 24 deselected, 6 warnings in 365.44s (0:06:05)`); `pr_docs_report.py --body` exit 0 (one warning: the backlog has no MKC-310 section). The first gate run failed one test on a Windows socket error (`tests/rag/test_retriever.py::test_k_below_one_is_refused[0]`, port 5433 `Address already in use (0x00002740/10048)`), `2984 passed, 5 skipped, 24 deselected, 6 warnings, 1 error`; the rerun passed. This commit names the PR.
 - **03.12.2026 10:33** Development agent: MKC-310.3: decision 134 in the design doc section 18; the status doc section `## Vercel CLI install (MKC-310)` and its stamp (row 134 of the decision table was already on `main`). The runbook's "Deploy and rollback" lists the frontend job's pull, build and deploy, not the install, so it needs no change; the backlog has no MKC-310 section (not this lane's file).
 - **03.12.2026 10:33** Development agent: MKC-310.2: `check_workflows.vercel_cli_problems` (called from `cd_problems` on the frontend job) reports, each line naming "Vercel CLI": no or two install steps, no install, an install that is not the pinned `npm install --global --ignore-scripts vercel@65.14.0`, an install without its own inner `timeout`, attempts with different limits or a limit outside 1 to 10 min, other than 2 attempts, no `exit 1` after the last attempt (after the loop's `done`), `|| true` or `continue-on-error`, no step `timeout-minutes`, one at or below both attempts, or one not below the job's. `check_workflows.py` exit 0; the two MKC-310 files and the two gitleaks files: `89 passed in 14.38s`.
