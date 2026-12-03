@@ -84,9 +84,10 @@ _REFERENCE = text(
 )
 _PARAGRAPH_REF = re.compile(r"§§?\s*(\d+[a-z]?)\b(?:\s*Abs(?:atz|\.)?\s*(\d+[a-z]?)\b)?")
 """A paragraph reference in a query, as `mkc.rag.chunking` writes `source_ref`."""
-_ROWS = text("SELECT id, source_ref, text FROM chunk WHERE id = ANY(:ids)").bindparams(
-    bindparam("ids", type_=ARRAY(BigInteger))
-)
+_ROWS = text(
+    "SELECT id, source_ref, text, 1 - (embedding <=> CAST(:vector AS vector)) AS cosine "
+    "FROM chunk WHERE id = ANY(:ids)"
+).bindparams(bindparam("ids", type_=ARRAY(BigInteger)))
 
 
 @dataclass(frozen=True)
@@ -97,9 +98,16 @@ class RetrievedChunk:
     source_ref: str
     text: str
     """The stored chunk text, unchanged. Untrusted: use `as_prompt_data()` in a prompt."""
-    flagged: bool = False
+    flagged: bool | None = False
     """MKC-47: the injection guard flagged this text (`retrieve(..., guard=...)`). A flagged
-    chunk is kept, for a human to see (design section 10); MKC-51 shows it."""
+    chunk is kept, for a human to see (design section 10); MKC-51 shows it. None: the guard
+    raised for this chunk, so it was not checked (MKC-47 review N3), never shown as clean.
+    Without a guard it stays False: the caller knows no guard ran."""
+    cosine: float | None = None
+    """MKC-51 (decision 128): the chunk's cosine similarity to the query vector; None when
+    the chunk has no embedding."""
+    named: bool = False
+    """MKC-51 (decision 128): the query names this chunk's paragraph (the reference side)."""
 
     def as_prompt_data(self) -> str:
         """The chunk as untrusted data for a prompt: one `<retrieved_passage>` tag around JSON
@@ -174,7 +182,9 @@ def retrieve(
             session.scalars(_VECTOR, {"vector": _vector_text(query_vector), "limit": CANDIDATES})
         )
         reference = _reference_ranking(session, query)
-        found = _chunks(session, rrf_merge([keyword, vector, reference])[:k])
+        found = _chunks(
+            session, rrf_merge([keyword, vector, reference])[:k], query_vector, set(reference)
+        )
     except Exception as exc:
         error = _error(exc)
         raise
@@ -194,8 +204,18 @@ def retrieve(
             tracers,
         )
     if guard is not None:
-        found = [replace(chunk, flagged=guard(chunk.text)) for chunk in found]
+        found = [replace(chunk, flagged=screen(guard, chunk.text)) for chunk in found]
     return found
+
+
+def screen(guard: Callable[[str], bool], text: str) -> bool | None:
+    """The guard's verdict, or None when it raises (a decision provider outage): the chunk
+    is kept, marked not checked, and the retrieval goes on (MKC-47 review N3)."""
+    try:
+        return guard(text)
+    except Exception as exc:
+        log.warning("retrieval guard failed: %s", type(exc).__name__)
+        return None
 
 
 def _reference_ranking(session: Session, query: str) -> list[int]:
@@ -229,12 +249,25 @@ def _vector_text(vector: Sequence[float]) -> str:
     return "[" + ",".join(repr(float(x)) for x in vector) + "]"
 
 
-def _chunks(session: Session, merged: list[tuple[int, float]]) -> list[RetrievedChunk]:
+def _chunks(
+    session: Session,
+    merged: list[tuple[int, float]],
+    query_vector: Sequence[float],
+    named: set[int],
+) -> list[RetrievedChunk]:
     if not merged:
         return []
-    rows = {row.id: row for row in session.execute(_ROWS, {"ids": [i for i, _ in merged]})}
+    params = {"ids": [i for i, _ in merged], "vector": _vector_text(query_vector)}
+    rows = {row.id: row for row in session.execute(_ROWS, params)}
     return [
-        RetrievedChunk(chunk_id=i, score=score, source_ref=rows[i].source_ref, text=rows[i].text)
+        RetrievedChunk(
+            chunk_id=i,
+            score=score,
+            source_ref=rows[i].source_ref,
+            text=rows[i].text,
+            cosine=None if rows[i].cosine is None else float(rows[i].cosine),
+            named=i in named,
+        )
         for i, score in merged
     ]
 

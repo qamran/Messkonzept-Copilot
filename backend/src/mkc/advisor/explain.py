@@ -41,6 +41,7 @@ from mkc.advisor.match import (
 from mkc.advisor.questions import QUESTIONS
 from mkc.advisor.rules import Rule, load_rules
 from mkc.models.client import ModelClient
+from mkc.rag.passages import LegalReasons  # MKC-51
 
 Provenance = Literal["stated", "inferred"]
 QuestionKind = Literal["ambiguous", "pending_review", "unknown_fact", "no_match", "out_of_scope"]
@@ -120,6 +121,7 @@ class Recommendation(_Frozen):
     citations: list[RecordCitation]
     questions: list[OpenQuestion]
     conditional: list[ConditionalRecommendation] = []
+    legal_reasons: LegalReasons | None = None  # MKC-51: set by the recommend route
 
 
 class CitationError(ValueError):

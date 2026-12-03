@@ -36,11 +36,14 @@ from mkc.advisor.rules import (
     verify_rule,
 )
 from mkc.api.auth import User, require_admin, require_user
+from mkc.api.embedder import get_query_embedder  # MKC-51
 from mkc.config import Settings, get_settings
 from mkc.db.session import get_engine
 from mkc.decision.client import DecisionClient
 from mkc.models.client import ModelClient
 from mkc.models.types import ModelError
+from mkc.rag.answer import find_legal_reasons  # MKC-51
+from mkc.rag.embeddings import QueryEmbedder  # MKC-51
 from mkc.reference.lbs import load_lbs
 
 log = logging.getLogger("mkc.advisor")
@@ -176,12 +179,18 @@ def lbs(_user: Annotated[User, Depends(require_user)]) -> list[LbsOption]:
 
 @router.post("/recommend")
 def recommendation(
-    body: SiteFacts, _user: Annotated[User, Depends(require_user)], session: Db
+    body: SiteFacts,
+    _user: Annotated[User, Depends(require_user)],
+    session: Db,
+    embedder: Annotated[QueryEmbedder | None, Depends(get_query_embedder)],  # MKC-51
+    decisions: Annotated[DecisionClient | None, Depends(get_decision_client)],  # MKC-51
 ) -> Recommendation:
     try:
-        return recommend_site(session, body)
+        rec = recommend_site(session, body)
     except CitationError as error:
         log.error("advisor recommendation failed its citation check: %s", error)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=CITATION_FAILED
         ) from None
+    legal = find_legal_reasons(session, body, embedder=embedder, decisions=decisions)  # MKC-51
+    return rec.model_copy(update={"legal_reasons": legal})  # MKC-51
