@@ -20,8 +20,8 @@
   `if:`, `fetch-depth: 0`). Before the scan come two self-tests: a fake key in a directory
   is caught (`gitleaks dir`), and in a throwaway git repo under `/tmp/` a key on a side
   branch passes a scan with the same range (exit 0) while a scan without it fails (exit 1).
-  The self-test's `git init` itself names a path under `/tmp/` (MKC-391: the binary's
-  `/tmp/gitleaks` does not count), and no `gitleaks git` line repeats `--log-opts`
+  The self-test's `git init` command itself names a path under `/tmp/` (MKC-391: the binary's
+  `/tmp/gitleaks` and a path after `&&`, `;`, `||` or `|` do not count), and no `gitleaks git` line repeats `--log-opts`
   (gitleaks keeps the last one, so an earlier `HEAD` would hide a later `--all`).
 - CD (MKC-10.4): `.github/workflows/cd.yml` runs only on a push to `main` (no other event),
   every job has the home-repo guard (the Turing mirror runs Actions too), every job that
@@ -37,7 +37,7 @@
   MKC-391: `-k` with a grace above 0 is required (an `npm` that ignores SIGTERM is killed
   after the grace, which counts towards the attempt; `-k 0` turns the kill off), and each
   install is the condition of an `if ...; then` (under `bash -e` a bare failed install
-  ends the step, so nothing retries).
+  ends the step, so nothing retries), never a negated one (`if ! ...`).
 
 Usage: python scripts/check_workflows.py  (exit code 0 = ok, 1 = problems)
 """
@@ -78,8 +78,9 @@ ALL_SECRETS = re.compile(r"toJSON\(\s*secrets\s*\)|^\s*secrets:\s*inherit\b", re
 WRITE_PERMISSION = re.compile(r":\s*write(-all)?\s*$", re.MULTILINE)
 # The gitleaks scan range (MKC-360): `--log-opts HEAD` or `--log-opts=HEAD`, quoted or not.
 GITLEAKS_RANGE = re.compile(r"--log-opts(?:=|\s+)[\"']?HEAD[\"']?(?=\s|$)")
-# The range self-test's repo: the last word of its `git init` line, a path under /tmp/.
-GITLEAKS_INIT = re.compile(r"\bgit init\b[^\n]*?(\S+)[ \t]*$", re.MULTILINE)
+# The range self-test's repo: the target of its `git init` command, a path under /tmp/. The
+# command ends at `&&`, `;`, `||` or `|`, so a path of a later command on the line is not read.
+GITLEAKS_INIT = re.compile(r"\bgit init\b([^\n;&|]*)")
 # The self-tests build the fake key at runtime from two parts, so no file contains it.
 GITLEAKS_KEY = '"ghp_" "$suffix"'
 # The Vercel CLI install (MKC-310): the pinned version, each attempt under its own timeout.
@@ -89,7 +90,10 @@ VERCEL_CLI_TIMEOUT = re.compile(
     r"\btimeout\s+(?:-k\s+(\d+)([smh]?)\s+)?(\d+)\s*([smh]?)\s+npm install\b")
 # An install as the condition of an `if`, so a failed attempt does not end a `bash -e` step.
 VERCEL_CLI_IF = re.compile(r"^\s*(?:el)?if\s[^\n;]*\bnpm install\b[^\n;]*;\s*then\b", re.MULTILINE)
-VERCEL_CLI_LOOP = re.compile(r"\bfor\s+\w+\s+in\s+([\d ]+?)\s*;")
+# A `!` before the install in that condition: the `then` branch would run on a failed install.
+VERCEL_CLI_NEGATED = re.compile(
+    r"^\s*(?:el)?if\s(?:[^\n;]*\s)?!\s[^\n;]*\bnpm install\b", re.MULTILINE)
+VERCEL_CLI_LOOP =re.compile(r"\bfor\s+\w+\s+in\s+([\d ]+?)\s*;")
 VERCEL_CLI_ATTEMPTS = 2
 TIME_UNITS = {"": 1, "s": 1, "m": 60, "h": 3600}
 PUBLISH_JOB = "publish"
@@ -241,6 +245,9 @@ def vercel_cli_problems(job: str) -> list[str]:
     if len(VERCEL_CLI_IF.findall(step)) != installs:
         found.append("every Vercel CLI install must be the condition of an 'if ...; then': "
                      "a bare failed install ends the step, so nothing retries")
+    if VERCEL_CLI_NEGATED.search(step):
+        found.append("a Vercel CLI install must not be a negated condition ('if ! ...'): "
+                     "its 'then' branch would run on a failed install")
     loop = VERCEL_CLI_LOOP.search(step)
     attempts = installs * (len(loop.group(1).split()) if loop else 1)
     if attempts != VERCEL_CLI_ATTEMPTS:
@@ -333,7 +340,7 @@ def _range_self_test_problems(code: str, flag: str | None) -> list[str]:
     found: list[str] = []
     if "GITHUB_WORKSPACE" in code:
         found.append("must work in a throwaway repo under /tmp/, not in the checkout")
-    inits = GITLEAKS_INIT.findall(code)
+    inits = [(command.split() or [""])[-1] for command in GITLEAKS_INIT.findall(code)]
     if not inits or not all(re.fullmatch(r"/tmp/[\w.-]*\w", path) for path in inits):
         found.append("must 'git init' its throwaway repo at a path under /tmp/")
     if not re.search(r"git (?:-C \S+ )?(?:checkout -b|switch -c|branch)\b", code):
