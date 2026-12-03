@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 03.12.2026, 17:26
+**Last updated:** 03.12.2026, 17:47
 
 This file is how agents resume work after a session restart.
 
@@ -376,6 +376,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **03.12.2026 17:47** PR #400 review round 2 FAIL (comment 7385364165): F1 (a) a committed code change hidden by restoring the tree still got the docs-only gate (the change list compared the marker with the tree only); F1 (b) no test pinned `--no-renames`. Red tests `c7a2343` (the hidden change, restored and deleted; a rename outside `backend/`); fix `bce6248`: the change list is `git diff <marker> HEAD` plus the tree and untracked files, and a failing git call never reads as no code (N9). #396 set back to `Testing` (N8).
 - **03.12.2026 17:26** PR #400 drift recheck at `2933137` (Fable, the user's choice for this session's agents) FOUND three lines: the PR body's criterion 3 still described the old docs-only rule; the wave 10 entry pointed to a remote check no entry held; the MKC-309 bullet still described the PR-naming commit. Fixed here and in the body. `git ls-remote` on `origin` and `turing` at 17:26: both `ceee36a`.
 - **03.12.2026 17:16** PR #400 (MKC-396, opened 16:58, 15:58:39Z): docs-drift pass NONE; CI green; review round 1 FAIL (comment 7384464823). F1: a rename of code to `.md` and a gate on a dirty tree could give a docs-only gate; fixed in `73c9791` (`--no-renames`, the marker only from a tree without uncommitted code), with N1 (a `.md` under `backend/` counts as code) and N2 (a failed docs-only gate keeps the marker); red tests `59d65fe`. F2: the runbook's branch protection row; F3: the PR body names the merge-of-main test's `tag -f base` line; N3 (step 5), N4 (the parallel-lanes plan), N5 (decision rows 38, 61, 114, 131 and the status doc's MKC-6 line) and N6 (this file) fixed in this commit. N7 (a coordinator branch that edits a lane file and the status doc fails the report) stays as a known limit: the coordinator does not write lane files. #396 back to `In progress`.
 - **03.12.2026 16:39** MKC-396 (#396): the gate's docs-only path (`3819c79`), the report's lane and status-doc rule, the state-word check and no PR-naming check (`00f34f1`), and the rules in AGENTS.md, ADR 005, design sections 14 and 18 (decision 142), the PR and lane templates, the backlog and the status doc (this commit); red tests first (`5151529`, `0536757`, `9003286`). Criterion 1: the user set `strict = false` on 03.12.2026 after the wave 10 close; a read of `branches/main/protection/required_status_checks` at 16:37 gave `"strict":false` and the contexts `backend`, `frontend`, `gitleaks`, `dependency-scan`, `docs`, `image`, `kind`. PR #395's round 2 notes (comment 7382135556): N8 and N9 (status doc), N10 ("done, see below"), N11 (backlog row C), N12 (lane Tickets columns A, D, G) and N13 (MKC-20 finding 2) fixed here; N14 needs nothing.
