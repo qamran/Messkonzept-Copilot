@@ -6,6 +6,7 @@ import { AdminPage } from '@/pages/AdminPage'
 import { AdvisorPage } from '@/pages/AdvisorPage'
 import { AdvisorRulesPage } from '@/pages/AdvisorRulesPage'
 import { CataloguePage } from '@/pages/CataloguePage'
+import { EvalSetsPage } from '@/pages/EvalSetsPage'
 import { HomePage } from '@/pages/HomePage'
 import { ReviewPage } from '@/pages/ReviewPage'
 import { RunsPage } from '@/pages/RunsPage'
@@ -46,6 +47,14 @@ export default function App() {
           element={
             <RequireAdmin>
               <ReviewPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/eval/sets"
+          element={
+            <RequireAdmin>
+              <EvalSetsPage />
             </RequireAdmin>
           }
         />

@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 03.12.2026, 19:46
+**Last updated:** 03.12.2026, 19:49
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -402,6 +402,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **03.12.2026 19:49** Development agent (MKC-355.2): `EvalSetsPage`, `lib/evalSets.ts`, the route `/eval/sets` and the nav link. `npx vitest run src/pages/EvalSetsPage.test.tsx src/pages/EvalSetsPage.route.test.tsx`: "Test Files  2 passed (2)", "Tests  10 passed (10)"; `npm run lint`, `npm run typecheck` and `npm run build` pass.
 
 - **03.12.2026 19:46** Development agent (MKC-355.1): own tests in `backend/tests/eval/test_e8_form_details.py`; with the acceptance tests, `uv run pytest tests/eval/test_e8_form_details.py tests/eval/test_e8_form_api.py -q`: "38 passed in 4.14s"; `uv run pytest tests/eval tests/decision tests/api tests/test_config.py tests/test_cli.py -q`: "491 passed, 3 deselected in 29.52s".
 
