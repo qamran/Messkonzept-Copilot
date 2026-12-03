@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 10: gitleaks range, Vercel CLI retry)
 
-**Last updated:** 03.12.2026, 09:13
+**Last updated:** 03.12.2026, 09:18
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-360` (`#360`): red tests committed (test agent); development agent next. Ruling: scan `--log-opts HEAD` (the checked-out HEAD: on a PR the merge ref, so `main` plus the PR's commits; on a push `main`), a second self-test step, the first self-test and `fetch-depth: 0` unchanged.
+- `MKC-360` (`#360`): red tests committed (test agent); development agent building (sub-issues #370–#372). Ruling: scan `--log-opts HEAD` (the checked-out HEAD: on a PR the merge ref, so `main` plus the PR's commits; on a push `main`), a second self-test step, the first self-test and `fetch-depth: 0` unchanged.
 
 ### Tests (test agent, 03.12.2026)
 
@@ -50,6 +50,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **03.12.2026 09:18** Development agent: sub-issues MKC-360.1 to 360.3 (#370–#372) created (board, parent #360, assigned, `In progress`). MKC-360.1: the scan step runs `gitleaks git .` with `--log-opts HEAD`; the workflow comment says what HEAD is on a PR and on a push.
 - **03.12.2026 09:13** Test agent: MKC-360 started on `mkc-360-gitleaks-pr-range`; red tests in `tests/test_gitleaks_range.py`: `16 failed, 5 passed in 6.69s`. Empirical `--log-opts` check with gitleaks 8.30.1 recorded above; header rewritten for wave 10.
 - **03.12.2026 02:41** Test agent: mutation pass on PR #366: 37 tried, 22 killed, 15 survived; 9 gaps closed by 6 new tests (8 cases), so 31 killed, 6 survived (4 E, 2 NE). The new tests: `8 passed`.
 - **03.12.2026 01:59** Development agent: PR #366 opened (assigned to `qamran`); #305 and sub-issues #361–#364 set to `Testing`. The gate at `e070abe` exited 0 (`2690 passed, 5 skipped, 24 deselected, 6 warnings in 313.69s (0:05:13)`); `pr_docs_report.py --body` exit 0. This commit names the PR.

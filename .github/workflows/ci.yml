@@ -109,7 +109,11 @@ jobs:
           fi
           echo "gitleaks flagged the fake key (exit 1), as expected."
       - name: Scan the repository history
-        run: /tmp/gitleaks git . --redact --no-banner --verbose
+        # MKC-360, decision 133: only the history reachable from the checked-out HEAD.
+        # On a PR, actions/checkout checks out refs/pull/<n>/merge (main plus the PR's
+        # commits), so another branch's commits are never scanned; on a push to main,
+        # HEAD is main, so this is main's full history (fetch-depth: 0 above).
+        run: /tmp/gitleaks git . --redact --no-banner --verbose --log-opts HEAD
 
   dependency-scan:
     runs-on: ubuntu-24.04
