@@ -115,12 +115,15 @@ def test_no_admin_route_is_public(api: TestClient, sessions: sessionmaker[Sessio
 
 
 def test_public_routes_make_no_model_calls(
-    api: TestClient, sessions: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch
+    engine: Engine, sessions: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch, tmp_path: Any
 ) -> None:
     seed(sessions, DATASET_A)
+    monkeypatch.setenv("MKC_PUBLIC_RATE_LIMIT_PER_MINUTE", "1000")
+    monkeypatch.setenv("MKC_DEMO_EXAMPLES_FILE", str(tmp_path / "demo_examples.json"))
+    calls = spy_on_model_clients(monkeypatch)  # before the app: a client built there counts
+    api = app_client()
     paths = public_paths(api)
     assert set(NAMED) <= set(paths)
-    calls = spy_on_model_clients(monkeypatch)
 
     for path, methods in paths.items():
         if "GET" in methods:

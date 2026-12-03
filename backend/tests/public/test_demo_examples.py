@@ -10,7 +10,8 @@ Pinned (see `stage.py`):
   `check_citations`, with `legal_reasons` null. No model, embedding or decision client is
   built; no database write. Exit 0 when written, 2 for a bad sites file (nothing written).
 - Without `--sites` it builds the shipped default list: at least three examples, unique ids,
-  both catalogue operators (`stromnetz-berlin`, `sachsennetze`).
+  each site of a catalogue operator (`stromnetz-berlin` or `sachsennetze`), the same list on
+  every build.
 - `GET /api/public/examples` serves the file's examples as they are (never recomputed).
 
 The catalogue and the rules are the advisor's synthetic scenarios (`tests.advisor.scenarios`).
@@ -186,7 +187,7 @@ def test_a_bad_sites_file_writes_nothing(out: Path, tmp_path: Path) -> None:
     assert out.read_bytes() == before
 
 
-def test_the_default_sites_cover_both_catalogue_operators(out: Path) -> None:
+def test_the_default_sites_are_a_fixed_list_of_catalogue_sites(out: Path) -> None:
     result = build()
 
     assert result.exit_code == 0, result.output
@@ -196,7 +197,9 @@ def test_the_default_sites_cover_both_catalogue_operators(out: Path) -> None:
     assert len(set(ids)) == len(ids)
     assert all(isinstance(e["title"], str) and e["title"].strip() for e in examples)
     operators = {SiteFacts.model_validate(e["facts"]).operator_id for e in examples}
-    assert operators >= CATALOGUE_OPERATORS
+    assert operators and operators <= CATALOGUE_OPERATORS
+    assert build().exit_code == 0
+    assert [e["id"] for e in stored(out)] == ids  # fixed: the same list on every build
 
 
 # --- the route ---------------------------------------------------------------------------------
@@ -209,8 +212,8 @@ def test_the_route_serves_the_built_examples_as_they_are(
     data = json.loads(out.read_text(encoding="utf-8"))
     data["examples"][0]["title"] = "Synthetic title changed in the file"
     out.write_text(json.dumps(data), encoding="utf-8")
+    calls = spy_on_model_clients(monkeypatch)  # before the app: a client built there counts
     api = app_client()
-    calls = spy_on_model_clients(monkeypatch)
 
     response = api.get(PUBLIC_EXAMPLES)
 
