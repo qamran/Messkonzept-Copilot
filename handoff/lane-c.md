@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 02.12.2026, 23:53
+**Last updated:** 03.12.2026, 01:04
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -70,6 +70,66 @@ Red commits (insertions from `git show --shortstat`): `6490493` (N4, 74), `b5652
 5. **The user's form:** `disagreements()` gives the items. Is the form (a review-queue page, or a Markdown or CSV export) in this ticket or with the final eval?
 6. **Config:** the bands are pinned in a data file (`backend/data/decision_bands.yaml`) named by a setting, like `gold_split_file`. Fine, or should they live in `config.py`?
 7. **N4 scope:** the fix touches `mkc/models/replay.py` and `client.py` (the shared provider layer, not in lane C's "Owns"). Confirm the grant.
+
+### Mutation pass (MKC-48, test agent, PR #359 head `d053558`)
+
+**Coordinator's confirmations (03.12.2026), recorded here:** tuning keeps the widest band on a tie; the shipped band stays when no band reaches the precision; `mkc eval e8` refuses `jev` unless `MKC_MODEL_MODE=live`. Each is pinned by a test (`test_on_a_tie_the_widest_band_wins`, `test_when_no_band_reaches_the_precision_the_shipped_band_stays`, `test_jev_is_refused_outside_live_mode`).
+
+One mutant at a time by hand, each against its tests (`uv run pytest -x -q`): the five E8 files (`tests/eval/test_e8_*.py`, `tests/decision/test_pinned_bands.py`) for `e8.py`, `e8_sets.py`, the meters and the command; in run 2, `tests/eval tests/decision tests/advisor tests/models tests/test_cli.py` for `thresholds.py`, `wiring.py`, `facts.py`, `replay.py` and `client.py`; `tests/decision/test_bands_in_image.py` for the Dockerfile. The file is restored byte for byte after each and `backend/data` checked out; no mutant committed (`git status` clean of source changes after both runs). Every kill is a failing test (`1 failed, ...`), not a collection error. The script is in the test agent's scratchpad, not the repo.
+
+- **Run 1 (before the new tests):** "mutants tried: 139, killed: 77, survived: 62".
+- **Run 2 (the 62 survivors and two Dockerfile mutants, with the new tests):** "mutants tried: 64, killed: 51, survived: 13". Every gap survivor is killed; no new test is red on the development agent's code (no bug found).
+
+Survivors of run 1 (E equivalent, NE near-equivalent, G real gap):
+
+| Id | Mutant | Class | Killed by |
+|---|---|---|---|
+| r7, r18 | a Choice's band and verdict read the chosen label's probability, not `confidence` | G | `test_a_choice_band_reads_the_confidence_not_the_chosen_probability` |
+| r8 | a Noul is right only at `p > 0.5` | G | `test_a_noul_of_exactly_one_half_answers_yes` |
+| r10, r33 | an unpriced case or metric spends 0 | G | `test_an_unpriced_backend_has_unknown_spend_never_zero` |
+| r11 | the item text sent unstripped | NE | (differs only in outer whitespace) |
+| r12, r13, r14 | a failed case loses its error name, latency or spend | G | `test_a_failed_case_keeps_its_error_latency_and_spend` |
+| r30, r32 | the unsure share over all cases; the latency over the answered only | G | the same |
+| r17 | without given bands, the answering model's pinned band is ignored | G | `test_without_given_bands_the_answering_models_pinned_band_is_read` |
+| r24, r26 | a Choice confident on "no"; a confident Choice always right | G | `test_a_choice_is_confident_only_on_yes_and_right_only_on_the_true_label` |
+| r36 | ECE puts 1.0 into a bin of its own | G | `test_ece_puts_one_into_the_last_bin` |
+| r40 | calibration pairs without the error check | E | (a failed case has no probability) |
+| r41, r42, r45, r50 | USD = EUR times the rate; a total with an unpriced backend; the total or USD dropped | G | `test_the_report_carries_spend_in_eur_and_usd_and_unknown_totals` |
+| r43, r47, r49, r51 | the case key without the backend; answer, verdict or `backend_models` dropped | G | `test_the_report_keys_cases_per_backend_and_keeps_answer_and_verdict` |
+| r48 | the report's split fixed to dev | G | `test_the_report_names_the_split_it_ran` |
+| t6 | a Choice's low set to 0 | NE | (a Choice acts only on yes; run 2 kills it anyway, through the scope tuning test) |
+| t7 | a low equal to high allowed | NE | (the widest band wins a tie, so a zero-width band never beats a wider one) |
+| t9 | a pair at `high` counted unsure | G | `test_a_pair_at_the_high_bound_is_confident_not_unsure` |
+| t11 | a Choice tunes a "no" side | G | `test_a_choice_tunes_high_alone_whatever_lies_below_it` |
+| t13 | the narrowest band wins a tie | G | `test_on_a_tie_the_widest_band_wins` |
+| t14 | the last of equally wide tied bands wins | NE | (the order of equally wide bands is not specified) |
+| t15 | no band reaching the precision gives (0, 1) | G | `test_when_no_band_reaches_the_precision_the_shipped_band_stays` |
+| t16 | no early return on no pairs | E | (the loop then gives the fallback too) |
+| t19, t20, t21 | `tune_bands` tunes a Choice on both sides, from the triage fallback, or on the chosen probability | G | `test_tune_bands_tunes_a_choice_on_its_confidence_from_the_scope_fallback` |
+| t22 | tuning pairs without the error check | E | (a failed case has no value) |
+| m6 | the USD meter does not read the response first | G | `test_the_usd_meter_reads_a_streamed_response` (on the network the hook sees an unread body) |
+| m9 | the meter's client drops the timeout | G | `test_the_usd_meters_client_keeps_the_timeout` |
+| th4 | an empty bands file refused | NE | (the committed file is never empty; an empty one is refused, not misread) |
+| th5, th9 | `models` or a model entry that is not a mapping accepted | NE | (still refused, with `AttributeError` instead of `ValueError`) |
+| th6 | extra keys in a band accepted | NE | (`low` and `high` are still read) |
+| th11 | the bands file's header comment dropped | NE | (a comment) |
+| th12 | `pin_bands` does not create the folder | G | `test_pin_bands_creates_the_folder_it_writes_into` |
+| f2, f3 | the advisor reads the shipped injection or scope band | G | `test_the_advisor_reads_the_pinned_injection_band`, `test_the_advisor_reads_the_pinned_scope_band` |
+| mo1 | `output_method: null` enters every key (old recordings miss) | G | `test_a_key_recorded_before_mkc_48_is_unchanged` (the key literal from `d2ad23c`) |
+| c4, c5 | unsound sets run; `--sets` ignored | G | `test_the_command_reads_the_sets_folder_and_refuses_unsound_sets` |
+| c6, c11, c12 | the mode not reported; the llm client without the trace meter; `--split` ignored | G | `test_the_command_runs_the_split_it_is_given_and_reports_the_mode` |
+| c8 | `--precision` ignored | G | `test_pin_tunes_at_the_given_precision` |
+| c9, c10 | `jev` built without the meter's HTTP client; its spend not metered | G | `test_jev_in_live_mode_is_built_on_the_metering_client` (a scripted model stands in for the provider) |
+| s1 | a set file that is not a mapping not refused early | E | (pydantic's `ValidationError` is a `ValueError`) |
+| s6 | whitespace text passes | G | `test_whitespace_text_is_empty_text` |
+| s11 | dev classes counted by label, not by the user's verified label | G | `test_dev_classes_count_the_users_verified_label` |
+| s14 | derived items listed as disagreements | G | `test_a_derived_item_is_never_a_disagreement` |
+| s17 | unknown item keys accepted | G | `test_an_unknown_item_key_is_refused` |
+| s18 | a bool scope label | E | (`True` is not one of the scope labels either way) |
+
+Run 2 added two Dockerfile mutants (d1: no `COPY` of the bands file; d2: no `ENV MKC_DECISION_BANDS_FILE`); `tests/decision/test_bands_in_image.py` kills both.
+
+New test files: `backend/tests/eval/test_e8_mutation_kills.py` (`67fefdc`, 25 tests, 490 lines in one test file) and `backend/tests/decision/test_e8_mutation_kills.py` (`54ddff0`, 4 tests).
 
 ### MKC-47 (merged, PR #255)
 
@@ -274,7 +334,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. MKC-48: the gate, the PR, then the test agent's mutation pass and the review. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. Lane B's MKC-317 adds two facts: whichever PR merges second needs `stated` items for them (`test_the_committed_stated_set_covers_every_fact`).
+1. MKC-48: PR #359; the test agent's mutation pass is done (03.12.2026); next the review. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. Lane B's MKC-317 adds two facts: whichever PR merges second needs `stated` items for them (`test_the_committed_stated_set_covers_every_fact`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
 3. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
 
@@ -285,6 +345,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **03.12.2026 01:04** Test agent (MKC-48): mutation pass on PR #359 (head `d053558`). Run 1: "mutants tried: 139, killed: 77, survived: 62"; run 2 (the survivors and two Dockerfile mutants, with the new tests): "mutants tried: 64, killed: 51, survived: 13" (all E or NE). New tests in `67fefdc` and `54ddff0`; no production code changed; no live call. The coordinator's three confirmations are recorded under "Mutation pass (MKC-48)". Next: the gate, the PR body, the review.
 
 - **02.12.2026 23:53** Development agent (MKC-48): PR #359 opened (assigned `qamran`; `#48` and `#351`–`#354` set to `Testing`). Gate on `a12c7da` exit 0: "2596 passed, 5 skipped, 24 deselected, 6 warnings in 315.83s (0:05:15)"; `pr_docs_report.py --body` exit 0. Next: the test agent's mutation pass, then review.
 
