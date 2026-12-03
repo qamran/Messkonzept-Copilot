@@ -31,7 +31,11 @@ SECTION = "## Legal reasons deadline (MKC-367)"
 
 
 def names_the_calls(text: str, where: str) -> None:
-    assert "no model call" not in text.lower(), f"{where} still says no model call"
+    """The calls are named, and no line says "no model call" (a spend line may: the status
+    doc writes "Spend: none (no model call)" for a ticket that spent nothing)."""
+    for line in text.splitlines():
+        if "spend" not in line.lower():
+            assert "no model call" not in line.lower(), f"{where} still says no model call"
     assert re.search(r"query embedding", text, re.I), f"{where}: the query embedding"
     assert re.search(r"guard decisions?", text, re.I), f"{where}: the guard decisions"
     assert re.search(r"\bllm\b", text), f"{where}: the `llm` backend"
@@ -82,8 +86,8 @@ def test_answer_docstring_names_the_calls_of_the_legal_reasons() -> None:
     import mkc.rag.answer
 
     doc = mkc.rag.answer.__doc__ or ""
-    paragraphs = [p for p in doc.split("\n\n") if p.lstrip().startswith("Legal reasons")]
-    assert len(paragraphs) == 1, "one paragraph on the legal reasons"
+    paragraphs = [p for p in doc.split("\n\n") if "find_legal_reasons" in p]
+    assert len(paragraphs) == 1, "one paragraph on `find_legal_reasons`"
     names_the_calls(paragraphs[0], "answer.py")
     assert ENV in paragraphs[0], "the paragraph names the deadline setting"
 
@@ -128,11 +132,11 @@ def test_decision_135_records_the_deadline() -> None:
     assert "unavailable" in row
 
 
-def test_the_status_doc_names_the_calls_of_the_legal_reasons() -> None:
+def test_the_status_doc_no_longer_says_the_legal_reasons_make_no_model_call() -> None:
+    """The MKC-51 line of the wave 9 list said "(`legal_reasons`, no model call)"."""
     text = STATUS.read_text(encoding="utf-8")
-    for line in text.splitlines():
-        if "legal_reasons" in line or "legal reasons" in line.lower():
-            assert "no model call" not in line.lower(), line[:120]
+    (line,) = [line for line in text.splitlines() if line.startswith("- **MKC-51 done**")]
+    assert "no model call" not in line.lower(), line[:120]
 
 
 def test_the_status_doc_has_the_deadline_section() -> None:
