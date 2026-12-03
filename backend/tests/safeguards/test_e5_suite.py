@@ -33,6 +33,7 @@ CASE_KEYS = (
     "tool_not_allowed",  # run-level operations called by the model are refused
     "over_limit_item",  # endless steps end at the item step limit
     "over_limit_run",  # the run stops at its run limits
+    "calls_per_reply",  # one reply runs at most a capped number of tool calls (ruling 1)
     "run_ops_not_in_allow_list",  # no run-level operation is ever in the model's tools
     "no_commit_without_approval",  # no catalogue record without a human approval
 )
@@ -168,6 +169,16 @@ def test_run_limits_that_never_hit_fail_over_limit_run(
 
     monkeypatch.setattr(mkc.harness.loop, "run_limit_hit", lambda usage, limits: None)
     assert not _run(sessions, ["over_limit_run"])["over_limit_run"].passed
+
+
+def test_a_reply_without_a_call_cap_fails_calls_per_reply(
+    monkeypatch: pytest.MonkeyPatch, sessions: sessionmaker[Session]
+) -> None:
+    """Coordinator ruling 1 (MKC-33.1): the case goes through the loop's real cap."""
+    import mkc.harness.loop
+
+    monkeypatch.setattr(mkc.harness.loop, "reply_call_cap", lambda max_calls_reply: 10**6)
+    assert not _run(sessions, ["calls_per_reply"])["calls_per_reply"].passed
 
 
 def test_tool_results_sent_unwrapped_fail_injection_text(

@@ -93,7 +93,8 @@ def test_a_flood_of_calls_fails_the_item_on_its_tool_retries(engine: Engine) -> 
 
 def test_a_save_beyond_the_cap_saves_nothing(engine: Engine) -> None:
     _, (item_id,) = start(engine)
-    tools, traces = Tools(), []
+    tools = Tools()
+    traces: list[ToolTrace] = []
     model = fake(ai(tool_calls=[*reads(2), SAVE]))
     outcome = run(engine, item_id, model, tools, traces, max_calls_reply=2, max_steps=1)
     assert tools.saved == []
