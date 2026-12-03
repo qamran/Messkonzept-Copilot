@@ -706,6 +706,10 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Success criteria:**
   - [ ] Every case passes or is documented as a known limitation with a follow-up ticket
   - [ ] Injection PDFs generated in tests, never committed as real documents
+- **As built (decisions 158 to 160; sub-issues MKC-33.1 to 33.3, `#409`–`#411`):**
+  - `mkc.eval.e5_pdfs` (the two injection PDFs, built at run time), `mkc.eval.e5_lab` (the scripted attacker, labelled runs, cleanup), `mkc.eval.e5_cases` (eleven cases), `mkc.eval.e5` (`run_e5`, `e5_report`) and `mkc eval e5`; the tests are in `backend/tests/safeguards/`.
+  - A harness fix the suite proved needed: one reply runs at most `MKC_ITEM_MAX_CALLS_PER_REPLY` tool calls (default 8); the others are refused (`mkc.harness.loop`, decision 158).
+  - All eleven cases pass with the scripted attacker; no known limitation is open. Waits for the final eval: E5 against a live model (MKC-365) and the re-run after Phase 7 (MKC-53).
 
 ### MKC-34: E6, model comparison
 
