@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 03.12.2026, 10:12
+**Last updated:** 03.12.2026, 10:10
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -525,7 +525,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
-- **03.12.2026 10:12** Test agent: MKC-311 mutation pass on `5d228f9` (section above): frontend 51 tried, 35 killed, 16 survived; gap tests `7eff268` (11); final 48 killed, 3 survived (all equivalent). No production file changed.
+- **03.12.2026 10:10** Test agent: MKC-311 mutation pass on `5d228f9` (section above): frontend 51 tried, 35 killed, 16 survived; gap tests `7eff268` (11); final 48 killed, 3 survived (all equivalent). No production file changed.
 - **03.12.2026 09:40** Development agent: `bash scripts/pre_pr.sh` on `8b6f459`: exit 0, `2896 passed, 5 skipped, 24 deselected, 6 warnings in 466.73s (0:07:46)`, `pre-PR gate: all steps passed`; frontend `npm test` `Tests  417 passed (417)` (earlier runs under load had 5-second timeouts in other pages' tests). Pushed; PR #378 opened, assigned to `qamran`; PR, #311, #373 and #374 set to Testing.
 - **03.12.2026 09:24** Development agent: MKC-311 root-cause search (decision 138): a remount loses the page's state and opens the next rule; red test `c00fc4c`, fix `d5e3574` (open rule in the URL), "Verified by" `00fc4c3`; sub-issues #373 and #374. `npx vitest run src/pages/AdvisorRulesPage`: `Tests  58 passed (58)`.
 
