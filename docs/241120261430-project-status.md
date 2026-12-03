@@ -125,6 +125,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-334 in progress** (lane G, wave 9; a coordinator ticket built by lane agents; decision 131, amends decision 114): `scripts/pr_docs_report.py` never passes a check it could not run. With `--pr N`, a PR body `gh` can't read fails the report; the ticket key and `PR #<n>` match as whole words (`MKC-30.1` names `MKC-30`, `MKC-309` does not); a `**Last updated:**` line older than the last branch commit that changed its file (less 10 minutes) fails, on docs-only branches too; `test_pre_pr.py` proves `PR_BODY` reaches the report. AGENTS.md names the hand-written shell `commit-msg` hook and says never to run `pre-commit install --hook-type commit-msg` (a plain install writes only the `pre-commit` hook), and ticket-flow step 4 names the PR-naming step; `check_agents.py` holds both. Sub-issues MKC-334.1 to 334.4 (#338–#341). **Spend:** none (no model call).
 - **MKC-48** (lane C, wave 9; decisions 124 to 126): E8, the decision-layer evaluation, built on replay and synthetic sets with no live call; sub-issues MKC-48.1 to 48.4 (#351–#354). Built: the four labelled sets in `eval/e8/` and their check, the E8 runner and report (`mkc eval e8`), tuning on dev with the bands pinned per model id (`MKC_DECISION_BANDS_FILE`), and the replay key fix N4. Waits for the final eval: the user's verification of the sets (form: follow-up MKC-355), the live run of both backends and the real tuning. Details: section "Decision layer evaluation (MKC-48)". **Spend:** none (no live call).
 - **MKC-51 in review** (lane D, wave 9; PR #358; decisions 127–129): legal reasons and "ask why" (features 72 and 73). The recommendation quotes the relevant law passages with source links (`legal_reasons`, no model call), and `POST /api/advisor/why {record_key, question}` answers grounded only in the retrieved passages and the approved record, with the citation policy enforced in code. A passage counts as relevant when the question names its paragraph or its cosine reaches `MKC_RAG_MIN_COSINE` (default 0.5). Sub-issues MKC-51.1 to 51.5 (#342–#346). Details: section "Lane D: RAG corpus (MKC-49) and retriever (MKC-50)". **Spend:** none (no live call).
+- **MKC-305 in progress** (lane G, wave 9; a coordinator ticket built by lane agents; decision 132, extends decision 131): written times are never later than their commits. `scripts/pr_docs_report.py` fails a `**Last updated:**` line or `- **dd.MM.yyyy HH:MM**` log entry in `HANDOFF.md`, a lane file or the status doc that is later than the committer time of the branch commit that last wrote it (`git blame`, minute precision; a correcting commit clears it; lines from `main` and `handoff/TEMPLATE.md` are not checked). CI's `docs` job now runs `python3 scripts/pr_docs_report.py --base origin/main` with the full history, and `scripts/pre_pr.sh` runs the same line. AGENTS.md "Restart files" names the check; `test_check_handoff.py` reads the template's stamp from the file. Sub-issues MKC-305.1 to 305.4 (#361–#364). **Spend:** none (no model call).
 
 ## Key documents
 
@@ -214,7 +215,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 127–129 | lane D, RAG (MKC-51) | 9 |
 | 130 | lane E, runs page (MKC-333; not used) | 9 |
 | 131 | lane G, gate report (MKC-334) | 9 |
-| 132– | later waves: the coordinator assigns blocks when a wave starts | 10 |
+| 132 | lane G, written times (MKC-305) | 9 |
+| 133– | later waves: the coordinator assigns blocks when a wave starts | 10 |
 
 ## Open items
 

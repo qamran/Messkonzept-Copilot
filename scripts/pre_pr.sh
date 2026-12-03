@@ -12,10 +12,11 @@
 # Set PRE_PR_SKIP_COMMITS=1 to skip the commit check (the gate's own tests only).
 #
 # MKC-309.1 (decision 114): every step's output also goes to the gate log (PRE_PR_LOG,
-# default .cache/pre_pr/gate.log, gitignored); the last step, scripts/pr_docs_report.py,
-# writes the run's summary (head, pytest counts) next to it and checks the PR body (from
-# PR_BODY, a draft file; an open PR's body is checked after its edit with --pr N) and the
-# restart file against the head.
+# default .cache/pre_pr/gate.log, gitignored); the step "docs: PR body and restart file",
+# scripts/pr_docs_report.py, writes the run's summary (head, pytest counts) next to it and
+# checks the PR body (from PR_BODY, a draft file; an open PR's body is checked after its
+# edit with --pr N) and the restart file against the head. MKC-305: the last step runs the
+# report once more exactly as CI's `docs` job does (no body, base origin/main).
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -95,6 +96,11 @@ pr_docs() {
   cd "$ROOT" || return 1
   python3 scripts/pr_docs_report.py --base "$BASE" --gate-log "$LOG" ${PR_BODY:+--body "$PR_BODY"}
 }
+# MKC-305: CI's `docs` report step as CI runs it (no body, base origin/main).
+docs_report_ci() {
+  cd "$ROOT" || return 1
+  python3 scripts/pr_docs_report.py --base origin/main
+}
 
 step "backend: uv sync --locked" backend_sync
 step "backend: ruff check" backend_ruff
@@ -108,6 +114,7 @@ if [ "${PRE_PR_SKIP_COMMITS:-0}" != "1" ]; then
   step "commits: subject, Refs trailer, size" commits
 fi
 step "docs: PR body and restart file" pr_docs
+step "docs: PR docs report, as CI runs it" docs_report_ci
 
 echo
 if [ "${#failed[@]}" -eq 0 ]; then

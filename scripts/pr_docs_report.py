@@ -1,8 +1,10 @@
 """Catch a stale PR body and a stale restart file before review (MKC-309.1, decision 114).
 
-Run by scripts/pre_pr.sh as its last step, and by hand on a draft body or an open PR.
-Named outside `scripts/check_*.py`: CI's `docs` job runs every `check_*.py` with no
-arguments, and CI has no PR body, no gate summary and no `gh` login.
+Run by scripts/pre_pr.sh (with the gate log and the PR body), by hand on a draft body or
+an open PR, and by CI's `docs` job as `python3 scripts/pr_docs_report.py --base origin/main`
+(MKC-305: no body, no gate summary, no `gh`; on the PR's merge ref HEAD is detached, so
+the branch name gives no ticket key and the key checks drop out). Named outside
+`scripts/check_*.py`: CI runs every `check_*.py` with no arguments.
 
 Checks, for the non-merge commits in BASE..HEAD:
 
@@ -25,6 +27,12 @@ Checks, for the non-merge commits in BASE..HEAD:
 - **"Last updated" lines** (MKC-334.3, decision 131), on every branch: each Markdown file
   the branch changed that has a `**Last updated:** dd.MM.yyyy, HH:mm` line carries a time
   no older than the last branch commit that changed it, less 10 minutes.
+- **Written times** (MKC-305, decision 132), on every branch: in `HANDOFF.md`,
+  `handoff/lane-*.md` and the status doc (not `handoff/TEMPLATE.md`), each
+  `**Last updated:**` line and `- **dd.MM.yyyy HH:MM**` log entry, as it stands at the
+  head, is no later than the committer time (its own offset, minute precision) of the
+  branch commit that last wrote it (`git blame`). A line from `main` is not checked; a
+  later commit that corrects a late line clears it.
 - **Ticket docs**, when the branch changed a non-Markdown file: the status doc gains a
   line naming `MKC-<n>`; the backlog gains one too, or a warning is printed (PR #304
   passed review without it).
@@ -52,6 +60,7 @@ PYTEST = re.compile(r"^=+ (\d+ (?:passed|failed|error).*?) in [\d.]+s(?: \([\d:]
 BRANCH = re.compile(r"^mkc-(\d+)-")
 STAMP = re.compile(r"^\*\*Last updated:\*\* (\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2})", re.MULTILINE)
 STAMP_SLACK = timedelta(minutes=10)  # decision 131: `date`, then the commit
+LOG_ENTRY = re.compile(r"^- \*\*(\d{2}\.\d{2}\.\d{4} \d{2}:\d{2})\*\*")
 
 
 def git(*args: str) -> str:
@@ -188,7 +197,7 @@ def restart_problems(base: str, history: list[tuple[str, list[str]]], pr: int | 
     return found
 
 
-def stamp_problems(history: list[tuple[str, list[str]]]) -> list[str]:
+def stamp_problems(base: str, history: list[tuple[str, list[str]]]) -> list[str]:
     """A `**Last updated:**` line older than the last branch commit that changed its file,
     less STAMP_SLACK, is stale (MKC-334.3). Every Markdown file the branch's non-merge
     commits changed, on code and docs-only branches alike; the commit's own wall-clock
@@ -211,6 +220,64 @@ def stamp_problems(history: list[tuple[str, list[str]]]) -> list[str]:
                 f"Last updated: {path} says {match.group(1)}, but {sha[:7]} changed it at "
                 f"{when:%d.%m.%Y, %H:%M}; take the time with `date` and update the line"
             )
+    return found + late_problems(base, history)
+
+
+def is_logged(path: str) -> bool:
+    """The files whose written times the late check covers (MKC-305; not the template)."""
+    return path in ("HANDOFF.md", STATUS) or re.fullmatch(r"handoff/lane-[\w-]+\.md", path) is not None
+
+
+def blamed_lines(base: str, path: str) -> list[tuple[str, int, str]]:
+    """(sha, line number, text) of each line of `path` at HEAD that a commit in base..HEAD
+    wrote; older lines are blamed on the boundary and left out."""
+    out = subprocess.run(
+        ["git", "blame", "--line-porcelain", f"{base}..HEAD", "--", path],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        check=True,
+    ).stdout
+    lines: list[tuple[str, int, str]] = []
+    sha, number, boundary = "", 0, False
+    for line in out.splitlines():
+        if line.startswith("\t"):
+            if not boundary:
+                lines.append((sha, number, line[1:]))
+            sha, boundary = "", False
+        elif not sha:
+            parts = line.split()
+            sha, number = parts[0], int(parts[2])
+        elif line == "boundary":
+            boundary = True
+    return lines
+
+
+def late_problems(base: str, history: list[tuple[str, list[str]]]) -> list[str]:
+    """A `**Last updated:**` line or a `- **dd.MM.yyyy HH:MM**` log entry later than the
+    committer time (its own offset, minute precision) of the branch commit that last wrote
+    it (MKC-305, decision 132). Each line as it stands at the head, so a later commit that
+    corrects a late line clears it; lines from `main` are not checked."""
+    branch = {sha for sha, _ in history}
+    paths = sorted({f for _, files in history for f in files if is_logged(f)})
+    root = Path(git("rev-parse", "--show-toplevel").strip())
+    found: list[str] = []
+    for path in paths:
+        if not (root / path).is_file():
+            continue
+        for sha, number, text in blamed_lines(base, (root / path).as_posix()):
+            match = STAMP.match(text) or LOG_ENTRY.match(text)
+            if sha not in branch or not match:
+                continue
+            written = match.group(1)
+            fmt = "%d.%m.%Y, %H:%M" if "," in written else "%d.%m.%Y %H:%M"
+            when = datetime.fromisoformat(git("log", "-1", "--format=%cI", sha).strip())
+            when = when.replace(tzinfo=None, second=0, microsecond=0)
+            if datetime.strptime(written, fmt) > when:
+                found.append(
+                    f"Written time: {path}:{number} says {written}, but {sha[:7]} committed it "
+                    f"at {when:%d.%m.%Y %H:%M}; take the time with `date` just before the commit"
+                )
     return found
 
 
@@ -240,7 +307,7 @@ def main(argv: list[str]) -> int:
     elif not pr:
         print("no PR body (no --body, no --pr): body checks skipped")
     found += restart_problems(args.base, history, pr)
-    found += stamp_problems(history)
+    found += stamp_problems(args.base, history)
     print(f"{len(history)} commits in {args.base}..HEAD (merges skipped)")
     for p in found:
         print(f"FAILED: {p}")
