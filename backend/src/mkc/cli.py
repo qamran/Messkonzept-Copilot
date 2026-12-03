@@ -462,3 +462,40 @@ def eval_e8(
             for model_id in result.models[key]:
                 pin_bands(model_id, tuned, path)
                 typer.echo(f"pinned {', '.join(sorted(tuned))} for {model_id} in {path}")
+
+
+# --- MKC-43: `mkc demo build` (lane F) ----------------------------------------------------
+demo_app = typer.Typer(no_args_is_help=True, help="The public demo's advisor examples.")
+app.add_typer(demo_app, name="demo")
+
+
+@demo_app.command("build")
+def demo_build(
+    sites: Annotated[
+        Path | None, typer.Option("--sites", help="A YAML list of {id, title, facts}.")
+    ] = None,
+    out: Annotated[
+        Path | None, typer.Option("--out", help="The file (default: MKC_DEMO_EXAMPLES_FILE).")
+    ] = None,
+) -> None:
+    """Write the demo's advisor examples to a file, as `GET /api/public/examples` computes
+    them: the deterministic recommendation per site (the default sites without `--sites`).
+    A preview: no model call, no database write. The route serves the file as stored only
+    while MKC_DEMO_EXAMPLES_FILE names it (decision 155)."""
+    from mkc.advisor.explain import CitationError
+    from mkc.api import public
+
+    target = out or Path(get_settings().demo_examples_file or "")
+    if not target.name:
+        raise _fail("give --out or set MKC_DEMO_EXAMPLES_FILE", 2)
+    try:
+        chosen = public.load_sites(sites) if sites else list(public.DEFAULT_SITES)
+    except ValueError as error:
+        raise _fail(str(error), 2) from error
+    try:
+        with _sessions()() as session:
+            examples = public.build_examples(session, chosen)
+    except CitationError as error:
+        raise _fail(f"citation check failed, nothing written: {error}", 1) from error
+    public.write_examples(target, examples)
+    typer.echo(f"{len(examples)} examples written to {target}")

@@ -1,4 +1,4 @@
-"""MKC-43 (feature 61, coordinator ruling 2): the precomputed advisor examples.
+"""MKC-43 (feature 61, coordinator ruling 2): the advisor examples as `mkc demo build` stores them.
 
 Pinned (see `stage.py`):
 
@@ -12,7 +12,9 @@ Pinned (see `stage.py`):
 - Without `--sites` it builds the shipped default list: at least three examples, unique ids,
   each site of a catalogue operator (`stromnetz-berlin` or `sachsennetze`), the same list on
   every build.
-- `GET /api/public/examples` serves the file's examples as they are (never recomputed).
+- `GET /api/public/examples` serves an existing file's examples as they are (an override);
+  without the file it computes the default sites the same way (decision 155; the computed
+  path is tested in `test_demo_computed.py`).
 
 The catalogue and the rules are the advisor's synthetic scenarios (`tests.advisor.scenarios`).
 """
