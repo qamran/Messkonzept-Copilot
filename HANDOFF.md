@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 03.12.2026, 19:21
+**Last updated:** 03.12.2026, 20:00
 
 This file is how agents resume work after a session restart.
 
@@ -378,6 +378,15 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **03.12.2026 20:00** Session limit reached; restart state. Since MKC-402 (#402, `Backlog`: PR #400 round 3 notes N10–N12) was opened, the user ruled **Fable agents only** (every test, development, mutation, drift and review agent runs on `model: fable`). Shared lane briefs (not in the repo): `wave11-common-brief.md`, `wave11-test-agent.md`, `wave11-dev-agent.md` in the session scratchpad; each lane file holds its rulings. Lane states at this stamp (red heads committed by the test agents, development agents started on Fable after the coordinator's rulings, recorded in each lane file by its development agent):
+  - **G MKC-391:** PR #424 open (head `d662149`, gate 3179 passed, 5 skipped; decision 161 used); #403–#405 sub-issues `Testing`; mutation pass running on the branch (may have pushed a new head). Next: drift pass, review.
+  - **H MKC-33:** red `6ff4ed0` (33 failed, 9 passed); development running. Rulings: a per-reply tool-call cap fixed in this ticket (grant: `loop.py`, only where a reply's calls run; a new E5 case); E5 runs labelled and deleted after; "wrapped as data" tests for the vision/infer prompts if cheap, else a follow-up.
+  - **C MKC-355:** red `bb394f9` (23 backend, 3 page tests failed); development running. Rulings: `opened_at`/`answered_at` stored on `Item` (one atomic write); 409 for an item not open; 422 with a plain reason when `check_set` would fail.
+  - **B MKC-39:** red `ff7b93b` (64 failed); development running. Rulings: `e3_judge` added to the `Role` literal and `test_config.py` (reason in the PR body); top-1 only for `match`, ambiguous/conditional counts reported; German site text per scenario.
+  - **A MKC-32:** red `8376539` (15 failed, 13 passed, 10 errors); development running. Rulings: fixtures in `backend/tests/eval/fixtures/e4/`, items in `eval/e4/items.yaml`; the committed report's `model_mode` is `scripted` (not `replay`); `steps` counts the billed turn lost in a kill; no `loop.py` edits (lane H's).
+  - **D MKC-52:** red `f8fcda6` (66 failed, 3 passed, 2 errors); development running. Rulings: `--judge` answers through `answer_why` (optional `record_key` per question; questions without one are retrieval-only, not judged); `e7_*` roles approved (merge with lane B's `e3_judge` on the same lines is the coordinator's); `passed` = hybrid recall@5 is 1.0.
+  - **F MKC-43:** red `6fb0d3c` (29 failed, 7 passed); development running. Rulings: `/api/public/examples` computed per request from a constant site list with the deterministic `recommend_site` and cached (a file only as an override); `MKC_TRUSTED_PROXIES` granted in the Helm chart (`10.42.0.0/16`); Berlin only.
+  - **On restart:** for each lane, check `git -C <lanes>/lane-<x> log --oneline -5`, `gh pr list -R qamran/Messkonzept-Copilot --state open`, and the lane file; if a development agent died before its PR, start a new Fable development agent from the lane file. Then per PR: mutation pass (≤20 mutants), docs-drift pass, review (Fable), merge queue (expect text conflicts in design section 18, the backlog, `cli.py`'s append blocks, `models/types.py`'s `Role` literal and `test_config.py`).
 - **03.12.2026 19:21** Wave 11 lanes started (see "In progress"): #401 opened; #32, #39, #355, #52, #43, #33, #391 and #401 `In progress`, assigned to `qamran`; issues #32, #39, #52 and #365 amended (live parts and the user's verification to MKC-365). Docker Desktop and the Compose DB started.
 - **03.12.2026 19:21** MKC-396 done. PR #400 review round 3 PASS (comment 7386200494, 17:14:47Z = 18:14); merged as `1371dae` (17:14:56Z = 18:14); #396–#399 closed and Done. `turing` pushed at 18:15:23: both `1371dae`. `cd` run 47160191113: both `production` gates approved (`ci` run 47160191235 on `1371dae`: `success`); jobs `image` 17:15:04Z–17:20:44Z, `backend` 17:21:38Z–17:22:24Z, `frontend` 17:22:44Z–17:23:31Z; run `success`; production `/api/version` reports `1371dae`. Round 3 notes (non-blocking): N10 no repo test pins `--no-renames` in `tree_changes`; N11 the `[deleted]` test case equals `[restored]`; N12 no repo test for N9 (a failing git call never reads as no code); N13 the sub-issues were left open (closed since). N10–N12 become a follow-up ticket.
 
