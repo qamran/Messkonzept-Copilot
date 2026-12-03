@@ -1,15 +1,32 @@
 # Lane G: process tickets (wave 10: gitleaks range, Vercel CLI retry)
 
-**Last updated:** 03.12.2026, 10:05
+**Last updated:** 03.12.2026, 10:26
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-360` (gitleaks scans only the PR's own history) -> `MKC-310` (Vercel CLI install retry, after MKC-360 is merged)
-- **Branch and worktree:** `mkc-360-gitleaks-pr-range` in `mkc-lanes/lane-g`, cut from `main` `2483fd8`
+- **Tickets, in order:** `MKC-360` (gitleaks scans only the PR's own history) -> `MKC-310` (Vercel CLI install retry, now in progress; MKC-360 is merged)
+- **Branch and worktree:** `mkc-310-vercel-cli-retry` in `mkc-lanes/lane-g`, cut from `main` `0d9902f` (MKC-360 merged as PR #379); lane DB `mkc_lane_g`
 - **Owns:** `.github/workflows/ci.yml` (job `gitleaks` only), later `cd.yml` (the frontend job's CLI install step only), `scripts/check_workflows.py` and its tests, the gitleaks lines of ADR 005 / the design doc's CI notes, `.gitleaksignore` (every entry stays)
 - **Decision numbers:** 133 (MKC-360), 134 (MKC-310)
 
 ## In progress
+
+- `MKC-310` (`#310`): red tests written (test agent); the development agent builds next. Ruling: the retry sits inside the frontend job's `Vercel CLI (pinned)` step (a step `timeout-minutes` alone kills the step and retries nothing): each attempt under an inner `timeout`, one retry, a step `timeout-minutes` above both attempts; no new action; no change to the deploy steps. Decision 134.
+
+### Tests for MKC-310 (test agent, 03.12.2026)
+
+- `backend/tests/test_vercel_cli_retry.py`: pins the step of `cd.yml`'s `frontend` job whose name contains `Vercel CLI` (read with `check_workflows._steps` / `job_text`), and `check_workflows.problems()` on a tmp copy of `.github/` with that step replaced by a variant of a known-good step.
+  - Install: `npm install --global --ignore-scripts vercel@65.14.0` stays (every install carries the pinned version).
+  - Inner timeout: every install runs as `timeout <n>[s|m|h] npm install ...`, all with the same limit, between 60 s and 600 s.
+  - Retry: exactly 2 attempts (a `for x in 1 2;` loop times the installs, or two install commands).
+  - Step `timeout-minutes` (8-space indent): present, above attempts times inner timeout, and below the job's `timeout-minutes` (20) so the deploy has room.
+  - Failure: no `|| true`, no `continue-on-error`, and an `exit 1` after the last attempt.
+  - The set of `uses:` in `cd.yml` is exactly the two checkout and setup-node pins; the two deploy steps (names, run text, `VERCEL_TOKEN`, `VITE_COMMIT`), `needs: [backend]` and `environment: production` are unchanged.
+  - `check_workflows.problems(ROOT) == []` and `bash scripts/test_cd_deploy.sh` exit 0 (both green guards; the second skips without bash).
+  - `check_workflows.problems()` must return a line containing `Vercel CLI` (case-insensitive) for each of 14 cases: no inner timeout, inner timeout 30m, no retry, two retries, no step timeout, step timeout equal to / below both attempts, step timeout 20 (fills the job), no `--ignore-scripts`, `vercel@latest`, version 65.13.0, failure ignored (`exit 0`), `continue-on-error`, step removed. A good step (`GOOD_RUN` in the test: `for attempt in 1 2`, `timeout 5m`, step 12 min) must give no such line.
+- Counts at the red commit, `uv run pytest tests/test_vercel_cli_retry.py -q`: `18 failed, 6 passed in 5.94s`. The 6 green guards: pinned version kept, no new action, deploy steps unchanged, the repository passes `check_workflows.problems()`, `test_cd_deploy.sh` passes, the good step is accepted. The 4 red real-file tests fail on an assertion (no inner `timeout`, one attempt, no step `timeout-minutes`, no `exit 1`); the 14 case tests fail because `check_workflows.py` reports nothing about the step.
+
+### MKC-360 (done, PR #379 merged)
 
 - `MKC-360` (`#360`): built (sub-issues #370–#372): the scan range, the second self-test, the `check_workflows.py` rules, decision 133; PR #379 open (assigned to `qamran`), #360 and #370–#372 in `Testing`. Ruling: scan `--log-opts HEAD` (the checked-out HEAD: on a PR the merge ref, so `main` plus the PR's commits; on a push `main`), a second self-test step, the first self-test and `fetch-depth: 0` unchanged.
 
@@ -66,12 +83,13 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Next steps
 
-1. Development agent: the CI `gitleaks` job log check on PR #379.
-2. Test agent: mutation pass done (see above); the review agent starts when `gh pr checks` is green.
-3. After MKC-360 is merged (the coordinator says when): MKC-310 on `mkc-310-vercel-cli-retry`.
+1. Development agent: MKC-310: make `tests/test_vercel_cli_retry.py` green (the install step in `cd.yml`, a `Vercel CLI` rule in `scripts/check_workflows.py`), sub-issues, decision 134, status doc section `## Vercel CLI install (MKC-310)`.
+2. Test agent: mutation pass on the finished code.
+3. Review agent starts when `gh pr checks` is green.
 
 ## Recent log
 
+- **03.12.2026 10:26** Test agent: MKC-310 started on `mkc-310-vercel-cli-retry` (from `main` `0d9902f`); header rewritten; red tests in `backend/tests/test_vercel_cli_retry.py`: `18 failed, 6 passed in 5.94s`. MKC-360's sections stay below as done (PR #379 merged).
 - **03.12.2026 10:05** Test agent: mutation pass on PR #379: 72 tried, 33 killed, 39 survived (3 E, 1 NE, 35 gaps); gap tests `224cd13` (`backend/tests/test_gitleaks_range_mutants.py`) leave 69 killed, 3 survived (2 E, 1 NE). The two test files: `57 passed`. No production code changed.
 - **03.12.2026, 09:42** Development agent: PR #379 opened (assigned to `qamran`); #360 and sub-issues #370–#372 set to `Testing`. The gate at `6302386` exited 0 (`2917 passed, 5 skipped, 24 deselected, 6 warnings in 554.61s (0:09:14)`); `pr_docs_report.py --body` exit 0 (one warning: the backlog has no MKC-360 section). This commit names the PR.
 - **03.12.2026, 09:31** Development agent: the gate at `7a6f2c2` failed only markdownlint (MD038 in this file, a code span ending in a space), `2917 passed, 5 skipped, 24 deselected, 6 warnings in 479.43s (0:07:59)`; fixed here.
