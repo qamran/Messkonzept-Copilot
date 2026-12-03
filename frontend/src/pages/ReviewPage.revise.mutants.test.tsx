@@ -169,7 +169,12 @@ describe('Catalogue records, the mutation pass (MKC-288)', () => {
 
   it('never carries an open form over to another record (F34)', async () => {
     serve()
-    const card = await openRevise()
+    await openRecords()
+    await pick('12') // both records loaded, so the switch below swaps the card at once
+    await screen.findAllByText('Verbrauchskaskade')
+    await pick('11')
+    const card = screen.getByRole('article')
+    await userEvent.click(within(card).getByRole('button', { name: /^revise$/i }))
     expect(within(card).getByLabelText(/^title$/i)).toBeInTheDocument()
     await pick('12')
     expect(await screen.findAllByText('Verbrauchskaskade')).not.toHaveLength(0)
