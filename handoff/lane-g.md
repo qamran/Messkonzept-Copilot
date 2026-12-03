@@ -1,21 +1,55 @@
-# Lane G: process tickets (wave 11: MKC-391 workflow checks; wave 10 history below)
+# Lane G: process tickets (wave 11: MKC-431 Vercel production only; MKC-391 and wave 10 history below)
 
-**Last updated:** 03.12.2026, 20:30
+**Last updated:** 04.12.2026, 00:32
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-391` (#391, workflow checks catch the wave 10 review gaps; wave 11, a small process ticket, Sonnet lane)
-- **Branch and worktree:** `mkc-391-workflow-checks` in `mkc-lanes/lane-g`, cut from `main` `1371dae`; lane DB `mkc_lane_g`
-- **Owns:** `scripts/check_workflows.py` and its tests, the CI/CD workflow step lines the four cases name (`ci.yml` gitleaks range self-test and scan lines, `cd.yml` `Vercel CLI (pinned)` step), the shell test `backend/tests/test_vercel_cli_retry_shell.py`
-- **Decision numbers:** 161 (used: the four rules, design section 18)
+- **Tickets, in order:** `MKC-431` (#431, Vercel builds only production, no PR previews; wave 11, a single check script ticket)
+- **Branch and worktree:** `mkc-431-vercel-production-only` in `mkc-lanes/lane-g`, cut from `main` `7e9c0db`; lane DB `mkc_lane_g`
+- **Owns:** `frontend/vercel.json`, `scripts/check_vercel.py` and its tests (`backend/tests/test_vercel_production_only.py`), decision 163 in design section 18, ADR 002's lines on previews, the README or runbook lines that mention PR previews
+- **Decision numbers:** 163 only
 
-## Coordinator rulings (03.12.2026)
+## Coordinator rulings for MKC-431 (04.12.2026)
+
+1. The user chose this on 04.12.2026: turn off every Vercel Git deployment; production deploys stay in `cd` via the Vercel CLI. It amends decision 18 ("preview per PR"). Lane G's decision block for this ticket: 163 only.
+2. `scripts/check_vercel.py` must require every Git deployment off (today: `main` off, others on). Red acceptance tests for the offline criteria: `main` on fails, any branch on fails, all off passes (pin what Vercel documents and say which forms are accepted); plus the docs checks the criteria imply. No live call.
+3. Decision 162 applies: a single check script ticket, so no mutation pass. The development agent runs next in the same worktree, then gates and pushes.
+4. The coordinator runs MKC-32 in parallel in lane A; touch no lane A file.
+
+## In progress
+
+- `MKC-431` (`#431`): red tests committed by the test agent. Next: the development agent (sub-issues, `vercel.json`, `check_vercel.py`, decision 163, ADR 002, docs on previews), then the gate and the push.
+
+### Red tests for MKC-431 (test agent, 04.12.2026)
+
+- How the check runs today: CI's `docs` job and `scripts/pre_pr.sh` (`docs_check_scripts`) both loop over `scripts/check_*.py`; `check_vercel.py` had no pytest. New file `backend/tests/test_vercel_production_only.py` imports it like `test_gitleaks_range.py` imports `check_workflows` (`sys.path` + `scripts/`) and calls `check_vercel.problems(root)` on a tmp `frontend/vercel.json`.
+- Vercel's docs (<https://vercel.com/docs/project-configuration/git-configuration>, `git.deploymentEnabled`): type boolean or a branch map (minimatch globs); an unlisted branch defaults to `true`; a branch that matches several rules deploys if any is `true`; "Turning off all automatic deployments": `"deploymentEnabled": false`.
+- Accepted form: only `"git": {"deploymentEnabled": false}` (the documented all-off form). A map is refused even with every value `false` (unlisted branches default on, and glob coverage of every branch name, `feature/x` included, can't be proven offline).
+- Cases: all off passes (`== []`); a `deploymentEnabled` line for `{"main": true}`, `{"main": false}` (today's file), a feature branch or glob `true`, a map of listed branches all `false`, `{"main": false, "**": false}`, `true`, `"false"`, `0`, `null`, the key missing, `git` not an object, no `git` block. The old "previews stay on" line is gone. Guards: the SPA rewrite and env rules still report. Repo: `frontend/vercel.json` has `deploymentEnabled` `false` and the same rewrites; `problems(ROOT) == []`; the module docstring no longer says previews stay on and names `deploymentEnabled`. Docs: design section 18 has exactly one `| 163 |` row naming `MKC-431`, `deploymentEnabled` and decisions 18, 31 and 45 (word match); ADR 002 names `163` and `MKC-431`.
+- Red run, `uv run pytest tests/test_vercel_production_only.py -q` (from `backend/`): `12 failed, 11 passed in 0.64s`. Each failure is the old rule (`{"main": false}` and the map forms pass or give only "only main may be turned off (previews stay on)"; `false` gives "git.deploymentEnabled.main must be false"), today's `vercel.json` (`{'main': False}`), the old docstring, or the missing decision 163 row and ADR 002 line. The 11 green: `main` on and the invalid values (already refused with a `deploymentEnabled` line), both env guards.
+
+### Pinned interfaces (MKC-431)
+
+- `check_vercel.problems(root: Path) -> list[str]` (unchanged signature); a Git deployment left on gives a line containing `deploymentEnabled`; `"deploymentEnabled": false` with the SPA rewrite and no env gives `[]`. All other wording is free.
+- `frontend/vercel.json`: `"git": {"deploymentEnabled": false}`, rewrites unchanged.
+- Docs: one `| 163 |` row in design section 18 with `MKC-431`, `deploymentEnabled`, and the numbers 18, 31, 45; ADR 002 with `163` and `MKC-431`.
+
+### For the development agent (MKC-431)
+
+- `check_vercel.py`: replace the `main`/previews branch with `enabled is not False` -> one problem line naming `git.deploymentEnabled` and `false` (e.g. "git.deploymentEnabled must be false (no Git deployments; cd deploys production)"). Update the docstring.
+- `vercel.json`: `"deploymentEnabled": false`.
+- Decision 163 (amends 18): say what happens to decision 45's `MKC_CORS_ORIGIN_REGEX` (no previews left to match; keep it empty or drop it, with the reason; `backend/tests/api/test_origins.py` tests the regex mechanism, not the value) and decision 31's Clerk preview check (keep or remove as unused, with the reason). ADR 002 lines 21, 28, 33, 34, 68, 86 and 174 mention previews; README and `docs/251120261645-runbook.md` mention previews too. The status doc mentions them but is the coordinator's.
+- The third success criterion (no `Vercel` check on the next PR, `cd` deploys) is checked after merge by the coordinator; it has no offline test.
+
+## MKC-391 history (wave 11)
+
+### Coordinator rulings (03.12.2026)
 
 1. Four cases, each its own red test and its own problem line: (1) the gitleaks `/tmp/\w+` rule is tied to the self-test's `git init` path, so `/tmp/gitleaks` or another unrelated `/tmp` path no longer satisfies it; (2) a scan line with a repeated `--log-opts` flag is refused (find what gitleaks does with a repeated flag from its docs or source; record it); (3) the `Vercel CLI (pinned)` step uses `timeout -k 10s 5m` and the shell test covers `-k`; (4) `check_workflows.py` refuses the Vercel CLI install step without its `if`.
 2. Grants: `scripts/check_workflows.py` and its tests, the CI/CD workflow step lines the cases name, the shell test. Decision 161 if needed.
 3. Keep it small.
 
-## In progress
+### State at the PR
 
 - `MKC-391` (`#391`): built (sub-issues MKC-391.1 to 391.3, #403–#405); decision 161; the PR is open, the test agent's mutation pass is done and its two follow-ups are fixed (below). Next: the review.
 
@@ -87,6 +121,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Done
 
+- `MKC-391` (`#391`): PR #424 merged 03.12.2026 20:46 as `4f694bd`. Decision 161. Its rulings, tests and mutation pass are below.
 - `MKC-310` (`#310`): PR #390 merged 03.12.2026 12:39 as `21ed5ea`; #310 and sub-issues #387–#389 closed and Done. Ruling: the retry sits inside the frontend job's `Vercel CLI (pinned)` step (a step `timeout-minutes` alone kills the step and retries nothing): each attempt under an inner `timeout`, one retry, a step `timeout-minutes` above both attempts; no new action; no change to the deploy steps. Decision 134.
 - `MKC-360` (`#360`): PR #379 merged 03.12.2026 10:23 as `0d9902f`; #360 and sub-issues #370–#372 closed and Done. Ruling: scan `--log-opts HEAD` (the checked-out HEAD: on a PR the merge ref, so `main` plus the PR's commits; on a push `main`), a second self-test step, the first self-test and `fetch-depth: 0` unchanged.
 - `MKC-334` (`#334`): PR #349 merged 03.12.2026 01:18 as `23c5079` after the review agent's round 2 PASS. The tests and mutation pass are in this file's git history at `23c5079`.
@@ -164,10 +199,11 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Next steps
 
-1. MKC-391: the review agent, once `gh pr checks` is green.
+1. MKC-431: the development agent (same worktree): sub-issues, `vercel.json`, `check_vercel.py`, decision 163, ADR 002 and the docs on previews, then the gate and the push. No mutation pass (decision 162).
 
 ## Recent log
 
+- **04.12.2026 00:32** Test agent: MKC-431 started on `mkc-431-vercel-production-only` (from `main` `7e9c0db`); header rewritten, MKC-391 (PR #424 merged 03.12.2026 20:46 as `4f694bd`) moved to history; red tests in `backend/tests/test_vercel_production_only.py`: `12 failed, 11 passed in 0.64s`.
 - **03.12.2026 20:30** Development agent: docs-drift fix: MKC-310 and MKC-360 moved from "In progress" to "Done" (PR #390 merged 03.12.2026 12:39 as `21ed5ea`, #310 and #387–#389 closed; PR #379 merged 03.12.2026 10:23 as `0d9902f`, #360 and #370–#372 closed, times from `gh`); their wave 10 sections stay below "Done" as history. Only MKC-391 is in progress.
 - **03.12.2026 20:15** Development agent: MKC-391 docs-fresh pass: "Mutation follow-up fixes" lists the known limits of the `git init` rule (a redirect, `--template`, `--separate-git-dir`) as a follow-up; markdownlint on this file and the design doc: `Summary: 0 error(s)`.
 - **03.12.2026 20:12** Development agent: MKC-391 mutation follow-ups fixed: `GITLEAKS_INIT` reads the `git init` command's own target (it stops at `&&`, `;`, `||`, `|`), and `VERCEL_CLI_NEGATED` refuses a negated install condition (`if !`) with its own problem line. The eight test files (the three gaps files, the three Vercel CLI files, the two gitleaks files): `171 passed in 23.05s`; `python scripts/check_workflows.py` exit 0. Decision 161 (1) and (4) updated.
