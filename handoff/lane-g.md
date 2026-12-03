@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 10: gitleaks range, Vercel CLI retry)
 
-**Last updated:** 03.12.2026, 09:31
+**Last updated:** 03.12.2026, 09:42
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-360` (`#360`): built (sub-issues #370–#372): the scan range, the second self-test, the `check_workflows.py` rules, decision 133; the gate and the PR next. Ruling: scan `--log-opts HEAD` (the checked-out HEAD: on a PR the merge ref, so `main` plus the PR's commits; on a push `main`), a second self-test step, the first self-test and `fetch-depth: 0` unchanged.
+- `MKC-360` (`#360`): built (sub-issues #370–#372): the scan range, the second self-test, the `check_workflows.py` rules, decision 133; PR #379 open (assigned to `qamran`), #360 and #370–#372 in `Testing`. Ruling: scan `--log-opts HEAD` (the checked-out HEAD: on a PR the merge ref, so `main` plus the PR's commits; on a push `main`), a second self-test step, the first self-test and `fetch-depth: 0` unchanged.
 
 ### Tests (test agent, 03.12.2026)
 
@@ -54,12 +54,13 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Next steps
 
-1. Development agent: the gate, the PR, the CI `gitleaks` job log check.
+1. Development agent: the CI `gitleaks` job log check on PR #379.
 2. Test agent: the mutation pass on the PR.
 3. After MKC-360 is merged (the coordinator says when): MKC-310 on `mkc-310-vercel-cli-retry`.
 
 ## Recent log
 
+- **03.12.2026, 09:42** Development agent: PR #379 opened (assigned to `qamran`); #360 and sub-issues #370–#372 set to `Testing`. The gate at `6302386` exited 0 (`2917 passed, 5 skipped, 24 deselected, 6 warnings in 554.61s (0:09:14)`); `pr_docs_report.py --body` exit 0 (one warning: the backlog has no MKC-360 section). This commit names the PR.
 - **03.12.2026, 09:31** Development agent: the gate at `7a6f2c2` failed only markdownlint (MD038 in this file, a code span ending in a space), `2917 passed, 5 skipped, 24 deselected, 6 warnings in 479.43s (0:07:59)`; fixed here.
 - **03.12.2026, 09:20** Development agent: MKC-360.3: decision 133 in the design doc section 18; the status doc section `## gitleaks range (MKC-360)`, the decision rows of wave 10 (the coordinator's text from `b9fb804`, so the merge is clean) and its stamp. ADR 005, the design doc's CI notes and the runbook name the `gitleaks` job only as a required check, so they need no change; the status doc's MKC-6 line ("full history") records MKC-6 and stays.
 - **03.12.2026, 09:19** Development agent: MKC-360.1 and 360.2: `check_workflows.gitleaks_problems` reports, each with "gitleaks" in the line: a scan without `--log-opts HEAD` or with `--all` or a `..` range, no or two scan steps, an event-specific range, an `if:`, no `fetch-depth: 0`, a missing or changed first self-test, a missing range self-test, one without the side branch, the runtime key, the scan step's exact range with exit 0 or the positive control with exit 1, and a self-test after the scan. `tests/test_gitleaks_range.py`: `21 passed in 0.43s`; `check_workflows.py` exit 0.
