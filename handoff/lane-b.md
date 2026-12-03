@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 03.12.2026, 09:26
+**Last updated:** 03.12.2026, 09:24
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -507,7 +507,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
-- **03.12.2026 09:26** Development agent: MKC-311 root-cause search (decision 138): a remount loses the page's state and opens the next rule; red test `c00fc4c`, fix `d5e3574` (open rule in the URL), "Verified by" `00fc4c3`; sub-issues #373 and #374. `npx vitest run src/pages/AdvisorRulesPage`: `Tests  58 passed (58)`.
+- **03.12.2026 09:24** Development agent: MKC-311 root-cause search (decision 138): a remount loses the page's state and opens the next rule; red test `c00fc4c`, fix `d5e3574` (open rule in the URL), "Verified by" `00fc4c3`; sub-issues #373 and #374. `npx vitest run src/pages/AdvisorRulesPage`: `Tests  58 passed (58)`.
 
 - **03.12.2026 00:51** Test agent: docs-drift fixes after the coordinator's merge of `main` (`25c84d0`): "Next steps" names the review, merge, deploy, rules sync and the user's try; the sub-issues are Testing in the "State" line.
 - **03.12.2026 00:37** Test agent: MKC-317 mutation pass on `199556a` (section above): backend 66 tried, 61 killed, 5 survived (all E or NE); frontend 42 tried, 42 killed. Gap tests `7dd0c0c` (`test_separating_gaps.py`, 9) and `24b037b` (2 frontend files, 4); no production file changed.
