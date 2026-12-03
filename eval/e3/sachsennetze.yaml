@@ -1,0 +1,305 @@
+# E3 scenario set: SachsenNetze (MKC-39, decision 146). Synthetic household sites only.
+#
+# Every expected answer is `drafted`: SachsenNetze has no approved catalogue records and no
+# verified gold yet. The development agent (a model) drafted them from the titles and
+# applications printed in the operator's public catalogue ("Standard-Messkonzepte in
+# Niederspannung", 09/2025); the diagrams are raster images and were not read. The catalogue
+# prints no LBS codes, so every code is `inferred` (a Codeliste structure chosen by hand).
+# MKC-365 runs the second model's cross-check (`check`) and the user's verification
+# (`verified`). The split follows the expected concept's gold split
+# (backend/data/gold_split.yaml); scenarios without an expected concept are spread over both.
+set: e3
+operator: sachsennetze
+scenarios:
+  # --- test ---------------------------------------------------------------------------------
+  - id: s01-volleinspeisung
+    split: test
+    text: >-
+      Wohngebäude mit Solaranlage auf dem Dach, 25 kWp, ohne Eigenverbrauch: der gesamte Strom
+      wird eingespeist (Volleinspeisung). Kein Speicher, keine steuerbare
+      Verbrauchseinrichtung.
+    facts:
+      pv: {kwp: 25, feed_in: full, generation_metered: false}
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "2-1", lbs: "9992000000034", lbs_provenance: inferred}
+    source: drafted
+  - id: s02-volleinspeisung-scheune
+    split: test
+    text: >-
+      Einfamilienhaus mit Solaranlage auf der Scheune, 29 kWp. Der Strom wird vollständig ins
+      Netz eingespeist, nichts wird selbst verbraucht. Kein Batteriespeicher.
+    facts:
+      pv: {kwp: 29, feed_in: full, generation_metered: false}
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "2-1", lbs: "9992000000034", lbs_provenance: inferred}
+    source: drafted
+  - id: s03-volleinspeisung-zwei-anlagen
+    split: test
+    text: >-
+      Grundstück mit zwei Solaranlagen (gleicher Energieträger), zusammen 28 kWp, beide in
+      Volleinspeisung. Die Erzeugung beider Anlagen wird gemeinsam über einen Zähler gemessen.
+      Kein Speicher.
+    facts:
+      pv: {kwp: 28, feed_in: full, generation_metered: false, several_plants: true}
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "2-1a", lbs: "9992000000034", lbs_provenance: inferred}
+    source: drafted
+  - id: s04-teileinspeisung-getrennte-erzeugungsmessung
+    split: test
+    text: >-
+      Einfamilienhaus mit Solaranlage, erweitert um eine zweite Solaranlage, zusammen 16 kWp,
+      Überschusseinspeisung. Jede Anlage hat einen eigenen Erzeugungszähler; eine
+      Abgrenzungsmessung (Kaskade) gibt es nicht. Kein Speicher.
+    facts:
+      pv:
+        kwp: 16
+        feed_in: surplus
+        generation_metered: true
+        several_plants: true
+        delimitation: false
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "2-3b", lbs: "9992000000133", lbs_provenance: inferred}
+    source: drafted
+  - id: s05-zwei-solaranlagen-getrennt-gemessen
+    split: test
+    text: >-
+      Einfamilienhaus mit zwei Solaranlagen auf Haus und Garage, zusammen 22 kWp,
+      Teileinspeisung (Überschuss). Die Erzeugung wird getrennt gemessen, je Anlage ein
+      Erzeugungszähler, ohne Abgrenzungsmessung. Kein Speicher, keine Wärmepumpe.
+    facts:
+      pv:
+        kwp: 22
+        feed_in: surplus
+        generation_metered: true
+        several_plants: true
+        delimitation: false
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "2-3b", lbs: "9992000000133", lbs_provenance: inferred}
+    source: drafted
+  - id: s06-waermepumpe-modul-2
+    split: test
+    text: >-
+      Einfamilienhaus ohne Solaranlage. Die Wärmepumpe ist eine steuerbare
+      Verbrauchseinrichtung nach § 14a EnWG mit reduziertem Netzentgelt nach Modul 2 und wird
+      getrennt gemessen.
+    facts:
+      battery: {present: false}
+      sve: [{type: heat_pump, modul14a: 2}]
+      extra_households: 0
+    expected: {concept: "3-2", lbs: "9992000000026", lbs_provenance: inferred}
+    source: drafted
+  - id: s07-wallbox-modul-2
+    split: test
+    text: >-
+      Einfamilienhaus ohne Erzeugungsanlage. Die private Wallbox (Ladeinfrastruktur) ist
+      steuerbare Verbrauchseinrichtung nach § 14a EnWG, Modul 2, mit eigenem Zähler.
+    facts:
+      battery: {present: false}
+      sve: [{type: wallbox, modul14a: 2}]
+      extra_households: 0
+    expected: {concept: "3-2", lbs: "9992000000026", lbs_provenance: inferred}
+    source: drafted
+  - id: s08-waermepumpe-mit-pv-und-speicher
+    split: test
+    text: >-
+      Einfamilienhaus mit Wärmepumpe als steuerbare Verbrauchseinrichtung nach § 14a EnWG
+      (Modul 2), dazu eine Solaranlage mit 9 kWp in Überschusseinspeisung ohne eigenen
+      Erzeugungszähler und ein Stromspeicher am Wechselrichter der Solaranlage.
+    facts:
+      pv: {kwp: 9, feed_in: surplus, generation_metered: false}
+      battery: {present: true, inverter: shared}
+      sve: [{type: heat_pump, modul14a: 2}]
+      extra_households: 0
+    expected: {concept: "3-5", lbs: "9992000000175", lbs_provenance: inferred}
+    source: drafted
+  - id: s09-waermepumpe-pv-speicher-separat
+    split: test
+    text: >-
+      Einfamilienhaus: Wärmepumpe nach § 14a EnWG mit Modul 2 am eigenen Zähler, Solaranlage
+      mit 12 kWp (Überschusseinspeisung, kein Erzeugungszähler) und ein Stromspeicher mit
+      eigenem Wechselrichter.
+    facts:
+      pv: {kwp: 12, feed_in: surplus, generation_metered: false}
+      battery: {present: true, inverter: separate}
+      sve: [{type: heat_pump, modul14a: 2}]
+      extra_households: 0
+    expected: {concept: "3-5", lbs: "9992000000175", lbs_provenance: inferred}
+    source: drafted
+  - id: s10-modul-offen
+    split: test
+    text: >-
+      Einfamilienhaus ohne Solaranlage mit einer Wärmepumpe als steuerbare
+      Verbrauchseinrichtung nach § 14a EnWG. Welches Netzentgelt-Modul gewählt wird, steht
+      noch nicht fest.
+    facts:
+      battery: {present: false}
+      sve: [{type: heat_pump}]
+      extra_households: 0
+      unknown: [sve.modul14a]
+    expected: {concept: null, lbs: null, questions: [sve.modul14a]}
+    source: drafted
+  - id: s11-anzahl-anlagen-offen
+    split: test
+    text: >-
+      Einfamilienhaus mit Solarstrom, 14 kWp, Überschusseinspeisung, die Erzeugung wird über
+      Erzeugungszähler gemessen, kein Speicher. Ob es eine oder mehrere Anlagen sind, ist
+      nicht angegeben.
+    facts:
+      pv: {kwp: 14, feed_in: surplus, generation_metered: true}
+      battery: {present: false}
+      extra_households: 0
+      unknown: [pv.several_plants]
+    expected: {concept: null, lbs: null, questions: [pv.several_plants]}
+    source: drafted
+  - id: s12-einspeiseart-offen
+    split: test
+    text: >-
+      Einfamilienhaus mit Solaranlage, 10 kWp, ohne eigenen Erzeugungszähler und ohne
+      Speicher. Ob der Strom voll eingespeist oder zuerst selbst verbraucht wird, ist offen.
+    facts:
+      pv: {kwp: 10, generation_metered: false}
+      battery: {present: false}
+      extra_households: 0
+      unknown: [pv.feed_in]
+    expected: {concept: null, lbs: null, questions: [pv.feed_in]}
+    source: drafted
+  # --- dev ----------------------------------------------------------------------------------
+  - id: s13-teileinspeisung-ohne-erzeugungszaehler
+    split: dev
+    text: >-
+      Einfamilienhaus mit Solaranlage zur Eigenbedarfsdeckung, 7 kWp, Überschusseinspeisung,
+      ohne Erzeugungszähler. Kein Speicher, keine Wärmepumpe.
+    facts:
+      pv: {kwp: 7, feed_in: surplus, generation_metered: false}
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "2-2", lbs: "9992000000042", lbs_provenance: inferred}
+    source: drafted
+  - id: s14-eigenverbrauch-ueberschuss
+    split: dev
+    text: >-
+      Einfamilienhaus, Solaranlage mit 9,9 kWp. Der Strom wird zuerst selbst verbraucht, der
+      Überschuss eingespeist. Nur ein Zweirichtungszähler, die Erzeugung wird nicht getrennt
+      gemessen. Kein Batteriespeicher.
+    facts:
+      pv: {kwp: 9.9, feed_in: surplus, generation_metered: false}
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "2-2", lbs: "9992000000042", lbs_provenance: inferred}
+    source: drafted
+  - id: s15-zwei-anlagen-ohne-erzeugungsmessung
+    split: dev
+    text: >-
+      Einfamilienhaus mit zwei Solaranlagen (gleicher Energieträger), zusammen 13 kWp, in
+      Überschusseinspeisung, ohne Erzeugungsmessung. Kein Speicher.
+    facts:
+      pv: {kwp: 13, feed_in: surplus, generation_metered: false, several_plants: true}
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "2-2a", lbs: "9992000000042", lbs_provenance: inferred}
+    source: drafted
+  - id: s16-teileinspeisung-mit-erzeugungszaehler
+    split: dev
+    text: >-
+      Einfamilienhaus mit einer Solaranlage, 11 kWp, Teileinspeisung (Überschuss). Die
+      Erzeugung wird über einen Erzeugungszähler gemessen. Kein Speicher.
+    facts:
+      pv: {kwp: 11, feed_in: surplus, generation_metered: true, several_plants: false}
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "2-3", lbs: "9992000000133", lbs_provenance: inferred}
+    source: drafted
+  - id: s17-ueberschuss-eigener-erzeugungszaehler
+    split: dev
+    text: >-
+      Einfamilienhaus, eine Solaranlage mit 8 kWp, Überschusseinspeisung, mit eigenem
+      Erzeugungszähler hinter dem Zweirichtungszähler. Kein Speicher, keine steuerbare
+      Verbrauchseinrichtung.
+    facts:
+      pv: {kwp: 8, feed_in: surplus, generation_metered: true, several_plants: false}
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "2-3", lbs: "9992000000133", lbs_provenance: inferred}
+    source: drafted
+  - id: s18-kaskade-unterschiedliche-energietraeger
+    split: dev
+    text: >-
+      Einfamilienhaus mit Solaranlage (10 kWp) und einem kleinen Blockheizkraftwerk, beide in
+      Überschusseinspeisung. Wegen der unterschiedlichen Energieträger wird in Kaskade
+      gemessen: je Anlage ein Erzeugungszähler und eine Abgrenzungsmessung. Kein Speicher.
+    facts:
+      pv:
+        kwp: 10
+        feed_in: surplus
+        generation_metered: true
+        several_plants: true
+        delimitation: true
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "2-5a", lbs: "9992000000167", lbs_provenance: inferred}
+    source: drafted
+  - id: s19-waermepumpe-modul-1
+    split: dev
+    text: >-
+      Einfamilienhaus ohne Solaranlage mit einer Wärmepumpe als steuerbare
+      Verbrauchseinrichtung nach § 14a EnWG, reduziertes Netzentgelt nach Modul 1, ohne
+      eigenen Zähler für die Wärmepumpe.
+    facts:
+      battery: {present: false}
+      sve: [{type: heat_pump, modul14a: 1}]
+      extra_households: 0
+    expected: {concept: "3-1", lbs: "9992000000026", lbs_provenance: inferred}
+    source: drafted
+  - id: s20-wallbox-modul-1
+    split: dev
+    text: >-
+      Einfamilienhaus ohne Erzeugungsanlage. Die private Wallbox ist steuerbare
+      Verbrauchseinrichtung nach § 14a EnWG mit Modul 1 und läuft über den Haushaltszähler.
+    facts:
+      battery: {present: false}
+      sve: [{type: wallbox, modul14a: 1}]
+      extra_households: 0
+    expected: {concept: "3-1", lbs: "9992000000026", lbs_provenance: inferred}
+    source: drafted
+  - id: s21-erzeugungszaehler-offen
+    split: dev
+    text: >-
+      Einfamilienhaus mit Solaranlage, 6,5 kWp, Überschusseinspeisung, kein Speicher. Ob ein
+      eigener Erzeugungszähler eingebaut ist, ist nicht bekannt.
+    facts:
+      pv: {kwp: 6.5, feed_in: surplus}
+      battery: {present: false}
+      extra_households: 0
+      unknown: [pv.generation_metered]
+    expected: {concept: null, lbs: null, questions: [pv.generation_metered]}
+    source: drafted
+  - id: s22-abgrenzung-offen
+    split: dev
+    text: >-
+      Einfamilienhaus mit zwei Erzeugungsanlagen, zusammen 18 kWp, Überschusseinspeisung, je
+      ein eigener Erzeugungszähler, kein Speicher. Ob eine Abgrenzungsmessung (Kaskade) nötig
+      ist, ist offen.
+    facts:
+      pv: {kwp: 18, feed_in: surplus, generation_metered: true, several_plants: true}
+      battery: {present: false}
+      extra_households: 0
+      unknown: [pv.delimitation]
+    expected: {concept: null, lbs: null, questions: [pv.delimitation]}
+    source: drafted
+  - id: s23-wallbox-modul-offen
+    split: dev
+    text: >-
+      Einfamilienhaus ohne Solaranlage mit einer privaten Wallbox als steuerbare
+      Verbrauchseinrichtung nach § 14a EnWG. Das Netzentgelt-Modul ist noch nicht gewählt.
+    facts:
+      battery: {present: false}
+      sve: [{type: wallbox}]
+      extra_households: 0
+      unknown: [sve.modul14a]
+    expected: {concept: null, lbs: null, questions: [sve.modul14a]}
+    source: drafted
