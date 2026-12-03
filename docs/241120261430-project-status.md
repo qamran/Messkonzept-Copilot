@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 03.12.2026, 14:02
+**Last updated:** 03.12.2026, 14:11
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -389,7 +389,7 @@ User choices:
 
 ## Validation and LBS inference (MKC-28)
 
-- **State (30.11.2026):** built in lane A, branch `mkc-28-validate-lbs`, sub-issues MKC-28.1 to 28.5 (`#250`–`#254`); in review.
+- **State (30.11.2026):** built in lane A, branch `mkc-28-validate-lbs`, sub-issues MKC-28.1 to 28.5 (`#250`–`#254`); done: PR #256 merged as `a2838c8` (30.11.2026) and deployed.
 - **What it does (decisions 93 to 95):**
   - `validate_draft` checks a draft by code against what the item prints: its region's text (diagram labels, `LBS` bullets, footnotes), the document's legend and LBS table (the item's own row), and the object compositions of the Codeliste
   - errors: schema, labels the region does not print, stated codes invalid or not printed, dangling or cyclic wiring, no meter at the grid connection, an inferred code outside the candidates
@@ -416,7 +416,7 @@ User choices:
 
 ## Review queue (MKC-29)
 
-- **State (30.11.2026):** built in lane A, branch `mkc-29-review-queue`, sub-issues MKC-29.1 to 29.5 (`#257`–`#261`); PR for review. Migration `0016` (`review_decision`), granted by the coordinator.
+- **State (30.11.2026):** built in lane A, branch `mkc-29-review-queue`, sub-issues MKC-29.1 to 29.5 (`#257`–`#261`); done: PR #262 merged as `1b80b65` (30.11.2026) and deployed. Migration `0016` (`review_decision`), granted by the coordinator.
 - **What it does (decisions 99 to 101):**
   - `/review` (admins only) lists the drafts waiting for a decision, each beside its rendered source region
   - each draft shows its LBS codes (an inferred one marked "inferred"), the errors and warnings of `validate_draft`'s code-only rules, the review priority, a flag when the region's text reads like instructions to an AI, and the checks that did not run
@@ -430,7 +430,7 @@ User choices:
 
 ## Commit and catalogue (MKC-30)
 
-- **State (01.12.2026):** built in lane A, branch `mkc-30-commit-catalogue`, sub-issues MKC-30.1 to 30.21 (`#265`–`#284`, `#286`); the user's approval pass and the commit pass are done; PR for review. Earlier state (30.11.2026): sub-issues MKC-30.1 to 30.6 (`#265`–`#270`). Migration `0017` (`messkonzept`), granted by the coordinator. The PR waits for the user's blind labels and approval pass.
+- **State (01.12.2026):** built in lane A, branch `mkc-30-commit-catalogue`, sub-issues MKC-30.1 to 30.21 (`#265`–`#284`, `#286`); the user's approval pass and the commit pass are done; done: PR #285 merged as `c4f35ae` (01.12.2026) and deployed. Earlier state (30.11.2026): sub-issues MKC-30.1 to 30.6 (`#265`–`#270`). Migration `0017` (`messkonzept`), granted by the coordinator. The PR waits for the user's blind labels and approval pass.
 - **What it does (decisions 102 to 104):**
   - an approved draft becomes one record in the catalogue table `messkonzept`, once per concept of a document, also after a crash or two approvals at once
   - the worker commits approvals on its own, between runs, with no model call
@@ -489,7 +489,7 @@ User choices:
 
 ## Decision layer wiring (MKC-47)
 
-- **State (30.11.2026):** built in lane C, branch `mkc-47-decision-wiring`, sub-issues MKC-47.1 to 47.3 (`#247`–`#249`); PR for review. The shared role-set test (`tests/models/test_config.py`) gains `decide`; lane A's MKC-28 adds `infer_lbs` to the same line, and the coordinator merges the line to both roles when the second PR lands.
+- **State (30.11.2026):** built in lane C, branch `mkc-47-decision-wiring`, sub-issues MKC-47.1 to 47.3 (`#247`–`#249`); done: PR #255 merged as `5b3a101` (30.11.2026) and deployed. The shared role-set test (`tests/models/test_config.py`) gains `decide`; lane A's MKC-28 adds `infer_lbs` to the same line, and the coordinator merges the line to both roles when the second PR lands.
 - **What it does (decisions 96 to 98, ADR 004 amendment):**
   - `DecisionClient` gives `noul`, `choice` and `score`; `MKC_DECISION_BACKEND` picks `llm` (default) or `jev`
   - the LLM fallback answers a whole decision request with one structured-output call (role `decide`, `json_schema`)
@@ -506,7 +506,7 @@ User choices:
 
 ## Decision layer evaluation (MKC-48)
 
-- **State (02.12.2026):** built in lane C, branch `mkc-48-decision-eval`, sub-issues MKC-48.1 to 48.4 (`#351`–`#354`); PR #359 for review. No live call.
+- **State (02.12.2026):** built in lane C, branch `mkc-48-decision-eval`, sub-issues MKC-48.1 to 48.4 (`#351`–`#354`); PR #359 merged as `004a612` (03.12.2026) and deployed. No live call.
 - **What it does (decisions 124 to 126, ADR 004 amendment):**
   - four synthetic labelled sets in `eval/e8/` (scope, stated, injection, triage), every item `derived`; `mkc.eval.e8_sets` checks them and lists the disagreements the user answers
   - `mkc eval e8` asks each item what production asks (the advisor's one combined request; the page question alone for triage) through `llm` (replays) and `jev` (live only) and writes `<ddMMyyyyHHmm>-e8.json` and `.md`: accuracy, unsure share, confident accuracy, Brier score, ECE, latency and spend (EUR, with the USD amount and the rate of `models.yaml`) per set and backend; Score is listed as not measured
@@ -517,7 +517,7 @@ User choices:
 
 ## Catalogue view (MKC-41)
 
-- **State (02.12.2026):** built in lane F, branch `mkc-41-catalogue-view`, sub-issues MKC-41.1 to 41.3 (`#323`–`#325`); PR #330 for review.
+- **State (02.12.2026):** built in lane F, branch `mkc-41-catalogue-view`, sub-issues MKC-41.1 to 41.3 (`#323`–`#325`); PR #330 merged as `c779de7` (02.12.2026) and deployed.
 - **What it does (decisions 118 and 119):**
   - `GET /api/catalogue`: the committed catalogue records (`messkonzept`) per operator; only operators with a record are listed, sorted by id
   - `GET /api/catalogue/comparison`: the same records side by side, one row per distinct LBS code, sorted by code; each concept keeps its own code's `stated` or `inferred`; a concept with two codes is in two rows; concepts without a code are listed apart (`no_lbs`)
@@ -530,7 +530,7 @@ User choices:
 
 ## Runs page (MKC-40)
 
-- **State (02.12.2026):** built in lane E, branch `mkc-40-runs-page`, sub-issues MKC-40.1 to 40.4 (#326–#329); PR #331 for review; decisions 115 and 116.
+- **State (02.12.2026):** built in lane E, branch `mkc-40-runs-page`, sub-issues MKC-40.1 to 40.4 (#326–#329); PR #331 merged as `cb8f15c` (02.12.2026) and deployed; decisions 115 and 116.
 - **What it does (features 57 and 58):**
   - `/runs` (admins only) lists the runs, newest first: state badge, stop reason, items per state, cost, steps, start time (or "created", or "not started"), a Trace button, Resume on a stopped run and a Langfuse link
   - "Resume" asks first too (MKC-333): the same dialog, naming the run's operator; "Confirm resume" posts the resume once

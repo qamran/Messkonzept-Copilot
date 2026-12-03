@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 03.12.2026, 14:02
+**Last updated:** 03.12.2026, 14:11
 
 This file is how agents resume work after a session restart.
 
@@ -375,6 +375,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **03.12.2026 14:11** PR #395's drift recheck at `fbfcb2c` FOUND three wave 9 State lines still "for review" in the status doc (MKC-48, MKC-41, MKC-40) and the backlog's lane rows A, B and D without their later tickets. Fixed here, together with the older waves' four "for review" State lines (MKC-28, 29, 30, 47; note N2), so no status-doc State line names an open review.
 - **03.12.2026 14:02** PR #395 review round 1 FAIL (comment 7379200218): stale state lines in the status doc (MKC-367 "in review", MKC-288 "for review", MKC-317's "after the deploy ... the user runs it"), #391–#394 had no board status, "opened 13:32" (GitHub 12:31:59Z = 13:31). Fixed here: those lines, the MKC-360/311/310 State lines and MKC-309's criterion 4 line (notes N1, N3), the doubled lane rows (N5), #394 in the roadmap (N4); #391–#394 set to `Backlog` on the board. Not done: the older dated "for review" State lines of earlier waves (N2).
 - **03.12.2026 13:41** PR #395's docs-drift pass at `bce66c5` FOUND four stale "waiting" lines (lanes B and D in the Lanes table, the MKC-288 open point, the status doc's MKC-317 and MKC-51 lines) and the wave 9 entry's "Waiting for the user"; fixed here.
 - **03.12.2026 13:32** PR #395 (this branch, `mkc-369-wave-10-coordinator`) opened at 13:31 (12:31:59Z) after the gate passed at `31670b6` (3105 passed, 5 skipped); #369 set to `Testing`. This commit names it.
