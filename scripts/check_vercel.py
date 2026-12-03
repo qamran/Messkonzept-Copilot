@@ -1,7 +1,10 @@
-"""Check frontend/vercel.json (MKC-10.2).
+"""Check frontend/vercel.json (MKC-10.2, MKC-431).
 
-- Vercel's Git integration must not deploy `main` to production: CD deploys the backend
-  first, then the frontend (design doc section 13). Previews for other branches stay on.
+- Vercel's Git integration deploys no branch: `"git": {"deploymentEnabled": false}`, the form
+  Vercel documents for turning off all automatic deployments (decision 163). Production comes
+  only from `cd` (Vercel CLI, after the backend); no PR previews, so PR pushes don't use up
+  the Hobby plan's build rate limit. A branch map is refused even when every value is false:
+  an unlisted branch defaults to on.
 - Every path is served by `index.html`, so a reload on `/admin` works (single-page app).
 - No `env` or `build.env` block: build values live in the Vercel project, never in the repo.
 
@@ -31,10 +34,11 @@ def problems(root: Path = ROOT) -> list[str]:
     found = []
     git = config.get("git")
     enabled = git.get("deploymentEnabled") if isinstance(git, dict) else None
-    if not isinstance(enabled, dict) or enabled.get("main") is not False:
-        found.append(f"{VERCEL_JSON}: git.deploymentEnabled.main must be false (CD deploys main)")
-    elif any(value is False for key, value in enabled.items() if key != "main"):
-        found.append(f"{VERCEL_JSON}: only main may be turned off (previews stay on)")
+    if enabled is not False:
+        found.append(
+            f"{VERCEL_JSON}: git.deploymentEnabled must be false "
+            "(no Git deployments; cd deploys production)"
+        )
     if SPA_REWRITE not in (config.get("rewrites") or []):
         found.append(f"{VERCEL_JSON}: rewrites must include {json.dumps(SPA_REWRITE)}")
     build = config.get("build")

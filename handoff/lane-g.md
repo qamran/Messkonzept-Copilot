@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 11: MKC-431 Vercel production only; MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 00:32
+**Last updated:** 04.12.2026, 00:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -18,7 +18,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-431` (`#431`): red tests committed by the test agent. Next: the development agent (sub-issues, `vercel.json`, `check_vercel.py`, decision 163, ADR 002, docs on previews), then the gate and the push.
+- `MKC-431` (`#431`): sub-issues MKC-431.1 (#432, `vercel.json` and the check) and MKC-431.2 (#433, the docs), both `In progress`. MKC-431.1 built: `vercel.json` has `"deploymentEnabled": false`; `check_vercel.py` refuses any other value. Next: MKC-431.2 (decision 163, ADR 002, runbook, backlog), then the gate and the push. No mutation pass (decision 162).
 
 ### Red tests for MKC-431 (test agent, 04.12.2026)
 
