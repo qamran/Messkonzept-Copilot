@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 19:57
+**Last updated:** 03.12.2026, 20:00
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-52` (`#52`), E7 RAG evaluation (feature 74): built by the development agent; the gate and the PR are the next entries of the log. The test agent's red tests: `a796654` (mode switch), `0b4e3c2` (metrics, question set), `baf97d3` (runner, judge, report; 629 lines, over 200: disclosed in the PR), `1ba0d5d` (CLI), `f8fcda6` (pins made explicit; the red head). Sub-issues `#414` (MKC-52.1, mode switch), `#416` (52.2, the set), `#417` (52.3, metrics, runner, judge, report, CLI), `#418` (52.4, docs), all assigned to `qamran` and linked to `#52`. The test agent's tests are unchanged (`git diff f8fcda6 -- backend/tests/rag/test_retriever_modes.py backend/tests/eval/test_e7_metrics.py backend/tests/eval/test_e7_set.py backend/tests/eval/test_e7_runner.py backend/tests/eval/test_e7_cli.py backend/tests/eval/e7_fixtures.py` is empty).
+- `MKC-52` (`#52`), E7 RAG evaluation (feature 74): built by the development agent (state: Testing once the PR is open; the PR body names the head and every commit). The test agent's red tests: `a796654` (mode switch), `0b4e3c2` (metrics, question set), `baf97d3` (runner, judge, report; 629 lines, over 200: disclosed in the PR), `1ba0d5d` (CLI), `f8fcda6` (pins made explicit; the red head). Sub-issues `#414` (MKC-52.1, mode switch), `#416` (52.2, the set), `#417` (52.3, metrics, runner, judge, report, CLI), `#418` (52.4, docs), all assigned to `qamran` and linked to `#52`. The test agent's tests are unchanged (`git diff f8fcda6 -- backend/tests/rag/test_retriever_modes.py backend/tests/eval/test_e7_metrics.py backend/tests/eval/test_e7_set.py backend/tests/eval/test_e7_runner.py backend/tests/eval/test_e7_cli.py backend/tests/eval/e7_fixtures.py` is empty).
 - Success criterion 3 (MKC-365's scope names the E7 live run, the gold-passage verification with hours logged, and setting `MKC_RAG_MIN_COSINE`) is already met in issue #365's body (read 03.12.2026: its "E7 (MKC-52)" and "MKC-51" scope bullets); no test can read GitHub, so the PR body cites it.
 
 ### Coordinator rulings (MKC-52, 03.12.2026)
@@ -242,6 +242,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **03.12.2026 20:00** Development agent: MKC-52.2 (`#416`): the set's `source` rule relaxed to the pinned prefix; `tests/eval/test_e7_set.py tests/eval/test_e7_set_more.py`: `24 passed`. All 17 `scripts/check_*.py` pass.
 - **03.12.2026 19:57** Development agent: MKC-52.4 (`#418`): decisions 152–154, ADR 004, the backlog entry, the runbook's E7 section, and this file's rulings, "Built", "Widened contract", "For the status doc" and "Follow-ups" sections.
 - **03.12.2026 19:55** Development agent: MKC-52.3 (`#417`): `mkc eval e7` prints a `ModelConfigError`'s message (the embedder runs only with `MKC_MODEL_MODE=live`); `tests/eval/test_e7_product_path.py tests/eval/test_e7_cli.py`: `17 passed in 6.95s`.
 - **03.12.2026 19:53** Development agent: MKC-52.3 (`#417`): `e7.why_answerer`, the `mkc eval e7` block in `cli.py`, own tests `tests/eval/test_e7_product_path.py` (`13 passed in 4.76s`); the five red files: `71 passed in 7.21s`.
