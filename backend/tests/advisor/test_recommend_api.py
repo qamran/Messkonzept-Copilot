@@ -103,7 +103,9 @@ def post(api: TestClient, body: dict[str, Any], headers: dict[str, str] | None =
 
 
 def test_recommend_returns_the_match_with_checked_citations(api: TestClient) -> None:
-    response = post(api, facts(pv=pv(generation_metered=True)).model_dump(mode="json"))
+    # MKC-317: one plant is stated, so no nested several-plants question is left open.
+    site = facts(pv=pv(generation_metered=True) | {"several_plants": False})
+    response = post(api, site.model_dump(mode="json"))
 
     assert response.status_code == 200
     rec = response.json()

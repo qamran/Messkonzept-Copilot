@@ -16,6 +16,9 @@ on the known facts but at least one fits conditionally; `none` only when nothing
 conditionally. Beside a confirmed match the explanation names the confirmed concept as the
 recommendation and lists the conditional ones as depending on the answers. Each
 `unknown_fact` question says which conditional concepts each answer leads to (`answers`).
+
+MKC-317 (decision 121): the open questions are `asked_questions`, so the plant count and
+the delimitation are asked only when a conditional concept depends on them.
 """
 
 from collections.abc import Sequence
@@ -31,10 +34,11 @@ from mkc.advisor.match import (
     Dependency,
     MatchResult,
     RankedConcept,
+    asked_questions,
     load_concepts,
     match,
 )
-from mkc.advisor.questions import QUESTIONS, required_questions
+from mkc.advisor.questions import QUESTIONS
 from mkc.advisor.rules import Rule, load_rules
 from mkc.models.client import ModelClient
 
@@ -46,6 +50,8 @@ FACT_NAMES: dict[FactKey, str] = {
     "pv.kwp": "PV size",
     "pv.feed_in": "PV feed-in",
     "pv.generation_metered": "own generation meter",
+    "pv.several_plants": "several generation plants",
+    "pv.delimitation": "delimitation measurement",
     "battery.present": "battery",
     "battery.inverter": "battery inverter",
     "sve.modul14a": "§14a module",
@@ -195,7 +201,7 @@ def _questions(
             field=q.field,
             answers=_answers(q.field, conditional),
         )
-        for q in required_questions(facts)
+        for q in asked_questions(facts, result)
     ]
     questions += [OpenQuestion(kind="out_of_scope", text=n.message) for n in facts.out_of_scope]
     if (
@@ -256,7 +262,7 @@ def _explanation(facts: SiteFacts, result: MatchResult, shown: list[RankedConcep
             )
     if result.conditional:
         text += " These concepts depend on your answers instead: " + _conditional_text(result)
-    if required_questions(facts):
+    if asked_questions(facts, result):
         text += " The result may change once the open questions are answered."
     return text
 

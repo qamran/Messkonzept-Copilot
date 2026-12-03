@@ -14,6 +14,12 @@ What the drawing shows becomes a condition (design section 9's attributes):
   an Erzeugung MaLo also has a required Verbrauch MaLo; else unset (a drafted row may state it);
 - `battery_inverter`, `sve_modul14a` and `extra_households` stay unset: the drawing does not
   show them. They are prose conditions (`mkc.advisor.drafting`).
+- MKC-317 (coordinator ruling 1, decision 122): with an own generation meter, the title as
+  the operator prints it gives `several_plants` ("Erzeugungsmessungen" true, "Erzeugungsmessung"
+  false) and `delimitation` ("ohne Abgrenzungsmessung" false, any other "Abgrenzungsmessung"
+  true), read after `normalise_title` (the PDF's split words and whitespace) and without
+  regard to case. A title naming neither leaves them unset. The title decides, not the
+  number of meters drawn.
 
 `lbs` holds the concept's Codeliste codes (others are dropped); the `concept` needs are the
 meter purposes and component kinds the drawing has, so a row never excludes its own concept.
@@ -32,6 +38,37 @@ def rule_id(concept_key: str, suffix: str = "") -> str:
     """A stable row id from a record key: `stromnetz-berlin:3.2` gives `stromnetz-berlin-3-2`."""
     slug = re.sub(r"[^a-z0-9]+", "-", concept_key.lower()).strip("-")
     return f"{slug}-{suffix}" if suffix else slug
+
+
+_SPLIT_WORD = re.compile(r"(\w)-\s+(?!(?:und|oder|bzw|sowie)\b)([a-zäöüß])")
+"""A word the PDF split at the line end ("Erzeugungsmessun- gen", the rest in lower case); a
+German suspended hyphen before a conjunction ("Erzeugungs- und ...") is not one."""
+
+_PLURAL = re.compile(r"erzeugungsmessungen\b", re.IGNORECASE)
+_SINGULAR = re.compile(r"erzeugungsmessung\b", re.IGNORECASE)
+_WITHOUT_DELIMITATION = re.compile(r"\bohne\s+abgrenzungsmessung", re.IGNORECASE)
+_DELIMITATION = re.compile(r"abgrenzungsmessung", re.IGNORECASE)
+
+
+def normalise_title(title: str) -> str:
+    """The title with soft hyphens dropped, split words joined and whitespace collapsed."""
+    text = " ".join(title.replace("\u00ad", "").split())
+    return _SPLIT_WORD.sub(r"\1\2", text)
+
+
+def _plants(title: str) -> dict[str, bool]:
+    """`several_plants` and `delimitation` as the title states them (empty if it does not)."""
+    text = normalise_title(title)
+    found: dict[str, bool] = {}
+    if _PLURAL.search(text):
+        found["several_plants"] = True
+    elif _SINGULAR.search(text):
+        found["several_plants"] = False
+    if _WITHOUT_DELIMITATION.search(text):
+        found["delimitation"] = False
+    elif _DELIMITATION.search(text):
+        found["delimitation"] = True
+    return found
 
 
 def _decides_surplus(structure: LbsStructure) -> bool | None:
@@ -66,6 +103,8 @@ def _when(concept: Concept, structures: dict[str, LbsStructure]) -> dict[str, An
     }
     if pv:
         when["generation_metered"] = "Erzeugung" in purposes
+        if when["generation_metered"]:
+            when |= _plants(concept.body.title)
         feed_in = _feed_in(concept, structures)
         if feed_in is not None:
             when["feed_in"] = feed_in

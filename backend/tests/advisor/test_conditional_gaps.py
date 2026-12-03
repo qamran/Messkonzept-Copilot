@@ -102,10 +102,11 @@ def test_a_bound_concept_lists_its_answers_in_fact_order() -> None:
 
 
 def test_a_bound_conditional_concept_scores_all_its_conditions() -> None:
-    # M20: derived (5) and prose (1) conditions, the open one included.
+    # M20: derived (5) and prose (1) conditions, the open one included. MKC-317: 3.3's
+    # derived row also says one plant (`several_plants: false`), so 3.3 scores 7, first.
     result = match(production_facts(), BERLIN, rules=BERLIN_RULES, concepts=BERLIN_CATALOGUE)
 
-    assert [(c.number, c.score) for c in result.conditional] == [("2.2", 6), ("3.3", 6)]
+    assert [(c.number, c.score) for c in result.conditional] == [("3.3", 7), ("2.2", 6)]
 
 
 def test_the_households_question_names_where_each_count_leads() -> None:
@@ -210,7 +211,7 @@ def test_a_conditional_result_says_when_other_concepts_wait_for_review() -> None
 
 
 def test_the_explanation_lists_conditional_concepts_in_rank_order() -> None:
-    # E14: 2.2 before 3.3, as on the card.
+    # E14: in rank order, as on the card. MKC-317: 3.3 (score 7) before 2.2 (6).
     rec = recommend(production_facts(), rules=BERLIN_RULES, concepts=BERLIN_CATALOGUE)
 
-    assert rec.explanation.index("Messkonzept 2.2") < rec.explanation.index("Messkonzept 3.3")
+    assert rec.explanation.index("Messkonzept 3.3") < rec.explanation.index("Messkonzept 2.2")

@@ -37,6 +37,9 @@ function bodyOf(row: RuleRow): RuleBody {
       pv: w.pv ?? null,
       feed_in: w.feed_in ?? null,
       generation_metered: w.generation_metered ?? null,
+      // MKC-317: sent only when the row has them, so an MKC-37 row's body stays as it was.
+      ...(w.several_plants !== undefined && { several_plants: w.several_plants }),
+      ...(w.delimitation !== undefined && { delimitation: w.delimitation }),
       battery: w.battery ?? null,
       battery_inverter: w.battery_inverter ?? null,
       sve: w.sve ?? null,
