@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 03.12.2026, 19:54
+**Last updated:** 03.12.2026, 20:04
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -70,7 +70,7 @@ Red commits (insertions from `git log --shortstat`): `62328a0` (backend API, 686
   - Atomic: `os.replace` raising gives a 5xx; the file is unchanged, no file is left over, the item is still listed.
   - Time: with `get_clock` overridden, `answered_at` is the clock's time. `GET /api/eval/answers` lists `{set, id, verified, answered_at, opened_at}` after a restart (a fresh app on the same directory), in the order given.
 - **`frontend/src/pages/EvalSetsPage.test.tsx`** (7 tests) and **`EvalSetsPage.route.test.tsx`** (3). `cd frontend; npx vitest run src/pages/EvalSetsPage.test.tsx src/pages/EvalSetsPage.route.test.tsx` gives "Test Files  2 failed (2)" and "Tests  3 failed (3)": the page file fails on the import (`Failed to resolve import "@/pages/EvalSetsPage"`), so its 7 tests are not counted; the 3 route tests fail on the missing heading, the missing "Admin role required" and the missing "Eval sets" link. `npm run typecheck` gives one error only: `src/pages/EvalSetsPage.test.tsx(6,30): error TS2307: Cannot find module '@/pages/EvalSetsPage'`. ESLint passes on both files. The list mock leaves out items answered with a 200, so the page may reload the list after an answer or drop the item locally. The 412 mock's detail is "precondition failed", so the reload text must be the page's own.
-  - Page: each item is a group named with its id, with its text, the question, "Label: <x>", "Cross-check: <y>" (yes/no for bools), one radio per choice and a "Save answer" button. Saving posts `{verified, opened_at}` with `If-Match: "<version>"`; `false` is sent as `false`; the item leaves the list; the next answer in the same set sends the returned version. A 412 shows an alert asking to reload and keeps the item. The 503 detail is shown. An empty list says "no disagreements".
+  - Page: each item is a group named with its id, with its text, the question, `Label: <x>`, `Cross-check: <y>` (yes/no for bools), one radio per choice and a "Save answer" button. Saving posts `{verified, opened_at}` with `If-Match: "<version>"`; `false` is sent as `false`; the item leaves the list; the next answer in the same set sends the returned version. A 412 shows an alert asking to reload and keeps the item. The 503 detail is shown. An empty list says "no disagreements".
   - Route: `/eval/sets` behind `RequireAdmin`, no `/api/eval` call for a non-admin, nav link "Eval sets".
 
 ### Pinned interfaces (MKC-355)
@@ -85,7 +85,7 @@ Red commits (insertions from `git log --shortstat`): `62328a0` (backend API, 686
 ### For the development agent (MKC-355)
 
 - Where the answer times live is free: the tests read them only through `GET /api/eval/answers`. Two options. An additive optional field on `Item` (e.g. `verified_at`, with `opened_at`), written in the same atomic write as `verified`: one write, and the file-fidelity test allows up to 4 added lines. Or a log file under the sets directory: a second write, made after the set file's replace (say so in the PR).
-- Writing `verified` without losing comments: insert a `  verified: <value>` line into the item's block (after its last key) rather than dumping the YAML again. Then `load_set` and `check_set` the new text before the replace (422 on a problem). Write the temp file in the same directory, `os.replace` it, and remove the temp file when the replace fails.
+- Writing `verified` without losing comments: insert a `verified: <value>` line (indented like the item's keys) into the item's block (after its last key) rather than dumping the YAML again. Then `load_set` and `check_set` the new text before the replace (422 on a problem). Write the temp file in the same directory, `os.replace` it, and remove the temp file when the replace fails.
 - Version: a hash of the file's bytes works (an edit out of band must change it).
 - The question: `mkc.eval.e8.request(set_name, item)` gives `(questions, qid)`; `questions[qid].instructions` is the text.
 - Unknown set: `SET_NAMES` decides. The 404 must name the set, so a missing route's "Not Found" never passes.
@@ -435,6 +435,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **03.12.2026 20:04** Development agent (MKC-355.3): the gate on `e780891` failed on "docs: markdownlint" only (three findings in this file's red-test notes: MD033 twice, MD038 once; now code spans). Its pytest step passed: "3188 passed, 5 skipped, 24 deselected, 6 warnings in 553.28s (0:09:13)".
 
 - **03.12.2026 19:54** Development agent (MKC-355.3): the runbook's "Open it" step names `MKC_CLERK_ISSUER` and `VITE_API_URL` and says the Compose `api` has no `eval/`. Checked: `gh api repos/qamran/Messkonzept-Copilot/issues/355/sub_issues` lists 406, 407, 408; `git diff --stat bb394f9 HEAD` on the test agent's four files prints nothing; `grep -c "origin: drafted" eval/e8/*.yaml` gives 0 for each of the four sets.
 
