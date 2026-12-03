@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 03.12.2026, 19:30
+**Last updated:** 03.12.2026, 19:31
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -59,5 +59,7 @@ Files in `backend/tests/safeguards/`: `conftest.py` (the migrated test database,
 1. The development agent: sub-issues, `mkc.eval.e5_pdfs`, `mkc.eval.e5`, the CLI block, decisions 158–160, then the gate and the PR.
 
 ## Recent log
+
+- **03.12.2026 19:31** Test agent: red tests for the injection PDFs and the E5 report and CLI (`test_e5_pdfs.py`, `test_e5_report.py`).
 
 - **03.12.2026 19:30** Test agent: red tests for MKC-33 in `backend/tests/safeguards/` ("32 failed, 9 passed in 4.35s"); lane file created from the template.
