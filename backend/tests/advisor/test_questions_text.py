@@ -49,9 +49,12 @@ def test_battery_presence_asked_only_without_battery_facts() -> None:
 
 
 def test_a_known_value_is_not_asked_even_if_listed_unknown() -> None:
+    # MKC-317: one plant is stated too, so the nested several-plants question is not asked.
     facts = SiteFacts(
         operator_id="x",
-        pv=Pv(kwp=5.0, feed_in="full", generation_metered=True),
+        pv=Pv.model_validate(
+            {"kwp": 5.0, "feed_in": "full", "generation_metered": True, "several_plants": False}
+        ),
         battery=Battery(present=True, inverter="separate"),
         sve=[Sve(type="wallbox", modul14a=1)],
         extra_households=2,

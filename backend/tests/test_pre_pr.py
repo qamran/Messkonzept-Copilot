@@ -137,6 +137,29 @@ def test_gate_keeps_its_output_in_the_gate_log(stubs: Path) -> None:
 
 
 @needs_bash
+def test_gate_passes_pr_body_to_the_report_as_body(stubs: Path) -> None:
+    """MKC-334 (2): `PR_BODY` reaches `pr_docs_report.py` as `--body`, a path with spaces kept."""
+    body = stubs.parent / "draft body" / "pr body.md"
+    body.parent.mkdir()
+    body.write_text("Closes #1\n", encoding="utf-8")
+    code, out, calls = _run_gate(stubs, PR_BODY=str(body))
+    assert code == 0, out
+    report = [c for c in calls if c.startswith("python3 scripts/pr_docs_report.py")]
+    assert len(report) == 1, calls
+    assert f"--body {body}" in report[0], report
+
+
+@needs_bash
+def test_gate_without_pr_body_passes_no_body(stubs: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PR_BODY", raising=False)
+    code, out, calls = _run_gate(stubs)
+    assert code == 0, out
+    report = [c for c in calls if c.startswith("python3 scripts/pr_docs_report.py")]
+    assert len(report) == 1, calls
+    assert "--body" not in report[0], report
+
+
+@needs_bash
 @pytest.mark.parametrize(
     "failing",
     [

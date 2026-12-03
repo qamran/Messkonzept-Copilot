@@ -90,10 +90,11 @@ def test_the_production_case_shows_conditional_candidates_not_no_match() -> None
 
     assert rec.status == "conditional"
     assert rec.concepts == []
-    assert numbers(rec.conditional) == ["2.2", "3.3"]
+    # MKC-317: 3.3 also needs one plant, scores 7 to 2.2's 6 and comes first.
+    assert numbers(rec.conditional) == ["3.3", "2.2"]
     assert [[(d.field, d.value) for d in c.depends_on] for c in rec.conditional] == [
+        [(GENERATION, "yes"), ("pv.several_plants", "no")],
         [(GENERATION, "no")],
-        [(GENERATION, "yes")],
     ]
     assert "no_match" not in kinds(rec)
     assert "ambiguous" not in kinds(rec)
@@ -103,8 +104,8 @@ def test_each_conditional_candidate_has_exactly_one_citation_of_its_page() -> No
     rec = berlin(production_facts())
 
     assert [(c.record_key, c.concept_id, c.number, c.document, c.page) for c in rec.citations] == [
+        (KEY_33, B33.id, "3.3", BERLIN_HASH, B33.body.source.page),  # MKC-317: rank order
         (KEY_22, B22.id, "2.2", BERLIN_HASH, B22.body.source.page),
-        (KEY_33, B33.id, "3.3", BERLIN_HASH, B33.body.source.page),
     ]
     assert explain().check_citations(rec, BERLIN_CATALOGUE) is None
 
@@ -112,7 +113,7 @@ def test_each_conditional_candidate_has_exactly_one_citation_of_its_page() -> No
 def test_a_conditional_candidate_keeps_its_lbs_provenance() -> None:
     rec = berlin(production_facts())
 
-    for item, record in zip(rec.conditional, (B22, B33), strict=True):
+    for item, record in zip(rec.conditional, (B33, B22), strict=True):  # MKC-317: rank order
         assert (item.record_key, item.concept_id, item.title) == (
             record.record_key,
             record.id,

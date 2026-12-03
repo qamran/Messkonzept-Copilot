@@ -14,6 +14,9 @@ export interface RuleWhen {
   pv: boolean | null
   feed_in: 'surplus' | 'full' | null
   generation_metered: boolean | null
+  /** MKC-317: optional, so rows and fixtures without the condition stay as they are. */
+  several_plants?: boolean | null
+  delimitation?: boolean | null
   battery: boolean | null
   battery_inverter: 'shared' | 'separate' | null
   sve: boolean | null
@@ -119,6 +122,8 @@ export function conditionSentence(rule: Pick<RuleBody, 'when' | 'lbs'>): string 
   if (w.pv !== null) parts.push(`PV: ${yesNoWord(w.pv)}`)
   if (w.feed_in !== null) parts.push(`feed-in: ${w.feed_in}`)
   if (w.generation_metered !== null) parts.push(`generation metered: ${yesNoWord(w.generation_metered)}`)
+  if (w.several_plants != null) parts.push(`several generation plants: ${yesNoWord(w.several_plants)}`)
+  if (w.delimitation != null) parts.push(`delimitation measurement: ${yesNoWord(w.delimitation)}`)
   if (w.battery !== null) parts.push(`battery: ${yesNoWord(w.battery)}`)
   if (w.battery_inverter !== null) {
     parts.push(`battery inverter: ${w.battery_inverter === 'separate' ? 'its own' : 'shared with the PV'}`)

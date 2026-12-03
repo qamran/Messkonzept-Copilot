@@ -821,6 +821,8 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - [ ] Each trace links to Langfuse
 - **As built (decisions 115 and 116):** one start function, `mkc.harness.start.start_run`, for `mkc run start` and `POST /api/runs` (coordinator ruling 1); `mkc.api.runs_page` serves the run list, start, resume, trace (one event per `run_log` row) and `GET /api/admin/usage`; the Langfuse link is `<host>/trace/<trace id>` (no project id setting). Cost and steps come from the stored turns, or for a baseline run from its `run_log` model rows. The page lives on `/runs` behind `RequireAdmin`; "Start run" asks for confirmation in a dialog naming the operator, the live model calls and the configured cost limit (`GET /api/runs/limits`). `mkc run resume` keeps its own resume code; `resume_run` could replace it in a later ticket.
 
+- **MKC-333 (follow-up, lane E):** Resume on `/runs` opens the same confirmation dialog as Start (decision 116): the run's operator, the live model calls and the cost limit from `GET /api/runs/limits`; cancel posts nothing, confirm posts once. Decision 130 not used.
+
 ### MKC-41: Catalogue and comparison view
 
 - **Goal:** approved concepts per operator, side by side by LBS.
@@ -1032,6 +1034,20 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] AGENTS.md has the docs-fresh pass (development agent) and the docs-drift pass (coordinator, before review); `check_agents.py` asserts both.
   - [ ] The next three lane PRs get no review finding about stale docs (tracked in `HANDOFF.md` after the merge).
 - **As built (decision 114):** the coordinator's notes on #309 (comment of 02.12.2026): the script is named outside `check_*.py`, the board status is not checked, the backlog is a warning.
+
+### MKC-334: pr_docs_report.py never passes a check it could not run
+
+- **Goal:** `scripts/pr_docs_report.py` never passes a check it could not run (the PR #332 review notes, comment 7358594194).
+- **Scope:** `--pr N` fails when `gh` can't read the body; a test for the gate's `PR_BODY` pass-through; the ticket key and `PR #<n>` as whole words; a stale "Last updated" line; the hook docs (warn against `pre-commit install --hook-type commit-msg`); the PR-naming step in AGENTS.md step 4; the `uv.lock`/migrations exemption decided. Sub-issues MKC-334.1 to 334.4 (`#338`–`#341`).
+- **Depends on:** MKC-309 (done).
+- **Interfaces:** `python scripts/pr_docs_report.py ...` unchanged; new failure messages.
+- **Test:** pytest on throwaway repos and a fake `gh` (`test_pr_docs_report.py`), `test_pre_pr.py`, `test_agents_hook_and_pr_step.py` and `check_agents.py`.
+- **Success criteria:**
+  - [ ] `--pr N` fails when the body can't be read.
+  - [ ] `PR_BODY` reaches the report as `--body` (test).
+  - [ ] `MKC-30` is not satisfied by `MKC-309`.
+  - [ ] A stale "Last updated" fails the report.
+- **As built (decision 131):** the coordinator's rulings 1 to 5 of 02.12.2026: the stamp check runs on docs-only branches too; `MKC-30.1` names `MKC-30`; the hook is documented, never reinstalled; the exemption stays all-or-nothing; `PR #<n>` is matched as a whole word.
 
 ## Coverage check (spec → tickets)
 

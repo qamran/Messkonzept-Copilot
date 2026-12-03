@@ -3,6 +3,11 @@
 Plain code, no model call. The result-changing facts are those design section 9 names: the
 feed-in, a separate generation meter, whether there is a battery and on which inverter, the
 §14a module, further households. The PV size alone is never asked.
+
+MKC-317 (decisions 121 and 122): with an own generation meter, whether there are several
+generation plants, and after "yes" whether they need a delimitation measurement
+(Abgrenzungsmessung). Both depend on the operator's concepts, so they are `RESULT_GATED`:
+asked only when a remaining concept depends on them.
 """
 
 from collections.abc import Callable
@@ -21,6 +26,8 @@ class Question(BaseModel):
 # Each entry: the question, its options, and when it is asked. A missing value of the first
 # kind (feed-in, inverter, module) is always asked; the others only when the model listed the
 # key as unknown. A fact whose parent is absent (no PV, no battery, no SVE) is never asked.
+# MKC-317: the plant count is a candidate question at every PV with an own generation meter,
+# the delimitation after "several plants: yes"; both are `RESULT_GATED`.
 Asked = Callable[[SiteFacts, bool], bool]
 
 QUESTIONS: list[tuple[FactKey, str, list[str], Asked]] = [
@@ -35,6 +42,22 @@ QUESTIONS: list[tuple[FactKey, str, list[str], Asked]] = [
         "Should the PV generation be measured by a meter of its own?",
         ["yes", "no"],
         lambda f, listed: listed and f.pv is not None and f.pv.generation_metered is None,
+    ),
+    (
+        "pv.several_plants",
+        "Are there several generation plants, each with a generation meter of its own?",
+        ["yes", "no"],
+        lambda f, _listed: (
+            f.pv is not None and f.pv.generation_metered is True and f.pv.several_plants is None
+        ),
+    ),
+    (
+        "pv.delimitation",
+        "Do the plants need a delimitation measurement (Abgrenzungsmessung)?",
+        ["yes", "no"],
+        lambda f, _listed: (
+            f.pv is not None and f.pv.several_plants is True and f.pv.delimitation is None
+        ),
     ),
     (
         "battery.present",
@@ -65,8 +88,19 @@ QUESTIONS: list[tuple[FactKey, str, list[str], Asked]] = [
 ]
 
 
+RESULT_GATED: frozenset[FactKey] = frozenset({"pv.several_plants", "pv.delimitation"})
+"""MKC-317 (feature 52, decision 121): questions asked only when a remaining concept depends
+on the answer; `mkc.advisor.match.asked_questions` drops them otherwise, so they are not
+asked at an operator whose concepts never use them."""
+
+NESTED_UNDER: dict[FactKey, FactKey] = {"pv.delimitation": "pv.several_plants"}
+"""A result-gated fact asked only after an answer to another (its parent)."""
+
+
 def required_questions(facts: SiteFacts) -> list[Question]:
-    """The questions to ask before matching; none for an out-of-scope site."""
+    """The candidate questions before matching; none for an out-of-scope site. The
+    `RESULT_GATED` ones are filtered against the match by `mkc.advisor.match.asked_questions`
+    (the matcher opens them all, so a concept can depend on them)."""
     if facts.out_of_scope:
         return []
     listed = set(facts.unknown)

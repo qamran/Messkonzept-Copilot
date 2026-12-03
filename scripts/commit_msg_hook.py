@@ -4,7 +4,9 @@ It applies `commit_report.py`'s subject and `Refs:` rules to the message file gi
 so a typo such as `Refs: qamra/...` never reaches a pushed commit. Git comment lines
 (`#`) are ignored; git's own merge messages pass, as the gate skips merge commits.
 
-Install once per clone (worktrees share the hook): `uvx pre-commit install --hook-type commit-msg`.
+Installed as a hand-written `/bin/sh` hook in `.git/hooks/commit-msg`, shared by every worktree
+(AGENTS.md "Commits"). Never run `pre-commit install --hook-type commit-msg` in a clone: it moves
+that hook to `commit-msg.legacy` and every commit fails (decision 131).
 Usage: python scripts/commit_msg_hook.py <message file>
 """
 

@@ -6,6 +6,7 @@ import type { Battery, FactKey, FeedIn, Inverter, Modul14a, Pv, SiteFacts, Sve, 
 
 // MKC-36: the extracted facts, to confirm as they are or after an edit (feature 52).
 // MKC-315: the edit form covers every fact the matcher uses.
+// MKC-317: the plant count and the delimitation measurement (nested, as the battery inverter).
 
 const SVE_LABELS: Record<SveType, string> = {
   heat_pump: 'Heat pump',
@@ -25,7 +26,12 @@ function pvLine(pv: Pv | null): string {
       : pv.generation_metered
         ? 'own generation meter'
         : 'no own generation meter'
-  return `PV: ${size}, ${feedIn}, ${meter}`
+  const parts = [size, feedIn, meter]
+  if (pv.several_plants === true) parts.push('several generation plants')
+  if (pv.several_plants === false) parts.push('one generation plant')
+  if (pv.delimitation === true) parts.push('delimitation measurement')
+  if (pv.delimitation === false) parts.push('no delimitation measurement')
+  return `PV: ${parts.join(', ')}`
 }
 
 function batteryLine(battery: Battery | null): string {
@@ -149,6 +155,34 @@ function FactsEdit({ facts, onChange }: { facts: SiteFacts; onChange: (facts: Si
               )
             }
           />
+          {pv.generation_metered === true && (
+            <Choice
+              label="Several generation plants"
+              value={yesNo(pv.several_plants ?? null)}
+              options={['yes', 'no']}
+              onChange={(value) =>
+                set(
+                  { pv: { ...pv, several_plants: value ? value === 'yes' : null } },
+                  value ? [] : ['pv.several_plants'],
+                  value ? ['pv.several_plants'] : [],
+                )
+              }
+            />
+          )}
+          {pv.generation_metered === true && pv.several_plants === true && (
+            <Choice
+              label="Delimitation measurement"
+              value={yesNo(pv.delimitation ?? null)}
+              options={['yes', 'no']}
+              onChange={(value) =>
+                set(
+                  { pv: { ...pv, delimitation: value ? value === 'yes' : null } },
+                  value ? [] : ['pv.delimitation'],
+                  value ? ['pv.delimitation'] : [],
+                )
+              }
+            />
+          )}
         </>
       )}
       <Choice

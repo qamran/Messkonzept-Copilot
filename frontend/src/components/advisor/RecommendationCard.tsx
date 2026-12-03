@@ -14,6 +14,8 @@ const FACT_NAMES: Record<FactKey, string> = {
   'pv.kwp': 'PV size',
   'pv.feed_in': 'PV feed-in',
   'pv.generation_metered': 'own generation meter',
+  'pv.several_plants': 'several generation plants',
+  'pv.delimitation': 'delimitation measurement',
   'battery.present': 'battery',
   'battery.inverter': 'battery inverter',
   'sve.modul14a': '§14a module',
