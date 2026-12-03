@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 09:38
+**Last updated:** 03.12.2026, 09:56
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -42,7 +42,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-288` (`#288`, revise a committed record): the test agent's red tests are committed (section "Red tests (MKC-288)" at the end of this file: 30 backend tests and 9 frontend tests, all red for the right reason). Next: the development agent builds to the pinned interfaces. Not pushed. The MKC-28 notes below stay for reference.
+- `MKC-288` (`#288`, revise a committed record): built by the development agent (section "Development (MKC-288)" at the end of this file), sub-issues MKC-288.1 to 288.5 (`#380`–`#384`), all `In progress`; the test agent's red tests are green and unchanged. Next: the pre-PR gate, the PR, then the test agent's mutation pass. The MKC-28 notes below stay for reference.
 
 ### Coordinator answers (MKC-28, 30.11.2026)
 
@@ -127,10 +127,12 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 ## Next steps
 
 1. Done: MKC-288 red acceptance tests (test agent, 03.12.2026).
-2. Next: the development agent breaks MKC-288 into sub-issues, builds the migration, routes and page to the pinned interfaces, writes decisions 139 to 141, the status doc section and the runbook section, and makes the red tests green.
-3. Then: the test agent's mutation pass, the PR and the review.
+2. Done: the development agent's build (migration `0021`, `mkc/harness/revise.py`, the catalogue routes, the "Catalogue records" mode, decisions 139 to 141, the status doc, runbook and backlog sections).
+3. Next: the pre-PR gate and the PR; then the test agent's mutation pass and the review.
 
 ## Recent log
+
+- **03.12.2026 09:56** Development agent (MKC-288): built to the pinned interfaces, `157983b` to `d72c3e1` (10 commits). Sub-issues MKC-288.1 to 288.5 (`#380`–`#384`), assigned to `qamran`, on project 1, linked to `#288`. The catalogue suite, the docs check and the frontend file: `tests/catalogue` `120 passed` before the docs, `test_revision_docs.py` `3 passed in 0.14s`, `ReviewPage.revise.test.tsx` `Tests  9 passed (9)`; ReviewPage, CataloguePage, `src/lib` and `src/components/review` `Tests  168 passed (168)`; lint and typecheck clean. The parallel test ran 10 times, 10 passed. Choices and notes in section "Development (MKC-288)". No model call.
 
 - **03.12.2026 09:38** Test agent (MKC-288): `d4dae2d` (after an advisor check): the good bodies are compared as `MesskonzeptDraft` dumps them (`normal()` in `revise.py`), so the route may store the validated dump or the request; the refusals pin the 422 shapes the page reads (schema `loc` starts `["body", "body"]`; `validate_draft` `{message, errors}` with the finding code); the advisor-rules test truncates its rule rows afterwards. Full backend suite at this content: `30 failed, 2896 passed, 5 skipped, 24 deselected, 6 warnings in 480.25s (0:08:00)`; the 30 are exactly the new MKC-288 tests. Full frontend suite: the 9 new tests fail as pinned; other files hit `TestTimeoutError` under machine load, also with the new file excluded (`Tests  13 failed | 394 passed (407)`), and pass alone (e.g. `ReviewPage.gold.diff.test.tsx`: `Tests  4 passed (4)`), so not caused by this branch. No existing test compares a whole catalogue response, so the new `invalid` key breaks none.
 
@@ -968,3 +970,35 @@ Test agent, 03.12.2026; cut from `main` `2483fd8`. No model call; no production 
 - `decide_draft` does not check that an edit keeps `number` or `source.document`, and the revision tests do not pin it either (the record key never changes, whatever the body says). Open: refuse a body whose `operator`, `number` or `source.document` disagree with the record, or log it.
 - `review_decision.draft_id` and `item_id` are NOT NULL, so an imported record can't get a `review_decision` row without changing that table (decision 48: additive only). The tests allow either choice for a committed record; decision 139 records it.
 - The stale `If-Match` answer is 412 (the lane brief, as the gold check's `verify_gold`), not the 409 of the queue's decision route.
+
+## Development (MKC-288)
+
+Development agent, 03.12.2026. No model call; spend EUR 0.
+
+### Sub-issues
+
+- MKC-288.1 (`#380`) the history table and migration `0021`; MKC-288.2 (`#381`) `revise_record` and the routes; MKC-288.3 (`#382`) the invalid stored body (PR #330 note); MKC-288.4 (`#383`) the review page; MKC-288.5 (`#384`) the docs.
+
+### Commits
+
+- `157983b` model `MesskonzeptRevision` and migration `0021_messkonzept_revision` (`down_revision = "0020"`, additive; an index on `record_id`).
+- `c7038a6` the development agent's tests for the coordinator's rulings 1 and 2 (`tests/catalogue/test_revise_rulings.py`); red before `170a771` (the route answered 404). Checked against mutants too: with no task for an imported record and with no key check, 5 of its 6 tests fail.
+- `170a771` `mkc/harness/revise.py` (`revise_record`, `document_check`, `record_detail`) and `DocumentOps.check_draft`'s optional `task` (266 lines: one module and its one caller change; disclosed).
+- `a6bfdab` the routes `GET /api/catalogue/{record_id}` and `POST /api/catalogue/{record_id}/revision`.
+- `8d539a3` the list routes skip and flag an invalid stored body (`invalid`), the detail route answers 409 with the `body_hash`; one more test: a revision replaces such a body.
+- `62ac974` `fetchRecord`, `reviseRecord`, the `invalid` types, the mode `records` in the URL, `serverErrors` reads `loc` `body.body`.
+- `1a4f231` `RecordsPanel` and the mode button "Catalogue records" (258 lines, one component; disclosed).
+- `15dc69c` the 409's text names only the revision (an import can't replace a stored key).
+- `6c144f7` decisions 139 to 141; `d72c3e1` the status doc section and decision block, the runbook section, the backlog entry.
+
+### Choices (for the coordinator and the review)
+
+- **Ruling 2 and the real records:** a read-only query on `mkc_lane_a` showed every one of the 19 Berlin records has `source.document` = `stromnetz-berlin` (the operator id, as the extractor wrote it), never the document hash; `number` equals the concept key in all 19. A strict "`source.document` = the record's document hash" would make all 19 unrevisable. So each of `number`, `operator` and `source.document` may hold the record's own value (concept key, the document's operator from `source_document`, the document hash) or the value of the body it replaces; anything else is `record_key_mismatch` (decision 140 (2); `test_a_body_may_keep_the_document_name_of_the_body_it_replaces`).
+- **Ruling 1:** an imported record is checked against the whole page of the body's `source.page` (no bbox), through a new optional `task` argument of `DocumentOps.check_draft` (`mkc/extraction/operations.py`, a lane A file outside this wave's explicit grants; the ruling needs it). `ToolEnv.run_id` is `0` for that check (`IMPORTED_RUN`): `check_draft` makes no inference call and no trace, and reads only the document hash. A page past the document's end is 422 `page_not_in_document`.
+- **Ruling 3:** no `review_decision` row; the history row is the audit (decision 139 (3)). The record's `decision_id` is cleared on a revision (the new body has no queue decision; the history row keeps the old one); `item_id` stays (the region the record is checked against).
+- **Once:** the hash is compared before the checks (a fast 412) and again under `SELECT ... FOR UPDATE` with `populate_existing`; the slow PDF check runs outside the lock. `approved_at` and `revised_at` use the database clock (`now()`).
+- **Replay of the original commit:** after a revision, `commit_record` for the record's original decision is refused ("another body") and changes nothing; the worker never replays it, as the item is `committed` (decision 139 (7)).
+- **Invalid bodies:** the 409 detail is `{message, record_id, body_hash}`, so an admin can revise such a record through the API; the pages read `invalid` as optional and don't show it yet (decision 141).
+- **Frontend:** the record card is a plain `article` (no region image: a record has no region route); the record list waits for the first record's detail, so the card and its "Revise" button render together; each record's detail is fetched once.
+- **Decision 141** is used for the invalid-body handling; none of 139 to 141 is unused.
+- **Test agent's tests:** unchanged.
