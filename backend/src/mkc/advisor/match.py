@@ -30,6 +30,10 @@ takes its best conditionally met general row (score high first, then fewer depen
 then rule id). A battery "no" with an inverter dependency is impossible and dropped. The
 score counts the open conditions too; `conditional` is ordered like `candidates`.
 `status`, `candidates` and `pending_review` keep their MKC-37 meaning (known facts only).
+
+MKC-317 (decisions 121 to 123): the conditions `several_plants` and `delimitation` read the
+PV facts of the same names (answers "yes" / "no"). `asked_questions` keeps their questions
+only when a conditional concept depends on them (feature 52).
 """
 
 import re
@@ -41,7 +45,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from mkc.advisor.facts import FACT_KEYS, FactKey, SiteFacts
-from mkc.advisor.questions import required_questions
+from mkc.advisor.questions import NESTED_UNDER, RESULT_GATED, Question, required_questions
 from mkc.advisor.rules import USABLE_STATUSES, Provenance, Rule, RuleStatus, load_rules
 from mkc.db.models import Messkonzept
 from mkc.extraction.draft import MesskonzeptDraft
@@ -119,6 +123,8 @@ class MatchResult(_Frozen):
 CONDITION_FACT: dict[str, FactKey] = {
     "feed_in": "pv.feed_in",
     "generation_metered": "pv.generation_metered",
+    "several_plants": "pv.several_plants",
+    "delimitation": "pv.delimitation",
     "battery": "battery.present",
     "battery_inverter": "battery.inverter",
     "sve_modul14a": "sve.modul14a",
@@ -137,10 +143,18 @@ def _answer(name: str, wanted: Any) -> str:
 
 
 def open_facts(facts: SiteFacts) -> set[FactKey]:
-    """The facts the advisor asks: `required_questions`, plus the inverter of an open battery."""
+    """The facts the advisor may ask: `required_questions`, plus the inverter of an open
+    battery and (MKC-317) the plant count of an open generation meter and the delimitation
+    of an open plant count, each only while it is unknown."""
     fields = {q.field for q in required_questions(facts)}
     if "battery.present" in fields:
         fields.add("battery.inverter")
+    pv = facts.pv
+    if pv is not None:
+        if "pv.generation_metered" in fields and pv.several_plants is None:
+            fields.add("pv.several_plants")
+        if "pv.several_plants" in fields and pv.delimitation is None:
+            fields.add("pv.delimitation")
     return fields
 
 
@@ -154,6 +168,8 @@ def _site(facts: SiteFacts) -> dict[str, Any]:
         "pv": pv is not None,
         "feed_in": pv.feed_in if pv is not None else None,
         "generation_metered": pv.generation_metered if pv is not None else None,
+        "several_plants": pv.several_plants if pv is not None else None,
+        "delimitation": pv.delimitation if pv is not None else None,
         "battery": None if unknown_battery else battery is not None and battery.present,
         "battery_inverter": battery.inverter if battery is not None and battery.present else None,
         "sve": bool(facts.sve),
@@ -321,6 +337,17 @@ def _conditional(ranked: RankedConcept, needed: dict[FactKey, str]) -> Condition
     return ConditionalConcept(**ranked.model_dump(), depends_on=depends_on)
 
 
+def asked_questions(facts: SiteFacts, result: MatchResult) -> list[Question]:
+    """The questions to ask (MKC-317, feature 52, decision 121): `required_questions` without
+    a `RESULT_GATED` question no conditional concept depends on. A concept that depends on a
+    nested fact (the delimitation) also keeps its parent's question (several plants)."""
+    deciding = {d.field for c in result.conditional for d in c.depends_on}
+    deciding |= {NESTED_UNDER[f] for f in deciding if f in NESTED_UNDER}
+    return [
+        q for q in required_questions(facts) if q.field not in RESULT_GATED or q.field in deciding
+    ]
+
+
 def load_concepts(session: Session, operator_id: str | None = None) -> list[Concept]:
     """The approved catalogue records, of one operator or (None) all, ordered by id."""
     query = select(Messkonzept).order_by(Messkonzept.id)
@@ -342,3 +369,13 @@ def match_site(session: Session, facts: SiteFacts, operator_id: str) -> MatchRes
     return match(
         facts, operator_id, rules=load_rules(session), concepts=load_concepts(session, operator_id)
     )
+
+
+def site_questions(session: Session, facts: SiteFacts) -> list[Question]:
+    """The questions for `POST /api/advisor/questions`: `asked_questions` over the stored
+    rule table and catalogue. The database is read only when a `RESULT_GATED` question is a
+    candidate; the other questions never depend on the operator's concepts."""
+    candidates = required_questions(facts)
+    if not RESULT_GATED & {q.field for q in candidates}:
+        return candidates
+    return asked_questions(facts, match_site(session, facts, facts.operator_id))

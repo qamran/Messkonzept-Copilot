@@ -821,6 +821,8 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - [ ] Each trace links to Langfuse
 - **As built (decisions 115 and 116):** one start function, `mkc.harness.start.start_run`, for `mkc run start` and `POST /api/runs` (coordinator ruling 1); `mkc.api.runs_page` serves the run list, start, resume, trace (one event per `run_log` row) and `GET /api/admin/usage`; the Langfuse link is `<host>/trace/<trace id>` (no project id setting). Cost and steps come from the stored turns, or for a baseline run from its `run_log` model rows. The page lives on `/runs` behind `RequireAdmin`; "Start run" asks for confirmation in a dialog naming the operator, the live model calls and the configured cost limit (`GET /api/runs/limits`). `mkc run resume` keeps its own resume code; `resume_run` could replace it in a later ticket.
 
+- **MKC-333 (follow-up, lane E):** Resume on `/runs` opens the same confirmation dialog as Start (decision 116): the run's operator, the live model calls and the cost limit from `GET /api/runs/limits`; cancel posts nothing, confirm posts once. Decision 130 not used.
+
 ### MKC-41: Catalogue and comparison view
 
 - **Goal:** approved concepts per operator, side by side by LBS.
