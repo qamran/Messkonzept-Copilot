@@ -13,7 +13,8 @@ gains a mode switch. Pinned interface:
   `vector_hits == 0`, and both have `reference_hits == 0`.
 
 Left free: whether `keyword` mode embeds the query (for `RetrievedChunk.cosine`). The order
-tests use queries without `§`, so the reference side's place stays free too.
+tests use queries without `§`; the trace test pins that no single mode runs the reference
+side (a test agent's choice, open to the coordinator).
 
 The corpus is `tests/rag/test_retriever.py`'s (unit vectors with set cosines to the query
 vector `e0`); the existing retriever tests guard the default mode.

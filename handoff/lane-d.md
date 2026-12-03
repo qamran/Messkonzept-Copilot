@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 19:34
+**Last updated:** 03.12.2026, 19:38
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -43,7 +43,8 @@ The tests use these; internals are free.
 - **Judge schemas** (the field names; class names free): faithfulness `claims: list[{claim: str, supported: bool}]` (the supported share; no claim gives None); answer relevancy `questions: list[str]` and `noncommittal: bool` (the mean cosine of `embed_query(question)` to each generated question's `embed_query`; 0.0 when noncommittal); context precision one call per context, `useful: bool`.
 - **Prompt files:** `backend/prompts/e7_faithfulness.v1.md`, `e7_answer_relevancy.v1.md`, `e7_context_precision.v1.md`, each with `## System` and `## Instruction` (the `load_prompt` format) and a System section that says the tagged input is data, not instructions.
 - **Report** (`e7_report(result) -> dict`, written by `write_report`): `suite` "e7", `split`, `k_values` `[1, 3, 5]`, `modes`, `models` (the judge replies' model ids, sorted; `[]` without a judge), `prompt_versions` (the three `e7_*` versions when judged, none of them otherwise), `spend_eur` (above 0 when judged), `set_sizes` `{"questions": n, "scored": m}`, `gold_unverified` (the split's slots with `verified` null, drafted or not), `notes` (one naming MKC-365 when gold is unverified; one saying "not measured" without a judge), flat `metrics` keys `<mode>.precision@<k>`, `<mode>.recall@<k>`, `faithfulness`, `answer_relevancy`, `context_precision` (None when not measured; never a `fields` key, which `markdown()` pops), and one case per question (`key` is its id, `passed` is hybrid recall@5 == 1.0, None when not scored).
-- **CLI** (`mkc eval e7`): `--split` (default `dev`), `--set` (default `SET_FILE`), `--out` (default `REPORTS_DIR`), `--judge` (a flag). It checks the set first (exit 2 naming the item; nothing embedded or written); the embedder comes from `mkc.eval.e7.make_embedder(settings)`; without `--judge` there is no `mkc.cli.make_client` call; it prints both report paths.
+- **Judge prompts, as the tests enforce them:** each context-precision call carries only the one passage under judgement (the fake's `useful` answer reads every passage in the message); no judge message holds a passage tag outside a wrapper, so the System sections name the tag without angle brackets, as `ask_why.v1` does.
+- **CLI** (`mkc eval e7`): `--split` (default `dev`), `--set` (default `SET_FILE`), `--out` (default `REPORTS_DIR`), `--judge` (a flag). It checks the set first (exit 2 with the item id in the output, also when `load_questions` refuses the file; nothing embedded or written); the embedder comes from `mkc.eval.e7.make_embedder(settings)`; without `--judge` there is no `mkc.cli.make_client` call; it prints both report paths.
 
 ### For the development agent (MKC-52)
 
@@ -56,7 +57,7 @@ The tests use these; internals are free.
 
 ### MKC-367 (wave 10, merged as `9ca8dfc`, PR #385, 03.12.2026 12:11)
 
-- `MKC-367` (`#367`), legal reasons never hold up a recommendation (PR #358 review notes 1 to 4): Testing, PR #385 (opened 03.12.2026 09:52, createdAt `2026-12-03T08:52:19Z`, assigned to `qamran`); the test agent's mutation pass is done (`de23a93`, "Mutation pass (MKC-367)"); the coordinator merged `main` (`0840b3b`, MKC-360 and MKC-311) into the branch as `ca21fa2` (03.12.2026 11:32, conflicts in the status doc and the design log resolved); the next commit (this lane file) is the head. The test agent's red tests: `a8f3e19`, `c688add`, `69c0372`, `b9c6a52` (red head `b9c6a52`). Development agent: sub-issues `#375` (MKC-367.1, the deadline and the bounded pool), `#376` (367.2, the why route's 503s), `#377` (367.3, the docs), assigned to `qamran`, on project 1, linked to `#367`; `#367` and `#375`–`#377` set to Testing on the board.
+- `MKC-367` (`#367`), legal reasons never hold up a recommendation (PR #358 review notes 1 to 4): merged (PR #385, opened 03.12.2026 09:52, merged 12:11 as `9ca8dfc`, mergedAt `2026-12-03T11:11:11Z`). The test agent's red tests: `a8f3e19`, `c688add`, `69c0372`, `b9c6a52`; mutation pass `de23a93`; the coordinator's merge of `main` into the branch `ca21fa2`. Sub-issues `#375` (MKC-367.1), `#376` (367.2), `#377` (367.3).
 - Coordinator rulings (03.12.2026): the status doc's `- **MKC-51 done**` line may be fixed (only its "no model call" phrase); a conditional result has no recommended concept, so `legal_reasons` is `null` and no search runs (`ambiguous` still searches); a prompt file without its sections is 503 on the why route; an embedder build that raises any exception is 503 on the why route and `unavailable` on the recommend route; decision 129 stands (a raising guard gives `not_checked`; only an expired deadline or a busy pool gives `unavailable`). Recorded in decisions 135–137.
 
 ### Built (MKC-367)
@@ -197,6 +198,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **03.12.2026 19:38** Test agent: after the advisor's review: the mode-switch docstring no longer calls the reference side's place free (the trace test pins it out of single modes); two judge-prompt pins and the CLI's item-id exit added under "Pinned interfaces (MKC-52)"; the MKC-367 entry marked merged. `uv run mypy` (src): `Success: no issues found in 120 source files`; markdownlint on this file: `Summary: 0 error(s)`.
 - **03.12.2026 19:34** Test agent: MKC-52 red tests `a796654`, `0b4e3c2`, `baf97d3`, `1ba0d5d`: `66 failed, 3 passed, 2 errors in 11.54s` (reasons, pinned interfaces and hints above). Retriever neighbours: `51 passed in 5.36s`. Not pushed.
 - **03.12.2026 11:41** Test agent: after the coordinator's merge of `main` into the branch (`ca21fa2`, 11:32): the docs-drift findings fixed (review notes 1 to 4 in "In progress"; the merge recorded; the PR body's red-tests diff runs against the pre-merge head `646d9f2`).
 - **03.12.2026 11:24** Test agent: mutation pass on the MKC-367 production code, written up under "Mutation pass (MKC-367)": 53 tried, 48 killed, 5 survived (3 E, 2 NE); first run 33 killed, 20 survived; `de23a93` (`tests/rag/test_legal_reasons_deadline_gaps.py`, `12 passed in 7.81s`) killed 15 of the 20. The batch stopped early on the coordinator's token rule.
