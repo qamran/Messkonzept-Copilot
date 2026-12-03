@@ -67,8 +67,8 @@ def test_a_git_init_without_a_tmp_path_is_named(init: str) -> None:
 def test_a_repeated_log_opts_on_a_continued_line_is_named(tmp_path: Path) -> None:
     job = (
         "jobs:\n  gitleaks:\n    steps:\n      - name: Scan\n        run: |\n"
-        "          /tmp/gitleaks git . --log-opts HEAD \\n            --log-opts --all\n"
+        "          /tmp/gitleaks git . --log-opts HEAD \\\n            --log-opts --all\n"
     )
     assert any("repeated" in p for p in check_workflows.gitleaks_problems(job))
-    one = job.replace(" \\n            --log-opts --all", "")
+    one = job.replace(" \\\n            --log-opts --all", "")
     assert not any("repeated" in p for p in check_workflows.gitleaks_problems(one))

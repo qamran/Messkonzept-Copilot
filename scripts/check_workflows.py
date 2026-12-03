@@ -278,7 +278,7 @@ def gitleaks_problems(text: str) -> list[str]:
     code = _strip_comments(job)
     where = f"{CI.as_posix()}: job 'gitleaks'"
     found: list[str] = []
-    commands = re.findall(r"gitleaks git [^\n]*", code.replace("\\n", " "))
+    commands = re.findall(r"gitleaks git [^\n]*", re.sub(r"\\\n\s*", " ", code))
     if any(len(re.findall(r"--log-opts\b", c)) > 1 for c in commands):
         found.append(f"{where}: a 'gitleaks git' line has a repeated --log-opts "
                      "(gitleaks keeps only the last one)")

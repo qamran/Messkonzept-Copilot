@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 11: MKC-391 workflow checks; wave 10 history below)
 
-**Last updated:** 03.12.2026, 19:33
+**Last updated:** 03.12.2026, 19:34
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -146,6 +146,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **03.12.2026 19:34** Development agent: MKC-391.1 fix: the line-break join in `gitleaks_problems` and its test both held a backslash and the letter n, not a line break (an escaping slip in the first commit), so the test passed without proving the rule. Now the join is a regex on a backslash and a real line break, and the test (a real line break in the job text) is red against the old line (`1 failed, 7 passed`) and green now (`8 passed`).
 - **03.12.2026 19:33** Development agent: MKC-391.3: decision 161 in the design doc section 18 (rows 133 and 134 point to it); the backlog section `### MKC-391`; this file ("Built for MKC-391", "For the status doc"). The status doc is left to the coordinator.
 - **03.12.2026 19:32** Development agent: MKC-391.2: `cd.yml`'s `Vercel CLI (pinned)` step runs each attempt as `timeout -k 10s 5m npm install ...`. `vercel_cli_problems` requires `-k <grace>` on every inner timeout, counts the grace towards the attempt when it compares both attempts with the step's `timeout-minutes`, and requires each install to be the condition of an `if ...; then`. `python scripts/check_workflows.py` exit 0; the two gaps files, the three Vercel CLI files and the two gitleaks files: `136 passed`. Changed test: `GOOD` in `test_vercel_cli_retry_mutants.py` uses `timeout -k 10s {t}` (reason below).
 - **03.12.2026 19:32** Development agent: sub-issues MKC-391.1 to 391.3 (#403–#405) created (board, parent #391, assigned, `In progress`). MKC-391.1: `gitleaks_problems` refuses a `gitleaks git` line with a repeated `--log-opts` (also over a `\` line break); `_range_self_test_problems` reads the path from the `git init` line (its last word must be `/tmp/<name>`), so `/tmp/gitleaks` no longer satisfies the rule. Cases 1 and 2 green; cases 3 and 4 wait for MKC-391.2 (`7 failed, 75 passed` on the two gaps files and the two gitleaks files).
