@@ -24,7 +24,7 @@ import check_workflows  # noqa: E402
 
 VERSION = "65.14.0"
 INSTALL = re.compile(r"npm install --global --ignore-scripts vercel@" + re.escape(VERSION) + r"\b")
-INNER = re.compile(r"\btimeout\s+(\d+)\s*([smh]?)\s+npm install\b")
+INNER = re.compile(r"\btimeout\s+(?:-k\s+\S+\s+)?(\d+)\s*([smh]?)\s+npm install\b")
 STEP_TIMEOUT = re.compile(r"^        timeout-minutes:\s*(\d+)\s*$", re.MULTILINE)
 LOOP = re.compile(r"\bfor\s+\w+\s+in\s+([\d ]+?)\s*;")
 UNITS = {"": 1, "s": 1, "m": 60, "h": 3600}
@@ -43,7 +43,7 @@ DEPLOY_RUN = (
 # One shape that meets every rule (2 attempts x 5 min = 10 min, step limit 12 min).
 GOOD_RUN = """\
 for attempt in 1 2; do
-  if timeout 5m npm install --global --ignore-scripts vercel@65.14.0; then
+  if timeout -k 10s 5m npm install --global --ignore-scripts vercel@65.14.0; then
     exit 0
   fi
   echo "::warning::Vercel CLI install attempt $attempt failed or timed out"
@@ -183,8 +183,8 @@ def test_a_good_step_is_accepted(tmp_path: Path) -> None:
 
 
 CASES: dict[str, Callable[[], str]] = {
-    "no inner timeout": lambda: _step_text(GOOD_RUN.replace("timeout 5m ", "")),
-    "inner timeout too long": lambda: _step_text(GOOD_RUN.replace("timeout 5m", "timeout 30m")),
+    "no inner timeout": lambda: _step_text(GOOD_RUN.replace("timeout -k 10s 5m ", "")),
+    "inner timeout too long": lambda: _step_text(GOOD_RUN.replace("5m npm", "30m npm")),
     "no retry": lambda: _step_text(GOOD_RUN.replace("in 1 2;", "in 1;")),
     "two retries": lambda: _step_text(GOOD_RUN.replace("in 1 2;", "in 1 2 3;")),
     "no step timeout": lambda: _step_text(GOOD_RUN, timeout=""),

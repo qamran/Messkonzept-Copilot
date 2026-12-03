@@ -1120,6 +1120,17 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] No PR-naming commit is required.
 - **As built (decision 142):** sub-issues MKC-396.1 to 396.3 (#397–#399); a PR is also updated after another migration or `uv.lock` PR merged; the coordinator approves the deploy gates only after `main`'s `ci` run is green.
 
+### MKC-391: Workflow checks catch the wave 10 review gaps
+
+- **Goal:** the workflow checks catch the gaps the wave 10 reviews found (PR #379 review notes 1 and 2, PR #390 review notes 1 and 2).
+- **Scope:** `scripts/check_workflows.py`: (1) the gitleaks range self-test's `/tmp/` rule reads the `git init` path; (2) a repeated `--log-opts` on a `gitleaks git` line is refused; (3) the `Vercel CLI (pinned)` step in `cd.yml` uses `timeout -k 10s 5m` and the checker requires `-k`; (4) the checker requires each install to be the condition of an `if`. Sub-issues MKC-391.1 to 391.3 (`#403`–`#405`).
+- **Depends on:** MKC-360, MKC-310 (done).
+- **Interfaces:** the problem lines: case 1 contains `git init`, case 2 `--log-opts` and `repeated`, case 3 `-k`, case 4 `if`.
+- **Test:** `test_workflow_checks_wave10_gaps.py` (a tmp copy of `.github/` per case), `test_workflow_checks_wave10_gaps_dev.py`, `test_workflow_checks_391_gaps.py` (the mutation pass's gap tests), `test_vercel_cli_retry_shell.py` (a fake `npm` that ignores SIGTERM).
+- **Success criteria:**
+  - [ ] All four cases are caught by the checker (or the shell test for 3).
+- **As built (decision 161):** gitleaks keeps the last of a repeated `--log-opts` (read from its source); the `-k` grace counts towards the attempt when the checker compares both attempts with the step's `timeout-minutes`.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
