@@ -53,12 +53,18 @@ const ITEMS = [
 
 type Route = (path: string, init?: RequestInit) => Response | undefined
 
-function serve(route: Route = () => undefined, list: unknown = ITEMS) {
+// The list leaves out the items answered with a 200, so a page that reloads the list after
+// an answer and one that drops the item locally both pass.
+function serve(route: Route = () => undefined, list: typeof ITEMS = ITEMS) {
+  const answered = new Set<string>()
   vi.mocked(apiFetch).mockImplementation(async (path: string, init?: RequestInit) => {
     const answer = route(path, init)
-    if (answer) return answer
+    if (answer) {
+      if (init?.method === 'POST' && answer.ok) answered.add(path.split('/').slice(-2).join('/'))
+      return answer
+    }
     if (path === '/api/eval/disagreements' && (init?.method ?? 'GET') === 'GET') {
-      return Response.json(list)
+      return Response.json(list.filter((i) => !answered.has(`${i.set}/${i.id}`)))
     }
     return Response.json({ detail: 'unexpected' }, { status: 500 })
   })
@@ -114,7 +120,7 @@ describe('EvalSetsPage (MKC-355)', () => {
 
   it('saves "no" as false with the version and the time the page opened, then drops the item', async () => {
     const before = Date.now()
-    serve((path, init) =>
+    serve((_path, init) =>
       init?.method === 'POST'
         ? Response.json({
             set: 'triage',
@@ -174,7 +180,7 @@ describe('EvalSetsPage (MKC-355)', () => {
   it('asks to reload when the set file changed (412) and keeps the item', async () => {
     serve((_path, init) =>
       init?.method === 'POST'
-        ? Response.json({ detail: 'the set file changed; reload' }, { status: 412 })
+        ? Response.json({ detail: 'precondition failed' }, { status: 412 })
         : undefined,
     )
     render(<EvalSetsPage />)

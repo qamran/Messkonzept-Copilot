@@ -208,6 +208,9 @@ def test_the_setting_names_the_directory(monkeypatch: pytest.MonkeyPatch, tmp_pa
 def test_an_empty_setting_reads_the_repo_sets(
     key: rsa.RSAPrivateKey, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    import mkc.api.eval_sets as eval_sets
+
+    assert SETS_DIR.parent == eval_sets.DEFAULT_SETS_DIR
     items = _items(_client(key, monkeypatch, None), key)
     expected = [
         (name, item.id)
@@ -227,6 +230,20 @@ def test_a_missing_directory_is_not_available_here(
     ):
         assert response.status_code == 503
         assert "not available here" in response.json()["detail"]
+
+
+def test_production_without_the_sets_is_not_available_here(
+    key: rsa.RSAPrivateKey, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Production: the setting is empty and the default directory (the repo's `eval/`) is not
+    in the image. The default is `mkc.api.eval_sets.DEFAULT_SETS_DIR`."""
+    import mkc.api.eval_sets as eval_sets
+
+    monkeypatch.setattr(eval_sets, "DEFAULT_SETS_DIR", tmp_path / "no-eval")
+    client = _client(key, monkeypatch, None)
+    response = client.get(LIST, headers=_admin(key))
+    assert response.status_code == 503
+    assert "not available here" in response.json()["detail"]
 
 
 # --- an answer -------------------------------------------------------------------------
@@ -299,18 +316,18 @@ def test_an_answer_that_breaks_check_set_is_refused(
     small = """\
 set: triage
 items:
-- id: tr-dev-01
+- id: small-a
   split: dev
   text: 'Messkonzept 1.1: Bezug ohne Erzeugung.'
   label: true
   origin: derived
-- id: tr-dev-02
+- id: small-b
   split: dev
   text: Deckblatt.
   label: false
   origin: drafted
   check: true
-- id: tr-test-01
+- id: small-c
   split: test
   text: Leere Seite.
   label: false
@@ -318,8 +335,8 @@ items:
 """
     root = write_sets(tmp_path, {**FILES, "triage": small})
     client = _client(key, monkeypatch, root)
-    version = _find(_items(client, key), "triage", "tr-dev-02")["version"]
-    response = _answer(client, key, "triage", "tr-dev-02", True, version)
+    version = _find(_items(client, key), "triage", "small-b")["version"]
+    response = _answer(client, key, "triage", "small-b", True, version)
     assert response.status_code == 422
     assert "dev" in str(response.json()["detail"])
     assert _file(root, "triage").read_text(encoding="utf-8") == small

@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 03.12.2026, 19:30
+**Last updated:** 03.12.2026, 19:35
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -24,26 +24,26 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ### Red tests (MKC-355)
 
-Red commits (insertions from `git log --shortstat`): `62328a0` (backend API, 686 in two files: the fixture module and the test file) and `8400227` (page and route, 274 in two files). Both are over 200 lines (test files only); the PR body discloses them. No live call.
+Red commits (insertions from `git log --shortstat`): `62328a0` (backend API, 686 in two files: the fixture module and the test file), `8400227` (page and route, 274 in two files), then `65ee095` (this file) and the fix commit after it (the advisor's check: the production 503 case, two assertions that could pass for the wrong reason, a TypeScript unused parameter). The two red commits are over 200 lines (test files only); the PR body discloses them. No live call.
 
 - **`backend/tests/eval/e8_form_fixtures.py`:** four small synthetic sets, written under a temporary `e8/` (the repo's sets hold no drafted item yet). They hold every near-miss: derived items, a drafted item whose check agrees (`tr-dev-06`), a drafted item already verified (`tr-dev-07`), and five disagreements (`EXPECTED`). Dev keeps two items of each class, so one answer leaves `check_set` empty.
-- **`backend/tests/eval/test_e8_form_api.py`** (22 tests). `cd backend; uv run pytest tests/eval/test_e8_form_api.py -q` gives "22 failed in 4.94s": 21 on `ModuleNotFoundError: No module named 'mkc.api.eval_sets'`, 1 on `AttributeError: 'Settings' object has no attribute 'eval_sets_dir'`. An autouse guard checks that the repo's own `eval/e8/*.yaml` stay byte-identical.
+- **`backend/tests/eval/test_e8_form_api.py`** (23 tests). `cd backend; uv run pytest tests/eval/test_e8_form_api.py -q` gives "23 failed in 1.79s": 22 on `ModuleNotFoundError: No module named 'mkc.api.eval_sets'`, 1 on `AttributeError: 'Settings' object has no attribute 'eval_sets_dir'`. An autouse guard checks that the repo's own `eval/e8/*.yaml` stay byte-identical.
   - Auth: 401 without a token, 403 without the admin role (list, answer, answers).
-  - The list is exactly `disagreements()` per set, in `SET_NAMES` order and file order. Each item has the source's text, label and check, the wired question's `instructions` and its choices. An empty setting reads the repo's sets. A missing directory gives 503 with "not available here" on both routes.
-  - An answer of `false` lands in `verified`; `check_set` stays empty; the other items are unchanged; the item leaves the list; the response carries a new version. A scope answer may be a third label. A non-label (a bool on scope, an unknown string, a string or null on a yes/no set) is 422, file unchanged. An answer that would break `check_set` (dev left with one class) is 422 naming `dev`, file unchanged.
+  - The list is exactly `disagreements()` per set, in `SET_NAMES` order and file order. Each item has the source's text, label and check, the wired question's `instructions` and its choices. An empty setting reads the repo's sets (`DEFAULT_SETS_DIR`). Production (the setting empty, the default directory absent) gives 503 with "not available here". A setting naming a missing directory gives 503 with "not available here" on both routes.
+  - An answer of `false` lands in `verified`; `check_set` stays empty; the other items are unchanged; the item leaves the list; the response carries a new version. A scope answer may be a third label. A non-label (a bool on scope, an unknown string, a string or null on a yes/no set) is 422, file unchanged. An answer that would break `check_set` (dev left with one class; item ids without "dev") is 422 naming `dev`, file unchanged.
   - File fidelity: the old lines stay, in order (header comment, umlauts, `set:`); 1 to 4 lines are added.
   - Unknown set or id: 404 naming it. A derived, agreeing or already verified item: 409 naming it, file unchanged.
   - `If-Match`: 428 without; 412 after an edit out of band, file unchanged. Two answers in one set: the old version is 412, the returned one works.
   - Atomic: `os.replace` raising gives a 5xx; the file is unchanged, no file is left over, the item is still listed.
   - Time: with `get_clock` overridden, `answered_at` is the clock's time. `GET /api/eval/answers` lists `{set, id, verified, answered_at, opened_at}` after a restart (a fresh app on the same directory), in the order given.
-- **`frontend/src/pages/EvalSetsPage.test.tsx`** (7 tests) and **`EvalSetsPage.route.test.tsx`** (3). `cd frontend; npx vitest run src/pages/EvalSetsPage.test.tsx src/pages/EvalSetsPage.route.test.tsx` gives "Test Files  2 failed (2)" and "Tests  3 failed (3)": the page file fails on the import (`Failed to resolve import "@/pages/EvalSetsPage"`), so its 7 tests are not counted; the 3 route tests fail on the missing heading, the missing "Admin role required" and the missing "Eval sets" link. `npm run typecheck` fails on the same import until the page exists. ESLint passes on both files.
+- **`frontend/src/pages/EvalSetsPage.test.tsx`** (7 tests) and **`EvalSetsPage.route.test.tsx`** (3). `cd frontend; npx vitest run src/pages/EvalSetsPage.test.tsx src/pages/EvalSetsPage.route.test.tsx` gives "Test Files  2 failed (2)" and "Tests  3 failed (3)": the page file fails on the import (`Failed to resolve import "@/pages/EvalSetsPage"`), so its 7 tests are not counted; the 3 route tests fail on the missing heading, the missing "Admin role required" and the missing "Eval sets" link. `npm run typecheck` gives one error only: `src/pages/EvalSetsPage.test.tsx(6,30): error TS2307: Cannot find module '@/pages/EvalSetsPage'`. ESLint passes on both files. The list mock leaves out items answered with a 200, so the page may reload the list after an answer or drop the item locally. The 412 mock's detail is "precondition failed", so the reload text must be the page's own.
   - Page: each item is a group named with its id, with its text, the question, "Label: <x>", "Cross-check: <y>" (yes/no for bools), one radio per choice and a "Save answer" button. Saving posts `{verified, opened_at}` with `If-Match: "<version>"`; `false` is sent as `false`; the item leaves the list; the next answer in the same set sends the returned version. A 412 shows an alert asking to reload and keeps the item. The 503 detail is shown. An empty list says "no disagreements".
   - Route: `/eval/sets` behind `RequireAdmin`, no `/api/eval` call for a non-admin, nav link "Eval sets".
 
 ### Pinned interfaces (MKC-355)
 
 - Backend module `mkc.api.eval_sets` with a dependency `get_clock()` that returns a callable giving an aware `datetime`; its router is included in `create_app` (one line).
-- Setting `Settings.eval_sets_dir: str` (`MKC_EVAL_SETS_DIR`): the directory holding `e8/<set>.yaml`; empty means the repo's `eval/`. A directory that does not exist: 503 with a detail containing "not available here". The tests set the env var before they build `Settings`, so reading it from the `Settings` passed to `create_app` or through `Depends(get_settings)` both work.
+- Setting `Settings.eval_sets_dir: str` (`MKC_EVAL_SETS_DIR`): the directory holding `e8/<set>.yaml`; empty means `mkc.api.eval_sets.DEFAULT_SETS_DIR`, which equals the repo's `eval/` (`SETS_DIR.parent`) and is read at request time (the production test patches it to a missing path). A directory that does not exist: 503 with a detail containing "not available here". The tests set the env var before they build `Settings`, so reading it from the `Settings` passed to `create_app` or through `Depends(get_settings)` both work.
 - `GET /api/eval/disagreements` (admin): a list of `{suite: "e8", set, id, text, label, check, question, choices, version}`. `choices` is `list(SCOPE_QUESTION.criteria)` for scope and `[true, false]` otherwise. `question` is the wired question's `instructions` (`SCOPE_QUESTION`, `stated_question(FACT_TEXT[fact])`, `INJECTION_QUESTION`, `PAGE_QUESTION`). `version` is the set file's version: any change to the file changes it.
 - `POST /api/eval/disagreements/{set}/{id}` (admin), header `If-Match: "<version>"`, body `{"verified": <label>, "opened_at": <ISO datetime, optional>}`: 200 with `{set, id, verified, version, answered_at}`; 428, 412, 404, 409, 422 and 503 as above.
 - `GET /api/eval/answers` (admin): the answers given, oldest first, `{set, id, verified, answered_at, opened_at}`, kept on disk.
@@ -62,11 +62,12 @@ Red commits (insertions from `git log --shortstat`): `62328a0` (backend API, 686
 1. **Page opened:** the page sends `opened_at` (when it loaded) with each answer; the server stamps `answered_at` with its clock. MKC-365 can sum the hours from these pairs. An explicit "session" record instead would be an additive change.
 2. **Settled items are 409**, not 404: they exist but are not open.
 3. **Version per set file**, not per item: after one answer the page uses the returned version for the next item of the same set (tested); another open tab gets a 412.
-4. **Decisions 149–151:** the development agent writes them (design section 18, ADR); the test agent wrote none.
+4. **A correct label can be refused:** an answer that would leave the set failing `check_set` (e.g. dev with one class) is 422, the file unchanged. The page shows the detail; the set needs another item before that answer fits.
+5. **Decisions 149–151:** the development agent writes them (design section 18, ADR); the test agent wrote none.
 
 ### MKC-48 (merged, PR #359, merge commit `004a612`)
 
-- `MKC-48` (`#48`), E8 decision-layer evaluation (feature 68): PR #359 (assigned `qamran`; ticket and sub-issues in `Testing`), built by the development agent on the test agent's red tests (sub-issues MKC-48.1 to 48.4, `#351`–`#354`); decisions 124 to 126, ADR 004 amendment, status doc and runbook updated. Follow-up for the user's form: MKC-355 (`#355`, Backlog). No live call. Waits for the final eval: the user's verification of the sets, the live run of both backends, the real tuning and pinning. Carried from the MKC-47 review: N4 fixed (decision 126); N5: the tuning addresses it (decision 125).
+- `MKC-48` (`#48`), E8 decision-layer evaluation (feature 68): PR #359 (assigned `qamran`; merged on 03.12.2026 as `004a612`), built by the development agent on the test agent's red tests (sub-issues MKC-48.1 to 48.4, `#351`–`#354`); decisions 124 to 126, ADR 004 amendment, status doc and runbook updated. Follow-up for the user's form: MKC-355 (`#355`, Backlog). No live call. Waits for the final eval: the user's verification of the sets, the live run of both backends, the real tuning and pinning. Carried from the MKC-47 review: N4 fixed (decision 126); N5: the tuning addresses it (decision 125).
 
 ### Development (MKC-48)
 
@@ -389,7 +390,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. MKC-48: PR #359; review round 1 FAIL (two stale doc lines, note N1), fixes in this round; then the re-check. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. MKC-317's two facts have their `stated` items (`6baaabe`).
+1. MKC-355: the development agent creates the sub-issues (assigned `qamran`, on the board, linked to #355), builds `mkc.api.eval_sets`, the setting block, the page and `lib/evalSets.ts` on these red tests, writes decisions 149–151 and the runbook section, runs the gate once and opens the PR. Then the test agent's mutation pass (at most 20 mutants).
+2. Done (MKC-48 merged as `004a612`), kept for the record: MKC-48: PR #359; review round 1 FAIL (two stale doc lines, note N1), fixes in this round; then the re-check. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. MKC-317's two facts have their `stated` items (`6baaabe`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
 3. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
 
@@ -400,6 +402,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **03.12.2026 19:35** Test agent (MKC-355): fixes from the advisor's check. Added the production 503 test (setting empty, `DEFAULT_SETS_DIR` missing); the `check_set` refusal set uses ids without "dev"; the 412 mock no longer says "reload"; the page list mock drops answered items; an unused `path` parameter renamed. Backend: "23 failed in 1.79s" (22 on the missing module, 1 on the missing setting). Frontend: "Test Files  2 failed (2)", "Tests  3 failed (3)"; `npm run typecheck`: one error, TS2307 for `@/pages/EvalSetsPage`.
 
 - **03.12.2026 19:30** Test agent (MKC-355): red tests committed on `mkc-355-e8-form` (`62328a0` backend, `8400227` frontend). Backend: "22 failed in 4.94s" (21 on `ModuleNotFoundError: No module named 'mkc.api.eval_sets'`, 1 on the missing `eval_sets_dir`). Frontend: "Test Files  2 failed (2)", "Tests  3 failed (3)" (the page file fails on the missing import). Not pushed.
 
