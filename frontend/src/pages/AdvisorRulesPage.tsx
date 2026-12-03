@@ -1,3 +1,4 @@
+import { useUser } from '@clerk/react'
 import { useEffect, useId, useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 
@@ -38,6 +39,15 @@ function writeRuleParam(id: string): void {
   const url = new URL(window.location.href)
   url.searchParams.set('rule', id)
   window.history.replaceState(window.history.state, '', url)
+}
+
+type SignedIn = ReturnType<typeof useUser>['user']
+
+/** MKC-311.2: who verified a rule, never the raw Clerk id. Other admins' names would need
+ * Clerk's backend API, which the frontend does not call. */
+function verifiedByName(id: string | null, me: SignedIn): string {
+  if (me && id === me.id) return me.fullName || me.primaryEmailAddress?.emailAddress || 'you'
+  return id ? `another admin (…${id.slice(-4)})` : 'another admin'
 }
 
 function message(error: unknown): string {
@@ -120,6 +130,7 @@ function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOp
   const [body, setBody] = useState<RuleBody>(() => bodyOf(row))
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const { user } = useUser()
   const citation = row.provenance.citation
   const needs = needsSentence(row.concept)
 
@@ -140,7 +151,7 @@ function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOp
   if (row.status === 'human_verified' && row.verified_at) {
     actions = (
       <p className="text-sm">
-        Verified by {row.verified_by} at <time dateTime={row.verified_at}>{row.verified_at}</time>
+        Verified by {verifiedByName(row.verified_by, user)} at <time dateTime={row.verified_at}>{row.verified_at}</time>
       </p>
     )
   } else if (editing) {
