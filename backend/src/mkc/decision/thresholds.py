@@ -8,8 +8,8 @@ the text and keeps the page.
 `DEFAULT_BANDS` holds the shipped defaults, one band per wired decision. They are wide on
 purpose: a coin flip is never confident. MKC-48 (E8) tunes them on the dev split and pins
 them per model id in `BANDS_FILE` (`load_bands`, `pin_bands`); the wiring reads the bands of
-the model that answered (`bands_for`), and a model or band not pinned keeps its default. For a Choice (the
-scope guard), the band is compared with the answer's `confidence`.
+the model that answered (`bands_for`), and a model or band not pinned keeps its default. For
+a Choice (the scope guard), the band is compared with the answer's `confidence`.
 """
 
 import logging
