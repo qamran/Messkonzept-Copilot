@@ -43,6 +43,7 @@ def test_roles_match_the_ticket() -> None:
         "infer_lbs",  # MKC-28, coordinator ruling 3
         "decide",  # MKC-47, coordinator ruling 2 (lane C)
         "rule_draft", "rule_check",  # MKC-37, new ruling 1 (lane B)
+        "e3_judge",  # MKC-39, coordinator ruling 1 of 03.12.2026 (lane B)
         "e7_judge",  # MKC-52, coordinator ruling 2 (lane D)
     }  # fmt: skip
     assert set(ROLES) == set(get_args(Role))
