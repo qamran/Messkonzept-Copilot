@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.db.models import Messkonzept
 from mkc.harness.drafts import body_hash
-from tests.catalogue.revise import catalogue_rows, committed, history, normal, revise
+from tests.catalogue.revise import catalogue_rows, committed, history, normal, revise, reviser
 from tests.extraction.validation import G_ON_Z2, LABEL_MISSING, meter
 from tests.review.desk import Desk, client
 
@@ -134,3 +134,27 @@ def test_a_body_may_keep_the_document_name_of_the_body_it_replaces(
                    sessions=sessions)  # fmt: skip
     assert other.status_code == 422, other.text
     assert _codes(other) == ["record_key_mismatch"]
+
+
+# --- decision 141: a revision replaces an invalid stored body --------------------------------
+
+
+def test_a_revision_replaces_an_invalid_stored_body(sessions: sessionmaker[Session]) -> None:
+    desk = Desk(sessions)
+    with sessions.begin() as session:
+        row = Messkonzept(
+            document_hash=desk.digest, concept_key="3", body={"operator": desk.operator_id,
+            "number": "3", "title": "Synthetic broken record"}, body_hash="e" * 64,
+            approved_by="user_importer", approved_at=AT,
+        )  # fmt: skip
+        session.add(row)
+        session.flush()
+        record_id = row.id
+    api = client(desk.store)
+    assert api.get("/api/catalogue", headers=reviser()).json()["invalid"] != []
+
+    response = revise(api, record_id, desk.body("Konzept 3"), if_match=f'"{"e" * 64}"')
+
+    assert response.status_code == 200, response.text
+    listed = api.get("/api/catalogue", headers=reviser()).json()
+    assert listed["invalid"] == [] and "Konzept 3" in str(listed["operators"])
