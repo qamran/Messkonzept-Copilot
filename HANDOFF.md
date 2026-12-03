@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 03.12.2026, 09:22
+**Last updated:** 03.12.2026, 09:32
 
 This file is how agents resume work after a session restart.
 
@@ -375,6 +375,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **03.12.2026 09:32** The backlog has a new section "Roadmap by wave": past waves 1 to 9, wave 10, and the plan to release (waves 11 to 15, optional tickets), at the user's request. The coordinator checks each new wave against it. The user's local copy is in the gitignored `internal/` folder.
 - **03.12.2026 09:22** The backlog's "Parallel lanes and waves" now has lane G's row and the wave 10 line (the user asked where the wave plan is documented).
 - **03.12.2026 09:10** PR #368 (MKC-322, wave 9's close): review round 2 PASS (comment 7366329956, 03:13:10Z = 04:13); merged as `2483fd8` (03:13:14Z = 04:13); #322 closed and Done. `turing` pushed at 04:13:41: both `2483fd8`. `cd` run 47025950922: both `production` gates approved; jobs `image` 03:13:20Z–03:17:29Z, `backend` 03:17:38Z–03:18:21Z, `frontend` 03:18:35Z–03:19:21Z; run `success`. New session: MKC-37's sub-issues #296–#303 (still open in `Testing` after PR #306) closed and set to Done. Wave 10 started: #369 opened; #360, #367, #311 and #288 assigned and `In progress`, #310 `Ready` (after #360 in lane G); the old worktrees `<lanes>/lane-a` (MKC-31, merged) and `lane-b-next` (MKC-307, merged) were clean and reused; Docker Desktop and the Compose DB started.
 - **03.12.2026 04:04** PR #368: the wider drift recheck at `f36f93c` FOUND "Waiting now: nothing" (the user's production tasks are waiting) and the `gitleaks` count (17 PR `ci` runs by GitHub's list, not 15); fixed here, with "today's reviews" dated.

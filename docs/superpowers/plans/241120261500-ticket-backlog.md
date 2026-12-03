@@ -72,6 +72,30 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
+## Roadmap by wave
+
+Added 03.12.2026 (MKC-369, the user asked for a plan to the end). Past waves are as built; waves 11 to 15 are the plan, built from each open ticket's "Depends on" line. The coordinator checks each new wave against this table and updates it when the plan changes. Follow-ups found in reviews join the nearest wave.
+
+| Wave | Tickets | State |
+|---|---|---|
+| Before lanes | MKC-1 to MKC-20 (foundation, pipeline, harness core), MKC-168 (parallel lanes) | done 23.–27.11.2026 |
+| 1 | MKC-21 (A), MKC-36 (B), MKC-46 (C), MKC-49 (D) | done 27.11.2026 |
+| 2 | MKC-27 (A2), MKC-22 (A), MKC-50 (D) | done 28.11.2026 |
+| 3 | MKC-23 (A) | done 28.11.2026 |
+| 4 | MKC-25 (A), MKC-24 (A2) | done 30.11.2026 |
+| 5 | MKC-26 (A) | done 30.11.2026 |
+| 6 | MKC-28 (A), MKC-47 (C), MKC-29 (A, pipelined) | done 30.11.2026 |
+| 7 | MKC-30 (A) | done 01.12.2026 |
+| 8 | MKC-31 (A); MKC-37, MKC-307, MKC-38, MKC-313, MKC-315 (B) | done 02.12.2026 |
+| 9 | MKC-309, MKC-40 (E), MKC-41 (F), MKC-333 (E), MKC-317 (B), MKC-334 and MKC-305 (G), MKC-48 (C), MKC-51 (D) | done 03.12.2026 |
+| 10 | MKC-360 then MKC-310 (G), MKC-367 (D), MKC-311 (B), MKC-288 (A) | in progress |
+| 11 | MKC-32 (E4), MKC-33 (E5), MKC-39 (E3), MKC-52 (E7), MKC-355 (E8 form), MKC-43 (public demo) | planned; runners built and tested on replay, no live calls |
+| 12 | MKC-34 (E6), MKC-35 (CI eval gate) | planned |
+| 13 | MKC-42 (eval report page) | planned; needs MKC-31 to MKC-35 and MKC-39 |
+| 14 | MKC-365 (final live evaluation run), then MKC-53 (re-run E3/E5, update the release; may fold into MKC-365) | planned; the one live run, after the product is built |
+| 15 | MKC-44 (README, security notes, runbook, demo script, presentation), then MKC-45 (showcase upload, the user's task) | planned; the release |
+| Optional | MKC-54 (MCP server), MKC-55 (LangGraph arm), MKC-56 (third operator), MKC-57 to MKC-60 (deferred) | only if time is left |
+
 ## Ticket format
 
 Every ticket, issue and sub-issue on the board uses this template (also as the GitHub issue template, created in MKC-1):
