@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 03.12.2026, 09:11
+**Last updated:** 03.12.2026, 09:26
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -14,7 +14,12 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 ### MKC-311 (`#311`, rule review: a double click on Verify verifies the next rule)
 
 - **Rulings (coordinator, wave 10):** after a verify stay on the verified rule with "Next rule" elsewhere (the next rule opens only on that click); "Verify" disabled in flight; "Verified by" shows the signed-in user's full name, else primary email, else "you" for their own id, and "another admin" plus the id's last 4 characters for another id; no backend lookup.
-- **State:** red tests committed by the test agent (below). The development agent is next.
+- **Sub-issues** (on the board, assigned to `qamran`, In progress): `#373` MKC-311.1 (verify once, also after a remount), `#374` MKC-311.2 ("Verified by" shows a readable name).
+- **Root cause (decision 138):** bounded search, no live call, no production read. Ruled out by the code: a verify reply with another id (`verify_rule` answers with the stored row's id; another id would leave the row open, not move), an unset `openId` (index 0 stays the verified row) and the layout ("Next rule" is the header arrow). The one page path that reproduces the report is a **remount**: `reviewed` and `openId` live in the page, so a remount (`RequireAdmin` renders nothing while Clerk's `useUser` is not loaded; a reload) reads the rows again, the verified rule drops out (no longer `needs_review`) and the first remaining rule opens with an armed "Verify" at the same spot. Rule ids sort `stromnetz-berlin-1-2-prose` directly before `stromnetz-berlin-1-prose`. Red test `AdvisorRulesPage.remount.test.tsx` (2 tests, `c00fc4c`). Not proven: what remounted the page in production.
+- **Built:** the open rule's id in the URL (`?rule=<id>`, `d5e3574`); "Verified by" from `useUser()` (`00fc4c3`). The test agent's double-click tests were green on the unchanged page (pins); "Next rule" stays the header arrow; "Verify" was already disabled in flight.
+- **Changed older tests (reason also in the PR body):** the 11 older `AdvisorRulesPage.*.test.tsx` files mock `@clerk/react` (`useUser` as a plain function: the real hook throws outside `ClerkProvider`); 5 assertions in `.edit`, `.gaps` (2), `.review` and `.test` expect "verified by Ada Admin" (the mock's name) instead of the raw id `user_admin_1`; `.test`'s header comment says "Verified by <name>". The test agent's `verifyOnce` file is unchanged.
+- **Not in the ticket:** "Sent to review by" still shows the Clerk id.
+- **State:** built; the gate and the PR are next.
 
 #### MKC-311 red tests (test agent, 03.12.2026)
 
@@ -498,10 +503,11 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. Now: PR #357 waits for the review agent (Fable) once `gh pr checks` is green at the head; on PASS it merges.
-2. Then the deploy, `mkc advisor rules sync` in production (coordinator), and the user's production try of the 'yes' case (criterion 2).
+1. Now: MKC-311's gate run, the PR, then the test agent's mutation pass and the review.
 
 ## Recent log
+
+- **03.12.2026 09:26** Development agent: MKC-311 root-cause search (decision 138): a remount loses the page's state and opens the next rule; red test `c00fc4c`, fix `d5e3574` (open rule in the URL), "Verified by" `00fc4c3`; sub-issues #373 and #374. `npx vitest run src/pages/AdvisorRulesPage`: `Tests  58 passed (58)`.
 
 - **03.12.2026 00:51** Test agent: docs-drift fixes after the coordinator's merge of `main` (`25c84d0`): "Next steps" names the review, merge, deploy, rules sync and the user's try; the sub-issues are Testing in the "State" line.
 - **03.12.2026 00:37** Test agent: MKC-317 mutation pass on `199556a` (section above): backend 66 tried, 61 killed, 5 survived (all E or NE); frontend 42 tried, 42 killed. Gap tests `7dd0c0c` (`test_separating_gaps.py`, 9) and `24b037b` (2 frontend files, 4); no production file changed.
