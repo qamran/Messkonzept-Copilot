@@ -1,15 +1,47 @@
-# Lane G: process tickets (wave 10: gitleaks range, Vercel CLI retry)
+# Lane G: process tickets (wave 11: MKC-391 workflow checks; wave 10 history below)
 
-**Last updated:** 03.12.2026, 11:41
+**Last updated:** 03.12.2026, 19:26
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-360` (gitleaks scans only the PR's own history) -> `MKC-310` (Vercel CLI install retry, now in progress; MKC-360 is merged)
-- **Branch and worktree:** `mkc-310-vercel-cli-retry` in `mkc-lanes/lane-g`, cut from `main` `0d9902f` (MKC-360 merged as PR #379); lane DB `mkc_lane_g`
-- **Owns:** `.github/workflows/ci.yml` (job `gitleaks` only), later `cd.yml` (the frontend job's CLI install step only), `scripts/check_workflows.py` and its tests, the gitleaks lines of ADR 005 / the design doc's CI notes, `.gitleaksignore` (every entry stays)
-- **Decision numbers:** 133 (MKC-360), 134 (MKC-310)
+- **Tickets, in order:** `MKC-391` (#391, workflow checks catch the wave 10 review gaps; wave 11, a small process ticket, Sonnet lane)
+- **Branch and worktree:** `mkc-391-workflow-checks` in `mkc-lanes/lane-g`, cut from `main` `1371dae`; lane DB `mkc_lane_g`
+- **Owns:** `scripts/check_workflows.py` and its tests, the CI/CD workflow step lines the four cases name (`ci.yml` gitleaks range self-test and scan lines, `cd.yml` `Vercel CLI (pinned)` step), the shell test `backend/tests/test_vercel_cli_retry_shell.py`
+- **Decision numbers:** 161 if a decision is needed
+
+### Coordinator rulings (03.12.2026)
+
+1. Four cases, each its own red test and its own problem line: (1) the gitleaks `/tmp/\w+` rule is tied to the self-test's `git init` path, so `/tmp/gitleaks` or another unrelated `/tmp` path no longer satisfies it; (2) a scan line with a repeated `--log-opts` flag is refused (find what gitleaks does with a repeated flag from its docs or source; record it); (3) the `Vercel CLI (pinned)` step uses `timeout -k 10s 5m` and the shell test covers `-k`; (4) `check_workflows.py` refuses the Vercel CLI install step without its `if`.
+2. Grants: `scripts/check_workflows.py` and its tests, the CI/CD workflow step lines the cases name, the shell test. Decision 161 if needed.
+3. Keep it small.
 
 ## In progress
+
+- `MKC-391` (`#391`): test agent phase done (red tests below); next: the development agent (sub-issues, checker rules, workflow lines, decision 161 if needed).
+
+### Red tests for MKC-391 (test agent, 03.12.2026)
+
+- New file `backend/tests/test_workflow_checks_wave10_gaps.py` (each case builds a variant in a tmp copy of `.github/` and expects its own problem line); shell test additions in `backend/tests/test_vercel_cli_retry_shell.py`.
+- Finding for case 2 (from source, not guessed): gitleaks `cmd/git.go` declares `gitCmd.Flags().String("log-opts", "", "git log options")`; spf13/pflag's `stringValue.Set` overwrites, so with a repeated flag the LAST value wins. An earlier `--log-opts HEAD` would hide a later `--all` while the checker (first match) passes.
+- Case 1: `git init` to `.`, `/home/runner/rangetest`, `$RUNNER_TEMP/rangetest` (other lines still name `/tmp/rangetest`, scans name `/tmp/gitleaks`) must give a problem line containing `git init`. A different path under `/tmp/` (`/tmp/other-throwaway`) must not.
+- Case 2: four repeated spellings on the scan step, and one on the self-test's ranged scan, must give a line containing `--log-opts` and `repeated`. A single flag must not.
+- Case 3: `timeout -k 10s 5m` accepted (the `VERCEL_CLI_TIMEOUT` regex must allow `-k <grace>`); `timeout 5m`, `timeout 300`, `timeout 300s` without `-k` give a Vercel CLI line containing `-k`; the real `cd.yml` step contains `timeout -k 10s 5m npm install`. Shell test: fake `npm` can now ignore SIGTERM (`DEAF_CALLS`); with the real step scaled to `timeout -k 1s 2s`, a deaf first attempt is killed and retried (2 calls, exit 0).
+- Case 4: a bare install and an install outside the `if` condition give a Vercel CLI line matching `if`; the `if timeout ...; then` form gives none.
+- Changed wave 10 tests (reason: the new rule makes `timeout -k` the required shape): in `test_vercel_cli_retry.py` the `INNER` regex allows `-k <grace>`, `GOOD_RUN` uses `timeout -k 10s 5m`, and two `CASES` replacements follow; in `test_vercel_cli_retry_shell.py` `INNER`/`_scaled` keep `-k 1s` when present. `test_a_good_step_is_accepted` is now red until the checker accepts `-k`.
+- Red run, `uv run pytest tests/test_workflow_checks_wave10_gaps.py tests/test_vercel_cli_retry.py tests/test_vercel_cli_retry_shell.py tests/test_vercel_cli_retry_mutants.py tests/test_gitleaks_range.py tests/test_gitleaks_range_mutants.py -q`: `18 failed, 110 passed in 18.67s`. Each failure is a missing rule or a missing `-k` in `cd.yml`, not a broken fixture.
+
+### Pinned interfaces
+
+- Problem wording only: case 1 line contains `git init`; case 2 contains `--log-opts` and `repeated`; case 3 contains `-k`; case 4 matches `if`. All other wording, helper names and regexes are free.
+
+### For the development agent
+
+- Case 3 needs `VERCEL_CLI_TIMEOUT` to allow `(?:-k\s+\S+\s+)?`; also require `-k`. Update `cd.yml` to `timeout -k 10s 5m`.
+- Case 4: require each `npm install` to sit inside an `if ...; then` condition.
+- Case 1: take the `git init` path and require it to start with `/tmp/`, ideally the same path as `git -C` and the scan.
+- Case 2: count `--log-opts` occurrences per `gitleaks git` line (also `=` form).
+- Update the module docstring of `check_workflows.py`; decision 161 only if you think one is needed.
+
 
 - `MKC-310` (`#310`): built (sub-issues MKC-310.1 to 310.3, #387–#389); PR #390 open (assigned to `qamran`), #310 and #387–#389 in `Testing`; the test agent's mutation pass is done. Next: review. Ruling: the retry sits inside the frontend job's `Vercel CLI (pinned)` step (a step `timeout-minutes` alone kills the step and retries nothing): each attempt under an inner `timeout`, one retry, a step `timeout-minutes` above both attempts; no new action; no change to the deploy steps. Decision 134.
 
@@ -96,6 +128,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **03.12.2026 19:26** Test agent: MKC-391 started on `mkc-391-workflow-checks` (from `main` `1371dae`); red tests for the four cases in `tests/test_workflow_checks_wave10_gaps.py` and the shell test; `18 failed, 110 passed`.
 - **03.12.2026 11:41** Test agent: docs-drift fix: the 10:33 entry said decision row 134 was already on `main`; only the status doc's number row was, the design doc row is added in this branch.
 - **03.12.2026 11:31** Test agent: the gate at `32aa967` failed only ruff on the new gap-test file (an unused `noqa`, formatting); fixed in the next commit.
 - **03.12.2026 11:24** Test agent: mutation pass on PR #390 (capped at 20 mutants): 20 tried, 9 killed, 11 survived (2 E, 9 gaps); gap tests `0bc2087` (`backend/tests/test_vercel_cli_retry_mutants.py`, 18 cases) leave 18 killed, 2 survived (both E). No production code changed.
