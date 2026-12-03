@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 03.12.2026, 09:24
+**Last updated:** 03.12.2026, 09:27
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -17,7 +17,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 - **Sub-issues** (on the board, assigned to `qamran`, In progress): `#373` MKC-311.1 (verify once, also after a remount), `#374` MKC-311.2 ("Verified by" shows a readable name).
 - **Root cause (decision 138):** bounded search, no live call, no production read. Ruled out by the code: a verify reply with another id (`verify_rule` answers with the stored row's id; another id would leave the row open, not move), an unset `openId` (index 0 stays the verified row) and the layout ("Next rule" is the header arrow). The one page path that reproduces the report is a **remount**: `reviewed` and `openId` live in the page, so a remount (`RequireAdmin` renders nothing while Clerk's `useUser` is not loaded; a reload) reads the rows again, the verified rule drops out (no longer `needs_review`) and the first remaining rule opens with an armed "Verify" at the same spot. Rule ids sort `stromnetz-berlin-1-2-prose` directly before `stromnetz-berlin-1-prose`. Red test `AdvisorRulesPage.remount.test.tsx` (2 tests, `c00fc4c`). Not proven: what remounted the page in production.
 - **Built:** the open rule's id in the URL (`?rule=<id>`, `d5e3574`); "Verified by" from `useUser()` (`00fc4c3`). The test agent's double-click tests were green on the unchanged page (pins); "Next rule" stays the header arrow; "Verify" was already disabled in flight.
-- **Changed older tests (reason also in the PR body):** the 11 older `AdvisorRulesPage.*.test.tsx` files mock `@clerk/react` (`useUser` as a plain function: the real hook throws outside `ClerkProvider`); 5 assertions in `.edit`, `.gaps` (2), `.review` and `.test` expect "verified by Ada Admin" (the mock's name) instead of the raw id `user_admin_1`; `.test`'s header comment says "Verified by <name>". The test agent's `verifyOnce` file is unchanged.
+- **Changed older tests (reason also in the PR body):** the 11 older `AdvisorRulesPage.*.test.tsx` files mock `@clerk/react` (`useUser` as a plain function: the real hook throws outside `ClerkProvider`); 5 assertions in `.edit`, `.gaps` (2), `.review` and `.test` expect "verified by Ada Admin" (the mock's name) instead of the raw id `user_admin_1`; `.test`'s header comment says `Verified by <name>`. The test agent's `verifyOnce` file is unchanged.
 - **Not in the ticket:** "Sent to review by" still shows the Clerk id.
 - **State:** built; the gate and the PR are next.
 
@@ -26,7 +26,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 `frontend/src/pages/AdvisorRulesPage.verifyOnce.test.tsx` (8 tests). Pinned names and texts:
 
 - Buttons "Verify" (exact), "Edit", "Next rule" (exactly one button of that name on the page, now and after a verify: the progress arrow or a text button replacing it).
-- After a verify the region of the verified rule stays and shows "Verified by <who>"; no button named "Verify" exists on the page until "Next rule" is clicked; the next rule then opens, unverified, with an enabled "Verify".
+- After a verify the region of the verified rule stays and shows `Verified by <who>`; no button named "Verify" exists on the page until "Next rule" is clicked; the next rule then opens, unverified, with an enabled "Verify".
 - "Verify" is disabled while the request is in flight; one request only.
 - `<who>`: own Clerk id -> `fullName`, else `primaryEmailAddress.emailAddress`, else "you"; another id -> "another admin" and the last 4 characters (the id `user_admin_1` gives `in_1`), never the whole id. The page reads `useUser()` from `@clerk/react` (mocked in the tests with `id`, `fullName`, `primaryEmailAddress`).
 
