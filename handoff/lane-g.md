@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 10: gitleaks range, Vercel CLI retry)
 
-**Last updated:** 03.12.2026, 11:24
+**Last updated:** 03.12.2026, 11:31
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -96,6 +96,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **03.12.2026 11:31** Test agent: the gate at `32aa967` failed only ruff on the new gap-test file (an unused `noqa`, formatting); fixed in the next commit.
 - **03.12.2026 11:24** Test agent: mutation pass on PR #390 (capped at 20 mutants): 20 tried, 9 killed, 11 survived (2 E, 9 gaps); gap tests `0bc2087` (`backend/tests/test_vercel_cli_retry_mutants.py`, 18 cases) leave 18 killed, 2 survived (both E). No production code changed.
 - **03.12.2026 10:49** Development agent: PR #390 opened (assigned to `qamran`); #310 and sub-issues #387–#389 set to `Testing`. The gate at `495e7de` exited 0 (`2985 passed, 5 skipped, 24 deselected, 6 warnings in 365.44s (0:06:05)`); `pr_docs_report.py --body` exit 0 (one warning: the backlog has no MKC-310 section). The first gate run failed one test on a Windows socket error (`tests/rag/test_retriever.py::test_k_below_one_is_refused[0]`, port 5433 `Address already in use (0x00002740/10048)`), `2984 passed, 5 skipped, 24 deselected, 6 warnings, 1 error`; the rerun passed. This commit names the PR.
 - **03.12.2026 10:33** Development agent: MKC-310.3: decision 134 in the design doc section 18; the status doc section `## Vercel CLI install (MKC-310)` and its stamp (row 134 of the decision table was already on `main`). The runbook's "Deploy and rollback" lists the frontend job's pull, build and deploy, not the install, so it needs no change; the backlog has no MKC-310 section (not this lane's file).

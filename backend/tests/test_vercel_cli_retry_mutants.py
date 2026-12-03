@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-import check_workflows  # noqa: E402
+import check_workflows
 
 GOOD = """\
 for attempt in 1 2; do
@@ -69,8 +69,10 @@ def test_three_attempts_are_named_as_such() -> None:
 
 
 def test_an_exit_1_only_inside_the_loop_is_not_enough() -> None:
-    run = GOOD.format(t="5m").replace("    exit 0\n", "    exit 1\n").replace(
-        'echo "::error::failed after 2 attempts"\nexit 1\n', "true\n"
+    run = (
+        GOOD.format(t="5m")
+        .replace("    exit 0\n", "    exit 1\n")
+        .replace('echo "::error::failed after 2 attempts"\nexit 1\n', "true\n")
     )
     assert "must 'exit 1' after the last attempt" in _problems(_job(run))
 
