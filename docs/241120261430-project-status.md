@@ -218,8 +218,12 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 130 | lane E, runs page (MKC-333; not used) | 9 |
 | 131 | lane G, gate report (MKC-334) | 9 |
 | 132 | lane G, written times (MKC-305) | 9 |
-| 135–137 | lane D, RAG (MKC-367) | 10 |
-| 133– | later waves: the coordinator assigns blocks when a wave starts | 10 |
+| 133 | lane G, gitleaks range (MKC-360) | 10 |
+| 134 | lane G, Vercel CLI install (MKC-310) | 10 |
+| 135–137 | lane D, legal reasons deadline (MKC-367) | 10 |
+| 138 | lane B, verify once (MKC-311) | 10 |
+| 139–141 | lane A, revise a committed record (MKC-288) | 10 |
+| 142– | later waves: the coordinator assigns blocks when a wave starts | 11 |
 
 ## Open items
 
@@ -537,3 +541,26 @@ User choices:
   - "Stored blobs" counts the `blob` table (large tool outputs), not the operator PDFs in Supabase Storage
   - `mkc run resume` still has its own copy of the resume edge; `resume_run` could replace it
 - **LLM spend (MKC-40):** EUR 0 (no model call).
+
+## gitleaks range (MKC-360)
+
+- **State (03.12.2026):** built in lane G, branch `mkc-360-gitleaks-pr-range`, sub-issues MKC-360.1 to 360.3 (#370–#372); decision 133.
+- **What changed:**
+  - CI's `gitleaks` job scans only the history reachable from the checked-out `HEAD` (`--log-opts HEAD`); the default range was `--all`, every fetched branch
+  - on a PR, `HEAD` is the merge ref `refs/pull/<n>/merge`: `main`'s history plus the PR's commits, so one branch's false positive no longer fails another branch's PR
+  - on a push to `main`, `HEAD` is `main`: the scan still covers all of `main`'s history
+- **Self-tests:** the first (a fake key in a directory is caught) is unchanged. The second, before the scan, builds a throwaway repo with a runtime key on a side branch: the scan with the job's range must pass, the default scan must fail (the positive control). A local run with the gitleaks 8.30.1 Windows binary gave exit 0 and exit 1 (`handoff/lane-g.md`).
+- **Checks:** `scripts/check_workflows.py` reports a missing or wrong range, a missing scan step, either self-test missing, and a range self-test without its range or positive control; `backend/tests/test_gitleaks_range.py` pins the job.
+- **Not changed:** `.gitleaksignore` keeps every entry (those commits are on `main`, so the range still reaches them); the MKC-6 line under "Where we are" ("full history") records the job as MKC-6 built it.
+- **LLM spend (MKC-360):** EUR 0 (no model call).
+
+## Verify once (MKC-311)
+
+- **State (03.12.2026):** built in lane B, branch `mkc-311-verify-once`, sub-issues MKC-311.1 and 311.2 (#373, #374); decision 138.
+- **Why (production, 02.12.2026):** one click on "Verify" for rule 1.2; the page moved to rule 1 and rule 1 was verified too. "Verified by" showed the raw Clerk id.
+- **Root cause (decision 138):** the one page path found is a remount. The page kept the open rule and the verified ones only in its state; mounted again (the admin guard while Clerk loads, a reload), it read the rows again, the verified rule dropped out and the next rule opened with an armed "Verify" at the same spot. What remounted the page in production is not proven.
+- **What changed (frontend only):**
+  - the open rule's id is in the URL (`?rule=<id>`), so a remount or reload stays on the verified rule
+  - after a verify the page stays on the verified rule; the next rule opens only on "Next rule" (the header arrow); "Verify" is disabled in flight, so a double click sends one request
+  - "Verified by" shows the signed-in admin's full name, else the email, else "you"; another admin shows as "another admin" and the id's last 4 characters
+- **LLM spend (MKC-311):** EUR 0 (no model call).
