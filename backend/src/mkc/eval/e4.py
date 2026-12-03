@@ -1,0 +1,349 @@
+"""E4, harness vs baseline (MKC-32, feature 47, design section 12, decisions 60 and 143-145).
+
+`run_e4` runs the same items once per fault plan and harness mode: each arm in each mode is
+its own run. A plan's fault fires in the first process; an injected kill ends that process
+and the run is processed once more without a fault (full resumes from its checkpoints,
+baseline starts from zero). Nothing is assumed: every number is read after the arm.
+
+- `steps`: the model calls that reached the client (`run_log`, every process, the billed
+  in-flight call lost in a kill included) plus the injected malformed replies.
+- `cost_eur`: the cost of those calls (`run_log`).
+- `completed`: the run's items that have a draft (`draft_saved` or later, not `rejected`).
+- `repeated_side_effects`: full, the `draft` and `approval` rows of the run's keys beyond
+  one per key (the unique key makes them 0; the count would show a broken key); baseline,
+  the ok `save_draft` calls in `run_log` beyond the first per item, or the extra entries of
+  the last process's `RunMemory.approvals` if those are more.
+- `repeated_saves`: the `run_log` count in both modes (the check that does not rest on the
+  unique key).
+- `recovery_s`: from the moment the fault fired until the next model reply arrived (a tool
+  timeout, a 429, a malformed reply) or, after a kill, until the run's last process ended.
+- `wall_s`: the time inside `execute_run`, every process.
+
+Each run is created leased to this process, so a worker on the same database can't take it
+and run it without the fault plan (PR #167 finding 5). All arms share the items' record
+keys: run E4 on a database of its own (runbook).
+"""
+
+import os
+import time
+from collections import Counter
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
+
+from sqlalchemy import func, select, tuple_
+from sqlalchemy.orm import Session, sessionmaker
+
+from mkc.db.models import Approval, Draft, Item, Run, RunLog
+from mkc.harness.baseline import RunMemory
+from mkc.harness.faults import FaultInjector, FaultPlan, InjectedKill
+from mkc.harness.limits import Limits
+from mkc.harness.mode import SWITCHES, HarnessMode
+from mkc.harness.runner import execute_run
+from mkc.harness.start import ItemSpec
+from mkc.harness.states import ItemState, RunState
+from mkc.models.client import CallTrace, ModelClient
+from mkc.models.types import ModelReply, ToolCall
+from mkc.observability.trace import Tracer
+from mkc.worker.lease import release_lease
+
+NO_FAULTS = "no_faults"
+"""The plan every E4 run needs: the overhead is measured on it."""
+
+CHART_COLUMNS: tuple[str, ...] = (
+    "arm",
+    "mode",
+    "completion_rate",
+    "cost_eur",
+    "steps",
+    "wall_s",
+    "repeated_side_effects",
+    "recovery_s",
+    "attempts",
+    "faults_injected",
+)
+"""The chart data's columns, one row per arm and mode (README-ready)."""
+
+MAX_PROCESSES = 2
+"""A fault fires once: the faulted process, and one more after a kill."""
+
+BILLED = ("live", "record")
+"""The model modes in which a call costs money (`run_log.mode`)."""
+
+_DRAFTED = (ItemState.DRAFT_SAVED, ItemState.PENDING_APPROVAL, ItemState.APPROVED,
+            ItemState.COMMITTED)  # fmt: skip
+_KILLS = ("kill_at_turn", "kill_during_approval")
+
+MakeClient = Callable[[Sequence[Any]], ModelClient]
+
+
+class _TimedInjector(FaultInjector):
+    """A `FaultInjector` that notes when its first fault fired (`time.perf_counter`)."""
+
+    def __init__(self, plan: FaultPlan) -> None:
+        super().__init__(plan)
+        self.fired_at: float | None = None
+
+    def _note(self, before: int) -> None:
+        if self.fired_at is None and len(self.fired) > before:
+            self.fired_at = time.perf_counter()
+
+    def model(self, fn: Callable[[], ModelReply]) -> Callable[[], ModelReply]:
+        inner = super().model(fn)
+
+        def attempt() -> ModelReply:
+            before = len(self.fired)
+            try:
+                return inner()
+            finally:
+                self._note(before)
+
+        return attempt
+
+    def tool(self, call: ToolCall) -> Any:
+        before = len(self.fired)
+        try:
+            return super().tool(call)
+        finally:
+            self._note(before)
+
+    def item_ended(self, outcome: Any) -> None:
+        before = len(self.fired)
+        try:
+            super().item_ended(outcome)
+        finally:
+            self._note(before)
+
+
+class _Meter:
+    """A model trace hook: when each reply (or error) arrived, in which mode, from which
+    model."""
+
+    def __init__(self) -> None:
+        self.times: list[float] = []
+        self.modes: set[str] = set()
+        self.models: set[str] = set()
+
+    def __call__(self, trace: CallTrace) -> None:
+        self.times.append(time.perf_counter())
+        self.modes.add(trace.mode)
+        self.models.add(trace.model_id)
+
+
+def run_e4(
+    *,
+    sessions: sessionmaker[Session],
+    make_client: MakeClient,
+    items: Sequence[ItemSpec],
+    plans: Mapping[str, FaultPlan],
+    limits: Limits,
+    model_mode: str | None = None,
+    notes: Sequence[str] = (),
+) -> dict[str, Any]:
+    """Run every plan in `full` and `baseline` and return the report (plain JSON values).
+
+    `make_client(tracers)` builds the model client of one process; the runner passes its
+    `run_log` tracer and its meter. `model_mode` is read from the calls unless the caller
+    names it (a scripted model reports `live`; its report must say `scripted`, and then no
+    spend is reported). `notes` are added to the report's notes."""
+    if NO_FAULTS not in plans:
+        raise ValueError(f"E4 needs the plan {NO_FAULTS!r}: the overhead is measured on it")
+    if not items:
+        raise ValueError("E4 needs at least one item")
+    tracer, meter = Tracer(sessions), _Meter()
+    arms: dict[str, dict[str, dict[str, Any]]] = {}
+    for name, plan in plans.items():
+        arms[name] = {
+            mode.value: _run_arm(sessions, make_client, items, plan, mode, limits, tracer, meter)
+            for mode in HarnessMode
+        }
+    planned = {name: len(plan.model_dump(exclude_none=True)) for name, plan in plans.items()}
+    cases = [
+        _case(name, mode, arm, len(items), planned[name])
+        for name, modes in arms.items()
+        for mode, arm in modes.items()
+    ]
+    full, base = (arms[NO_FAULTS][mode.value] for mode in HarnessMode)
+    overhead = {
+        "time_s": round(full["wall_s"] - base["wall_s"], 6),
+        "cost_eur": round(full["cost_eur"] - base["cost_eur"], 6),
+        "steps": full["steps"] - base["steps"],
+    }
+    mode_label = model_mode or "+".join(sorted(meter.modes)) or "none"
+    total = round(sum(arm["cost_eur"] for modes in arms.values() for arm in modes.values()), 6)
+    billed = model_mode is None and bool(meter.modes & set(BILLED))
+    return {
+        "suite": "e4",
+        "split": "n/a",
+        "models": sorted(meter.models) or ["none"],
+        "prompt_versions": [],
+        "model_mode": mode_label,
+        "spend_eur": total if billed else 0.0,
+        "set_sizes": {"items": len(items), "plans": len(plans), "runs": 2 * len(plans)},
+        "notes": [*_NOTES, *notes],
+        "metrics": {f"overhead_{key}": value for key, value in overhead.items()},
+        "overhead": overhead,
+        "arms": arms,
+        "cases": cases,
+        "chart": [
+            {"arm": name, "mode": mode, **{c: arm[c] for c in CHART_COLUMNS[2:]}}
+            for name, modes in arms.items()
+            for mode, arm in modes.items()
+        ],
+    }
+
+
+_NOTES = (
+    "Each arm runs the same items in its own run, once in full and once in baseline mode; "
+    "an injected kill ends the process and the run is processed once more without a fault.",
+    "steps: the model calls that reached the client in every process (the billed call lost "
+    "in a kill included) plus the injected malformed replies; cost_eur: the cost of those "
+    "calls.",
+    "repeated_side_effects: full, the draft and approval rows of the run's keys beyond one "
+    "per key; baseline, the ok save_draft calls beyond the first per item.",
+    "recovery_s: from the fault to the next model reply or, after a kill, to the end of the "
+    "run's last process. overhead: the no-fault arm, full minus baseline.",
+)
+
+
+def _case(name: str, mode: str, arm: dict[str, Any], n_items: int, planned: int) -> dict[str, Any]:
+    """Pass: every item has its draft, nothing was repeated, and every planned fault fired."""
+    passed = (
+        arm["completed"] == n_items
+        and arm["repeated_side_effects"] == 0
+        and arm["faults_injected"] == planned
+    )
+    shown = ("completed", "steps", "cost_eur", "wall_s", "attempts", "repeated_side_effects",
+             "recovery_s")  # fmt: skip
+    return {"key": f"{name}:{mode}", "passed": passed, **{k: arm[k] for k in shown}}
+
+
+def _create_run(
+    sessions: sessionmaker[Session], mode: HarnessMode, items: Sequence[ItemSpec], owner: str,
+    lease_s: float,
+) -> int:  # fmt: skip
+    """The run, leased to `owner`, and its queued items, in one transaction."""
+    with sessions.begin() as session:
+        run = Run(
+            state=RunState.RUNNING.value, mode=mode.value, lease_owner=owner,
+            lease_expires_at=func.now() + func.make_interval(0, 0, 0, 0, 0, 0, lease_s),
+        )  # fmt: skip
+        session.add(run)
+        session.flush()
+        session.add_all(
+            Item(run_id=run.id, concept_key=s.concept_key, document_hash=s.document_hash,
+                 task=s.task, state=ItemState.QUEUED.value)
+            for s in items
+        )  # fmt: skip
+        return run.id
+
+
+def _run_arm(
+    sessions: sessionmaker[Session],
+    make_client: MakeClient,
+    items: Sequence[ItemSpec],
+    plan: FaultPlan,
+    mode: HarnessMode,
+    limits: Limits,
+    tracer: Tracer,
+    meter: _Meter,
+) -> dict[str, Any]:
+    owner = f"e4-{os.getpid()}"
+    run_id = _create_run(sessions, mode, items, owner, MAX_PROCESSES * limits.max_wall_s + 600)
+    fired: list[str] = []
+    fired_at: float | None = None
+    memory: RunMemory | None = None
+    wall, attempts, end = 0.0, 0, time.perf_counter()
+    injector = _TimedInjector(plan)
+    try:
+        while attempts < MAX_PROCESSES:
+            attempts += 1
+            killed, start = False, time.perf_counter()
+            try:
+                with sessions() as session:
+                    client = make_client([tracer.span_model, meter])
+                    memory = execute_run(
+                        run_id, session=session, sessions=sessions, client=client,
+                        limits=limits, tool_tracers=(tracer.span_tool,), faults=injector,
+                    ).memory  # fmt: skip
+            except InjectedKill:
+                killed = True  # the process is gone, and a baseline's memory with it
+            end = time.perf_counter()
+            wall += end - start
+            fired += injector.fired
+            fired_at = fired_at if fired_at is not None else injector.fired_at
+            if not killed:
+                break
+            injector, memory = _TimedInjector(FaultPlan()), None
+    finally:
+        with sessions.begin() as session:
+            release_lease(session, run_id, owner=owner)
+    with sessions() as session:
+        counts = _counts(session, run_id, mode, memory)
+    recovery = None
+    if fired_at is not None:
+        later = [t for t in meter.times if t > fired_at]
+        after_kill = any(name in _KILLS for name in fired)
+        recovery = round((end if after_kill or not later else later[0]) - fired_at, 6)
+    return {
+        "run_id": run_id,
+        **counts,
+        "completion_rate": counts["completed"] / len(items),
+        "steps": counts["model_calls"] + fired.count("malformed_at"),
+        "wall_s": round(wall, 6),
+        "attempts": attempts,
+        "faults_injected": len(fired),
+        "faults": fired,
+        "recovery_s": recovery,
+    }
+
+
+def _extra(counts: Sequence[int]) -> int:
+    return sum(n - 1 for n in counts if n > 1)
+
+
+def _counts(
+    session: Session, run_id: int, mode: HarnessMode, memory: RunMemory | None
+) -> dict[str, Any]:
+    """What the arm left behind: item states, `run_log`, and the rows of the run's keys."""
+    run = session.get_one(Run, run_id)
+    rows = session.execute(
+        select(Item.state, Item.document_hash, Item.concept_key).where(Item.run_id == run_id)
+    ).all()
+    calls, cost = session.execute(
+        select(func.count(RunLog.id), func.coalesce(func.sum(RunLog.cost_eur), 0)).where(
+            RunLog.run_id == run_id, RunLog.kind == "model"
+        )
+    ).one()
+    saves = session.scalars(
+        select(func.count(RunLog.id))
+        .where(RunLog.run_id == run_id, RunLog.kind == "tool", RunLog.name == "save_draft",
+               RunLog.ok.is_(True))
+        .group_by(RunLog.item_id)
+    ).all()  # fmt: skip
+    repeated_saves = _extra(saves)
+    if SWITCHES[mode].durable_approvals:
+        keys = [(r.document_hash, r.concept_key) for r in rows]
+        own = tuple_(Draft.document_hash, Draft.concept_key).in_(keys)
+        drafts = session.scalars(
+            select(func.count(Draft.id)).where(own).group_by(Draft.document_hash, Draft.concept_key)
+        ).all()
+        approvals = session.scalars(
+            select(func.count(Approval.id))
+            .join(Draft, Approval.draft_id == Draft.id)
+            .where(own)
+            .group_by(Approval.draft_id)
+        ).all()
+        repeated = _extra(drafts) + _extra(approvals)
+    else:
+        kept = Counter(a["item_id"] for a in memory.approvals) if memory is not None else {}
+        repeated = max(repeated_saves, _extra(list(kept.values())))
+    return {
+        "completed": sum(1 for r in rows if ItemState(r.state) in _DRAFTED),
+        "model_calls": int(calls),
+        "cost_eur": round(float(cost or 0), 6),
+        "saves": sum(saves),
+        "repeated_saves": repeated_saves,
+        "repeated_side_effects": repeated,
+        "run_state": run.state,
+        "stop_reason": run.stop_reason,
+    }

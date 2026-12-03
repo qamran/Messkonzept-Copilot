@@ -111,8 +111,9 @@ def test_recovery_runs_from_the_fault_to_the_next_reply_or_to_the_end_after_a_ki
 
     plans = load_fault_plans(E4_FILE)
     limits = Limits(max_steps_item=6, backoff_base_s=0.05, backoff_max_s=0.05)
+    chosen = {k: plans[k] for k in ("no_faults", "rate_limit", "kill_at_turn")}
     report = run_e4(sessions=sessions, make_client=_slow(0.02), items=items(), limits=limits,
-                    plans={k: plans[k] for k in ("no_faults", "rate_limit", "kill_at_turn")})  # fmt: skip
+                    plans=chosen)  # fmt: skip
     for mode in ("full", "baseline"):
         limited = report["arms"]["rate_limit"][mode]
         assert 0.05 <= limited["recovery_s"] < limited["wall_s"], mode
