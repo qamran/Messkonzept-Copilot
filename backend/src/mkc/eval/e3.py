@@ -234,15 +234,18 @@ def _case_row(case: Case) -> dict[str, Any]:
     }
 
 
-def e3_report(result: E3Result, *, mode: str) -> dict[str, Any]:
-    """The report for `write_report` and `regressions` (JSON-serialisable)."""
+def e3_report(
+    result: E3Result, *, mode: str, models: Sequence[str] = (), spend_eur: str | None = None
+) -> dict[str, Any]:
+    """The report for `write_report` and `regressions` (JSON-serialisable). `models` and
+    `spend_eur` are the judge's (the advisor makes no model call)."""
     return {
         "suite": "e3",
         "split": result.split,
         "mode": mode,
-        "models": [],
+        "models": list(models),
         "prompt_versions": [PROMPT_VERSION] if result.judged else [],
-        "spend_eur": None,
+        "spend_eur": spend_eur,
         "set_sizes": {operator: m["scenarios"] for operator, m in result.metrics.items()},
         "metrics": result.metrics,
         "notes": _notes(result),

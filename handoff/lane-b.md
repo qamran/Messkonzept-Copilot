@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 03.12.2026, 19:50
+**Last updated:** 03.12.2026, 19:52
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -573,6 +573,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **03.12.2026 19:52** Development agent: `mkc eval e3` (one appended block in `mkc/cli.py`); `tests/eval/test_e3_cli.py tests/eval/test_eval_cli.py`: `11 passed in 4.51s`. `e3_report` takes the judge's `models` and `spend_eur`.
 - **03.12.2026 19:50** Development agent: `mkc.eval.e3` (`run_e3`, `e3_report`); coordinator ruling 2 built: `ambiguous` and `conditional` counts per operator in the metrics, a note in the report. Own test file `test_e3_runner_counts.py` (7 tests), seen red with the counts and the failed-call LBS rule removed (`3 failed, 4 passed`); green: `7 passed`. The test agent's `test_e3_runner.py`: 15 passed.
 - **03.12.2026 19:50** Development agent: `mkc.eval.e3_judge` and `backend/prompts/e3_judge.v1.md` (rubric: faithfulness, completeness, honesty, clarity); `tests/eval/test_e3_judge.py`: 12 passed (in the run `64 passed in 1.32s` over the sets, runner, counts and judge files).
 - **03.12.2026 19:48** Development agent: `eval/e3/sachsennetze.yaml`: 23 scenarios (12 test, 11 dev), all drafted, all codes inferred; drafted from the titles and applications of the operator's public catalogue (read as text in the scratch folder, not committed; the raster diagrams were not read). `tests/eval/test_e3_sets.py tests/eval/test_e3_sets_facts.py`: `38 passed`.
