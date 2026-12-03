@@ -24,16 +24,20 @@ and run it without the fault plan (PR #167 finding 5). All arms share the items'
 keys: run E4 on a database of its own (runbook).
 """
 
+import csv
 import os
 import time
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
+from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import func, select, tuple_
 from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.db.models import Approval, Draft, Item, Run, RunLog
+from mkc.eval.report import write_report
 from mkc.harness.baseline import RunMemory
 from mkc.harness.faults import FaultInjector, FaultPlan, InjectedKill
 from mkc.harness.limits import Limits
@@ -347,3 +351,15 @@ def _counts(
         "run_state": run.state,
         "stop_reason": run.stop_reason,
     }
+
+
+def write_e4(report: Mapping[str, Any], out_dir: Path, *, now: datetime) -> tuple[Path, ...]:
+    """Write `<ddMMyyyyHHmm>-e4.json` and `.md` (as every eval report) and the chart data
+    `<ddMMyyyyHHmm>-e4-chart.csv` (one row per arm and mode, columns `CHART_COLUMNS`)."""
+    json_path, md_path = write_report(report, out_dir, now=now)
+    chart_path = json_path.with_name(json_path.stem + "-chart.csv")
+    with chart_path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(CHART_COLUMNS), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(report["chart"])
+    return json_path, md_path, chart_path

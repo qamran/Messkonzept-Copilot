@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 19:51
+**Last updated:** 03.12.2026, 19:53
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -133,6 +133,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Then: the test agent's mutation pass (at most 20 mutants).
 
 ## Recent log
+
+- **03.12.2026 19:53** Development agent (MKC-32): `write_e4` and the append block `mkc eval e4` in `cli.py`: the four E4 test files and `tests/test_cli.py` give `3 failed, 56 passed in 60.47s (0:01:00)`; the 3 are the committed report, the backlog entry and decision 143 (MKC-32.3). `ruff check .` "All checks passed!", `mypy` "Success: no issues found in 121 source files".
 
 - **03.12.2026 19:51** Development agent (MKC-32): `mkc.eval.e4.run_e4` built (`backend/src/mkc/eval/e4.py`): `tests/eval/test_e4_runner.py tests/eval/test_e4_dev.py` gives `1 failed, 30 passed in 44.36s` (the 1 is my CLI test, which waits for MKC-32.2). Each run is created leased to the E4 process (PR #167 finding 5); `model_mode` and `notes` are optional arguments (ruling 2).
 

@@ -462,3 +462,48 @@ def eval_e8(
             for model_id in result.models[key]:
                 pin_bands(model_id, tuned, path)
                 typer.echo(f"pinned {', '.join(sorted(tuned))} for {model_id} in {path}")
+
+
+# --- MKC-32: `mkc eval e4` (lane A) -------------------------------------------------------
+
+E4_FAULTS = Path(__file__).resolve().parents[2] / "data" / "e4_faults.yaml"
+
+
+@eval_app.command("e4")
+def eval_e4(
+    items: Annotated[Path, typer.Option("--items", help="YAML list of items (as `run start`).")],
+    faults: Annotated[Path, typer.Option("--faults", help="YAML fault plans.")] = E4_FAULTS,
+    plan: Annotated[
+        list[str] | None, typer.Option("--plan", help="Only these fault plans (and no_faults).")
+    ] = None,
+    out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+) -> None:
+    """E4, harness vs baseline (MKC-32): run the items once per fault plan in full and in
+    baseline mode, and write the report and the chart data. The model client follows
+    MKC_MODEL_MODE (replay needs each arm's recordings). It creates runs and drafts: use a
+    database of its own. Exit 1 when a full-mode case fails (the report is written)."""
+    from mkc.eval import e4
+    from mkc.harness.limits import Limits
+
+    specs = _read_items(items)
+    try:
+        plans = load_fault_plans(faults)
+    except (OSError, ValueError, yaml.YAMLError) as error:
+        raise _fail(f"fault file {faults}: {error}", 2) from error
+    if e4.NO_FAULTS not in plans:
+        raise _fail(f"fault file {faults} has no plan {e4.NO_FAULTS!r} (the no-fault arm)", 2)
+    unknown = [name for name in plan or [] if name not in plans]
+    if unknown:
+        raise _fail(f"no plan {', '.join(unknown)} in {faults} (plans: {', '.join(plans)})", 2)
+    if plan:
+        plans = {name: p for name, p in plans.items() if name == e4.NO_FAULTS or name in plan}
+    settings = get_settings()
+    report = e4.run_e4(
+        sessions=_sessions(), make_client=lambda tracers: make_client(settings, tracers),
+        items=specs, plans=plans, limits=Limits.from_settings(settings),
+    )  # fmt: skip
+    json_path, md_path, chart_path = e4.write_e4(report, out, now=datetime.now())
+    typer.echo(f"e4 ({report['model_mode']}): {json_path}, {md_path} and {chart_path}")
+    failed = [c["key"] for c in report["cases"] if c["key"].endswith(":full") and not c["passed"]]
+    if failed:
+        raise _fail("full-mode cases failed: " + ", ".join(failed), 1)
