@@ -346,6 +346,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **03.12.2026 01:46** Development agent (MKC-48.1): red tests for review note N1, `tests/decision/test_bands_fail_safe.py`: a bands file that is not valid (bad band, broken YAML, wrong shape) gives `DEFAULT_BANDS` with a warning through `bands_for` in the guards and the advisor; `load_bands` still refuses it; the file is read once per version. "11 failed, 2 passed".
+
 - **03.12.2026 01:46** Development agent (MKC-48): review round 1 of PR #359 FAIL (two stale lines; note N1); `#48` back to `In progress`. The status doc's "For lane B (MKC-317)" line and this file's "Next steps" item 1 now say the MKC-317 `stated` items are done (`6baaabe`); no other open wording on the branch's doc lines is out of date.
 
 - **03.12.2026 01:29** Test agent (MKC-48): after the coordinator's merge of `main` (MKC-334) at `bfd2434`, CI's `gitleaks` flagged the replay-key literal in `54ddff0` (`backend/tests/decision/test_e8_mutation_kills.py` line 92, a SHA-256, no secret); its fingerprint is appended to `.gitleaksignore` (the coordinator's grant). The sub-issues line above now says `Testing`.
