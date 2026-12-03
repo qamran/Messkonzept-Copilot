@@ -145,7 +145,7 @@ def test_decision_163_amends_18_and_handles_31_and_45() -> None:
     row = _decision_row(163)
     assert "MKC-431" in row
     for number in ("18", "31", "45"):
-        assert re.search(rf"{number}", row), f"decision 163 does not name decision {number}"
+        assert re.search(rf"\b{number}\b", row), f"decision 163 does not name decision {number}"
     assert "deploymentEnabled" in row
 
 

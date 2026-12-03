@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 11: MKC-431 Vercel production only; MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 00:36
+**Last updated:** 04.12.2026, 00:38
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -40,6 +40,11 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `vercel.json`: `"deploymentEnabled": false`.
 - Decision 163 (amends 18): say what happens to decision 45's `MKC_CORS_ORIGIN_REGEX` (no previews left to match; keep it empty or drop it, with the reason; `backend/tests/api/test_origins.py` tests the regex mechanism, not the value) and decision 31's Clerk preview check (keep or remove as unused, with the reason). ADR 002 lines 21, 28, 33, 34, 68, 86 and 174 mention previews; README and `docs/251120261645-runbook.md` mention previews too. The status doc mentions them but is the coordinator's.
 - The third success criterion (no `Vercel` check on the next PR, `cd` deploys) is checked after merge by the coordinator; it has no offline test.
+
+### Built for MKC-431 (development agent, 04.12.2026)
+
+- MKC-431.1 (#432): `frontend/vercel.json` has `"git": {"deploymentEnabled": false}`; `check_vercel.py` gives "git.deploymentEnabled must be false (no Git deployments; cd deploys production)" for every other value; the "previews stay on" rule is gone; docstring updated.
+- Changed test-agent test, with the reason (for the PR body): `test_decision_163_amends_18_and_handles_31_and_45` held two literal backspace bytes (0x08) in `rf"{number}"` where the word boundary `` was meant (the red notes say "word match"); as written no row could pass. Replaced each byte with ``; nothing else changed.
 
 ## MKC-391 history (wave 11)
 
