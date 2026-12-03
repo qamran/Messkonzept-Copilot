@@ -38,14 +38,17 @@ failed=()
 
 # MKC-396: the head of the last fully passing gate, when only Markdown changed since then.
 docs_only_since() {
-  local head changed
+  local head changed tree
   [ "${PRE_PR_FULL:-0}" = "1" ] && return 1
   [ -f "$GREEN" ] || return 1
   head="$(sed -n 's/.*"head": *"\([0-9a-f]\{40\}\)".*/\1/p' "$GREEN")"
   [ -n "$head" ] || return 1
   git -C "$ROOT" merge-base --is-ancestor "$head" HEAD 2>/dev/null || return 1
-  changed="$(git -C "$ROOT" diff --name-only --no-renames "$head"; untracked)"
-  if printf '%s\n' "$changed" | code_paths >/dev/null; then
+  # The commits since the marker (round 2 F1: the tree alone can hide a committed change),
+  # then the working tree and untracked files; a failing git call never reads as "no code".
+  changed="$(git -C "$ROOT" diff --name-only --no-renames "$head" HEAD)" || return 1
+  tree="$(tree_changes)" || return 1
+  if printf '%s\n%s\n' "$changed" "$tree" | code_paths >/dev/null; then
     return 1
   fi
   echo "$head"
@@ -54,12 +57,17 @@ docs_only_since() {
 code_paths() {
   awk 'NF && (!/\.md$/ || /^backend\//) { found = 1; print } END { exit !found }'
 }
-untracked() {
-  git -C "$ROOT" ls-files --others --exclude-standard
+# The files the working tree changed against HEAD, then the untracked ones.
+tree_changes() {
+  git -C "$ROOT" diff --name-only --no-renames HEAD || return 1
+  git -C "$ROOT" ls-files --others --exclude-standard || return 1
 }
 # Uncommitted or untracked code: a pytest line from this tree is not the head's (F1 (b)).
+# A failing git call counts as dirty, so no marker is written (round 2 N9).
 dirty_code() {
-  { git -C "$ROOT" diff --name-only --no-renames HEAD; untracked; } | code_paths >/dev/null
+  local tree
+  tree="$(tree_changes)" || return 0
+  printf '%s\n' "$tree" | code_paths >/dev/null
 }
 green_line() {
   sed -n 's/.*"pytest": *"\(.*\)"}.*/\1/p' "$GREEN"
