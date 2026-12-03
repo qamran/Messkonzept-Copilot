@@ -1,16 +1,15 @@
 # Lane A: Extraction
 
-**Last updated:** 01.12.2026, 22:43
+**Last updated:** 03.12.2026, 09:24
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31`
-- **Branch and worktree:** `mkc-31-eval-runner` (worktree `mkc-lanes/lane-a`, cut from `origin/main` `106c99a`)
-- **MKC-31 (wave 8, coordinator issue MKC-289):** decision numbers 105 onwards (the development agent writes them). Coordinator rulings: (1) no new live model calls: E1 scores the stored drafts of Berlin run 2 against the verified test gold, spend from that run's recorded costs; the E2 runner is built and tested on fixtures and replay only, its live run is part of the final eval; (2) a failed extraction is a miss, not an exclusion (13 Berlin test keys, 9 drafted, 4 failed: `1.1`, `4.4`, `6.1`, `6.3`), and the report shows both set sizes; (3) field-level metrics, so the known `gold_draft.v2` vs `read_diagram.v1` differences (decision 102 (13), (18), (20)) show per field; (4) tests use hand-made fixtures and synthetic data only, never the local `mkc_lane_a` database.
-- **MKC-30 (wave 7):** decision numbers 102–104 (the development agent writes them); no live call by the test agent. Coordinator grants: `commit_record` as a run-level operation run by the worker, table `messkonzept` (migration `0017`, `down_revision = "0016"`, additive), `GET /api/runs/{id}/report` (new `mkc/api/runs.py`, admin only), CLI `mkc catalogue export|import`, `scripts/check_catalogue.py`, the status doc section `## Commit and catalogue (MKC-30)`.
-- **MKC-29 (wave 6):** decision numbers 99–101; live-call budget €0.50 (decision layer only, synthetic or public text), spent: EUR 0 (no live call). MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
-- **Owns:** `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`; for MKC-29 (coordinator grants, wave 6): `mkc/api/review.py` and one `include_router` line in `mkc/api/app.py`, `mkc/harness/drafts.py`, `mkc/gold/` as far as blind labelling needs, `backend/Dockerfile` (`gold_split.yaml`, `MKC_GOLD_SPLIT_FILE`), the CORS headers, one append block in `config.py` and `.env.example`, the frontend review page (`src/pages/ReviewPage.tsx`, its route, `src/lib/`, components), migration `0016` (granted 30.11.2026), the status doc section `## Review queue (MKC-29)`, the runbook (append), the backlog entry, decisions 99–101.
-- **Decision numbers:** 105 onwards (wave 8, MKC-31; 102–104 used by MKC-30, 99–101 used by MKC-29, 93–95 used by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
+- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288`
+- **Branch and worktree:** `mkc-288-revise-record` (worktree `mkc-lanes/lane-a`, cut from `main` `2483fd8`); lane DB `mkc_lane_a` (the 19 committed Berlin records of wave 7; never dropped; the tests make their own throwaway databases)
+- **MKC-288 (wave 10, coordinator issue MKC-369):** revise a committed catalogue record. No live model call (no budget). Rulings (lane brief): one row per record key, updated in place; the replaced row is first copied into a history table with who revised and when; the reviser's submit is the human decision (admin only, no second approver); `If-Match` on the current `body_hash` (412 stale); the body passes the schema and `validate_draft` as a commit; a "Revise" action opens `LabelForm` prefilled and the record shows its history; a revision never touches the advisor's rule table (the runbook says to run `mkc advisor rules sync`); the PR #330 note: the list routes skip and flag an invalid stored body, the detail route answers a clear error; a missing record is 404.
+- **Owns (MKC-288 grants):** a table block at the end of `mkc/db/models.py` (`# --- MKC-288`), migration `0021` (`down_revision = "0020"`, additive), lane A's catalogue code (`mkc/harness/commit.py`, `mkc/api/catalogue.py`), the review and catalogue pages and `LabelForm` in `frontend/src/`, one append block in `config.py` / `.env.example` if needed, the runbook (append), the backlog's MKC-288 entry, the status doc section `## Revise a committed record (MKC-288)` and its decision rows. Earlier: `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`, `mkc/api/review.py`, `mkc/harness/drafts.py`.
+- **Decision numbers:** 139–141 (wave 10, MKC-288; 105–107 used by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
+- **Earlier waves:** MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
 
 ## Done
 
@@ -21,6 +20,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `MKC-26` (`#26`): merged with PR #244 (merge commit `7b1e888`). Its red tests, assumptions, open questions and mutation pass (87 tried, 71 killed, 16 survived: 5 equivalent, 11 near-equivalent) are in this file at `b452747`. Spent EUR 0.026506 of its EUR 1.00 (3 live calls).
 - `MKC-28` (`#28`): merged with PR #256 (merge commit `a2838c8`). Its red tests, coordinator answers, as-built notes and mutation pass are below. Spent EUR 0.020025 of its EUR 1.00 (2 live calls).
 - `MKC-29` (`#29`): merged with PR #262 (merge commit `1b80b65`). Its red tests, open points and mutation pass are below. No live call.
+- `MKC-31` (`#31`): merged with PR #304 (merge commit `8258214`). Its red tests, development notes and mutation pass are below.
 - `MKC-30` (`#30`): merged with PR #285 (merge commit `c4f35ae`, deployed 01.12.2026, as `HANDOFF.md` records). Its red tests, development log and mutation pass are below.
 
 ### Mutation pass (MKC-25; test agent, 30.11.2026, head `58df98f`)
@@ -42,7 +42,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-31` (`#31`, eval runner, E1 and E2): the test agent's red tests (`d34b640` to `6966951`) and the development agent's code are committed and green (section "Development (MKC-31)" at the end of this file); sub-issues MKC-31.1 to 31.6 (`#290`–`#295`), all `In progress`; the branch is pushed, the PR is not opened yet: the coordinator runs the mutation pass first. The MKC-28 and MKC-29 notes below stay for reference.
+- `MKC-288` (`#288`, revise a committed record): the test agent's red tests are committed (section "Red tests (MKC-288)" at the end of this file: 30 backend tests and 9 frontend tests, all red for the right reason). Next: the development agent builds to the pinned interfaces. Not pushed. The MKC-28 notes below stay for reference.
 
 ### Coordinator answers (MKC-28, 30.11.2026)
 
@@ -126,11 +126,13 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Next steps
 
-1. Done: MKC-31 red acceptance tests; the coordinator's rulings 1 to 8; the development agent's code, green, decisions 105 to 107.
-2. Done: MKC-31 mutation pass on `9978268` (90 tried, 84 killed, 6 survived: 5 E, 1 NE; tests `3c6e718`, `1fdb9ac`); the FP check of the real E1 report (FP 0 is true; section "Mutation pass (MKC-31)").
-3. Done: PR #304 opened (MKC-31 in `Testing`); next: the review agent once `gh pr checks` is green.
+1. Done: MKC-288 red acceptance tests (test agent, 03.12.2026).
+2. Next: the development agent breaks MKC-288 into sub-issues, builds the migration, routes and page to the pinned interfaces, writes decisions 139 to 141, the status doc section and the runbook section, and makes the red tests green.
+3. Then: the test agent's mutation pass, the PR and the review.
 
 ## Recent log
+
+- **03.12.2026 09:24** Test agent (MKC-288): red acceptance tests committed, `b434a50` to `6acdf51` (6 commits; `6acdf51` has 252 lines, one test file). Backend: `30 failed in 14.16s` (the six new files in `backend/tests/catalogue/`); the existing catalogue tests and `tests/db/test_migration_heads.py` stay green with the extended fixture (`94 passed, 30 deselected in 24.16s`). Frontend: `Tests  9 failed (9)` in `src/pages/ReviewPage.revise.test.tsx`; `npm run lint` and `npm run typecheck` clean; ruff check and format clean. Pinned interfaces in section "Red tests (MKC-288)". No model call; no production code changed.
 
 - **01.12.2026 22:43** Development agent (MKC-31): review round 2 (FAIL, comment 7326692440), B2: the status doc's "Last updated" read 22:35, later than every commit on the branch (`e1b339d` 22:34:09, `9f1761e` 22:34:27); it and this file now carry 22:43, read from `date` just before this commit. This commit changes only the two time stamps and this entry.
 
@@ -918,3 +920,48 @@ Development agent, 01.12.2026, branch `mkc-31-eval-runner`. Coordinator rulings 
 - `test_top1_and_top2` rewritten for an unranked set (`2b984b8`): holds. Decision 106 and coordinator ruling 2 score `infer_lbs`'s candidate set as code computes it: top-1 is the set equal to the printed codes, top-2 a printed code in a set of at most 2. My ranked version assumed an order that `infer_lbs` does not produce. The new version also checks that reordering changes nothing.
 - The printed-code check narrowed to the `<draft>` block (`2b984b8`, `504f1e1`): holds. `infer.user_text` puts the candidate structures, with their codes, in `<structures>`. Those come from the masked topology, so a printed code that fits is rightly there; the mask applies to the draft. The test also requires the `<draft>` block to be present and to keep its text (`Anlagenzusammenfassung`), so an empty match cannot pass it.
 - `.ranked` renamed to `.candidates`: holds. It follows the unranked ruling, and the assertions are otherwise unchanged.
+
+## Red tests (MKC-288)
+
+Test agent, 03.12.2026; cut from `main` `2483fd8`. No model call; no production code changed.
+
+### Commits (MKC-288 test agent)
+
+- `b434a50` the history table (`test_revision_table.py`), the helpers (`revise.py`); the catalogue fixture also empties `messkonzept_revision` once it exists.
+- `44e7a9c` a revision and its history (`test_revise_record.py`).
+- `075da0f` the refusals (`test_revise_checks.py`).
+- `d7ffd59` the advisor rules stay untouched (`test_revise_advisor_rules.py`); the PR #330 note (`test_catalogue_invalid_body.py`).
+- `78f06e7` the docs check (`test_revision_docs.py`).
+- `6acdf51` the frontend (`frontend/src/pages/ReviewPage.revise.test.tsx`; 252 lines, one test file).
+
+### Pinned interfaces (MKC-288)
+
+- **Table** `messkonzept_revision`, model `mkc.db.models.MesskonzeptRevision`, migration `0021` (`down_revision = "0020"`, adds only this table; its downgrade drops only it). Columns: `id`; `record_id` (NOT NULL, FK to `messkonzept.id`, so the fixture's `truncate ... cascade` clears it); the replaced row's `body`, `body_hash`, `approved_by`, `approved_at`, `committed_at` (NOT NULL) and `item_id`, `decision_id` (nullable: an imported record has neither); `revised_by` (NOT NULL, the reviser's Clerk `sub`); `revised_at` (NOT NULL, server default `now()`).
+- **A revision**, in one transaction under a row lock on the record: copy the current row into `messkonzept_revision`, then update the `messkonzept` row in place: `body`, `body_hash` (`mkc.harness.drafts.body_hash`), `approved_by` = the reviser, `approved_at` = now (later than before). `id`, `document_hash` and `concept_key` never change; still one row per key. Nothing is deleted.
+- **`POST /api/catalogue/{record_id}/revision`**, admin only (401 without a token, 403 without the admin role), JSON `{"body": <MesskonzeptDraft>}`, header `If-Match: "<body_hash>"` (the record's current hash): 428 without it, 412 when stale. A replay of a request that succeeded is 412; of two parallel requests with one hash exactly one wins. Every refusal changes nothing: schema 422 (FastAPI's own, `loc` `["body", "body", ...]`); facts-only (`mkc.gold.facts.facts_only_problems`) 422; `validate_draft`'s code-only rules (`DocumentOps.check_draft`, as a queue edit) 422 with the finding code in the text (for example `lbs_not_printed`); the PDF is read through `mkc.api.review.get_blob_store` (the tests override that dependency) and a missing PDF is 503; a missing record is 404. 200 answers the detail shape below. GET, PUT and DELETE on this path: 405.
+- **`GET /api/catalogue/{record_id}`**, admin only (401, 403; it sends Clerk ids): `record_id`, `document_hash`, `concept_key`, `body`, `body_hash`, `approved_by`, `approved_at`, `history` (the earlier rows, newest first, each with `body`, `body_hash`, `approved_by`, `approved_at`, `revised_by`, `revised_at`). 404 for a missing record. A stored body that is not a `MesskonzeptDraft`: 409 or 422, with the record id and the word "invalid" in the answer, never 500.
+- **`GET /api/catalogue`** and **`GET /api/catalogue/comparison`** (any signed-in user, otherwise unchanged): a top-level `invalid` list, `[{"record_id", "concept_key", ...}]` (no operator: it can't be read from a bad body), `[]` when every body is valid. The invalid record is left out of `operators`, `rows` and `no_lbs`; the valid ones are listed as before. After a revision they list the revised body and still never an approver's or reviser's id.
+- **Advisor rules:** a revision leaves every `advisor_rule` row (every column) as it was and never calls `mkc.advisor.rules.sync_rules`.
+- **Docs:** design doc row `| 139 |` names `MKC-288`, `messkonzept_revision` and `review_decision` (the choice whether a revision is also a `review_decision` row); the status doc section `## Revise a committed record (MKC-288)` names `messkonzept_revision` and `/api/catalogue/`; one runbook `## ` heading naming `MKC-288`, whose section says `mkc advisor rules sync` and "Revise".
+- **Frontend** (`ReviewPage`, `apiFetch` mocked):
+  - a mode button "Catalogue records" (level-1 heading "Catalogue records"); the records load only when the mode opens: `GET /api/catalogue` once, then `GET /api/catalogue/{record_id}` for the selected record;
+  - `MasterDetail` with a navigation named "... records", `data-key` = the record id, in the list's order;
+  - the record (an `article`) is shown read-only (its title as text) with a button "Revise"; no title field and no "Save revision" before it; "Revise" opens `LabelForm` filled with the body (title, meter 2 upstream, component 1 kind), no JSON box;
+  - "Save revision" checks the form first (an empty title: no request, `aria-invalid`), then POSTs `{body: toLabel(form)}` with `If-Match: "<body_hash>"`; on 200 a `role="status"` text with "revised", and the history from the answer;
+  - a list named "History": one item per earlier body with its title, "approved" and "revised", never a raw Clerk id (as `verifierName`);
+  - a 422 with `loc ["body", "body", "title"]` shows at the title field (`serverErrors` needs `body` among its `loc[1]` names); a 422 with `{message, errors: [{code, message}]}` shows the finding's message; a 412 says the record changed and to reload;
+  - no `/decision` and no `/api/review/gold` call.
+
+### Runs (MKC-288 red tests, 03.12.2026)
+
+- Backend, the six new files: `30 failed in 14.16s`. Reasons: `Can't locate revision identified by '0021'` and `No such revision or branch '0021'`; `has_table('messkonzept_revision')` is False; `cannot import name 'MesskonzeptRevision'`; the routes answer 404 (`assert 404 == 200`, `404 == 401`, `404 == 412`, `404 == 422`, `404 == 428`, `404 == 503`, `[404, 404] == [200, 412]`); the list routes raise pydantic's `ValidationError` on the invalid body (the 500 of the PR #330 note) and have no `invalid` key (`KeyError: 'invalid'`); the docs have no row 139, no status section and no runbook section.
+- Guards: the existing `tests/catalogue` tests and `tests/db/test_migration_heads.py` (`test_single_migration_head`, `test_revision_ids_are_unique`) with the extended fixture: `94 passed, 30 deselected in 24.16s`.
+- Frontend: `Tests  9 failed (9)`, each `Unable to find an accessible element with the role "button" and name /catalogue records/i`. `npm run lint` and `npm run typecheck`: clean. `uv run ruff check` and `ruff format --check` on `tests/catalogue`: clean.
+
+### Notes for the development agent (MKC-288)
+
+- The happy-path records are committed the product's way (`Desk.pending`, approve through `decide_draft`, `commit_record`), so each has an item whose task names the region `validate_draft` reads. The reviser (`user_reviser_2`) differs from the first approver (`user_admin_1`).
+- `check_draft` reads the region from `Item.task` through `env.item_id`. An imported record (`item_id` None) gets `read_region(pdf, {})`, an empty region, so every label would be `label_not_in_text`. Not pinned: the development agent decides (for example the body's `source.page` as the page) and records it in a decision.
+- `decide_draft` does not check that an edit keeps `number` or `source.document`, and the revision tests do not pin it either (the record key never changes, whatever the body says). Open: refuse a body whose `operator`, `number` or `source.document` disagree with the record, or log it.
+- `review_decision.draft_id` and `item_id` are NOT NULL, so an imported record can't get a `review_decision` row without changing that table (decision 48: additive only). The tests allow either choice for a committed record; decision 139 records it.
+- The stale `If-Match` answer is 412 (the lane brief, as the gold check's `verify_gold`), not the 409 of the queue's decision route.
