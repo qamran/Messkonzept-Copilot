@@ -2,9 +2,9 @@
 // (`?mode=gold&key=stromnetz-berlin:1.1`), so a reload returns to the same item. The page is
 // rendered without a router in its tests, so this reads and writes `window.location` directly.
 
-export type ReviewMode = 'queue' | 'blind' | 'gold'
+export type ReviewMode = 'queue' | 'blind' | 'gold' | 'records'
 
-const MODES: ReviewMode[] = ['queue', 'blind', 'gold']
+const MODES: ReviewMode[] = ['queue', 'blind', 'gold', 'records']
 
 export function readParam(name: 'mode' | 'key'): string | null {
   return new URLSearchParams(window.location.search).get(name)
