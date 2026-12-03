@@ -1,17 +1,66 @@
 # Lane B: Advisor
 
-**Last updated:** 03.12.2026, 10:10
+**Last updated:** 03.12.2026, 19:35
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (done, PR #316) → `MKC-317` (done, PR #357) → `MKC-311` (rule review: a double click on Verify, wave 10)
-- **Branch and worktree:** `mkc-311-verify-once` in `mkc-lanes/lane-b`, cut from `main` `2483fd8`
+- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (done, PR #316) → `MKC-317` (done, PR #357) → `MKC-311` (done, PR #378) → `MKC-39` (E3, the advisor evaluation, wave 11) → `MKC-393` (wave 12)
+- **Branch and worktree:** `mkc-39-e3-advisor-eval` in `mkc-lanes/lane-b`, cut from `main` `1371dae`
 - **Owns:** `backend/src/mkc/advisor/`, the advisor API routes (`/api/advisor/*`), the advisor UI pages and components (`frontend/src/pages/AdvisorPage*`, `frontend/src/pages/AdvisorRulesPage*`, `frontend/src/components/advisor/`, `frontend/src/lib/advisor*`)
-- **Decision numbers:** 138 (MKC-311, wave 10); 121–123 (MKC-317, assigned by the coordinator, wave 9); 111–113 (MKC-38 used 111, MKC-315 112); 108–110 (MKC-37); MKC-36 used 65–66 (67 not used)
+- **Owns for MKC-39 (lane brief):** new `backend/src/mkc/eval/e3.py` (+ `e3_*.py`), `backend/tests/eval/test_e3*.py`, `eval/e3/`, `backend/prompts/e3_judge.v1.md`, one role line in `models.yaml`, one `mkc eval e3` block in `cli.py`; `mkc/advisor/` read-only for E3
+- **Decision numbers:** 146–148 (MKC-39, wave 11); 138 (MKC-311, wave 10); 121–123 (MKC-317, assigned by the coordinator, wave 9); 111–113 (MKC-38 used 111, MKC-315 112); 108–110 (MKC-37); MKC-36 used 65–66 (67 not used)
+- **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 
-### MKC-311 (`#311`, rule review: a double click on Verify verifies the next rule)
+### MKC-39 (`#39`, E3: the advisor evaluation, wave 11)
+
+#### Coordinator rulings (lane brief, 03.12.2026; decisions 146–148)
+
+1. No live calls. The issue was amended: expected answers are derived from verified data where possible (the approved catalogue records and the verified rule table of MKC-37/317); drafted ones are marked `drafted` and cross-checked by a second model in MKC-365; the user verifies only disagreements and a blind subset in MKC-355's form, in MKC-365. The live advisor run and the live judge go to MKC-365.
+2. Scenario set: about 25 scenarios per operator (Berlin and SachsenNetze), the split (dev/test) marked per scenario, each with the site facts, the expected concept, expected LBS code and its provenance, expected follow-up questions where relevant, and `source: derived|drafted`. Only Berlin has approved catalogue records; SachsenNetze expected answers are `drafted` unless derived from verified gold, and the report says so. A set check function validates the file (like `mkc.eval.e8_sets.check_set`). Data under `eval/e3/` (match the `eval/e8/` layout).
+3. Report: top-1 concept accuracy, LBS accuracy, citation validity, question precision, judge scores (rubric for explanation quality); per operator, test split reported; drafted vs derived counts shown. The judge is a role (`e3_judge`, an appended role line in `models.yaml`) with a prompt file `backend/prompts/e3_judge.v1.md`, through `ModelClient`, tested on a fake/replay.
+4. Grants: new `backend/src/mkc/eval/e3.py` (+ `e3_*.py`), `backend/tests/eval/test_e3*.py`, `eval/e3/`, the prompt file, one role line, one `mkc eval e3` CLI block. Read-only use of `mkc/advisor/` (lane B owns it; change it only if E3 cannot run without, and say why). Decisions 146–148.
+5. Next in lane B after this ticket: MKC-393 (wave 12); nothing to do for it now.
+
+Criterion 3 ("MKC-365's scope names the E3 live run and the user's verification") is already true in issue #365's body (its E3 line); `test_e3_docs.py` asks the backlog's MKC-39 entry to name MKC-365 too.
+
+#### MKC-39 red tests (test agent, 03.12.2026)
+
+Five new files in `backend/tests/eval/` (64 tests); no production file changed:
+
+- `test_e3_sets.py` (30): the set format, `check_set`, `disagreements`, and the committed `eval/e3/` set (both operators, 20–30 scenarios each, at least 10 per split, Berlin's derived answers from `stromnetz-berlin*` keys, SachsenNetze's derived answers only from gold-split keys, expected concepts are gold-split keys).
+- `test_e3_runner.py` (15): `run_e3` metrics on the real `recommend` over the synthetic `musterstadt-netz` catalogue of `tests/advisor/scenarios.py`, the tie rule, empty denominators, a bad citation, a failing advisor call, an operator without approved records, the judge in the run, and `e3_report` through `write_report` and `regressions`.
+- `test_e3_judge.py` (12): `RUBRIC`, `Judgement` (scores 1–5), `PROMPT_VERSION`, the `e3_judge` role in `ROLES` and `models.yaml`, the prompt file's sections, one `chat_structured` call on a fake model, the explanation as user data, failures as `ModelError`, record then replay without the model, a replay miss.
+- `test_e3_cli.py` (4, test database): `mkc eval e3` on the test split and with `--split dev`, a judge replay miss counted with the report still written, a bad set exits 2 with `sets:`.
+- `test_e3_docs.py` (3): decisions 146–148 in design section 18, a runbook section for `mkc eval e3`, the backlog's MKC-39 entry naming `eval/e3`, `e3_judge` and MKC-365.
+
+Red run (from `backend/`): `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b uv run pytest tests/eval/test_e3_sets.py tests/eval/test_e3_runner.py tests/eval/test_e3_judge.py tests/eval/test_e3_cli.py tests/eval/test_e3_docs.py -q` gives `64 failed in 3.01s`. Reasons: `ModuleNotFoundError` for `mkc.eval.e3_sets`, `mkc.eval.e3` and `mkc.eval.e3_judge`; `'e3_judge' in ROLES` is false; the CLI answers `No such command 'e3'`; the docs have no rows 146–148, no runbook section and no `eval/e3` in the backlog entry. ruff check and format pass on the new files.
+
+The tests were checked against a throwaway reference implementation kept outside the repo and loaded by a pytest plugin (no repo file touched): the set and runner files passed except the five committed-set tests (no `eval/e3/` yet); the judge file passed except the four tests that need the real role, the repo prompt file and `models.yaml`. The CLI tests were not run against it.
+
+#### MKC-39 pinned interfaces (also in each test file's header)
+
+- `mkc.eval.e3_sets`: `SETS_DIR` (the repo's `eval/e3/`), `OPERATORS == ("stromnetz-berlin", "sachsennetze")`, one `<operator>.yaml` per operator with `set: e3`, `operator` and `scenarios`. A scenario has `id`, `split` (`dev` or `test`), `text` (a synthetic German site description), `facts` (the `SiteFacts` fields without `operator_id`; the loader fills in the operator), `expected` (`concept`: the number as printed and as the gold key writes it, or null; `lbs` or null; `lbs_provenance`: `stated` or `inferred`; `questions`: fact keys, default `[]`), `source` (`derived` or `drafted`), `derived_from` (default `[]`; required for a derived answer), `check` and `verified` (optional, shaped like `expected`). `load_set(path)` (a wrong shape raises `ValueError`), `scenario.truth` (`verified`, else `expected`), `check_set(set) -> list[str]` (each problem names the id or the split; it does not restrict the operator), `disagreements(set)`.
+- `check_set` refuses: duplicate ids, a split other than dev or test, a derived answer without `derived_from`, a concept without an LBS code or a code without a concept, a code with a wrong check digit (`mkc.reference.lbs.is_valid_code`), a code without its provenance, a question that is not a fact key or not listed in `facts.unknown`, a bad code in `check`, an empty text, an empty dev or test split, and a test scenario with a dev scenario's text or facts. A drafted scenario without `check` is sound.
+- `mkc.eval.e3`: `run_e3(sets, advise, *, concepts, split, judge=None)`; `result.cases` (`.operator`, `.id`, `.passed`, `.error`); `result.metrics[operator]` (`scenarios`, `derived`, `drafted`, `top1_concept`, `lbs`, `citation_validity`, `question_precision`, `question_recall`, `judge`, `judged`, `judge_errors`); `e3_report(result, *, mode)` with `suite`, `split`, `mode`, `set_sizes`, `prompt_versions`, `metrics`, `notes`, `not_run` and `cases` (`key == "<operator>:<id>"`, `passed`). The rule for each metric is in the header of `test_e3_runner.py`.
+- `mkc.eval.e3_judge`: `PROMPT_VERSION == "e3_judge.v1"`, `RUBRIC` (at least three names), `Judgement` (one int from 1 to 5 per rubric name, and `rationale`), `judge(client, scenario, recommendation)`: one `chat_structured` call with role `e3_judge` and schema `Judgement`; the system message is the prompt's System section; the recommendation goes into the user message as data; a failed call or an invalid reply raises `ModelError`.
+- CLI: `mkc eval e3 [--split test|dev] [--sets <folder>] [--out <folder>] [--no-judge]`, split default `test`; the sets are checked first (exit 2, `sets:`); the judge's client comes from `mkc.cli.make_client(settings, tracers)`; the report goes through `write_report`, and the output line names `e3`.
+
+#### For the development agent
+
+- **Outside the brief's grant (the coordinator decides):** the `e3_judge` role needs the `Role` literal in `backend/src/mkc/models/types.py` as well as the `models.yaml` line (`ModelsConfig` refuses an unknown role key). `tests/models/test_config.py:41` asserts the exact role set, so it goes red once the role is added; change it with a reason in the PR body.
+- **Top-1 and ties (a choice made here; the coordinator may overrule):** the top-1 answer is the shown concept only when the recommendation confirms exactly one (`status == "match"`). An `ambiguous` tie or a conditional concept is no top-1 answer, so a scenario that expects a concept scores wrong there, and one that expects `null` scores right.
+- **Citation validity:** call `recommend`, not `recommend_site` (which raises `CitationError`), and check with `check_citations` against the operator's approved records; a bad citation fails its case and the run goes on.
+- **Operators without approved records** (Berlin on a fresh database or in CI; SachsenNetze until its records are approved): not run, no metrics, named in `not_run` and in a note; never 0 %.
+- **`text`:** the brief lists only the site facts; the tests also require a German `text` per scenario, for the live run (fact extraction) and the user's blind subset in MKC-365. If the coordinator rules it out, drop the empty-text test with a reason.
+- **The CLI test** stores the synthetic heat-pump rule `wp-modul2` as `needs_review` and verifies it with `verify_rule`, because `sync_rules` never stores a human-verified row.
+- **The committed set:** expected concepts must be gold-split keys (`backend/data/gold_split.yaml`). Berlin's derived answers can be read from the approved records' LBS codes and the verified rule rows. A question is expected only for a fact the scenario lists in `facts.unknown`.
+- `report.py` is read-only: its Markdown prints nested metrics as they are. The `.md` must still contain the operator, `test`, `drafted` and `top1_concept`; it does when they are in `metrics` and `notes`.
+
+### Done earlier
+
+#### MKC-311 (`#311`, rule review: a double click on Verify verifies the next rule)
 
 - **Rulings (coordinator, wave 10):** after a verify stay on the verified rule with "Next rule" elsewhere (the next rule opens only on that click); "Verify" disabled in flight; "Verified by" shows the signed-in user's full name, else primary email, else "you" for their own id, and "another admin" plus the id's last 4 characters for another id; no backend lookup.
 - **Sub-issues** (on the board, assigned to `qamran`, Testing): `#373` MKC-311.1 (verify once, also after a remount), `#374` MKC-311.2 ("Verified by" shows a readable name).
@@ -19,9 +68,9 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 - **Built:** the open rule's id in the URL (`?rule=<id>`, `d5e3574`); "Verified by" from `useUser()` (`00fc4c3`). The test agent's double-click tests were green on the unchanged page (pins); "Next rule" stays the header arrow; "Verify" was already disabled in flight.
 - **Changed older tests (reason also in the PR body):** the 11 older `AdvisorRulesPage.*.test.tsx` files mock `@clerk/react` (`useUser` as a plain function: the real hook throws outside `ClerkProvider`); 5 assertions in `.edit`, `.gaps` (2), `.review` and `.test` expect "verified by Ada Admin" (the mock's name) instead of the raw id `user_admin_1`; `.test`'s header comment says `Verified by <name>`. The test agent's `verifyOnce` file is unchanged.
 - **Not in the ticket:** "Sent to review by" still shows the Clerk id.
-- **State:** built; the gate passes; PR #378 open (assigned to `qamran`, on the board); #311, #373, #374 and the PR set to Testing. The test agent's mutation pass is done (below; gap tests `7eff268`). Next: the review.
+- **State:** merged (PR #378, 03.12.2026 10:45, `0840b3b`). Before the merge: built; the gate passes; PR #378 open (assigned to `qamran`, on the board); #311, #373, #374 and the PR set to Testing. The test agent's mutation pass is done (below; gap tests `7eff268`). Next: the review.
 
-#### MKC-311 red tests (test agent, 03.12.2026)
+##### MKC-311 red tests (test agent, 03.12.2026)
 
 `frontend/src/pages/AdvisorRulesPage.verifyOnce.test.tsx` (8 tests). Pinned names and texts:
 
@@ -34,7 +83,7 @@ Result on the unchanged page: 4 failed (all "Verified by"), 4 passed. The double
 
 Existing tests that match "verified by user_admin_1" (`AdvisorRulesPage.edit`, `.gaps`, `.review`, `.test`) will change with the new text and need a `@clerk/react` mock; the development agent changes them with a reason in the PR body.
 
-#### MKC-311 mutation pass (test agent, 03.12.2026)
+##### MKC-311 mutation pass (test agent, 03.12.2026)
 
 One mutant at a time by hand on `5d228f9` in `AdvisorRulesPage.tsx`, each reverted with `git checkout` (never committed; the driver stays in the scratchpad). Killed means `npx vitest run src/pages/AdvisorRulesPage` fails. Mutated: the URL read and write (key, no-op, `replaceState`, the write in `setOpenId`), the mount reads (`openId`, `pinned`), the list filter, the name chain (order, missing parts, own-id comparison), the id suffix (`slice` length and side), the missing-id text, `disabled={busy}` on Verify (both modes), Edit and Cancel, `busy` set and reset, the `reviewed`, `replace` and `setOpenId` calls after a verify and a send, the index fallback, the progress arrows, the `verified_at` check and the `useUser` read.
 
@@ -51,8 +100,6 @@ Final survivors, all equivalent:
 - M38: an unused `void caught` in the catch: equivalent (no behaviour).
 
 Gap tests against the real code: `Test Files  1 passed (1)`, `Tests  11 passed (11)`.
-
-### Done earlier
 
 #### MKC-317 (`#317`, advisor: facts that separate 3.3, 4.2 and 5.2)
 
@@ -521,10 +568,12 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. Now: PR #378: the review agent (Fable) once `gh pr checks` is green.
+1. MKC-39: the development agent builds `mkc.eval.e3_sets`, `mkc.eval.e3`, `mkc.eval.e3_judge`, the set files, the prompt, the role and the CLI block against the red tests (MKC-39 section), then the test agent's mutation pass.
+2. Then MKC-393 (wave 12).
 
 ## Recent log
 
+- **03.12.2026 19:35** Test agent: MKC-39 red tests on `mkc-39-e3-advisor-eval` (from `1371dae`): 5 files, `64 failed in 3.01s` (missing modules, role, CLI command and docs); ruff check and format pass. Rulings, pinned interfaces and hints in the MKC-39 section. PR #378 (MKC-311) merged 03.12.2026 10:45 (`0840b3b`, from `gh`).
 - **03.12.2026 10:10** Test agent: MKC-311 mutation pass on `5d228f9` (section above): frontend 51 tried, 35 killed, 16 survived; gap tests `7eff268` (11); final 48 killed, 3 survived (all equivalent). No production file changed.
 - **03.12.2026 09:40** Development agent: `bash scripts/pre_pr.sh` on `8b6f459`: exit 0, `2896 passed, 5 skipped, 24 deselected, 6 warnings in 466.73s (0:07:46)`, `pre-PR gate: all steps passed`; frontend `npm test` `Tests  417 passed (417)` (earlier runs under load had 5-second timeouts in other pages' tests). Pushed; PR #378 opened, assigned to `qamran`; PR, #311, #373 and #374 set to Testing.
 - **03.12.2026 09:24** Development agent: MKC-311 root-cause search (decision 138): a remount loses the page's state and opens the next rule; red test `c00fc4c`, fix `d5e3574` (open rule in the URL), "Verified by" `00fc4c3`; sub-issues #373 and #374. `npx vitest run src/pages/AdvisorRulesPage`: `Tests  58 passed (58)`.
