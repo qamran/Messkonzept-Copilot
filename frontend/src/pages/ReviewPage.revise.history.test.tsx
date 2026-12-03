@@ -130,3 +130,25 @@ describe('An earlier body in the history (MKC-288, R1)', () => {
     expect(shown).toHaveTextContent(/not a valid record/i)
   })
 })
+
+describe('One record that fails to load (MKC-288, review N3)', () => {
+  it('shows the error in place of that record and keeps the list', async () => {
+    const other = { record_id: 12, concept_key: '4.4', number: '4.4', title: 'Verbrauchskaskade', document: DOC, page: 4, lbs: [] }
+    vi.mocked(apiFetch).mockImplementation(async (path: string) => {
+      if (path === '/api/review/queue') return Response.json([])
+      if (path === '/api/catalogue') {
+        return Response.json({ ...CATALOGUE, operators: [{ ...CATALOGUE.operators[0], concepts: [...CATALOGUE.operators[0].concepts, other] }] })
+      }
+      if (path === '/api/catalogue/11') return Response.json({ detail: 'record 11 is not readable' }, { status: 409 })
+      if (path === '/api/catalogue/12') return Response.json({ ...RECORD, record_id: 12, concept_key: '4.4', body: { ...RECORD.body, title: 'Verbrauchskaskade' }, history: [] })
+      return new Response(null, { status: 404 })
+    })
+    render(<ReviewPage />)
+    await userEvent.click(await screen.findByRole('button', { name: /catalogue records/i }))
+
+    const nav = await screen.findByRole('navigation', { name: /records/i })
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await userEvent.click(nav.querySelector('[data-key="12"]') as HTMLElement)
+    expect(await screen.findByRole('article')).toHaveTextContent('Verbrauchskaskade')
+  })
+})
