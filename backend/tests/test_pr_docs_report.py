@@ -654,3 +654,170 @@ def test_a_deleted_markdown_file_is_not_read(repo: Path) -> None:
     code, out = _report(repo)
     assert code == 0, out
     assert "Traceback" not in out, out
+
+
+# ---- MKC-305: a written time later than the commit that wrote it ----
+#
+# Docs-only branches, so the restart and status checks can't cause an exit 1. Every
+# "Last updated" line also stays within MKC-334's 10 minutes, so only the late side fails.
+
+LATE_COMMIT = "2026-12-03T11:00:30+01:00"
+LATE_PATHS = [LANE, "HANDOFF.md", STATUS]
+
+
+def _logged(title: str, stamp: str, entries: list[str]) -> str:
+    """The stamp on line 3; the log entries from line 9 on."""
+    head = [f"# {title}", "", f"**Last updated:** {stamp}", "", "## Recent log", "", "Text.", ""]
+    return "\n".join([*head, *entries]) + "\n"
+
+
+def _commit_dates(
+    repo: Path, message: str, files: dict[str, str], author: str, committer: str
+) -> None:
+    import os
+
+    for rel, text in files.items():
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_text(text, encoding="utf-8")
+    _git(repo, "add", ".")
+    env = {**os.environ, "GIT_AUTHOR_DATE": author, "GIT_COMMITTER_DATE": committer}
+    subprocess.run(
+        ["git", "commit", "-q", "-m", message], cwd=repo, env=env, check=True, capture_output=True
+    )
+
+
+@pytest.mark.parametrize("path", LATE_PATHS)
+def test_a_last_updated_line_later_than_its_commit_fails(repo: Path, path: str) -> None:
+    """MKC-305: the commit is at 11:00:30, its "Last updated" line says 11:01."""
+    text = _logged("Doc", "03.12.2026, 11:01", ["- **03.12.2026 10:58** MKC-42 started."])
+    _dated_commit(repo, "MKC-42: log", {path: text}, LATE_COMMIT)
+    code, out = _report(repo)
+    assert code == 1, out
+    assert f"{path}:3" in out, out  # the file and the line
+    assert "03.12.2026, 11:01" in out, out  # the written time
+    assert "11:00" in out, out  # the commit time
+
+
+@pytest.mark.parametrize("path", LATE_PATHS)
+def test_a_log_entry_later_than_its_commit_fails(repo: Path, path: str) -> None:
+    """MKC-305: a new `- **dd.MM.yyyy HH:MM**` entry one minute after its commit."""
+    text = _logged("Doc", "03.12.2026, 11:00", ["- **03.12.2026 11:01** MKC-42 started."])
+    _dated_commit(repo, "MKC-42: log", {path: text}, LATE_COMMIT)
+    code, out = _report(repo)
+    assert code == 1, out
+    assert f"{path}:9" in out, out
+    assert "03.12.2026 11:01" in out, out
+    assert "11:00" in out, out
+
+
+def test_the_commit_that_wrote_the_line_counts_not_the_last_one(repo: Path) -> None:
+    """MKC-305: commit 1 (11:00:30) adds an 11:01 entry; commit 2 (12:00:30) adds a valid
+    entry and stamp but leaves the late one. The late entry is measured against commit 1."""
+    late = "- **03.12.2026 11:01** MKC-42 started."
+    _dated_commit(
+        repo, "MKC-42: log", {LANE: _logged("Lane", "03.12.2026, 11:00", [late])}, LATE_COMMIT
+    )
+    second = _logged("Lane", "03.12.2026, 12:00", ["- **03.12.2026 12:00** MKC-42 more.", late])
+    _dated_commit(repo, "MKC-42: log again", {LANE: second}, "2026-12-03T12:00:30+01:00")
+    code, out = _report(repo)
+    assert code == 1, out
+    assert LANE in out, out
+    assert "03.12.2026 11:01" in out, out
+    assert "11:00" in out, out
+
+
+def test_the_committer_time_counts_not_the_author_time(repo: Path) -> None:
+    """MKC-305: authored 11:05, committed 11:00:30; a stamp of 11:03 is late."""
+    text = _logged("Lane", "03.12.2026, 11:03", ["- **03.12.2026 10:58** MKC-42 started."])
+    _commit_dates(repo, "MKC-42: log", {LANE: text}, "2026-12-03T11:05:00+01:00", LATE_COMMIT)
+    code, out = _report(repo)
+    assert code == 1, out
+    assert "03.12.2026, 11:03" in out, out
+
+
+def test_a_stamp_on_the_next_day_is_late(repo: Path) -> None:
+    """MKC-305: committed 03.12. 23:59:30, stamped 04.12. 00:00."""
+    text = _logged("Lane", "04.12.2026, 00:00", ["- **03.12.2026 23:58** MKC-42 started."])
+    _dated_commit(repo, "MKC-42: log", {LANE: text}, "2026-12-03T23:59:30+01:00")
+    code, out = _report(repo)
+    assert code == 1, out
+    assert "04.12.2026, 00:00" in out, out
+
+
+# Controls (green on arrival): what the late check must let pass.
+
+
+@pytest.mark.parametrize("written", ["11:00", "10:59"])
+@pytest.mark.parametrize("path", LATE_PATHS)
+def test_a_time_in_or_before_the_commit_minute_passes(repo: Path, path: str, written: str) -> None:
+    """Minute precision: committed 11:00:59; 11:00 (the same minute) and 10:59 pass."""
+    text = _logged("Doc", f"03.12.2026, {written}", [f"- **03.12.2026 {written}** MKC-42 started."])
+    _dated_commit(repo, "MKC-42: log", {path: text}, "2026-12-03T11:00:59+01:00")
+    code, out = _report(repo)
+    assert code == 0, out
+
+
+def test_an_entry_the_branch_did_not_add_is_not_checked(repo: Path) -> None:
+    """`main` already holds an 11:05 entry; the branch adds an 11:02 entry at 11:02:30."""
+    old = "- **03.12.2026 11:05** On main already."
+    _git(repo, "checkout", "-q", "main")
+    _dated_commit(
+        repo,
+        "MKC-41: log",
+        {"HANDOFF.md": _logged("Handoff", "03.12.2026, 11:05", [old])},
+        LATE_COMMIT,
+    )
+    _git(repo, "tag", "-f", "base")
+    _git(repo, "checkout", "-q", "-B", "mkc-42-thing", "main")
+    new = _logged("Handoff", "03.12.2026, 11:02", ["- **03.12.2026 11:02** MKC-42 started.", old])
+    _dated_commit(repo, "MKC-42: log", {"HANDOFF.md": new}, "2026-12-03T11:02:30+01:00")
+    code, out = _report(repo)
+    assert code == 0, out
+
+
+def test_a_merge_of_main_is_ignored(repo: Path) -> None:
+    """`main` gains a late line (11:05 at 11:00:30); the branch merges it at 11:02:00. The
+    merge brings the line in, but no branch commit wrote it."""
+    import os
+
+    _dated_commit(
+        repo,
+        "MKC-42: log",
+        {LANE: _logged("Lane", "03.12.2026, 10:00", ["- **03.12.2026 10:00** MKC-42 started."])},
+        "2026-12-03T10:00:30+01:00",
+    )
+    _git(repo, "checkout", "-q", "main")
+    late = _logged("Handoff", "03.12.2026, 11:05", ["- **03.12.2026 11:05** Late on main."])
+    _dated_commit(repo, "MKC-41: log", {"HANDOFF.md": late}, LATE_COMMIT)
+    _git(repo, "checkout", "-q", "mkc-42-thing")
+    when = "2026-12-03T11:02:00+01:00"
+    env = {**os.environ, "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when}
+    subprocess.run(
+        ["git", "merge", "--no-ff", "--no-edit", "-q", "main"],
+        cwd=repo,
+        env=env,
+        check=True,
+        capture_output=True,
+    )
+    code, out = _report(repo, "--base", "main")
+    assert code == 0, out
+
+
+def test_editing_the_template_with_a_bumped_stamp_passes(repo: Path) -> None:
+    """MKC-305 criterion 3: `handoff/TEMPLATE.md` edited, its stamp set to the commit minute."""
+    template = "handoff/TEMPLATE.md"
+    _dated_commit(
+        repo,
+        "MKC-42: template",
+        {template: _doc("Lane X", "27.11.2026, 19:20", "x\n")},
+        "2026-11-27T19:20:30+01:00",
+    )
+    _git(repo, "tag", "-f", "base")
+    _dated_commit(
+        repo,
+        "MKC-42: template",
+        {template: _doc("Lane X", "03.12.2026, 11:00", "y\n")},
+        LATE_COMMIT,
+    )
+    code, out = _report(repo)
+    assert code == 0, out
