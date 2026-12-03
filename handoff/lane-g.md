@@ -1,6 +1,6 @@
 # Lane G: pr_docs_report.py hardening and written times
 
-**Last updated:** 03.12.2026, 01:46
+**Last updated:** 03.12.2026, 01:52
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -19,11 +19,11 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 - `backend/tests/test_pr_docs_report.py` (`71c832f`), docs-only throwaway repos with `+01:00` commit dates:
   - red: a `**Last updated:**` line (`<file>:3`) or a new log entry (`<file>:9`) one minute after its commit (11:01 at 11:00:30), in the lane file, `HANDOFF.md` and the status doc; the message names `file:line`, the written time and the commit time. The commit that wrote the line counts, not the file's last commit (an 11:01 entry from an 11:00:30 commit still fails after a valid 12:00:30 commit). Committer time, not author time (authored 11:05, committed 11:00:30, stamp 11:03 fails). The next day (stamp `04.12.2026, 00:00` at 23:59:30) fails.
-  - controls, green on arrival: 11:00 and 10:59 at 11:00:59 pass (three files); an 11:05 entry already on `main` that the branch did not add passes; a merge of `main` (its own commit late, merged at 11:02:00, `--base main`) passes; `handoff/TEMPLATE.md` edited with its stamp bumped to the commit minute passes.
-- `backend/tests/test_late_stamps_wiring.py` (`dc2cd3d`), all red:
+  - controls, green on arrival (the red ones above are green at the development agent's head): 11:00 and 10:59 at 11:00:59 pass (three files); an 11:05 entry already on `main` that the branch did not add passes; a merge of `main` (its own commit late, merged at 11:02:00, `--base main`) passes; `handoff/TEMPLATE.md` edited with its stamp bumped to the commit minute passes.
+- `backend/tests/test_late_stamps_wiring.py` (`dc2cd3d`), all red at `dc2cd3d`, all green at the development agent's head:
   - criterion 1: CI's `docs` job has a run command naming `pr_docs_report.py`, and `fetch-depth: 0` (or a `git fetch`); `pre_pr.sh` has the same line; `check_pre_pr.py` reports it missing from a copied `pre_pr.sh`; that command, run as CI runs it (HEAD detached on a merge of the branch into `main`, `origin/main` set), fails a late lane-file stamp and passes a current one.
   - criterion 2: AGENTS.md "**Restart files.**" names `pr_docs_report.py` and says "later than"; `check_agents.py` fails without the name.
-  - criterion 3: a copy of `test_check_handoff.py` with the template's stamp bumped passes (today: `assert drop in text` fails, the stamp `27.11.2026, 19:20` is hard-coded). The development agent changes that test to read the stamp from `handoff/TEMPLATE.md`.
+  - criterion 3: a copy of `test_check_handoff.py` with the template's stamp bumped passes (at `dc2cd3d`, `assert drop in text` failed: the stamp `27.11.2026, 19:20` was hard-coded). The development agent changed that test to read the stamp from `handoff/TEMPLATE.md` (`0d50fea`).
 - Counts at `dc2cd3d`, `uv run pytest tests/test_late_stamps_wiring.py tests/test_pr_docs_report.py tests/test_check_handoff.py -q`: `18 failed, 66 passed in 72.66s (0:01:12)`. Both red commits are over 200 lines (`commit_report.py`: `71c832f` 216, `dc2cd3d` 210); the PR body discloses them. Each red test fails on its assertion (exit 0 where 1 is wanted, no report command in the `docs` job, AGENTS.md without the name, the hard-coded template stamp), none on an import or a typo.
 
 ## Done
@@ -37,6 +37,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **03.12.2026 01:52** Development agent: the gate at `299850a` exited 0 (`2690 passed, 5 skipped, 24 deselected, 6 warnings in 310.46s (0:05:10)`). Docs-fresh pass: the test section names the red state at `dc2cd3d`; decisions 114 and 131 point to decision 132.
 - **03.12.2026 01:46** Development agent: MKC-305.4: decision 132 (the rulings 1 to 4) in the design doc, the ADR 005 amendment, the status doc (MKC-305 line in wave 9, block 132 in the table, stamp), the backlog section. markdownlint: `0 error(s)`.
 - **03.12.2026 01:44** Development agent: MKC-305.3: AGENTS.md "Restart files" names `scripts/pr_docs_report.py` and the "later than" rule (fix in a new commit); `check_agents.py` fails the paragraph without either. `test_check_handoff.py` reads the template stamp from `handoff/TEMPLATE.md`. The four test files: `111 passed`.
 - **03.12.2026 01:43** Development agent: MKC-305.2: CI `docs` job checks out with `fetch-depth: 0` and runs `python3 scripts/pr_docs_report.py --base origin/main`; `pre_pr.sh` runs that line as its last step (`docs: PR docs report, as CI runs it`); `check_pre_pr.py` needed no change (its whole-line rule covers the new command). `test_pre_pr.py` changed: two report calls now (reason in the PR body). `check_pre_pr.py` and `check_workflows.py` exit 0; `tests/test_pre_pr.py`: `18 passed`.
