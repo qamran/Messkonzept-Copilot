@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 03.12.2026, 03:26
+**Last updated:** 03.12.2026, 03:32
 
 This file is how agents resume work after a session restart.
 
@@ -154,6 +154,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 ## Next steps
 
 - **Next session, in this order:**
+  0. **If PR #368 (this branch, wave 9's close) is still open:** check `gh pr checks 368`, run the docs-drift pass, start the review, merge on PASS, push `main` to `turing`, approve the `cd` gates. Its merge and deploy are logged in wave 10's coordinator issue (open one when wave 10 starts).
   1. The user's production tasks above (rules sync, corpus load, the MKC-317 try). Record what the commands print.
   2. Wave 10: MKC-360 first (gitleaks scans only the PR's own history: one branch's false positive failed other PRs four times in wave 9 and once `main`'s `ci`, which held a deploy), then MKC-367 (legal reasons never hold up a recommendation) and the small fixes (MKC-311, MKC-310, MKC-288; PR #337's note: the start and resume dialogs can open together). New decision blocks from 133.
   3. MKC-309 criterion 4 was not met (PRs #349 and #359 failed round 1 on stale doc lines). The drift pass now reads every "open / next / waiting" line; decide whether MKC-309 needs a follow-up or the criterion is closed as met in practice.
@@ -374,6 +375,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **03.12.2026 03:32** PR #368's docs-drift pass FOUND the status doc's "MKC-51 ... in review" section line and the stuck `cd` run's ending (`failure`), fixed in `ecd0b19`. The user asked to plan for handoff whenever possible and to plan session resets; "Next session" item 0 covers PR #368 if it is still open. Session wrap-up: the lane worktrees `<lanes>/lane-b`, `lane-c`, `lane-d`, `lane-e` and `mkc-334` (all merged) are removed, and Docker is shut down, after PR #368.
 - **03.12.2026 03:10** Wave 9 done. PR #366 (MKC-305, lane G): mutation pass 37/22/15, then 31 killed, 6 survivors (4 E, 2 NE); the coordinator merged `main` at `d09ca3c` (the later stamp kept, by the new AGENTS.md rule); docs-drift pass NONE; CI green; review PASS in round 1 (comment 7365126829, 02:08:18Z = 03:08); merged as `4a8bb1f` (02:08:21Z = 03:08). #305 and #361–#364 closed and Done. `turing` pushed at 03:08:51: both `4a8bb1f`. `cd` run 47017292266: gates approved 03:13:50 (backend) and 03:14:46 (frontend); jobs `backend` 02:13:52Z–02:14:42Z, `frontend` 02:14:48Z–02:15:38Z; smoke test `4a8bb1f`; run `success`. PR #368 (this branch) opened at 03:17 (02:17:00Z); it closes #322.
 - **03.12.2026 02:32** Wave 9 lanes merged and deployed (times from GitHub, +1 h). Each after a docs-drift pass and a Fable review; the coordinator merged `main` into each open PR after every merge (doc conflicts, both sides kept; in lane D's case five append-only blocks), reran the gate and updated the body.
   - **PR #337** (MKC-333, lane E): PASS round 1; merged as `287aa4f` (23:23:05Z). Mutation pass 18/10/8, all 8 gaps killed. Deploy `cd` 46994119326: gates 00:27:06, 00:28:03; smoke test `287aa4f`.
