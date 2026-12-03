@@ -1052,6 +1052,19 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] A stale "Last updated" fails the report.
 - **As built (decision 131):** the coordinator's rulings 1 to 5 of 02.12.2026: the stamp check runs on docs-only branches too; `MKC-30.1` names `MKC-30`; the hook is documented, never reinstalled; the exemption stays all-or-nothing; `PR #<n>` is matched as a whole word.
 
+### MKC-305: Written times are never later than their commits
+
+- **Goal:** a written time can't be later than the commit that wrote it (three review FAILs on 01.12.2026, PR #287 B3 and PR #304 B1 and B2; three repeats on 02.12.2026).
+- **Scope:** `scripts/pr_docs_report.py` (beside MKC-334's stale-stamp code, so one place checks both sides) fails a `**Last updated:**` line or `- **dd.MM.yyyy HH:MM**` log entry in `HANDOFF.md`, `handoff/lane-*.md` and the status doc later than its commit's committer time; it runs in `pre_pr.sh` and CI's `docs` job; `test_check_handoff.py` reads the template's stamp from the file. Sub-issues MKC-305.1 to 305.4 (`#361`–`#364`).
+- **Depends on:** MKC-334 (done).
+- **Interfaces:** CI's `python3 scripts/pr_docs_report.py --base origin/main`; the message names `path:line`, the written time and the commit time.
+- **Test:** synthetic git repos (`test_pr_docs_report.py`), `test_late_stamps_wiring.py`, `test_pre_pr.py`, `check_agents.py`.
+- **Success criteria:**
+  - [ ] The check runs in `pre_pr.sh` and CI, and `check_pre_pr.py` keeps them in step.
+  - [ ] AGENTS.md "Restart files" names the check.
+  - [ ] Editing `handoff/TEMPLATE.md` with a bumped stamp passes the gate.
+- **As built (decision 132):** the coordinator's rulings 1 to 4 of 03.12.2026: each line is checked at the head against the commit that last wrote it (a correcting commit clears it); CI gets the full history and the literal command; the template is not covered.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |

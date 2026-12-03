@@ -15,6 +15,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 GATE = ROOT / "scripts" / "pre_pr.sh"
+CI_REPORT = "python3 scripts/pr_docs_report.py --base origin/main"  # MKC-305
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import check_pre_pr  # noqa: E402
@@ -144,9 +145,11 @@ def test_gate_passes_pr_body_to_the_report_as_body(stubs: Path) -> None:
     body.write_text("Closes #1\n", encoding="utf-8")
     code, out, calls = _run_gate(stubs, PR_BODY=str(body))
     assert code == 0, out
-    report = [c for c in calls if c.startswith("python3 scripts/pr_docs_report.py")]
+    report = [c for c in calls if c.startswith(f"{CI_REPORT} --gate-log")]
     assert len(report) == 1, calls
     assert f"--body {body}" in report[0], report
+    # MKC-305: the gate also runs CI's report step as CI runs it, never with the body.
+    assert calls.count(CI_REPORT) == 1, calls
 
 
 @needs_bash
@@ -155,8 +158,9 @@ def test_gate_without_pr_body_passes_no_body(stubs: Path, monkeypatch: pytest.Mo
     code, out, calls = _run_gate(stubs)
     assert code == 0, out
     report = [c for c in calls if c.startswith("python3 scripts/pr_docs_report.py")]
-    assert len(report) == 1, calls
-    assert "--body" not in report[0], report
+    assert len(report) == 2, calls  # the gate's own call, then CI's step (MKC-305)
+    assert all("--body" not in c for c in report), report
+    assert report[1] == CI_REPORT, report
 
 
 @needs_bash

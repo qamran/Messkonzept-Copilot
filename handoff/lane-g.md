@@ -1,56 +1,70 @@
-# Lane G: pr_docs_report.py hardening
+# Lane G: pr_docs_report.py hardening and written times
 
-**Last updated:** 03.12.2026, 00:58
+**Last updated:** 03.12.2026, 02:41
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-334` (`scripts/pr_docs_report.py` never passes a check it could not run)
-- **Branch and worktree:** `mkc-334-report-hardening` in `mkc-lanes/mkc-334`, cut from `main` `0ebb9e3`
-- **Owns:** `scripts/pr_docs_report.py`, `scripts/pre_pr.sh`, `scripts/commit_msg_hook.py`, `.pre-commit-config.yaml`, their tests, and the AGENTS.md lines the ticket names (ticket-flow step 4, the hook install line)
-- **Decision numbers:** 131
+- **Tickets, in order:** `MKC-334` (done) → `MKC-305` (written times are never later than their commits)
+- **Branch and worktree:** `mkc-305-late-stamps` in `mkc-lanes/mkc-334`, cut from `main` `23c5079` (MKC-334 merged)
+- **Owns:** `scripts/pr_docs_report.py` (MKC-334's stamp code, extended so one place checks both sides of a stamp), `scripts/pre_pr.sh`, `scripts/check_pre_pr.py` and CI's `docs` job where the check must run, `backend/tests/test_check_handoff.py`, `handoff/TEMPLATE.md`, their tests, and the AGENTS.md "Restart files" line that names the check
+- **Decision numbers:** 132
 
 ## In progress
 
-- `MKC-334` (`#334`): the test agent's tests are committed (`270c916`, `73aba8f`, `0aef77e`). PR #349 open (review round 1 FAIL fixed at `3d0adb8`, back to `Testing`), built by the development agent; mutation pass done (`154491c`, `f8acd0f`). Sub-issues (each assigned to `qamran`, on the board, `Testing`): MKC-334.1 `--pr` read (#338), MKC-334.2 whole-word key and PR number (#339), MKC-334.3 stale "Last updated" (#340), MKC-334.4 docs and decision 131 (#341).
-- The coordinator's rulings (02.12.2026), recorded in decision 131: (1) the "Last updated" check runs on docs-only branches too; (2) `MKC-30.1` names `MKC-30`, `MKC-309` does not; (3) item 6: document the shell hook and warn against the reinstall, no hook is reinstalled anywhere; (4) item 4: the exemption stays all-or-nothing, a re-chain commit touches only the migration files and `uv.lock`; (5) `PR #7` is not satisfied by `PR #70`.
+- `MKC-305` (`#305`): PR #366 open (assigned to `qamran`; the ticket and sub-issues #361–#364 in `Testing`); red tests committed (`71c832f`, `dc2cd3d`); the development agent built sub-issues #361 (the late check), #362 (gate and CI), #363 (AGENTS.md, the template stamp) and #364 (decision 132, ADR 005, status doc, backlog). The check covers `**Last updated:**` lines and `- **dd.MM.yyyy HH:MM**` log entries in `HANDOFF.md`, `handoff/lane-*.md` and the status doc; each line, as it stands at the head, must be no later than the committer time of the branch commit that last wrote it (`git blame`, the commit's own offset, minute precision); lines from `main` and merge commits are skipped; a correcting commit clears a late line.
+- The coordinator's rulings on the test agent's questions (03.12.2026, decision 132): (1) a late line that a later commit corrects clears (blame at the head, only lines whose commit is a non-merge commit of `base..HEAD`); (2) CI's `docs` job gets `fetch-depth: 0` and a literal `python3 scripts/pr_docs_report.py --base origin/main` step; (3) `handoff/TEMPLATE.md` is not covered; (4) the pinned interface (`path:line`, the literal CI command) stands.
+- The coordinator's answer to the development agent's question 1 (03.12.2026): CI's `docs` step keeps the full report (`python3 scripts/pr_docs_report.py --base origin/main`: restart file, "Last updated" lines and written times), not only the late check.
+- Changed tests of earlier tickets (reasons in the PR body): `test_pre_pr.py` (the gate now runs the report twice: its own call, then CI's line), `test_check_handoff.py` (the template stamp read from the file, criterion 3).
 
-### Tests (test agent, 02.12.2026)
+### Tests (test agent, 03.12.2026)
 
-- `backend/tests/test_pr_docs_report.py` (`270c916`), red:
-  - `test_pr_fails_when_gh_cannot_read_the_body` (`gh` exits 1; `gh` prints no JSON) and `test_pr_fails_when_gh_is_not_installed` (`0aef77e`: `git` stays on the PATH where it shares a directory with `gh`, as in `/usr/bin` on CI): with `--pr 7`, exit 1, no "no --pr" message, no traceback (criterion 1, scope 1).
-  - `test_the_ticket_key_is_a_whole_word` (branch `mkc-30-thing`; the lane file or the status doc names only `MKC-309`): exit 1 naming that file (criterion 3, scope 3). Green control: `test_the_ticket_key_as_a_word_still_passes`.
-  - `test_a_stale_last_updated_line_fails` (lane file, status doc, `HANDOFF.md`): the file changed on 03.12. 11:00:30 +01:00, its line still says `02.12.2026, 10:00`; exit 1 naming the file and "Last updated" (criterion 4, scope 5). Green control: `test_a_current_last_updated_line_passes` (the same minute, or one before the commit). Checked on a branch that changes code.
-- `backend/tests/test_pre_pr.py` (`73aba8f`): `test_gate_passes_pr_body_to_the_report_as_body` (a path with spaces) and `test_gate_without_pr_body_passes_no_body` (criterion 2, scope 2). Green on arrival, as the pass-through exists; removing `${PR_BODY:+--body "$PR_BODY"}` from `pre_pr.sh` by hand gave `1 failed, 1 passed, 16 deselected` (reverted).
-- `backend/tests/test_agents_hook_and_pr_step.py` (`73aba8f`), 8 red, 1 green (`test_check_agents_passes_on_the_repo`, a control):
-  - scope 6: no sentence in AGENTS.md, `scripts/commit_msg_hook.py` or `.pre-commit-config.yaml` says `pre-commit install --hook-type commit-msg` without a warning ("never", "do not", "don't"); AGENTS.md has a warning sentence on `pre-commit install` and names the shell hook (`commit-msg.legacy` or `/bin/sh`); `check_agents.py` fails on AGENTS.md with the old hook line.
-  - scope 7: ticket-flow step 4 names `PR #<n>`, the restart file and `pre_pr.sh`; `check_agents.py` fails when `PR #<n>` is gone.
-- Counts at `0aef77e`, `uv run pytest tests/test_agents_hook_and_pr_step.py tests/test_pr_docs_report.py tests/test_pre_pr.py -q`: `17 failed, 47 passed in 48.07s`. Each red test fails on its assertion (exit 0 where 1 is wanted, a traceback, a missing line in AGENTS.md), none on an import or a typo.
-- Scope 4 (the `uv.lock`/migrations exemption) has no test: decision 131 keeps it all-or-nothing (ruling 4).
+- `backend/tests/test_pr_docs_report.py` (`71c832f`), docs-only throwaway repos with `+01:00` commit dates:
+  - red: a `**Last updated:**` line (`<file>:3`) or a new log entry (`<file>:9`) one minute after its commit (11:01 at 11:00:30), in the lane file, `HANDOFF.md` and the status doc; the message names `file:line`, the written time and the commit time. The commit that wrote the line counts, not the file's last commit (an 11:01 entry from an 11:00:30 commit still fails after a valid 12:00:30 commit). Committer time, not author time (authored 11:05, committed 11:00:30, stamp 11:03 fails). The next day (stamp `04.12.2026, 00:00` at 23:59:30) fails.
+  - controls, green on arrival (the red ones above are green at the development agent's head): 11:00 and 10:59 at 11:00:59 pass (three files); an 11:05 entry already on `main` that the branch did not add passes; a merge of `main` (its own commit late, merged at 11:02:00, `--base main`) passes; `handoff/TEMPLATE.md` edited with its stamp bumped to the commit minute passes.
+- `backend/tests/test_late_stamps_wiring.py` (`dc2cd3d`), all red at `dc2cd3d`, all green at the development agent's head:
+  - criterion 1: CI's `docs` job has a run command naming `pr_docs_report.py`, and `fetch-depth: 0` (or a `git fetch`); `pre_pr.sh` has the same line; `check_pre_pr.py` reports it missing from a copied `pre_pr.sh`; that command, run as CI runs it (HEAD detached on a merge of the branch into `main`, `origin/main` set), fails a late lane-file stamp and passes a current one.
+  - criterion 2: AGENTS.md "**Restart files.**" names `pr_docs_report.py` and says "later than"; `check_agents.py` fails without the name.
+  - criterion 3: a copy of `test_check_handoff.py` with the template's stamp bumped passes (at `dc2cd3d`, `assert drop in text` failed: the stamp `27.11.2026, 19:20` was hard-coded). The development agent changed that test to read the stamp from `handoff/TEMPLATE.md` (`0d50fea`).
+- Counts at `dc2cd3d`, `uv run pytest tests/test_late_stamps_wiring.py tests/test_pr_docs_report.py tests/test_check_handoff.py -q`: `18 failed, 66 passed in 72.66s (0:01:12)`. Both red commits are over 200 lines (`commit_report.py`: `71c832f` 216, `dc2cd3d` 210); the PR body discloses them. Each red test fails on its assertion (exit 0 where 1 is wanted, no report command in the `docs` job, AGENTS.md without the name, the hard-coded template stamp), none on an import or a typo.
 
 ### Mutation pass (test agent, 03.12.2026)
 
-By hand, one mutant at a time on the development agent's code, each reverted with `git checkout -- <file>`; none committed. Counts copied from the runner's output.
+Hand mutants on the development agent's code at `c607011`, one at a time, each reverted with `git checkout`; killed when `test_pr_docs_report.py`, `test_late_stamps_wiring.py`, `test_agents_hook_and_pr_step.py` or `test_pre_pr.py` (by file), or `check_agents.py` / `check_pre_pr.py` / `check_workflows.py`, fails.
 
-- First run (47 mutants, then 2 more for `--body` over `--pr` and the docs-only path): `tried 47`, 22 killed, 25 survived; `tried 2, killed 2, survived 0`.
-- Gap tests added (`154491c` in `tests/test_pr_docs_report.py`, `f8acd0f` in `tests/test_agents_hook_and_pr_step.py`), green on the unmutated code (`64 passed in 39.05s` on the two files); the survivors rerun against them: `tried 25, killed 17, survived 8`.
-- Total: 49 tried, 41 killed, 8 survived.
-- Killed by the new tests (all gaps): the backlog warning's whole-word key; `gh` JSON without a body (`{"number": 7}`, `"body": null`, `[]`); the stamp tolerance (60, 11 and 9 minutes, `<=`, UTC instead of wall-clock time: 10:49 fails, 10:50 passes at 11:00:00 +01:00); a deleted stamped Markdown file; `check_agents.py`'s unwarned install line, missing warning, missing shell hook, each step-4 word removed from step 4 only (also kills "step 4 = whole file" and "step 4 runs to the section end"), and a "never" in another sentence of the line.
+- **37 tried, 22 killed, 15 survived** before the gap tests; with them **31 killed, 6 survived (4 E, 2 NE)**.
+- Killed on arrival: dropping `late_problems` from `stamp_problems`; `STATUS` or `HANDOFF.md` out of `is_logged`; the blame parser not resetting `sha`; only `STAMP` or only `LOG_ENTRY`; `>` to `>=`; `%cI` to `%aI`; the comma format swapped; no `:line` in the message; the HEAD time instead of the line's commit; `%M:%H`; short SHAs in `branch`; `check_agents` without `restart_files_problems`, reading the whole file, the `in` test inverted, or only "later than"; the gate without CI's step or with `--base "$BASE"`; CI without `fetch-depth: 0`, without the step, or with `--base main`.
+- Gaps (9), each killed by a new test:
+  - template or another doc covered (`is_logged` with `handoff/[\w-]+\.md`, `is_logged` always true, no `is_logged` filter on `paths`): `test_a_late_stamp_outside_the_logged_files_is_not_checked` (template and `docs/notes.md`, a late 11:01 line passes).
+  - `int(parts[1])` (the line number in the writing commit, not at the head): `test_the_message_names_the_line_at_the_head`.
+  - no `sha not in branch` filter (a line a merge commit wrote is checked): `test_a_line_a_merge_commit_wrote_is_not_checked` (ruling 1).
+  - no `is_file()` skip (blame of a deleted lane file crashes): `test_a_deleted_lane_file_is_not_blamed`.
+  - the commit time converted to the machine's zone (`.astimezone()`, or `%ct` with `fromtimestamp`): every test commit was `+01:00`, so a CET machine passed it; `test_the_commit_offset_counts_not_the_machine_zone` (a `+00:00` commit, 10:00 passes, 10:01 fails).
+  - `RESTART_FILES` without "later than": `test_check_agents_catches_restart_files_without_later_than` (`test_late_stamps_wiring.py`).
 - Survivors:
-  - `names` without its lookbehind, or with `(?<!\w)` only (NE: no real text glues a letter or `-` in front of `MKC-<n>` or `PR #<n>`).
-  - `names` without `re.escape` (E: `MKC-<n>` and `PR #<n>` hold no regex characters).
-  - `gh` timeout not caught (NE: a test would wait 60 s).
-  - the `gh` failure message without its stderr line (NE: wording).
-  - author date instead of committer date (NE: equal for a fresh commit; the spec picks neither).
-  - the stamp read from non-Markdown files too, and the stamp pattern without `^` (NE: no code file has a `**Last updated:**` line; the line always starts the row).
-- `scripts/pre_pr.sh` was not changed by the development agent; the `PR_BODY` pass-through mutant is killed by `test_gate_passes_pr_body_to_the_report_as_body`.
+  - E: `if not boundary` always true (the `sha not in branch` filter drops boundary lines too); blame of `HEAD` instead of `base..HEAD` (same filter); `LOG_ENTRY` without `^` (`.match` anchors); no `second=0, microsecond=0` (a written time has no seconds, so `written > when` holds the same for `when` and its minute).
+  - NE: `re.search` for `re.fullmatch` in `is_logged` (differs only for paths like `x/handoff/lane-a.md` or `handoff/lane-a.md.bak`, none in the repo); `docs_report_ci` without `cd "$ROOT"` (each step runs in a subshell of the gate, which runs from the worktree root).
+
+## Done
+
+- `MKC-334` (`#334`): PR #349 merged 03.12.2026 01:18 as `23c5079` after the review agent's round 2 PASS. The tests and mutation pass are in this file's git history at `23c5079`.
 
 ## Next steps
 
-1. Coordinator: the docs-drift pass on the review round 1 fixes; `handoff/TEMPLATE.md`'s stamp is pinned by a test (see the log).
-2. Review agent (round 2) once `gh pr checks 349` is green and the coordinator's docs-drift pass finds nothing.
+1. Coordinator: the docs-drift pass and the review of PR #366 once `gh pr checks` is green (the mutation pass is done).
 
 ## Recent log
 
+- **03.12.2026 02:41** Test agent: mutation pass on PR #366: 37 tried, 22 killed, 15 survived; 9 gaps closed by 6 new tests (8 cases), so 31 killed, 6 survived (4 E, 2 NE). The new tests: `8 passed`.
+- **03.12.2026 01:59** Development agent: PR #366 opened (assigned to `qamran`); #305 and sub-issues #361–#364 set to `Testing`. The gate at `e070abe` exited 0 (`2690 passed, 5 skipped, 24 deselected, 6 warnings in 313.69s (0:05:13)`); `pr_docs_report.py --body` exit 0. This commit names the PR.
+- **03.12.2026 01:52** Development agent: the gate at `299850a` exited 0 (`2690 passed, 5 skipped, 24 deselected, 6 warnings in 310.46s (0:05:10)`). Docs-fresh pass: the test section names the red state at `dc2cd3d`; decisions 114 and 131 point to decision 132.
+- **03.12.2026 01:46** Development agent: MKC-305.4: decision 132 (the rulings 1 to 4) in the design doc, the ADR 005 amendment, the status doc (MKC-305 line in wave 9, block 132 in the table, stamp), the backlog section. markdownlint: `0 error(s)`.
+- **03.12.2026 01:44** Development agent: MKC-305.3: AGENTS.md "Restart files" names `scripts/pr_docs_report.py` and the "later than" rule (fix in a new commit); `check_agents.py` fails the paragraph without either. `test_check_handoff.py` reads the template stamp from `handoff/TEMPLATE.md`. The four test files: `111 passed`.
+- **03.12.2026 01:43** Development agent: MKC-305.2: CI `docs` job checks out with `fetch-depth: 0` and runs `python3 scripts/pr_docs_report.py --base origin/main`; `pre_pr.sh` runs that line as its last step (`docs: PR docs report, as CI runs it`); `check_pre_pr.py` needed no change (its whole-line rule covers the new command). `test_pre_pr.py` changed: two report calls now (reason in the PR body). `check_pre_pr.py` and `check_workflows.py` exit 0; `tests/test_pre_pr.py`: `18 passed`.
+- **03.12.2026 01:40** Development agent: MKC-305.1: `late_problems` in `pr_docs_report.py`, beside the stale side (`stamp_problems` calls it): `git blame --line-porcelain base..HEAD` of the logged files the branch changed; a stamp or log entry later than its commit minute fails with `path:line`. `tests/test_pr_docs_report.py`: `67 passed`. The report on this branch finds no late line.
+- **03.12.2026 01:38** Development agent: sub-issues #361–#364 created (board, parent #305, assigned, `In progress`). Coordinator rulings: (1) a late line a later commit corrects clears (`git blame` at the head, only lines whose commit is in `base..HEAD`); (2) CI `docs` job gets `fetch-depth: 0` and a literal report step; (3) `handoff/TEMPLATE.md` is not covered; (4) the pinned interface stands. Red correction-case test: `1 failed`.
+- **03.12.2026 01:32** Test agent: red commits `71c832f` and `dc2cd3d` pushed to `origin/mkc-305-late-stamps`; at `dc2cd3d`: `18 failed, 66 passed in 72.66s (0:01:12)`. MKC-334: PR #349 merged 03.12.2026 01:18 as `23c5079`.
+- **03.12.2026 01:29** Test agent: red wiring tests in `tests/test_late_stamps_wiring.py` (gate, CI `docs` job, AGENTS.md, the template stamp); `18 failed, 66 passed in 62.43s (0:01:02)` on the three test files.
+- **03.12.2026 01:28** Test agent: MKC-305 started on `mkc-305-late-stamps` (from `main` `23c5079`); header updated (decision block 132). Red report tests in `tests/test_pr_docs_report.py`.
 - **03.12.2026 00:58** Development agent: review round 1 fixes pushed (head `3d0adb8`, gate exit 0: `2569 passed, 5 skipped, 24 deselected, 6 warnings`); PR #349's body updated (red count, Review round 1 fixes) and `--pr 349` exit 0; #334 back to `Testing`.
 - **03.12.2026 00:50** Development agent: `handoff/TEMPLATE.md` left unchanged. An edit to it must bump its "Last updated" line (the report checks it), but `test_check_handoff.py::test_a_lane_file_without_a_part_fails` pins the template's stamp `27.11.2026, 19:20`: the gate on a commit that bumped it gave `1 failed, 2568 passed, 5 skipped, 24 deselected, 6 warnings`, so that unpushed commit was dropped. Whoever edits the template next changes that test to read the stamp from the file.
 - **03.12.2026 00:44** Development agent: review round 1 fix 1: one narrow hook rule (never `pre-commit install --hook-type commit-msg`, a plain install writes only `.git/hooks/pre-commit`) in AGENTS.md, README.md, `.pre-commit-config.yaml`, `commit_msg_hook.py`, the status doc (MKC-6 and MKC-334 lines), decision 131 (5), ADR 005 and the backlog; `check_agents.py` fails an unwarned `--hook-type commit-msg` install in any of them. Note 3: AGENTS.md "Parallel lanes" keeps the later "Last updated" stamp on a merge conflict and a re-chain commit touches only migrations and `uv.lock`; decision 131 (8). `tests/test_agents_hook_and_pr_step.py`: `26 passed`.
