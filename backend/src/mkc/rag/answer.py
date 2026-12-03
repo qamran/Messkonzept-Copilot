@@ -121,6 +121,10 @@ class EmbedderUnavailableError(RuntimeError):
     """No query embedder is configured, so nothing can be retrieved."""
 
 
+class PromptUnavailableError(RuntimeError):
+    """The prompt file is missing, unreadable or lacks its sections (MKC-367)."""
+
+
 def is_relevant(chunk: RetrievedChunk, min_cosine: float) -> bool:
     """Named by the query, or a cosine at or above `min_cosine`."""
     return chunk.named or (chunk.cosine is not None and chunk.cosine >= min_cosine)
@@ -341,13 +345,17 @@ class Prompt:
 
 
 def load_prompt(version: str = PROMPT_VERSION) -> Prompt:
-    """The prompt file's "System" and "Instruction" sections (`MKC_PROMPTS_DIR`)."""
+    """The prompt file's "System" and "Instruction" sections (`MKC_PROMPTS_DIR`). Raises
+    `PromptUnavailableError` when the file cannot be read or lacks a section."""
     folder = Path(get_settings().prompts_dir or DEFAULT_PROMPTS_DIR)
-    content = (folder / f"{version}.md").read_text(encoding="utf-8")
+    try:
+        content = (folder / f"{version}.md").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise PromptUnavailableError(f"prompt {version} cannot be read") from error
     sections = dict(re.findall(r"^## (\w+)\n(.*?)(?=^## |\Z)", content, re.M | re.S))
     missing = {"System", "Instruction"} - set(sections)
     if missing:
-        raise ValueError(f"prompt {version} lacks the sections {sorted(missing)}")
+        raise PromptUnavailableError(f"prompt {version} lacks the sections {sorted(missing)}")
     return Prompt(sections["System"].strip(), sections["Instruction"].strip())
 
 
@@ -411,7 +419,8 @@ def answer_why(
     min_cosine: float | None = None,
 ) -> GroundedAnswer:
     """A grounded answer to "why" about an approved record. Raises `UnknownRecordError`,
-    `EmbedderUnavailableError`, or the `ModelError` of a failed embedding or model call;
+    `EmbedderUnavailableError`, `PromptUnavailableError`, a database error, or the
+    `ModelError` of a failed embedding or model call;
     "not covered" only when the search ran and found nothing relevant."""
     concept = load_record(session, record_key)
     if embedder is None:
