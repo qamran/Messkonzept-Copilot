@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 09:56
+**Last updated:** 03.12.2026, 10:06
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -132,7 +132,9 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Recent log
 
-- **03.12.2026 09:56** Development agent (MKC-288): built to the pinned interfaces, `157983b` to `d72c3e1` (10 commits). Sub-issues MKC-288.1 to 288.5 (`#380`–`#384`), assigned to `qamran`, on project 1, linked to `#288`. The catalogue suite, the docs check and the frontend file: `tests/catalogue` `120 passed` before the docs, `test_revision_docs.py` `3 passed in 0.14s`, `ReviewPage.revise.test.tsx` `Tests  9 passed (9)`; ReviewPage, CataloguePage, `src/lib` and `src/components/review` `Tests  168 passed (168)`; lint and typecheck clean. The parallel test ran 10 times, 10 passed. Choices and notes in section "Development (MKC-288)". No model call.
+- **03.12.2026 10:06** Development agent (MKC-288): the gate at `56a4a4f` failed only on markdownlint in this file (MD038 in the test agent's "`##`" code span, MD024 on my headings "Sub-issues" and "Commits"); fixed here, and the earlier entry's catalogue count corrected to the printed run. That gate run: pytest `2933 passed, 5 skipped, 24 deselected, 6 warnings in 530.31s (0:08:50)`; commits over 200 lines `6acdf51` 252, `170a771` 273, `1a4f231` 259.
+
+- **03.12.2026 09:56** Development agent (MKC-288): built to the pinned interfaces, `157983b` to `d72c3e1` (10 commits). Sub-issues MKC-288.1 to 288.5 (`#380`–`#384`), assigned to `qamran`, on project 1, linked to `#288`. Runs: `tests/catalogue`, `tests/advisor` and `tests/api` without the docs check `644 passed, 3 deselected in 44.26s`; `test_revise_rulings.py` `7 passed in 4.45s`; `test_revision_docs.py` `3 passed in 0.14s`; `ReviewPage.revise.test.tsx` `Tests  9 passed (9)`; ReviewPage, CataloguePage, `src/lib` and `src/components/review` `Tests  168 passed (168)`; lint and typecheck clean. The parallel test ran 10 times, 10 passed. Choices and notes in section "Development (MKC-288)". No model call.
 
 - **03.12.2026 09:38** Test agent (MKC-288): `d4dae2d` (after an advisor check): the good bodies are compared as `MesskonzeptDraft` dumps them (`normal()` in `revise.py`), so the route may store the validated dump or the request; the refusals pin the 422 shapes the page reads (schema `loc` starts `["body", "body"]`; `validate_draft` `{message, errors}` with the finding code); the advisor-rules test truncates its rule rows afterwards. Full backend suite at this content: `30 failed, 2896 passed, 5 skipped, 24 deselected, 6 warnings in 480.25s (0:08:00)`; the 30 are exactly the new MKC-288 tests. Full frontend suite: the 9 new tests fail as pinned; other files hit `TestTimeoutError` under machine load, also with the new file excluded (`Tests  13 failed | 394 passed (407)`), and pass alone (e.g. `ReviewPage.gold.diff.test.tsx`: `Tests  4 passed (4)`), so not caused by this branch. No existing test compares a whole catalogue response, so the new `invalid` key breaks none.
 
@@ -947,7 +949,7 @@ Test agent, 03.12.2026; cut from `main` `2483fd8`. No model call; no production 
 - **`GET /api/catalogue/{record_id}`**, admin only (401, 403; it sends Clerk ids): `record_id`, `document_hash`, `concept_key`, `body`, `body_hash`, `approved_by`, `approved_at`, `history` (the earlier rows, newest first, each with `body`, `body_hash`, `approved_by`, `approved_at`, `revised_by`, `revised_at`). 404 for a missing record. A stored body that is not a `MesskonzeptDraft`: 409 or 422, with the record id and the word "invalid" in the answer, never 500.
 - **`GET /api/catalogue`** and **`GET /api/catalogue/comparison`** (any signed-in user, otherwise unchanged): a top-level `invalid` list, `[{"record_id", "concept_key", ...}]` (no operator: it can't be read from a bad body), `[]` when every body is valid. The invalid record is left out of `operators`, `rows` and `no_lbs`; the valid ones are listed as before. After a revision they list the revised body and still never an approver's or reviser's id.
 - **Advisor rules:** a revision leaves every `advisor_rule` row (every column) as it was and never calls `mkc.advisor.rules.sync_rules`.
-- **Docs:** design doc row `| 139 |` names `MKC-288`, `messkonzept_revision` and `review_decision` (the choice whether a revision is also a `review_decision` row); the status doc section `## Revise a committed record (MKC-288)` names `messkonzept_revision` and `/api/catalogue/`; one runbook `## ` heading naming `MKC-288`, whose section says `mkc advisor rules sync` and "Revise".
+- **Docs:** design doc row `| 139 |` names `MKC-288`, `messkonzept_revision` and `review_decision` (the choice whether a revision is also a `review_decision` row); the status doc section `## Revise a committed record (MKC-288)` names `messkonzept_revision` and `/api/catalogue/`; one runbook level-2 heading naming `MKC-288`, whose section says `mkc advisor rules sync` and "Revise".
 - **Frontend** (`ReviewPage`, `apiFetch` mocked):
   - a mode button "Catalogue records" (level-1 heading "Catalogue records"); the records load only when the mode opens: `GET /api/catalogue` once, then `GET /api/catalogue/{record_id}` for the selected record;
   - `MasterDetail` with a navigation named "... records", `data-key` = the record id, in the list's order;
@@ -975,23 +977,23 @@ Test agent, 03.12.2026; cut from `main` `2483fd8`. No model call; no production 
 
 Development agent, 03.12.2026. No model call; spend EUR 0.
 
-### Sub-issues
+### Sub-issues (MKC-288)
 
 - MKC-288.1 (`#380`) the history table and migration `0021`; MKC-288.2 (`#381`) `revise_record` and the routes; MKC-288.3 (`#382`) the invalid stored body (PR #330 note); MKC-288.4 (`#383`) the review page; MKC-288.5 (`#384`) the docs.
 
-### Commits
+### Commits (MKC-288 development)
 
 - `157983b` model `MesskonzeptRevision` and migration `0021_messkonzept_revision` (`down_revision = "0020"`, additive; an index on `record_id`).
 - `c7038a6` the development agent's tests for the coordinator's rulings 1 and 2 (`tests/catalogue/test_revise_rulings.py`); red before `170a771` (the route answered 404). Checked against mutants too: with no task for an imported record and with no key check, 5 of its 6 tests fail.
-- `170a771` `mkc/harness/revise.py` (`revise_record`, `document_check`, `record_detail`) and `DocumentOps.check_draft`'s optional `task` (266 lines: one module and its one caller change; disclosed).
+- `170a771` `mkc/harness/revise.py` (`revise_record`, `document_check`, `record_detail`) and `DocumentOps.check_draft`'s optional `task` (273 lines as the gate counts them: one module and its one caller change; disclosed).
 - `a6bfdab` the routes `GET /api/catalogue/{record_id}` and `POST /api/catalogue/{record_id}/revision`.
 - `8d539a3` the list routes skip and flag an invalid stored body (`invalid`), the detail route answers 409 with the `body_hash`; one more test: a revision replaces such a body.
 - `62ac974` `fetchRecord`, `reviseRecord`, the `invalid` types, the mode `records` in the URL, `serverErrors` reads `loc` `body.body`.
-- `1a4f231` `RecordsPanel` and the mode button "Catalogue records" (258 lines, one component; disclosed).
+- `1a4f231` `RecordsPanel` and the mode button "Catalogue records" (259 lines as the gate counts them, one component; disclosed).
 - `15dc69c` the 409's text names only the revision (an import can't replace a stored key).
 - `6c144f7` decisions 139 to 141; `d72c3e1` the status doc section and decision block, the runbook section, the backlog entry.
 
-### Choices (for the coordinator and the review)
+### Choices (MKC-288; for the coordinator and the review)
 
 - **Ruling 2 and the real records:** a read-only query on `mkc_lane_a` showed every one of the 19 Berlin records has `source.document` = `stromnetz-berlin` (the operator id, as the extractor wrote it), never the document hash; `number` equals the concept key in all 19. A strict "`source.document` = the record's document hash" would make all 19 unrevisable. So each of `number`, `operator` and `source.document` may hold the record's own value (concept key, the document's operator from `source_document`, the document hash) or the value of the body it replaces; anything else is `record_key_mismatch` (decision 140 (2); `test_a_body_may_keep_the_document_name_of_the_body_it_replaces`).
 - **Ruling 1:** an imported record is checked against the whole page of the body's `source.page` (no bbox), through a new optional `task` argument of `DocumentOps.check_draft` (`mkc/extraction/operations.py`, a lane A file outside this wave's explicit grants; the ruling needs it). `ToolEnv.run_id` is `0` for that check (`IMPORTED_RUN`): `check_draft` makes no inference call and no trace, and reads only the document hash. A page past the document's end is 422 `page_not_in_document`.
