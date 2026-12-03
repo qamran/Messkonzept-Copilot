@@ -9,6 +9,8 @@ Role = Literal[
     "extract_vision", "facts", "explain", "judge", "gold_draft", "infer_lbs", "decide",
     # MKC-37 (lane B): drafting and cross-checking the advisor's prose rule conditions
     "rule_draft", "rule_check",
+    # MKC-39 (lane B): the E3 judge of the advisor's explanations
+    "e3_judge",
 ]  # fmt: skip
 """What a model call is for; each role maps to a provider and model in `models.yaml`."""
 ROLES: tuple[Role, ...] = get_args(Role)

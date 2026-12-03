@@ -1,0 +1,359 @@
+# E3 scenario set: Stromnetz Berlin (MKC-39, decision 146). Synthetic household sites only.
+#
+# `source: derived`: the expected answer follows from the approved record(s) named in
+# `derived_from`: one record whose printed title describes the site and which prints a single
+# LBS code, or, for an answer without a concept, records whose titles differ only in the fact
+# the site leaves open. Nothing here was produced by running the advisor.
+# `source: drafted`: written by the development agent (a model) where a judgement was needed:
+# the record prints two LBS codes (4.x, 5.x, 11.1; also an answer without a concept that rests
+# on such records), the answer rests on a prose rule still in review (11), or the lane's
+# catalogue copy has no approved record (1.1). MKC-365 runs the
+# second model's cross-check (`check`) and the user's verification (`verified`).
+# The split follows the expected concept's gold split (backend/data/gold_split.yaml);
+# scenarios without an expected concept are spread over both sides.
+set: e3
+operator: stromnetz-berlin
+scenarios:
+  # --- test ---------------------------------------------------------------------------------
+  - id: b01-volleinspeisung
+    split: test
+    text: >-
+      Einfamilienhaus mit einer PV-Anlage, 12 kWp. Der gesamte erzeugte Strom wird eingespeist
+      (Volleinspeisung). Kein Speicher, keine Wärmepumpe, keine Wallbox, kein eigener
+      Erzeugungszähler.
+    facts:
+      pv: {kwp: 12, feed_in: full, generation_metered: false}
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "1", lbs: "9992000000034", lbs_provenance: stated}
+    source: derived
+    derived_from: ["stromnetz-berlin:1"]
+  - id: b02-volleinspeisung-speicher-gemeinsam
+    split: test
+    text: >-
+      Einfamilienhaus mit PV-Anlage, 15 kWp, Volleinspeisung. Ein Batteriespeicher hängt am
+      selben Wechselrichter wie die PV-Anlage. Keine steuerbare Verbrauchseinrichtung.
+    facts:
+      pv: {kwp: 15, feed_in: full, generation_metered: false}
+      battery: {present: true, inverter: shared}
+      extra_households: 0
+    expected: {concept: "1.1", lbs: "9992000000034", lbs_provenance: stated}
+    source: drafted
+  - id: b03-ueberschuss-ohne-erzeugungsmessung
+    split: test
+    text: >-
+      Einfamilienhaus mit PV-Anlage, 8 kWp, Überschusseinspeisung. Es gibt keinen eigenen
+      Erzeugungszähler und keinen Speicher. Keine Wärmepumpe, keine Wallbox.
+    facts:
+      pv: {kwp: 8, feed_in: surplus, generation_metered: false}
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "2", lbs: "9992000000042", lbs_provenance: stated}
+    source: derived
+    derived_from: ["stromnetz-berlin:2"]
+  - id: b04-ueberschuss-speicher-separat
+    split: test
+    text: >-
+      Einfamilienhaus mit PV-Anlage, 9,5 kWp, Überschusseinspeisung, ohne eigenen
+      Erzeugungszähler. Der Batteriespeicher hat einen eigenen Wechselrichter. Keine
+      Wärmepumpe.
+    facts:
+      pv: {kwp: 9.5, feed_in: surplus, generation_metered: false}
+      battery: {present: true, inverter: separate}
+      extra_households: 0
+    expected: {concept: "2.2", lbs: "9992000000042", lbs_provenance: stated}
+    source: derived
+    derived_from: ["stromnetz-berlin:2.2"]
+  - id: b05-zwei-anlagen-abgrenzung-speicher-gemeinsam
+    split: test
+    text: >-
+      Einfamilienhaus mit zwei PV-Anlagen, zusammen 18 kWp, Überschusseinspeisung. Jede
+      Anlage hat einen eigenen Erzeugungszähler, dazu kommt eine Abgrenzungsmessung zwischen
+      den Anlagen. Die Speicher hängen jeweils am Wechselrichter ihrer PV-Anlage.
+    facts:
+      pv:
+        kwp: 18
+        feed_in: surplus
+        generation_metered: true
+        several_plants: true
+        delimitation: true
+      battery: {present: true, inverter: shared}
+      extra_households: 0
+    expected: {concept: "4.1", lbs: "9992000000167", lbs_provenance: stated}
+    source: drafted
+  - id: b06-zwei-anlagen-ohne-abgrenzung-speicher-gemeinsam
+    split: test
+    text: >-
+      Einfamilienhaus mit zwei PV-Anlagen, zusammen 16 kWp, Überschusseinspeisung. Jede
+      Anlage hat einen eigenen Erzeugungszähler, eine Abgrenzungsmessung gibt es nicht; die
+      Anlagen werden nach EEG zusammengefasst. Die Speicher hängen am Wechselrichter ihrer
+      PV-Anlage.
+    facts:
+      pv:
+        kwp: 16
+        feed_in: surplus
+        generation_metered: true
+        several_plants: true
+        delimitation: false
+      battery: {present: true, inverter: shared}
+      extra_households: 0
+    expected: {concept: "5.1", lbs: "9992000000084", lbs_provenance: stated}
+    source: drafted
+  - id: b07-zwei-anlagen-ohne-abgrenzung-speicher-separat
+    split: test
+    text: >-
+      Einfamilienhaus mit zwei PV-Anlagen, zusammen 20 kWp, Überschusseinspeisung, je ein
+      eigener Erzeugungszähler, keine Abgrenzungsmessung; die Anlagen werden nach EEG
+      zusammengefasst. Die Batteriespeicher haben eigene Wechselrichter.
+    facts:
+      pv:
+        kwp: 20
+        feed_in: surplus
+        generation_metered: true
+        several_plants: true
+        delimitation: false
+      battery: {present: true, inverter: separate}
+      extra_households: 0
+    expected: {concept: "5.2", lbs: "9992000000084", lbs_provenance: stated}
+    source: drafted
+  - id: b08-reihenhaus-ueberschuss
+    split: test
+    text: >-
+      Reihenhaus mit kleiner PV-Anlage, 4,6 kWp. Der Strom wird zuerst selbst verbraucht, der
+      Rest eingespeist. Die Erzeugung wird nicht getrennt gemessen. Kein Batteriespeicher,
+      keine steuerbaren Verbraucher.
+    facts:
+      pv: {kwp: 4.6, feed_in: surplus, generation_metered: false}
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "2", lbs: "9992000000042", lbs_provenance: stated}
+    source: derived
+    derived_from: ["stromnetz-berlin:2"]
+  - id: b09-ueberschuss-nachgeruesteter-speicher
+    split: test
+    text: >-
+      Einfamilienhaus, PV-Anlage mit 14 kWp und Überschusseinspeisung, kein Erzeugungszähler.
+      Nachgerüstet wurde ein Batteriespeicher mit separatem Wechselrichter (AC-gekoppelt).
+    facts:
+      pv: {kwp: 14, feed_in: surplus, generation_metered: false}
+      battery: {present: true, inverter: separate}
+      extra_households: 0
+    expected: {concept: "2.2", lbs: "9992000000042", lbs_provenance: stated}
+    source: derived
+    derived_from: ["stromnetz-berlin:2.2"]
+  - id: b10-erzeugungszaehler-offen
+    split: test
+    text: >-
+      Einfamilienhaus mit PV-Anlage, 7 kWp, Überschusseinspeisung, ohne Speicher. Ob die
+      Erzeugung über einen eigenen Zähler gemessen wird, ist nicht bekannt.
+    facts:
+      pv: {kwp: 7, feed_in: surplus}
+      battery: {present: false}
+      extra_households: 0
+      unknown: [pv.generation_metered]
+    expected: {concept: null, lbs: null, questions: [pv.generation_metered]}
+    source: derived
+    derived_from: ["stromnetz-berlin:2", "stromnetz-berlin:3"]
+  - id: b11-wechselrichter-offen
+    split: test
+    text: >-
+      Einfamilienhaus mit PV-Anlage, 11 kWp, Überschusseinspeisung, kein eigener
+      Erzeugungszähler. Es gibt einen Batteriespeicher; an welchem Wechselrichter er hängt,
+      ist nicht bekannt.
+    facts:
+      pv: {kwp: 11, feed_in: surplus, generation_metered: false}
+      battery: {present: true}
+      extra_households: 0
+      unknown: [battery.inverter]
+    expected: {concept: null, lbs: null, questions: [battery.inverter]}
+    source: derived
+    derived_from: ["stromnetz-berlin:2.1", "stromnetz-berlin:2.2"]
+  - id: b12-abgrenzung-offen
+    split: test
+    text: >-
+      Einfamilienhaus mit zwei PV-Anlagen, zusammen 19 kWp, Überschusseinspeisung, jede mit
+      eigenem Erzeugungszähler, ohne Speicher. Ob eine Abgrenzungsmessung nötig ist, ist
+      offen.
+    facts:
+      pv: {kwp: 19, feed_in: surplus, generation_metered: true, several_plants: true}
+      battery: {present: false}
+      extra_households: 0
+      unknown: [pv.delimitation]
+    expected: {concept: null, lbs: null, questions: [pv.delimitation]}
+    source: drafted
+  # --- dev ----------------------------------------------------------------------------------
+  - id: b13-volleinspeisung-speicher-separat
+    split: dev
+    text: >-
+      Einfamilienhaus mit PV-Anlage, 13 kWp, Volleinspeisung. Der Batteriespeicher hat einen
+      separaten Wechselrichter. Keine steuerbare Verbrauchseinrichtung.
+    facts:
+      pv: {kwp: 13, feed_in: full, generation_metered: false}
+      battery: {present: true, inverter: separate}
+      extra_households: 0
+    expected: {concept: "1.2", lbs: "9992000000034", lbs_provenance: stated}
+    source: derived
+    derived_from: ["stromnetz-berlin:1.2"]
+  - id: b14-ueberschuss-speicher-gemeinsam
+    split: dev
+    text: >-
+      Einfamilienhaus mit PV-Anlage, 10 kWp, Überschusseinspeisung, ohne eigenen
+      Erzeugungszähler. Der Speicher hängt am gemeinsamen Wechselrichter (Hybridwechselrichter).
+    facts:
+      pv: {kwp: 10, feed_in: surplus, generation_metered: false}
+      battery: {present: true, inverter: shared}
+      extra_households: 0
+    expected: {concept: "2.1", lbs: "9992000000042", lbs_provenance: stated}
+    source: derived
+    derived_from: ["stromnetz-berlin:2.1"]
+  - id: b15-ueberschuss-mit-erzeugungsmessung
+    split: dev
+    text: >-
+      Einfamilienhaus mit einer PV-Anlage, 9 kWp, Überschusseinspeisung. Die Erzeugung wird
+      über einen eigenen Erzeugungszähler gemessen. Kein Speicher, keine Wärmepumpe.
+    facts:
+      pv: {kwp: 9, feed_in: surplus, generation_metered: true, several_plants: false}
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "3", lbs: "9992000000133", lbs_provenance: stated}
+    source: derived
+    derived_from: ["stromnetz-berlin:3"]
+  - id: b16-erzeugungsmessung-speicher-gemeinsam
+    split: dev
+    text: >-
+      Einfamilienhaus mit einer PV-Anlage, 9,8 kWp, Überschusseinspeisung, mit eigenem
+      Erzeugungszähler. Der Batteriespeicher hängt am gemeinsamen Wechselrichter.
+    facts:
+      pv: {kwp: 9.8, feed_in: surplus, generation_metered: true, several_plants: false}
+      battery: {present: true, inverter: shared}
+      extra_households: 0
+    expected: {concept: "3.2", lbs: "9992000000133", lbs_provenance: stated}
+    source: derived
+    derived_from: ["stromnetz-berlin:3.2"]
+  - id: b17-erzeugungsmessung-speicher-separat
+    split: dev
+    text: >-
+      Einfamilienhaus mit einer PV-Anlage, 11,5 kWp, Überschusseinspeisung, mit eigenem
+      Erzeugungszähler. Der Batteriespeicher hat einen eigenen Wechselrichter. Keine
+      Wärmepumpe.
+    facts:
+      pv: {kwp: 11.5, feed_in: surplus, generation_metered: true, several_plants: false}
+      battery: {present: true, inverter: separate}
+      extra_households: 0
+    expected: {concept: "3.3", lbs: "9992000000133", lbs_provenance: stated}
+    source: derived
+    derived_from: ["stromnetz-berlin:3.3"]
+  - id: b18-zwei-anlagen-abgrenzung
+    split: dev
+    text: >-
+      Einfamilienhaus mit zwei PV-Anlagen, zusammen 17 kWp, Überschusseinspeisung. Jede Anlage
+      hat einen eigenen Erzeugungszähler, dazu eine Abgrenzungsmessung. Kein Speicher.
+    facts:
+      pv:
+        kwp: 17
+        feed_in: surplus
+        generation_metered: true
+        several_plants: true
+        delimitation: true
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "4", lbs: "9992000000167", lbs_provenance: stated}
+    source: drafted
+  - id: b19-zwei-anlagen-abgrenzung-speicher-separat
+    split: dev
+    text: >-
+      Einfamilienhaus mit zwei PV-Anlagen, zusammen 21 kWp, Überschusseinspeisung, je ein
+      eigener Erzeugungszähler und eine Abgrenzungsmessung. Die Batteriespeicher haben
+      separate Wechselrichter.
+    facts:
+      pv:
+        kwp: 21
+        feed_in: surplus
+        generation_metered: true
+        several_plants: true
+        delimitation: true
+      battery: {present: true, inverter: separate}
+      extra_households: 0
+    expected: {concept: "4.2", lbs: "9992000000167", lbs_provenance: stated}
+    source: drafted
+  - id: b20-zwei-anlagen-ohne-abgrenzung
+    split: dev
+    text: >-
+      Einfamilienhaus mit zwei PV-Anlagen, zusammen 15,5 kWp, Überschusseinspeisung, je ein
+      eigener Erzeugungszähler, keine Abgrenzungsmessung; die Anlagen werden nach EEG
+      zusammengefasst. Kein Speicher.
+    facts:
+      pv:
+        kwp: 15.5
+        feed_in: surplus
+        generation_metered: true
+        several_plants: true
+        delimitation: false
+      battery: {present: false}
+      extra_households: 0
+    expected: {concept: "5", lbs: "9992000000084", lbs_provenance: stated}
+    source: drafted
+  - id: b21-waermepumpe-modul-2
+    split: dev
+    text: >-
+      Einfamilienhaus ohne PV-Anlage und ohne Speicher. Eine Wärmepumpe wird als steuerbare
+      Verbrauchseinrichtung nach § 14a EnWG mit Modul 2 über einen separaten Zähler gemessen.
+    facts:
+      battery: {present: false}
+      sve: [{type: heat_pump, modul14a: 2}]
+      extra_households: 0
+    expected: {concept: "11", lbs: "9992000000026", lbs_provenance: stated}
+    source: drafted
+  - id: b22-ueberschuss-und-waermepumpe
+    split: dev
+    text: >-
+      Einfamilienhaus mit einer PV-Anlage, 10,5 kWp, Überschusseinspeisung, mit eigenem
+      Erzeugungszähler, ohne Speicher. Dazu eine Wärmepumpe als steuerbare
+      Verbrauchseinrichtung nach § 14a EnWG, Modul 2.
+    facts:
+      pv: {kwp: 10.5, feed_in: surplus, generation_metered: true, several_plants: false}
+      battery: {present: false}
+      sve: [{type: heat_pump, modul14a: 2}]
+      extra_households: 0
+    expected: {concept: "11.1", lbs: "9992000000133", lbs_provenance: stated}
+    source: drafted
+  - id: b23-anzahl-anlagen-offen
+    split: dev
+    text: >-
+      Einfamilienhaus mit PV, 12,5 kWp, Überschusseinspeisung, die Erzeugung wird über eigene
+      Zähler gemessen, kein Speicher. Ob es eine oder mehrere Erzeugungsanlagen sind, ist
+      nicht angegeben.
+    facts:
+      pv: {kwp: 12.5, feed_in: surplus, generation_metered: true}
+      battery: {present: false}
+      extra_households: 0
+      unknown: [pv.several_plants]
+    expected: {concept: null, lbs: null, questions: [pv.several_plants]}
+    source: drafted
+  - id: b24-einspeiseart-offen
+    split: dev
+    text: >-
+      Einfamilienhaus mit PV-Anlage, 6 kWp, ohne eigenen Erzeugungszähler und ohne Speicher.
+      Ob voll eingespeist wird oder nur der Überschuss, ist nicht bekannt.
+    facts:
+      pv: {kwp: 6, generation_metered: false}
+      battery: {present: false}
+      extra_households: 0
+      unknown: [pv.feed_in]
+    expected: {concept: null, lbs: null, questions: [pv.feed_in]}
+    source: derived
+    derived_from: ["stromnetz-berlin:1", "stromnetz-berlin:2"]
+  - id: b25-erzeugungsmessung-wechselrichter-offen
+    split: dev
+    text: >-
+      Einfamilienhaus mit einer PV-Anlage, 8,4 kWp, Überschusseinspeisung, mit eigenem
+      Erzeugungszähler und einem Batteriespeicher. Der Wechselrichter des Speichers ist nicht
+      beschrieben.
+    facts:
+      pv: {kwp: 8.4, feed_in: surplus, generation_metered: true, several_plants: false}
+      battery: {present: true}
+      extra_households: 0
+      unknown: [battery.inverter]
+    expected: {concept: null, lbs: null, questions: [battery.inverter]}
+    source: derived
+    derived_from: ["stromnetz-berlin:3.2", "stromnetz-berlin:3.3"]
