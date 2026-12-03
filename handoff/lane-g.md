@@ -1,6 +1,6 @@
 # Lane G: pr_docs_report.py hardening and written times
 
-**Last updated:** 03.12.2026, 01:44
+**Last updated:** 03.12.2026, 01:46
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,9 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-305` (`#305`): red tests committed (`71c832f`, `dc2cd3d`); next, the development agent. The check covers `**Last updated:**` lines and new `- **dd.MM.yyyy HH:MM**` log entries in `HANDOFF.md`, `handoff/lane-*.md` and the status doc; each must be no later than the committer time of the commit that wrote it (local time, minute precision); merge commits are skipped.
+- `MKC-305` (`#305`): red tests committed (`71c832f`, `dc2cd3d`); the development agent built sub-issues #361 (the late check), #362 (gate and CI), #363 (AGENTS.md, the template stamp) and #364 (decision 132, ADR 005, status doc, backlog). The check covers `**Last updated:**` lines and `- **dd.MM.yyyy HH:MM**` log entries in `HANDOFF.md`, `handoff/lane-*.md` and the status doc; each line, as it stands at the head, must be no later than the committer time of the branch commit that last wrote it (`git blame`, the commit's own offset, minute precision); lines from `main` and merge commits are skipped; a correcting commit clears a late line.
+- The coordinator's rulings on the test agent's questions (03.12.2026, decision 132): (1) a late line that a later commit corrects clears (blame at the head, only lines whose commit is a non-merge commit of `base..HEAD`); (2) CI's `docs` job gets `fetch-depth: 0` and a literal `python3 scripts/pr_docs_report.py --base origin/main` step; (3) `handoff/TEMPLATE.md` is not covered; (4) the pinned interface (`path:line`, the literal CI command) stands.
+- Changed tests of earlier tickets (reasons in the PR body): `test_pre_pr.py` (the gate now runs the report twice: its own call, then CI's line), `test_check_handoff.py` (the template stamp read from the file, criterion 3).
 
 ### Tests (test agent, 03.12.2026)
 
@@ -30,10 +32,12 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Next steps
 
-1. Development agent: sub-issues, then make the red tests green (`pr_docs_report.py`, `pre_pr.sh`, CI's `docs` job, AGENTS.md, `test_check_handoff.py`), decision 132.
+1. Development agent: the gate, the docs-fresh pass, the PR body (`--body`), push, the PR, the PR-naming step and `--pr <n>`.
+2. Test agent: the mutation pass on `scripts/pr_docs_report.py` (`late_problems`, `blamed_lines`, `is_logged`), `check_agents.py` and `pre_pr.sh`.
 
 ## Recent log
 
+- **03.12.2026 01:46** Development agent: MKC-305.4: decision 132 (the rulings 1 to 4) in the design doc, the ADR 005 amendment, the status doc (MKC-305 line in wave 9, block 132 in the table, stamp), the backlog section. markdownlint: `0 error(s)`.
 - **03.12.2026 01:44** Development agent: MKC-305.3: AGENTS.md "Restart files" names `scripts/pr_docs_report.py` and the "later than" rule (fix in a new commit); `check_agents.py` fails the paragraph without either. `test_check_handoff.py` reads the template stamp from `handoff/TEMPLATE.md`. The four test files: `111 passed`.
 - **03.12.2026 01:43** Development agent: MKC-305.2: CI `docs` job checks out with `fetch-depth: 0` and runs `python3 scripts/pr_docs_report.py --base origin/main`; `pre_pr.sh` runs that line as its last step (`docs: PR docs report, as CI runs it`); `check_pre_pr.py` needed no change (its whole-line rule covers the new command). `test_pre_pr.py` changed: two report calls now (reason in the PR body). `check_pre_pr.py` and `check_workflows.py` exit 0; `tests/test_pre_pr.py`: `18 passed`.
 - **03.12.2026 01:40** Development agent: MKC-305.1: `late_problems` in `pr_docs_report.py`, beside the stale side (`stamp_problems` calls it): `git blame --line-porcelain base..HEAD` of the logged files the branch changed; a stamp or log entry later than its commit minute fails with `path:line`. `tests/test_pr_docs_report.py`: `67 passed`. The report on this branch finds no late line.

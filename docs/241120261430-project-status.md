@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 03.12.2026, 00:44
+**Last updated:** 03.12.2026, 01:45
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -123,6 +123,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-333** (lane E, wave 9): Resume on `/runs` asks for confirmation (ticket #333, PR #337, sub-issue MKC-333.1, #336). It reuses the start dialog of decision 116 (operator, live model calls, cost limit from `GET /api/runs/limits`, "unknown" when unreadable); cancel posts nothing, confirm posts the resume once. Decision 130 is not used. Details: section "Runs page (MKC-40)". **Spend:** none (no model call).
 - **MKC-317** (lane B, wave 9; decisions 121–123; sub-issues MKC-317.1 to 317.3, #347, #348, #350): the advisor separates 3.3, 4.2 and 5.2. Found in production (02.12.2026): PV surplus, a battery on its own inverter and an own generation meter "yes" gave all three as `ambiguous`. Built: two PV facts (several generation plants, a delimitation measurement), derived from the approved records' titles (PDF hyphenation normalised); their questions are asked, with answer buttons, only when a remaining concept depends on them (feature 52); the facts card and the rules page show and edit them. After the deploy the coordinator runs `mkc advisor rules sync` in production; then the user tries the 'yes' case (success criterion 2). **Spend:** none (no model call, no live call).
 - **MKC-334 in progress** (lane G, wave 9; a coordinator ticket built by lane agents; decision 131, amends decision 114): `scripts/pr_docs_report.py` never passes a check it could not run. With `--pr N`, a PR body `gh` can't read fails the report; the ticket key and `PR #<n>` match as whole words (`MKC-30.1` names `MKC-30`, `MKC-309` does not); a `**Last updated:**` line older than the last branch commit that changed its file (less 10 minutes) fails, on docs-only branches too; `test_pre_pr.py` proves `PR_BODY` reaches the report. AGENTS.md names the hand-written shell `commit-msg` hook and says never to run `pre-commit install --hook-type commit-msg` (a plain install writes only the `pre-commit` hook), and ticket-flow step 4 names the PR-naming step; `check_agents.py` holds both. Sub-issues MKC-334.1 to 334.4 (#338–#341). **Spend:** none (no model call).
+- **MKC-305 in progress** (lane G, wave 9; a coordinator ticket built by lane agents; decision 132, extends decision 131): written times are never later than their commits. `scripts/pr_docs_report.py` fails a `**Last updated:**` line or `- **dd.MM.yyyy HH:MM**` log entry in `HANDOFF.md`, a lane file or the status doc that is later than the committer time of the branch commit that last wrote it (`git blame`, minute precision; a correcting commit clears it; lines from `main` and `handoff/TEMPLATE.md` are not checked). CI's `docs` job now runs `python3 scripts/pr_docs_report.py --base origin/main` with the full history, and `scripts/pre_pr.sh` runs the same line. AGENTS.md "Restart files" names the check; `test_check_handoff.py` reads the template's stamp from the file. Sub-issues MKC-305.1 to 305.4 (#361–#364). **Spend:** none (no model call).
 
 ## Key documents
 
@@ -212,7 +213,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 127–129 | lane D, RAG (MKC-51) | 9 |
 | 130 | lane E, runs page (MKC-333; not used) | 9 |
 | 131 | lane G, gate report (MKC-334) | 9 |
-| 132– | later waves: the coordinator assigns blocks when a wave starts | 10 |
+| 132 | lane G, written times (MKC-305) | 9 |
+| 133– | later waves: the coordinator assigns blocks when a wave starts | 10 |
 
 ## Open items
 
