@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 03.12.2026, 19:49
+**Last updated:** 03.12.2026, 19:51
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-355` (`#355`), E8 sets: the user's form for the disagreements. Test agent: red tests committed (below), not pushed. Next: the development agent creates the sub-issues and builds.
+- `MKC-355` (`#355`), E8 sets: the user's form for the disagreements. Built by the development agent on the test agent's red tests (sub-issues MKC-355.1 `#406`, MKC-355.2 `#407`, MKC-355.3 `#408`; assigned `qamran`, on the board, linked to #355); decisions 149 to 151, the runbook section and the backlog entry are written. No live call, no migration, no new dependency. See "Development (MKC-355)" below. Next: the test agent's mutation pass.
 
 ### Coordinator rulings (MKC-355, 03.12.2026)
 
@@ -21,6 +21,39 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 3. Time spent: the form records when each answer was given (and the page opened), so the hours can be logged; the user's real pass and the hours in the status doc happen in MKC-365 (drafted items and their second-model cross-check come first). Test that an answer stores its time.
 4. Keep the item shape general (a set name and an item id) so E3 and E7 sets (MKC-39, MKC-52) can be added later; build only E8 now.
 5. Grants: `mkc.eval.e8_sets` (lane C owns it; additive changes only), a new `backend/src/mkc/api/eval_sets.py` (or similar), one `include_router` line in `app.py`, a new frontend page under `frontend/src/pages/` with `frontend/src/lib/evalSets.ts` (or similar) and one route line plus one nav link, tests in `backend/tests/eval/` and the frontend test files. Writes are atomic (write a temp file, then replace) and refuse a stale write (e.g. an `If-Match` or version check, like the decision API). Decisions 149–151.
+
+### Coordinator's answers to the test agent's questions (MKC-355, 03.12.2026)
+
+1. The `opened_at`/`answered_at` pairs are enough for MKC-365 to sum the hours; no separate session record.
+2. The times are additive fields on `Item` in the set file, so one answer is one atomic write; `check_set` and `load_set` keep accepting files without them.
+3. 409 for an item that is not open: accepted.
+4. An answer that would make the set fail `check_set` is refused with 422 and the file unchanged; the detail says in plain words why (which check), so the user can tell the coordinator. Accepted as the safe default.
+
+Recorded in decisions 149 to 151 (design section 18).
+
+### Development (MKC-355)
+
+- **Sub-issues** (assigned `qamran`, on the board, linked to #355): MKC-355.1 (`#406`, the API and the answer times in the set file), MKC-355.2 (`#407`, the page), MKC-355.3 (`#408`, docs).
+- **Backend:** `backend/src/mkc/api/eval_sets.py` (`build_router(settings)`, `get_clock`, `DEFAULT_SETS_DIR`, the three routes); one `include_router` line in `app.py`; `Item.answered_at` and `Item.opened_at` (optional) in `mkc/eval/e8_sets.py`; `Settings.eval_sets_dir` (`MKC_EVAL_SETS_DIR`), one append block each in `config.py` and `.env.example`.
+- **Frontend:** `frontend/src/pages/EvalSetsPage.tsx`, `frontend/src/lib/evalSets.ts`, one route (`/eval/sets`, behind `RequireAdmin`) in `App.tsx`, one nav link in `AppShell.tsx`. After a saved answer the page drops the item and puts the returned version on the set's other items (no reload of the list).
+- **How an answer is written (decision 150):** the lines `verified`, `answered_at` and `opened_at` are added at the end of the item's block, found through the YAML node positions; every other byte stays (comments, wrapped text, LF or CRLF). The new text is parsed and must equal the set with only that item changed (the layout check), then `check_set` runs, then a temporary file in the same folder is `os.replace`d onto the set file. The times live only in the set file; `GET /api/eval/answers` reads them from there.
+- **Order of the refusals on an answer:** 503 (no sets directory), 404 (unknown set), 428 (no `If-Match`), 503 (the set file is missing or not a valid set), 412 (stale version), 404 (unknown item), 409 (not open), 422 (not a label, the layout check, `check_set`), 500 (the replace failed; file unchanged). A body that is not valid (a number, an unknown key, a time without a zone) is 422 before any of these, after the 401 and 403.
+- **The test agent's tests:** none changed.
+- **Own tests:** `backend/tests/eval/test_e8_set_times.py` (3: files without the times load as before; the times load as aware datetimes; they change no check and no `truth`) and `backend/tests/eval/test_e8_form_details.py` (15: LF and CRLF files keep their line ends byte for byte; a last line without a line end; wrapped text ending in a comment; the strict body; the plain-words 422 details; an item written on one line is refused, not rewritten; an unreadable or missing set file is a 503 naming it; the times live only in the set file; an item verified by hand is not a logged answer).
+- **Known limits (for the mutation pass and the review):**
+  - The write lock is per API process. The form is for one local user and one API process; a second process is caught by the version check up to the moment of the replace, not after it.
+  - The nav link "Eval sets" is shown to every visitor, like "Review", "Runs" and "Admin"; the page and the API are admin only.
+  - An item written on one line (YAML flow style) cannot be answered in the form (422, the layout check). The repo's four files use one block per item.
+  - A set that already fails `check_set` refuses every answer until it is fixed (the 422 names the problems).
+
+### For the status doc (MKC-355; the coordinator writes it)
+
+- MKC-355 (lane C, wave 11): the E8 disagreements form. Page `/eval/sets` (admin only, nav link "Eval sets"); routes `GET /api/eval/disagreements`, `POST /api/eval/disagreements/{set}/{id}` (`If-Match`) and `GET /api/eval/answers` in `mkc.api.eval_sets`; setting `MKC_EVAL_SETS_DIR` (empty = the repo's `eval/`).
+- Decisions 149 (the form is a page, used locally; 503 "not available here" in production), 150 (the answer and its times are one atomic write to the set file; `Item.answered_at`, `Item.opened_at`) and 151 (the refusals: 428, 412, 404, 409, 422 in plain words).
+- The set files stay the source of truth (decision 124); answers are committed with `git` after a pass (runbook "E8 disagreements form (MKC-355)").
+- Production: the image ships no `eval/`, so the page says the sets are "not available here". Expected; nothing to configure.
+- No live call, no spend, no migration, no new dependency.
+- Not done here, waits for MKC-365: the drafted items and their second-model cross-check (the repo's four sets hold only `derived` items today, so the form's list is empty on them), the user's pass in the form, and the hours in the status doc (summed from the `opened_at`/`answered_at` pairs of `GET /api/eval/answers`). The ticket's criterion "hours logged in the status doc" is therefore open until MKC-365.
 
 ### Red tests (MKC-355)
 
@@ -63,7 +96,7 @@ Red commits (insertions from `git log --shortstat`): `62328a0` (backend API, 686
 2. **Settled items are 409**, not 404: they exist but are not open.
 3. **Version per set file**, not per item: after one answer the page uses the returned version for the next item of the same set (tested); another open tab gets a 412.
 4. **A correct label can be refused:** an answer that would leave the set failing `check_set` (e.g. dev with one class) is 422, the file unchanged. The page shows the detail; the set needs another item before that answer fits.
-5. **Decisions 149–151:** the development agent writes them (design section 18, ADR); the test agent wrote none.
+5. **Decisions 149–151:** written by the development agent in design section 18 (no ADR changes: the form adds to decision 124's set format and changes no ADR's decision); the test agent wrote none. Questions 1 to 4 are answered above ("Coordinator's answers").
 
 ### MKC-48 (merged, PR #359, merge commit `004a612`)
 
@@ -390,7 +423,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. MKC-355: the development agent creates the sub-issues (assigned `qamran`, on the board, linked to #355), builds `mkc.api.eval_sets`, the setting block, the page and `lib/evalSets.ts` on these red tests, writes decisions 149–151 and the runbook section, runs the gate once and opens the PR. Then the test agent's mutation pass (at most 20 mutants).
+1. MKC-355: the test agent's mutation pass (at most 20 hand mutants on `mkc/api/eval_sets.py` and the page), then the review. After the merge: MKC-365 brings the drafted items, their cross-check, the user's pass in the form and the hours.
 2. Done (MKC-48 merged as `004a612`), kept for the record: MKC-48: PR #359; review round 1 FAIL (two stale doc lines, note N1), fixes in this round; then the re-check. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. MKC-317's two facts have their `stated` items (`6baaabe`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
 3. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
@@ -402,6 +435,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **03.12.2026 19:51** Development agent (MKC-355.3): decisions 149 to 151 (design section 18), the runbook section "E8 disagreements form (MKC-355)", the backlog entry, and this file's sections "Coordinator's answers", "Development (MKC-355)" and "For the status doc". Frontend, whole suite (`npm test`): "Test Files  88 passed (88)", "Tests  459 passed (459)". The test agent's tests are unchanged.
 
 - **03.12.2026 19:49** Development agent (MKC-355.2): `EvalSetsPage`, `lib/evalSets.ts`, the route `/eval/sets` and the nav link. `npx vitest run src/pages/EvalSetsPage.test.tsx src/pages/EvalSetsPage.route.test.tsx`: "Test Files  2 passed (2)", "Tests  10 passed (10)"; `npm run lint`, `npm run typecheck` and `npm run build` pass.
 

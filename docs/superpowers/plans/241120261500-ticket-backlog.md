@@ -962,6 +962,20 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - `mkc.eval.e8_sets` and the four synthetic sets in `eval/e8/`; `mkc.eval.e8` (`run_e8`, `e8_report`, `tune_bands`) and `mkc eval e8`; bands pinned per model id in `backend/data/decision_bands.yaml` (`MKC_DECISION_BANDS_FILE`); the replay key includes the structured-output method (N4).
   - Waits for the final eval: the user's verification of the sets (form: MKC-355), the live run of both backends, the real tuning.
 
+### MKC-355: E8 sets, the user's form for the disagreements
+
+- **Goal:** the user verifies the E8 labelled sets by answering only the disagreements, in a form.
+- **Scope:** a page in the product that lists `mkc.eval.e8_sets.disagreements(set)` for the four sets in `eval/e8/`; the answer is written into the item's `verified` field; the time of each answer is recorded. Follow-up of MKC-48 (coordinator ruling 5, 02.12.2026). Sub-issues MKC-355.1 to 355.3 (`#406`–`#408`).
+- **Depends on:** MKC-48.
+- **Success criteria:**
+  - [ ] the user sees only the unverified disagreements, with what is needed to answer each
+  - [ ] answers land in `verified` in the set files; hours logged in the status doc
+- **As built (decisions 149 to 151):**
+  - `mkc.api.eval_sets`: `GET /api/eval/disagreements`, `POST /api/eval/disagreements/{set}/{id}` (`If-Match`), `GET /api/eval/answers`, admin only; the setting `MKC_EVAL_SETS_DIR`; 503 "not available here" where the sets directory is missing (production).
+  - `Item.answered_at` and `Item.opened_at` in `mkc.eval.e8_sets` (optional); one atomic write per answer.
+  - The page `/eval/sets` (`EvalSetsPage`, `lib/evalSets.ts`), nav link "Eval sets".
+  - Waits for the final eval (MKC-365): the drafted items and their cross-check, the user's pass in the form, and the hours in the status doc (summed from the `opened_at`/`answered_at` pairs).
+
 ### MKC-49: Corpus loader, chunking and embeddings
 
 - **Goal:** the narrow legal corpus is loaded, chunked per paragraph, embedded and indexed.
