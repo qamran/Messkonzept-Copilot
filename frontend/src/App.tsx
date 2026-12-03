@@ -6,6 +6,7 @@ import { AdminPage } from '@/pages/AdminPage'
 import { AdvisorPage } from '@/pages/AdvisorPage'
 import { AdvisorRulesPage } from '@/pages/AdvisorRulesPage'
 import { CataloguePage } from '@/pages/CataloguePage'
+import { DemoPage } from '@/pages/demo/DemoPage'
 import { HomePage } from '@/pages/HomePage'
 import { ReviewPage } from '@/pages/ReviewPage'
 import { RunsPage } from '@/pages/RunsPage'
@@ -25,6 +26,8 @@ export default function App() {
         <Route path="/sign-in/*" element={<SignInPage />} />
         <Route path="/advisor" element={<AdvisorPage operators={ADVISOR_OPERATORS} />} />
         <Route path="/catalogue" element={<CataloguePage />} />
+        {/* MKC-43: the public demo, outside RequireAdmin and without sign-in. */}
+        <Route path="/demo" element={<DemoPage />} />
         <Route
           path="/admin"
           element={
