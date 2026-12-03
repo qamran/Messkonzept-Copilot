@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 03.12.2026, 09:40
+**Last updated:** 03.12.2026, 10:12
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -19,7 +19,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 - **Built:** the open rule's id in the URL (`?rule=<id>`, `d5e3574`); "Verified by" from `useUser()` (`00fc4c3`). The test agent's double-click tests were green on the unchanged page (pins); "Next rule" stays the header arrow; "Verify" was already disabled in flight.
 - **Changed older tests (reason also in the PR body):** the 11 older `AdvisorRulesPage.*.test.tsx` files mock `@clerk/react` (`useUser` as a plain function: the real hook throws outside `ClerkProvider`); 5 assertions in `.edit`, `.gaps` (2), `.review` and `.test` expect "verified by Ada Admin" (the mock's name) instead of the raw id `user_admin_1`; `.test`'s header comment says `Verified by <name>`. The test agent's `verifyOnce` file is unchanged.
 - **Not in the ticket:** "Sent to review by" still shows the Clerk id.
-- **State:** built; the gate passes; PR #378 open (assigned to `qamran`, on the board); #311, #373, #374 and the PR set to Testing. Next: the test agent's mutation pass, then the review.
+- **State:** built; the gate passes; PR #378 open (assigned to `qamran`, on the board); #311, #373, #374 and the PR set to Testing. The test agent's mutation pass is done (below; gap tests `7eff268`). Next: the review.
 
 #### MKC-311 red tests (test agent, 03.12.2026)
 
@@ -33,6 +33,24 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 Result on the unchanged page: 4 failed (all "Verified by"), 4 passed. The double-click tests already pass: the current page keeps the verified rule open and replaces its buttons by the text, so they are regression pins; the production report's move to another rule is not reproducible from the page's state alone, so the development agent should check the page for a path that advances (for example `openId` unset after a re-fetch).
 
 Existing tests that match "verified by user_admin_1" (`AdvisorRulesPage.edit`, `.gaps`, `.review`, `.test`) will change with the new text and need a `@clerk/react` mock; the development agent changes them with a reason in the PR body.
+
+#### MKC-311 mutation pass (test agent, 03.12.2026)
+
+One mutant at a time by hand on `5d228f9` in `AdvisorRulesPage.tsx`, each reverted with `git checkout` (never committed; the driver stays in the scratchpad). Killed means `npx vitest run src/pages/AdvisorRulesPage` fails. Mutated: the URL read and write (key, no-op, `replaceState`, the write in `setOpenId`), the mount reads (`openId`, `pinned`), the list filter, the name chain (order, missing parts, own-id comparison), the id suffix (`slice` length and side), the missing-id text, `disabled={busy}` on Verify (both modes), Edit and Cancel, `busy` set and reset, the `reviewed`, `replace` and `setOpenId` calls after a verify and a send, the index fallback, the progress arrows, the `verified_at` check and the `useUser` read.
+
+| Part | First run | Gap tests | Final |
+|---|---|---|---|
+| Frontend | tried 51, killed 35, survived 16 | `AdvisorRulesPage.verifyOnce.gaps.test.tsx` (11 tests, `7eff268`) | 51 tried, 48 killed, 3 survived |
+
+Real gaps found and killed: a history entry added instead of replaced; the open rule at mount not read (the first rule opened when the URL named another); every verified rule listed, or a machine-verified rule named in the URL listed; own name and email swapped; the id suffix tested only as a substring (`slice(-5)`, `slice(4)` passed); a missing id shown as "you" or with a suffix; a verified row without a time shown as verified; Edit, Verify (form) and Cancel not disabled while a request is in flight.
+
+Final survivors, all equivalent:
+
+- M7: `replaceState(null, ...)` instead of the current state: equivalent; the page never reads `history.state`.
+- M20: `id === me?.id` without the `me &&` guard: equivalent; the id is a string or null, `me?.id` is a string or undefined, so a null user never matches.
+- M38: an unused `void caught` in the catch: equivalent (no behaviour).
+
+Gap tests against the real code: `Test Files  1 passed (1)`, `Tests  11 passed (11)`.
 
 ### Done earlier
 
@@ -503,10 +521,11 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. Now: PR #378: the test agent's mutation pass, then the review agent (Fable) once `gh pr checks` is green.
+1. Now: PR #378: the review agent (Fable) once `gh pr checks` is green.
 
 ## Recent log
 
+- **03.12.2026 10:12** Test agent: MKC-311 mutation pass on `5d228f9` (section above): frontend 51 tried, 35 killed, 16 survived; gap tests `7eff268` (11); final 48 killed, 3 survived (all equivalent). No production file changed.
 - **03.12.2026 09:40** Development agent: `bash scripts/pre_pr.sh` on `8b6f459`: exit 0, `2896 passed, 5 skipped, 24 deselected, 6 warnings in 466.73s (0:07:46)`, `pre-PR gate: all steps passed`; frontend `npm test` `Tests  417 passed (417)` (earlier runs under load had 5-second timeouts in other pages' tests). Pushed; PR #378 opened, assigned to `qamran`; PR, #311, #373 and #374 set to Testing.
 - **03.12.2026 09:24** Development agent: MKC-311 root-cause search (decision 138): a remount loses the page's state and opens the next rule; red test `c00fc4c`, fix `d5e3574` (open rule in the URL), "Verified by" `00fc4c3`; sub-issues #373 and #374. `npx vitest run src/pages/AdvisorRulesPage`: `Tests  58 passed (58)`.
 
