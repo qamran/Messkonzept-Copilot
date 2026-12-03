@@ -1,17 +1,49 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 01:30
+**Last updated:** 03.12.2026, 09:22
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` (merged, PR #216) → `MKC-51` (wave 9; MKC-38 is merged)
-- **Branch and worktree:** `mkc-51-legal-reasons` in `mkc-lanes\lane-d` (cut from `main` `0ebb9e3`)
-- **Owns:** `backend/src/mkc/rag/`, `backend/tests/rag/`, the "why" route (`mkc/api/why.py`) and its embedder dependency (`mkc/api/embedder.py`), new files in `backend/prompts/`, `frontend/src/lib/why.ts`, `frontend/src/components/advisor/WhyPanel.tsx` and their tests. In lane B's area only (coordinator grant): one `include_router` line in `mkc/api/app.py`, the call that attaches the legal reasons in `mkc/advisor/explain.py` or `api.py`, one render line in `frontend/src/pages/AdvisorPage.tsx`.
-- **Decision numbers:** 127–129 (wave 9)
+- **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` (merged, PR #216) → `MKC-51` (merged, PR #358) → `MKC-367` (wave 10)
+- **Branch and worktree:** `mkc-367-legal-reasons-deadline` in `mkc-lanes\lane-d` (cut from `main` `2483fd8`); lane DB `mkc_lane_d`
+- **Owns (wave 10 grants):** `backend/src/mkc/rag/`, `backend/tests/rag/` and new test files; in `backend/src/mkc/advisor/api.py` only the recommend and why routes' legal-reasons wiring (lane B owns the rest); one append block in `config.py` and `.env.example` (comment naming MKC-367); ADR 004's MKC-51 amendment; the backlog's MKC-51 entry; the runbook's advisor/RAG settings lines; the status doc's own section and decision rows. Earlier: the "why" route (`mkc/api/why.py`), `mkc/api/embedder.py`, `backend/prompts/ask_why.v1.md`, `frontend/src/lib/why.ts`, `WhyPanel.tsx`.
+- **Decision numbers:** 135–137 (wave 10); 127–129 (wave 9)
 
 ## In progress
 
-- `MKC-51` (`#51`), legal reasons and "ask why" (features 72 and 73): the test agent's red tests are committed and pushed: `bc20053`, `69fc04f`, `2e21a03` (backend) and `8310e51`, `9ad0d67` (frontend); red head `9ad0d67`. Built by the development agent; PR #358 open (Testing); the test agent's mutation pass is done (below), waiting for review. Sub-issues `#342` (MKC-51.1, retriever signals, guard failure, embed trace), `#343` (51.2, the "why" route), `#344` (51.3, legal reasons on the recommendation), `#345` (51.4, the UI), `#346` (51.5, docs), all assigned to `qamran`, linked to `#51` and in Testing.
+- `MKC-367` (`#367`), legal reasons never hold up a recommendation (PR #358 review notes 1, 3, 4): In progress. The test agent's red tests are committed (not pushed); the development agent builds next. No sub-issues yet (the development agent creates them).
+
+### Red tests (MKC-367)
+
+- `backend/tests/rag/test_legal_reasons_deadline.py` (the deadline, the bounded pool, the session, only with a recommended concept), `backend/tests/rag/test_why_unavailable.py` (the why route's 503s), `backend/tests/rag/test_legal_reasons_docs.py` (the setting and the docs).
+- `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest tests/rag/test_legal_reasons_deadline.py tests/rag/test_why_unavailable.py tests/rag/test_legal_reasons_docs.py -q` before the commit: `28 failed, 4 passed in 28.29s`.
+  - Reasons: the timing assertions (`AssertionError: 5.05s with a 0.5s deadline`, `2.86s with a 1.0s deadline`: today the route waits on the hung call until the fake gives up after `HANG` = 5 s); `the embedding ran on the route's thread`; `no query embedding` (the no-match, conditional and out-of-scope sites embed a query today); the why route `assert 500 == 503` (missing `chunk` table, `OperationalError`, missing prompt file, prompt without its sections, an embedder build raising `RuntimeError`) and the recommend route `500 == 200` for that build; `KeyError: 'legal_reasons_deadline_seconds'`, `DID NOT RAISE ValidationError`; each doc check on its stale line.
+  - The 4 green today are guards that must stay green: a search within the deadline still finds (`clean` guards), an ambiguous result and a match still search (one query embedding), no embedder is 503 with the fixed detail.
+- Neighbours unchanged and green: `tests/rag tests/advisor` without the three new files: `701 passed, 34 deselected, 4 warnings in 149.01s (0:02:29)`.
+- `uv run ruff check` and `ruff format` on the three files: clean.
+
+### Pinned interfaces (MKC-367)
+
+The tests use these; internals are free.
+
+- **Setting:** `Settings.legal_reasons_deadline_seconds: float` (`MKC_LEGAL_REASONS_DEADLINE_SECONDS`), above 0 (`0` and `-1` refused), default a few seconds (`0 < default <= 10`; pick it in decision 135). An append block in `config.py` and `.env.example` (a line `MKC_LEGAL_REASONS_DEADLINE_SECONDS=`, the block's comment names MKC-367); the runbook names it.
+- **Read per request:** the recommend route reads the deadline per request through `get_settings()` (the environment); the tests set it with `monkeypatch.setenv` after the app is built.
+- **One overall deadline:** the query embedding and every guard decision together (a test with a 0.7 s embedding and 0.7 s guard decisions under a 1.0 s deadline must answer within 1.9 s). On expiry: `legal_reasons == {"status": "unavailable", "passages": []}`, the rest of the recommendation unchanged, 200.
+- **Bounded pool:** the search runs off the route's thread in a small bounded pool (size free; the test sends at most 4 hung requests before the pool must refuse). When every slot holds a call, the next request makes no embedding call and answers `unavailable` at once (under 1.5 s with a 3 s deadline). A call that outlives the deadline keeps its slot until it returns; then the slot serves again (`found`).
+- **Sessions:** no SQLAlchemy session executes on two threads (checked with a `do_orm_execute` listener on `Session`); the query embedding never runs on the route's thread.
+- **Only with a recommended concept** (`concepts` not empty; `ambiguous` counts): for "no match" (heat pump Modul 1), a conditional result (PV with an open generation meter) and an out-of-scope site: no `embed_query`, no guard decision, and `legal_reasons` is `null` (`WhyPanel` already renders null like a missing field, `WhyPanel.more.test.tsx`).
+- **`POST /api/advisor/why`:** 503 with `{"detail": mkc.api.why.UNAVAILABLE}` for a database error (a missing `chunk` table; an `OperationalError` from `mkc.rag.answer.load_concepts`), a missing prompt file, a prompt file without its sections, no embedder, and an embedder whose build raises any exception (`ProviderEmbedder.from_settings` raising `RuntimeError`); never the error's message in the response or the log. With that broken build the recommend route stays 200 with `legal_reasons` `unavailable` (so `get_query_embedder` catches more than `ModelError`).
+- **Docs** (`test_legal_reasons_docs.py`): each of these names the query embedding, the guard decisions and the `llm` backend, and none says "no model call": the paragraph of `mkc.rag.answer`'s docstring that names `find_legal_reasons` (which also names `MKC_LEGAL_REASONS_DEADLINE_SECONDS`), every `- **Legal reasons` bullet of ADR 004, decision 128's part (4), and the status section `## Legal reasons deadline (MKC-367)` (which also names the setting, `unavailable` and MKC-367). `mkc.advisor.api`'s docstring names the legal reasons, the query embedding and the guard decisions and no longer says "calls no model". No status-doc line that names `legal_reasons` or "legal reasons" says "no model call" (today the MKC-51 line in the wave 9 list does). Decision row 135 names MKC-367, the setting and `unavailable`. The backlog's `### MKC-51:` entry keeps "As built" and has no `Produces` line with `recommendation_id`.
+
+### For the development agent (MKC-367)
+
+- The hanging fakes wait on an Event at most 5 s (`HANG`) and then raise `TimeoutError`; the `gate` fixture releases them at teardown and polls until a plain search is `found` again, so a hung worker never reaches the next test. A hung worker may hold its own session; make sure it closes it when the call finally returns.
+- The existing tests call `find_legal_reasons(session, facts, embedder=..., decisions=...)` directly (`test_legal_reasons_more.py`, `test_why_mutation_gaps.py`) and patch `mkc.rag.answer.retrieve` and `mkc.rag.answer._quote` with a `session` first argument; keeping `find_legal_reasons` as the synchronous search (run in the worker with its own session) and adding a wrapper with the deadline keeps them valid. A changed test needs a reason in the PR body.
+- Decision 129 still holds inside the deadline: a guard that raises gives `not_checked`; only an expired deadline or a busy pool gives `unavailable`.
+
+### MKC-51 (wave 9, merged as `5cf2912`, PR #358)
+
+- `MKC-51` (`#51`), legal reasons and "ask why" (features 72 and 73): the test agent's red tests are committed and pushed: `bc20053`, `69fc04f`, `2e21a03` (backend) and `8310e51`, `9ad0d67` (frontend); red head `9ad0d67`. Built by the development agent; PR #358 merged 03.12.2026 02:23 as `5cf2912` after a review PASS (status doc); the test agent's mutation pass is below. Sub-issues `#342` (MKC-51.1, retriever signals, guard failure, embed trace), `#343` (51.2, the "why" route), `#344` (51.3, legal reasons on the recommendation), `#345` (51.4, the UI), `#346` (51.5, docs), all assigned to `qamran` and linked to `#51`.
 - Coordinator rulings (wave 9 brief): a stateless "why" request (recommendations have no id; amend #51's Interfaces line and say so in the PR body); no live model or embedding calls; "not covered" when no passage passes the threshold; carried findings N3 and N7 (MKC-47 review) and the MKC-50 trace and ranking items.
 - Coordinator rulings on the test agent's questions (02.12.2026), recorded in decisions 127–129:
   1. Grant widened in lane B's area: one optional field `legal_reasons` on `Recommendation` (default None) and, in the recommend route, a `Depends` for the query embedder and one for the decision client, plus the attach call.
@@ -96,10 +128,12 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. PR #358 open; mutation pass done; review.
+1. Development agent: build MKC-367 to the pinned interfaces (sub-issues, decisions 135–137, the docs), make the red tests green, then the PR.
+2. Test agent: mutation pass on the development agent's code.
 
 ## Recent log
 
+- **03.12.2026 09:22** Test agent: MKC-367 red tests `test_legal_reasons_deadline.py`, `test_why_unavailable.py`, `test_legal_reasons_docs.py`: `28 failed, 4 passed in 28.29s` (reasons and pinned interfaces above). Neighbours `tests/rag tests/advisor` without them: `701 passed, 34 deselected, 4 warnings in 149.01s (0:02:29)`. Not pushed.
 - **03.12.2026 01:30** Test agent: mutation pass on `c1f38c7`, written up under "Mutation pass (MKC-51)". Backend 93 tried, 86 killed, 7 survived (2 E, 5 NE); frontend 37 tried, 37 killed. New tests: `6ba91f6` (00:09, `tests/rag/test_legal_reasons_never_fail.py`, `11 passed in 22.76s`), `33ba32c` (01:19, `tests/rag/test_why_mutation_gaps.py`, `11 passed in 3.16s`), `429a5a4` (01:29, `WhyPanel.mutation.test.tsx`, `Tests  8 passed (8)`). CI's frontend commands at `429a5a4`: `npm ci` exit 0, `npm run lint` and `npm run typecheck` clean, `npm test`: `Test Files  71 passed (71)`, `Tests  369 passed (369)`, `npm run build` built. My first backend batch ran in the shared scratchpad folder `mut` and overwrote lane B's `run.py` there; I stopped it, reverted its open mutant in lane-d (`git status` clean), moved to `mut-lane-d` and reran every mutant; no result above comes from that first batch.
 - **02.12.2026 23:56** Development agent: gate at `b04a041` exit 0 (`2565 passed, 5 skipped, 24 deselected, 6 warnings in 313.71s (0:05:13)`); body updated, `--pr 358` exit 0. Then three tests in `tests/rag/test_why_policy.py`: the configured `MKC_RAG_MIN_COSINE` reaches the "why" route and the legal reasons (a question and a site that name no paragraph: answered/found at 0.5, `not_covered` at 0.99), and a question of exactly `MAX_QUESTION_CHARS` is 200; `9 passed in 5.57s`; with `_min_cosine` returning the default by hand: `2 failed, 7 deselected`. Status doc names PR #358; the backlog's "As built" line names MKC-51; this file's "In progress" says Testing.
 - **02.12.2026 23:48** Development agent: `bash scripts/pre_pr.sh` exit 0 at `e9ecd21` (23:40): `2565 passed, 5 skipped, 24 deselected, 6 warnings in 335.86s (0:05:35)`; `17 commits in origin/main..HEAD`; over 200 lines: `bc20053` 601, `69fc04f` 255, `8310e51` 437, `66ba1f0` 478, `505eb32` 240. Body checked with `--body` (exit 0). Pushed; PR #358 opened (createdAt `2026-12-02T22:47:31Z`, 23:47 CET), assigned to `qamran`; `#51` and `#342`–`#346` set to Testing on the board.
