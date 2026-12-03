@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api'
+import { LabelRefused } from '@/lib/messkonzept'
 
 // MKC-41 (feature 59, decisions 118 and 119): the approved catalogue, read-only, backend
 // `mkc.api.catalogue`. Any signed-in user may read it.
@@ -25,8 +26,16 @@ export interface CatalogueConcept extends Cited {
   lbs: LbsMark[]
 }
 
+/** MKC-288 (decision 141): a record whose stored body is invalid, left out of the lists. */
+export interface InvalidRecord {
+  record_id: number
+  concept_key: string
+  document: string
+}
+
 export interface Catalogue {
   operators: { operator_id: string; concepts: CatalogueConcept[] }[]
+  invalid?: InvalidRecord[]
 }
 
 /** One concept in a comparison row: the provenance and condition of this row's code. */
@@ -44,6 +53,7 @@ export interface Comparison {
   operators: string[]
   rows: ComparisonRow[]
   no_lbs: (Cited & { operator_id: string })[]
+  invalid?: InvalidRecord[]
 }
 
 async function read<T>(path: string): Promise<T> {
@@ -70,4 +80,52 @@ export function fetchComparison(): Promise<Comparison> {
  */
 export function marker(provenance: string): '(stated)' | '(inferred)' {
   return provenance === 'stated' ? '(stated)' : '(inferred)'
+}
+
+// --- MKC-288: one record and its revision (admin only, decisions 139 to 141) -------------------
+
+/** One earlier body of a record: who approved it, and who replaced it when. */
+export interface RecordHistoryEntry {
+  body: unknown
+  body_hash: string
+  approved_by: string
+  approved_at: string
+  revised_by: string
+  revised_at: string
+}
+
+/** `GET /api/catalogue/{record_id}`: the record, its approval and its earlier bodies, newest first. */
+export interface RecordDetail {
+  record_id: number
+  document_hash: string
+  concept_key: string
+  body: { title?: string; number?: string; operator?: string; source?: { page?: number } } & Record<string, unknown>
+  body_hash: string
+  approved_by: string
+  approved_at: string
+  history: RecordHistoryEntry[]
+}
+
+/** One record with its history. */
+export function fetchRecord(recordId: number): Promise<RecordDetail> {
+  return read<RecordDetail>(`/api/catalogue/${recordId}`)
+}
+
+/**
+ * Revise the record: the whole body, with `If-Match` on the hash that was read. A refusal throws
+ * `LabelRefused` with the status and the answer's `detail` (412: changed elsewhere; 422: the
+ * schema at its field, or `validate_draft`'s findings).
+ */
+export async function reviseRecord(recordId: number, body: unknown, bodyHash: string): Promise<RecordDetail> {
+  const response = await apiFetch(`/api/catalogue/${recordId}/revision`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'If-Match': `"${bodyHash}"` },
+    body: JSON.stringify({ body }),
+  })
+  const data: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    const detail = data && typeof data === 'object' && 'detail' in data ? (data as { detail: unknown }).detail : data
+    throw new LabelRefused(response.status, detail)
+  }
+  return data as RecordDetail
 }

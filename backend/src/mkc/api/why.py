@@ -6,8 +6,10 @@ signed-in user; plain `def` because the model call blocks.
 
 - 404: no approved record with that key. 422: a blank or over-long question, a missing or
   extra field. 401: no token.
-- 503 when the search or the answer cannot run (no embedder, a failed embedding or model
-  call), with a fixed detail: never the provider's message, never "not covered".
+- 503 when the search or the answer cannot run (no embedder or one that cannot be built, a
+  failed embedding or model call, a database error, a missing or broken prompt file;
+  MKC-367, decision 137), with a fixed detail: never the error's message, never "not
+  covered".
 
 Outside a run: no `run_log` rows; the retriever writes its log line (counts only).
 """
@@ -17,6 +19,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy.exc import SQLAlchemyError
 
 from mkc.advisor.api import Db, get_decision_client, get_model_client
 from mkc.api.auth import User, require_user
@@ -29,6 +32,7 @@ from mkc.rag.answer import (
     MAX_QUESTION_CHARS,
     EmbedderUnavailableError,
     GroundedAnswer,
+    PromptUnavailableError,
     UnknownRecordError,
     answer_why,
 )
@@ -80,8 +84,13 @@ def why(
         )
     except UnknownRecordError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=NO_RECORD) from None
-    except (ModelError, EmbedderUnavailableError) as error:
-        # The class name only: provider messages can carry the question.
+    except (
+        ModelError,
+        EmbedderUnavailableError,
+        PromptUnavailableError,  # MKC-367
+        SQLAlchemyError,  # MKC-367
+    ) as error:
+        # The class name only: provider and database messages can carry the question.
         log.error("ask why unavailable: %s", type(error).__name__)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=UNAVAILABLE

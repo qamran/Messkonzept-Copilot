@@ -12,7 +12,6 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from mkc.config import Settings, get_settings
-from mkc.models.types import ModelError
 from mkc.rag.embeddings import ProviderEmbedder, QueryEmbedder
 
 log = logging.getLogger("mkc.rag")
@@ -24,13 +23,15 @@ def get_query_embedder(
     """The configured query embedder, built with `ProviderEmbedder.from_settings` (N7: its
     provider errors are classified). None when it cannot be built, and None while a test
     replaces `get_model_client` (as `get_decision_client` does, MKC-47), so a test never
-    reaches an embedding provider."""
+    reaches an embedding provider. Any build error gives None, not only a `ModelError`
+    (MKC-367, decision 137): the recommend route then shows `unavailable` legal reasons and
+    the "why" route answers 503."""
     from mkc.advisor.api import get_model_client
 
     if get_model_client in request.app.dependency_overrides:
         return None
     try:
         return ProviderEmbedder.from_settings(settings)
-    except ModelError as error:
+    except Exception as error:  # MKC-367: any build error, logged by class only
         log.warning("query embedder unavailable: %s", type(error).__name__)
         return None

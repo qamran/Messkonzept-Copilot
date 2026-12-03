@@ -1,3 +1,4 @@
+import { useUser } from '@clerk/react'
 import { useEffect, useId, useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 
@@ -24,6 +25,30 @@ import { RuleFields } from './AdvisorRulesPage.form'
 // open rule reads as the source quote, the checker's reason and the drafted condition as one
 // sentence, with "Verify" and "Edit". The form appears only on "Edit". The machine-verified
 // rows sit in a section that starts collapsed.
+
+// MKC-311.1 (decision 138): the open rule's id lives in the URL (`?rule=<id>`), as the review
+// page keeps its item (MKC-30.17). A remount (the admin guard renders nothing while Clerk loads,
+// or a reload) then stays on the verified rule instead of opening the next one with an armed
+// "Verify" at the same spot. The page is rendered without a router in its tests, so this reads
+// and writes `window.location` directly.
+function readRuleParam(): string | null {
+  return new URLSearchParams(window.location.search).get('rule')
+}
+
+function writeRuleParam(id: string): void {
+  const url = new URL(window.location.href)
+  url.searchParams.set('rule', id)
+  window.history.replaceState(window.history.state, '', url)
+}
+
+type SignedIn = ReturnType<typeof useUser>['user']
+
+/** MKC-311.2: who verified a rule, never the raw Clerk id. Other admins' names would need
+ * Clerk's backend API, which the frontend does not call. */
+function verifiedByName(id: string | null, me: SignedIn): string {
+  if (me && id === me.id) return me.fullName || me.primaryEmailAddress?.emailAddress || 'you'
+  return id ? `another admin (…${id.slice(-4)})` : 'another admin'
+}
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -105,6 +130,7 @@ function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOp
   const [body, setBody] = useState<RuleBody>(() => bodyOf(row))
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const { user } = useUser()
   const citation = row.provenance.citation
   const needs = needsSentence(row.concept)
 
@@ -125,7 +151,7 @@ function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOp
   if (row.status === 'human_verified' && row.verified_at) {
     actions = (
       <p className="text-sm">
-        Verified by {row.verified_by} at <time dateTime={row.verified_at}>{row.verified_at}</time>
+        Verified by {verifiedByName(row.verified_by, user)} at <time dateTime={row.verified_at}>{row.verified_at}</time>
       </p>
     )
   } else if (editing) {
@@ -290,7 +316,9 @@ export function AdvisorRulesPage() {
   const [rows, setRows] = useState<RuleRow[] | null>(null)
   const [lbs, setLbs] = useState<LbsOption[]>([])
   const [reviewed, setReviewed] = useState<string[]>([])
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenIdState] = useState<string | null>(readRuleParam)
+  // A verified rule named in the URL at mount stays in the list, so a remount shows it again.
+  const [pinned] = useState<string | null>(readRuleParam)
   const [machineOpen, setMachineOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -310,11 +338,18 @@ export function AdvisorRulesPage() {
     }
   }, [])
 
+  function setOpenId(id: string) {
+    setOpenIdState(id)
+    writeRuleParam(id)
+  }
+
   function replace(updated: RuleRow) {
     setRows((current) => (current ?? []).map((row) => (row.id === updated.id ? updated : row)))
   }
 
-  const shown = (rows ?? []).filter((row) => row.status === 'needs_review' || reviewed.includes(row.id))
+  const shown = (rows ?? []).filter(
+    (row) => row.status === 'needs_review' || reviewed.includes(row.id) || (row.status === 'human_verified' && row.id === pinned),
+  )
   const machine = (rows ?? []).filter((row) => row.status === 'machine_verified')
   const index = Math.max(
     0,
@@ -359,6 +394,7 @@ export function AdvisorRulesPage() {
               onVerified={(verified) => {
                 setReviewed((ids) => [...ids, verified.id])
                 replace(verified)
+                setOpenId(verified.id)
               }}
             />
           )}

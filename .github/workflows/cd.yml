@@ -102,8 +102,20 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
+      # MKC-310 (decision 134): an install once hung until the job's 20 min ran out. Each
+      # attempt is cut by `timeout` after 5 min and retried once, inside the step (a step
+      # timeout alone stops the step and retries nothing); the step's 12 min cover both.
       - name: Vercel CLI (pinned)
-        run: npm install --global --ignore-scripts vercel@65.14.0
+        timeout-minutes: 12
+        run: |
+          for attempt in 1 2; do
+            if timeout 5m npm install --global --ignore-scripts vercel@65.14.0; then
+              exit 0
+            fi
+            echo "::warning::Vercel CLI install attempt $attempt failed or timed out"
+          done
+          echo "::error::Vercel CLI install failed after 2 attempts"
+          exit 1
       - name: Build and deploy to Vercel production
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

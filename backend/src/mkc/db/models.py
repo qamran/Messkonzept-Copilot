@@ -488,3 +488,29 @@ class AdvisorRule(Base):
     )
     review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     updated_at: Mapped[datetime] = _updated()
+
+
+# --- MKC-288: the earlier bodies of revised catalogue records (lane A, decisions 139 to 141)
+
+
+class MesskonzeptRevision(Base):
+    """One replaced catalogue row (MKC-288): a revision copies the `messkonzept` row here
+    before it updates that row in place (decision 56: one row per record key), with who
+    revised it and when. Nothing is deleted. Decision 139: this table alone holds the
+    revision; it writes no `review_decision` row."""
+
+    __tablename__ = "messkonzept_revision"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    record_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("messkonzept.id"), index=True)
+    body: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    body_hash: Mapped[str] = mapped_column(String(64))
+    approved_by: Mapped[str] = mapped_column(Text)
+    approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    item_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("item.id"), nullable=True)
+    decision_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("review_decision.id"), nullable=True
+    )
+    committed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revised_by: Mapped[str] = mapped_column(Text)  # the reviser's Clerk `sub`
+    revised_at: Mapped[datetime] = _created()

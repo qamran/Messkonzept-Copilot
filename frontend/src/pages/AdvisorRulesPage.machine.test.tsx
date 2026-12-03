@@ -18,6 +18,11 @@ import { DERIVED, MACHINE_A, MACHINE_B, expectHidden, serve } from './AdvisorRul
 //   "Rules to review" list.
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
+// MKC-311.2: the page names the verifier from Clerk's signed-in user (a plain function, so a
+// `resetAllMocks` cannot blank it).
+vi.mock('@clerk/react', () => ({
+  useUser: () => ({ isLoaded: true, isSignedIn: true, user: { id: 'user_admin_1', fullName: 'Ada Admin', primaryEmailAddress: null } }),
+}))
 
 afterEach(() => vi.resetAllMocks())
 

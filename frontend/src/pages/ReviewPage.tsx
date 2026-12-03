@@ -4,6 +4,7 @@ import { BlindPanel } from '@/components/review/BlindPanel'
 import { EntryCard } from '@/components/review/EntryCard'
 import { GoldPanel } from '@/components/review/GoldPanel'
 import { MasterDetail } from '@/components/review/MasterDetail'
+import { RecordsPanel } from '@/components/review/RecordsPanel'
 import { Button } from '@/components/ui/button'
 import { type QueueEntry, loadQueue } from '@/lib/review'
 import { readMode, readParam, type ReviewMode, writeParams } from '@/lib/urlState'
@@ -14,15 +15,22 @@ import { readMode, readParam, type ReviewMode, writeParams } from '@/lib/urlStat
 // check verifies the drafted gold items in the label form; it never shows the extractor's drafts.
 // MKC-30.17 (the user's amendment): every mode shows one item at a time beside the list of its
 // items; the mode and the item are in the URL, so a reload returns to them.
+// MKC-288: "Catalogue records" lists the committed records; "Revise" corrects one in the label form.
 
 type Mode = ReviewMode
 
-const HEADINGS: Record<Mode, string> = { queue: 'Review queue', blind: 'Blind labelling', gold: 'Gold check' }
+const HEADINGS: Record<Mode, string> = {
+  queue: 'Review queue',
+  blind: 'Blind labelling',
+  gold: 'Gold check',
+  records: 'Catalogue records',
+}
 
 const MODES: Array<{ mode: Mode; name: string }> = [
   { mode: 'queue', name: 'Back to the drafts' },
   { mode: 'blind', name: 'Blind labelling' },
   { mode: 'gold', name: 'Gold check' },
+  { mode: 'records', name: 'Catalogue records' },
 ]
 
 export function ReviewPage() {
@@ -84,6 +92,8 @@ export function ReviewPage() {
         <BlindPanel />
       ) : mode === 'gold' ? (
         <GoldPanel />
+      ) : mode === 'records' ? (
+        <RecordsPanel />
       ) : error ? (
         <p className="text-destructive">{error}</p>
       ) : !entries ? (

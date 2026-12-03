@@ -233,6 +233,11 @@ class Settings(BaseSettings):
     """The cosine floor of a relevant passage: a retrieved chunk counts when the question
     names its paragraph or its cosine to the query reaches this (`mkc.rag.answer`). Below
     it, and unnamed, the answer is "not covered". Tuned on real data with the final eval."""
+    # MKC-367 (lane D, RAG): the legal reasons' deadline (decision 135).
+    legal_reasons_deadline_seconds: float = Field(default=6.0, gt=0)
+    """One overall deadline for a recommendation's legal reasons: the query embedding and
+    every guard decision together. On expiry, or when every worker of the bounded pool is
+    busy, the recommendation comes back with `legal_reasons` `unavailable`."""
 
     @model_validator(mode="after")
     def _lease_outlives_renewals(self) -> "Settings":

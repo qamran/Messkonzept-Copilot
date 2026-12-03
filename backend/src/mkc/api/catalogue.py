@@ -12,24 +12,50 @@ Read-only routes over the approved catalogue (`messkonzept`, MKC-30), for any si
 
 A record's `document` is its `document_hash` column (as the advisor's citations), its `page`
 the body's `source.page`. The approver (`approved_by`) is never sent.
+
+A stored body that is not a `MesskonzeptDraft` (decision 141, the PR #330 review note) never
+makes a route answer 500: both list routes leave it out and name it in `invalid` (record id,
+concept key, document; no operator, which can't be read from a bad body), and the detail
+route answers 409 naming the record. A revision replaces such a body.
+
+MKC-288 (decisions 139 to 141), admin only (401, 403):
+
+- `GET /api/catalogue/{record_id}`: the record with its approval and its earlier rows
+  (`history`, newest first); 404 for a missing record.
+- `POST /api/catalogue/{record_id}/revision` `{"body": <MesskonzeptDraft>}` with
+  `If-Match: "<body_hash>"` (428 without, 412 stale): `mkc.harness.revise.revise_record`.
 """
 
+import logging
 from collections import defaultdict
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, Header, HTTPException, status
+from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from mkc.api.auth import User, require_user
+from mkc.api.auth import User, require_admin, require_user
+from mkc.api.review import get_blob_store
 from mkc.db.models import Messkonzept
 from mkc.db.session import get_engine
 from mkc.extraction.draft import MesskonzeptDraft
+from mkc.harness.blobs import BlobStore
+from mkc.harness.revise import (
+    Revision,
+    RevisionRefused,
+    document_check,
+    record_detail,
+    revise_record,
+)
+
+log = logging.getLogger("mkc.catalogue")
 
 router = APIRouter(prefix="/api/catalogue", tags=["catalogue"])
 
 Reader = Annotated[User, Depends(require_user)]
+Admin = Annotated[User, Depends(require_admin)]
+Store = Annotated[BlobStore, Depends(get_blob_store)]
 
 
 class Cited(BaseModel):
@@ -58,8 +84,17 @@ class OperatorConcepts(BaseModel):
     concepts: list[CatalogueConcept]
 
 
+class InvalidRecord(BaseModel):
+    """A record whose stored body is not a `MesskonzeptDraft` (decision 141)."""
+
+    record_id: int
+    concept_key: str
+    document: str
+
+
 class Catalogue(BaseModel):
     operators: list[OperatorConcepts]
+    invalid: list[InvalidRecord]
 
 
 class RowEntry(Cited):
@@ -80,15 +115,24 @@ class Comparison(BaseModel):
     operators: list[str]
     rows: list[ComparisonRow]
     no_lbs: list[Unmarked]
+    invalid: list[InvalidRecord]
 
 
-def _records() -> list[tuple[str, CatalogueConcept]]:
-    """Every committed record as (operator, concept), ordered by record id."""
+def _records() -> tuple[list[tuple[str, CatalogueConcept]], list[InvalidRecord]]:
+    """Every committed record as (operator, concept), ordered by record id, and the records
+    whose stored body is invalid (decision 141)."""
     with Session(get_engine()) as session:
         rows = session.scalars(select(Messkonzept).order_by(Messkonzept.id)).all()
     records: list[tuple[str, CatalogueConcept]] = []
+    invalid: list[InvalidRecord] = []
     for row in rows:
-        body = MesskonzeptDraft.model_validate(row.body)
+        try:
+            body = MesskonzeptDraft.model_validate(row.body)
+        except ValidationError:
+            log.warning("catalogue record %s has an invalid stored body; left out", row.id)
+            invalid.append(InvalidRecord(record_id=row.id, concept_key=row.concept_key,
+                                         document=row.document_hash))  # fmt: skip
+            continue
         concept = CatalogueConcept(
             record_id=row.id,
             concept_key=row.concept_key,
@@ -102,20 +146,22 @@ def _records() -> list[tuple[str, CatalogueConcept]]:
             ],
         )
         records.append((body.operator, concept))
-    return records
+    return records, invalid
 
 
 @router.get("")
 def catalogue(_user: Reader) -> Catalogue:
     """The committed records per operator; operators without a record are not listed."""
     per_operator: dict[str, list[CatalogueConcept]] = defaultdict(list)
-    for operator, concept in _records():
+    records, invalid = _records()
+    for operator, concept in records:
         per_operator[operator].append(concept)
     return Catalogue(
         operators=[
             OperatorConcepts(operator_id=operator, concepts=per_operator[operator])
             for operator in sorted(per_operator)
-        ]
+        ],
+        invalid=invalid,
     )
 
 
@@ -125,7 +171,8 @@ def comparison(_user: Reader) -> Comparison:
     rows: dict[str, dict[str, list[RowEntry]]] = defaultdict(lambda: defaultdict(list))
     no_lbs: list[Unmarked] = []
     operators: set[str] = set()
-    for operator, concept in _records():
+    records, invalid = _records()
+    for operator, concept in records:
         operators.add(operator)
         cited = concept.model_dump(exclude={"lbs"})
         if not concept.lbs:
@@ -138,4 +185,67 @@ def comparison(_user: Reader) -> Comparison:
         operators=sorted(operators),
         rows=[ComparisonRow(code=code, by_operator=dict(rows[code])) for code in sorted(rows)],
         no_lbs=no_lbs,
+        invalid=invalid,
     )
+
+
+# --- MKC-288: one record, and its revision (admin only) -----------------------------------
+
+
+class RevisionBody(BaseModel):
+    """`{"body": <MesskonzeptDraft>}`: the reviser's whole revised body."""
+
+    model_config = ConfigDict(extra="forbid")
+    body: MesskonzeptDraft
+
+
+def _etag(value: str | None) -> str | None:
+    if value is None:
+        return None
+    return value.strip().removeprefix("W/").strip('"') or None
+
+
+@router.get("/{record_id}")
+def record(record_id: int, _admin: Admin) -> dict[str, Any]:
+    """The record, its approval and its earlier rows, newest first; 409 when the stored body
+    is invalid (decision 141), with the `body_hash` a revision needs."""
+    try:
+        with Session(get_engine()) as session:
+            detail = record_detail(session, record_id)
+    except RevisionRefused as refused:
+        raise HTTPException(refused.status, detail=refused.detail) from None
+    try:
+        MesskonzeptDraft.model_validate(detail["body"])
+    except ValidationError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail={
+                "message": f"catalogue record {record_id} has an invalid stored body; revise"
+                " it: POST .../revision with this body_hash in If-Match",
+                "record_id": record_id,
+                "body_hash": detail["body_hash"],
+            },
+        ) from None
+    return detail
+
+
+@router.post("/{record_id}/revision")
+def revise(
+    record_id: int,
+    request: RevisionBody,
+    admin: Admin,
+    store: Store,
+    if_match: Annotated[str | None, Header(max_length=200)] = None,
+) -> dict[str, Any]:
+    """Replace the record's body once with the admin's revision; the replaced row is kept."""
+    seen = _etag(if_match)
+    if seen is None:
+        raise HTTPException(
+            status.HTTP_428_PRECONDITION_REQUIRED, detail="the If-Match header is required"
+        )
+    sessions = sessionmaker(get_engine())
+    revision = Revision(record_id, request.body.model_dump(mode="json"), admin.id, seen)
+    try:
+        return revise_record(sessions, revision, document_check(sessions, store))
+    except RevisionRefused as refused:
+        raise HTTPException(refused.status, detail=refused.detail) from None
