@@ -6,8 +6,8 @@ Pinned interface (the lane brief, coordinator rulings 1 and 2):
   `create_app`. No sign-in. GET only. The three named routes:
   - `GET /api/public/catalogue`: the same JSON as the signed-in `GET /api/catalogue`;
   - `GET /api/public/comparison`: the same JSON as `GET /api/catalogue/comparison`;
-  - `GET /api/public/examples`: `{"examples": [...]}`, the precomputed advisor examples as
-    `mkc demo build` stored them (`[]` before the first build).
+  - `GET /api/public/examples`: `{"examples": [...]}`, the advisor examples computed from
+    the default sites (decision 155), or a stored file's examples as they are.
 - The per-client limit comes from `MKC_PUBLIC_RATE_LIMIT_PER_MINUTE`
   (`Settings.public_rate_limit_per_minute`), counted over every public route per client,
   per `create_app()` (one app's counter never leaks into another's). Over it: 429. The
@@ -15,7 +15,8 @@ Pinned interface (the lane brief, coordinator rulings 1 and 2):
   (`Settings.trusted_proxies`, comma-separated addresses or CIDR ranges) is
   `X-Forwarded-For` read, from the right: the first address that is not a trusted proxy.
 - `mkc demo build [--sites FILE]` writes the examples to `MKC_DEMO_EXAMPLES_FILE`
-  (`Settings.demo_examples_file`); the route serves that file's `examples` as they are.
+  (`Settings.demo_examples_file`); while that file exists the route serves its `examples`
+  as they are, otherwise it computes them.
 
 The settings are given as environment variables (never as `Settings(...)` arguments), so
 until they exist the tests fail on the missing route, not on an unknown argument.
@@ -63,14 +64,24 @@ def app_client(client: tuple[str, int] = PEER, app: FastAPI | None = None) -> Te
     return TestClient(app or make_app(), client=client)
 
 
+def _routes(routes: Any, prefix: str = "") -> Iterator[tuple[str, set[str]]]:
+    """Every route with its full path. FastAPI 0.165 keeps an included router as one entry of
+    `app.routes` (no `path` of its own), so its routes are read from the router itself."""
+    for route in routes:
+        included = getattr(route, "original_router", None)
+        if included is not None:
+            yield from _routes(included.routes, prefix + route.include_context.prefix)
+        elif getattr(route, "path", ""):
+            yield prefix + route.path, set(getattr(route, "methods", None) or set())
+
+
 def public_paths(api: TestClient) -> dict[str, set[str]]:
     """Every route under the prefix, with its methods (read from the app, so a route added
     later is covered too)."""
     found: dict[str, set[str]] = {}
-    for route in api.app.routes:  # type: ignore[attr-defined]
-        path = getattr(route, "path", "")
+    for path, methods in _routes(api.app.routes):  # type: ignore[attr-defined]
         if path == PREFIX or path.startswith(PREFIX + "/"):
-            found.setdefault(path, set()).update(getattr(route, "methods", None) or set())
+            found.setdefault(path, set()).update(methods)
     return found
 
 
