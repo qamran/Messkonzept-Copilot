@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 03.12.2026, 20:04
+**Last updated:** 03.12.2026, 20:31
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-355` (`#355`), E8 sets: the user's form for the disagreements. Built by the development agent on the test agent's red tests (sub-issues MKC-355.1 `#406`, MKC-355.2 `#407`, MKC-355.3 `#408`; assigned `qamran`, on the board, linked to #355); decisions 149 to 151, the runbook section and the backlog entry are written. No live call, no migration, no new dependency. See "Development (MKC-355)" below. Next: the test agent's mutation pass.
+- `MKC-355` (`#355`), E8 sets: the user's form for the disagreements. Built by the development agent on the test agent's red tests (sub-issues MKC-355.1 `#406`, MKC-355.2 `#407`, MKC-355.3 `#408`; assigned `qamran`, on the board, linked to #355); decisions 149 to 151, the runbook section and the backlog entry are written. No live call, no migration, no new dependency. See "Development (MKC-355)" below. The test agent's mutation pass is done (20 hand mutants, see "Mutation pass (MKC-355)"); next is the review.
 
 ### Coordinator rulings (MKC-355, 03.12.2026)
 
@@ -53,7 +53,46 @@ Recorded in decisions 149 to 151 (design section 18).
 - The set files stay the source of truth (decision 124); answers are committed with `git` after a pass (runbook "E8 disagreements form (MKC-355)").
 - Production: the image ships no `eval/`, so the page says the sets are "not available here". Expected; nothing to configure.
 - No live call, no spend, no migration, no new dependency.
-- Not done here, waits for MKC-365: the drafted items and their second-model cross-check (the repo's four sets hold only `derived` items today, so the form's list is empty on them), the user's pass in the form, and the hours in the status doc (summed from the `opened_at`/`answered_at` pairs of `GET /api/eval/answers`). The ticket's criterion "hours logged in the status doc" is therefore open until MKC-365.
+- Not done here, waits for MKC-365: the drafted items and their second-model cross-check (the repo's four sets hold only `derived` items today, so the form's list is empty on them), the user's pass in the form, and the hours in the status doc (summed from the `opened_at`/`answered_at` pairs of `GET /api/eval/answers`). Issue #355 was amended to say so (coordinator ruling, 03.12.2026): its criteria now ask for the answers in `verified` with the times the hours are summed from, shown by tests; nothing of this ticket stays open.
+
+### Coordinator rulings after the development (MKC-355, 03.12.2026)
+
+1. Issue #355 was amended: the user's real pass and the hours in the status doc move to MKC-365. The PR closes #355, and its criteria list is the amended issue's.
+2. The nav link "Eval sets" shown to every visitor is accepted (the page and the API are admin only).
+3. A set that already fails `check_set` refusing every answer is accepted.
+
+### Mutation pass (MKC-355, test agent, on head `9544b5e`)
+
+One mutant at a time by hand on `backend/src/mkc/api/eval_sets.py`, each against `tests/eval/test_e8_form_api.py`, `test_e8_form_details.py`, `test_e8_set_times.py` and `test_e8_sets.py` (`uv run pytest -x -q`), reverted with `git checkout`. Baseline of these files with `test_e8_mutation_kills.py`: "96 passed in 13.61s". The frontend was not mutated (the 20 mutants went to the write path).
+
+- **Run 1 (before the gap tests):** mutants tried: 20, killed: 11, survived: 9.
+- **Run 2 (the 9 survivors against `tests/eval/test_e8_form_mutation_gaps.py`):** tried: 9, killed: 8, survived: 1 (M2, NE).
+- **After the gap tests:** tried: 20, killed: 19, survived: 1. The gap file on the code as it is: "10 passed in 2.05s". No gap test is red on the development agent's code.
+
+| Id | Mutant | Run 1 | Killed by, or class |
+|---|---|---|---|
+| M1 | `_etag` keeps an empty value (`If-Match: ""` is 412, not 428) | survived | `test_an_empty_if_match_is_a_missing_one` |
+| M2 | `_etag` no longer strips `W/` | survived | NE: the page sends a strong `"<version>"`; a weak tag is not pinned |
+| M3 | the 428 is checked before the unknown-set 404 | survived | `test_an_unknown_set_is_404_before_the_header_is_asked_for` |
+| M4 | `_read` accepts a file that names another set | killed | `test_a_set_file_that_cannot_be_read_is_a_503_naming_it` |
+| M5 | the version hashes the bytes without the blank ends | survived | `test_any_change_to_the_bytes_is_a_new_version` |
+| M6 | `_insert` without the block-scalar branch (`end.column == 0`) | survived | `test_an_item_whose_last_key_is_a_block_scalar` |
+| M7 | `_insert` always writes LF | killed | `test_the_file_keeps_its_line_ends` |
+| M8 | `_insert` without the "no final line end" branch | killed | `test_the_last_item_of_a_file_without_a_final_line_end` |
+| M9 | the temporary file is made in the system's folder, not next to the set file | survived | `test_the_temporary_file_is_written_next_to_the_set_file` |
+| M10 | the temporary file is not removed when the replace fails | killed | `test_a_failed_replace_leaves_the_file_whole` |
+| M11 | no layout check (`written != wanted`) | killed | `test_an_item_written_on_one_line_is_refused_not_rewritten` |
+| M12 | the file is replaced before `check_set` | killed | `test_an_answer_that_breaks_check_set_is_refused` |
+| M13 | the response carries the old version | killed | `test_an_answer_of_false_lands_in_verified_and_leaves_the_list` |
+| M14 | no 412 check | killed | `test_a_stale_version_is_refused` |
+| M15 | `GET /api/eval/answers` not sorted by time | survived | `test_answers_are_sorted_by_their_time_not_by_set` |
+| M16 | the answers are the items with `verified`, not with `answered_at` | killed | `test_an_answer_stores_its_time` |
+| M17 | the write runs without the lock | survived | `test_the_write_runs_under_the_lock` |
+| M18 | `opened_at` accepts a time without a zone | killed | `test_the_answer_body_is_strict` |
+| M19 | the body allows unknown keys | killed | `test_the_answer_body_is_strict` |
+| M20 | the added lines always get two spaces of indent | survived | `test_items_indented_under_the_items_key` |
+
+**Finding for the coordinator (a probe, not a mutant; production code not changed, no test pins it):** an open item that already carries an explicit `verified: null` line (or `answered_at: null`, `opened_at: null`) is answered by adding a second `verified:` line, so the item's block then holds the key twice. PyYAML reads the last one, so the layout check and `check_set` pass and the answer shows as given, but a strict YAML reader refuses a duplicate key. None of the repo's four set files has such a line (`grep -c "verified: null" eval/e8/*.yaml` gives 0 for each). A follow-up could refuse it (422, the layout check) or replace the line.
 
 ### Red tests (MKC-355)
 
@@ -423,7 +462,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. MKC-355: the test agent's mutation pass (at most 20 hand mutants on `mkc/api/eval_sets.py` and the page), then the review. After the merge: MKC-365 brings the drafted items, their cross-check, the user's pass in the form and the hours.
+1. MKC-355: the review (the mutation pass is done: 20 mutants on `mkc/api/eval_sets.py`, 19 killed after the gap tests, 1 near-equivalent). Follow-up for the coordinator to open: the duplicate `verified` key when an open item carries an explicit `verified: null` ("Mutation pass (MKC-355)"). After the merge: MKC-365 brings the drafted items, their cross-check, the user's pass in the form and the hours.
 2. Done (MKC-48 merged as `004a612`), kept for the record: MKC-48: PR #359; review round 1 FAIL (two stale doc lines, note N1), fixes in this round; then the re-check. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. MKC-317's two facts have their `stated` items (`6baaabe`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
 3. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
@@ -435,6 +474,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **03.12.2026 20:31** Test agent (MKC-355): mutation pass on head `9544b5e`. 20 hand mutants on `mkc/api/eval_sets.py`: run 1 killed 11, survived 9; with the new `backend/tests/eval/test_e8_form_mutation_gaps.py` ("10 passed in 2.05s" on the code as it is) 19 killed, 1 survived (M2, near-equivalent). No production code changed; one finding for the coordinator (a duplicate `verified` key when the item has an explicit `verified: null`). The coordinator's rulings recorded: #355 amended (the pass and the hours move to MKC-365), the nav link and the failing-set refusal accepted.
 
 - **03.12.2026 20:04** Development agent (MKC-355.3): the gate on `e780891` failed on "docs: markdownlint" only (three findings in this file's red-test notes: MD033 twice, MD038 once; now code spans). Its pytest step passed: "3188 passed, 5 skipped, 24 deselected, 6 warnings in 553.28s (0:09:13)".
 
