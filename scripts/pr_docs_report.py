@@ -8,7 +8,8 @@ Checks, for the non-merge commits in BASE..HEAD:
 
 - **PR body** (from `--body FILE`, else `--pr N` through `gh`; skipped with a note when
   neither is given, so the gate never fails on an open PR's body that is stale only
-  because the new gate output is not in it yet: update the body, then `--pr N`):
+  because the new gate output is not in it yet: update the body, then `--pr N`; with
+  `--pr N`, a body `gh` can't read is a failure, never a skip, MKC-334.1):
   - it names the head commit and every non-merge commit of the branch (7-character sha);
   - every pytest summary line in it (`=== 2420 passed, 5 skipped ... in 225.42s ===`)
     carries the counts of the gate run on the head (the summary file `pre_pr.sh` writes).
@@ -16,9 +17,14 @@ Checks, for the non-merge commits in BASE..HEAD:
   branch changed a non-Markdown file:
   - the last commit that changed it is not older than the last commit that changed a
     non-Markdown file; a commit that touches only `uv.lock` or migrations is exempt (the
-    coordinator's `uv lock` and migration re-chain on a lane branch);
+    coordinator's `uv lock` and migration re-chain on a lane branch; all or nothing, so a
+    re-chain commit touches only those files, decision 131);
   - it names the ticket (`MKC-<n>` from the branch `mkc-<n>-<slug>`) and, with a PR
-    number, `PR #<n>`.
+    number, `PR #<n>`, each as a whole word (`MKC-30` is not named by `MKC-309`, but
+    `MKC-30.1` names it; `PR #7` is not named by `PR #70`; MKC-334.2).
+- **"Last updated" lines** (MKC-334.3, decision 131), on every branch: each Markdown file
+  the branch changed that has a `**Last updated:** dd.MM.yyyy, HH:mm` line carries a time
+  no older than the last branch commit that changed it, less 10 minutes.
 - **Ticket docs**, when the branch changed a non-Markdown file: the status doc gains a
   line naming `MKC-<n>`; the backlog gains one too, or a warning is printed (PR #304
   passed review without it).
@@ -37,12 +43,15 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 
 STATUS = "docs/241120261430-project-status.md"
 BACKLOG = "docs/superpowers/plans/241120261500-ticket-backlog.md"
 PYTEST = re.compile(r"^=+ (\d+ (?:passed|failed|error).*?) in [\d.]+s(?: \([\d:]+\))? =+\s*$")
 BRANCH = re.compile(r"^mkc-(\d+)-")
+STAMP = re.compile(r"^\*\*Last updated:\*\* (\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2})", re.MULTILINE)
+STAMP_SLACK = timedelta(minutes=10)  # decision 131: `date`, then the commit
 
 
 def git(*args: str) -> str:
@@ -82,6 +91,12 @@ def commits(base: str) -> list[tuple[str, list[str]]]:
     return result
 
 
+def names(word: str, text: str) -> bool:
+    """`word` as a whole word: `MKC-30` is not named by `MKC-309` nor `PR #7` by `PR #70`,
+    but a sub-issue key `MKC-30.1` names `MKC-30` (MKC-334.2, decision 131)."""
+    return re.search(rf"(?<![\w-]){re.escape(word)}(?!\d)", text) is not None
+
+
 def is_code(path: str) -> bool:
     return not path.endswith(".md")
 
@@ -91,19 +106,26 @@ def exempt(files: list[str]) -> bool:
     return all(f.endswith("uv.lock") or "/migrations/" in f for f in files)
 
 
-def open_pr_body(pr: int | None) -> tuple[str | None, int | None]:
+def open_pr_body(pr: int) -> tuple[str | None, str | None]:
+    """(body, None), or (None, why) when `gh` could not read PR #pr (MKC-334.1)."""
     gh = shutil.which("gh")  # finds gh.exe or gh.cmd on Windows too
     if gh is None:
-        return None, pr
-    args = [gh, "pr", "view", *([str(pr)] if pr else []), "--json", "number,body"]
+        return None, f"PR body: --pr {pr} given, but gh is not installed (no PR body read)"
+    args = [gh, "pr", "view", str(pr), "--json", "number,body"]
     try:
         done = subprocess.run(args, capture_output=True, text=True, timeout=60)
-    except (OSError, subprocess.TimeoutExpired):
-        return None, pr
+    except (OSError, subprocess.TimeoutExpired) as err:
+        return None, f"PR body: gh could not read PR #{pr} ({type(err).__name__})"
     if done.returncode != 0:
-        return None, pr
-    data = json.loads(done.stdout)
-    return data["body"], data["number"]
+        why = (done.stderr.strip().splitlines() or [f"exit {done.returncode}"])[-1]
+        return None, f"PR body: gh could not read PR #{pr} ({why})"
+    try:
+        body = json.loads(done.stdout)["body"]
+    except (ValueError, KeyError, TypeError):
+        return None, f"PR body: gh gave no JSON body for PR #{pr}"
+    if not isinstance(body, str):
+        return None, f"PR body: gh gave no JSON body for PR #{pr}"
+    return body, None
 
 
 def body_problems(body: str, shas: list[str], summary: Path) -> list[str]:
@@ -154,15 +176,41 @@ def restart_problems(base: str, history: list[tuple[str, list[str]]], pr: int | 
             sha = history[code[-1]][0][:7]
             found.append(f"restart file: {path} was not updated after the code change in {sha}")
         text = Path(git("rev-parse", "--show-toplevel").strip(), path).read_text(encoding="utf-8")
-        if key and key not in text:
+        if key and not names(key, text):
             found.append(f"restart file: {path} does not name {key}")
-        if pr and f"PR #{pr}" not in text:
+        if pr and not names(f"PR #{pr}", text):
             found.append(f"restart file: {path} does not name PR #{pr}")
     if key:
-        if key not in added_lines(base, STATUS):
+        if not names(key, added_lines(base, STATUS)):
             found.append(f"status doc: {STATUS} gains no line naming {key}")
-        if key not in added_lines(base, BACKLOG):
+        if not names(key, added_lines(base, BACKLOG)):
             print(f"warning: {BACKLOG} gains no line naming {key}; check its section is current")
+    return found
+
+
+def stamp_problems(history: list[tuple[str, list[str]]]) -> list[str]:
+    """A `**Last updated:**` line older than the last branch commit that changed its file,
+    less STAMP_SLACK, is stale (MKC-334.3). Every Markdown file the branch's non-merge
+    commits changed, on code and docs-only branches alike; the commit's own wall-clock
+    time, as the line is local time taken with `date`."""
+    last: dict[str, str] = {}
+    for sha, files in history:
+        last.update((f, sha) for f in files if f.endswith(".md"))
+    root = Path(git("rev-parse", "--show-toplevel").strip())
+    found: list[str] = []
+    for path, sha in sorted(last.items()):
+        file = root / path
+        match = STAMP.search(file.read_text(encoding="utf-8")) if file.is_file() else None
+        if not match:
+            continue
+        stamp = datetime.strptime(match.group(1), "%d.%m.%Y, %H:%M")
+        when = datetime.fromisoformat(git("log", "-1", "--format=%cI", sha).strip())
+        when = when.replace(tzinfo=None)
+        if stamp < when - STAMP_SLACK:
+            found.append(
+                f"Last updated: {path} says {match.group(1)}, but {sha[:7]} changed it at "
+                f"{when:%d.%m.%Y, %H:%M}; take the time with `date` and update the line"
+            )
     return found
 
 
@@ -183,14 +231,16 @@ def main(argv: list[str]) -> int:
     body: str | None = None
     if args.body:
         body = args.body.read_text(encoding="utf-8")
-    elif pr:
-        body, pr = open_pr_body(pr)
     found: list[str] = []
-    if body is None:
-        print("no PR body (no --body, no --pr): body checks skipped")
-    else:
+    if body is None and pr:
+        body, why = open_pr_body(pr)
+        found += [why] if why else []
+    if body is not None:
         found += body_problems(body, [sha for sha, _ in history], summary)
+    elif not pr:
+        print("no PR body (no --body, no --pr): body checks skipped")
     found += restart_problems(args.base, history, pr)
+    found += stamp_problems(history)
     print(f"{len(history)} commits in {args.base}..HEAD (merges skipped)")
     for p in found:
         print(f"FAILED: {p}")

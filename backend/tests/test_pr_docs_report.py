@@ -331,3 +331,326 @@ def test_with_pr_the_open_pr_body_is_checked(tmp_path: Path, repo: Path) -> None
     code, out = _report_env(repo, env, "--pr", "7", "--summary", str(_summary(tmp_path, repo)))
     assert code == 1, out
     assert "head commit" in out
+
+
+# ---- MKC-334: never pass a check that could not run ----
+
+
+def _gh_env(tmp_path: Path, script_body: str) -> dict[str, str]:
+    """A `gh` on the PATH that runs `script_body` (Python) for any call."""
+    import os
+
+    bin_dir = tmp_path / "bin_gh"
+    bin_dir.mkdir()
+    script = bin_dir / "gh_script.py"
+    script.write_text(script_body, encoding="utf-8")
+    if sys.platform == "win32":
+        (bin_dir / "gh.cmd").write_text(f'@"{sys.executable}" "{script}"\n', encoding="utf-8")
+    else:
+        gh = bin_dir / "gh"
+        gh.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}"\n', encoding="utf-8")
+        gh.chmod(0o755)
+    return {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
+
+
+def _no_gh_env(tmp_path: Path) -> dict[str, str]:
+    """The PATH without any directory that holds a `gh`, with `git` kept.
+
+    Where `gh` and `git` share a directory (`/usr/bin` on CI's runner), `git` is put back
+    through a link in a directory of its own.
+    """
+    import os
+    import shutil
+
+    git = shutil.which("git")
+    assert git is not None
+    keep = [
+        p for p in os.environ["PATH"].split(os.pathsep) if p and shutil.which("gh", path=p) is None
+    ]
+    if shutil.which("git", path=os.pathsep.join(keep)) is None:
+        if sys.platform == "win32":
+            pytest.skip("git and gh share a PATH directory")
+        git_dir = tmp_path / "bin_git"
+        git_dir.mkdir()
+        (git_dir / "git").symlink_to(git)
+        keep.insert(0, str(git_dir))
+    return {**os.environ, "PATH": os.pathsep.join(keep)}
+
+
+@pytest.mark.parametrize(
+    "gh_script",
+    [
+        "import sys\nprint('GraphQL: no such PR', file=sys.stderr)\nsys.exit(1)\n",
+        "print('this is not json')\n",
+    ],
+    ids=["gh-exits-1", "gh-prints-no-json"],
+)
+def test_pr_fails_when_gh_cannot_read_the_body(tmp_path: Path, repo: Path, gh_script: str) -> None:
+    """MKC-334 (1): with `--pr N` given, a body that can't be read is a failure, not a skip."""
+    _good_branch(repo)
+    env = _gh_env(tmp_path, gh_script)
+    code, out = _report_env(repo, env, "--pr", "7", "--summary", str(_summary(tmp_path, repo)))
+    assert code == 1, out
+    assert "no --pr" not in out, out
+    assert "Traceback" not in out, out
+    assert "7" in out, out
+
+
+def test_pr_fails_when_gh_is_not_installed(tmp_path: Path, repo: Path) -> None:
+    _good_branch(repo)
+    code, out = _report_env(
+        repo, _no_gh_env(tmp_path), "--pr", "7", "--summary", str(_summary(tmp_path, repo))
+    )
+    assert code == 1, out
+    assert "no --pr" not in out, out
+    assert "Traceback" not in out, out
+    assert "gh" in out, out
+
+
+def _as_ticket_30(repo: Path) -> None:
+    _git(repo, "branch", "-m", "mkc-30-thing")
+
+
+@pytest.mark.parametrize(
+    ("lane", "status", "named"),
+    [
+        ("In progress: MKC-309 only.\n", "- **MKC-30 done:** a thing.\n", LANE),
+        ("In progress: MKC-30.\n", "- **MKC-309 done:** another thing.\n", STATUS),
+    ],
+    ids=["lane-file-names-MKC-309", "status-doc-names-MKC-309"],
+)
+def test_the_ticket_key_is_a_whole_word(repo: Path, lane: str, status: str, named: str) -> None:
+    """MKC-334 (3): `MKC-30` is not satisfied by `MKC-309`."""
+    _as_ticket_30(repo)
+    _commit(repo, "MKC-30: code", {"backend/a.py": "x = 1\n"})
+    _commit(repo, "MKC-30: docs", {LANE: lane, STATUS: status, BACKLOG: "### MKC-30: thing\n"})
+    code, out = _report(repo)
+    assert code == 1, out
+    assert named in out, out
+
+
+@pytest.mark.parametrize(
+    ("lane", "status"),
+    [
+        ("In progress: MKC-30: a thing.\n", "- **MKC-30 done:** a thing.\n"),
+        ("Ticket `MKC-30` (#30).\n", "MKC-30, then MKC-309 later.\n"),
+    ],
+)
+def test_the_ticket_key_as_a_word_still_passes(repo: Path, lane: str, status: str) -> None:
+    _as_ticket_30(repo)
+    _commit(repo, "MKC-30: code", {"backend/a.py": "x = 1\n"})
+    _commit(repo, "MKC-30: docs", {LANE: lane, STATUS: status, BACKLOG: "### MKC-30: thing\n"})
+    code, out = _report(repo)
+    assert code == 0, out
+
+
+# ---- MKC-334 (5): a "Last updated" line older than its file's last change ----
+
+
+def _dated_commit(repo: Path, message: str, files: dict[str, str], when: str) -> None:
+    """Write `files` in full and commit with author and committer date `when` (ISO, +0100)."""
+    import os
+
+    for rel, text in files.items():
+        path = repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    _git(repo, "add", ".")
+    env = {**os.environ, "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when}
+    subprocess.run(
+        ["git", "commit", "-q", "-m", message], cwd=repo, env=env, check=True, capture_output=True
+    )
+
+
+def _doc(title: str, stamp: str, body: str) -> str:
+    return f"# {title}\n\n**Last updated:** {stamp}\n\n{body}"
+
+
+FIRST = "2026-12-02T10:00:30+01:00"
+SECOND = "2026-12-03T11:00:30+01:00"
+
+
+def _dated_branch(repo: Path, restart: str, stale: str | None, second_stamp: str) -> None:
+    """Code and docs on 02.12. 10:00; a second code and docs commit on 03.12. 11:00 that
+    updates every "Last updated" line to `second_stamp`, except in `stale`."""
+    _dated_commit(
+        repo,
+        "MKC-42: code and docs",
+        {
+            "backend/a.py": "x = 1\n",
+            restart: _doc("Restart", "02.12.2026, 10:00", "MKC-42 in progress, PR #7.\n"),
+            STATUS: _doc("Status", "02.12.2026, 10:00", "- **MKC-42:** a thing.\n"),
+            BACKLOG: "# Backlog\n### MKC-42: thing\n",
+        },
+        FIRST,
+    )
+
+    def stamp(path: str) -> str:
+        return "02.12.2026, 10:00" if path == stale else second_stamp
+
+    _dated_commit(
+        repo,
+        "MKC-42: fix and docs",
+        {
+            "backend/a.py": "x = 2\n",
+            restart: _doc("Restart", stamp(restart), "MKC-42 in progress, PR #7.\nFixed.\n"),
+            STATUS: _doc("Status", stamp(STATUS), "- **MKC-42:** a thing.\n- MKC-42 fixed.\n"),
+        },
+        SECOND,
+    )
+
+
+@pytest.mark.parametrize(
+    ("restart", "stale"),
+    [(LANE, LANE), (LANE, STATUS), ("HANDOFF.md", "HANDOFF.md"), ("HANDOFF.md", STATUS)],
+    ids=["lane-file", "status-doc-lane", "handoff", "status-doc-coordinator"],
+)
+def test_a_stale_last_updated_line_fails(repo: Path, restart: str, stale: str) -> None:
+    """MKC-334 (5): the file changed on 03.12. 11:00, its line still says 02.12. 10:00."""
+    _dated_branch(repo, restart, stale, "03.12.2026, 11:00")
+    code, out = _report(repo)
+    assert code == 1, out
+    assert stale in out, out
+    assert "Last updated" in out, out
+
+
+@pytest.mark.parametrize("second_stamp", ["03.12.2026, 11:00", "03.12.2026, 10:59"])
+@pytest.mark.parametrize("restart", [LANE, "HANDOFF.md"])
+def test_a_current_last_updated_line_passes(repo: Path, restart: str, second_stamp: str) -> None:
+    """The time is taken with `date` just before the commit: the same minute, or one before."""
+    _dated_branch(repo, restart, None, second_stamp)
+    code, out = _report(repo)
+    assert code == 0, out
+
+
+# ---- MKC-334.2: the coordinator's rulings 2 and 5 (whole words) ----
+
+
+def test_a_sub_issue_key_names_the_ticket(repo: Path) -> None:
+    """Ruling 2: `MKC-30.1` (a sub-issue key) counts as naming `MKC-30`."""
+    _as_ticket_30(repo)
+    _commit(repo, "MKC-30.1: code", {"backend/a.py": "x = 1\n"})
+    _commit(
+        repo,
+        "MKC-30.1: docs",
+        {LANE: "In progress: MKC-30.1.\n", STATUS: "- MKC-30.1 done.\n", BACKLOG: "MKC-30.1\n"},
+    )
+    code, out = _report(repo)
+    assert code == 0, out
+
+
+def test_the_pr_number_is_a_whole_word(tmp_path: Path, repo: Path) -> None:
+    """Ruling 5: `PR #7` is not satisfied by `PR #70`."""
+    _commit(repo, "MKC-42: code", {"backend/a.py": "x = 1\n"})
+    _commit(
+        repo,
+        "MKC-42: docs",
+        {STATUS: "- MKC-42 line\n", BACKLOG: "MKC-42\n", LANE: "MKC-42, PR #70 open.\n"},
+    )
+    shas = [_git(repo, "rev-parse", "--short=7", r) for r in ("HEAD~1", "HEAD")]
+    summary = _summary(tmp_path, repo)
+    code, out = _report(
+        repo, "--body", str(_body(tmp_path, shas)), "--summary", str(summary), "--pr", "7"
+    )
+    assert code == 1, out
+    assert "does not name PR #7" in out, out
+
+
+# ---- MKC-334.3: the coordinator's ruling 1 (docs-only branches too) ----
+
+
+def test_a_stale_last_updated_line_fails_on_a_docs_only_branch(repo: Path) -> None:
+    """Ruling 1: the PR #332 case was a coordinator branch that changed only Markdown."""
+    _dated_commit(
+        repo,
+        "MKC-42: log",
+        {"HANDOFF.md": _doc("Handoff", "02.12.2026, 10:00", "MKC-42.\n")},
+        FIRST,
+    )
+    _dated_commit(
+        repo,
+        "MKC-42: log again",
+        {"HANDOFF.md": _doc("Handoff", "02.12.2026, 10:00", "MKC-42.\nMore.\n")},
+        SECOND,
+    )
+    code, out = _report(repo)
+    assert code == 1, out
+    assert "HANDOFF.md" in out, out
+    assert "Last updated" in out, out
+
+
+# ---- MKC-334 mutation pass (test agent): gaps the first tests left open ----
+
+
+@pytest.mark.parametrize(
+    "reply",
+    ['{"number": 7}', '{"number": 7, "body": null}', "[]"],
+    ids=["no-body-key", "null-body", "a-list"],
+)
+def test_pr_fails_when_gh_gives_json_without_a_body(tmp_path: Path, repo: Path, reply: str) -> None:
+    """Scope 1: JSON that holds no body string is a failure, not a traceback."""
+    _good_branch(repo)
+    env = _gh_env(tmp_path, f"print({reply!r})\n")
+    code, out = _report_env(repo, env, "--pr", "7", "--summary", str(_summary(tmp_path, repo)))
+    assert code == 1, out
+    assert "Traceback" not in out, out
+    assert "PR #7" in out, out
+
+
+def test_body_wins_over_pr(tmp_path: Path, repo: Path) -> None:
+    """With `--body` and `--pr` both given, the file is checked and `gh` is not needed."""
+    shas = _good_branch(repo)
+    env = _gh_env(tmp_path, "import sys\nsys.exit(1)\n")
+    code, out = _report_env(
+        repo,
+        env,
+        "--body",
+        str(_body(tmp_path, shas)),
+        "--pr",
+        "7",
+        "--summary",
+        str(_summary(tmp_path, repo)),
+    )
+    assert code == 0, out
+
+
+def test_the_backlog_warning_needs_the_key_as_a_word(repo: Path) -> None:
+    """The backlog check uses the same whole-word match: `MKC-309` still warns for `MKC-30`."""
+    _as_ticket_30(repo)
+    _commit(repo, "MKC-30: code", {"backend/a.py": "x = 1\n"})
+    _commit(
+        repo,
+        "MKC-30: docs",
+        {LANE: "In progress: MKC-30.\n", STATUS: "- MKC-30 done.\n", BACKLOG: "### MKC-309\n"},
+    )
+    code, out = _report(repo)
+    assert code == 0, out
+    assert "warning" in out.lower(), out
+    assert BACKLOG in out, out
+
+
+EDGE = "2026-12-03T11:00:00+01:00"
+
+
+@pytest.mark.parametrize(
+    ("stamp", "expected"), [("03.12.2026, 10:49", 1), ("03.12.2026, 10:50", 0)]
+)
+def test_the_stamp_tolerance_is_ten_minutes_of_wall_clock_time(
+    repo: Path, stamp: str, expected: int
+) -> None:
+    """The commit is at 11:00:00 local time (+01:00): 10:50 is the oldest stamp that passes."""
+    _dated_commit(repo, "MKC-42: log", {"HANDOFF.md": _doc("Handoff", stamp, "MKC-42.\n")}, EDGE)
+    code, out = _report(repo)
+    assert code == expected, out
+
+
+def test_a_deleted_markdown_file_is_not_read(repo: Path) -> None:
+    """A branch that deletes a stamped Markdown file passes the stamp check."""
+    _dated_commit(
+        repo, "MKC-42: notes", {"docs/notes.md": _doc("Notes", "02.12.2026, 10:00", "x\n")}, FIRST
+    )
+    (repo / "docs" / "notes.md").unlink()
+    _dated_commit(repo, "MKC-42: drop the notes", {}, SECOND)
+    code, out = _report(repo)
+    assert code == 0, out
+    assert "Traceback" not in out, out

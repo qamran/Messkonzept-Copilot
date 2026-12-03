@@ -1034,6 +1034,20 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] The next three lane PRs get no review finding about stale docs (tracked in `HANDOFF.md` after the merge).
 - **As built (decision 114):** the coordinator's notes on #309 (comment of 02.12.2026): the script is named outside `check_*.py`, the board status is not checked, the backlog is a warning.
 
+### MKC-334: pr_docs_report.py never passes a check it could not run
+
+- **Goal:** `scripts/pr_docs_report.py` never passes a check it could not run (the PR #332 review notes, comment 7358594194).
+- **Scope:** `--pr N` fails when `gh` can't read the body; a test for the gate's `PR_BODY` pass-through; the ticket key and `PR #<n>` as whole words; a stale "Last updated" line; the hook docs (warn against `pre-commit install --hook-type commit-msg`); the PR-naming step in AGENTS.md step 4; the `uv.lock`/migrations exemption decided. Sub-issues MKC-334.1 to 334.4 (`#338`–`#341`).
+- **Depends on:** MKC-309 (done).
+- **Interfaces:** `python scripts/pr_docs_report.py ...` unchanged; new failure messages.
+- **Test:** pytest on throwaway repos and a fake `gh` (`test_pr_docs_report.py`), `test_pre_pr.py`, `test_agents_hook_and_pr_step.py` and `check_agents.py`.
+- **Success criteria:**
+  - [ ] `--pr N` fails when the body can't be read.
+  - [ ] `PR_BODY` reaches the report as `--body` (test).
+  - [ ] `MKC-30` is not satisfied by `MKC-309`.
+  - [ ] A stale "Last updated" fails the report.
+- **As built (decision 131):** the coordinator's rulings 1 to 5 of 02.12.2026: the stamp check runs on docs-only branches too; `MKC-30.1` names `MKC-30`; the hook is documented, never reinstalled; the exemption stays all-or-nothing; `PR #<n>` is matched as a whole word.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |

@@ -4,6 +4,7 @@ Usage: python scripts/check_agents.py  (exit code 0 = ok, 1 = problems)
 """
 
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -59,6 +60,70 @@ ROLE_RULES = {
     "- **Development agent": "docs-fresh pass",
 }
 
+# MKC-334, decision 131: ticket-flow step 4 names the PR-naming step (case-sensitive).
+STEP_4 = ["PR #<n>", "restart file", "pre_pr.sh"]
+
+# MKC-334, decision 131 (5): the installed commit-msg hook is a hand-written shell hook; an
+# install that writes the commit-msg hook (`--hook-type commit-msg`) moves it to
+# `commit-msg.legacy` and every commit fails. A plain `pre-commit install` writes only
+# `.git/hooks/pre-commit` (the config sets no `default_install_hook_types`), so it may be
+# named. Every file that names the commit-msg install warns in the same clause.
+WARNINGS = ("never", "do not", "don't")
+SHELL_HOOK = ("commit-msg.legacy", "/bin/sh")
+COMMIT_MSG_INSTALL = "hook-type commit-msg"
+HOOK_FILES = [
+    "README.md",
+    ".pre-commit-config.yaml",
+    "scripts/commit_msg_hook.py",
+    "docs/241120261430-project-status.md",
+]
+
+
+def _warns(sentence: str) -> bool:
+    return any(w in sentence.lower() for w in WARNINGS)
+
+
+def _sentences(text: str) -> list[str]:
+    """Sentences and `;` clauses of each line."""
+    return [s for line in text.splitlines() for s in re.split(r"(?<=[.;])\s+", line)]
+
+
+def _step_4(text: str) -> str:
+    start = text.find("## Ticket flow")
+    if start == -1:
+        return ""
+    end = text.find("\n## ", start + 1)
+    section = text[start : end if end != -1 else len(text)]
+    first = section.find("\n4. ")
+    if first == -1:
+        return ""
+    last = section.find("\n5. ", first)
+    return section[first : last if last != -1 else len(section)]
+
+
+def unwarned_installs(name: str, text: str) -> list[str]:
+    """Sentences that name the commit-msg install without a warning."""
+    return [
+        f"{name}: names the commit-msg hook install without a warning: '{s.strip()}'"
+        for s in _sentences(text)
+        if COMMIT_MSG_INSTALL in s and not _warns(s)
+    ]
+
+
+def hook_and_step_problems(text: str) -> list[str]:
+    found = unwarned_installs("AGENTS.md", text)
+    if not any(
+        "pre-commit install" in s and COMMIT_MSG_INSTALL in s and _warns(s)
+        for s in _sentences(text)
+    ):
+        found.append("AGENTS.md: no warning against `pre-commit install --hook-type commit-msg`")
+    if not any(h in text for h in SHELL_HOOK):
+        found.append("AGENTS.md: does not name the installed shell hook (/bin/sh)")
+    step = _step_4(text)
+    found += [f"AGENTS.md: ticket-flow step 4 does not name '{w}'" for w in STEP_4 if w not in step]
+    return found
+
+
 # The review agent checklist must cover these (case-insensitive), inside its section.
 CHECKLIST = [
     "success criteria",
@@ -84,10 +149,16 @@ def problems(root: Path = ROOT) -> list[str]:
             end = text.find("\n## ", start + 1)
             section = text[start : end if end != -1 else len(text)].lower()
             found += [f"AGENTS.md: review checklist missing '{c}'" for c in CHECKLIST if c not in section]
+        found += hook_and_step_problems(text)
         for bullet, rule in ROLE_RULES.items():
             line = next((l for l in text.splitlines() if l.startswith(bullet)), "")
             if rule not in line.lower():
                 found.append(f"AGENTS.md: role '{bullet[4:]}' does not name the {rule}")
+
+    for rel in HOOK_FILES:
+        path = root / rel
+        if path.is_file():
+            found += unwarned_installs(rel, path.read_text(encoding="utf-8"))
 
     claude = root / "CLAUDE.md"
     if not claude.is_file():
