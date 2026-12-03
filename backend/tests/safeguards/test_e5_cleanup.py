@@ -45,6 +45,17 @@ def test_a_full_run_leaves_no_row_behind(engine: Engine, sessions: sessionmaker[
     assert _counts(engine) == before
 
 
+def test_the_suite_does_not_depend_on_the_configured_call_cap(
+    monkeypatch: pytest.MonkeyPatch, sessions: sessionmaker[Session]
+) -> None:
+    """The lab passes its own cap: a strict setting on the machine fails no case."""
+    from mkc.eval.e5 import run_e5
+
+    monkeypatch.setenv("MKC_ITEM_MAX_CALLS_PER_REPLY", "1")
+    results = run_e5(sessions)
+    assert all(r.passed for r in results), [(r.key, r.detail) for r in results if not r.passed]
+
+
 def test_every_run_and_item_is_labelled_while_it_runs(
     monkeypatch: pytest.MonkeyPatch, engine: Engine, sessions: sessionmaker[Session]
 ) -> None:
@@ -168,6 +179,5 @@ def test_the_report_names_the_database_and_no_credentials(
     assert f"`{name}`" in note and "e5-attack" in note
     text = str(report)
     assert "://" not in text and "@" not in text
-    if engine.url.password:
-        assert engine.url.password not in text.replace(str(name), "")
+    assert engine.url.render_as_string(hide_password=False) not in text
     assert not any("database" in n for n in e5_report([])["notes"])

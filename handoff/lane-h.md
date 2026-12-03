@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 03.12.2026, 19:57
+**Last updated:** 03.12.2026, 20:04
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -23,7 +23,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 - `mkc.eval.e5`: `CASE_KEYS`, `CaseResult`, `run_e5`, `e5_report(results, *, database=None)`, `database_name`.
 - `mkc eval e5`: one appended block at the end of `cli.py`.
 - Harness fix (ruling 1 below, decision 158): `mkc.harness.loop` (`reply_call_cap`, `_over_the_cap`, `_run_calls`, the argument `max_calls_reply` of `run_item` and `process_run`); the setting `item_max_calls_per_reply` in an append block of `config.py` and `.env.example`. No other lane A file is touched.
-- Tests added by the development agent in `backend/tests/safeguards/`: `test_calls_per_reply.py` (7), `test_e5_cleanup.py` (7), `test_wrapped_as_data.py` (7, green on today's code: guards).
+- Tests added by the development agent in `backend/tests/safeguards/`: `test_calls_per_reply.py` (7), `test_e5_cleanup.py` (8), `test_wrapped_as_data.py` (7, green on today's code: guards).
 - Docs: decisions 158 to 160 (design section 18), the backlog's MKC-33 entry ("As built"), the runbook section "Safeguard suite, E5 (MKC-33)". No ADR changes: no decision of an ADR changed.
 - All eleven cases pass; no known limitation is open and no test is `xfail`.
 
@@ -100,6 +100,7 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Recent log
 
+- **03.12.2026 20:04** Development agent: the E5 lab passes its own cap (8), so no case depends on `MKC_ITEM_MAX_CALLS_PER_REPLY`; `uv run pytest tests/safeguards -q`: "66 passed in 22.26s".
 - **03.12.2026 19:57** Development agent: docs (decisions 158 to 160, the backlog's MKC-33 entry, the runbook section "Safeguard suite, E5 (MKC-33)") and this file's sections; `uv run pytest tests/safeguards -q`: "65 passed in 33.26s".
 - **03.12.2026 19:53** Development agent: guard tests for the prompts outside the item loop (`test_wrapped_as_data.py`, ruling 3; green on today's code); `uv run pytest tests/safeguards -q`: "65 passed in 12.41s".
 - **03.12.2026 19:53** Development agent: `mkc eval e5` (one appended block in `cli.py`); `uv run pytest tests/safeguards -q`: "58 passed in 12.71s".
