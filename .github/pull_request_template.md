@@ -16,11 +16,12 @@ Head: `<sha>` <!-- the head commit; scripts/pr_docs_report.py checks it -->
 - [ ] <criterion> — evidence: <test name / command output / link>
 
 ### Test evidence
-<!-- commands run and their result -->
+<!-- commands run and their result; a docs-only gate names the green gate its pytest line was carried from -->
 
 ### Docs updated
 
-- [ ] Design doc decision log / ADR / status doc updated, or not needed because: <reason>
+- [ ] Design doc decision log / ADR updated, or not needed because: <reason>
+- [ ] A lane PR touches no status-doc line (the coordinator writes it, decision 142); a coordinator PR's status doc is current
 
 ### Review agent (Fable) verdict
 <!-- filled in by the review agent: pass / fail with findings -->

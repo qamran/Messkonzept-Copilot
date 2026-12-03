@@ -60,7 +60,7 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 | A. Extraction | MKC-21 → MKC-22 → MKC-23 → MKC-25 → MKC-26 → MKC-28 → MKC-29 → MKC-30 → MKC-31 → MKC-288 (wave 10) | `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`, the review queue and commit (MKC-29, MKC-30) | none |
 | A2. SachsenNetze and gold | MKC-27 → MKC-24 | `mkc/extraction/sachsen*.py`, the gold tooling | MKC-27 on A (MKC-21); MKC-24 on A (MKC-23) |
 | B. Advisor | MKC-36 → MKC-37 → MKC-38 → MKC-317 → MKC-311 (wave 10) | `mkc/advisor/`, advisor API routes, advisor UI pages | MKC-37 waits on A (MKC-30) |
-| C. Decision layer | MKC-46 → MKC-47 → MKC-48 | `mkc/decision/` (`DecisionClient`) | MKC-47 waits on B (MKC-36) and A (MKC-26); MKC-48 on MKC-31 (eval runner, no lane yet) |
+| C. Decision layer | MKC-46 → MKC-47 → MKC-48 | `mkc/decision/` (`DecisionClient`) | MKC-47 waits on B (MKC-36) and A (MKC-26); MKC-48 on MKC-31 (eval runner, built in lane A, wave 8) |
 | D. RAG | MKC-49 → MKC-50 → MKC-51 → MKC-367 (wave 10) | `mkc/rag/`, corpus loader, retriever | MKC-51 waits on B (MKC-38) |
 | E. Runs page (wave 9) | MKC-40 | the runs routes in `mkc/api/runs.py` and the runs-page router, `mkc/harness/start.py`, the runs UI pages | none (MKC-30, MKC-19, MKC-11 done) |
 | F. Catalogue view (wave 9) | MKC-41 | `mkc/api/catalogue.py`, the catalogue UI page | none (MKC-30 done) |
@@ -89,7 +89,7 @@ Added 03.12.2026 (MKC-369, the user asked for a plan to the end). Past waves are
 | 8 | MKC-31 (A); MKC-37, MKC-307, MKC-38, MKC-313, MKC-315 (B) | done 02.12.2026 |
 | 9 | MKC-309, MKC-40 (E), MKC-41 (F), MKC-333 (E), MKC-317 (B), MKC-334 and MKC-305 (G), MKC-48 (C), MKC-51 (D) | done 03.12.2026 |
 | 10 | MKC-360 then MKC-310 (G), MKC-367 (D), MKC-311 (B), MKC-288 (A) | done 03.12.2026; follow-ups MKC-391–394, to place in waves 11 and 12 |
-| 11 | MKC-32 (E4), MKC-33 (E5), MKC-39 (E3), MKC-52 (E7), MKC-355 (E8 form), MKC-43 (public demo) | planned; runners built and tested on replay, no live calls |
+| 11 | MKC-396 (faster merge loop, the coordinator, first), then MKC-32 (E4), MKC-33 (E5), MKC-39 (E3), MKC-52 (E7), MKC-355 (E8 form), MKC-43 (public demo) | planned; runners built and tested on replay, no live calls |
 | 12 | MKC-34 (E6), MKC-35 (CI eval gate) | planned |
 | 13 | MKC-42 (eval report page) | planned; needs MKC-31 to MKC-35 and MKC-39 |
 | 14 | MKC-365 (final live evaluation run), then MKC-53 (re-run E3/E5, update the release; may fold into MKC-365) | planned; the one live run, after the product is built |
@@ -1104,6 +1104,21 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] AGENTS.md "Restart files" names the check.
   - [ ] Editing `handoff/TEMPLATE.md` with a bumped stamp passes the gate.
 - **As built (decision 132):** the coordinator's rulings 1 to 4 of 03.12.2026: each line is checked at the head against the commit that last wrote it (a correcting commit clears it); CI gets the full history and the literal command; the template is not covered.
+
+### MKC-396: Faster merge loop
+
+- **Goal:** cut the time from "built" to "merged" (wave 10: seven merges of `main` into open PRs, each with a conflict fix, a full gate and CI; doc conflicts on almost every merge; full gates for one-line doc fixes; both PR #395 FAILs on stale "in review" lines). The user approved the five fixes on 03.12.2026.
+- **Scope:** (1) branch protection `strict = false` (the user's command); (2) lanes never edit the status doc; (3) a docs-only gate in `scripts/pre_pr.sh`; (4) no temporary state words in the status doc, checked; (5) no PR-naming commit.
+- **Depends on:** none.
+- **Interfaces:** `scripts/pre_pr.sh`, `scripts/pr_docs_report.py`, `scripts/check_handoff.py`, `scripts/check_agents.py`, AGENTS.md, ADR 005, design sections 14 and 18, the PR template.
+- **Test:** `test_pre_pr.py` (a throwaway repo per case), `test_pr_docs_report.py`, `test_merge_loop_rules.py`, `test_agents_hook_and_pr_step.py`.
+- **Success criteria:**
+  - [ ] `main`'s branch protection no longer requires up-to-date branches (the user's command; output logged).
+  - [ ] A lane PR touches no status-doc line; AGENTS.md says so.
+  - [ ] A docs-only commit's gate runs no pytest and `pr_docs_report.py` accepts it.
+  - [ ] The status doc carries no temporary state words; a check enforces it.
+  - [ ] No PR-naming commit is required.
+- **As built (decision 142):** sub-issues MKC-396.1 to 396.3 (#397–#399); a PR is also updated after another migration or `uv.lock` PR merged; the coordinator approves the deploy gates only after `main`'s `ci` run is green.
 
 ## Coverage check (spec → tickets)
 

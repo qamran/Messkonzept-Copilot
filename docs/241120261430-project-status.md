@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 03.12.2026, 14:11
+**Last updated:** 03.12.2026, 16:38
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -128,7 +128,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-305 done** (lane G, wave 9; PR #366 merged 03.12.2026 03:08 as `4a8bb1f`, deployed; a coordinator ticket built by lane agents; decision 132, extends decision 131): written times are never later than their commits. `scripts/pr_docs_report.py` fails a `**Last updated:**` line or `- **dd.MM.yyyy HH:MM**` log entry in `HANDOFF.md`, a lane file or the status doc that is later than the committer time of the branch commit that last wrote it (`git blame`, minute precision; a correcting commit clears it; lines from `main` and `handoff/TEMPLATE.md` are not checked). CI's `docs` job now runs `python3 scripts/pr_docs_report.py --base origin/main` with the full history, and `scripts/pre_pr.sh` runs the same line. AGENTS.md "Restart files" names the check; `test_check_handoff.py` reads the template's stamp from the file. Sub-issues MKC-305.1 to 305.4 (#361–#364). **Spend:** none (no model call).
 - **Wave 9 follow-ups (coordinator log MKC-322, 03.12.2026):** MKC-360 (gitleaks scans only the PR's own history; one branch's false positive failed other PRs and once `main`'s `ci`, which held a deploy); MKC-365 (the final live evaluation run: E8, E2, the RAG floor, MKC-317's prompt wording); MKC-367 (legal reasons never hold up a recommendation). MKC-309's criterion 4 (three lane PRs with no stale-docs finding) was not met: PRs #349 and #359 each failed round 1 on stale doc lines.
 - **Wave 9 done (03.12.2026; coordinator log MKC-322 #322):** MKC-309, MKC-40, MKC-41, MKC-333, MKC-317, MKC-334, MKC-48, MKC-51 and MKC-305, each merged after a docs-drift pass and a Fable review and deployed; decisions 114–132 used, 117, 120 and 130 not used. No live model call in the wave. The user's production tasks, `mkc advisor rules sync` (MKC-317) and the corpus load (MKC-51, a live embedding spend), were done on 03.12.2026. **Next:** MKC-360 (gitleaks), MKC-367, the small fixes (MKC-311, MKC-310, MKC-288, MKC-333's two-dialog note) and MKC-365 at the end.
-- **Wave 10 started (03.12.2026; coordinator log MKC-369 #369):** lane G MKC-360 (gitleaks scans only the PR's own history, decision 133), then MKC-310 (Vercel CLI install timeout and retry, decision 134); lane D MKC-367 (legal reasons never hold up a recommendation, decisions 135–137); lane B MKC-311 (one Verify click verifies one rule, decision 138); lane A MKC-288 (revise a committed record, decisions 139–141). All cut from `main` `2483fd8`. No live model calls in the wave. MKC-37's sub-issues #296–#303, still open after PR #306, were closed.
+- **Wave 10 started (03.12.2026; coordinator log MKC-369 #369; done, see below):** lane G MKC-360 (gitleaks scans only the PR's own history, decision 133), then MKC-310 (Vercel CLI install timeout and retry, decision 134); lane D MKC-367 (legal reasons never hold up a recommendation, decisions 135–137); lane B MKC-311 (one Verify click verifies one rule, decision 138); lane A MKC-288 (revise a committed record, decisions 139–141). All cut from `main` `2483fd8`. No live model calls in the wave. MKC-37's sub-issues #296–#303, still open after PR #306, were closed.
 - **Wave 10 done (03.12.2026; coordinator log MKC-369 #369):** MKC-360 (PR #379), MKC-311 (PR #378), MKC-367 (PR #385), MKC-310 (PR #390) and MKC-288 (PR #386, after one FAIL round), each merged after a docs-drift pass and a Fable review and deployed; decisions 133–141 used. Production: the user ran `mkc advisor rules sync` and the corpus load (EUR 0.000475). From this wave: one gate run per push and mutation passes of about 20 mutants (the user, to save tokens). Follow-ups MKC-391, MKC-392, MKC-393 and, from the user's MKC-317 try in production (4.2 and 5.2 told apart as designed), MKC-394. MKC-309 criterion 4 closed as met in practice (the user). **Next:** wave 11 per the backlog's "Roadmap by wave".
 
 ## Key documents
@@ -183,6 +183,8 @@ This is the living status document. It is updated whenever a decision is made or
 - **Repos:** `origin` = <https://github.com/qamran/Messkonzept-Copilot> (personal, public, home); `turing` = the Turing submission mirror. `main` is pushed to both after every merge; both at the latest merge commit (named in HANDOFF.md). Turing's initial commit incl. their brief `AE.CAP_afa.md` was pushed to `origin` on 24.11.2026 with the user's OK.
 - **Ticket workflow (ADR 005):** GitHub Issues + sub-issues on a public Projects board (`Backlog → Ready → In progress → Testing → Done`); `MKC-<n>` keys in titles, branches and commits; the Turing repo as a code-only mirror with no issues and no token, the README linking the board (ADR 005 option (c), decision 35); tickets, sub-issues and PRs assigned to `qamran` (decision 33); the development agent continues without asking and stops only for genuine decisions (decision 36); rules for both agents in `AGENTS.md`; one branch per ticket; the **development agent (Opus 5.5)** builds and moves tickets to Testing, the **review agent (Fable)** reviews, merges after green CI and closes; started in-session with "next ticket". **Parallel lanes (decision 61, ADR 005 amendment):** a coordinator, a test agent and a development agent per lane, a review agent per PR after green checks; tickets that can run in parallel are built now regardless of phase; PRs merge as soon as they are ready; Phase 7 code may reach production before the Phase 6 release, and the release notes say which parts are unused; `scripts/pre_pr.sh` runs CI's exact commands before every PR.
 - **Not used:** hupe1980/mako, in any form.
+- **Wave 11 started (03.12.2026):** the coordinator builds MKC-396 (faster merge loop, decision 142) first; the eval-runner lanes (MKC-32, MKC-33, MKC-39, MKC-52, MKC-355, MKC-43) start after it, under the new rules. From MKC-396 on, the coordinator writes this doc; lanes never edit it.
+
 - **Budgets:** LLM €20–30; user verification 10–12 h.
 - **Feature list:** 82 features across Phases 0–8, plus a deferred list. **Phase 6 is the submittable release;** RAG and the decision layer follow in Phase 7.
 
@@ -225,7 +227,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 135–137 | lane D, legal reasons deadline (MKC-367) | 10 |
 | 138 | lane B, verify once (MKC-311) | 10 |
 | 139–141 | lane A, revise a committed record (MKC-288) | 10 |
-| 142– | later waves: the coordinator assigns blocks when a wave starts | 11 |
+| 142 | coordinator (faster merge loop, MKC-396) | 11 |
+| 143– | later waves: the coordinator assigns blocks when a wave starts | 11 |
 
 ## Open items
 
@@ -593,3 +596,15 @@ User choices:
 - **Advisor rules:** a revision never touches `advisor_rule`; run `mkc advisor rules sync` after one (the runbook).
 - **Tests:** the test agent's red tests (`tests/catalogue/test_revision_table.py`, `test_revise_record.py`, `test_revise_checks.py`, `test_revise_advisor_rules.py`, `test_catalogue_invalid_body.py`, `test_revision_docs.py`; `ReviewPage.revise.test.tsx`) the development agent's `test_revise_rulings.py` and `ReviewPage.revise.history.test.tsx` (review round 1), and the test agent's mutation-pass tests (`test_revise_mutants.py`, `ReviewPage.revise.mutants.test.tsx`).
 - **LLM spend (MKC-288):** EUR 0 (no model call).
+
+## Faster merge loop (MKC-396)
+
+- **State (03.12.2026):** built by the coordinator on branch `mkc-396-faster-merge-loop`, sub-issues MKC-396.1 to 396.3 (#397–#399); decision 142.
+- **Why:** in wave 10 the review loop, not the reviews, took most of the time: seven merges of `main` into open PRs, each with a conflict fix, a full gate and CI; doc conflicts on almost every merge; full gates for one-line doc fixes; stale `in review` lines in this doc. The user: "we spend way too much time in reviews".
+- **What changed:**
+  - **Branch protection:** `main` no longer requires up-to-date branches. The user ran the change on 03.12.2026; a read of `branches/main/protection/required_status_checks` gave `"strict":false` and the seven checks `backend`, `frontend`, `gitleaks`, `dependency-scan`, `docs`, `image`, `kind`. A PR is updated from `main` only on a conflict, or after another migration or `uv.lock` PR merged. The deploy gates are approved only after `main`'s `ci` run is green.
+  - **One writer for this doc:** lanes never edit it; the coordinator writes it in the wave's coordinator PR. `scripts/pr_docs_report.py` fails a lane branch that changes it.
+  - **Docs-only gate:** when only `.md` files changed since the last fully passing gate, `scripts/pre_pr.sh` skips the backend steps and carries that gate's pytest line forward, marked with its head (`PRE_PR_FULL=1` forces the full gate). CI still runs every job.
+  - **No temporary state here:** `scripts/check_handoff.py` fails on `in review`, `for review`, `under review`, `waiting`, `waits`, `pending` and `awaiting` in a ticket section (a word in backticks is not checked). Four lines were reworded.
+  - **No PR-naming commit:** the restart file need not name the PR; `--pr <n>` checks the body only.
+- **LLM spend (MKC-396):** EUR 0 (no model call).
