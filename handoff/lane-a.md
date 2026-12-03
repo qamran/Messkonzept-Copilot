@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 20:09
+**Last updated:** 03.12.2026, 20:10
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -133,6 +133,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Next: the test agent's mutation pass (at most 20 mutants), then the review agent.
 
 ## Recent log
+
+- **03.12.2026 20:10** Development agent (MKC-32): lane file brought to the head for the gate: the development commits and the commits over 200 lines as `scripts/commit_report.py` lists them (`cd70e0c` 385, `7bbfb0e` 261, `3817763` 356, `a4812f4` 772). Next: one gate run on this head, then the push and the PR.
 
 - **03.12.2026 20:09** Development agent (MKC-32): decision 143 (4) and the runbook's E4 section name the exit code 2 for a model setup that can't work, `MKC_MODEL_REPLAY_DIR` and the replay test.
 
@@ -1144,8 +1146,10 @@ Recorded in decisions 143 (rulings 1, 2, 4), 144 (ruling 3) and 145 (ruling 5).
 - `3817763` `backend/src/mkc/eval/e4.py`: `run_e4`.
 - `e26bb54` `write_e4` and the `mkc eval e4` block in `cli.py`.
 - `a4812f4` `eval/e4/items.yaml`, the generator, the committed report, the label change in the tests.
-- then the docs commit (decisions 143 to 145, the backlog entry, the runbook section) and this file.
-- Over 200 lines (to disclose in the PR): `cd70e0c` (the test agent's runner tests), `3817763` (`e4.py`, one file), `a4812f4` (the report's JSON is generated).
+- `da73137` decisions 143 to 145, the backlog entry, the runbook section, this file's development section.
+- `b2e7ba3` the replay test, exit code 2 for a model setup that can't work, the client built before the run; my report checks moved into `test_e4_dev.py`.
+- `d09def6` decision 143 and the runbook name them.
+- Over 200 lines, as `scripts/commit_report.py` lists them (to disclose in the PR): `cd70e0c` 385 (the test agent's runner tests, one file), `7bbfb0e` 261 (the test agent's report and CLI tests, two files), `3817763` 356 (`e4.py`, one new module), `a4812f4` 772 (the generated report: 565 lines of JSON, the Markdown and the CSV; the items file and the generator).
 
 ### As built (MKC-32)
 
