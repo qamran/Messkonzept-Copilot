@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 10: gitleaks range, Vercel CLI retry)
 
-**Last updated:** 03.12.2026, 10:31
+**Last updated:** 03.12.2026, 10:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -89,6 +89,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Recent log
 
+- **03.12.2026 10:33** Development agent: MKC-310.2: `check_workflows.vercel_cli_problems` (called from `cd_problems` on the frontend job) reports, each line naming "Vercel CLI": no or two install steps, no install, an install that is not the pinned `npm install --global --ignore-scripts vercel@65.14.0`, an install without its own inner `timeout`, attempts with different limits or a limit outside 1 to 10 min, other than 2 attempts, no `exit 1` after the last attempt (after the loop's `done`), `\|\| true` or `continue-on-error`, no step `timeout-minutes`, one at or below both attempts, or one not below the job's. `check_workflows.py` exit 0; the two MKC-310 files and the two gitleaks files: `89 passed in 14.38s`.
 - **03.12.2026 10:31** Development agent: MKC-310.1: `cd.yml`'s `Vercel CLI (pinned)` step is a `for attempt in 1 2;` loop, each attempt `timeout 5m npm install --global --ignore-scripts vercel@65.14.0`, `exit 0` on success, `exit 1` after the second failure, step `timeout-minutes: 12` (job 20). The two test files: `14 failed, 18 passed in 12.98s` (the 8 shell tests and the 10 real-file tests green; the 14 checker cases wait for MKC-310.2).
 - **03.12.2026 10:31** Development agent: sub-issues MKC-310.1 to 310.3 (#387–#389) created (board, parent #310, assigned, `In progress`). Red shell test `backend/tests/test_vercel_cli_retry_shell.py` (coordinator's addition): it runs the step's `run` script from `cd.yml` with bash and a fake `npm` (fails or hangs on chosen calls, counter file), the inner `timeout` scaled to `2s`. Against the one-line step: `4 failed, 4 passed in 0.89s` (red: no retry after a failed first call; the two-failures case makes 1 call, not 2; no inner timeout, twice).
 - **03.12.2026 10:26** Test agent: MKC-310 started on `mkc-310-vercel-cli-retry` (from `main` `0d9902f`); header rewritten; red tests in `backend/tests/test_vercel_cli_retry.py`: `18 failed, 6 passed in 5.94s`. MKC-360's sections stay below as done (PR #379 merged).
