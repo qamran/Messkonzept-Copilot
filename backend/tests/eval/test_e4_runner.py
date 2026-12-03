@@ -62,8 +62,8 @@ ARM_FIELDS = {
 turns of every process of the arm: each model call that reached the client (the billed, lost
 in-flight turn of a kill included) plus each injected malformed reply. `cost_eur` is the cost
 of those calls. `repeated_side_effects` counts the saves of a concept key beyond its first
-(baseline: the extra `save_draft` rows in `run_log` and extra `RunMemory.approvals` entries;
-full: extra `draft` or `approval` rows), decision 60. `recovery_s` is a float >= 0 in every
+(the ok `save_draft` and `enqueue_approval` rows in `run_log` beyond the first per item, in
+both modes; the coordinator's ruling on PR #430), decision 60. `recovery_s` is a float >= 0 in every
 fault arm (how long the run took to recover from its fault; the development agent defines it
 in the decision log) and None in `no_faults`."""
 
@@ -319,10 +319,16 @@ def test_repeated_side_effects_are_0_for_full_and_the_lost_save_for_baseline(
     report: dict[str, Any],
 ) -> None:
     """MK-1 was saved before a kill; baseline extracts and saves it again (decision 60). A
-    fault inside the process repeats nothing in either mode."""
+    fault inside the process repeats nothing in either mode. The count is measured from
+    `run_log` in both modes and holds the repeated approval enqueues too (the coordinator's
+    ruling on PR #430; changed by the development agent): at `kill_at_turn` MK-1 was already
+    queued when the process died, so baseline repeats its save and its enqueue; at
+    `kill_during_approval` the process died before the enqueue, so only the save repeats."""
+    repeats = {"kill_at_turn": 2, "kill_during_approval": 1}
+    assert set(repeats) == set(KILLS)
     for plan in FAULT_TYPES:
         assert arm(report, plan, "full")["repeated_side_effects"] == 0, plan
-        expected = 1 if plan in KILLS else 0
+        expected = repeats.get(plan, 0)
         assert arm(report, plan, "baseline")["repeated_side_effects"] == expected, plan
 
 

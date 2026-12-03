@@ -139,6 +139,9 @@ def test_recovery_runs_from_the_fault_to_the_next_reply_or_to_the_end_after_a_ki
     assert 6 * 0.02 <= base["recovery_s"] < base["wall_s"]
     assert (full["saves"], base["saves"]) == (3, 4)  # the ok `save_draft` calls in `run_log`
     assert (full["repeated_saves"], base["repeated_saves"]) == (0, 1)
+    assert (full["repeated_enqueues"], base["repeated_enqueues"]) == (0, 1)  # MK-1 was queued
+    assert (full["repeated_side_effects"], base["repeated_side_effects"]) == (0, 2)
+    assert full["repeated_stored"] == 0  # the rows of the run's keys beyond one per key
 
 
 def test_the_cli_exits_1_when_a_full_case_fails_after_writing_the_report(
@@ -239,3 +242,75 @@ def test_the_generator_writes_a_scripted_report_from_the_committed_items(
     with pytest.raises(SystemExit, match="empty"):
         main(tmp_path / "again", now=now, limits=LIMITS)
     assert not (tmp_path / "again").exists()
+
+
+def test_max_eur_stops_before_the_next_arm_and_names_the_arms_not_run(
+    engine: Engine, sessions: sessionmaker[Session]
+) -> None:
+    """Each arm costs 6 calls (EUR 0.0018). With EUR 0.004 the third arm still starts (0.0036
+    spent), the fourth does not (0.0054)."""
+    report = run(sessions, max_eur=0.004)
+    ran = [(plan, mode) for plan, modes in report["arms"].items() for mode in modes]
+    assert ran == [("no_faults", "full"), ("no_faults", "baseline"), ("tool_timeout", "full")]
+    assert report["not_run"][:2] == ["tool_timeout:baseline", "rate_limit:full"]
+    assert len(report["not_run"]) == 9 and report["max_eur"] == 0.004
+    assert [c["key"] for c in report["cases"]] == [f"{p}:{m}" for p, m in ran]
+    assert len(report["chart"]) == 3 and report["set_sizes"]["runs"] == 3
+    assert report["overhead"]["steps"] == 0  # the no-fault arm ran in both modes
+    with Session(engine) as session:
+        assert len(list(session.scalars(select(Run.id)))) == 3
+    assert run(sessions, plans={"no_faults": FaultPlan()})["not_run"] == []
+
+
+def test_the_no_fault_arm_runs_first_and_a_limit_inside_it_leaves_no_overhead(
+    engine: Engine, sessions: sessionmaker[Session]
+) -> None:
+    plans = {"kill_at_turn": FaultPlan(kill_at_turn=3), "no_faults": FaultPlan()}
+    report = run(sessions, plans=plans, max_eur=0.001)
+    assert list(report["arms"]) == ["no_faults"] and list(report["arms"]["no_faults"]) == ["full"]
+    assert report["overhead"] == {"time_s": None, "cost_eur": None, "steps": None}
+    assert report["not_run"] == ["no_faults:baseline", "kill_at_turn:full", "kill_at_turn:baseline"]
+    with pytest.raises(ValueError, match="max_eur"):
+        run(sessions, max_eur=0.0)
+
+
+def _cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *extra: str) -> Any:
+    _, make_client = make_client_factory()
+    monkeypatch.setattr("mkc.cli.make_client", lambda settings, tracers: make_client(tracers))
+    monkeypatch.setenv("MKC_MODEL_BACKOFF_BASE_SECONDS", "0.001")
+    monkeypatch.setenv("MKC_MODEL_BACKOFF_MAX_SECONDS", "0.001")
+    path = tmp_path / "items.yaml"
+    path.write_text(yaml.safe_dump([s.model_dump() for s in items()]), encoding="utf-8")
+    args = ["eval", "e4", "--items", str(path), "--out", str(tmp_path / "reports"), *extra]
+    return CliRunner().invoke(app, args)
+
+
+def test_the_cli_refuses_a_database_that_holds_runs_unless_told_otherwise(
+    engine: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with Session(engine) as session:
+        session.add(Run(state="done", mode="full"))
+        session.commit()
+    result = _cli(tmp_path, monkeypatch, "--plan", "malformed")
+    assert result.exit_code == 2, result.output
+    assert "--allow-existing-runs" in result.output and "1 run" in result.output
+    assert not (tmp_path / "reports").exists()
+    with Session(engine) as session:
+        assert len(list(session.scalars(select(Run.id)))) == 1
+    result = _cli(tmp_path, monkeypatch, "--plan", "malformed", "--allow-existing-runs")
+    assert result.exit_code == 0, result.output
+    with Session(engine) as session:
+        assert len(list(session.scalars(select(Run.id)))) == 5
+
+
+def test_the_cli_stops_at_max_eur_and_exits_1_naming_the_arms_not_run(
+    engine: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = _cli(tmp_path, monkeypatch, "--max-eur", "0.004")
+    assert result.exit_code == 1, result.output
+    assert "tool_timeout:baseline" in result.output and "0.004" in result.output
+    (path,) = (tmp_path / "reports").glob("*-e4.json")
+    report = json.loads(path.read_text(encoding="utf-8"))
+    assert len(report["not_run"]) == 9 and report["max_eur"] == 0.004
+    bad = _cli(tmp_path, monkeypatch, "--max-eur", "0", "--allow-existing-runs")
+    assert bad.exit_code == 2
