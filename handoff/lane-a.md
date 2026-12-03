@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 19:37
+**Last updated:** 03.12.2026, 19:46
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -133,6 +133,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Then: the test agent's mutation pass (at most 20 mutants).
 
 ## Recent log
+
+- **03.12.2026 19:46** Development agent (MKC-32): sub-issues MKC-32.1 to 32.3 created (#419, #420, #421), assigned to `qamran`, on project 1, linked to #32, `In progress`. My own red tests `backend/tests/eval/test_e4_dev.py` (6 tests): `6 failed in 5.90s` (no `mkc.eval.e4`, no `mkc eval e4`).
 
 - **03.12.2026 19:37** Test agent (MKC-32): red tests tightened in `c604c6f` (the advisor's check): recovery time pinned for every fault type, the MKC-31 report header (`split`, `models`, `prompt_versions`) and `cases` pinned, the committed-report test picks a replay report (not the last name), the fake's call ids come from the conversation, the per-plan tests are loops (fewer runs of the `report` fixture). Run of the three files: `15 failed, 13 passed, 10 errors in 8.09s`.
 
