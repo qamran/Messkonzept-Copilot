@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 03.12.2026, 20:00
+**Last updated:** 03.12.2026, 20:22
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -111,6 +111,35 @@ What the failing cases show (findings for MKC-365 or a later advisor ticket; not
 - Before writing the sets, the development agent ran read-only `SELECT`s against `mkc` (no tables found) and `mkc_lane_a` (the `gold_item` keys and payloads of 13 Berlin rows, the record count per operator) to look for SachsenNetze data. The brief says never to touch another lane's database; nothing was written, and the agent stopped once this was flagged. No expected answer rests on that data.
 - The SachsenNetze catalogue PDF was fetched once from the URL in `backend/data/operators.yaml` into the scratch folder and read as text (pdfplumber). It is not in the repo.
 - `mkc advisor rules sync` was run in `mkc_lane_b` (the lane's own database) for the sanity run.
+
+#### Coordinator rulings on the development agent's open questions (03.12.2026)
+
+1. s03 and s15 (SachsenNetze 2-1a and 2-2a, `several_plants` stretched to plants that share one meter) stay in the set, flagged as drafted for MKC-365's cross-check.
+2. The Berlin 5.x drafted code `9992000000084` stays `drafted`.
+3. The development agent's read-only `SELECT`s against `mkc_lane_a` (disclosed above and in the PR body): no action.
+
+#### MKC-39 mutation pass (test agent, 03.12.2026)
+
+20 hand mutants on `f563244`, one at a time, each reverted with `git checkout` (never committed; the driver stays in the scratchpad). Killed means `pytest tests/eval/test_e3*.py` fails (exit 1). Baseline before the pass: `79 passed in 8.35s`.
+
+| Part | First run | Gap tests | Final |
+|---|---|---|---|
+| `mkc.eval.e3` (M01 to M16), `mkc.eval.e3_sets` (M17 to M20) | tried 20, killed 15, survived 5 | `test_e3_mutation_gaps.py` (5 tests) | 20 tried, 20 killed, 0 survived |
+
+Mutants:
+
+- `e3.py`: M01 top-1 without the `status == "match"` check; M02 the LBS code without its provenance; M03 the LBS check without the top-1 guard; M04 a conditional-only result has no citation check; M05 a `CitationError` counts as valid; M06 a failed advisor call gets `lbs_right=None`; M07 `passed` without the citation part; M08 `passed` without the LBS part; M09 the asked keys not de-duplicated; M10 top-1 without `c.error is None`; M11 precision and recall denominators swapped; M12 the LBS share over all cases; M13 an empty denominator gives `0.0`; M14 no split filter; M15 a not-run operator is run all the same; M16 the judge's `except Exception` narrowed to `ValueError`.
+- `e3_sets.py`: M17 `truth` always `expected`; M18 the provenance check only one way (a provenance without a code passes); M19 the same-facts check needs the same text too; M20 `disagreements` without `verified is None`.
+
+First-run survivors, all killed by the gap tests (each re-run against them):
+
+- M01: the real advisor never shows exactly one concept without `match`, so the mutant was near-equivalent; ruling 2 is now pinned on a built recommendation (one concept, status `ambiguous`).
+- M06: the existing failed-call test gave `0.0` either way (0 of 3 and 0 of 2); the gap test fails t2 while t1 is right (1 of 3).
+- M09: no test asked one key twice.
+- M10: no test failed the advisor on a scenario that expects no concept; the mutant scored that case right for top-1.
+- M18: no test gave a provenance without a code.
+
+No real bug found. Not mutated (the limit of 20 was used on the runner and the set check): `e3_judge.py` itself (the `ValidationError` wrap, the tag escaping, `sort_keys`, `load_prompt`); the runner's handling of a failing judge is M16.
 
 ### Done earlier
 
@@ -622,11 +651,12 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. MKC-39: the test agent's mutation pass on the development agent's code, then the docs-drift pass and the review.
+1. MKC-39: the mutation pass is done (section above); next the docs-drift pass and the review.
 2. Then MKC-393 (wave 12).
 
 ## Recent log
 
+- **03.12.2026 20:22** Test agent: MKC-39 mutation pass on `f563244` (section above): 20 tried, 15 killed, 5 survived; gap tests `backend/tests/eval/test_e3_mutation_gaps.py` (5 tests, `5 passed in 4.18s` on the real code); final 20 killed, 0 survived; no real bug. The coordinator's rulings on the development agent's open questions are recorded (s03 and s15 stay, flagged; Berlin `9992000000084` stays drafted; the `mkc_lane_a` read needs no action).
 - **03.12.2026 20:00** Development agent: `eval/e3/stromnetz-berlin.yaml`: b12 and b23 are now `drafted` (they rest on the two-code records 4 and 5; decision 146 (2)); counts from `load_set`: test 7 derived and 5 drafted, dev 7 derived and 6 drafted; `check_set` reports no problem for both operators. The test agent's hints in the MKC-39 section are marked as answered by rulings 1 to 3; follow-up 3 names s03 and s15. Before the gate: `ruff check .` `All checks passed!`, `ruff format --check .` `543 files already formatted`, mypy `Success: no issues found in 123 source files`, `pytest tests/eval tests/models` and the prompt, rules-file and drafting tests `440 passed, 12 deselected in 22.44s`, markdownlint `Summary: 0 error(s)`.
 - **03.12.2026 19:55** Development agent: the test agent's five files are green and unchanged since `ff7b93b`: `64 passed in 3.83s` (sets `30 passed`, runner `15 passed`, judge `12 passed`, CLI `4 passed`, docs `3 passed`); own files: `test_e3_sets_facts.py` `8 passed`, `test_e3_runner_counts.py` `7 passed`. `python scripts/commit_report.py origin/main`: over 200 lines, to disclose: `27da3a4` 436, `ccbb4f0` 410, `e924f08` 416 (the test agent's), `e852e77` 263, `ccba4f4` 363, `e415cba` 306, `c352cb9` 389.
 - **03.12.2026 19:54** Development agent: docs: decisions 146 to 148 (design section 18), the runbook section "Advisor evaluation, E3 (MKC-39)", the backlog's MKC-39 entry (the amended issue's criteria; the user task moved to MKC-365); `tests/eval/test_e3_docs.py`: `3 passed`. Lane file: the coordinator's rulings on the test agent's questions, the build, the sanity run on `mkc_lane_b`, the status-doc facts, follow-ups and disclosures. Ticket #39 and the sub-issues stay In progress until the PR opens.
