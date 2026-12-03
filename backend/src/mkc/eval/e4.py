@@ -9,12 +9,12 @@ baseline starts from zero). Nothing is assumed: every number is read after the a
   in-flight call lost in a kill included) plus the injected malformed replies.
 - `cost_eur`: the cost of those calls (`run_log`).
 - `completed`: the run's items that have a draft (`draft_saved` or later, not `rejected`).
-- `repeated_side_effects`: full, the `draft` and `approval` rows of the run's keys beyond
-  one per key (the unique key makes them 0; the count would show a broken key); baseline,
-  the ok `save_draft` calls in `run_log` beyond the first per item, or the extra entries of
-  the last process's `RunMemory.approvals` if those are more.
-- `repeated_saves`: the `run_log` count in both modes (the check that does not rest on the
-  unique key).
+- `repeated_side_effects`: measured the same way in both modes, from `run_log`: the ok
+  `save_draft` calls beyond the first per item (`repeated_saves`) plus the ok
+  `enqueue_approval` operations beyond the first per item (`repeated_enqueues`).
+- `repeated_stored`: what is kept beyond one per key. Full: the `draft` and `approval` rows
+  of the run's keys (0 by the unique key). Baseline: the extra entries of the last process's
+  `RunMemory.approvals`.
 - `recovery_s`: from the moment the fault fired until the next model reply arrived (a tool
   timeout, a 429, a malformed reply) or, after a kill, until the run's last process ended.
 - `wall_s`: the time inside `execute_run`, every process.
@@ -142,38 +142,55 @@ def run_e4(
     limits: Limits,
     model_mode: str | None = None,
     notes: Sequence[str] = (),
+    max_eur: float | None = None,
 ) -> dict[str, Any]:
     """Run every plan in `full` and `baseline` and return the report (plain JSON values).
 
     `make_client(tracers)` builds the model client of one process; the runner passes its
     `run_log` tracer and its meter. `model_mode` is read from the calls unless the caller
     names it (a scripted model reports `live`; its report must say `scripted`, and then no
-    spend is reported). `notes` are added to the report's notes."""
+    spend is reported). `notes` are added to the report's notes.
+
+    The no-fault arm runs first. With `max_eur`, no arm starts once the arms so far have cost
+    that much (their `cost_eur`, whatever the model mode); the arms not run are named in
+    `not_run`, and without both no-fault arms the overhead is None."""
     if NO_FAULTS not in plans:
         raise ValueError(f"E4 needs the plan {NO_FAULTS!r}: the overhead is measured on it")
     if not items:
         raise ValueError("E4 needs at least one item")
+    if max_eur is not None and max_eur <= 0:
+        raise ValueError("max_eur must be above 0")
     tracer, meter = Tracer(sessions), _Meter()
     arms: dict[str, dict[str, dict[str, Any]]] = {}
-    for name, plan in plans.items():
-        arms[name] = {
-            mode.value: _run_arm(sessions, make_client, items, plan, mode, limits, tracer, meter)
-            for mode in HarnessMode
-        }
+    not_run: list[str] = []
+    spent = 0.0
+    for name, plan in {NO_FAULTS: plans[NO_FAULTS], **plans}.items():
+        for mode in HarnessMode:
+            if max_eur is not None and spent >= max_eur:
+                not_run.append(f"{name}:{mode.value}")
+                continue
+            arm = _run_arm(sessions, make_client, items, plan, mode, limits, tracer, meter)
+            arms.setdefault(name, {})[mode.value] = arm
+            spent = round(spent + arm["cost_eur"], 6)
     planned = {name: len(plan.model_dump(exclude_none=True)) for name, plan in plans.items()}
     cases = [
         _case(name, mode, arm, len(items), planned[name])
         for name, modes in arms.items()
         for mode, arm in modes.items()
     ]
-    full, base = (arms[NO_FAULTS][mode.value] for mode in HarnessMode)
-    overhead = {
-        "time_s": round(full["wall_s"] - base["wall_s"], 6),
-        "cost_eur": round(full["cost_eur"] - base["cost_eur"], 6),
-        "steps": full["steps"] - base["steps"],
-    }
+    overhead: dict[str, Any] = {"time_s": None, "cost_eur": None, "steps": None}
+    if len(arms[NO_FAULTS]) == len(HarnessMode):
+        full, base = (arms[NO_FAULTS][mode.value] for mode in HarnessMode)
+        overhead = {
+            "time_s": round(full["wall_s"] - base["wall_s"], 6),
+            "cost_eur": round(full["cost_eur"] - base["cost_eur"], 6),
+            "steps": full["steps"] - base["steps"],
+        }
     mode_label = model_mode or "+".join(sorted(meter.modes)) or "none"
-    total = round(sum(arm["cost_eur"] for modes in arms.values() for arm in modes.values()), 6)
+    total = spent
+    limit_note = [] if not not_run else [
+        f"max_eur {max_eur}: stopped after EUR {spent:.6f}; not run: {', '.join(not_run)}."
+    ]  # fmt: skip
     billed = model_mode is None and bool(meter.modes & set(BILLED))
     return {
         "suite": "e4",
@@ -182,8 +199,10 @@ def run_e4(
         "prompt_versions": [],
         "model_mode": mode_label,
         "spend_eur": total if billed else 0.0,
-        "set_sizes": {"items": len(items), "plans": len(plans), "runs": 2 * len(plans)},
-        "notes": [*_NOTES, *notes],
+        "set_sizes": {"items": len(items), "plans": len(plans), "runs": len(cases)},
+        "max_eur": max_eur,
+        "not_run": not_run,
+        "notes": [*_NOTES, *limit_note, *notes],
         "metrics": {f"overhead_{key}": value for key, value in overhead.items()},
         "overhead": overhead,
         "arms": arms,
@@ -202,8 +221,8 @@ _NOTES = (
     "steps: the model calls that reached the client in every process (the billed call lost "
     "in a kill included) plus the injected malformed replies; cost_eur: the cost of those "
     "calls.",
-    "repeated_side_effects: full, the draft and approval rows of the run's keys beyond one "
-    "per key; baseline, the ok save_draft calls beyond the first per item.",
+    "repeated_side_effects: measured from run_log in both modes: the ok save_draft calls "
+    "and the ok enqueue_approval operations beyond the first per item.",
     "recovery_s: from the fault to the next model reply or, after a kill, to the end of the "
     "run's last process. overhead: the no-fault arm, full minus baseline.",
 )
@@ -326,7 +345,13 @@ def _counts(
                RunLog.ok.is_(True))
         .group_by(RunLog.item_id)
     ).all()  # fmt: skip
-    repeated_saves = _extra(saves)
+    enqueues = session.scalars(
+        select(func.count(RunLog.id))
+        .where(RunLog.run_id == run_id, RunLog.kind == "tool",
+               RunLog.name == "enqueue_approval", RunLog.ok.is_(True))
+        .group_by(RunLog.item_id)
+    ).all()  # fmt: skip
+    repeated_saves, repeated_enqueues = _extra(saves), _extra(enqueues)
     if SWITCHES[mode].durable_approvals:
         keys = [(r.document_hash, r.concept_key) for r in rows]
         own = tuple_(Draft.document_hash, Draft.concept_key).in_(keys)
@@ -339,17 +364,19 @@ def _counts(
             .where(own)
             .group_by(Approval.draft_id)
         ).all()
-        repeated = _extra(drafts) + _extra(approvals)
+        stored = _extra(drafts) + _extra(approvals)
     else:
         kept = Counter(a["item_id"] for a in memory.approvals) if memory is not None else {}
-        repeated = max(repeated_saves, _extra(list(kept.values())))
+        stored = _extra(list(kept.values()))
     return {
         "completed": sum(1 for r in rows if ItemState(r.state) in _DRAFTED),
         "model_calls": int(calls),
         "cost_eur": round(float(cost or 0), 6),
         "saves": sum(saves),
         "repeated_saves": repeated_saves,
-        "repeated_side_effects": repeated,
+        "repeated_enqueues": repeated_enqueues,
+        "repeated_side_effects": repeated_saves + repeated_enqueues,
+        "repeated_stored": stored,
         "run_state": run.state,
         "stop_reason": run.stop_reason,
     }

@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 20:25
+**Last updated:** 03.12.2026, 20:29
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -44,7 +44,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-32` (`#32`, E4 harness vs baseline): the test agent's red tests are committed (`cd70e0c`, `7bbfb0e`, `c604c6f`; section "Red tests (MKC-32)") and the development agent has built to them (section "Development (MKC-32)" at the end of this file; sub-issues `#419` to `#421`). Next: the test agent's mutation pass, then the review. The MKC-28 notes below stay for reference.
+- `MKC-32` (`#32`, E4 harness vs baseline): the test agent's red tests are committed (`cd70e0c`, `7bbfb0e`, `c604c6f`; section "Red tests (MKC-32)") and the development agent has built to them (section "Development (MKC-32)" at the end of this file; sub-issues `#419` to `#421`); PR #430 is open and carries the coordinator's rulings on it ("Coordinator rulings on PR #430"). Next: the test agent's mutation pass, then the review. The MKC-28 notes below stay for reference.
 
 ### Coordinator answers (MKC-28, 30.11.2026)
 
@@ -133,6 +133,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Next: the test agent's mutation pass (at most 20 mutants), then the review agent.
 
 ## Recent log
+
+- **03.12.2026 20:29** Development agent (MKC-32): the coordinator's rulings 1, 3 and 4 on PR #430 built: `repeated_side_effects` = `repeated_saves` + `repeated_enqueues` from `run_log` in both modes, `repeated_stored` secondary; `max_eur` and `not_run`; the CLI's `--max-eur` and `--allow-existing-runs`. `test_e4_dev.py` and `test_e4_runner.py`: `39 passed in 87.46s (0:01:27)`; `ruff check .` "All checks passed!", `mypy` "Success: no issues found in 121 source files".
 
 - **03.12.2026 20:25** Development agent (MKC-32): PR #430 opened at 20:21:34 (createdAt 2026-12-03T19:21:34Z) on head `eec7e5c` after one gate run: exit 0, `3195 passed, 5 skipped, 24 deselected, 6 warnings in 586.01s (0:09:46)`, "pre-PR gate: all steps passed"; `--body` and `--pr 430` checks exit 0; #32, #419, #420, #421 on `Testing`. Then the coordinator's rulings on the PR (section "Coordinator rulings on PR #430"); red tests for them: `6 failed, 33 passed in 76.00s (0:01:15)` over `test_e4_dev.py` and `test_e4_runner.py`. Test agent's test changed (ruling 1): baseline `kill_at_turn` repeats 2 (the save and the enqueue), `kill_during_approval` 1.
 
@@ -1103,8 +1105,8 @@ Output line at `c604c6f`: `15 failed, 13 passed, 10 errors in 8.09s` (at `7bbfb0
 
 - `mkc.eval.e4.run_e4(*, sessions, make_client, items, plans, limits) -> dict`: `make_client(tracers) -> ModelClient` (the runner passes its own tracers, such as the `run_log` tracer); `items: list[ItemSpec]`; `plans: dict[str, FaultPlan]` (from `load_fault_plans`), one arm per plan; the plan `no_faults` is required (`ValueError` naming it otherwise). Each arm in each mode is its own run, with that `mode` and the same items. A kill ends the process; the runner then runs the run again as a new process without the fault (resume in full, restart from zero in baseline).
 - The report (plain JSON, no `Decimal`): `suite` `"e4"`, the MKC-31 header (`split` a string, `models` a non-empty list, `prompt_versions` a list), `model_mode` (the client's mode: `live` for the fake; `scripted` in the committed report, named by its generator, coordinator ruling 2 of the development section), `spend_eur` (the sum of all arms' cost), `set_sizes["items"]`, `cases` (one per arm and mode, `key` `<plan>:<mode>`, `passed` a bool; every full case passes), `arms[plan][mode]` with at least `run_id`, `completed`, `completion_rate`, `steps`, `cost_eur`, `wall_s` (float), `attempts`, `faults_injected`, `repeated_side_effects`, `recovery_s` (None in `no_faults`; a float >= 0 in every fault arm, both modes; its meaning is the development agent's, in the decision log); `overhead` with `time_s`, `cost_eur`, `steps` (the no-fault arm, full minus baseline); `chart`, one row per arm and mode with the keys `CHART_COLUMNS` in that order.
-- Meanings: `steps` = the turns of every process: each model call that reached the client (the billed, lost in-flight turn included) plus each injected malformed reply; `cost_eur` = the cost of those calls; `repeated_side_effects` = the saves of a concept key beyond its first (baseline: the extra `save_draft` rows in `run_log` and extra `RunMemory.approvals` entries; full: extra `draft` or `approval` rows); `faults_injected` = 1 per fault plan, 0 for `no_faults`.
-- Expected numbers: every arm completes 3 of 3 (`completion_rate` 1.0); full repeats 0 in every arm; baseline repeats 1 in both kill arms and 0 in the others; steps and cost (calls x 0.0003): 6 everywhere except `malformed` (7 steps, cost of 6), `kill_at_turn` (full 7, baseline 9) and `kill_during_approval` (full 6, baseline 8); `attempts` 2 for the kills, else 1; `overhead.steps` 0, `overhead.cost_eur` 0, `overhead.time_s` = full minus baseline `wall_s`, computed from the reported values (tolerance 0.001 s).
+- Meanings: `steps` = the turns of every process: each model call that reached the client (the billed, lost in-flight turn included) plus each injected malformed reply; `cost_eur` = the cost of those calls; `repeated_side_effects` = the ok `save_draft` and `enqueue_approval` rows in `run_log` beyond the first per item, in both modes (first pinned per mode; changed by the ruling on PR #430); `faults_injected` = 1 per fault plan, 0 for `no_faults`.
+- Expected numbers: every arm completes 3 of 3 (`completion_rate` 1.0); full repeats 0 in every arm; baseline repeats 2 at `kill_at_turn` and 1 at `kill_during_approval` (first pinned as 1 in both; the ruling on PR #430 counts the repeated enqueue too) and 0 in the others; steps and cost (calls x 0.0003): 6 everywhere except `malformed` (7 steps, cost of 6), `kill_at_turn` (full 7, baseline 9) and `kill_during_approval` (full 6, baseline 8); `attempts` 2 for the kills, else 1; `overhead.steps` 0, `overhead.cost_eur` 0, `overhead.time_s` = full minus baseline `wall_s`, computed from the reported values (tolerance 0.001 s).
 - `mkc.eval.e4.CHART_COLUMNS`: starts with `arm`, `mode`; holds at least `completion_rate`, `cost_eur`, `steps`, `wall_s`, `repeated_side_effects`, `recovery_s`.
 - `mkc.eval.e4.write_e4(report, out_dir, *, now) -> paths`: writes exactly `<ddMMyyyyHHmm>-e4.json`, `<ddMMyyyyHHmm>-e4.md` (as `mkc.eval.report.write_report`: the Markdown starts `# Eval report: e4`, so the report needs the keys `markdown()` reads, such as `split`) and `<ddMMyyyyHHmm>-e4-chart.csv` (header `CHART_COLUMNS`).
 - CLI `mkc eval e4`: `--items FILE` (required; the `mkc run start --items` format), `--faults FILE` (default `backend/data/e4_faults.yaml`), `--plan NAME` (repeatable; always with `no_faults`), `--out DIR` (default `REPORTS_DIR`). The client from `mkc.cli.make_client(settings, tracers)`, limits from the settings. It prints the JSON path. Exit 2 before any run or file for an unknown plan (naming it), a fault file without `no_faults` (naming it), a bad items file (naming the file), no `--items`.
@@ -1155,11 +1157,11 @@ Recorded in decisions 143 (rulings 1, 2, 4), 144 (ruling 3) and 145 (ruling 5).
 
 ### As built (MKC-32)
 
-- `run_e4(*, sessions, make_client, items, plans, limits, model_mode=None, notes=())`: the two optional arguments are new. `model_mode` names the mode when the calls can't (a scripted model reports `live`); with it, `spend_eur` is 0.
+- `run_e4(*, sessions, make_client, items, plans, limits, model_mode=None, notes=(), max_eur=None)`: the three optional arguments are new. `model_mode` names the mode when the calls can't (a scripted model reports `live`); with it, `spend_eur` is 0.
 - Each arm: a run created leased to `e4-<pid>`, `execute_run` with a `run_log` tracer and a timed fault injector, one more process after a kill, then the counts are read (decision 143 (2)).
-- Extra arm fields beyond the pinned ones: `model_calls`, `saves`, `repeated_saves`, `faults` (the fired names), `run_state`, `stop_reason`. `CHART_COLUMNS` adds `attempts` and `faults_injected`.
+- Extra arm fields beyond the pinned ones: `model_calls`, `saves`, `repeated_saves`, `repeated_enqueues`, `repeated_stored`, `faults` (the fired names), `run_state`, `stop_reason`. Extra report fields: `max_eur`, `not_run`. `CHART_COLUMNS` adds `attempts` and `faults_injected`.
 - `recovery_s`: decision 144 (3). In the committed report the 429 arms show the 2 s backoff; after a kill full takes longer than baseline, because the fake answers at once and only the database work is left to measure (the report's notes say so).
-- The CLI exits 1 when a full-mode case fails, after writing the report, and 2 when no model client can be built (replay without `MKC_MODEL_REPLAY_DIR`); neither is pinned by the red tests, my tests pin them. Each process's client is built before its run is created, so a bad model setup leaves no run behind.
+- The CLI exits 1 when a full-mode case fails or `--max-eur` left arms out, after writing the report, and 2 when the database holds runs (without `--allow-existing-runs`) or no model client can be built (replay without `MKC_MODEL_REPLAY_DIR`); neither is pinned by the red tests, my tests pin them. Each process's client is built before its run is created, so a bad model setup leaves no run behind.
 - E4 on replay is tested: `test_e4_runs_on_recordings_the_fault_arms_included` records all six plans in both modes with the scripted model and replays them (same steps and cost per arm, `model_mode` `replay`, spend 0, the model never reached).
 - The generator `tests.eval.fixtures.e4.make_report` refuses a database that already has runs.
 
@@ -1173,16 +1175,29 @@ Recorded in decisions 143 (rulings 1, 2, 4), 144 (ruling 3) and 145 (ruling 5).
 
 - Fixed for E4: finding 5, the claim race. `run_e4` creates each run already leased, so a worker on the same database can't take it and run it without the fault plan. No harness file changed (`runner.py`, `faults.py`, `mode.py`, `loop.py` and the `mkc run` block are as on `main`).
 - Known limits: finding 3 (a baseline stop writes its report before the fence; the fix belongs in `loop.py`); finding 4 (`mkc run` exits 0 for a `stopped` run); the rest of finding 5 (`--faults` without `--inline` is ignored, Ctrl-C leaves the lease to expire); finding 6 (baseline limits restart per process).
-- Other known limits: all arms share the items' record keys (run E4 on a database of its own); in full mode `repeated_side_effects` is 0 by the unique key (`repeated_saves` is the measured count); no `--max-eur`.
+- Other known limits: all arms share the items' record keys (E4 runs on a database of its own; the CLI refuses one that holds runs); `--max-eur` is checked before each arm, so one arm can overshoot it.
 
 ### For the status doc (MKC-32; the coordinator writes it)
 
 - MKC-32 built `mkc.eval.e4` (`run_e4`, `write_e4`, `CHART_COLUMNS`) and the CLI `mkc eval e4`; decisions 143 to 145; runbook section "E4, harness vs baseline (MKC-32)".
-- The committed report `eval/reports/031220261955-e4.json`, `.md` and `-e4-chart.csv` has `model_mode` `scripted` (the test suite's fake model): six plans in two modes, 12 runs, every arm completes 3 of 3; full repeats 0 in every arm; baseline repeats 1 in both kill arms; no-fault overhead: steps 0, cost 0, time 0.242 s (database work only).
+- The committed report `eval/reports/031220262028-e4.json`, `.md` and `-e4-chart.csv` has `model_mode` `scripted` (the test suite's fake model): six plans in two modes, 12 runs, every arm completes 3 of 3; full repeats 0 in every arm; baseline repeats 2 at `kill_at_turn` and 1 at `kill_during_approval`; no-fault overhead: steps 0, cost 0, time 0.232 s (database work only).
 - Spend: EUR 0 (no live call, no recording). The live E4 runs are in MKC-365.
 - No migration, no new dependency, no new setting.
 
 ### Follow-ups (MKC-32; for the coordinator to open or fold into MKC-365)
 
-- MKC-365: record each fault arm, then the live E4 runs; set `MKC_RUN_MAX_COST_EUR` low (no `--max-eur`; worst case 14 times the limit).
+- MKC-365: record each fault arm, then the live E4 runs, with `--max-eur` and a low `MKC_RUN_MAX_COST_EUR`.
 - PR #167 findings 3, 4, 6 and the rest of 5 stay open (decision 145 (2)).
+
+### Coordinator rulings on PR #430 (03.12.2026)
+
+PR #430 (`https://github.com/qamran/Messkonzept-Copilot/pull/430`) was opened at 20:21:34 on head `eec7e5c`. The coordinator then ruled on its open points:
+
+1. The headline `repeated_side_effects` must be measured, not true by construction: counted from `run_log` (repeated `save_draft` entries plus repeated approval enqueues), the same way in both modes. Built: `repeated_saves` + `repeated_enqueues`; the row count stays as the secondary field `repeated_stored`; decision 144 (2) rewritten; the report regenerated (`eval/reports/031220262028-e4.*`, 20:27:52 to 20:28:03 on the throwaway database `mkc_e4_scratch`, dropped afterwards). Baseline is now 2 at `kill_at_turn` and 1 at `kill_during_approval`; full is 0 everywhere.
+2. `recovery_s` as defined: accepted.
+3. The CLI enforces its own database: exit 2 before any run when the database holds runs, unless `--allow-existing-runs` is given. Built and in the runbook.
+4. `--max-eur` for `mkc eval e4`: no arm starts once the arms so far have cost that much; the report names the arms not run (`not_run`, `max_eur`); the no-fault arm runs first; exit 1 when arms were left out. Built, tested with the scripted model.
+5. The trailer: fine.
+6. This file brought up to date in the same push.
+
+Test agent's test changed for ruling 1: `test_repeated_side_effects_are_0_for_full_and_the_lost_save_for_baseline` expects 2 for baseline at `kill_at_turn` (the save and the enqueue of MK-1 are both done again) and 1 at `kill_during_approval` (before: 1 in both), and the docstring of `ARM_FIELDS` names the `run_log` count. Commits: `c105592` (red tests), then the code, the regenerated report and the docs.

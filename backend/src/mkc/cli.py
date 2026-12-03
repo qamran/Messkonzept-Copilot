@@ -477,11 +477,18 @@ def eval_e4(
         list[str] | None, typer.Option("--plan", help="Only these fault plans (and no_faults).")
     ] = None,
     out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+    max_eur: Annotated[
+        float | None, typer.Option("--max-eur", help="Start no arm once this much is spent.")
+    ] = None,
+    allow_existing_runs: Annotated[
+        bool, typer.Option("--allow-existing-runs", help="Run on a database that holds runs.")
+    ] = False,
 ) -> None:
     """E4, harness vs baseline (MKC-32): run the items once per fault plan in full and in
     baseline mode, and write the report and the chart data. The model client follows
-    MKC_MODEL_MODE (replay needs each arm's recordings). It creates runs and drafts: use a
-    database of its own. Exit 1 when a full-mode case fails (the report is written)."""
+    MKC_MODEL_MODE (replay needs each arm's recordings). It creates runs and drafts, so it
+    refuses a database that holds runs unless --allow-existing-runs is given. Exit 1 when a
+    full-mode case fails or --max-eur left arms out (the report is written)."""
     from mkc.eval import e4
     from mkc.harness.limits import Limits
     from mkc.models.types import ModelError
@@ -498,17 +505,32 @@ def eval_e4(
         raise _fail(f"no plan {', '.join(unknown)} in {faults} (plans: {', '.join(plans)})", 2)
     if plan:
         plans = {name: p for name, p in plans.items() if name == e4.NO_FAULTS or name in plan}
+    if max_eur is not None and max_eur <= 0:
+        raise _fail("--max-eur must be above 0", 2)
+    sessions = _sessions()
+    with sessions() as session:
+        held = session.scalar(select(func.count()).select_from(Run)) or 0
+    if held and not allow_existing_runs:
+        raise _fail(
+            f"the database holds {held} run{'s' if held != 1 else ''}: E4 creates runs and "
+            "drafts and needs a database of its own (or pass --allow-existing-runs)", 2,
+        )  # fmt: skip
     settings = get_settings()
     try:
         make_client(settings, ())  # e.g. replay without MKC_MODEL_REPLAY_DIR
     except ModelError as error:
         raise _fail(f"model client: {error}", 2) from error
     report = e4.run_e4(
-        sessions=_sessions(), make_client=lambda tracers: make_client(settings, tracers),
-        items=specs, plans=plans, limits=Limits.from_settings(settings),
+        sessions=sessions, make_client=lambda tracers: make_client(settings, tracers),
+        items=specs, plans=plans, limits=Limits.from_settings(settings), max_eur=max_eur,
     )  # fmt: skip
     json_path, md_path, chart_path = e4.write_e4(report, out, now=datetime.now())
     typer.echo(f"e4 ({report['model_mode']}): {json_path}, {md_path} and {chart_path}")
     failed = [c["key"] for c in report["cases"] if c["key"].endswith(":full") and not c["passed"]]
+    if report["not_run"]:
+        typer.echo(f"--max-eur {max_eur} reached; not run: " + ", ".join(report["not_run"]),
+                   err=True)  # fmt: skip
     if failed:
         raise _fail("full-mode cases failed: " + ", ".join(failed), 1)
+    if report["not_run"]:
+        raise typer.Exit(1)
