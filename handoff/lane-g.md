@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 11: MKC-431 Vercel production only; MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 00:38
+**Last updated:** 04.12.2026, 00:39
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -18,7 +18,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-431` (`#431`): sub-issues MKC-431.1 (#432, `vercel.json` and the check) and MKC-431.2 (#433, the docs), both `In progress`. MKC-431.1 built: `vercel.json` has `"deploymentEnabled": false`; `check_vercel.py` refuses any other value. Next: MKC-431.2 (decision 163, ADR 002, runbook, backlog), then the gate and the push. No mutation pass (decision 162).
+- `MKC-431` (`#431`): sub-issues MKC-431.1 (#432, `vercel.json` and the check) and MKC-431.2 (#433, the docs), both built. MKC-431.1: `vercel.json` has `"deploymentEnabled": false`; `check_vercel.py` refuses any other value. MKC-431.2: decision 163, ADR 002, design section 13, the runbook and the backlog entry. Next: the gate, the push and the PR; then the review. No mutation pass (decision 162).
 
 ### Red tests for MKC-431 (test agent, 04.12.2026)
 
@@ -44,7 +44,22 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 ### Built for MKC-431 (development agent, 04.12.2026)
 
 - MKC-431.1 (#432): `frontend/vercel.json` has `"git": {"deploymentEnabled": false}`; `check_vercel.py` gives "git.deploymentEnabled must be false (no Git deployments; cd deploys production)" for every other value; the "previews stay on" rule is gone; docstring updated.
-- Changed test-agent test, with the reason (for the PR body): `test_decision_163_amends_18_and_handles_31_and_45` held two literal backspace bytes (0x08) in `rf"{number}"` where the word boundary `` was meant (the red notes say "word match"); as written no row could pass. Replaced each byte with ``; nothing else changed.
+- Changed test-agent test, with the reason (for the PR body): `test_decision_163_amends_18_and_handles_31_and_45` held two literal backspace bytes (0x08) in `rf"\b{number}\b"` where the word boundary `\b` was meant (the red notes say "word match"); as written no row could pass. Replaced each byte with `\b`; nothing else changed.
+- MKC-431.2 (#433): decision 163 in design section 18 (after 161; no 162 row on this branch, so the coordinator's decision 162 row may meet it in a text conflict); design section 13's preview lines point to 163; ADR 002 "Production-only Vercel" section plus its preview lines; runbook lines (the server table, "Deploy and rollback", "Vercel previews", the Clerk "Allowed sites" row, the Vercel "Deploys from Git" row); backlog `### MKC-431`. README: no preview line found (`git grep -i preview README.md` is empty).
+- Decision 45: `MKC_CORS_ORIGIN_REGEX` and its value in `deploy/vm/values-production.yaml` kept (removing it is a production change on the VM, outside this ticket); the look-alike-host risk stays open while it is set. Decision 31's Clerk preview check stands as history; decision 39 unchanged.
+- Not changed (shared or not lane G's): `.env.example` and `config.py` comments ("e.g. Vercel previews"), the `values-production.yaml` comment, the status doc's preview lines.
+
+### For the status doc (MKC-431; the coordinator writes it)
+
+- MKC-431, decision 163 (amends 18): `frontend/vercel.json` sets `"git": {"deploymentEnabled": false}`; Vercel builds only production, from `cd`; no PR previews. `check_vercel.py` accepts only that form.
+- Status-doc lines that now need a change: line 44 (`MKC_CORS_ORIGIN_REGEX`: the previews pass CORS and `azp`): the pattern matches no deployment now; line 272 (the Clerk preview check) stands as history.
+- Spend: none (no live call).
+
+### Follow-ups (MKC-431, for the coordinator)
+
+1. Empty `MKC_CORS_ORIGIN_REGEX` on the VM (`/etc/mkc/values.yaml`) and in `deploy/vm/values-production.yaml`, to close decision 45's accepted look-alike-host risk now that no preview needs it.
+2. Criterion 3 after the merge: a PR cut before the merge carries the old `vercel.json` and keeps building previews until it is updated from `main` (lane A's open PR is one). If a new PR still shows a `Vercel` check, switch off the project's `gitProviderOptions.createDeployments` (runbook "Vercel previews").
+3. `handoff/lane-b-next.md` holds literal backspace bytes (0x08) too, the same escaping slip; lane B's to fix.
 
 ## MKC-391 history (wave 11)
 
@@ -65,13 +80,13 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - Case 1: `git init` to `.`, `/home/runner/rangetest`, `$RUNNER_TEMP/rangetest` (other lines still name `/tmp/rangetest`, scans name `/tmp/gitleaks`) must give a problem line containing `git init`. A different path under `/tmp/` (`/tmp/other-throwaway`) must not.
 - Case 2: four repeated spellings on the scan step, and one on the self-test's ranged scan, must give a line containing `--log-opts` and `repeated`. A single flag must not.
 - Case 3: `timeout -k 10s 5m` accepted (the `VERCEL_CLI_TIMEOUT` regex must allow `-k <grace>`); `timeout 5m`, `timeout 300`, `timeout 300s` without `-k` give a Vercel CLI line containing `-k`; the real `cd.yml` step contains `timeout -k 10s 5m npm install`. Shell test: fake `npm` can now ignore SIGTERM (`DEAF_CALLS`); with the real step scaled to `timeout -k 1s 2s`, a deaf first attempt is killed and retried (2 calls, exit 0).
-- Case 4: a bare install and an install outside the `if` condition give a Vercel CLI line matching `if`; the `if timeout ...; then` form gives none.
+- Case 4: a bare install and an install outside the `if` condition give a Vercel CLI line matching `\bif\b`; the `if timeout ...; then` form gives none.
 - Changed wave 10 tests (reason: the new rule makes `timeout -k` the required shape): in `test_vercel_cli_retry.py` the `INNER` regex allows `-k <grace>`, `GOOD_RUN` uses `timeout -k 10s 5m`, and two `CASES` replacements follow; in `test_vercel_cli_retry_shell.py` `INNER`/`_scaled` keep `-k 1s` when present. `test_a_good_step_is_accepted` is now red until the checker accepts `-k`.
 - Red run, `uv run pytest tests/test_workflow_checks_wave10_gaps.py tests/test_vercel_cli_retry.py tests/test_vercel_cli_retry_shell.py tests/test_vercel_cli_retry_mutants.py tests/test_gitleaks_range.py tests/test_gitleaks_range_mutants.py -q`: `18 failed, 110 passed in 18.67s`. Each failure is a missing rule or a missing `-k` in `cd.yml`, not a broken fixture.
 
 ### Pinned interfaces
 
-- Problem wording only: case 1 line contains `git init`; case 2 contains `--log-opts` and `repeated`; case 3 contains `-k`; case 4 matches `if`. All other wording, helper names and regexes are free.
+- Problem wording only: case 1 line contains `git init`; case 2 contains `--log-opts` and `repeated`; case 3 contains `-k`; case 4 matches `\bif\b`. All other wording, helper names and regexes are free.
 
 ### For the development agent
 
@@ -204,10 +219,13 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Next steps
 
-1. MKC-431: the development agent (same worktree): sub-issues, `vercel.json`, `check_vercel.py`, decision 163, ADR 002 and the docs on previews, then the gate and the push. No mutation pass (decision 162).
+1. MKC-431: the gate on the final head, the push, the PR, `#431`, `#432` and `#433` to `Testing`; then the review (the coordinator). No mutation pass (decision 162).
 
 ## Recent log
 
+- **04.12.2026 00:39** Development agent: MKC-431.2 docs: decision 163 (amends 18; decision 45's `MKC_CORS_ORIGIN_REGEX` kept with the reason, decision 31's Clerk preview check stands as history), ADR 002 "Production-only Vercel", design section 13, the runbook's preview lines, the backlog entry; "For the status doc" and three follow-ups in this file. `uv run pytest tests/test_vercel_production_only.py -q`: `23 passed in 0.18s`.
+- **04.12.2026 00:38** Development agent: MKC-431.2: the test agent's decision-163 test held two literal backspace bytes where `\b` was meant; each is now the escape (reason in "Built for MKC-431"). The same bytes in this file's MKC-391 history are fixed too.
+- **04.12.2026 00:36** Development agent: sub-issues MKC-431.1 (#432) and MKC-431.2 (#433) created (board, parent #431, assigned, `In progress`). MKC-431.1: `vercel.json` sets `"deploymentEnabled": false`; `check_vercel.py` refuses any other value; `21 passed`, 2 failed (the docs tests, for MKC-431.2).
 - **04.12.2026 00:32** Test agent: MKC-431 started on `mkc-431-vercel-production-only` (from `main` `7e9c0db`); header rewritten, MKC-391 (PR #424 merged 03.12.2026 20:46 as `4f694bd`) moved to history; red tests in `backend/tests/test_vercel_production_only.py`: `12 failed, 11 passed in 0.64s`.
 - **03.12.2026 20:30** Development agent: docs-drift fix: MKC-310 and MKC-360 moved from "In progress" to "Done" (PR #390 merged 03.12.2026 12:39 as `21ed5ea`, #310 and #387–#389 closed; PR #379 merged 03.12.2026 10:23 as `0d9902f`, #360 and #370–#372 closed, times from `gh`); their wave 10 sections stay below "Done" as history. Only MKC-391 is in progress.
 - **03.12.2026 20:15** Development agent: MKC-391 docs-fresh pass: "Mutation follow-up fixes" lists the known limits of the `git init` rule (a redirect, `--template`, `--separate-git-dir`) as a follow-up; markdownlint on this file and the design doc: `Summary: 0 error(s)`.

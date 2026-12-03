@@ -1156,6 +1156,19 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] All four cases are caught by the checker (or the shell test for 3).
 - **As built (decision 161):** gitleaks keeps the last of a repeated `--log-opts` (read from its source); the `-k` grace counts towards the attempt when the checker compares both attempts with the step's `timeout-minutes`.
 
+### MKC-431: Vercel builds only production, no PR previews
+
+- **Goal:** Vercel builds only the production frontend, from `cd`, so PR pushes no longer use up the Hobby plan's build rate limit.
+- **Scope:** `frontend/vercel.json` turns off every Git deployment; `scripts/check_vercel.py` requires it; decision 163 amends decision 18 and handles decisions 31 and 45; ADR 002 and the runbook. Sub-issues MKC-431.1 and 431.2 (`#432`, `#433`).
+- **Depends on:** none.
+- **Interfaces:** `frontend/vercel.json` (`"git": {"deploymentEnabled": false}`); `check_vercel.problems(root)` gives a `git.deploymentEnabled` line for any other value.
+- **Test:** `test_vercel_production_only.py` (a tmp `frontend/vercel.json` per case; the repo's file, the docstring, decision 163 and ADR 002).
+- **Success criteria:**
+  - [ ] `frontend/vercel.json` turns off every Git deployment; the check enforces it, with a test that was red first.
+  - [ ] Decision 163 and ADR 002 say why; decisions 31 and 45 are handled.
+  - [ ] The first PR after the merge shows no `Vercel` preview check; the `cd` run of the merge commit deploys the frontend (checked by the coordinator after the merge).
+- **As built (decision 163):** only the documented all-off form is accepted (a branch map is refused: an unlisted branch defaults to on); decision 45's `MKC_CORS_ORIGIN_REGEX` is kept for now (emptying it is a follow-up); decision 31's Clerk preview check stands as history.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
