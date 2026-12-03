@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 11:27
+**Last updated:** 03.12.2026, 12:04
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -42,7 +42,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-288` (`#288`, revise a committed record): built by the development agent (section "Development (MKC-288)" at the end of this file), sub-issues MKC-288.1 to 288.5 (`#380`–`#384`), all `Testing`; the test agent's red tests are green and unchanged. PR #386 is open. The test agent's mutation pass is done (section "Mutation pass (MKC-288)" at the end of this file). Next: the review. The MKC-28 notes below stay for reference.
+- `MKC-288` (`#288`, revise a committed record): built by the development agent (section "Development (MKC-288)" at the end of this file), sub-issues MKC-288.1 to 288.5 (`#380`–`#384`), all `Testing`; the test agent's red tests are green and unchanged. PR #386 is open. The test agent's mutation pass is done (section "Mutation pass (MKC-288)" at the end of this file). Review round 1: FAIL (comment 7376025508); its fixes are in (B1, R1, N3; see the log); #288 back to `Testing`. Next: the coordinator's docs-drift pass and the re-review. The MKC-28 notes below stay for reference.
 
 ### Coordinator answers (MKC-28, 30.11.2026)
 
@@ -130,9 +130,12 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 2. Done: the development agent's build (migration `0021`, `mkc/harness/revise.py`, the catalogue routes, the "Catalogue records" mode, decisions 139 to 141, the status doc, runbook and backlog sections).
 3. Done: the pre-PR gate (exit 0) and PR #386.
 4. Done: the test agent's mutation pass (146 tried, 135 killed, 11 survived: 4 E, 7 NE; no bug found).
-5. Next: the review.
+5. Done: review round 1 (FAIL) fixed: B1, R1 (the coordinator's ruling), N3.
+6. Next: the coordinator's docs-drift pass and the re-review.
 
 ## Recent log
+
+- **03.12.2026 12:04** Development agent (MKC-288): review round 1 fixes (FAIL, comment 7376025508). B1: `_check_key` hashed the stored body's `number`, `operator` and `source.document`, so a list or object there raised `TypeError` (500); red test `test_a_revision_repairs_a_stored_body_with_unhashable_key_values` (8 cases, `c612e94`: `7 failed, 1 passed`), fix `307a5d6` (only non-empty strings count as allowed stored values; decision 141 says so). R1 (the coordinator's ruling): each history entry opens its earlier body read-only in the card's record view (meters, components, LBS codes with their marker; never JSON); red `ff2c11c`, fix `8d853ad`; the card shows the current body in the same view; decision 139 (8). N3: one failed record load shows its error in place of that record and keeps the list (red `fd28d2a`, fix `a43f508`). N1 (records in `invalid` are not listed in "Catalogue records"; revise them by script, as decision 141 and the runbook say) and N2 (a schema 422 comes before 428 and 404, FastAPI validates the body first): no change, as ruled. N4: met by decision 139 (3). Targeted runs: `tests/catalogue` `148 passed in 33.75s`; `npx vitest run src/pages/ReviewPage` `Tests  80 passed (80)`.
 
 - **03.12.2026 11:27** Test agent (MKC-288): mutation pass on `2e2e388`: first run 146 tried, 100 killed, 46 not killed; 35 gaps closed by `test_revise_mutants.py` (13 tests, `b8f9089`) and `ReviewPage.revise.mutants.test.tsx` (9 tests, `1f04588`, `b5da836`), all green on the code as built (no bug found); after them 146 tried, 135 killed, 11 survived (4 E, 7 NE; section "Mutation pass (MKC-288)"). The new files alone: `13 passed in 10.93s` (before the A20 test was added: `12 passed in 11.77s`) and `Tests  9 passed (9)`. No production code changed, no model call.
 
