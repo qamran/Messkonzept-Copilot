@@ -1,15 +1,16 @@
 # Lane A: Extraction
 
-**Last updated:** 03.12.2026, 12:04
+**Last updated:** 04.12.2026, 00:24
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288`
-- **Branch and worktree:** `mkc-288-revise-record` (worktree `mkc-lanes/lane-a`, cut from `main` `2483fd8`); lane DB `mkc_lane_a` (the 19 committed Berlin records of wave 7; never dropped; the tests make their own throwaway databases)
-- **MKC-288 (wave 10, coordinator issue MKC-369):** revise a committed catalogue record. No live model call (no budget). Rulings (lane brief): one row per record key, updated in place; the replaced row is first copied into a history table with who revised and when; the reviser's submit is the human decision (admin only, no second approver); `If-Match` on the current `body_hash` (412 stale); the body passes the schema and `validate_draft` as a commit; a "Revise" action opens `LabelForm` prefilled and the record shows its history; a revision never touches the advisor's rule table (the runbook says to run `mkc advisor rules sync`); the PR #330 note: the list routes skip and flag an invalid stored body, the detail route answers a clear error; a missing record is 404.
-- **Owns (MKC-288 grants):** a table block at the end of `mkc/db/models.py` (`# --- MKC-288`), migration `0021` (`down_revision = "0020"`, additive), lane A's catalogue code (`mkc/harness/commit.py`, `mkc/api/catalogue.py`), the review and catalogue pages and `LabelForm` in `frontend/src/`, one append block in `config.py` / `.env.example` if needed, the runbook (append), the backlog's MKC-288 entry, the status doc section `## Revise a committed record (MKC-288)` and its decision rows. Earlier: `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`, `mkc/api/review.py`, `mkc/harness/drafts.py`.
-- **Decision numbers:** 139–141 (wave 10, MKC-288; 105–107 used by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
-- **Earlier waves:** MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
+- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32`
+- **Branch and worktree:** `mkc-32-e4-harness-vs-baseline` (worktree `mkc-lanes/lane-a`, cut from `main` `1371dae`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
+- **MKC-32 (wave 11):** E4, harness vs baseline. No live model call (ruling 1); the coordinator rulings are copied in "Red tests (MKC-32)" and "Development (MKC-32)" at the end of this file.
+- **Owns (MKC-32 grants):** new `backend/src/mkc/eval/e4.py` (and helpers named `e4_*.py`), `backend/tests/eval/test_e4*.py`, one append block `mkc eval e4` at the end of `cli.py`, `backend/data/e4_faults.yaml` (edit only if needed); in lane A's harness (`mkc/harness/runner.py`, `faults.py`, `mode.py`, the `mkc run` CLI block) only the fixes for the MKC-20 open points (backlog note, PR #167 findings 3 to 6) that E4's numbers depend on. The backlog's MKC-32 entry; design section 18 rows 143–145. Earlier: `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`, `mkc/api/review.py`, `mkc/harness/drafts.py`, lane A's catalogue code.
+- **Decision numbers:** 143–145 (wave 11, MKC-32; 139–141 used by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
+- **Status doc:** never edited by a lane (decision 142); the facts for the coordinator's status-doc section go in this file.
+- **Earlier waves:** MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
 
 ## Done
 
@@ -22,6 +23,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `MKC-29` (`#29`): merged with PR #262 (merge commit `1b80b65`). Its red tests, open points and mutation pass are below. No live call.
 - `MKC-31` (`#31`): merged with PR #304 (merge commit `8258214`). Its red tests, development notes and mutation pass are below.
 - `MKC-30` (`#30`): merged with PR #285 (merge commit `c4f35ae`, deployed 01.12.2026, as `HANDOFF.md` records). Its red tests, development log and mutation pass are below.
+- `MKC-288` (`#288`): merged with PR #386 (merge commit `0f06d65`, mergedAt 2026-12-03T12:02:15Z, 13:02 CET). Its red tests, development notes and mutation pass are below.
 
 ### Mutation pass (MKC-25; test agent, 30.11.2026, head `58df98f`)
 
@@ -42,7 +44,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-288` (`#288`, revise a committed record): built by the development agent (section "Development (MKC-288)" at the end of this file), sub-issues MKC-288.1 to 288.5 (`#380`–`#384`), all `Testing`; the test agent's red tests are green and unchanged. PR #386 is open. The test agent's mutation pass is done (section "Mutation pass (MKC-288)" at the end of this file). Review round 1: FAIL (comment 7376025508); its fixes are in (B1, R1, N3; see the log); #288 back to `Testing`. Next: the coordinator's docs-drift pass and the re-review. The MKC-28 notes below stay for reference.
+- `MKC-32` (`#32`, E4 harness vs baseline): the test agent's red tests are committed (`cd70e0c`, `7bbfb0e`, `c604c6f`; section "Red tests (MKC-32)") and the development agent has built to them (section "Development (MKC-32)" at the end of this file; sub-issues `#419` to `#421`); PR #430 is open and carries the coordinator's rulings on it ("Coordinator rulings on PR #430"). The test agent's mutation pass is done (section "Mutation pass (MKC-32)" at the end of this file). Next: the review. The MKC-28 notes below stay for reference.
 
 ### Coordinator answers (MKC-28, 30.11.2026)
 
@@ -126,14 +128,50 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Next steps
 
-1. Done: MKC-288 red acceptance tests (test agent, 03.12.2026).
-2. Done: the development agent's build (migration `0021`, `mkc/harness/revise.py`, the catalogue routes, the "Catalogue records" mode, decisions 139 to 141, the status doc, runbook and backlog sections).
-3. Done: the pre-PR gate (exit 0) and PR #386.
-4. Done: the test agent's mutation pass (146 tried, 135 killed, 11 survived: 4 E, 7 NE; no bug found).
-5. Done: review round 1 (FAIL) fixed: B1, R1 (the coordinator's ruling), N3.
-6. Next: the coordinator's docs-drift pass and the re-review.
+1. Done: MKC-32 red acceptance tests (test agent, 03.12.2026).
+2. Done: the development agent built `mkc.eval.e4`, the `mkc eval e4` block, the committed scripted report, decisions 143–145, the backlog note and the runbook section (03.12.2026).
+3. Done: the test agent's mutation pass (20 mutants; section "Mutation pass (MKC-32)").
+4. Next: the review agent.
 
 ## Recent log
+
+- **04.12.2026 00:24** Development agent (MKC-32): CI's `backend` job failed `test_e4_cli.py::test_items_is_required` at `000a574` (run 47225444281): with `GITHUB_ACTIONS` set Typer forces a Rich terminal and styles the `-` and `-items` of its usage error apart, so `"--items" in result.output` was false in CI only. The test now strips the ANSI style codes first (as MKC-52's `16d0d76`). The other output checks of the E4 CLI tests read `typer.echo` text (the CLI's own messages, never styled) and stay as they are. Reproduced and fixed: `GITHUB_ACTIONS=true` over `test_e4_cli.py`, `test_e4_dev.py`, `test_e4_mutation_gaps.py`: before `1 failed, 69 passed in 62.80s (0:01:02)` (with `test_e4_report.py`, `test_e4_runner.py`, `tests/test_cli.py`), after `24 passed in 29.36s`; without it `7 passed in 6.84s` (`test_e4_cli.py`).
+
+- **04.12.2026 00:13** Development agent (MKC-32): the coordinator's docs-drift pass on `57bcbeb` (FOUND, three lines) fixed: the backlog's MKC-32 "Note (decision 60)" counts faults from the injector and repeated side effects from `run_log` in both modes (`RunMemory.approvals` only for `repeated_stored`); "Changed test-agent tests" names the changed assertion in `test_e4_runner.py`; the test agent's commits over 200 lines name `7bbfb0e` 261 too. Docs only.
+
+- **04.12.2026 00:00** Test agent (MKC-32): mutation pass on the head `c0791fa`: 20 mutants, 15 killed, 5 survived; gap tests `backend/tests/eval/test_e4_mutation_gaps.py` (3 tests, green on the code as built) kill 3 more: **20 tried, 18 killed, 2 survived** (1 E, 1 NE). No real bug. Section "Mutation pass (MKC-32)" at the end of this file.
+
+- **03.12.2026 23:33** Development agent (MKC-32, resumed): the rulings round checked at the head after the coordinator's merge of `main` (`2ae8d70`): rulings 1, 3, 4 and 6 are built and tested, nothing was missing. `test_e4_runner.py`, `test_e4_report.py`, `test_e4_cli.py`, `test_e4_dev.py`, `tests/test_cli.py`: `67 passed in 64.36s (0:01:04)`. The committed report holds baseline repeats 2 at `kill_at_turn` and 1 at `kill_during_approval`, full 0 everywhere. Next: one gate run on this head, the push and the PR body.
+
+- **03.12.2026 20:29** Development agent (MKC-32): lane file brought to the head for the second gate run: the rulings round's commits (`c105592`, `9cb3744`, `07abcd1`, `d4bc156`); `scripts/commit_report.py` lists one more commit over 200 lines, `07abcd1` 228 (the regenerated report).
+
+- **03.12.2026 20:29** Development agent (MKC-32): decisions 143 (4, 6), 144 (2) and 145 (3, 4), the backlog entry and the runbook's E4 section follow the rulings; this file has the section "Coordinator rulings on PR #430" and the changed pinned-interface lines. `test_e4_report.py`, `test_e4_cli.py`, `test_eval_docs.py`, `tests/test_cli.py`: `30 passed in 16.62s`; markdownlint on the changed Markdown files: `Summary: 0 error(s)`.
+
+- **03.12.2026 20:29** Development agent (MKC-32): the committed report regenerated: `eval/reports/031220262028-e4.json`, `.md`, `-e4-chart.csv` (20:27:52 to 20:28:03, throwaway database `mkc_e4_scratch`, dropped); the 19:55 report is removed. Overhead: steps 0, cost 0.0, time 0.231951 s.
+
+- **03.12.2026 20:29** Development agent (MKC-32): the coordinator's rulings 1, 3 and 4 on PR #430 built: `repeated_side_effects` = `repeated_saves` + `repeated_enqueues` from `run_log` in both modes, `repeated_stored` secondary; `max_eur` and `not_run`; the CLI's `--max-eur` and `--allow-existing-runs`. `test_e4_dev.py` and `test_e4_runner.py`: `39 passed in 87.46s (0:01:27)`; `ruff check .` "All checks passed!", `mypy` "Success: no issues found in 121 source files".
+
+- **03.12.2026 20:25** Development agent (MKC-32): PR #430 opened at 20:21:34 (createdAt 2026-12-03T19:21:34Z) on head `eec7e5c` after one gate run: exit 0, `3195 passed, 5 skipped, 24 deselected, 6 warnings in 586.01s (0:09:46)`, "pre-PR gate: all steps passed"; `--body` and `--pr 430` checks exit 0; #32, #419, #420, #421 on `Testing`. Then the coordinator's rulings on the PR (section "Coordinator rulings on PR #430"); red tests for them: `6 failed, 33 passed in 76.00s (0:01:15)` over `test_e4_dev.py` and `test_e4_runner.py`. Test agent's test changed (ruling 1): baseline `kill_at_turn` repeats 2 (the save and the enqueue), `kill_during_approval` 1.
+
+- **03.12.2026 20:10** Development agent (MKC-32): lane file brought to the head for the gate: the development commits and the commits over 200 lines as `scripts/commit_report.py` lists them (`cd70e0c` 385, `7bbfb0e` 261, `3817763` 356, `a4812f4` 772). Next: one gate run on this head, then the push and the PR.
+
+- **03.12.2026 20:09** Development agent (MKC-32): decision 143 (4) and the runbook's E4 section name the exit code 2 for a model setup that can't work, `MKC_MODEL_REPLAY_DIR` and the replay test.
+
+- **03.12.2026 20:09** Development agent (MKC-32): E4 on replay tested (`test_e4_runs_on_recordings_the_fault_arms_included`: record, then replay, same steps and cost per arm, `model_mode` `replay`, spend 0); `mkc eval e4` exits 2 when no model client can be built (red first: `1 failed, 9 passed in 38.67s` without the code, then `10 passed in 34.66s`); the client is built before the run is created. `test_e4_report.py` now differs from the red tests only by the label change of ruling 2; the pinned-interface lines of this file say `scripted`. `tests/eval tests/test_cli.py tests/harness/test_mode.py`: `249 passed in 177.87s (0:02:57)`.
+
+- **03.12.2026 19:59** Development agent (MKC-32): decisions 143 to 145 (design section 18; none unused), the backlog's MKC-32 entry (criteria ticked, as built, known limits), the runbook section "E4, harness vs baseline (MKC-32)" and this file's section "Development (MKC-32)" with the coordinator's five rulings. `tests/eval/test_e4_report.py tests/eval/test_eval_docs.py`: `9 passed in 8.03s`; markdownlint on the five changed Markdown files: `Summary: 0 error(s)`.
+
+- **03.12.2026 19:57** Development agent (MKC-32): the items file `eval/e4/items.yaml` and the generator `backend/tests/eval/fixtures/e4/make_report.py` (ruling 1); the report `eval/reports/031220261955-e4.json`, `.md` and `-e4-chart.csv` made at 19:55:16 to 19:55:26 on a throwaway database `mkc_e4_scratch` (created, migrated to head, dropped; `mkc_lane_a` untouched), `model_mode` `scripted`, spend 0.0. Test agent's test changed (ruling 2): `test_the_replay_report_is_committed` is now `test_the_scripted_report_is_committed` and reads the report whose `model_mode` is `scripted`. The four E4 test files: `2 failed, 43 passed in 87.28s (0:01:27)` (the 2 are the backlog entry and decision 143).
+
+- **03.12.2026 19:53** Development agent (MKC-32): `write_e4` and the append block `mkc eval e4` in `cli.py`: the four E4 test files and `tests/test_cli.py` give `3 failed, 56 passed in 60.47s (0:01:00)`; the 3 are the committed report, the backlog entry and decision 143 (MKC-32.3). `ruff check .` "All checks passed!", `mypy` "Success: no issues found in 121 source files".
+
+- **03.12.2026 19:51** Development agent (MKC-32): `mkc.eval.e4.run_e4` built (`backend/src/mkc/eval/e4.py`): `tests/eval/test_e4_runner.py tests/eval/test_e4_dev.py` gives `1 failed, 30 passed in 44.36s` (the 1 is my CLI test, which waits for MKC-32.2). Each run is created leased to the E4 process (PR #167 finding 5); `model_mode` and `notes` are optional arguments (ruling 2).
+
+- **03.12.2026 19:46** Development agent (MKC-32): sub-issues MKC-32.1 to 32.3 created (#419, #420, #421), assigned to `qamran`, on project 1, linked to #32, `In progress`. My own red tests `backend/tests/eval/test_e4_dev.py` (6 tests): `6 failed in 5.90s` (no `mkc.eval.e4`, no `mkc eval e4`).
+
+- **03.12.2026 19:37** Test agent (MKC-32): red tests tightened in `c604c6f` (the advisor's check): recovery time pinned for every fault type, the MKC-31 report header (`split`, `models`, `prompt_versions`) and `cases` pinned, the committed-report test picks a replay report (not the last name), the fake's call ids come from the conversation, the per-plan tests are loops (fewer runs of the `report` fixture). Run of the three files: `15 failed, 13 passed, 10 errors in 8.09s`.
+
+- **03.12.2026 19:31** Test agent (MKC-32): red tests `cd70e0c` (`test_e4_runner.py`) and `7bbfb0e` (`test_e4_report.py`, `test_e4_cli.py`). Run of the three files: `15 failed, 13 passed, 27 errors in 15.60s` (the 13 are guards; the 27 errors are `ModuleNotFoundError: No module named 'mkc.eval.e4'` in the `report` fixture). No production code, no model call.
 
 - **03.12.2026 12:04** Development agent (MKC-288): review round 1 fixes (FAIL, comment 7376025508). B1: `_check_key` hashed the stored body's `number`, `operator` and `source.document`, so a list or object there raised `TypeError` (500); red test `test_a_revision_repairs_a_stored_body_with_unhashable_key_values` (8 cases, `c612e94`: `7 failed, 1 passed`), fix `307a5d6` (only non-empty strings count as allowed stored values; decision 141 says so). R1 (the coordinator's ruling): each history entry opens its earlier body read-only in the card's record view (meters, components, LBS codes with their marker; never JSON); red `ff2c11c`, fix `8d853ad`; the card shows the current body in the same view; decision 139 (8). N3: one failed record load shows its error in place of that record and keeps the list (red `fd28d2a`, fix `a43f508`). N1 (records in `invalid` are not listed in "Catalogue records"; revise them by script, as decision 141 and the runbook say) and N2 (a schema 422 comes before 428 and 404, FastAPI validates the body first): no change, as ruled. N4: met by decision 139 (3). Targeted runs: `tests/catalogue` `148 passed in 33.75s`; `npx vitest run src/pages/ReviewPage` `Tests  80 passed (80)`.
 
@@ -1034,3 +1072,159 @@ Development agent, 03.12.2026. No model call; spend EUR 0.
   10. F35 old field marks not cleared on "Revise" after Cancel. NE: the next save checks the form again and replaces them.
   11. F39 the list label from `concept_key` instead of `number`. E: the number equals the concept key in every record (all 19 Berlin records, the test fixtures).
 - Logs and the runner are in the scratchpad folder `mut-lane-a` (not in the repo).
+
+## Red tests (MKC-32)
+
+Test agent, 03.12.2026. Ticket `#32`, branch `mkc-32-e4-harness-vs-baseline` (cut from `main` `1371dae`).
+
+### Coordinator rulings (lane brief, 03.12.2026)
+
+1. No live calls. The issue was amended: the live no-fault and fault runs and the live recording of each fault arm go to MKC-365. This ticket builds `mkc.eval.e4` and shows it on replay or a scripted fake ModelClient (no recordings from a provider).
+2. The E4 runner runs the same work in `full` and `baseline` mode (MKC-20's `mkc.harness.mode`, `execute_run`, `backend/data/e4_faults.yaml`, `mkc.harness.faults`). It reports: no-fault arm: overhead in time, cost and steps, full vs baseline; fault arm, per fault type: completion rate, cost, repeated side effects (must be 0 for full), recovery time. Read the backlog entry `### MKC-32` note (decision 60) for how to count injected faults and repeated side effects.
+3. Output: a JSON report plus README-ready chart data (CSV or JSON rows) written under `eval/reports/` (match how MKC-31's `mkc.eval.report` names and writes reports; read-only use of it). One CLI block `mkc eval e4` appended to `cli.py`. The replay report produced by the runner on fixtures is committed by the development agent.
+4. Grants: new `backend/src/mkc/eval/e4.py` (+ helpers named `e4_*.py`), `backend/tests/eval/test_e4*.py`, the `mkc eval e4` CLI block, `backend/data/e4_faults.yaml` (edit only if needed), and in lane A's harness (`mkc/harness/runner.py`, `faults.py`, `mode.py`, the `mkc run` CLI block) only the fixes for the MKC-20 open points (backlog note, PR #167 findings 3–6) that E4's numbers depend on; the others are documented in the lane file as known limits. Decisions 143–145 (design section 18).
+5. Pin the report's field names and the CLI's options in the tests.
+
+### Commits (MKC-32 test agent)
+
+- `cd70e0c` `backend/tests/eval/test_e4_runner.py`: the scripted fake, 13 guards (green) and the red runner tests.
+- `7bbfb0e` `backend/tests/eval/test_e4_report.py` and `backend/tests/eval/test_e4_cli.py`: the written report, chart CSV, committed replay report, docs and CLI.
+- `c604c6f` all three files tightened (see the log).
+- Over 200 lines (to disclose in the PR): `cd70e0c` 385 (the runner tests, one file) and `7bbfb0e` 261 (the report and CLI tests, two files).
+
+### Run (MKC-32 red tests, 03.12.2026)
+
+Command (from `backend/`, the throwaway test database): `uv run pytest tests/eval/test_e4_runner.py tests/eval/test_e4_report.py tests/eval/test_e4_cli.py -q`
+
+Output line at `c604c6f`: `15 failed, 13 passed, 10 errors in 8.09s` (at `7bbfb0e`: `15 failed, 13 passed, 27 errors in 15.60s`).
+
+- 13 passed: the guards (`test_the_fixture_completes_every_plan_on_todays_harness`, 12 cases, and `test_the_malformed_reply_is_a_turn_row_in_full`).
+- 10 errors: `ModuleNotFoundError: No module named 'mkc.eval.e4'` in the `report` fixture.
+- 15 failed: the same `ModuleNotFoundError` (5); `mkc eval e4` is no command yet (7: "No such command"); no committed E4 replay report in `eval/reports/` (1); the backlog's `### MKC-32` entry names neither MKC-365 nor `mkc eval e4` (1); no decision row 143 (1).
+
+### The fixture
+
+- `ScriptedAgent` (a `FakeChatModel` behind a real `ModelClient`, test prices: 0.0003 EUR per call) decides each reply from the conversation: no tool result yet, it calls `extract_text` (on an items-file run that answers `not_implemented`, a tool result like any other); else `save_draft`. So it answers right after a kill, a restart from zero, a re-prompt and a timed-out tool. Each item takes two calls.
+- The work: three items `MK-1` to `MK-3` (`document_hash` `sha256:e4doc`). `LIMITS = Limits(max_steps_item=6, backoff_base_s=0.001, backoff_max_s=0.001)`; the CLI tests set `MKC_MODEL_BACKOFF_BASE_SECONDS` and `MKC_MODEL_BACKOFF_MAX_SECONDS` to `0.001`.
+- The guards drive each plan of `e4_faults.yaml` by hand through `execute_run` with a `Tracer` (`run_log`): one process with the plan, after a kill one more process with no fault. Processes, model calls in `run_log`, ok `save_draft` rows in `run_log` (every item ends `pending_approval`):
+
+| Plan | full | baseline |
+| --- | --- | --- |
+| `no_faults`, `tool_timeout`, `rate_limit`, `malformed` | 1, 6, 3 | 1, 6, 3 |
+| `kill_at_turn` (3) | 2, 7, 3 | 2, 9, 4 |
+| `kill_during_approval` (1) | 2, 6, 3 | 2, 8, 4 |
+
+  The malformed arm in full has 7 turn rows (the injected reply is a turn at no cost).
+
+### Pinned interfaces (MKC-32)
+
+- `mkc.eval.e4.run_e4(*, sessions, make_client, items, plans, limits) -> dict`: `make_client(tracers) -> ModelClient` (the runner passes its own tracers, such as the `run_log` tracer); `items: list[ItemSpec]`; `plans: dict[str, FaultPlan]` (from `load_fault_plans`), one arm per plan; the plan `no_faults` is required (`ValueError` naming it otherwise). Each arm in each mode is its own run, with that `mode` and the same items. A kill ends the process; the runner then runs the run again as a new process without the fault (resume in full, restart from zero in baseline).
+- The report (plain JSON, no `Decimal`): `suite` `"e4"`, the MKC-31 header (`split` a string, `models` a non-empty list, `prompt_versions` a list), `model_mode` (the client's mode: `live` for the fake; `scripted` in the committed report, named by its generator, coordinator ruling 2 of the development section), `spend_eur` (the sum of all arms' cost), `set_sizes["items"]`, `cases` (one per arm and mode, `key` `<plan>:<mode>`, `passed` a bool; every full case passes), `arms[plan][mode]` with at least `run_id`, `completed`, `completion_rate`, `steps`, `cost_eur`, `wall_s` (float), `attempts`, `faults_injected`, `repeated_side_effects`, `recovery_s` (None in `no_faults`; a float >= 0 in every fault arm, both modes; its meaning is the development agent's, in the decision log); `overhead` with `time_s`, `cost_eur`, `steps` (the no-fault arm, full minus baseline); `chart`, one row per arm and mode with the keys `CHART_COLUMNS` in that order.
+- Meanings: `steps` = the turns of every process: each model call that reached the client (the billed, lost in-flight turn included) plus each injected malformed reply; `cost_eur` = the cost of those calls; `repeated_side_effects` = the ok `save_draft` and `enqueue_approval` rows in `run_log` beyond the first per item, in both modes (first pinned per mode; changed by the ruling on PR #430); `faults_injected` = 1 per fault plan, 0 for `no_faults`.
+- Expected numbers: every arm completes 3 of 3 (`completion_rate` 1.0); full repeats 0 in every arm; baseline repeats 2 at `kill_at_turn` and 1 at `kill_during_approval` (first pinned as 1 in both; the ruling on PR #430 counts the repeated enqueue too) and 0 in the others; steps and cost (calls x 0.0003): 6 everywhere except `malformed` (7 steps, cost of 6), `kill_at_turn` (full 7, baseline 9) and `kill_during_approval` (full 6, baseline 8); `attempts` 2 for the kills, else 1; `overhead.steps` 0, `overhead.cost_eur` 0, `overhead.time_s` = full minus baseline `wall_s`, computed from the reported values (tolerance 0.001 s).
+- `mkc.eval.e4.CHART_COLUMNS`: starts with `arm`, `mode`; holds at least `completion_rate`, `cost_eur`, `steps`, `wall_s`, `repeated_side_effects`, `recovery_s`.
+- `mkc.eval.e4.write_e4(report, out_dir, *, now) -> paths`: writes exactly `<ddMMyyyyHHmm>-e4.json`, `<ddMMyyyyHHmm>-e4.md` (as `mkc.eval.report.write_report`: the Markdown starts `# Eval report: e4`, so the report needs the keys `markdown()` reads, such as `split`) and `<ddMMyyyyHHmm>-e4-chart.csv` (header `CHART_COLUMNS`).
+- CLI `mkc eval e4`: `--items FILE` (required; the `mkc run start --items` format), `--faults FILE` (default `backend/data/e4_faults.yaml`), `--plan NAME` (repeatable; always with `no_faults`), `--out DIR` (default `REPORTS_DIR`). The client from `mkc.cli.make_client(settings, tracers)`, limits from the settings. It prints the JSON path. Exit 2 before any run or file for an unknown plan (naming it), a fault file without `no_faults` (naming it), a bad items file (naming the file), no `--items`.
+- The committed scripted report (first pinned as a replay report; changed by ruling 2): an `eval/reports/*-e4.json` whose `model_mode` is `scripted` (MKC-365's live one may sit beside it) has every plan of `e4_faults.yaml` in both modes, full repeats 0 and every full case passes, `overhead`, and the `.md` and `-e4-chart.csv` beside it.
+- Docs: the backlog's `### MKC-32` entry names MKC-365 (the live runs) and `mkc eval e4`; design section 18 has one row `| 143 |` naming MKC-32.
+
+### For the development agent (MKC-32)
+
+- Wire a `Tracer` (`mkc.observability.trace`) into `make_client` and `execute_run(tool_tracers=...)`: `run_log` is where a killed process's calls and saves survive (baseline keeps no turn rows, and its `RunMemory` dies with the process).
+- An injected 429 or malformed reply has no `run_log` row: count faults from the injector (`FaultInjector.fired`) and malformed turns from the turn rows (full) or the memory (baseline), as the backlog note says.
+- Superseded by ruling 2 (no fake-made recording is replayed for the committed report; it is made by `tests.eval.fixtures.e4.make_report` and labelled `scripted`). Still true: the replay key covers the messages, so a fault arm's requests differ from the no-fault arm's (decision 60 (6)); `test_e4_runs_on_recordings_the_fault_arms_included` records every arm with the scripted model and replays it in other runs, so the requests hold nothing that differs per run.
+- PR #167 findings 3 to 6: no separate red test here (they depend on how the runner drives the runs); fix the ones E4's numbers need, list the rest as known limits in this file.
+- Criterion 4 ("MKC-365's scope names the E4 live runs") lives on GitHub: check that `gh issue view 365` names them; if not, tell the coordinator (lanes edit only their own issues).
+- The `report` fixture runs all twelve arms for each of its 10 tests; keep `run_e4` fast with the scripted fake.
+- `model_mode`: `run_e4` takes no mode and `ModelClient` has no public mode; read it from the traces (`CallTrace.mode`, `run_log.mode`).
+- Assumption (test agent): `steps` counts the lost in-flight turn of a kill, which the full harness's own turn rows don't hold; so steps = billed model calls plus injected malformed replies. Say so in the decision; ask the coordinator if it should change.
+- Grant gap, closed by ruling 1: the items file is `eval/e4/items.yaml`, test-only fixtures go in `backend/tests/eval/fixtures/e4/`.
+- A record pass through `mkc.cli.make_client` builds a real provider (paid calls): MKC-365 only.
+
+## Development (MKC-32)
+
+Development agent, 03.12.2026. Built to the pinned interfaces; no live call, no model spend.
+
+### Coordinator rulings on the test agent's questions (03.12.2026)
+
+1. Fixtures: test-only fixtures go in `backend/tests/eval/fixtures/e4/`; the items file the committed report is built from is `eval/e4/items.yaml`.
+2. The honest label: the committed report is made with the scripted fake model, so its `model_mode` is `scripted`, not `replay`, and its notes say the numbers show the mechanics, not real model behaviour. `mkc eval e4` with `MKC_MODEL_MODE=replay` on real recordings reports `replay` as it is.
+3. `steps` counts the billed turn lost in a kill: confirmed.
+4. Criterion 4 is met: issue #365's scope names the E4 live runs (the coordinator edited it).
+5. PR #167 findings 3 to 6: fix only what E4's numbers need; the rest are known limits.
+
+Recorded in decisions 143 (rulings 1, 2, 4), 144 (ruling 3) and 145 (ruling 5).
+
+### Sub-issues (MKC-32)
+
+`#419` MKC-32.1 (the runner), `#420` MKC-32.2 (the report, chart data and CLI), `#421` MKC-32.3 (the committed scripted report and the docs). All assigned to `qamran`, on project 1, linked to `#32`.
+
+### Commits (MKC-32 development)
+
+- `33ce6c7` my red tests `backend/tests/eval/test_e4_dev.py`.
+- `3817763` `backend/src/mkc/eval/e4.py`: `run_e4`.
+- `e26bb54` `write_e4` and the `mkc eval e4` block in `cli.py`.
+- `a4812f4` `eval/e4/items.yaml`, the generator, the committed report, the label change in the tests.
+- `da73137` decisions 143 to 145, the backlog entry, the runbook section, this file's development section.
+- `b2e7ba3` the replay test, exit code 2 for a model setup that can't work, the client built before the run; my report checks moved into `test_e4_dev.py`.
+- `d09def6` decision 143 and the runbook name them.
+- Over 200 lines, as `scripts/commit_report.py` lists them (to disclose in the PR): `cd70e0c` 385 (the test agent's runner tests, one file), `7bbfb0e` 261 (the test agent's report and CLI tests, two files), `3817763` 356 (`e4.py`, one new module), `a4812f4` 772 (the generated report: 565 lines of JSON, the Markdown and the CSV; the items file and the generator).
+
+### As built (MKC-32)
+
+- `run_e4(*, sessions, make_client, items, plans, limits, model_mode=None, notes=(), max_eur=None)`: the three optional arguments are new. `model_mode` names the mode when the calls can't (a scripted model reports `live`); with it, `spend_eur` is 0.
+- Each arm: a run created leased to `e4-<pid>`, `execute_run` with a `run_log` tracer and a timed fault injector, one more process after a kill, then the counts are read (decision 143 (2)).
+- Extra arm fields beyond the pinned ones: `model_calls`, `saves`, `repeated_saves`, `repeated_enqueues`, `repeated_stored`, `faults` (the fired names), `run_state`, `stop_reason`. Extra report fields: `max_eur`, `not_run`. `CHART_COLUMNS` adds `attempts` and `faults_injected`.
+- `recovery_s`: decision 144 (3). In the committed report the 429 arms show the 2 s backoff; after a kill full takes longer than baseline, because the fake answers at once and only the database work is left to measure (the report's notes say so).
+- The CLI exits 1 when a full-mode case fails or `--max-eur` left arms out, after writing the report, and 2 when the database holds runs (without `--allow-existing-runs`) or no model client can be built (replay without `MKC_MODEL_REPLAY_DIR`); neither is pinned by the red tests, my tests pin them. Each process's client is built before its run is created, so a bad model setup leaves no run behind.
+- E4 on replay is tested: `test_e4_runs_on_recordings_the_fault_arms_included` records all six plans in both modes with the scripted model and replays them (same steps and cost per arm, `model_mode` `replay`, spend 0, the model never reached).
+- The generator `tests.eval.fixtures.e4.make_report` refuses a database that already has runs.
+
+### Changed test-agent tests (MKC-32, with reasons)
+
+- `test_e4_report.py`: `_replay_reports` and `test_the_replay_report_is_committed` became `_scripted_reports` and `test_the_scripted_report_is_committed`; they pick the report whose `model_mode` is `scripted` (ruling 2). The module docstring says why. Nothing else changed in the file; my further checks of the committed report and of its generator are in `test_e4_dev.py`.
+- `test_e4_runner.py`: one comment (`replay` when committed -> `scripted` when committed) for ruling 2; for the coordinator's ruling 1 on PR #430, the assertion of `test_repeated_side_effects_are_0_for_full_and_the_lost_save_for_baseline` changed from `1 if plan in KILLS else 0` to `{"kill_at_turn": 2, "kill_during_approval": 1}` (0 for the other plans), and its docstring and the `ARM_FIELDS` docstring name the `run_log` count (`git diff 8376539 HEAD -- backend/tests/eval/test_e4_runner.py`).
+- `test_e4_cli.py`: `test_items_is_required` strips the ANSI style codes before its `--items` check (CI only failed it: Typer styles its usage error when `GITHUB_ACTIONS` is set).
+- The sections "Pinned interfaces (MKC-32)" and "For the development agent (MKC-32)" above were edited where they named a committed replay report.
+
+### PR #167 findings 3 to 6 (ruling 5)
+
+- Fixed for E4: finding 5, the claim race. `run_e4` creates each run already leased, so a worker on the same database can't take it and run it without the fault plan. No harness file changed (`runner.py`, `faults.py`, `mode.py`, `loop.py` and the `mkc run` block are as on `main`).
+- Known limits: finding 3 (a baseline stop writes its report before the fence; the fix belongs in `loop.py`); finding 4 (`mkc run` exits 0 for a `stopped` run); the rest of finding 5 (`--faults` without `--inline` is ignored, Ctrl-C leaves the lease to expire); finding 6 (baseline limits restart per process).
+- Other known limits: all arms share the items' record keys (E4 runs on a database of its own; the CLI refuses one that holds runs); `--max-eur` is checked before each arm, so one arm can overshoot it.
+
+### For the status doc (MKC-32; the coordinator writes it)
+
+- MKC-32 built `mkc.eval.e4` (`run_e4`, `write_e4`, `CHART_COLUMNS`) and the CLI `mkc eval e4`; decisions 143 to 145; runbook section "E4, harness vs baseline (MKC-32)".
+- The committed report `eval/reports/031220262028-e4.json`, `.md` and `-e4-chart.csv` has `model_mode` `scripted` (the test suite's fake model): six plans in two modes, 12 runs, every arm completes 3 of 3; full repeats 0 in every arm; baseline repeats 2 at `kill_at_turn` and 1 at `kill_during_approval`; no-fault overhead: steps 0, cost 0, time 0.232 s (database work only).
+- Spend: EUR 0 (no live call, no recording). The live E4 runs are in MKC-365.
+- No migration, no new dependency, no new setting.
+
+### Follow-ups (MKC-32; for the coordinator to open or fold into MKC-365)
+
+- MKC-365: record each fault arm, then the live E4 runs, with `--max-eur` and a low `MKC_RUN_MAX_COST_EUR`.
+- PR #167 findings 3, 4, 6 and the rest of 5 stay open (decision 145 (2)).
+
+### Coordinator rulings on PR #430 (03.12.2026)
+
+PR #430 (`https://github.com/qamran/Messkonzept-Copilot/pull/430`) was opened at 20:21:34 on head `eec7e5c`. The coordinator then ruled on its open points:
+
+1. The headline `repeated_side_effects` must be measured, not true by construction: counted from `run_log` (repeated `save_draft` entries plus repeated approval enqueues), the same way in both modes. Built: `repeated_saves` + `repeated_enqueues`; the row count stays as the secondary field `repeated_stored`; decision 144 (2) rewritten; the report regenerated (`eval/reports/031220262028-e4.*`, 20:27:52 to 20:28:03 on the throwaway database `mkc_e4_scratch`, dropped afterwards). Baseline is now 2 at `kill_at_turn` and 1 at `kill_during_approval`; full is 0 everywhere.
+2. `recovery_s` as defined: accepted.
+3. The CLI enforces its own database: exit 2 before any run when the database holds runs, unless `--allow-existing-runs` is given. Built and in the runbook.
+4. `--max-eur` for `mkc eval e4`: no arm starts once the arms so far have cost that much; the report names the arms not run (`not_run`, `max_eur`); the no-fault arm runs first; exit 1 when arms were left out. Built, tested with the scripted model.
+5. The trailer: fine.
+6. This file brought up to date in the same push.
+
+Test agent's test changed for ruling 1: `test_repeated_side_effects_are_0_for_full_and_the_lost_save_for_baseline` expects 2 for baseline at `kill_at_turn` (the save and the enqueue of MK-1 are both done again) and 1 at `kill_during_approval` (before: 1 in both), and the docstring of `ARM_FIELDS` names the `run_log` count. Commits: `c105592` (red tests), `9cb3744` (the code), `07abcd1` (the regenerated report; 228 lines, over 200, generated), `d4bc156` (decisions, backlog, runbook).
+
+## Mutation pass (MKC-32; test agent, 04.12.2026, head `c0791fa`)
+
+- Method: one hand-written mutant at a time on the development agent's code (`backend/src/mkc/eval/e4.py` and the `mkc eval e4` block of `backend/src/mkc/cli.py`): exact string replacement (CRLF-aware, applied once, reverted with `git checkout --`; `PYTHONDONTWRITEBYTECODE=1`), then only the relevant test files with `-x` (`test_e4_runner.py` and `test_e4_dev.py` for the counts; `test_e4_dev.py` for `--max-eur` and `--allow-existing-runs`; plus `test_e4_cli.py` for the CLI's exit 1). No mutant committed, no production code changed, no model call. Baseline of the four E4 test files: `52 passed in 60.07s (0:01:00)`.
+- Mutants: M1 `_extra` counts only `n > 2`; M2 `_extra` counts `n`, not `n - 1`; M3 the `ok` filter of the `save_draft` count dropped; M4 the `ok` filter of the `enqueue_approval` count dropped; M5 the saves grouped by run, not item; M6 `repeated_side_effects` without the enqueues; M7 the save count also counts enqueues; M8 `--max-eur` stop `spent >= max_eur` -> `>`; M9 `spent` not summed; M10 the no-fault arm not run first; M11 `run_e4` accepts `max_eur` 0; M12 the overhead with only one no-fault arm; M13 the CLI accepts `--max-eur 0`; M14 no exit 1 when arms were left out; M15 the `--allow-existing-runs` refusal only from 2 runs; M16 the refusal counts only runs not `done`; M17 exit 1 for a failed baseline case too; M18 a case passes with repeated side effects; M19 `repeated_stored` without the approval rows; M20 the fault time taken from the last process only.
+- First run: **20 tried, 15 killed, 5 survived** (M3, M4, M8, M18, M19).
+- Gap tests (`backend/tests/eval/test_e4_mutation_gaps.py`, 3 tests, green on the code as built): `test_max_eur_reached_exactly_starts_no_further_arm` (M8: two arms cost exactly 0.0036; with `max_eur` 0.0036 the third does not start), `test_a_baseline_arm_that_repeats_a_side_effect_fails_its_case` (M18), `test_a_refused_save_is_not_a_repeated_side_effect` (M3: a fake whose first save per item is refused, `invalid_args`; 6 refused rows in `run_log`, `repeated_saves` 0 in both modes). Re-run of the 5 survivors against them: M3, M8, M18 killed. After: **20 tried, 18 killed, 2 survived**.
+- Survivors (2), the mutant, why (E equivalent, NE near-equivalent):
+  1. M4 the `ok` filter of the `enqueue_approval` count dropped. NE: `enqueue_approval` is harness code run on a saved draft; it fails only on a database error, which the scripted fake can't provoke without a new fault type.
+  2. M19 `repeated_stored` without the approval rows (full). E: `approval.draft_id` is unique (`mkc/db/models.py`), so a draft never has two approval rows.
+- No real bug found.
