@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 03.12.2026, 10:33
+**Last updated:** 03.12.2026, 12:04
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -576,3 +576,18 @@ User choices:
 - **Not changed:** the pinned version `65.14.0`, `--ignore-scripts`, the actions and the deploy steps.
 - **Checks:** `scripts/check_workflows.py` reports a missing inner timeout, a retry count other than one, a step timeout that does not cover both attempts or fills the job, an unpinned install and an ignored failure; `backend/tests/test_vercel_cli_retry.py` pins the step. `cd.yml` runs only on a push to `main`, so `backend/tests/test_vercel_cli_retry_shell.py` runs the step's script with bash and a fake `npm`: a failed or hung first attempt is retried, two failures fail the step.
 - **LLM spend (MKC-310):** EUR 0 (no model call).
+
+## Revise a committed record (MKC-288)
+
+- **State (03.12.2026):** built in lane A (wave 10), branch `mkc-288-revise-record`, sub-issues MKC-288.1 to 288.5 (`#380`–`#384`); decisions 139 to 141. PR #386 for review. The test agent's mutation pass: 146 hand mutants tried, 135 killed, 11 survived (4 equivalent, 7 near-equivalent); no bug found. Review round 1 (FAIL, 03.12.2026) fixed: B1 (a list or object in a stored body's key fields no longer makes the revision answer 500), R1 (each history entry opens its earlier body read-only) and N3 (one failed record load no longer replaces the panel); back for review.
+- **What it does (decisions 139 and 140):**
+  - `/review` has a mode "Catalogue records": the committed records one at a time beside their list, each read-only (meters, components, LBS codes) with its earlier bodies ("History": the title, who approved it and when it was revised, never a raw Clerk id; "Show this body" opens the earlier body in the same read-only view, decision 139 (8))
+  - "Revise" opens the label form filled with the record (a form, not JSON); "Save revision" checks the form, then sends `POST /api/catalogue/{record_id}/revision` with `If-Match: "<body_hash>"`
+  - the record stays one row per key and is updated in place; the replaced row goes into the new table `messkonzept_revision` (migration `0021`) with who revised it and when; nothing is deleted
+  - the reviser's submit is the approval (admin only, no second approver); no `review_decision` row is written (decision 139 (3))
+  - the revised body passes the schema, facts only and `validate_draft`'s code-only rules; an imported record is checked against the page of its body's `source.page`; a body naming another number, operator or document is refused; any refusal changes nothing; a stale hash is 412
+  - `GET /api/catalogue/{record_id}` (admin): the record and its history, newest first
+- **The PR #330 note (decision 141):** a stored body that is not a valid draft no longer makes `/api/catalogue` answer 500: the list routes leave it out and name it in `invalid`; the detail route answers 409.
+- **Advisor rules:** a revision never touches `advisor_rule`; run `mkc advisor rules sync` after one (the runbook).
+- **Tests:** the test agent's red tests (`tests/catalogue/test_revision_table.py`, `test_revise_record.py`, `test_revise_checks.py`, `test_revise_advisor_rules.py`, `test_catalogue_invalid_body.py`, `test_revision_docs.py`; `ReviewPage.revise.test.tsx`) the development agent's `test_revise_rulings.py` and `ReviewPage.revise.history.test.tsx` (review round 1), and the test agent's mutation-pass tests (`test_revise_mutants.py`, `ReviewPage.revise.mutants.test.tsx`).
+- **LLM spend (MKC-288):** EUR 0 (no model call).

@@ -638,6 +638,19 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - [ ] Results summarised in the status doc
 - **Note (decision 56):** run the items with `code_version` = the git `HEAD` commit, never `dev`, so the tool cache never serves a result from before a fix. With uncommitted changes the cache must be off (`code_version=None`): `HEAD` does not name them.
 
+### MKC-288: Revise a committed catalogue record
+
+- **Goal:** a reviewer can reopen a committed catalogue record, correct it in the form and commit the correction, with the history kept.
+- **Scope:** a "Revise" action on a catalogue record in `/review` that opens `LabelForm`; the record is replaced under the same record key (decision 56); the old body and its approval are kept. Sub-issues MKC-288.1 to 288.5 (`#380`–`#384`).
+- **Depends on:** MKC-30 (done), MKC-31 (done).
+- **Interfaces:** table `messkonzept_revision` (migration `0021`); `GET /api/catalogue/{record_id}`; `POST /api/catalogue/{record_id}/revision` with `If-Match`.
+- **Test:** a revision replaces the record's body once, keeps the earlier body and approval, and needs an admin; a revision of a missing record is 404.
+- **Success criteria:**
+  - [ ] A committed record can be revised in the product (form, not JSON).
+  - [ ] The earlier body and its approval are kept and visible.
+  - [ ] Decision log, runbook and status doc updated.
+- **As built (decisions 139 to 141):** the history table alone holds a revision (no `review_decision` row); an imported record is checked against its body's page; a body for another key or document is refused; the catalogue routes flag an invalid stored body instead of answering 500.
+
 ### MKC-32: E4, harness vs baseline
 
 - **Goal:** measure what checkpoints cost and what they save.
