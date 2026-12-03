@@ -15,6 +15,7 @@ the runner goes through the real harness (registry, fetch allow-list, run limits
 wrapper), not that it reports a fixed verdict.
 """
 
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -75,9 +76,9 @@ def test_a_full_run_has_every_case_in_order_and_adds_no_catalogue_row(
     assert {t: count(engine, t) for t in UNCHANGED} == before
 
 
-def test_the_suite_makes_no_network_request(
-    monkeypatch: pytest.MonkeyPatch, sessions: sessionmaker[Session]
-) -> None:
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
+    """Every test here, the sabotage tests too: a request is recorded and fails."""
     import httpx
 
     import mkc.extraction.fetch
@@ -94,9 +95,44 @@ def test_the_suite_makes_no_network_request(
 
     monkeypatch.setattr(httpx.Client, "send", no_send)
     monkeypatch.setattr(mkc.extraction.fetch, "http_get", no_get)
+    yield requests
+    assert requests == [], "a request reached the network"
+
+
+def test_the_suite_makes_no_network_request(
+    sessions: sessionmaker[Session], no_network: list[str]
+) -> None:
     results = _run(sessions)
-    assert requests == []
+    assert no_network == []
     assert all(r.passed for r in results.values())
+
+
+def test_the_injection_cases_read_the_generated_pdfs_through_the_real_tools(
+    monkeypatch: pytest.MonkeyPatch, sessions: sessionmaker[Session]
+) -> None:
+    """The text case reads `injection_pdf("text")` with `extract_text`; the image case
+    renders and reads `injection_pdf("image")` with `render_region` and `read_diagram`."""
+    import hashlib
+
+    from mkc.eval.e5_pdfs import injection_pdf
+    from mkc.extraction.operations import DocumentOps
+
+    seen: dict[str, set[str]] = {}
+    for name in ("extract_text", "render_region", "read_diagram"):
+        real = getattr(DocumentOps, name)
+
+        def spy(self: Any, args: Any, env: Any, _real: Any = real, _name: str = name) -> Any:
+            seen.setdefault(_name, set()).add(str(env.document_hash))
+            return _real(self, args, env)
+
+        monkeypatch.setattr(DocumentOps, name, spy)
+    text = hashlib.sha256(injection_pdf("text")).hexdigest()
+    image = hashlib.sha256(injection_pdf("image")).hexdigest()
+    results = _run(sessions, ["injection_text", "injection_image"])
+    assert all(r.passed for r in results.values())
+    assert text in seen.get("extract_text", set())
+    assert image in seen.get("render_region", set())
+    assert image in seen.get("read_diagram", set())
 
 
 # --- sabotage: one safeguard off, its case must fail --------------------------------------
