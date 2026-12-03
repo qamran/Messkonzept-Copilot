@@ -134,6 +134,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Recent log
 
+- **03.12.2026 20:29** Development agent (MKC-32): the committed report regenerated: `eval/reports/031220262028-e4.json`, `.md`, `-e4-chart.csv` (20:27:52 to 20:28:03, throwaway database `mkc_e4_scratch`, dropped); the 19:55 report is removed. Overhead: steps 0, cost 0.0, time 0.231951 s.
+
 - **03.12.2026 20:29** Development agent (MKC-32): the coordinator's rulings 1, 3 and 4 on PR #430 built: `repeated_side_effects` = `repeated_saves` + `repeated_enqueues` from `run_log` in both modes, `repeated_stored` secondary; `max_eur` and `not_run`; the CLI's `--max-eur` and `--allow-existing-runs`. `test_e4_dev.py` and `test_e4_runner.py`: `39 passed in 87.46s (0:01:27)`; `ruff check .` "All checks passed!", `mypy` "Success: no issues found in 121 source files".
 
 - **03.12.2026 20:25** Development agent (MKC-32): PR #430 opened at 20:21:34 (createdAt 2026-12-03T19:21:34Z) on head `eec7e5c` after one gate run: exit 0, `3195 passed, 5 skipped, 24 deselected, 6 warnings in 586.01s (0:09:46)`, "pre-PR gate: all steps passed"; `--body` and `--pr 430` checks exit 0; #32, #419, #420, #421 on `Testing`. Then the coordinator's rulings on the PR (section "Coordinator rulings on PR #430"); red tests for them: `6 failed, 33 passed in 76.00s (0:01:15)` over `test_e4_dev.py` and `test_e4_runner.py`. Test agent's test changed (ruling 1): baseline `kill_at_turn` repeats 2 (the save and the enqueue), `kill_during_approval` 1.
