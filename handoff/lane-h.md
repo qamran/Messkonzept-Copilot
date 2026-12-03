@@ -64,6 +64,7 @@ Files in `backend/tests/safeguards/`: `conftest.py` (the migrated test database,
 
 ## Recent log
 
+- **03.12.2026 19:53** Development agent: `mkc eval e5` (one appended block in `cli.py`); `uv run pytest tests/safeguards -q`: "58 passed".
 - **03.12.2026 19:53** Development agent: `mkc.eval.e5` (`CASE_KEYS`, `CaseResult`, `run_e5`, `e5_report`, `database_name`); `uv run pytest tests/safeguards -q`: "3 failed, 55 passed in 15.49s" (the three CLI tests).
 - **03.12.2026 19:52** Development agent: `mkc.eval.e5_cases` (the eleven cases and their attack texts).
 - **03.12.2026 19:52** Development agent: `mkc.eval.e5_lab` (scripted attacker, memory blob store, spy getter, labelled runs, cleanup).
