@@ -9,7 +9,14 @@ every row; `POST /api/advisor/rules/{rule_id}` verifies a `needs_review` row (40
 
 MKC-38 (decision 111): `POST /api/advisor/recommend` (any signed-in user, body `SiteFacts`)
 returns the `Recommendation` after `check_citations`; a failed check is a 500, never the
-recommendation. It calls no model, so it needs no model client.
+recommendation. The recommendation itself needs no model client (rules and the catalogue).
+
+MKC-51 and MKC-367 (decisions 128, 135 and 136): when a concept is recommended, the route
+attaches the legal reasons. Their model calls are one query embedding and up to three
+guard decisions (the injection guard), under one overall deadline
+(`MKC_LEGAL_REASONS_DEADLINE_SECONDS`) in a bounded pool with their own session; an expired
+deadline or a busy pool gives `unavailable`, never a slower recommendation. Without a
+recommended concept `legal_reasons` is null and no model is asked.
 """
 
 import logging
@@ -42,7 +49,7 @@ from mkc.db.session import get_engine
 from mkc.decision.client import DecisionClient
 from mkc.models.client import ModelClient
 from mkc.models.types import ModelError
-from mkc.rag.answer import find_legal_reasons  # MKC-51
+from mkc.rag.answer import legal_reasons_within  # MKC-51, MKC-367
 from mkc.rag.embeddings import QueryEmbedder  # MKC-51
 from mkc.reference.lbs import load_lbs
 
@@ -184,6 +191,7 @@ def recommendation(
     session: Db,
     embedder: Annotated[QueryEmbedder | None, Depends(get_query_embedder)],  # MKC-51
     decisions: Annotated[DecisionClient | None, Depends(get_decision_client)],  # MKC-51
+    settings: Annotated[Settings, Depends(get_settings)],  # MKC-367
 ) -> Recommendation:
     try:
         rec = recommend_site(session, body)
@@ -192,5 +200,14 @@ def recommendation(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=CITATION_FAILED
         ) from None
-    legal = find_legal_reasons(session, body, embedder=embedder, decisions=decisions)  # MKC-51
+    if not rec.concepts:  # MKC-367: no recommended concept, no search (decision 136)
+        return rec
+    legal = legal_reasons_within(  # MKC-51, MKC-367: the deadline (decision 135)
+        session.get_bind(),
+        body,
+        embedder=embedder,
+        decisions=decisions,
+        deadline=settings.legal_reasons_deadline_seconds,
+        min_cosine=settings.rag_min_cosine,
+    )
     return rec.model_copy(update={"legal_reasons": legal})  # MKC-51
