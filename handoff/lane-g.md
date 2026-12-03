@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 11: MKC-391 workflow checks; wave 10 history below)
 
-**Last updated:** 03.12.2026, 20:15
+**Last updated:** 03.12.2026, 20:30
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -85,7 +85,13 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - Spend: none (no live call).
 - Follow-ups: the mutation pass's two are fixed in this ticket; one open (the `git init` rule's known limits, in "Mutation follow-up fixes").
 
-- `MKC-310` (`#310`): built (sub-issues MKC-310.1 to 310.3, #387–#389); PR #390 open (assigned to `qamran`), #310 and #387–#389 in `Testing`; the test agent's mutation pass is done. Next: review. Ruling: the retry sits inside the frontend job's `Vercel CLI (pinned)` step (a step `timeout-minutes` alone kills the step and retries nothing): each attempt under an inner `timeout`, one retry, a step `timeout-minutes` above both attempts; no new action; no change to the deploy steps. Decision 134.
+## Done
+
+- `MKC-310` (`#310`): PR #390 merged 03.12.2026 12:39 as `21ed5ea`; #310 and sub-issues #387–#389 closed and Done. Ruling: the retry sits inside the frontend job's `Vercel CLI (pinned)` step (a step `timeout-minutes` alone kills the step and retries nothing): each attempt under an inner `timeout`, one retry, a step `timeout-minutes` above both attempts; no new action; no change to the deploy steps. Decision 134.
+- `MKC-360` (`#360`): PR #379 merged 03.12.2026 10:23 as `0d9902f`; #360 and sub-issues #370–#372 closed and Done. Ruling: scan `--log-opts HEAD` (the checked-out HEAD: on a PR the merge ref, so `main` plus the PR's commits; on a push `main`), a second self-test step, the first self-test and `fetch-depth: 0` unchanged.
+- `MKC-334` (`#334`): PR #349 merged 03.12.2026 01:18 as `23c5079` after the review agent's round 2 PASS. The tests and mutation pass are in this file's git history at `23c5079`.
+
+The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ### Tests for MKC-310 (test agent, 03.12.2026)
 
@@ -109,11 +115,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - Gap tests, `backend/tests/test_vercel_cli_retry_mutants.py` (new file, `0bc2087`, 18 cases), red against the mutant and green on the real code: each builds a frontend job around one step and expects the rule's own message (inclusive limits `60`, `60s`, `1m`, `600`, `600s`, `10m`; `59s`, `59`, `601`, `601s`, `30m` named; a bare number is seconds; different limits; 3 attempts; `exit 1` only inside the loop; `|| true` alone; no job limit).
 - Counts after: 20 tried, 18 killed, 2 survived (both E). The nine gap mutants re-run against the new file: 9 killed. `uv run pytest tests/test_vercel_cli_retry_mutants.py -q`: `18 passed`. No production code changed.
 
-### MKC-360 (done, PR #379 merged)
-
-- `MKC-360` (`#360`): built (sub-issues #370–#372): the scan range, the second self-test, the `check_workflows.py` rules, decision 133; PR #379 open (assigned to `qamran`), #360 and #370–#372 in `Testing`. Ruling: scan `--log-opts HEAD` (the checked-out HEAD: on a PR the merge ref, so `main` plus the PR's commits; on a push `main`), a second self-test step, the first self-test and `fetch-depth: 0` unchanged.
-
-### Tests (test agent, 03.12.2026)
+### Tests for MKC-360 (test agent, 03.12.2026)
 
 - `backend/tests/test_gitleaks_range.py`: pins the `gitleaks` job in `ci.yml` (job text via `check_workflows.job_text`) and `check_workflows.problems()` on a tmp copy of `.github/` with the job mutated. `check_workflows.py` had no pytest before; its rules were its own check.
   - The pinned range is `--log-opts HEAD` (also `--log-opts=HEAD`, quoted or not). No `--all`, no `..`, no `github.event`/`base_ref`/`head_ref` in the job, no `if:` on the job or the scan step.
@@ -148,7 +150,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
   - the step printed `Range scan passed (exit 0); the default scan caught the side branch (exit 1).` and exited 0
 - The real scan in this worktree, `gitleaks git . --redact --no-banner --log-opts HEAD`: `1370 commits scanned`, `no leaks found`, exit 0 (`git rev-list --count HEAD`: 1474, `--all`: 1482; gitleaks' count leaves out merge commits).
 
-### Mutation pass (test agent, 03.12.2026)
+### Mutation pass for MKC-360 (test agent, 03.12.2026)
 
 - 72 hand mutants, one at a time, each reverted with `git checkout`: 41 on the `gitleaks` job in `ci.yml`, 31 on `gitleaks_problems` and its helpers in `scripts/check_workflows.py`. Killed = `tests/test_gitleaks_range.py` or `python scripts/check_workflows.py` fails.
   - Range flag (10): removed, `--all`, `main`, `HEAD~1`, `--first-parent HEAD`, `--log-opts=HEAD`, `origin/main..HEAD`, `HEAD --all`, `HEAD^`, `--branches`. All killed.
@@ -160,16 +162,13 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - Gap tests, `backend/tests/test_gitleaks_range_mutants.py` (new file, `224cd13`), red against the mutant and green on the real code: 7 shell tests on `ci.yml` (no `|| true` or `continue-on-error`; every error branch of both self-tests has `::error::` and `exit 1`; `var=$?` right after each scan and each check reads the right variable; side branch, key, `add`, `commit`, return to `main`, then scan, in that order; first self-test captures its exit code; the checksum check), 25 cases that mutate the job and expect the rule's own message, 3 spellings of the range and a comment that names a forbidden word, both of which must be accepted.
 - Counts after: 72 tried, 69 killed, 3 survived (`j5` E, `s13` E, the `/tmp` rule NE). `s9` is also killed mechanically, because the "no side branch" case looks for the text `checkout -b side`; it stays E. `uv run pytest tests/test_gitleaks_range.py tests/test_gitleaks_range_mutants.py -q`: `57 passed`.
 
-## Done
-
-- `MKC-334` (`#334`): PR #349 merged 03.12.2026 01:18 as `23c5079` after the review agent's round 2 PASS. The tests and mutation pass are in this file's git history at `23c5079`.
-
 ## Next steps
 
 1. MKC-391: the review agent, once `gh pr checks` is green.
 
 ## Recent log
 
+- **03.12.2026 20:30** Development agent: docs-drift fix: MKC-310 and MKC-360 moved from "In progress" to "Done" (PR #390 merged 03.12.2026 12:39 as `21ed5ea`, #310 and #387–#389 closed; PR #379 merged 03.12.2026 10:23 as `0d9902f`, #360 and #370–#372 closed, times from `gh`); their wave 10 sections stay below "Done" as history. Only MKC-391 is in progress.
 - **03.12.2026 20:15** Development agent: MKC-391 docs-fresh pass: "Mutation follow-up fixes" lists the known limits of the `git init` rule (a redirect, `--template`, `--separate-git-dir`) as a follow-up; markdownlint on this file and the design doc: `Summary: 0 error(s)`.
 - **03.12.2026 20:12** Development agent: MKC-391 mutation follow-ups fixed: `GITLEAKS_INIT` reads the `git init` command's own target (it stops at `&&`, `;`, `||`, `|`), and `VERCEL_CLI_NEGATED` refuses a negated install condition (`if !`) with its own problem line. The eight test files (the three gaps files, the three Vercel CLI files, the two gitleaks files): `171 passed in 23.05s`; `python scripts/check_workflows.py` exit 0. Decision 161 (1) and (4) updated.
 - **03.12.2026 20:11** Development agent: MKC-391 mutation follow-ups, red tests in `backend/tests/test_workflow_checks_wave10_gaps_dev.py`: a `/tmp/` path after the `git init` command (`&&`, `;`, `||`, `|`) must not count, a `/tmp/` target before another command must be accepted, and a negated install condition (`if !`) must give a line containing `negated` and `if !`. `uv run pytest tests/test_workflow_checks_wave10_gaps_dev.py -q`: `14 failed, 12 passed in 0.40s`.
