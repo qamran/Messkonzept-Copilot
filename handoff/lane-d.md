@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 20:00
+**Last updated:** 03.12.2026, 20:01
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -242,7 +242,8 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
-- **03.12.2026 20:00** Development agent: MKC-52.2 (`#416`): the set's `source` rule relaxed to the pinned prefix; `tests/eval/test_e7_set.py tests/eval/test_e7_set_more.py`: `24 passed`. All 17 `scripts/check_*.py` pass.
+- **03.12.2026 20:01** Development agent: MKC-52.2 (`#416`): the `source` pattern's word boundary restored; `tests/eval/test_e7_set.py tests/eval/test_e7_set_more.py`: `24 passed in 0.45s`; `ruff check`, `ruff format --check` clean.
+- **03.12.2026 20:00** Development agent: MKC-52.2 (`#416`): the set's `source` rule relaxed to the pinned prefix (this commit's pattern held a control character in place of the word boundary and failed 6 set tests; corrected in the next entry). All 17 `scripts/check_*.py` pass.
 - **03.12.2026 19:57** Development agent: MKC-52.4 (`#418`): decisions 152–154, ADR 004, the backlog entry, the runbook's E7 section, and this file's rulings, "Built", "Widened contract", "For the status doc" and "Follow-ups" sections.
 - **03.12.2026 19:55** Development agent: MKC-52.3 (`#417`): `mkc eval e7` prints a `ModelConfigError`'s message (the embedder runs only with `MKC_MODEL_MODE=live`); `tests/eval/test_e7_product_path.py tests/eval/test_e7_cli.py`: `17 passed in 6.95s`.
 - **03.12.2026 19:53** Development agent: MKC-52.3 (`#417`): `e7.why_answerer`, the `mkc eval e7` block in `cli.py`, own tests `tests/eval/test_e7_product_path.py` (`13 passed in 4.76s`); the five red files: `71 passed in 7.21s`.

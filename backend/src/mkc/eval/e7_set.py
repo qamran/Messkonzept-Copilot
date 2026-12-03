@@ -28,7 +28,7 @@ from mkc.rag.sources import DEFAULT_SOURCES_PATH, load_sources
 SET_FILE = Path(__file__).resolve().parents[4] / "eval" / "e7" / "questions.yaml"
 SPLITS = ("dev", "test")
 
-_SOURCE = re.compile(r"^(MsbG|EnWG) §§? \d+[a-z]?")
+_SOURCE = re.compile(r"^(MsbG|EnWG) §§? \d+[a-z]?\b")
 """Starts with the law and a paragraph: `MsbG § 29`, `EnWG § 14a`, `MsbG §§ 29, 30`."""
 _RECORD_KEY = re.compile(r"^[^:\s]+:\S+$")
 
@@ -100,7 +100,7 @@ def _item_problems(item: Question, source_ids: set[str]) -> list[str]:
     if not item.question.strip():
         problems.append(f"{item.id}: empty question")
     if not _SOURCE.match(item.source):
-        problems.append(f"{item.id}: source {item.source!r} does not start `MsbG § n` or `EnWG § n`")
+        problems.append(f"{item.id}: source {item.source!r} is not `MsbG § n…` or `EnWG § n…`")
     if item.record_key is not None and not _RECORD_KEY.match(item.record_key):
         problems.append(f"{item.id}: record_key {item.record_key!r} is not <operator>:<number>")
     if not item.gold:
