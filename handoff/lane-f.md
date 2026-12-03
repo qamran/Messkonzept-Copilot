@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 03.12.2026, 19:42
+**Last updated:** 03.12.2026, 20:00
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,15 +14,22 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-43 (`#43`, public read-only demo)
 
-- **State:** the test agent's red tests are committed (`923f4e3` to `663d2db`; the lane file in `456fdad` and the commit after `663d2db`), not pushed. Next: the development agent (sub-issues, build, gate, PR).
+- **State:** built by the development agent on top of the test agent's red tests (`923f4e3` to `663d2db`): the backend routes, the settings, `mkc demo build`, the Helm value, the page, the README link and the docs. Sub-issues MKC-43.1 to 43.3 (`#422`, `#423`, `#425`), all `In progress` until the PR opens. Next: the gate, the PR, then the test agent's mutation pass.
 
 #### Coordinator rulings (03.12.2026)
 
 1. Visitors use the demo without signing in, at zero LLM cost. Public API routes under one prefix (`/api/public/...`) in a new `backend/src/mkc/api/public.py`: the catalogue (approved records only, read-only), the comparison view's data, precomputed advisor examples, and nothing that writes. The ticket's named tests: `test_public_routes_make_no_model_calls` (a ModelClient/EmbeddingClient/DecisionClient spy: zero calls across every public route), `test_public_routes_rate_limited` (a per-client limit, 429 after it; the limit from a setting; read the client address safely behind the Traefik proxy), `test_public_routes_are_read_only` (no POST/PUT/PATCH/DELETE under the prefix; no DB write).
-2. Precomputed advisor examples: a fixed list of example sites whose results come from the deterministic matching (rule table, catalogue, citations) with no model call, stored in a table or a data file and served as they are. A CLI command (one `mkc demo ...` block in `cli.py`) builds them with no model call; the coordinator runs it in production after the deploy. No explanation text that would need a model.
+2. (Amended by ruling 1 of the second list below: the examples are computed, not stored.) Precomputed advisor examples: a fixed list of example sites whose results come from the deterministic matching (rule table, catalogue, citations) with no model call, stored in a table or a data file and served as they are. A CLI command (one `mkc demo ...` block in `cli.py`) builds them with no model call; the coordinator runs it in production after the deploy. No explanation text that would need a model.
 3. Frontend: public pages without sign-in (e.g. `/demo`), showing the catalogue, the comparison, the examples and a "how it works" panel (the pipeline: fetch, extract, human approval, catalogue, advisor; plain English). One route block in the router, a new `frontend/src/pages/demo/` folder, a public fetch helper that sends no token.
 4. README: one line linking the demo (the success criterion); check `scripts/check_readme.py` still passes.
 5. Grants: `mkc/api/public.py`, one `include_router` line in `app.py`, an append block in `config.py`/`.env.example` (rate limit), the `mkc demo` CLI block, the frontend files above, one README line, tests in `backend/tests/api/` (or a new `backend/tests/public/`) and frontend tests. Read-only use of `mkc/advisor/` and `mkc/api/catalogue.py`. Decisions 155 to 157. A migration (a table for the examples) only with the coordinator's go; a data file is preferred.
+
+#### Coordinator rulings on the test agent's questions (03.12.2026)
+
+1. Examples storage: computed, not stored in the pod. `GET /api/public/examples` computes the examples from the fixed default sites with the deterministic `recommend_site` (no model, embedding or decision client; `legal_reasons` null; no database write) against the live catalogue and rule table, cached per app for a few minutes. `mkc demo build` stays as a preview that writes the same JSON to a file; when `MKC_DEMO_EXAMPLES_FILE` is set and the file exists, the route serves that file as stored. Decision 155.
+2. `MKC_TRUSTED_PROXIES` in production: granted. The Helm chart's `values.yaml` sets `10.42.0.0/16` (the k3s pod network Traefik runs in); the runbook has a section "Public demo". Decision 156.
+3. Default sites: a constant in `public.py` (no Dockerfile change). Decision 157.
+4. Operators: "catalogue operators only" is accepted (production has Berlin records only). Decision 157.
 
 #### Red tests (test agent, 03.12.2026)
 
@@ -49,12 +56,45 @@ Red run (03.12.2026, 19:39, on `663d2db`; `DATABASE_URL=postgresql://mkc:mkc@127
 - Not run against a throwaway implementation: writing a stub into the worktree was refused (the test agent writes no production code), so satisfiability rests on reading the code.
 - `python scripts/commit_report.py origin/main`: over 200 lines, to disclose in the PR: `923f4e3` 291 lines and `d1a7310` 219 lines (test files).
 
+#### Built (development agent, 03.12.2026)
+
+- `backend/src/mkc/api/public.py`: `build_router(settings)` with its own `RateLimiter` (a fixed window of one minute per client, 429 with `Retry-After`) and `ExamplesCache`; `client_address` (the peer, or for a trusted peer the rightmost `X-Forwarded-For` entry that is not a trusted proxy); `DEFAULT_SITES` (five synthetic Berlin sites); `build_examples`, `load_sites`, `write_examples` for the CLI. The catalogue routes call `mkc.api.catalogue`'s own functions (that file is unchanged).
+- `backend/src/mkc/api/app.py`: one `include_router` line. `config.py` and `.env.example`: one block (`public_rate_limit_per_minute` 120, `trusted_proxies`, `demo_examples_file`, `demo_examples_cache_seconds` 300). `cli.py`: the `mkc demo build [--sites FILE] [--out FILE]` block.
+- `deploy/helm/mkc/values.yaml`: `MKC_TRUSTED_PROXIES: 10.42.0.0/16` under `env` (it reaches the pods through the ConfigMap). `python scripts/check_helm.py` exits 0. `helm` is not on this PC's PATH, so `helm lint` was not run here; CI runs it.
+- Frontend: `src/lib/publicApi.ts`, `src/pages/demo/DemoPage.tsx`, one route block in `src/App.tsx` (`/demo`, outside `RequireAdmin`).
+- Docs: decisions 155 to 157 (design section 18, all three used), feature 61's line, the backlog's "As built", the runbook's section "Public demo", one README line.
+- Own tests: `backend/tests/public/test_demo_computed.py` (15), `test_public_limiter_units.py` (25), `frontend/src/pages/demo/DemoPage.gaps.test.tsx` (8).
+- Targeted runs (03.12.2026, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`): `uv run pytest tests/public -q`: `76 passed`; frontend `npm run lint`, `npm run typecheck` and `npm run build` exit 0, `npm test`: `Test Files  90 passed (90)`, `Tests  472 passed (472)`.
+- Commits over 200 lines, to disclose in the PR: `923f4e3` (291) and `d1a7310` (219), the test agent's; `187c162` (261), the routes with the limiter and its unit tests.
+- Commit trailers: the development agent's commits carry `Co-Authored-By: Claude Fable 5.2` (the model that wrote them), not the brief's Opus line.
+
+#### Changed tests of the test agent (reasons for the PR body)
+
+1. `tests/public/stage.py` `public_paths`: it now also reads the routes of included routers. FastAPI 0.165 keeps an included router as one entry of `app.routes` without a `path`, so the helper found no public route and `test_the_named_public_routes_exist`, `test_public_routes_make_no_model_calls` and `test_public_routes_are_read_only` could not pass with any router. The assertions are unchanged.
+2. `tests/public/test_public_routes.py`: `test_the_examples_before_the_first_build_are_empty` became `test_the_examples_without_a_stored_file_are_computed`. Coordinator ruling 1: nothing is stored, so there is no empty state before a build; without a file the route answers the default sites, each with status `none` on an empty catalogue. One fixture docstring line follows.
+3. Docstrings only in `stage.py` and `test_demo_examples.py`: "served as stored, `[]` before the first build, never recomputed" became "computed, or a stored file's examples as they are" (ruling 1). No assertion of `test_demo_examples.py` changed: the file override keeps its storage tests green as written.
+
+#### For the status doc (the coordinator writes it)
+
+- MKC-43 (feature 61): the public demo at `/demo` and `GET /api/public/catalogue`, `/comparison`, `/examples`; no sign-in, GET only, no model call, no database write.
+- Decisions 155 (examples computed from five fixed synthetic Berlin sites, cached 300 s per app, nothing stored; `mkc demo build` is a preview), 156 (120 requests per client and minute, 429; `X-Forwarded-For` only from `MKC_TRUSTED_PROXIES`, set to `10.42.0.0/16` in the chart), 157 (the routes reuse the signed-in catalogue functions; the page and its token-free fetch helper).
+- Tests: `backend/tests/public/` 76 tests; frontend 4 new test files (`publicApi.test.ts`, `DemoPage.test.tsx`, `DemoPage.gaps.test.tsx`, `App.demo.test.tsx`).
+- LLM spend: none. No live call was made.
+- No migration, no new dependency.
+
+#### Follow-ups for the coordinator
+
+1. After the deploy: read `/api/public/examples` in production. The five default sites were chosen from the shipped `rules.yaml` without sight of the production catalogue; an example with status `none` needs another site or a rule sync.
+2. After the deploy: check whether Traefik sees the visitor's address (runbook "Public demo"). With k3s ServiceLB and `externalTrafficPolicy: Cluster` it sees a cluster address; all visitors then share one bucket of 120 per minute (safe, but stricter).
+3. The rate limit is in memory per API pod; with more than one replica the limit is per replica. A shared counter is not needed for one replica.
+4. No nav link to `/demo` (not granted). The home page could link it in a later ticket.
+
 #### Pinned interfaces
 
-- `mkc.api.public`, included by `create_app`; routes under `/api/public`, GET only, no sign-in: `GET /api/public/catalogue` and `GET /api/public/comparison` (the same JSON as `GET /api/catalogue` and `GET /api/catalogue/comparison`), `GET /api/public/examples` (`{"examples": [...]}`, an empty list before the first build). No path parameters under the prefix.
-- Settings (environment, appended to `config.py`): `public_rate_limit_per_minute` (`MKC_PUBLIC_RATE_LIMIT_PER_MINUTE`, a positive default), `trusted_proxies` (`MKC_TRUSTED_PROXIES`, comma-separated addresses or CIDR ranges, default empty), `demo_examples_file` (`MKC_DEMO_EXAMPLES_FILE`). The limiter reads the limit from the `Settings` given to `create_app`, keeps its counter per app and per client over all public routes, answers 429 over it, and leaves every other route alone.
+- `mkc.api.public`, included by `create_app`; routes under `/api/public`, GET only, no sign-in: `GET /api/public/catalogue` and `GET /api/public/comparison` (the same JSON as `GET /api/catalogue` and `GET /api/catalogue/comparison`), `GET /api/public/examples` (`{"examples": [...]}`: the default sites computed, or a stored file's examples as they are). No path parameters under the prefix.
+- Settings (environment, appended to `config.py`): `public_rate_limit_per_minute` (`MKC_PUBLIC_RATE_LIMIT_PER_MINUTE`, a positive default), `trusted_proxies` (`MKC_TRUSTED_PROXIES`, comma-separated addresses or CIDR ranges, default empty), `demo_examples_file` (`MKC_DEMO_EXAMPLES_FILE`, an override), `demo_examples_cache_seconds` (`MKC_DEMO_EXAMPLES_CACHE_SECONDS`). The limiter reads the limit from the `Settings` given to `create_app`, keeps its counter per app and per client over all public routes, answers 429 over it, and leaves every other route alone.
 - Client address: the TCP peer; only a peer inside `trusted_proxies` makes the app read `X-Forwarded-For`, from the right, taking the first address that is not a trusted proxy.
-- `mkc demo build [--sites FILE]`: a YAML list of `{id, title, facts}`; writes `{"examples": [{id, title, facts, recommendation}]}` to `demo_examples_file`; `recommendation` is `recommend_site(session, facts)` as JSON; exit 0, or 2 for a bad sites file (nothing written); no model client, no DB write. Without `--sites`: the shipped default list (at least 3, unique ids, catalogue operators only, fixed).
+- `mkc demo build [--sites FILE] [--out FILE]` (a preview): a YAML list of `{id, title, facts}`; writes `{"examples": [{id, title, facts, recommendation}]}` to `--out` or `demo_examples_file`; `recommendation` is `recommend_site(session, facts)` as JSON; exit 0, or 2 for a bad sites file (nothing written); no model client, no DB write. Without `--sites`: the shipped default list (at least 3, unique ids, catalogue operators only, fixed).
 - Frontend: `src/lib/publicApi.ts` exports `publicFetch(path)`, `fetchPublicCatalogue()`, `fetchPublicComparison()`, `fetchPublicExamples()` (the `examples` array) and the type `DemoExample`; `src/pages/demo/DemoPage.tsx` exports `DemoPage` (no props); the route `/demo` in `App.tsx`, outside `RequireAdmin`.
 - README: a Markdown link to `https://messkonzept-copilot.vercel.app/demo`.
 
@@ -68,7 +108,7 @@ Red run (03.12.2026, 19:39, on `663d2db`; `DATABASE_URL=postgresql://mkc:mkc@127
 - The page and App tests mock `@/lib/api` with `apiFetch` only: `publicApi.ts` may import nothing else from it. A concept's code and its marker sit in the concept's list item.
 - The demo page may reuse `components/catalogue/ComparisonTable` and `OperatorConcepts` read-only; no nav link (not granted).
 
-#### Open questions for the coordinator
+#### The test agent's questions (answered by the rulings above)
 
 1. Storage of the built examples: a file written by `mkc demo build` inside a pod is lost on restart or redeploy, and only the pod that ran the build would see it. A data file baked into the image (built from the production catalogue and committed) or a table (migration 0022) would survive. The tests pin the file setting; a table would change only the storage assertions of `test_demo_examples.py`.
 2. `MKC_TRUSTED_PROXIES` in production needs a Helm value (`deploy/`), outside this lane's grants. Without it every visitor behind Traefik shares one bucket (safe, but a stricter limit).
@@ -77,11 +117,12 @@ Red run (03.12.2026, 19:39, on `663d2db`; `DATABASE_URL=postgresql://mkc:mkc@127
 
 ## Next steps
 
-1. Development agent: sub-issues, build `mkc/api/public.py`, the settings, the `mkc demo` block, the frontend, the README line; decisions 155 to 157; gate and PR.
+1. Development agent: `bash scripts/pre_pr.sh` on the head, the PR body, push, open the PR, the ticket and sub-issues to `Testing`.
 2. Test agent: mutation pass (at most 20 mutants) after the build.
 
 ## Recent log
 
+- **03.12.2026 20:00** Development agent (MKC-43): built on the red tests: settings (`bb1343a`), the public routes with the rate limit (`187c162`), the Helm value (`64efd13`), the computed examples (`a23fa22`), `mkc demo build` (`accd5be`), own tests (`cdf7351`), the README link (`5b9db7e`), the fetch helper, the page, the route and their gap tests (`f7476fd` to `9b4ebc9`), the docs (`834c224`). `uv run pytest tests/public -q`: `76 passed`; `npm test`: `Tests  472 passed (472)`. Sub-issues `#422`, `#423`, `#425` created and linked.
 - **03.12.2026 19:41** Test agent (MKC-43): review fixes (`07367f6`, `663d2db`): the spy before the app, the default sites need not cover SachsenNetze, the page tests find a concept by its title; red run unchanged (backend 29 failed, 7 passed; frontend 3 files failed).
 - **03.12.2026 19:32** Test agent (MKC-43): red tests committed (`923f4e3` to `bad4520`): backend 29 failed (404, no demo command, no README link, no settings), 7 guards pass; frontend 3 files failed (2 missing modules, no `/demo` route).
 - **02.12.2026 20:17** Development agent: docs-fresh pass after the mutation pass: the status doc section and the backlog's "As built" name `test_catalogue_view_mutants.py` and `catalogue.marker.test.ts`; "Last updated" no later than the last commit.
