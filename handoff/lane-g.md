@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 10: gitleaks range, Vercel CLI retry)
 
-**Last updated:** 03.12.2026, 09:19
+**Last updated:** 03.12.2026, 09:20
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -11,7 +11,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-360` (`#360`): red tests committed (test agent); development agent building (sub-issues #370–#372). Ruling: scan `--log-opts HEAD` (the checked-out HEAD: on a PR the merge ref, so `main` plus the PR's commits; on a push `main`), a second self-test step, the first self-test and `fetch-depth: 0` unchanged.
+- `MKC-360` (`#360`): built (sub-issues #370–#372): the scan range, the second self-test, the `check_workflows.py` rules, decision 133; the gate and the PR next. Ruling: scan `--log-opts HEAD` (the checked-out HEAD: on a PR the merge ref, so `main` plus the PR's commits; on a push `main`), a second self-test step, the first self-test and `fetch-depth: 0` unchanged.
 
 ### Tests (test agent, 03.12.2026)
 
@@ -19,7 +19,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
   - The pinned range is `--log-opts HEAD` (also `--log-opts=HEAD`, quoted or not). No `--all`, no `..`, no `github.event`/`base_ref`/`head_ref` in the job, no `if:` on the job or the scan step.
   - The scan step is the one running `gitleaks git .`. The first self-test is the `Self-test...` step with `gitleaks dir` (its `/tmp/leaktest` command, `"ghp_" "$suffix"`, `-ne 1` check and message are pinned as they are). The second self-test is another step whose name starts `Self-test`, with `git init`, a side branch (`git checkout -b`, `git switch -c` or `git branch`), the key built as `"ghp_" "$suffix"`, a `git commit`, a `gitleaks git` scan carrying the scan step's exact range flag with an exit 0 check (`"$x" -ne 0`/`-eq 0`), and at least one `gitleaks git` scan without `--log-opts HEAD` with an exit 1 check (`"$x" -ne 1`/`-eq 1`). It works under `/tmp/<name>`, never `GITHUB_WORKSPACE`. Both self-tests come before the scan step.
   - `check_workflows.problems()` must return a line containing `gitleaks` when, in a copy: the range is removed, the range is `--all`, the scan step is gone, the first self-test is gone, the second self-test is gone, the second self-test has no positive control scan, or its range is `main` instead of `HEAD`. On the real repo `problems()` stays `[]`.
-  - Not covered: running the self-test script (needs the binary, CI only; a skipping pytest would not be a pass). The development agent should still run the new step's shell once locally with the Windows binary (see below).
+  - Not covered: running the self-test script (needs the binary, CI only; a skipping pytest would not be a pass). The development agent ran the new step's shell once locally with the Windows binary (see "Local run of the second self-test").
 - Counts at the red commit, `uv run pytest tests/test_gitleaks_range.py -q`: `16 failed, 5 passed in 6.69s`. The 5 green guards: first self-test unchanged, no `if:` on the scan, `fetch-depth: 0`, no committed key shape, the repo passes `check_workflows.problems()`. Each red test fails on an assertion (no `--log-opts` on the scan step, one self-test instead of two, `problems()` empty for a broken copy, "the mutation changed nothing").
 
 ### Empirical check of `--log-opts` (gitleaks 8.30.1, windows_x64 zip, 03.12.2026)
@@ -54,10 +54,13 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Next steps
 
-1. Development agent: sub-issues, then the `ci.yml` scan range and the second self-test, `check_workflows.py` rules, decision 133, status doc section `## gitleaks range (MKC-360)`.
+1. Development agent: the gate, the PR, the CI `gitleaks` job log check.
+2. Test agent: the mutation pass on the PR.
+3. After MKC-360 is merged (the coordinator says when): MKC-310 on `mkc-310-vercel-cli-retry`.
 
 ## Recent log
 
+- **03.12.2026, 09:20** Development agent: MKC-360.3: decision 133 in the design doc section 18; the status doc section `## gitleaks range (MKC-360)`, the decision rows of wave 10 (the coordinator's text from `b9fb804`, so the merge is clean) and its stamp. ADR 005, the design doc's CI notes and the runbook name the `gitleaks` job only as a required check, so they need no change; the status doc's MKC-6 line ("full history") records MKC-6 and stays.
 - **03.12.2026, 09:19** Development agent: MKC-360.1 and 360.2: `check_workflows.gitleaks_problems` reports, each with "gitleaks" in the line: a scan without `--log-opts HEAD` or with `--all` or a `..` range, no or two scan steps, an event-specific range, an `if:`, no `fetch-depth: 0`, a missing or changed first self-test, a missing range self-test, one without the side branch, the runtime key, the scan step's exact range with exit 0 or the positive control with exit 1, and a self-test after the scan. `tests/test_gitleaks_range.py`: `21 passed in 0.43s`; `check_workflows.py` exit 0.
 - **03.12.2026, 09:18** Development agent: MKC-360.2: the second self-test step (`Self-test, the scan range leaves out a side branch`) before the scan: a throwaway repo in `/tmp/rangetest` (`git init -b main`, its own user name and email), the key built at runtime on branch `side`, back on `main`; the scan with `--log-opts HEAD` must exit 0, the default scan (the positive control) must exit 1. Local run with the Windows binary: see "Local run of the second self-test".
 - **03.12.2026 09:18** Development agent: sub-issues MKC-360.1 to 360.3 (#370–#372) created (board, parent #360, assigned, `In progress`). MKC-360.1: the scan step runs `gitleaks git .` with `--log-opts HEAD`; the workflow comment says what HEAD is on a PR and on a push.
