@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 03.12.2026, 03:55
+**Last updated:** 03.12.2026, 09:10
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -128,6 +128,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-305 done** (lane G, wave 9; PR #366 merged 03.12.2026 03:08 as `4a8bb1f`, deployed; a coordinator ticket built by lane agents; decision 132, extends decision 131): written times are never later than their commits. `scripts/pr_docs_report.py` fails a `**Last updated:**` line or `- **dd.MM.yyyy HH:MM**` log entry in `HANDOFF.md`, a lane file or the status doc that is later than the committer time of the branch commit that last wrote it (`git blame`, minute precision; a correcting commit clears it; lines from `main` and `handoff/TEMPLATE.md` are not checked). CI's `docs` job now runs `python3 scripts/pr_docs_report.py --base origin/main` with the full history, and `scripts/pre_pr.sh` runs the same line. AGENTS.md "Restart files" names the check; `test_check_handoff.py` reads the template's stamp from the file. Sub-issues MKC-305.1 to 305.4 (#361–#364). **Spend:** none (no model call).
 - **Wave 9 follow-ups (coordinator log MKC-322, 03.12.2026):** MKC-360 (gitleaks scans only the PR's own history; one branch's false positive failed other PRs and once `main`'s `ci`, which held a deploy); MKC-365 (the final live evaluation run: E8, E2, the RAG floor, MKC-317's prompt wording); MKC-367 (legal reasons never hold up a recommendation). MKC-309's criterion 4 (three lane PRs with no stale-docs finding) was not met: PRs #349 and #359 each failed round 1 on stale doc lines.
 - **Wave 9 done (03.12.2026; coordinator log MKC-322 #322):** MKC-309, MKC-40, MKC-41, MKC-333, MKC-317, MKC-334, MKC-48, MKC-51 and MKC-305, each merged after a docs-drift pass and a Fable review and deployed; decisions 114–132 used, 117, 120 and 130 not used. No live model call in the wave. Pending in production, the user's tasks: `mkc advisor rules sync` (MKC-317) and the corpus load (MKC-51, a live embedding spend). **Next:** MKC-360 (gitleaks), MKC-367, the small fixes (MKC-311, MKC-310, MKC-288, MKC-333's two-dialog note) and MKC-365 at the end.
+- **Wave 10 started (03.12.2026; coordinator log MKC-369 #369):** lane G MKC-360 (gitleaks scans only the PR's own history, decision 133), then MKC-310 (Vercel CLI install timeout and retry, decision 134); lane D MKC-367 (legal reasons never hold up a recommendation, decisions 135–137); lane B MKC-311 (one Verify click verifies one rule, decision 138); lane A MKC-288 (revise a committed record, decisions 139–141). All cut from `main` `2483fd8`. No live model calls in the wave. MKC-37's sub-issues #296–#303, still open after PR #306, were closed.
 
 ## Key documents
 
@@ -218,7 +219,12 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 130 | lane E, runs page (MKC-333; not used) | 9 |
 | 131 | lane G, gate report (MKC-334) | 9 |
 | 132 | lane G, written times (MKC-305) | 9 |
-| 133– | later waves: the coordinator assigns blocks when a wave starts | 10 |
+| 133 | lane G, gitleaks range (MKC-360) | 10 |
+| 134 | lane G, Vercel CLI install (MKC-310) | 10 |
+| 135–137 | lane D, legal reasons deadline (MKC-367) | 10 |
+| 138 | lane B, verify once (MKC-311) | 10 |
+| 139–141 | lane A, revise a committed record (MKC-288) | 10 |
+| 142– | later waves: the coordinator assigns blocks when a wave starts | 11 |
 
 ## Open items
 
