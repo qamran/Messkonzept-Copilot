@@ -1,17 +1,37 @@
 # Lane B: Advisor
 
-**Last updated:** 03.12.2026, 00:51
+**Last updated:** 03.12.2026, 09:11
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (done, PR #316) → `MKC-317` (advisor: facts that separate 3.3, 4.2 and 5.2; PR #357)
-- **Branch and worktree:** `mkc-317-separating-facts` in `mkc-lanes/lane-b`, cut from `main` `0ebb9e3`
+- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (done, PR #316) → `MKC-317` (done, PR #357) → `MKC-311` (rule review: a double click on Verify, wave 10)
+- **Branch and worktree:** `mkc-311-verify-once` in `mkc-lanes/lane-b`, cut from `main` `2483fd8`
 - **Owns:** `backend/src/mkc/advisor/`, the advisor API routes (`/api/advisor/*`), the advisor UI pages and components (`frontend/src/pages/AdvisorPage*`, `frontend/src/pages/AdvisorRulesPage*`, `frontend/src/components/advisor/`, `frontend/src/lib/advisor*`)
-- **Decision numbers:** 121–123 (MKC-317, assigned by the coordinator, wave 9); 111–113 (MKC-38 used 111, MKC-315 112); 108–110 (MKC-37); MKC-36 used 65–66 (67 not used)
+- **Decision numbers:** 138 (MKC-311, wave 10); 121–123 (MKC-317, assigned by the coordinator, wave 9); 111–113 (MKC-38 used 111, MKC-315 112); 108–110 (MKC-37); MKC-36 used 65–66 (67 not used)
 
 ## In progress
 
-### MKC-317 (`#317`, advisor: facts that separate 3.3, 4.2 and 5.2)
+### MKC-311 (`#311`, rule review: a double click on Verify verifies the next rule)
+
+- **Rulings (coordinator, wave 10):** after a verify stay on the verified rule with "Next rule" elsewhere (the next rule opens only on that click); "Verify" disabled in flight; "Verified by" shows the signed-in user's full name, else primary email, else "you" for their own id, and "another admin" plus the id's last 4 characters for another id; no backend lookup.
+- **State:** red tests committed by the test agent (below). The development agent is next.
+
+#### MKC-311 red tests (test agent, 03.12.2026)
+
+`frontend/src/pages/AdvisorRulesPage.verifyOnce.test.tsx` (8 tests). Pinned names and texts:
+
+- Buttons "Verify" (exact), "Edit", "Next rule" (exactly one button of that name on the page, now and after a verify: the progress arrow or a text button replacing it).
+- After a verify the region of the verified rule stays and shows "Verified by <who>"; no button named "Verify" exists on the page until "Next rule" is clicked; the next rule then opens, unverified, with an enabled "Verify".
+- "Verify" is disabled while the request is in flight; one request only.
+- `<who>`: own Clerk id -> `fullName`, else `primaryEmailAddress.emailAddress`, else "you"; another id -> "another admin" and the last 4 characters (the id `user_admin_1` gives `in_1`), never the whole id. The page reads `useUser()` from `@clerk/react` (mocked in the tests with `id`, `fullName`, `primaryEmailAddress`).
+
+Result on the unchanged page: 4 failed (all "Verified by"), 4 passed. The double-click tests already pass: the current page keeps the verified rule open and replaces its buttons by the text, so they are regression pins; the production report's move to another rule is not reproducible from the page's state alone, so the development agent should check the page for a path that advances (for example `openId` unset after a re-fetch).
+
+Existing tests that match "verified by user_admin_1" (`AdvisorRulesPage.edit`, `.gaps`, `.review`, `.test`) will change with the new text and need a `@clerk/react` mock; the development agent changes them with a reason in the PR body.
+
+### Done earlier
+
+#### MKC-317 (`#317`, advisor: facts that separate 3.3, 4.2 and 5.2)
 
 - **Why (production, 02.12.2026):** PV surplus, a battery on its own inverter and an own generation meter "yes" gave 3.3, 4.2 and 5.2 at once. Their titles differ in "Erzeugungsmessung" / "Erzeugungsmessungen" and "Abgrenzungsmessung" / "ohne Abgrenzungsmessung"; no site fact covered either.
 - **Coordinator rulings (brief, 02.12.2026):** the new facts come from what the approved records print (the titles); derive (MKC-37) fills them, the questions (MKC-315) ask them with answer buttons, conditional candidates depend on them; fixtures shaped like 3.3, 4.2, 5.2 (synthetic, no live drafting run); migration `0021` only if the rule table needs columns (the tests need none: `when` is stored as JSON); if production's rule table must be re-derived after the deploy, the PR body says so (the coordinator runs `mkc advisor rules sync`). Criterion 2 (the user tries production) is a user task after the deploy.
