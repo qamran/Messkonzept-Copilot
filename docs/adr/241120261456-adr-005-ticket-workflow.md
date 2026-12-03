@@ -84,7 +84,7 @@ Issue numbers in the two repos would diverge if both held issues.
   - *Amended 03.12.2026 in MKC-396 (decision 142; wave 10: seven merges of `main` into open PRs, each with a conflict fix, a full gate and CI; the user: "we spend way too much time in reviews"):*
     - **Up to date only on a conflict:** see the branch protection change below.
     - **One writer for the status doc:** lanes never edit it; the coordinator writes it in the wave's coordinator PR. `scripts/pr_docs_report.py` fails a lane branch that changes it; its "the status doc names the ticket" check is a warning, on non-lane branches only.
-    - **Docs-only gate:** when only `.md` files changed since the last fully passing gate, `scripts/pre_pr.sh` skips the backend steps and carries that gate's pytest line forward, marked with its head. CI still runs every job.
+    - **Docs-only gate:** when only `.md` files outside `backend/` changed since the last fully passing gate (which ran on a tree with no uncommitted code), `scripts/pre_pr.sh` skips the backend steps and carries that gate's pytest line forward, marked with its head. CI still runs every job.
     - **No temporary state in the status doc:** `scripts/check_handoff.py` fails on "in review", "for review", "under review", "waiting", "waits", "pending" and "awaiting" in its ticket sections.
     - **No PR-naming commit:** the restart file need not name the PR; `--pr <n>` checks the body only.
 - **Branch protection on `main`:** PRs only; required CI checks (lint, types, tests, eval gate, Helm/kind); no force-push. A bot cannot formally approve its own PR, so the gate is green CI plus the review agent's verdict comment.

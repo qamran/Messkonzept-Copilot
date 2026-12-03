@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 03.12.2026, 16:38
+**Last updated:** 03.12.2026, 17:16
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -22,7 +22,7 @@ This is the living status document. It is updated whenever a decision is made or
   - `.gitignore` (PDFs, `.env*` except `.env.example`, renders, caches), `.env.example` (an empty value means "use the default": `Settings` ignores empty variables), `.pre-commit-config.yaml` (gitleaks, ruff, end-of-file fixer; install with `uvx pre-commit install`, which writes only `.git/hooks/pre-commit`; never run `pre-commit install --hook-type commit-msg`, as it moves the hand-written MKC-246 `commit-msg` hook to `commit-msg.legacy`, decision 131)
   - all tracked Markdown passes markdownlint
   - `.github/workflows/ci.yml`: backend (pgvector service; every backend test runs on Linux, none skipped), frontend (placeholder until MKC-7), gitleaks (fake-key self-test, full history), dependency-scan (pip-audit), docs (markdownlint, check scripts)
-  - the five jobs are required checks on `main`, branch must be up to date (decision 38, ADR 005)
+  - the five jobs are required checks on `main`, branch must be up to date (decision 38, ADR 005; since 03.12.2026 no longer required, decision 142)
   - `scripts/check_workflows.py` bans secrets and write permissions in every workflow. MKC-8 narrowed it for one job only (`packages: write` in `publish`, decision 41). MKC-10 narrowed it again: secrets only in `cd.yml`, only in jobs in the `production` environment (decision 47).
 - **MKC-7 details** (frontend skeleton with Clerk, merged in PR #91; plan `docs/superpowers/plans/251120261119-mkc-7-frontend-skeleton.md`), sub-issues MKC-7.1 to MKC-7.4 (#87–#90):
   - Clerk development instance for every environment (decision 39, ADR 002); the user created it, with the `role` session-token claim, the admin (the user's Google account) and a test user
@@ -604,7 +604,7 @@ User choices:
 - **What changed:**
   - **Branch protection:** `main` no longer requires up-to-date branches. The user ran the change on 03.12.2026; a read of `branches/main/protection/required_status_checks` gave `"strict":false` and the seven checks `backend`, `frontend`, `gitleaks`, `dependency-scan`, `docs`, `image`, `kind`. A PR is updated from `main` only on a conflict, or after another migration or `uv.lock` PR merged. The deploy gates are approved only after `main`'s `ci` run is green.
   - **One writer for this doc:** lanes never edit it; the coordinator writes it in the wave's coordinator PR. `scripts/pr_docs_report.py` fails a lane branch that changes it.
-  - **Docs-only gate:** when only `.md` files changed since the last fully passing gate, `scripts/pre_pr.sh` skips the backend steps and carries that gate's pytest line forward, marked with its head (`PRE_PR_FULL=1` forces the full gate). CI still runs every job.
+  - **Docs-only gate:** when only `.md` files outside `backend/` changed since the last fully passing gate (which ran on a tree with no uncommitted code), `scripts/pre_pr.sh` skips the backend steps and carries that gate's pytest line forward, marked with its head (`PRE_PR_FULL=1` forces the full gate). CI still runs every job.
   - **No temporary state here:** `scripts/check_handoff.py` fails on `in review`, `for review`, `under review`, `waiting`, `waits`, `pending` and `awaiting` in a ticket section (a word in backticks is not checked). Four lines were reworded.
   - **No PR-naming commit:** the restart file need not name the PR; `--pr <n>` checks the body only.
 - **LLM spend (MKC-396):** EUR 0 (no model call).
