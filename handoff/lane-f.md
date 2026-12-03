@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 03.12.2026, 20:02
+**Last updated:** 03.12.2026, 23:02
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-43 (`#43`, public read-only demo)
 
-- **State:** built by the development agent on top of the test agent's red tests (`923f4e3` to `663d2db`): the backend routes, the settings, `mkc demo build`, the Helm value, the page, the README link and the docs. Sub-issues MKC-43.1 to 43.3 (`#422`, `#423`, `#425`), in `Testing` with the ticket once the PR is open from this branch (no commit names the PR). Next: the test agent's mutation pass, then the review.
+- **State:** built by the development agent on top of the test agent's red tests (`923f4e3` to `663d2db`): the backend routes, the settings, `mkc demo build`, the Helm value, the page, the README link and the docs. Sub-issues MKC-43.1 to 43.3 (`#422`, `#423`, `#425`), in `Testing` with the ticket once the PR is open from this branch (no commit names the PR). The test agent's mutation pass is done (below); next: the review.
 
 #### Coordinator rulings (03.12.2026)
 
@@ -74,11 +74,25 @@ Red run (03.12.2026, 19:39, on `663d2db`; `DATABASE_URL=postgresql://mkc:mkc@127
 2. `tests/public/test_public_routes.py`: `test_the_examples_before_the_first_build_are_empty` became `test_the_examples_without_a_stored_file_are_computed`. Coordinator ruling 1: nothing is stored, so there is no empty state before a build; without a file the route answers the default sites, each with status `none` on an empty catalogue. One fixture docstring line follows.
 3. Docstrings only in `stage.py` and `test_demo_examples.py`: "served as stored, `[]` before the first build, never recomputed" became "computed, or a stored file's examples as they are" (ruling 1). No assertion of `test_demo_examples.py` changed: the file override keeps its storage tests green as written.
 
+#### Mutation pass (MKC-43)
+
+Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src/mkc/api/public.py` and the `trusted_proxies` validators in `config.py`); one hand mutant at a time against `uv run pytest tests/public -q -x`, each reverted with `git checkout -- <file>`, none committed.
+
+- **Before the gap tests:** 20 tried, 15 killed, 5 survived.
+- **After the gap tests** (`backend/tests/public/test_public_mutation_gaps.py`, 5 tests): 20 tried, 20 killed, 0 survived. No equivalent mutant; no real bug in production code.
+- Killed by the first tests (15): `client_address` reads `X-Forwarded-For` from any peer; reads it from the left; takes a trusted hop; returns the header when every hop is trusted; `_trusted` trusts an unparsable entry; the window ends only after more than a minute; the limit lets one more request through; `Retry-After` may be 0; the cleanup drops the live windows; the cache never keeps the examples; the cache time is 0; a stored file without a list is served; a citation failure is not caught; a sites file may repeat an id; a mistyped proxy range is accepted.
+- Survivors, each a real gap now killed:
+  1. `retry_after` counts from now, not from the start of the window: `test_retry_after_counts_down_to_the_end_of_the_window`.
+  2. `parse_networks` without `strict=False` (the settings accept `10.42.0.7/16`, the router then fails at start): `test_a_host_address_inside_a_range_is_trusted_as_its_range`.
+  3. The route computes the examples when a stored file holds an empty list (`if stored:`): `test_a_stored_file_with_no_examples_is_served_as_stored`.
+  4. `computed_examples` swallows every error, not only `CitationError`, so a database error would be cached as a list with sites missing: `test_only_a_citation_failure_leaves_a_site_out`.
+  5. `MKC_TRUSTED_PROXIES` keeps an empty entry of a trailing comma (the app then fails at start): `test_a_trailing_comma_in_the_proxy_list_is_ignored`.
+
 #### For the status doc (the coordinator writes it)
 
 - MKC-43 (feature 61): the public demo at `/demo` and `GET /api/public/catalogue`, `/comparison`, `/examples`; no sign-in, GET only, no model call, no database write.
 - Decisions 155 (examples computed from five fixed synthetic Berlin sites, cached 300 s per app, nothing stored; `mkc demo build` is a preview), 156 (120 requests per client and minute, 429; `X-Forwarded-For` only from `MKC_TRUSTED_PROXIES`, set to `10.42.0.0/16` in the chart), 157 (the routes reuse the signed-in catalogue functions; the page and its token-free fetch helper).
-- Tests: `backend/tests/public/` 76 tests; frontend 4 new test files (`publicApi.test.ts`, `DemoPage.test.tsx`, `DemoPage.gaps.test.tsx`, `App.demo.test.tsx`).
+- Tests: `backend/tests/public/` 81 tests (5 of them the mutation pass's gap tests); frontend 4 new test files (`publicApi.test.ts`, `DemoPage.test.tsx`, `DemoPage.gaps.test.tsx`, `App.demo.test.tsx`).
 - LLM spend: none. No live call was made.
 - No migration, no new dependency.
 
@@ -117,11 +131,12 @@ Red run (03.12.2026, 19:39, on `663d2db`; `DATABASE_URL=postgresql://mkc:mkc@127
 
 ## Next steps
 
-1. Test agent: mutation pass (at most 20 mutants) on the PR's head.
-2. Development agent: gap tests for the survivors that matter, then the review's findings if any.
+1. Review agent: the review of the PR at its head.
+2. Development agent: the review's findings, if any.
 
 ## Recent log
 
+- **03.12.2026 23:02** Test agent (MKC-43): mutation pass on the development commits: 20 tried, 15 killed, 5 survived; the 5 gap tests in `backend/tests/public/test_public_mutation_gaps.py` kill all 5 (20 of 20 killed). No real bug. `uv run pytest tests/public -q`: `81 passed`.
 - **03.12.2026 20:02** Development agent (MKC-43): a stored examples file without a list is logged before the route computes (decision 155 (5)); the lane file's state and next steps hold at the PR head; `commit_report.py` gives `187c162` 268 lines. The production deploy takes the chart from GitHub at the commit (`deploy/vm/mkc-deploy`), so `MKC_TRUSTED_PROXIES` needs no step on the VM.
 - **03.12.2026 20:00** Development agent (MKC-43): built on the red tests: settings (`bb1343a`), the public routes with the rate limit (`187c162`), the Helm value (`64efd13`), the computed examples (`a23fa22`), `mkc demo build` (`accd5be`), own tests (`cdf7351`), the README link (`5b9db7e`), the fetch helper, the page, the route and their gap tests (`f7476fd` to `9b4ebc9`), the docs (`834c224`). `uv run pytest tests/public -q`: `76 passed`; `npm test`: `Tests  472 passed (472)`. Sub-issues `#422`, `#423`, `#425` created and linked.
 - **03.12.2026 19:41** Test agent (MKC-43): review fixes (`07367f6`, `663d2db`): the spy before the app, the default sites need not cover SachsenNetze, the page tests find a concept by its title; red run unchanged (backend 29 failed, 7 passed; frontend 3 files failed).
