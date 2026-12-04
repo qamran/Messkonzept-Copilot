@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 14:11
+**Last updated:** 04.12.2026, 14:12
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -63,7 +63,7 @@ Test agent, 04.12.2026: the red tests are committed (below). Next: the developme
 
 #### Red tests (MKC-436)
 
-Six new files; no existing test changed. Command (from `backend/`; the tests make a throwaway database on the server of `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a`):
+Six new files; no existing test changed. Commits (test agent): `5861ea2` this file, `9470d66` `test_e4_live_ready.py` (with this file's stamp), `4f3e563` `test_pr167_findings.py`, `ec568aa` `test_cli_pr167.py`, `fa69f5c` `test_report_names.py` and `test_e3_not_run_drafted.py`, `df25fca` `test_e7_answer_reasons.py`; all under 200 lines. Re-run at `df25fca`: `18 failed, 6 passed in 12.05s`; the neighbouring files `tests/eval/test_e7_mutation_gaps.py tests/test_cli.py tests/harness/test_baseline.py`: `32 passed in 8.04s`. Command (from `backend/`; the tests make a throwaway database on the server of `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a`):
 
 `uv run pytest tests/eval/test_e4_live_ready.py tests/harness/test_pr167_findings.py tests/test_cli_pr167.py tests/eval/test_report_names.py tests/eval/test_e3_not_run_drafted.py tests/eval/test_e7_answer_reasons.py -q`
 
