@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 04.12.2026, 23:18
+**Last updated:** 04.12.2026, 23:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -91,7 +91,7 @@ Red run (04.12.2026, 22:43):
 - **`keyReadable`:** a non-empty concept number, operator and source document and a whole page of at least 1 (the schema's types).
 - **Item 5:** backend `mkc/api/catalogue.py::record`: the 409's `detail` adds `body`. Frontend: `CatalogueRefused` and `invalidBodyOf` in `lib/catalogue.ts`; the panel lists `invalid` records after the valid ones and shows them in the same card (no approval line, no history), "Revise" only when `keyReadable`, else the script pointer.
 - **Changed test of the test agent:** `AdvisorRulesPage.review.test.tsx` line 98: `/sent to review by user_admin_1/i` became `/sent to review by ada admin/i` (its mock user's name): the old assertion pinned the raw Clerk id that item 1 removes. No other test agent test changed.
-- **Own tests:** `frontend/src/lib/returnTarget.test.ts` (9), `frontend/src/lib/recordBody.test.ts` (13), `frontend/src/pages/ReviewPage.records.invalidScript.test.tsx` (5, answer 11; seen red: `Tests  5 failed (5)`).
+- **Own tests:** `frontend/src/lib/returnTarget.test.ts` (13), `frontend/src/lib/recordBody.test.ts` (13), `frontend/src/pages/ReviewPage.records.invalidScript.test.tsx` (5, answer 11; seen red: `Tests  5 failed (5)`).
 - **Docs:** decisions 188 to 190 (design section 18; 188 amends decision 141; row 141 gains one closing sentence pointing to 188, answer 14); the backlog's MKC-393 entry; the runbook's new section "Invalid catalogue records in `/review` (MKC-393)" and a pointer to it on the MKC-288 "An invalid stored body" bullet (an operator step changes: such records are now found and revised in the page).
 - **Over 200 lines (to disclose; `python scripts/commit_report.py 1b86227`):** the test agent's `0279c7a` (203); the development agent's `b1531a3` (233: `RecordsPanel`'s whole-body view, the invalid-body toggle and the boundary in one component change, with `recordBody.ts` and its test).
 
@@ -776,6 +776,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **04.12.2026 23:33** Test agent: the coordinator's docs-drift finding on the PR: the "Own tests" bullet gave `returnTarget.test.ts` 9 tests; at the head it has 13 (`npx vitest run src/lib/returnTarget` `Tests  13 passed (13)`). Fixed; next: the docs-only gate, the PR body, the push, the review.
 - **04.12.2026 23:18** Test agent: this file at its final state for the push: MKC-393 Testing (#393, #477–#479), "Next steps" names the review. Next: the one gate run (`bash scripts/pre_pr.sh`) on this head, the PR body check (`--body`), the one push, the PR, the four issues to Testing.
 - **04.12.2026 23:17** Test agent: MKC-393 mutation pass on `dae25b9` (section above): 12 tried, 9 killed, 3 survived (M09, M10, M11); gap tests `frontend/src/lib/catalogue.invalidBody.gaps.test.ts` (11) and `frontend/src/pages/ReviewPage.records.boundary.gaps.test.tsx` (1), `Tests  12 passed (12)` on the real code; final 12 killed, 0 survived; no real bug.
 - **04.12.2026 23:11** Development agent: coordinator answer 14: decision row 141 ends with a sentence pointing to decision 188 (the pages show invalid records; the admin 409 carries `body`); the runbook's MKC-288 "An invalid stored body" bullet ends with a line pointing to "Invalid catalogue records in `/review` (MKC-393)"; this file: answer 14 in the rulings, the open question marked answered, the docs line. Docs-fresh pass on those lines against the head; markdownlint `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0.
