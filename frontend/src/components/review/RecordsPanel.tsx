@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { Component, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 
 import { LbsCodes } from '@/components/review/EntryCard'
 import { LabelForm } from '@/components/review/LabelForm'
@@ -16,6 +16,7 @@ import {
   toLabel,
 } from '@/lib/messkonzept'
 import { type Finding, type LbsEntry, refusalFindings } from '@/lib/review'
+import { isRecordBody } from '@/lib/recordBody'
 import { readParam, writeParams } from '@/lib/urlState'
 
 // MKC-288 (decisions 139 to 141): the committed catalogue records in /review, one at a time
@@ -39,40 +40,105 @@ type Fields = Record<string, unknown>
 const isFields = (value: unknown): value is Fields => !!value && typeof value === 'object' && !Array.isArray(value)
 const fieldsIn = (value: unknown): Fields[] => (Array.isArray(value) ? value.filter(isFields) : [])
 const shown = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' ? String(value) : '')
+const texts = (value: unknown): string[] => (Array.isArray(value) ? value.map(shown).filter(Boolean) : [])
+
+/** MKC-393 item 4: a stored body that is not a record, with its JSON behind a toggle. */
+function NotARecord({ body }: { body: unknown }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-destructive">This body is not a valid record; it is kept as stored.</p>
+      <Button type="button" variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen((was) => !was)}>
+        {open ? 'Hide the stored JSON' : 'Show the stored JSON'}
+      </Button>
+      {open ? <pre className="max-h-96 overflow-auto rounded-md bg-muted p-2 text-xs whitespace-pre-wrap">{JSON.stringify(body, null, 2)}</pre> : null}
+    </div>
+  )
+}
+
+/** MKC-393 item 4: a body that fails to render shows a short error in its place, never a blank page. */
+class BodyBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <p role="alert" className="text-sm text-destructive">
+          This body could not be shown.
+        </p>
+      )
+    }
+    return this.props.children
+  }
+}
+
+function Section({ title, items }: { title: string; items: ReactNode[] }) {
+  if (items.length === 0) return null
+  return (
+    <div>
+      <h4 className="text-sm font-medium">{title}</h4>
+      <ul className="list-disc pl-5 text-sm">{items}</ul>
+    </div>
+  )
+}
 
 /**
- * A body read-only (review R1): its meters, components and LBS codes, each code with its stated or
- * inferred marker; with `meta`, also its concept, page and operator. Never JSON. A stored body
- * that is not a record (decision 141) is named as such, never a crash.
+ * A body read-only (review R1; MKC-393 item 3: the whole body): its applications, meters with
+ * their types, components, formulas with their provenance, LBS codes (each with its stated or
+ * inferred marker) and footnotes; with `meta`, also its concept, page and operator. Never JSON.
+ * A stored body that is not a record (decision 141; MKC-393: decided from the body alone,
+ * decision 189), or one the caller knows is invalid, is named as such with its JSON behind a
+ * toggle, never shown as a sparse record.
  */
-function RecordBody({ body, meta = false }: { body: unknown; meta?: boolean }) {
-  if (!isFields(body)) return <p className="text-sm text-destructive">This body is not a valid record; it is kept as stored.</p>
+function RecordBody({ body, meta = false, invalid = false }: { body: unknown; meta?: boolean; invalid?: boolean }) {
+  if (invalid || !isFields(body) || !isRecordBody(body)) return <NotARecord body={body} />
   const source = isFields(body.source) ? body.source : {}
-  const codes = fieldsIn(body.lbs).filter((entry) => typeof entry.code === 'string') as unknown as LbsEntry[]
   return (
     <div className="space-y-2">
       {meta ? (
         <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted-foreground">
-          <span>Concept {shown(body.number) || '?'}</span>
-          <span>Page {shown(source.page) || '?'}</span>
+          <span>Concept {shown(body.number)}</span>
+          <span>Page {shown(source.page)}</span>
           <span>{shown(body.operator)}</span>
         </p>
       ) : null}
-      <ul className="list-disc pl-5 text-sm">
-        {fieldsIn(body.meters).map((meter, index) => (
-          <li key={`m${index}`}>
-            <span className="font-mono">{shown(meter.label)}</span> {shown(meter.purpose)}
-            {Array.isArray(meter.directions) ? ` (${meter.directions.map(shown).join(', ')})` : ''}
-            {meter.upstream ? ` under ${shown(meter.upstream)}` : ''}
+      <Section title="Applications" items={texts(body.applications).map((text, index) => <li key={index}>{text}</li>)} />
+      <Section
+        title="Meters and components"
+        items={[
+          ...fieldsIn(body.meters).map((meter, index) => (
+            <li key={`m${index}`}>
+              <span className="font-mono">{shown(meter.label)}</span> {shown(meter.purpose)}
+              {Array.isArray(meter.directions) ? ` (${meter.directions.map(shown).join(', ')})` : ''}
+              {meter.upstream ? ` under ${shown(meter.upstream)}` : ''}
+              {fieldsIn(meter.types).length > 0
+                ? `; types: ${fieldsIn(meter.types)
+                    .map((t) => `${shown(t.band)}: ${shown(t.type)}`)
+                    .join('; ')}`
+                : ''}
+            </li>
+          )),
+          ...fieldsIn(body.components).map((component, index) => (
+            <li key={`c${index}`}>
+              {shown(component.kind)} on {shown(component.attached_to)}
+            </li>
+          )),
+        ]}
+      />
+      <Section
+        title="Formulas"
+        items={fieldsIn(body.formulas).map((formula, index) => (
+          <li key={index}>
+            <span className="font-mono">{shown(formula.expression)}</span> ({shown(formula.provenance)})
           </li>
         ))}
-        {fieldsIn(body.components).map((component, index) => (
-          <li key={`c${index}`}>
-            {shown(component.kind)} on {shown(component.attached_to)}
-          </li>
-        ))}
-      </ul>
-      <LbsCodes codes={codes} />
+      />
+      <LbsCodes codes={fieldsIn(body.lbs) as unknown as LbsEntry[]} />
+      <Section title="Footnotes" items={texts(body.footnotes).map((text, index) => <li key={index}>{text}</li>)} />
     </div>
   )
 }
@@ -92,20 +158,22 @@ function HistoryEntry({ entry }: { entry: RecordHistoryEntry }) {
       </Button>
       {open ? (
         <section aria-label={`Earlier body: ${titleOf(entry.body)}`} className="rounded-md bg-muted/40 p-2">
-          <RecordBody body={entry.body} meta />
+          <BodyBoundary>
+            <RecordBody body={entry.body} meta />
+          </BodyBoundary>
         </section>
       ) : null}
     </li>
   )
 }
 
-function History({ record }: { record: RecordDetail }) {
-  if (record.history.length === 0) return <p className="text-sm text-muted-foreground">No earlier bodies.</p>
+function History({ history }: { history: RecordHistoryEntry[] }) {
+  if (history.length === 0) return <p className="text-sm text-muted-foreground">No earlier bodies.</p>
   return (
     <div className="space-y-1">
       <h3 className="font-medium">Earlier bodies</h3>
       <ol aria-label="History" className="space-y-1 text-sm">
-        {record.history.map((entry) => (
+        {history.map((entry) => (
           <HistoryEntry key={`${entry.body_hash}-${entry.revised_at}`} entry={entry} />
         ))}
       </ol>
@@ -182,7 +250,9 @@ function RecordCard({ record, onRevised }: { record: RecordDetail; onRevised: (r
           </span>
         </p>
       </header>
-      <RecordBody body={body} />
+      <BodyBoundary key={record.body_hash}>
+        <RecordBody body={body} />
+      </BodyBoundary>
       {form ? (
         <div className="space-y-4 rounded-lg border p-3">
           <h3 className="text-base font-semibold">Revise the record</h3>
@@ -220,7 +290,7 @@ function RecordCard({ record, onRevised }: { record: RecordDetail; onRevised: (r
         ) : null}
       </div>
       <Findings findings={findings} />
-      <History record={record} />
+      <History history={record.history} />
     </article>
   )
 }

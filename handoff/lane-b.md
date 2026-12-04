@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 04.12.2026, 22:56
+**Last updated:** 04.12.2026, 23:01
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -719,6 +719,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **04.12.2026 23:01** Development agent: MKC-393.2 items 3 and 4: one read-only `RecordBody` for the current and earlier bodies shows applications, meters with their types, components, formulas with their provenance, LBS codes and footnotes; a body that fails `isRecordBody` (`frontend/src/lib/recordBody.ts`, a structural check of `MesskonzeptDraft` that accepts an LBS `rationale` of null) reads "not a valid record" with a "Show the stored JSON" toggle; `BodyBoundary` around each body shows "This body could not be shown." (`role="alert"`). Own test `recordBody.test.ts` (13). `npx vitest run src/pages/ReviewPage src/components/review`: only the item 5 files fail (9 tests, next commit).
 - **04.12.2026 22:56** Development agent: MKC-393.3 red test for coordinator answer 11: `ReviewPage.records.invalidScript.test.tsx` (5): an invalid record whose key fields cannot be read is listed as invalid, "not a valid record" with the JSON toggle, "can only be repaired by script" naming the runbook section "Revise a catalogue record", no Revise, no form. Red: `Tests  5 failed (5)` (`Unable to find role="navigation"`: no list when no record is valid).
 - **04.12.2026 22:55** Development agent: MKC-393.2 `LbsCodes`: a condition, rationale or code that is not a string shows as JSON text (never `[object Object]`, never a throw); provenance other than `stated` or `inferred` reads "provenance missing". `npx vitest run src/components/review src/pages/ReviewPage.test src/pages/ReviewPage.edit`: `Tests  35 passed (35)`.
 - **04.12.2026 22:55** Development agent: MKC-393.3 backend: the admin-only 409 of `GET /api/catalogue/{id}` adds the stored `body` (module docstring updated). `pytest tests/catalogue -q` (lane DB): `2 failed, 156 passed in 33.85s` (the two docs tests wait for decisions 188-190 and the backlog entry).
