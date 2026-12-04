@@ -1210,6 +1210,16 @@ Coordinator tickets that change how the agents work, not the product.
 - **Success criteria:**
   - [ ] The test holds under a slowed poll; no `threading.Timer` race left in the worker tests (or each remaining one closed with a reason).
 
+### MKC-440: E8 form: one verified key per answered item
+
+- **Goal:** the E8 disagreements form writes a valid set file for every item shape.
+- **Scope:** `backend/src/mkc/api/eval_sets.py` (the answer write only): the item's null `verified`, `answered_at` and `opened_at` lines (`null`, `~` or empty) are replaced, never repeated, and the layout check re-reads the new text with a loader that refuses a repeated key (decision 169; decision 170 not used); tests in `backend/tests/eval/test_e8_form_one_verified_key.py`; #355's key line (`Â·`) fixed on GitHub. The four set files under `eval/e8/` are unchanged. Lane C, wave 12; sub-issue MKC-440.1 (`#450`).
+- **Depends on:** MKC-355 (done). Before MKC-365's verification pass.
+- **Interfaces:** `POST /api/eval/disagreements/{set}/{id}` unchanged; the written file has one key each per answered item and loads with a strict (duplicate-key-refusing) YAML loader.
+- **Test:** red first: answering an item with `verified: null`, `verified: ~`, a bare `verified:`, or `answered_at` / `opened_at` set to null leaves exactly one key each, LF and CRLF; a repeat the form cannot avoid is a 422 with the file unchanged.
+- **Success criteria:**
+  - [ ] The test is red first and green after; the four set files are unchanged.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
