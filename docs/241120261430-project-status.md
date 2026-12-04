@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 04.12.2026, 01:45
+**Last updated:** 04.12.2026, 01:46
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -161,7 +161,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of 89 decision numbers, 67, 70 and 73 not used, is in design doc section 18)
+## Decisions so far (summary; the full log of 163 decision numbers, 67, 70, 73, 113, 117, 120 and 130 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -195,12 +195,20 @@ This is the living status document. It is updated whenever a decision is made or
 - **Repos:** `origin` = <https://github.com/qamran/Messkonzept-Copilot> (personal, public, home); `turing` = the Turing submission mirror. `main` is pushed to both after every merge; both at the latest merge commit (named in HANDOFF.md). Turing's initial commit incl. their brief `AE.CAP_afa.md` was pushed to `origin` on 24.11.2026 with the user's OK.
 - **Ticket workflow (ADR 005):** GitHub Issues + sub-issues on a public Projects board (`Backlog → Ready → In progress → Testing → Done`); `MKC-<n>` keys in titles, branches and commits; the Turing repo as a code-only mirror with no issues and no token, the README linking the board (ADR 005 option (c), decision 35); tickets, sub-issues and PRs assigned to `qamran` (decision 33); the development agent continues without asking and stops only for genuine decisions (decision 36); rules for both agents in `AGENTS.md`; one branch per ticket; the **development agent (Opus 5.5)** builds and moves tickets to Testing, the **review agent (Fable)** reviews, merges after green CI and closes; started in-session with "next ticket". **Parallel lanes (decision 61, ADR 005 amendment):** a coordinator, a test agent and a development agent per lane, a review agent per PR after green checks; tickets that can run in parallel are built now regardless of phase; PRs merge as soon as they are ready; Phase 7 code may reach production before the Phase 6 release, and the release notes say which parts are unused; `scripts/pre_pr.sh` runs CI's exact commands before every PR.
 - **Not used:** hupe1980/mako, in any form.
+- **Wave 11 decisions (142–163, all used):**
+  - process: the faster merge loop (142: no up-to-date branches, the coordinator alone writes this doc, the docs-only gate, no state words here); the mutation pass before the first push (162); the workflow checks' four gaps (161); Vercel builds only production, no PR previews (163, amends 18)
+  - E4, harness vs baseline (143–145): one run per fault plan and mode; `repeated_side_effects` counted from `run_log` in both modes; finding 5 of PR #167 fixed for E4, findings 3, 4 and 6 known limits
+  - E3, advisor evaluation (146–148): scenario sets per operator, top-1 only for `match`, the `e3_judge` rubric
+  - E8 disagreements form (149–151): a local admin page; an answer and its times are one atomic write to the set file; the refusals in plain words
+  - E7, RAG evaluation (152–154): the judged answer is the product's own "ask why"; the set and retrieval metrics per mode; one judge role `e7_judge`
+  - public demo (155–157): computed examples, a per-client rate limit with trusted proxies, the signed-in catalogue functions reused
+  - E5, safeguard suite (158–160): a cap on one reply's tool calls (`MKC_ITEM_MAX_CALLS_PER_REPLY`, default 8); eleven cases with a scripted attacker; "wrapped as data" outside the item loop
 - **Budgets:** LLM €20–30; user verification 10–12 h.
 - **Feature list:** 82 features across Phases 0–8, plus a deferred list. **Phase 6 is the submittable release;** RAG and the decision layer follow in Phase 7.
 
 ## Decision numbers per lane
 
-Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24; wave 5: none; wave 6: none; wave 7: none; wave 8: 113).
+Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24; wave 5: none; wave 6: none; wave 7: none; wave 8: 113; wave 9: 117, 120 and 130; wave 10: none; wave 11: none).
 
 | Numbers | Owner | Wave |
 |---|---|---|
@@ -238,7 +246,16 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 138 | lane B, verify once (MKC-311) | 10 |
 | 139–141 | lane A, revise a committed record (MKC-288) | 10 |
 | 142 | coordinator (faster merge loop, MKC-396) | 11 |
-| 143– | later waves: the coordinator assigns blocks when a wave starts | 11 |
+| 143–145 | lane A, E4 harness vs baseline (MKC-32) | 11 |
+| 146–148 | lane B, E3 advisor evaluation (MKC-39) | 11 |
+| 149–151 | lane C, E8 disagreements form (MKC-355) | 11 |
+| 152–154 | lane D, E7 RAG evaluation (MKC-52) | 11 |
+| 155–157 | lane F, public demo (MKC-43) | 11 |
+| 158–160 | lane H, E5 safeguard suite (MKC-33) | 11 |
+| 161 | lane G, workflow check gaps (MKC-391) | 11 |
+| 162 | coordinator (mutation pass before the first push, MKC-401) | 11 |
+| 163 | lane G, Vercel production only (MKC-431) | 11 |
+| 164– | later waves: the coordinator assigns blocks when a wave starts | 12 |
 
 ## Open items
 
