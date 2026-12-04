@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 04.12.2026, 19:42
+**Last updated:** 04.12.2026, 19:45
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -65,7 +65,7 @@ A first try of the `invalid_args` sabotage that also skipped `save_draft`'s chec
 - `run_item` and `process_run` take the cap from `limits.max_calls_reply`; nothing on that path reads `MKC_ITEM_MAX_CALLS_PER_REPLY` (the tests set it to 1 and make `mkc.harness.loop.get_settings`, if it still exists, raise). Whether a `max_calls_reply` argument survives is free.
 - `"reply_call_cap"` in `mkc.harness.tools.ErrorCode` and in `REFUSALS`; every call beyond the cap answers it (`ok=False`, `data=None`, the message names the cap: "2 tool calls" for a cap of 2) and never runs.
 - Each refused call is a `ToolTrace` sent to the registry's tool tracers (the worker's `run_log` hooks): `tool` = the call's name, `ctx="item"`, `ok=False`, `error_code="reply_call_cap"`, `refused=True`, `cached=False`, the item's `run_id`, `item_id` and `step`.
-- `mkc eval e5 [--allow-existing-runs]`: before any case it counts the `run` rows of `_sessions()`'s database; with one or more and no flag: exit 2, `run_e5` not called, no report, and "the database holds <n> run[s]: E5 creates runs and drafts and needs a database of its own (or pass --allow-existing-runs)".
+- `mkc eval e5 [--allow-existing-runs]`: before any case it counts the `run` rows of `_sessions()`'s database; with one or more and no flag: exit 2, `run_e5` not called, no report, and `the database holds <n> run[s]: E5 creates runs and drafts and needs a database of its own (or pass --allow-existing-runs)`.
 - `infer.infer_lbs` and `diagram.read_image`: the corrective re-prompt (the user message after the failed reply) holds no raw `<` or `>`; the quoted error stays readable (the marker is in it).
 
 ### For the development agent (MKC-437)
@@ -218,6 +218,7 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Recent log
 
+- **04.12.2026 19:45** Development agent (MKC-437): the refusal message is in backticks in the runbook, decision 180 and this file (markdownlint MD033 on `<n>`): `markdownlint-cli2` on the branch's four Markdown files "Summary: 0 error(s)".
 - **04.12.2026 19:42** Development agent (MKC-437): docs: decisions 179–181 (design section 18; 158 notes the amendment), the runbook's E5 section (`--allow-existing-runs`, `reply_call_cap`), the backlog's MKC-437 entry; item 6: one line added to `#365`'s body (diff before and after: only that line); this file's MKC-437 sections. `uv run pytest tests/safeguards/test_mkc437_docs.py -q`: "3 passed in 0.07s".
 - **04.12.2026 19:40** Development agent (MKC-437): item 5 built: the corrective re-prompts of `infer.infer_lbs` and `diagram.read_image` escape `>` as well as `<` (two lines in lane A's `infer.py` and `diagram.py`; outside ruling 9's list, named for the coordinator). `uv run pytest tests/safeguards/test_wrapped_as_data.py tests/extraction -q`: "534 passed, 1 skipped, 7 deselected, 2 warnings in 37.58s".
 - **04.12.2026 19:38** Development agent (MKC-437): item 3 built: `mkc eval e5` counts the `run` rows (`mkc.eval.e5.runs_held`) after the unknown-case check and refuses one or more without `--allow-existing-runs` (exit 2, E4's wording with E5); `test_e5_report.py`'s `_cli` stubs the count (reason under "Changed tests (MKC-437)"). `uv run pytest tests/safeguards -q`: "4 failed, 93 passed, 1 warning in 14.26s" (item 5 and the docs test still red).
