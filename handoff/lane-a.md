@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 17:33
+**Last updated:** 04.12.2026, 17:34
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -109,6 +109,7 @@ Output line at the head: `10 failed, 4 passed in 3.30s` (the 4 are the three gua
 Sub-issues (each assigned to `qamran`, on project 1, linked to #457, `In progress`): MKC-457.1 (#459, item 1), MKC-457.2 (#460, item 3), MKC-457.3 (#461, items 2, 4, 5, 7 and the docs).
 
 - **Item 1 (MKC-457.1):** the development agent's tests in `backend/tests/test_cli_resume_lease_more.py` (6): a `waiting_for_database` run with no lease or an expired one is leased here and processed (answer 13); a `stopped` run whose lease another owner holds is refused (exit 1, the holder named, still `stopped`); `resume_run` raises `LeasedElsewhere` and the caller rolls back; without `lease_owner` nothing is leased; with it the lease lasts the given seconds. Red with the old `cli.py`: `3 failed, 3 passed in 2.81s`.
+- **Item 1, the code:** `resume_run(session, run_id, *, lease_owner=None, lease_seconds=0.0)` (`mkc/harness/start.py`): with `lease_owner`, after the state move and in the same `FOR UPDATE` transaction, it calls `claim_run(..., run_id=run_id)` (the worker's own lease rule: free, own, no expiry or expired by the database clock; a `waiting_for_database` run goes back to `running`); `None` raises `LeasedElsewhere` naming the holder, and the caller's transaction rolls back. `mkc run resume` now calls `resume_run` (the API's path); with `--inline` it passes `cli-<owner>` and `MKC_WORKER_LEASE_SECONDS`, maps `NoSuchRun`, `CannotResume` and `LeasedElsewhere` to exit 1, and gives `_process` that owner. The API's resume passes no owner: unchanged. `lease.py` not changed.
 
 #### Open questions (MKC-457, test agent; answered, answers 12 and 13)
 
