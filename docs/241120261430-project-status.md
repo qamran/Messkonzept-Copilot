@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 04.12.2026, 14:02
+**Last updated:** 04.12.2026, 15:53
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -764,3 +764,15 @@ User choices:
 - **Also:** #355's key line no longer shows `Â·`.
 - **Follow-up:** MKC-452 (an anchored null line or a first-item dash-line null answers 500 instead of 422, nothing written; known limits for the runbook).
 - **LLM spend (MKC-440):** EUR 0 (no model call).
+
+## Evaluation runners ready for the live run (MKC-436)
+
+- **State (04.12.2026):** done (lane A, wave 12): PR #456 merged as `30dddee` and deployed (`cd` run 47356696132: `success`); branch `mkc-436-eval-runners-live-ready`, sub-issues MKC-436.1 to 436.3 (#453–#455); decisions 171–173 (172 amends decisions 60 (3) and 145 (2), (4); ADR 001 amended).
+- **What changed:**
+  - E4 (decision 171): each arm reports `enqueues` (its ok `enqueue_approval` rows); an arm that raises anything but `InjectedKill` releases its lease, is named in `failed` (with `run_id` and `cost_eur`), fails its case, counts its spend, and no later arm starts (`not_run`); the report is still written and `mkc eval e4` exits 1
+  - report names carry seconds (`ddMMyyyyHHmmss-<suite>`), with `-2`, `-3` when a name is taken; existing reports keep their names
+  - harness and `mkc run` (decision 172, PR #167 findings 3–6): a baseline stop fences before it writes its ended items; a baseline run's cost limit counts earlier attempts' `live` and `record` model cost from `run_log` (a warning when no `run_log` tracer is wired); `mkc run --inline` exits 3 for `stopped`, 4 for still `running`, 130 after Ctrl-C (lease released), 2 for `--faults`/`--plan` without `--inline`; `start --inline` creates the run already leased to the CLI
+  - E3 and E7 (decision 173): E3 reports `not_run_counts`; E7 answers each question against its own `record_key` and counts a question without one as `no_record_key` before `no_context`; the image half of item 5 is closed (the image is built from `backend/`; MKC-365 runs E3 and E7 from a checkout)
+- **Mutation pass (decision 162):** 20 tried, 19 killed after one gap test; M18 near-equivalent; no bug.
+- **Follow-up:** MKC-457 (PR #456 review notes 1–7, before MKC-365).
+- **LLM spend (MKC-436):** EUR 0 (no model call).
