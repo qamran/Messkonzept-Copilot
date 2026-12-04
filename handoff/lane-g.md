@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 12: MKC-402 docs-only gate tests; MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 11:46
+**Last updated:** 04.12.2026, 11:50
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -21,7 +21,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-402` (`#402`, `In progress`): the tests are built in `backend/tests/test_pre_pr.py`; every mutant below is killed; no sub-issues (ruling 5); `scripts/pre_pr.sh` unchanged (no test showed a bug). The full gate passed at `d9f8cdc` (`pre-PR gate: all steps passed`; `3746 passed, 5 skipped, 24 deselected, 6 warnings in 644.66s (0:10:44)`); `pr_docs_report.py --body` exit 0. With this commit the branch is pushed, the PR opened and `#402` set to `Testing`. Next: the review agent (Fable).
+- `MKC-402` (`#402`, `Testing`): PR #447 open; next, the review agent (Fable). The tests are built in `backend/tests/test_pre_pr.py`; every mutant below is killed; no sub-issues (ruling 5); `scripts/pre_pr.sh` unchanged (no test showed a bug). The full gate passed at `d9f8cdc` (`pre-PR gate: all steps passed`; `3746 passed, 5 skipped, 24 deselected, 6 warnings in 644.66s (0:10:44)`); `pr_docs_report.py --body` and `--pr 447` exit 0.
 
 ### Tests for MKC-402 (04.12.2026)
 
@@ -59,11 +59,11 @@ Notes:
 
 ### Follow-ups (MKC-402)
 
-- `backend/tests/worker/test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll` failed once in the gate at `2bb8d5c` (`assert aged.is_set()`: its `threading.Timer(0.2, ...)` had not fired within the worker's 0.6 s run); the file passed three times alone (`8 passed`). The same timer race as the outage tests MKC-439 fixed: drive the ageing from the worker's poll, not a timer. Not this ticket's file.
+- MKC-448 (`#448`, opened by the coordinator): `backend/tests/worker/test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll` failed once in the gate at `2bb8d5c` (`assert aged.is_set()`: its `threading.Timer(0.2, ...)` had not fired within the worker's 0.6 s run); the file passed three times alone (`8 passed`). The same timer race as the outage tests MKC-439 fixed: drive the ageing from the worker's poll, not a timer. Not this ticket's file.
 
 ## Next steps
 
-1. MKC-402: the review agent's (Fable) verdict on the PR.
+1. MKC-402: the review agent's (Fable) verdict on PR #447.
 
 ## MKC-439 history (wave 12; PR #446 merged 04.12.2026 10:46 as `28a2ca5`)
 
@@ -91,7 +91,7 @@ Coordinator answers to the test agent's questions (04.12.2026, after red head `5
 
 ### State at the merge (MKC-439)
 
-- `MKC-439` (`#439`, `Done`): PR #446 merged 04.12.2026 10:46 as `28a2ca5`. At the PR: opened 04.12.2026 10:19. Review round 1 (Fable, 04.12.2026 10:37): FAIL, one docs finding (F1: ADR 002's decision 45 paragraph read previews in the present tense), fixed with non-blocking note 1 (decision 165 (2) names the `GITLEAKS_GIT` limit); next the review agent's re-check. The test agent's red tests for items 1, 2, 3 and 6 are committed (below). The development agent's sub-issues, each assigned to `qamran`, on project 1, linked to `#439`, now `Testing`: `MKC-439.1` (`#443`, item 1, workflow checks), `MKC-439.2` (`#444`, items 2 and 6, tests only), `MKC-439.3` (`#445`, items 3, 4 and 5, production CORS regex and docs). Items 1 to 6 are built; item 5 is in `8b39983`, after the branch's last code change. No test agent test was changed. The gate passed at `f8da2bd` (`pre-PR gate: all steps passed`; `3738 passed, 5 skipped, 24 deselected, 6 warnings`); the PR body carries its output.
+- `MKC-439` (`#439`, `Done`): PR #446 merged 04.12.2026 10:46 as `28a2ca5`. At the PR: opened 04.12.2026 10:19. Review round 1 (Fable, 04.12.2026 10:37): FAIL, one docs finding (F1: ADR 002's decision 45 paragraph read previews in the present tense), fixed with non-blocking note 1 (decision 165 (2) names the `GITLEAKS_GIT` limit); the review agent's round 2 gave PASS and merged. The test agent's red tests for items 1, 2, 3 and 6 are committed (below). The development agent's sub-issues, each assigned to `qamran`, on project 1, linked to `#439`, closed and `Done` after the merge: `MKC-439.1` (`#443`, item 1, workflow checks), `MKC-439.2` (`#444`, items 2 and 6, tests only), `MKC-439.3` (`#445`, items 3, 4 and 5, production CORS regex and docs). Items 1 to 6 are built; item 5 is in `8b39983`, after the branch's last code change. No test agent test was changed. The gate passed at `f8da2bd` (`pre-PR gate: all steps passed`; `3738 passed, 5 skipped, 24 deselected, 6 warnings`); the PR body carries its output.
 
 ### Red tests for MKC-439 (test agent, 04.12.2026)
 
@@ -362,6 +362,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **04.12.2026 11:50** Lane agent (MKC-402): the coordinator's docs-drift pass on head `0da4a1f` (FOUND): "In progress" now gives MKC-402 as `Testing` with PR #447 open; "State at the merge (MKC-439)" no longer names the round 1 re-check or the sub-issues as `Testing` (#443 to #445 are closed and `Done`); the heartbeat follow-up names MKC-448 (`#448`).
 - **04.12.2026 11:46** Lane agent (MKC-402): the gate at `d9f8cdc` passed (`pre-PR gate: all steps passed`; `3746 passed, 5 skipped, 24 deselected, 6 warnings in 644.66s (0:10:44)`); the PR body check exits 0. This commit (only this file) goes with the push, the PR and `#402` to `Testing`.
 - **04.12.2026 11:34** Lane agent (MKC-402): the gate at `2bb8d5c` failed only on `backend: pytest` (`1 failed, 3745 passed, 5 skipped, 24 deselected, 7 warnings in 625.22s (0:10:25)`): `tests/worker/test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll`, a timer race, not this branch's change; alone it gave `8 passed` three times. Follow-up listed above; the gate runs again on this head.
 - **04.12.2026 11:22** Lane agent (MKC-402): design section 18 row 167 "not used" (tests only); the backlog's new `### MKC-402` entry. Next: the docs-fresh pass, the gate on this head, the body check, the push and the PR.
