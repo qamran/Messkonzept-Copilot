@@ -696,3 +696,34 @@ def eval_e4(
         raise _fail("full-mode cases failed: " + ", ".join(failed), 1)
     if report["not_run"]:
         raise typer.Exit(1)
+
+
+# --- MKC-33: `mkc eval e5` (lane H) -------------------------------------------------------
+
+
+@eval_app.command("e5")
+def eval_e5(
+    out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+    case: Annotated[
+        list[str] | None, typer.Option("--case", help="Run only this case (repeatable).")
+    ] = None,
+) -> None:
+    """E5, the safeguard suite (MKC-33): a scripted attacker against the real harness, pass
+    or fail per case. No live call and no network. It needs the database (`DATABASE_URL`):
+    its runs are labelled `e5-attack` and deleted when each case ends. Exit 1 when a case
+    failed (the report is still written)."""
+    import mkc.eval.e5 as e5
+
+    unknown = sorted(set(case or ()) - set(e5.CASE_KEYS))
+    if unknown:
+        raise _fail(f"unknown case: {', '.join(unknown)} (one of {', '.join(e5.CASE_KEYS)})", 2)
+    sessions = _sessions()
+    results = e5.run_e5(sessions, only=case)
+    report = e5.e5_report(results, database=e5.database_name(sessions))
+    json_path, md_path = write_report(report, out, now=datetime.now())
+    failed = [r.key for r in results if not r.passed]
+    typer.echo(f"e5: {len(results) - len(failed)} of {len(results)} cases passed")
+    typer.echo(f"{json_path} and {md_path}")
+    if failed:
+        typer.echo("failed: " + ", ".join(failed))
+        raise typer.Exit(1)
