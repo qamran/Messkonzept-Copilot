@@ -93,7 +93,7 @@ Added 03.12.2026 (MKC-369, the user asked for a plan to the end). Past waves are
 | 9 | MKC-309, MKC-40 (E), MKC-41 (F), MKC-333 (E), MKC-317 (B), MKC-334 and MKC-305 (G), MKC-48 (C), MKC-51 (D) | done 03.12.2026 |
 | 10 | MKC-360 then MKC-310 (G), MKC-367 (D), MKC-311 (B), MKC-288 (A) | done 03.12.2026; follow-ups MKC-391 (built in wave 11) and MKC-392–394 |
 | 11 | MKC-396 (faster merge loop, the coordinator, first), then MKC-391 (G), MKC-39 (E3, B), MKC-52 (E7, D), MKC-355 (E8 form, C), MKC-43 (public demo, F), MKC-32 (E4, A), MKC-431 (Vercel production only, G), MKC-33 (E5, H) | done 04.12.2026; runners built and tested on replay, fakes and scripted models, no live calls; follow-ups MKC-402 and MKC-436 to MKC-440 |
-| 12 | MKC-439 (G, first), the wave 11 follow-ups MKC-402, MKC-440, MKC-436, MKC-437, MKC-438, MKC-392, MKC-393, MKC-394, then MKC-34 (E6), MKC-35 (CI eval gate); one ticket at a time (coordinator issue MKC-442) | planned |
+| 12 | MKC-439 (G, first), the wave 11 follow-ups MKC-402, MKC-440, MKC-436, MKC-437, MKC-438, MKC-392, MKC-393, MKC-394, then MKC-34 (E6), MKC-35 (CI eval gate); one ticket at a time (coordinator issue MKC-442); follow-ups found in the wave: MKC-448, MKC-452, MKC-457 | in progress: MKC-439, MKC-402, MKC-448, MKC-440 and MKC-436 done 04.12.2026 |
 | 13 | MKC-42 (eval report page) | planned; needs MKC-31 to MKC-35 and MKC-39 |
 | 14 | MKC-365 (final live evaluation run), then MKC-53 (re-run E3/E5, update the release; may fold into MKC-365) | planned; the one live run, after the product is built |
 | 15 | MKC-44 (README, security notes, runbook, demo script, presentation), then MKC-45 (showcase upload, the user's task) | planned; the release |

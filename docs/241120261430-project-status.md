@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 04.12.2026, 15:53
+**Last updated:** 04.12.2026, 15:57
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -728,6 +728,10 @@ User choices:
 - **Mutation pass (decision 162, before the first push):** 20 tried, 14 killed, 6 survived; after 6 gap tests 20 killed; no real bug.
 - **For MKC-365 and MKC-53:** E5 against a live model, and the re-run after Phase 7.
 - **LLM spend (MKC-33):** EUR 0 (no live call). No migration, no new dependency. User verification time: 0 h.
+
+## Wave 12 (coordinator issue MKC-442)
+
+- **State (04.12.2026):** in progress, one ticket at a time. Done and deployed: MKC-439 (PR #446), MKC-402 (PR #447), MKC-448 (PR #449), MKC-440 (PR #451), MKC-436 (PR #456); their sections follow. Next: MKC-457, MKC-452, MKC-437, MKC-438, MKC-392, MKC-393, MKC-394, MKC-34, MKC-35. Decisions 164–173 (166, 167, 168, 170 not used). No live model call, no spend.
 
 ## CI and workflow-check follow-ups (MKC-439)
 
