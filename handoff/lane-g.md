@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 12: MKC-402 docs-only gate tests; MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 11:21
+**Last updated:** 04.12.2026, 11:22
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -362,6 +362,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **04.12.2026 11:22** Lane agent (MKC-402): design section 18 row 167 "not used" (tests only); the backlog's new `### MKC-402` entry. Next: the docs-fresh pass, the gate on this head, the body check, the push and the PR.
 - **04.12.2026 11:21** Lane agent (MKC-402, test and development agent, ruling 3): tests for N10 (an uncommitted rename), N11 (real deletions, uncommitted and committed; the old `deleted` case removed) and N12 (a failing git call, a `git` stub) in `backend/tests/test_pre_pr.py`; 10 hand mutants of `scripts/pre_pr.sh` tried, 10 killed, each reverted; `44 passed` on the unmutated head. PR #446 (MKC-439) merged 04.12.2026 10:46 as `28a2ca5`; its sections are history below.
 - **04.12.2026 10:39** Development agent: review round 1 (Fable, 10:37) FAIL, F1: ADR 002 line 70, the decision 45 paragraph's opening, now says the pattern added the previews until decision 163 and production's value is empty since decision 164. The rest of ADR 002 and the runbook re-read: the other preview lines are history or describe the still-set preview environment variables (decision 163 (5)). Note 1: decision 165 (2) names the limit that `GITLEAKS_GIT` skips only flags without a separate value (`gitleaks --config x.toml git .` is not matched; on a copy of `ci.yml` the checker still gives "needs exactly one gitleaks scan step"). `#439` back to `Testing` after the push.
 - **04.12.2026 10:23** Development agent: the gate at `f8da2bd` passed (`pre-PR gate: all steps passed`; `3738 passed, 5 skipped, 24 deselected, 6 warnings in 786.70s (0:13:06)`); branch pushed, PR #446 opened 04.12.2026 10:19, `#439` and `#443` to `#445` set to `Testing`; `pr_docs_report.py --body` and `--pr 446` exit 0. Docs-drift fixes (the coordinator's pass on `f8da2bd`): this file's state and next steps; decision 165 (2) names `GITLEAKS_GIT` as the regex, not as a spelling.
