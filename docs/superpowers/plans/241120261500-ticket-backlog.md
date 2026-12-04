@@ -1242,6 +1242,16 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Items 1–7 done or each closed with a reason.
 - **As built (decisions 174 to 176):** a lease another owner holds is refused with exit 1 in every resumable state, `stopped` included; a taken E4 chart name moves all three files to the next stem. Mutation pass by the test agent before the first push (decision 162).
 
+### MKC-452: E8 form 422 instead of 500 for anchors
+
+- **Goal:** the E8 form answers 422, never 500, for every set file it can't safely change.
+- **Scope (PR #451 review comment 7412046941, notes 1–5):** (1) `_write_answer` in `backend/src/mkc/api/eval_sets.py` composes the cut text inside the `try` around the strict re-read, so an anchor on the answered null line that an alias elsewhere uses (`verified: &n null`, `*n` in another item) is the layout check's 422, not a 500; (2) the dash-line null on the list's first item is pinned (422 at the route, `_cut_nulls` returns None: mutant M5); (3) notes 3–5 (the whole-file strict re-read names the answered item, `<<` merge keys refused, comment placement) are known limits in the runbook's "E8 disagreements form (MKC-355)" section. Tests in `backend/tests/eval/test_e8_form_422.py`. Lane C, wave 12; decisions 177–178 not used; sub-issue MKC-452.1 (`#463`).
+- **Depends on:** MKC-440 (done).
+- **Interfaces:** consumes `mkc.api.eval_sets` (`_cut_nulls`, `_insert`, `_StrictLoader`); `POST /api/eval/disagreements/{set}/{id}` answers 422 for those files.
+- **Test:** red first for 1 (500 before the fix); pinning tests for 2.
+- **Success criteria:**
+  - [ ] Both cases answer 422 with the file unchanged; the known limits are in the runbook.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
