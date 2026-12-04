@@ -6,8 +6,10 @@ paragraph (`RetrievedChunk.named`) or its cosine to the query reaches the floor
 (`MKC_RAG_MIN_COSINE`, default `DEFAULT_MIN_COSINE`). A shared word alone is not enough: the
 keyword side ORs the query's terms, so a word like "gilt" matches most of a law.
 
-"Ask why" (decision 127): `answer_why` loads the approved record by key, retrieves passages for
-the question and keeps the relevant ones. With none, the answer is `not_covered` and no model
+"Ask why" (decision 127): `answer_why` loads the approved record by key, then reads and checks
+its prompt before it spends anything (decision 185: a missing or broken prompt raises
+`PromptUnavailableError` with no embedding, guard decision or model call), retrieves passages
+for the question and keeps the relevant ones. With none, the answer is `not_covered` and no model
 is called. Otherwise one model call (role `explain`, schema `AnswerDraft`) gets the policy as a
 fixed system message and the question, the record and the passages as data in the user
 message. The policy is then enforced in code, whatever the model returned: only passages that
@@ -376,10 +378,11 @@ def record_data(concept: Concept) -> dict[str, Any]:
     )
 
 
-def build_messages(question: str, concept: Concept, found: Sequence[_Found]) -> list[Message]:
+def build_messages(
+    question: str, concept: Concept, found: Sequence[_Found], prompt: Prompt
+) -> list[Message]:
     """The fixed policy as the system message; the question, the record and the passages as
     data in the user message. A flagged passage gets `FLAGGED_NOTE` before its wrapper."""
-    prompt = load_prompt()
     record = record_data(concept)
     lines = [prompt.instruction, _data("question", question), _data("approved_record", record)]
     for item in found:
@@ -441,6 +444,7 @@ def answer_why_sourced(
 ) -> SourcedAnswer:
     """`answer_why`, with the passages and the record sent to the model (MKC-52)."""
     concept = load_record(session, record_key)
+    prompt = load_prompt()  # before any spend (decision 185)
     if embedder is None:
         raise EmbedderUnavailableError("no query embedder is configured")
     record = record_data(concept)
@@ -448,7 +452,8 @@ def answer_why_sourced(
     if not relevant:
         return SourcedAnswer(not_covered(), (), record)
     found = _quote(session, relevant, _screen(relevant, decisions))
-    reply = client.chat_structured("explain", build_messages(question, concept, found), AnswerDraft)
+    messages = build_messages(question, concept, found, prompt)
+    reply = client.chat_structured("explain", messages, AnswerDraft)
     answer = ground(AnswerDraft.model_validate(reply.parsed), found, concept)
     return SourcedAnswer(answer, tuple(item.chunk for item in found), record)
 
@@ -463,10 +468,11 @@ def answer_why(
     decisions: DecisionClient | None,
     min_cosine: float | None = None,
 ) -> GroundedAnswer:
-    """A grounded answer to "why" about an approved record. Raises `UnknownRecordError`,
-    `EmbedderUnavailableError`, `PromptUnavailableError`, a database error, or the
-    `ModelError` of a failed embedding or model call;
-    "not covered" only when the search ran and found nothing relevant."""
+    """A grounded answer to "why" about an approved record. Raises `UnknownRecordError` (before
+    the prompt is read), `PromptUnavailableError` (before any embedding, guard decision or
+    model call), `EmbedderUnavailableError`, a database error, or the `ModelError` of a failed
+    embedding or model call; "not covered" only when the search ran and found nothing
+    relevant."""
     return answer_why_sourced(
         session,
         record_key,

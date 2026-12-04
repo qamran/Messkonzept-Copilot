@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 04.12.2026, 21:36
+**Last updated:** 04.12.2026, 21:42
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-392` (`#392`), "ask why" reads its prompt first; the legal-reasons pool's shutdown (PR #385 review notes 1–5; wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-392)"); next the development agent creates the sub-issues and builds. No push yet.
+- `MKC-392` (`#392`), "ask why" reads its prompt first; the legal-reasons pool's shutdown (PR #385 review notes 1–5; wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-392)"). Development agent: sub-issues `#473` (MKC-392.1, the prompt first), `#474` (392.2, the pool's daemon workers), `#475` (392.3, the docs), assigned to `qamran`, on the board, linked to `#392`, In progress. Building; no push yet.
 
 ### Coordinator rulings (MKC-392, 04.12.2026)
 
@@ -26,6 +26,11 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 8. **Decision 162:** production logic changes, so the test agent's mutation pass (at most **10** mutants, items 1 and 3) runs on the finished branch before the first push.
 9. No live calls. Never `HANDOFF.md` or the status doc. No migration (head `0021`).
 10. **One push for the first version:** the lane file reaches its final state ("pushed; PR opened right after this commit; Testing; next: the review") in the last commit before the one gate run and the one push.
+
+### Coordinator answers to the test agent (MKC-392, 04.12.2026, after red head `baeb202`)
+
+11. **Item 3: daemon worker threads** behind a `submit`-compatible `_pool` (the stdlib `ThreadPoolExecutor` joins its non-daemon workers in `threading._shutdown`, before any `atexit` handler, so `shutdown(wait=False)` can't bound the exit). The decision gives that reason and says what a daemon thread abandoned at exit means (the process ends; its DB connection closes with it; no write is in flight, the search only reads).
+12. Item 4's 0.1 s best-of-three bound and the lane header order are accepted. The red commit `5649fc0` (205 lines) is disclosed in the PR body.
 
 ### Red tests (MKC-392)
 
@@ -297,6 +302,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **04.12.2026 21:42** Development agent: MKC-392.1 (`#473`): `answer_why_sourced` reads the prompt after `load_record` and before the embedding; `build_messages` takes the loaded prompt. `tests/rag/test_why_prompt_first.py`, the why, deadline-gaps, docs and E7 product-path tests and `tests/safeguards`: `193 passed, 1 warning in 31.62s`. Sub-issues `#473`–`#475` created; answers 11–12 recorded.
 - **04.12.2026 21:36** Test agent: MKC-392 (`#392`): the pool's red test committed (`backend/tests/rag/test_legal_reasons_pool_bounds.py`: the hung search's child exit, the full pool's refusal without waiting); the red head is this commit.
 - **04.12.2026 21:36** Test agent: MKC-392 (`#392`): red tests `backend/tests/rag/test_why_prompt_first.py` (7) and `backend/tests/rag/test_legal_reasons_pool_bounds.py` (2): `6 failed, 3 passed in 23.05s`; header switched to MKC-392, the coordinator's rulings recorded.
 - **03.12.2026 21:43** Development agent: MKC-52.3 (`#417`): CI's `backend` job failed `tests/eval/test_e7_cli.py::test_mkc_eval_e7_offers_its_options` (`1 failed, 3396 passed`; the help text carried ANSI codes that split `--split` because Typer forces a Rich terminal under `GITHUB_ACTIONS`). Reproduced locally with `GITHUB_ACTIONS=true` (`1 failed`); the test now strips the ANSI style codes before the option checks; `GITHUB_ACTIONS=true uv run pytest tests/eval/test_e7_cli.py -q`: `3 passed in 1.78s`; without it: `3 passed in 1.72s`.
