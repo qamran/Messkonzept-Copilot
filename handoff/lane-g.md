@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 12: MKC-402 docs-only gate tests; MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 11:22
+**Last updated:** 04.12.2026, 11:34
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -59,7 +59,7 @@ Notes:
 
 ### Follow-ups (MKC-402)
 
-- None.
+- `backend/tests/worker/test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll` failed once in the gate at `2bb8d5c` (`assert aged.is_set()`: its `threading.Timer(0.2, ...)` had not fired within the worker's 0.6 s run); the file passed three times alone (`8 passed`). The same timer race as the outage tests MKC-439 fixed: drive the ageing from the worker's poll, not a timer. Not this ticket's file.
 
 ## Next steps
 
@@ -362,6 +362,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **04.12.2026 11:34** Lane agent (MKC-402): the gate at `2bb8d5c` failed only on `backend: pytest` (`1 failed, 3745 passed, 5 skipped, 24 deselected, 7 warnings in 625.22s (0:10:25)`): `tests/worker/test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll`, a timer race, not this branch's change; alone it gave `8 passed` three times. Follow-up listed above; the gate runs again on this head.
 - **04.12.2026 11:22** Lane agent (MKC-402): design section 18 row 167 "not used" (tests only); the backlog's new `### MKC-402` entry. Next: the docs-fresh pass, the gate on this head, the body check, the push and the PR.
 - **04.12.2026 11:21** Lane agent (MKC-402, test and development agent, ruling 3): tests for N10 (an uncommitted rename), N11 (real deletions, uncommitted and committed; the old `deleted` case removed) and N12 (a failing git call, a `git` stub) in `backend/tests/test_pre_pr.py`; 10 hand mutants of `scripts/pre_pr.sh` tried, 10 killed, each reverted; `44 passed` on the unmutated head. PR #446 (MKC-439) merged 04.12.2026 10:46 as `28a2ca5`; its sections are history below.
 - **04.12.2026 10:39** Development agent: review round 1 (Fable, 10:37) FAIL, F1: ADR 002 line 70, the decision 45 paragraph's opening, now says the pattern added the previews until decision 163 and production's value is empty since decision 164. The rest of ADR 002 and the runbook re-read: the other preview lines are history or describe the still-set preview environment variables (decision 163 (5)). Note 1: decision 165 (2) names the limit that `GITLEAKS_GIT` skips only flags without a separate value (`gitleaks --config x.toml git .` is not matched; on a copy of `ci.yml` the checker still gives "needs exactly one gitleaks scan step"). `#439` back to `Testing` after the push.
