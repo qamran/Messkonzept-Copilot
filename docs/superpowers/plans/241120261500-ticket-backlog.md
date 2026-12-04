@@ -1208,7 +1208,7 @@ Coordinator tickets that change how the agents work, not the product.
 - **Interfaces:** none new; the tests wrap the executor's own calls (`_touch`, `run_once`, `wait`).
 - **Test:** `backend/tests/worker/test_timer_races.py` slows one worker step (the first heartbeat write, `build_executor`, the executor's start) and runs each real test: red on the timer forms, green after.
 - **Success criteria:**
-  - [ ] The tests hold under a slowed poll; no `threading.Timer` race left in the worker tests (or each remaining one closed with a reason).
+  - [ ] The test holds under a slowed poll; no `threading.Timer` race left in the worker tests (or each remaining one closed with a reason).
 
 ## Coverage check (spec → tickets)
 

@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 12: MKC-448 worker test timer races; MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 12:19
+**Last updated:** 04.12.2026, 12:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -20,7 +20,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-448` (`#448`, `In progress`): the three timer races are fixed in the tests (below); `mkc/worker/` unchanged (no test showed a bug); no sub-issues (ruling 5); no mutation pass (ruling 4); decision 168 not used. Next: the gate, the body check, the push and the PR.
+- `MKC-448` (`#448`, `Testing`): the PR is open. The three timer races are fixed in the tests (below); `mkc/worker/` unchanged (no test showed a bug); no sub-issues (ruling 5); no mutation pass (ruling 4); decision 168 not used. The full gate passed at `a9079a7` (`=== 3749 passed, 5 skipped, 24 deselected, 6 warnings in 647.12s (0:10:47) ====`; `pre-PR gate: all steps passed`); `pr_docs_report.py --body` and `--pr` exit 0.
 
 ### Red tests for MKC-448 (04.12.2026)
 
@@ -59,7 +59,7 @@ Green, from `backend/`: `uv run pytest tests/worker/test_timer_races.py -q -p no
 
 ## Next steps
 
-1. MKC-448: the gate, the body check, the push and the PR; then the review agent (Fable).
+1. MKC-448: the review agent's (Fable) verdict on the PR.
 
 ## MKC-402 history (wave 12; PR #447 merged 04.12.2026 12:08 as `8410f41`)
 
