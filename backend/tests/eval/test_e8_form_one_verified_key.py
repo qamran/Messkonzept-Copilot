@@ -270,16 +270,21 @@ REFUSED = {
     "null-not-alone": TRIAGE.replace(
         "- id: tr-dev-05\n  split: dev\n", "- verified: null\n  id: tr-dev-05\n  split: dev\n"
     ),
+    "null-with-comment": TRIAGE.replace(
+        CHECK, "  check: false\n  verified: null  # ask the user\n- id: tr-dev-06"
+    ),
 }
-"""Open items the form cannot answer without a repeated key (development agent's tests)."""
+"""Open items the form cannot answer without a repeated key or a lost comment (development
+agent's tests)."""
 
 
 @pytest.mark.parametrize("shape", sorted(REFUSED))
 def test_an_answer_that_would_repeat_a_key_is_refused(
     key: rsa.RSAPrivateKey, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, shape: str
 ) -> None:
-    """Decision 169: a non-null `answered_at` already set, or a null key that shares its line
-    with the item's dash, is refused with 422 by the layout check; the file is unchanged."""
+    """Decision 169: a non-null `answered_at` already set, a null key that shares its line
+    with the item's dash, or a null line with a comment (cutting it would lose the comment) is
+    refused with 422 by the layout check; the file is unchanged."""
     raw = REFUSED[shape].encode("utf-8")
     assert REFUSED[shape] != TRIAGE
     write_sets(tmp_path)
@@ -290,3 +295,24 @@ def test_an_answer_that_would_repeat_a_key_is_refused(
     assert response.status_code == 422, response.text
     assert "layout check" in response.json()["detail"]
     assert _file(tmp_path, "triage").read_bytes() == raw
+
+
+def test_a_null_opened_at_stays_when_the_answer_sends_none(
+    key: rsa.RSAPrivateKey, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Only the keys the answer writes are cut: without `opened_at` in the answer, the item's
+    `opened_at: null` line stays, once, and the null `verified` is still replaced."""
+    before = TRIAGE.replace(
+        CHECK, "  check: false\n  verified: ~\n  opened_at: null\n- id: tr-dev-06"
+    )
+    write_sets(tmp_path)
+    _file(tmp_path, "triage").write_bytes(before.encode("utf-8"))
+    client = _client(key, monkeypatch, tmp_path)
+    version = _find(_items(client, key), "triage", ITEM)["version"]
+    response = _answer(client, key, "triage", ITEM, False, version)
+    assert response.status_code == 200, response.text
+    after = _file(tmp_path, "triage").read_bytes().decode("utf-8")
+    for name in ("verified", "answered_at", "opened_at"):
+        assert _verified_keys(after, ITEM, name) == 1, name
+    assert "  opened_at: null\n" in after
+    assert strict_load(after)["items"][4]["verified"] is False

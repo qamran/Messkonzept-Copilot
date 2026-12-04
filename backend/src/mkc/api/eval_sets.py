@@ -5,7 +5,8 @@ The user verifies the E8 labelled sets by answering only the disagreements
 label. The set files stay the source of truth (decision 124); an answer is written into the
 item's `verified` field, with `answered_at` and `opened_at` next to it, in one atomic write.
 A null `verified`, `answered_at` or `opened_at` line in the item is replaced, never repeated,
-and the new text must load with a loader that refuses a repeated key (MKC-440, decision 169).
+and the new text must load with a loader that refuses a repeated key (MKC-440, decision 169);
+a null line that holds a comment is refused rather than cut.
 
 - `GET /api/eval/disagreements`: the open items of the four sets, in `SET_NAMES` order and
   file order, each with its text, both labels, the question asked, the choices and the set
@@ -63,7 +64,6 @@ Clock = Callable[[], datetime]
 
 _write_lock = threading.Lock()
 _PLAIN = re.compile(r"[a-z][a-z_]*")
-_ANSWER_KEYS = frozenset({"verified", "answered_at", "opened_at"})
 _NULL_TAG = "tag:yaml.org,2002:null"
 
 
@@ -218,24 +218,26 @@ def _item_node(text: str, item_id: str) -> yaml.MappingNode | None:
     return found[0] if len(found) == 1 else None
 
 
-def _cut_nulls(text: str, item_id: str) -> str | None:
-    """`text` without the item's null `verified`, `answered_at` and `opened_at` lines (`null`,
-    `~` or empty), so the answer's lines do not repeat a key (MKC-440, decision 169). Every
-    other character is kept. None when the item's block is not found or a null key does not
-    stand alone on its line."""
+def _cut_nulls(text: str, item_id: str, keys: set[str]) -> str | None:
+    """`text` without the item's lines for `keys` (the keys the answer writes) whose value is
+    null (`null`, `~` or empty), so the answer's lines do not repeat a key (MKC-440, decision
+    169). Every other character is kept. None when the item's block is not found, or a null
+    line holds anything else (a comment, the item's dash), which a cut would lose."""
     node = _item_node(text, item_id)
     if node is None:
         return None
     spans: list[tuple[int, int]] = []
     for key, value in node.value:
-        if key.value not in _ANSWER_KEYS or value.tag != _NULL_TAG:
+        if key.value not in keys or value.tag != _NULL_TAG:
             continue
         start = text.rfind("\n", 0, key.start_mark.index) + 1
-        alone = not text[start : key.start_mark.index].strip()
-        if not alone or value.end_mark.line != key.start_mark.line:
-            return None
         end = text.find("\n", value.end_mark.index)
-        spans.append((start, len(text) if end == -1 else end + 1))
+        end = len(text) if end == -1 else end + 1
+        before = text[start : key.start_mark.index]
+        after = text[value.end_mark.index : end]
+        if before.strip() or after.strip() or value.end_mark.line != key.start_mark.line:
+            return None
+        spans.append((start, end))
     for start, end in reversed(spans):
         text = text[:start] + text[end:]
     return text
@@ -322,7 +324,8 @@ def _write_answer(
     items = list(labelled.items)
     items[index] = items[index].model_copy(update=update)
     wanted = labelled.model_copy(update={"items": items})
-    cut = _cut_nulls(raw.decode("utf-8"), item_id)
+    keys = {line.split(":", 1)[0] for line in lines}
+    cut = _cut_nulls(raw.decode("utf-8"), item_id, keys)
     text = _insert(cut, item_id, lines) if cut is not None else None
     new_raw = text.encode("utf-8") if text is not None else raw
     try:
