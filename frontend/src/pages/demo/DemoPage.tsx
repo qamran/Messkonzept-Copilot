@@ -33,7 +33,13 @@ const STATUS: Record<DemoExample['recommendation']['status'], string> = {
 interface Loaded {
   catalogue: Catalogue
   comparison: Comparison
-  examples: DemoExample[]
+}
+
+/** MKC-438 (decision 183): the examples load apart, so their failure never hides the catalogue. */
+type Examples = { status: 'loading' } | { status: 'ok'; list: DemoExample[] } | { status: 'error'; message: string }
+
+function message(caught: unknown): string {
+  return caught instanceof Error ? caught.message : String(caught)
 }
 
 /** One concept of an example: number, title, each code with its own marker, and its PDF page. */
@@ -103,6 +109,7 @@ function Example({ example }: { example: DemoExample }) {
 export function DemoPage() {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [shown, setShown] = useState<Examples>({ status: 'loading' })
   const how = useId()
   const examples = useId()
   const byCode = useId()
@@ -110,12 +117,19 @@ export function DemoPage() {
 
   useEffect(() => {
     let live = true
-    Promise.all([fetchPublicCatalogue(), fetchPublicComparison(), fetchPublicExamples()])
-      .then(([catalogue, comparison, list]) => {
-        if (live) setLoaded({ catalogue, comparison, examples: list })
+    Promise.all([fetchPublicCatalogue(), fetchPublicComparison()])
+      .then(([catalogue, comparison]) => {
+        if (live) setLoaded({ catalogue, comparison })
       })
       .catch((caught: unknown) => {
-        if (live) setError(caught instanceof Error ? caught.message : String(caught))
+        if (live) setError(message(caught))
+      })
+    fetchPublicExamples()
+      .then((list) => {
+        if (live) setShown({ status: 'ok', list })
+      })
+      .catch((caught: unknown) => {
+        if (live) setShown({ status: 'error', message: message(caught) })
       })
     return () => {
       live = false
@@ -148,23 +162,32 @@ export function DemoPage() {
           {error}
         </p>
       )}
+      {shown.status === 'loading' ? (
+        <p className="text-sm text-muted-foreground">Loading the examples…</p>
+      ) : (
+        <section aria-labelledby={examples} className="space-y-3">
+          <h2 id={examples} className="font-heading text-lg font-semibold">
+            Advisor examples
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            What the advisor recommends for a few synthetic houses. Each concept names the page of the
+            operator&rsquo;s PDF it is printed on.
+          </p>
+          {shown.status === 'error' ? (
+            <p role="alert" className="text-sm text-destructive">
+              The examples could not be loaded ({shown.message}). The catalogue and the comparison below still
+              show.
+            </p>
+          ) : shown.list.length > 0 ? (
+            shown.list.map((example) => <Example key={example.id} example={example} />)
+          ) : (
+            <p className="text-sm">No examples yet.</p>
+          )}
+        </section>
+      )}
       {!loaded && !error && <p className="text-sm text-muted-foreground">Loading the demo…</p>}
       {loaded && (
         <>
-          <section aria-labelledby={examples} className="space-y-3">
-            <h2 id={examples} className="font-heading text-lg font-semibold">
-              Advisor examples
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              What the advisor recommends for a few synthetic houses. Each concept names the page of the
-              operator&rsquo;s PDF it is printed on.
-            </p>
-            {loaded.examples.length > 0 ? (
-              loaded.examples.map((example) => <Example key={example.id} example={example} />)
-            ) : (
-              <p className="text-sm">No examples yet.</p>
-            )}
-          </section>
           <section aria-labelledby={byCode} className="space-y-3">
             <h2 id={byCode} className="font-heading text-lg font-semibold">
               Comparison by LBS code
