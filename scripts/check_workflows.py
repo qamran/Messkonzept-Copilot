@@ -20,8 +20,12 @@
   `if:`, `fetch-depth: 0`). Before the scan come two self-tests: a fake key in a directory
   is caught (`gitleaks dir`), and in a throwaway git repo under `/tmp/` a key on a side
   branch passes a scan with the same range (exit 0) while a scan without it fails (exit 1).
-  The self-test's `git init` command itself names a path under `/tmp/` (MKC-391: the binary's
-  `/tmp/gitleaks` and a path after `&&`, `;`, `||` or `|` do not count), and no `gitleaks git` line repeats `--log-opts`
+  The self-test's `git init` command itself names a path under `/tmp/` (MKC-391: a path
+  after `&&`, `;`, `||` or `|` does not count). MKC-439: the command's operands are read
+  (options and their values, such as `-b main` or `--template /tmp/t`, and redirects such as
+  `> /dev/null` are skipped): exactly one target under `/tmp/` that is not the gitleaks
+  binary's own path, and a `--separate-git-dir` only under `/tmp/`. No `gitleaks git` line,
+  in any spelling (`gitleaks  git`, a flag before `git`), repeats `--log-opts`
   (gitleaks keeps the last one, so an earlier `HEAD` would hide a later `--all`).
 - CD (MKC-10.4): `.github/workflows/cd.yml` runs only on a push to `main` (no other event),
   every job has the home-repo guard (the Turing mirror runs Actions too), every job that
@@ -37,7 +41,10 @@
   MKC-391: `-k` with a grace above 0 is required (an `npm` that ignores SIGTERM is killed
   after the grace, which counts towards the attempt; `-k 0` turns the kill off), and each
   install is the condition of an `if ...; then` (under `bash -e` a bare failed install
-  ends the step, so nothing retries), never a negated one (`if ! ...`).
+  ends the step, so nothing retries), never a negated one (`if ! ...`). MKC-439: no pipe
+  after an install (`| cat`, `2>&1 | tee ...`, `|& cat`): the step runs without `pipefail`,
+  so the `if` would read the pipe's last command. Every pipe is refused, also behind a
+  `set -o pipefail` (one simple rule).
 
 Usage: python scripts/check_workflows.py  (exit code 0 = ok, 1 = problems)
 """
@@ -79,8 +86,18 @@ WRITE_PERMISSION = re.compile(r":\s*write(-all)?\s*$", re.MULTILINE)
 # The gitleaks scan range (MKC-360): `--log-opts HEAD` or `--log-opts=HEAD`, quoted or not.
 GITLEAKS_RANGE = re.compile(r"--log-opts(?:=|\s+)[\"']?HEAD[\"']?(?=\s|$)")
 # The range self-test's repo: the target of its `git init` command, a path under /tmp/. The
-# command ends at `&&`, `;`, `||` or `|`, so a path of a later command on the line is not read.
-GITLEAKS_INIT = re.compile(r"\bgit init\b([^\n;&|]*)")
+# words after `git init` up to the line's end; `_git_init_args` stops them at the command's end.
+GITLEAKS_INIT = re.compile(r"\bgit init\b([^\n]*)")
+# `git init` options that take a value as the next word (MKC-439).
+GIT_INIT_VALUE_OPTIONS = {"-b", "--initial-branch", "--template", "--separate-git-dir",
+                          "--object-format", "--ref-format"}
+# Words that end a shell command: a later word belongs to another command.
+SHELL_COMMAND_ENDS = {";", "&&", "||", "|", "|&", "&"}
+# A redirect word: `>`, `>>`, `2>`, `&>`, `<`, `2>&1`; group 1 is its target when attached.
+SHELL_REDIRECT = re.compile(r"^\d*(?:>>?|<|&>>?|>&)(.*)$")
+# `gitleaks git` in any spelling: more blanks, a tab, flags between the binary and `git`.
+# Group 1 is the binary's path as written.
+GITLEAKS_GIT = re.compile(r"(\S*gitleaks)[ \t]+(?:-\S+[ \t]+)*git\b")
 # The self-tests build the fake key at runtime from two parts, so no file contains it.
 GITLEAKS_KEY = '"ghp_" "$suffix"'
 # The Vercel CLI install (MKC-310): the pinned version, each attempt under its own timeout.
@@ -93,6 +110,9 @@ VERCEL_CLI_IF = re.compile(r"^\s*(?:el)?if\s[^\n;]*\bnpm install\b[^\n;]*;\s*the
 # A `!` before the install in that condition: the `then` branch would run on a failed install.
 VERCEL_CLI_NEGATED = re.compile(
     r"^\s*(?:el)?if\s(?:[^\n;]*\s)?!\s[^\n;]*\bnpm install\b", re.MULTILINE)
+# A pipe after an install (`| cat`, `|& tee`; not `||`): without `pipefail` the `if` reads the
+# pipe's last command, so a failed install would count as a success (MKC-439).
+VERCEL_CLI_PIPE = re.compile(r"\bnpm install\b[^\n;]*?(?<!\|)\|(?!\|)")
 VERCEL_CLI_LOOP =re.compile(r"\bfor\s+\w+\s+in\s+([\d ]+?)\s*;")
 VERCEL_CLI_ATTEMPTS = 2
 TIME_UNITS = {"": 1, "s": 1, "m": 60, "h": 3600}
@@ -248,6 +268,9 @@ def vercel_cli_problems(job: str) -> list[str]:
     if VERCEL_CLI_NEGATED.search(step):
         found.append("a Vercel CLI install must not be a negated condition ('if ! ...'): "
                      "its 'then' branch would run on a failed install")
+    if VERCEL_CLI_PIPE.search(step):
+        found.append("a Vercel CLI install must not pipe its output ('... | cat'): without "
+                     "pipefail the 'if' reads the pipe's last command, not the install")
     loop = VERCEL_CLI_LOOP.search(step)
     attempts = installs * (len(loop.group(1).split()) if loop else 1)
     if attempts != VERCEL_CLI_ATTEMPTS:
@@ -286,7 +309,7 @@ def gitleaks_problems(text: str) -> list[str]:
     code = _strip_comments(job)
     where = f"{CI.as_posix()}: job 'gitleaks'"
     found: list[str] = []
-    commands = re.findall(r"gitleaks git [^\n]*", re.sub(r"\\\n\s*", " ", code))
+    commands = _gitleaks_git_lines(re.sub(r"\\\n\s*", " ", code))
     if any(len(re.findall(r"--log-opts\b", c)) > 1 for c in commands):
         found.append(f"{where}: a 'gitleaks git' line has a repeated --log-opts "
                      "(gitleaks keeps only the last one)")
@@ -298,7 +321,7 @@ def gitleaks_problems(text: str) -> list[str]:
         found.append(f"{where}: needs 'fetch-depth: 0' so gitleaks scans HEAD's full history")
     steps = [(_step_name(s), _strip_comments(s)) for s in _steps(job)]
     names = [name for name, _ in steps]
-    scans = [(n, c) for n, c in steps if re.search(r"gitleaks git \.", c)]
+    scans = [(n, c) for n, c in steps if re.search(GITLEAKS_GIT.pattern + r"[ \t]+\.", c)]
     flag = None
     if len(scans) != 1:
         found.append(f"{where}: needs exactly one gitleaks scan step ('gitleaks git .')")
@@ -340,20 +363,67 @@ def _range_self_test_problems(code: str, flag: str | None) -> list[str]:
     found: list[str] = []
     if "GITHUB_WORKSPACE" in code:
         found.append("must work in a throwaway repo under /tmp/, not in the checkout")
-    inits = [(command.split() or [""])[-1] for command in GITLEAKS_INIT.findall(code)]
-    if not inits or not all(re.fullmatch(r"/tmp/[\w.-]*\w", path) for path in inits):
-        found.append("must 'git init' its throwaway repo at a path under /tmp/")
+    binaries = {m.group(1) for m in GITLEAKS_GIT.finditer(code)}
+    inits = [_git_init_args(words) for words in GITLEAKS_INIT.findall(code)]
+    if not inits or not all(_git_init_ok(targets, git_dir, binaries)
+                            for targets, git_dir in inits):
+        found.append("must 'git init' its throwaway repo at one path under /tmp/ (not the "
+                     "gitleaks binary's path)")
     if not re.search(r"git (?:-C \S+ )?(?:checkout -b|switch -c|branch)\b", code):
         found.append("must put the key on a side branch")
     if GITLEAKS_KEY not in code or not re.search(r"git (?:-C \S+ )?commit\b", code):
         found.append("must commit a key built at runtime")
-    scans = re.findall(r"gitleaks git [^\n]*", code)
+    scans = _gitleaks_git_lines(code)
     if not flag or not any(flag in s for s in scans) or not re.search(r'"\$\w+" -ne 0', code):
         found.append("must scan with the scan step's exact range and expect exit 0")
     if not any(not GITLEAKS_RANGE.search(s) for s in scans) or not re.search(
             r'"\$\w+" -ne 1', code):
         found.append("needs a positive control: a scan without the range that must exit 1")
     return found
+
+
+def _gitleaks_git_lines(code: str) -> list[str]:
+    """Each `gitleaks git` command in any spelling, from the binary to the line's end."""
+    return [code[m.start():].split("\n", 1)[0] for m in GITLEAKS_GIT.finditer(code)]
+
+
+def _git_init_args(words: str) -> tuple[list[str], str | None]:
+    """The operands of one `git init` and its `--separate-git-dir` value (MKC-439).
+
+    `words` is the rest of the line after `git init`. Options and the values they take are
+    skipped, redirects are dropped (`> /dev/null`, `2>&1`), and the command ends at `;`,
+    `&&`, `||`, `|` or `&`.
+    """
+    targets: list[str] = []
+    git_dir: str | None = None
+    tokens = re.findall(r"&&|\|\||\|&|&>>?[^\s;|&]*|[;|&]|[^\s;|&]+(?:&\d+)?", words)
+    i = 0
+    while i < len(tokens):
+        token = tokens[i]
+        i += 1
+        redirect = SHELL_REDIRECT.match(token)
+        if token in SHELL_COMMAND_ENDS:
+            break
+        if redirect:
+            i += 0 if redirect.group(1) else 1
+        elif token in GIT_INIT_VALUE_OPTIONS:
+            value = tokens[i] if i < len(tokens) else ""
+            i += 1
+            if token == "--separate-git-dir":
+                git_dir = value
+        elif token.startswith("--separate-git-dir="):
+            git_dir = token.split("=", 1)[1]
+        elif not token.startswith("-"):
+            targets.append(token)
+    return targets, git_dir
+
+
+def _git_init_ok(targets: list[str], git_dir: str | None, binaries: set[str]) -> bool:
+    """One target under /tmp/ that is not the gitleaks binary; a git dir only under /tmp/."""
+    under_tmp = r"/tmp/[\w.-]*\w"
+    return (len(targets) == 1 and bool(re.fullmatch(under_tmp, targets[0]))
+            and targets[0] not in binaries
+            and (git_dir is None or bool(re.fullmatch(under_tmp, git_dir))))
 
 
 def _publish_needs_problems(text: str) -> list[str]:
