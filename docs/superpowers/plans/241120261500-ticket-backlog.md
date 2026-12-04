@@ -1274,6 +1274,18 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Items 1–7 done or each closed with a reason.
 - **As built (decisions 182 to 184):** every new limiter window, a first-time client's included, drops the windows that are over (no size cap); the examples cache computes outside its lock with no single-flight; the page shows the comparison and the catalogue whatever the examples route answers, with an alert in the examples region when it fails; `DEFAULT_SITES` gains `berlin-heat-pump-modul1` (a heat pump under Modul 1, which no Berlin rule names). The home page links `/demo` with a plain anchor. The runbook's "Public demo" section names the per-replica limit (`api.replicas: 1` in production), the Traefik header rule and the two-network check's steps. Mutation pass by the test agent before the first push (decision 162).
 
+### MKC-392: Ask why reads its prompt first; the legal-reasons pool's shutdown
+
+- **Goal:** "ask why" and the legal reasons spend nothing they don't need and never hold up a shutdown.
+- **Scope (PR #385 review comment 7376329472, notes 1–5):** (1) `answer_why` reads and checks its prompt before the query embedding and the guard decisions; (2) a call that outlives the deadline holds one database connection, named in ADR 004 and the runbook (the status doc's line is the coordinator's); (3) the legal-reasons pool never holds a pod's shutdown; (4) the "at once" refusal bound tightened so MKC-367's surviving mutant dies; (5) decision 135's "677 ms" reworded as one whole question's retrieval. Lane D, wave 12, decisions 185 and 186 (187 not used); sub-issues MKC-392.1 to 392.3 (`#473`–`#475`).
+- **Depends on:** MKC-367 (done).
+- **Interfaces:** `mkc.rag.answer.answer_why` and `legal_reasons_within` unchanged; `build_messages` takes the loaded `Prompt`; `_pool.submit(fn)` returns a `concurrent.futures.Future`.
+- **Test:** red first for 1 and 3 (`backend/tests/rag/test_why_prompt_first.py`, `test_legal_reasons_pool_bounds.py`, `test_legal_reasons_daemon_pool.py`); 4 is pinned in `test_legal_reasons_pool_bounds.py`; 2 and 5 are docs.
+- **Success criteria:**
+  - [ ] A broken prompt answers 503 with no model call.
+  - [ ] Shutdown with a hung call is bounded and documented.
+- **As built (decisions 185 and 186):** the prompt is read right after the record (an unknown record is still 404 first); `_pool` starts one daemon thread per accepted search, bounded by the unchanged `_slots`, because the stdlib executor joins its non-daemon workers before any `atexit` handler. Mutation pass by the test agent before the first push (decision 162).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
