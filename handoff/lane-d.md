@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 05.12.2026, 00:53
+**Last updated:** 05.12.2026, 00:55
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-394` (`#394`), legal reasons short and specific to the concept (wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-394)"). Development agent: sub-issues `#481` (MKC-394.1, item 2), `#482` (MKC-394.2, item 3), `#483` (MKC-394.3, item 1), `#484` (MKC-394.4, docs), all In progress; building. Not pushed.
+- `MKC-394` (`#394`), legal reasons short and specific to the concept (wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-394)"). Development agent: sub-issues `#481` (MKC-394.1, item 2), `#482` (MKC-394.2, item 3), `#483` (MKC-394.3, item 1), `#484` (MKC-394.4, docs), all In progress; code and docs built (see "Built (MKC-394, development agent)"), waiting for the test agent's mutation pass. Not pushed.
 
 ### Coordinator rulings (MKC-394, 05.12.2026)
 
@@ -58,6 +58,22 @@ Command: from `backend/` with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/
 - `_quote` builds every `QuotedPassage`, for the legal reasons and for "ask why": give it the query so each passage gets its excerpt from the same query it was found with.
 - Item 3's fixture: the definitions chunk's reference is `§ 2` (no Absatz), its text opens with the heading line "§ 2 Begriffsbestimmungen", then "Im Sinne dieses Gesetzes ist oder sind", and each defined term is the word right after "<n>. ". The guard query "Zählpunkt Stromspeicher Einspeisung" names a term; "Messstellenbetrieb Stromspeicher Erzeugungsanlage Einspeisung" names none.
 - Frontend: `Passages` in `WhyPanel.tsx` renders both the legal reasons and the answer's passages; `QuotedPassage` in `frontend/src/lib/why.ts` gets `excerpt?: string` (optional: an older backend sends none).
+
+### Built (MKC-394, development agent)
+
+- **Item 2 (decision 192):** `legal_query(facts, concept=None)` takes one `Concept` or a sequence: "Messstellenbetrieb Messkonzept", the titles verbatim, `PURPOSE_WORDS` per meter purpose, then the fact words; each part once; cut at the last space within `MAX_QUESTION_CHARS`. The route passes `record_keys=[c.record_key for c in rec.concepts]` (one line); `find_legal_reasons` loads them with `recommended_concepts` inside its savepoint and try block, so a failed load is `unavailable`. Conditional concepts are not passed (the route searches only for `rec.concepts`, decision 136).
+- **Item 3 (decision 193):** `defined_terms(chunk_text)` tells a definitions list by its shape (heading "Begriffsbestimmung" or the Absatz opening "Im Sinne dieses Gesetzes"/"dieser Verordnung", at least two numbered items); `definitions_last(chunks, query)` moves a list whose terms the query does not name (a query word starting with a term) behind the others, before the guard. Legal reasons only, not "ask why"; it reorders the three passages, it does not fetch more or drop § 2.
+- **Item 1 (decision 191):** `mkc.rag.excerpt` (`excerpt`, `sentences`, `MAX_EXCERPT_CHARS` = 400); `QuotedPassage.excerpt: str` (required, additive), built in `_quote` from the query each passage was found with (the legal-reasons query or the "ask why" question). `WhyPanel`'s `Passage` component: the excerpt and a "Show all"/"Show less" link button per passage; no, empty or equal excerpt: the quote, no button. "Ask why" passages share it (answer 12).
+- **Own tests:** `backend/tests/rag/test_legal_query_concepts.py` (answer 10, 5), `test_legal_definitions_rank_concept.py` (answer 13, 1), `test_definitions_detect.py` (5), `test_excerpt_more.py` (7). No test agent's test changed.
+
+### For the status doc (MKC-394)
+
+- MKC-394 (lane D, decisions 191–193): the legal reasons are short and specific to the concept. The query names the recommended concepts' titles and meter purposes before the site facts (an ambiguous result names every concept); a pure definitions list (MsbG § 2) ranks behind the specific passages unless the query names one of its terms; each passage shows an excerpt of at most 400 characters with the full Absatz behind "Show all" (also in "ask why").
+- No live call, no spend; checked on fixtures (MKC-365 checks it live). No migration, no new setting, no new dependency.
+
+### Follow-ups (MKC-394; the coordinator opens them)
+
+- MKC-365 (live): whether to fetch one passage more and cut a definitions list ranked last, instead of showing it third (decision 193 (4)); whether the excerpt's sentence split holds on the real corpus.
 
 ### MKC-392 (wave 12, merged as `1b86227`, PR #476, 04.12.2026 22:29)
 
@@ -370,10 +386,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-394: the development agent builds items 2, 3 and 1 and the docs; then the test agent's mutation pass (at most 12 mutants), the one gate and the one push.
+1. MKC-394: the test agent's mutation pass (at most 12 mutants, items 2, 3 and 1's excerpt) on the built branch; then the one gate, the PR body, the one push and the PR; `#394` and `#481`–`#484` to Testing.
 
 ## Recent log
 
+- **05.12.2026 00:55** Development agent: MKC-394.4 (`#484`): decisions 191–193 in design section 18; ADR 004 (the legal-reasons line amended, a MKC-394 bullet); the runbook's legal-reasons section (one bullet, in place); the backlog's MKC-394 entry; `answer.py`'s module docstring; this file's "Built", "For the status doc" and "Follow-ups" sections. `tests/rag/test_legal_reasons_docs.py`: `14 passed in 0.99s`; every `scripts/check_*.py` exits 0; `markdownlint-cli2@0.18.1` on the five changed Markdown files: `Summary: 0 error(s)`. Built; waiting for the test agent's mutation pass.
 - **05.12.2026 00:53** Development agent: MKC-394.3 (`#483`): `WhyPanel` renders each passage in its own `Passage` (own state): an `excerpt` that is set, not empty and not the quote shows in the blockquote, with a "Show all"/"Show less" link button (`aria-expanded`, `aria-controls`) below it; the "ask why" passages share the component (answer 12). `QuotedPassage.excerpt?: string` in `frontend/src/lib/why.ts`. From `frontend/`: `npx vitest run src/components/advisor/ src/lib/why.test.ts`: `Test Files  16 passed (16)`, `Tests  92 passed (92)`; `npx eslint` on both files and `npx tsc -b` clean.
 - **05.12.2026 00:53** Development agent: MKC-394.3 (`#483`): `mkc.rag.excerpt` (`excerpt(text, query)`, `MAX_EXCERPT_CHARS = 400`): the best-matching sentences (and others scoring at least half as much), whole, in text order, " … " between non-adjacent ones; no match: the leading sentences; one over-long best sentence: a window around its first matching word, "…" at each cut. `QuotedPassage.excerpt: str` (required; `_quote` gets the query each passage was found with, for the legal reasons and "ask why"). Own tests `backend/tests/rag/test_excerpt_more.py` (7). `tests/rag/test_legal_excerpt.py`: `8 passed in 1.94s`; `tests/rag tests/advisor tests/eval tests/safeguards`: `1428 passed, 2 deselected, 5 warnings in 167.93s (0:02:47)`; `ruff`, `mypy` on `src/mkc/rag` clean.
 - **05.12.2026 00:47** Development agent: MKC-394.2 (`#482`): `defined_terms` tells a pure definitions list by its shape (the heading names "Begriffsbestimmungen" or the Absatz opens "Im Sinne dieses Gesetzes"/"dieser Verordnung", and at least two numbered items); `definitions_last` moves a list whose terms the query does not name behind the other relevant chunks, before the guard. Own tests `backend/tests/rag/test_definitions_detect.py` (5). `tests/rag/test_legal_definitions_rank.py tests/rag/test_legal_definitions_rank_concept.py tests/rag/test_definitions_detect.py tests/rag/test_legal_query_concepts.py tests/rag/test_legal_query_concept.py tests/rag/test_legal_reasons_api.py`: `27 passed in 3.51s`; `ruff`, `mypy` clean.

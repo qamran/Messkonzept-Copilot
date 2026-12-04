@@ -1298,6 +1298,19 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] An invalid earlier body never crashes the page and never shows "stated" without provenance.
 - **As built (decisions 188 to 190):** the return target travels as Clerk's `redirect_url` query parameter and reaches `<SignIn>` as `forceRedirectUrl` only when it is a same-site path. The page decides from the body alone whether it is a record (a structural check, not the schema). An invalid record whose concept number, operator or source can't be read is listed and shown, but says it can only be repaired by script (coordinator answer 11); an editable key in the form is a follow-up. Mutation pass by the test agent before the first push (decision 162).
 
+### MKC-394: Legal reasons, short and specific to the concept
+
+- **Goal:** the legal reasons under a recommendation are short and specific to the concept.
+- **Scope (the user's MKC-317 try in production, 03.12.2026: concepts 4.2 and 5.2 both showed MsbG § 2, § 3 Abs. 2 and § 60 Abs. 3 as whole Absätze):** (1) a short excerpt per passage, the full Absatz behind "Show all"; (2) the query uses the recommended concept (title, meter purposes) and the confirmed facts; (3) a pure definitions list (§ 2) ranks below a specific passage unless the query names a defined term. Lane D, wave 12, decisions 191 to 193; sub-issues MKC-394.1 to 394.4 (`#481`–`#484`).
+- **Depends on:** MKC-51, MKC-367 (done).
+- **Interfaces:** `mkc.rag.excerpt.excerpt(text, query)`, `MAX_EXCERPT_CHARS`; `QuotedPassage.excerpt` (additive); `legal_query(facts, concept=None)` (one `Concept` or several); `find_legal_reasons` and `legal_reasons_within` take `record_keys`; `defined_terms`, `definitions_last`; frontend `QuotedPassage.excerpt?`.
+- **Test:** red first for every item (`backend/tests/rag/test_legal_excerpt.py`, `test_legal_query_concept.py`, `test_legal_query_concepts.py`, `test_legal_definitions_rank.py`, `test_legal_definitions_rank_concept.py`; `frontend/src/components/advisor/WhyPanel.excerpt.test.tsx`).
+- **Success criteria:**
+  - [ ] Each passage shows a bounded excerpt, the full text on demand.
+  - [ ] The query uses the recommended concept and its facts.
+  - [ ] Checked on replay or fixtures; one live smoke check only with the coordinator's go.
+- **As built (decisions 191 to 193):** the route passes the recommended record keys and the search loads the concepts in its own never-fail block; an ambiguous result names every concept, titles first. The definitions list is told by its shape and reordered within the three passages, not dropped. The excerpt is built from the query each passage was found with, so "ask why" passages carry one too and share the toggle. No live call (MKC-365 checks it live). Mutation pass by the test agent before the first push (decision 162).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |

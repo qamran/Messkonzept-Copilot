@@ -22,13 +22,16 @@ still goes to the model, inside its wrapper, with `FLAGGED_NOTE` before it; it i
 `flagged`, never dropped. No decision client, or a guard that raises: `not_checked`.
 
 Legal reasons (feature 72, decisions 128, 135 and 136): `find_legal_reasons` searches with a
-query built from the site facts (`legal_query`). Its model calls are one query embedding and
-up to three guard decisions (the injection guard, one per relevant passage; chat-model calls
-on the default `llm` decision backend). `legal_reasons_within` runs it in a bounded pool of
-daemon threads (decision 186: a hung call never holds the interpreter's exit) with its own
-session under one overall deadline (`MKC_LEGAL_REASONS_DEADLINE_SECONDS`). It never
-fails the recommendation: a search that cannot run, an expired deadline or a busy pool is
-`unavailable`. The recommend route searches only when a concept is recommended.
+query built from the recommended concepts and the site facts (`legal_query`, decision 192)
+and ranks a pure definitions list behind the specific passages unless the query names one of
+its terms (`definitions_last`, decision 193). Each passage carries its excerpt (decision
+191). Its model calls are one query embedding and up to three guard decisions (the injection
+guard, one per relevant passage; chat-model calls on the default `llm` decision backend).
+`legal_reasons_within` runs it in a bounded pool of daemon threads (decision 186: a hung call
+never holds the interpreter's exit) with its own session under one overall deadline
+(`MKC_LEGAL_REASONS_DEADLINE_SECONDS`). It never fails the recommendation: a search that
+cannot run, an expired deadline or a busy pool is `unavailable`. The recommend route searches
+only when a concept is recommended.
 """
 
 import itertools
