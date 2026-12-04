@@ -48,8 +48,7 @@ Command: from `backend/` with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/
 
 - The route has `rec.concepts[0]`, a `RecommendedConcept` (no meters); `mkc.rag.answer.load_record(session, record_key)` gives the `Concept` with `body.title` and `body.meters[].purpose`. `legal_reasons_within` and `find_legal_reasons` then need a `concept` keyword passed through; keep it optional (the MKC-367 and MKC-392 tests call both without one).
 - `_quote` builds every `QuotedPassage`, for the legal reasons and for "ask why": give it the query so each passage gets its excerpt from the same query it was found with.
-- Item 3's fixture: the definitions chunk's reference is `§ 2` (no Absatz), its text opens "§ 2 Begriffsbestimmungen
-Im Sinne dieses Gesetzes ist oder sind", and each defined term is the word right after "<n>. ". The guard query "Zählpunkt Stromspeicher Einspeisung" names a term; "Messstellenbetrieb Stromspeicher Erzeugungsanlage Einspeisung" names none.
+- Item 3's fixture: the definitions chunk's reference is `§ 2` (no Absatz), its text opens with the heading line "§ 2 Begriffsbestimmungen", then "Im Sinne dieses Gesetzes ist oder sind", and each defined term is the word right after "<n>. ". The guard query "Zählpunkt Stromspeicher Einspeisung" names a term; "Messstellenbetrieb Stromspeicher Erzeugungsanlage Einspeisung" names none.
 - Frontend: `Passages` in `WhyPanel.tsx` renders both the legal reasons and the answer's passages; `QuotedPassage` in `frontend/src/lib/why.ts` gets `excerpt?: string` (optional: an older backend sends none).
 
 ### MKC-392 (wave 12, merged as `1b86227`, PR #476, 04.12.2026 22:29)
@@ -367,6 +366,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **05.12.2026 00:36** Test agent: MKC-394 (`#394`): this file's hint on item 3's fixture had a stray line break; written on one line.
 - **05.12.2026 00:36** Test agent: MKC-394 (`#394`): red test `frontend/src/components/advisor/WhyPanel.excerpt.test.tsx` (item 1's toggle): `Tests  3 failed | 2 passed (5)`; the red tests are complete.
 - **05.12.2026 00:36** Test agent: MKC-394 (`#394`): red test `backend/tests/rag/test_legal_definitions_rank.py` (item 3): `1 failed, 1 passed in 1.94s`.
 - **05.12.2026 00:35** Test agent: MKC-394 (`#394`): red test `backend/tests/rag/test_legal_query_concept.py` (item 2): `6 failed, 1 passed in 2.05s`.
