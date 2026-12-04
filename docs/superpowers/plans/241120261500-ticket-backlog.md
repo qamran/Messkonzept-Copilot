@@ -1261,7 +1261,7 @@ Coordinator tickets that change how the agents work, not the product.
 - **Test:** each item gets a test that fails without the fix (no live call); item 2 a runbook check (`test_mkc437_docs.py`); item 7 is the lane file's wording, no test.
 - **Success criteria:**
   - [ ] Items 1–5 and 7 done, each with a red-first test; item 6 written into MKC-365.
-- **As built (decisions 179 to 181):** the corrective re-prompts of `infer.infer_lbs` and `diagram.read_image` escaped `<` but not `>`; both escape `>` now (one line each in lane A's `infer.py` and `diagram.py`). E9 keeps its own refusal set, so its `refused` count leaves `reply_call_cap` out (a follow-up). Mutation pass by the test agent before the first push (decision 162).
+- **As built (decisions 179 to 181):** the corrective re-prompts of `infer.infer_lbs` and `diagram.read_image` escaped `<` but not `>`; both escape `>` now (in lane A's `infer.py` and `diagram.py`). E9 keeps its own refusal set, so its `refused` count leaves `reply_call_cap` out (a follow-up). Mutation pass by the test agent before the first push (decision 162).
 
 ## Coverage check (spec → tickets)
 

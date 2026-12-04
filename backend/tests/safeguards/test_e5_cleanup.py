@@ -48,7 +48,8 @@ def test_a_full_run_leaves_no_row_behind(engine: Engine, sessions: sessionmaker[
 def test_the_suite_does_not_depend_on_the_configured_call_cap(
     monkeypatch: pytest.MonkeyPatch, sessions: sessionmaker[Session]
 ) -> None:
-    """The lab passes its own cap: a strict setting on the machine fails no case."""
+    """The cases take the cap from their `Limits` (MKC-437): a strict setting on the machine
+    fails no case."""
     from mkc.eval.e5 import run_e5
 
     monkeypatch.setenv("MKC_ITEM_MAX_CALLS_PER_REPLY", "1")
