@@ -1,9 +1,9 @@
 """MKC-457 item 3: report files are created exclusively (red tests, lane A, wave 12; PR #456
 review note 3, coordinator ruling 4).
 
-Today `write_report` asks `report_paths` for a free stem (`exists()`), then writes with
-`write_text`: another process that creates the same name between the check and the write is
-overwritten. And `write_e4` writes its `-chart.csv` with `open("w")`. Pinned (MKC-436's names
+Before MKC-457 `write_report` asked `report_paths` for a free stem (`exists()`), then wrote with
+`write_text`: another process that created the same name between the check and the write was
+overwritten. And `write_e4` wrote its `-chart.csv` with `open("w")`. Pinned (MKC-436's names
 stay: `ddMMyyyyHHmmss-<suite>`, then `-2`, `-3`):
 
 - the JSON claims the stem exclusively: when its name is taken, the report moves to the next
@@ -14,7 +14,7 @@ stay: `ddMMyyyyHHmmss-<suite>`, then `-2`, `-3`):
 
 The race is simulated with a stale check: `Path.exists` answers `False` once for each path
 under the report folder (as a check made just before another process created the file),
-then tells the truth. `report_paths` may stay as the name generator; `open` is not patched.
+then tells the truth. `open` is not patched.
 """
 
 from collections.abc import Iterator

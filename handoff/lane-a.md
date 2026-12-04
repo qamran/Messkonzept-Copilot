@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 17:43
+**Last updated:** 04.12.2026, 17:48
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -48,7 +48,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-457 (`#457`, evaluation runner follow-ups from PR #456)
 
-Test agent, 04.12.2026: the red tests for items 1 and 3 and the M13 gap test (item 6) are committed (below). Development agent, 04.12.2026: items 1 and 3 built, items 2, 4, 5 and 7 written, decisions 174 to 176, the backlog entry and the runbook done (section "Development (MKC-457)"). Next: the test agent's mutation pass (at most 12 mutants, items 1 and 3), then one gate on the final head, the push and the PR.
+Test agent, 04.12.2026: the red tests for items 1 and 3 and the M13 gap test (item 6) are committed (below). Development agent, 04.12.2026: items 1 and 3 built, items 2, 4, 5 and 7 written, decisions 174 to 176, the backlog entry and the runbook done (section "Development (MKC-457)"). Test agent, 04.12.2026: mutation pass done (section "Mutation pass (MKC-457)": 12 tried, 12 killed with the gap tests). Next: one gate on the final head, the push and the PR.
 
 #### Coordinator rulings (lane brief, 04.12.2026)
 
@@ -122,6 +122,16 @@ Sub-issues (each assigned to `qamran`, on project 1, linked to #457, `In progres
 - **Tests the development agent changed:** none of the test agent's (`test_cli_resume_lease.py`, `test_report_exclusive.py`, `test_baseline_cost_attempts_kind.py` unchanged). The red tests' docstring in `test_report_exclusive.py` still says "`report_paths` may stay"; `report_paths` is gone (only `write_report` used it), which the ruling allowed.
 - **Targeted runs at the code head** (from `backend/`, lane DB): item 1 and the CLI and API neighbours (`tests/test_cli_resume_lease.py tests/test_cli_resume_lease_more.py tests/test_cli.py tests/test_cli_pr167.py tests/test_cli_inline_lease.py tests/api`) `106 passed in 10.32s`; the red command (`tests/test_cli_resume_lease.py tests/eval/test_report_exclusive.py tests/harness/test_baseline_cost_attempts_kind.py`): `14 passed in 3.58s`; item 3 and its neighbours (above): `54 passed in 35.10s`; `ruff check src tests`, `ruff format --check` (600 files), `mypy src` (132 files) clean; `scripts/check_runbook.py` and `scripts/check_handoff.py` exit 0. After the docs commit: every `scripts/check_*.py` exits 0; the other E4 tests (`tests/eval/test_e4_cli.py test_e4_failed_arm.py test_e4_live_ready_mutation_gaps.py test_e4_mutation_gaps.py test_e4_runner.py`): `39 passed in 39.25s`.
 
+#### Mutation pass (MKC-457; test agent, 04.12.2026, development head `9ad77ee`)
+
+- Method: one hand mutant at a time on the development commits' items 1 and 3 (exact string replacement, CRLF-aware, applied once and reverted with `git checkout --`; `PYTHONDONTWRITEBYTECODE=1`, lane DB), then the relevant files with `-x -m "not live"`. No mutant committed; no production code changed; no model calls.
+- Files, item 1: `tests/test_cli_resume_lease.py tests/test_cli_resume_lease_more.py tests/test_cli.py tests/test_cli_pr167.py tests/test_cli_inline_lease.py tests/runs/test_runs_resume.py tests/runs/test_runs_mutants.py`; baseline `53 passed in 10.37s`. Item 3: `tests/eval/test_report_exclusive.py tests/eval/test_report_exclusive_more.py tests/eval/test_report_names.py tests/eval/test_report_suffix.py tests/eval/test_reports.py tests/eval/test_e4_report.py tests/eval/test_e4_live_ready.py`; baseline `33 passed in 11.06s`.
+- Mutants (12): M1 `resume_run` takes no lease (`if False`); M2 no `LeasedElsewhere` raised when the claim fails; M3 the message names `lease_owner`, not the holder; M4 `resume` passes `lease_seconds=0.0`; M5 `resume` does not catch `LeasedElsewhere`; M6 no "was stopped ...; resuming" line; M7 `claim_run` without `run_id`; M8 a taken name leaves the files made (no `_remove`); M9 `open("w")`, not `"x"`; M10 another error leaves the files made; M11 a file counted as made only after its text is written; M12 E4's chart opened with `newline=None`.
+- First run: **12 tried, 9 killed, 3 survived** (M7, M11, M12). Killing tests: M1, M4 `test_a_stopped_run_is_leased_before_a_worker_can_claim_it`; M2, M3, M5 `test_a_run_leased_by_another_owner_is_refused_and_left_alone[running]`; M6 `test_cli.py::test_resume_restarts_a_stopped_run`; M8 `test_a_taken_markdown_name_leaves_no_orphan_json`; M9 `test_a_taken_json_name_moves_the_report_to_the_next_suffix`; M10 `test_a_failed_write_leaves_no_file_of_its_stem`.
+- Gap tests (all green on the real code): `backend/tests/test_cli_resume_lease_mutation_gaps.py::test_the_lease_goes_to_the_resumed_run_not_an_older_claimable_one` (M7: the lease went to an older claimable run), `backend/tests/eval/test_report_exclusive_mutation_gaps.py::test_a_write_that_fails_after_the_open_leaves_no_file` (M11: a lone surrogate fails the Markdown's write after its open; the file was left) and `::test_the_e4_chart_keeps_lf_line_ends` (M12: CRLF on Windows; on Linux CI M12 is equivalent, the test passes either way). Gap files: `3 passed in 1.51s`. Re-run of the 3 survivors with them: all killed.
+- With the gap tests: **12 tried, 12 killed, 0 survived.** No real bug found.
+- Test changed (coordinator answer 15): the docstring of `backend/tests/eval/test_report_exclusive.py` no longer says "`report_paths` may stay" and tells the pre-MKC-457 behaviour in the past tense (`report_paths` is gone); no assertion changed.
+
 #### For the status doc (MKC-457, facts for the coordinator)
 
 - MKC-457: the evaluation runner follow-ups from PR #456 (notes 1–7); decisions 174 to 176; no live call, spend EUR 0.
@@ -129,6 +139,7 @@ Sub-issues (each assigned to `qamran`, on project 1, linked to #457, `In progres
 - Eval reports (and E4's chart) are created exclusively: a taken name moves the report to the next `-<n>` stem, with no orphan file.
 - E4 runs on its own database with no worker (a failed arm's run stays `running`); the 03.12.2026 scripted E4 report is kept and has no `enqueues`/`failed`; MKC-365 writes the live one.
 - Mutant M13 survived on `main`'s code (near-equivalent); its gap test is in.
+- Mutation pass on items 1 and 3: 12 tried, 9 killed, 3 survived; with 3 gap tests 12 killed, 0 survived; no real bug.
 
 #### Open questions (MKC-457, test agent; answered, answers 12 and 13)
 
@@ -356,9 +367,12 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 5. Done: merged with PR #456 (merge commit `30dddee`, 15:41 CET).
 6. Done: MKC-457 red tests and mutant M13 (test agent, 04.12.2026).
 7. Done: the MKC-457 development agent's build and docs (sub-issues #459, #460, #461; section "Development (MKC-457)").
-8. Next: the test agent's mutation pass (at most 12 mutants, items 1 and 3), then one gate on the final head, the push, the PR; #457 and #459–#461 to `Testing`.
+8. Done: the test agent's mutation pass (12 tried, 9 killed, 3 survived; with 3 gap tests 12 killed; section "Mutation pass (MKC-457)").
+9. Next (test agent): one gate on the final head, the push, the PR; #457 and #459–#461 to `Testing`.
 
 ## Recent log
+
+- **04.12.2026 17:48** Test agent (MKC-457): mutation pass on items 1 and 3: 12 tried, 9 killed, 3 survived (M7, M11, M12); gap tests `test_cli_resume_lease_mutation_gaps.py` and `eval/test_report_exclusive_mutation_gaps.py` kill all 3; no real bug. `test_report_exclusive.py`'s stale docstring fixed (answer 15). Next: one gate, the push, the PR.
 
 - **04.12.2026 17:43** Development agent (MKC-457): sub-issues #459–#461; items 1 and 3 built (`fc1305b`, `6288529`) on their red tests (`9c18728`, `022a2df`), the docs in `2a1a0bb`; red command at the code head `14 passed in 3.58s`. Not gated, not pushed (decision 162); next: the test agent's mutation pass.
 
