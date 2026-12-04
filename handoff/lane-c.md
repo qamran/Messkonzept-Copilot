@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 04.12.2026, 18:41
+**Last updated:** 04.12.2026, 18:42
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-452` (`#452`), E8 form: 422 instead of 500 for anchors (PR #451 review notes 1–5). One Opus agent does the whole ticket (ruling 2). Red tests committed; next: the fix, the docs, the mutation pass, the gate, the push and the PR. Sub-issue MKC-452.1 (`#463`, `In progress`). No live call, no migration, no new dependency.
+- `MKC-452` (`#452`), E8 form: 422 instead of 500 for anchors (PR #451 review notes 1–5). One Opus agent does the whole ticket (ruling 2). Red tests and the fix committed; next: the docs, the mutation pass, the gate, the push and the PR. Sub-issue MKC-452.1 (`#463`, `In progress`). No live call, no migration, no new dependency.
 
 ### Coordinator rulings (MKC-452, 04.12.2026)
 
@@ -40,6 +40,12 @@ One new file, **`backend/tests/eval/test_e8_form_422.py`** (5 tests; it reuses t
 
 - `POST /api/eval/disagreements/{set}/{id}` answers 422 with "layout check" in the detail and the file unchanged for both layouts.
 - `mkc.api.eval_sets._cut_nulls(text, item_id, keys)` returns None for a null key on the dash line of the list's first item.
+
+### Development (MKC-452)
+
+- **Sub-issue:** MKC-452.1 (`#463`, assigned `qamran`, on the board `In progress`, linked to #452).
+- **The fix (`mkc/api/eval_sets.py`, `_write_answer`):** `_insert(cut, ...)` and the encode of its text moved inside the `try` around the strict re-read; `new_raw` starts as the file's bytes, so a `yaml.YAMLError` (the `ComposerError` of an anchor cut away) or a `ValueError` there ends as the layout check's 422 with the file unchanged. `_cut_nulls` and `_insert` are unchanged. A pure bug fix: no decision (177–178 not used).
+- **After the fix:** `uv run pytest tests/eval/test_e8_form_422.py -q`: "5 passed in 1.19s"; `uv run pytest tests/eval/ -q -k "e8_form"`: "88 passed, 434 deselected in 7.72s"; `ruff check`, `ruff format --check` and `mypy` on `eval_sets.py` clean. The red tests are unchanged.
 
 ### MKC-440 (merged, PR #451, merge commit `7a78596`)
 
@@ -590,6 +596,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **04.12.2026 18:42** Agent (MKC-452.1): the fix: `_insert` inside the `try` of the layout check. `uv run pytest tests/eval/test_e8_form_422.py -q`: "5 passed in 1.19s"; `uv run pytest tests/eval/ -q -k "e8_form"`: "88 passed, 434 deselected in 7.72s".
 
 - **04.12.2026 18:41** Agent (MKC-452): sub-issue MKC-452.1 (`#463`) created, assigned `qamran`, on the board `In progress`, linked to #452. Red tests in `backend/tests/eval/test_e8_form_422.py`: `uv run pytest tests/eval/test_e8_form_422.py -q`: "1 failed, 4 passed in 1.70s" (the anchor layout answers 500). The coordinator's rulings copied in.
 

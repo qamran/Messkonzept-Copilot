@@ -326,9 +326,10 @@ def _write_answer(
     wanted = labelled.model_copy(update={"items": items})
     keys = {line.split(":", 1)[0] for line in lines}
     cut = _cut_nulls(raw.decode("utf-8"), item_id, keys)
-    text = _insert(cut, item_id, lines) if cut is not None else None
-    new_raw = text.encode("utf-8") if text is not None else raw
-    try:
+    new_raw = raw
+    try:  # the cut text may no longer compose (an anchor cut away): the layout check's 422
+        text = _insert(cut, item_id, lines) if cut is not None else None
+        new_raw = text.encode("utf-8") if text is not None else raw
         written = _parse(new_raw, strict=True)
     except (ValueError, yaml.YAMLError):
         written = None
