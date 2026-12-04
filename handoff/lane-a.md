@@ -1,16 +1,16 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 15:26
+**Last updated:** 04.12.2026, 17:25
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436`
-- **Branch and worktree:** `mkc-436-eval-runners-live-ready` (worktree `mkc-lanes/lane-a`, cut from `main` `7a78596`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
-- **MKC-436 (wave 12):** the evaluation runners ready for the live run (wave 11 follow-ups, items 1–6 of the issue). Before MKC-365. Wave 12 coordinator issue: MKC-442. No live model call. The coordinator rulings are copied in "MKC-436" under "In progress".
-- **Owns (MKC-436 grants):** items 1–4: `backend/src/mkc/eval/e4.py` and `e4_*.py`, `backend/tests/eval/test_e4*.py`; in the harness only what PR #167 findings 3, 4, 6 and the rest of 5 need (`mkc/harness/runner.py`, `loop.py` only where finding 3's baseline stop writes its report before the fence, `faults.py`, `mode.py`, the `mkc run` CLI block, and `mkc/harness/start.py` for the finding 5 race, answer 12); #32 criterion 3 and #421 wording on GitHub; this file's `7bbfb0e` line. Item 5: `backend/src/mkc/eval/report.py`, `backend/Dockerfile` (one `COPY` line each for `eval/e3/` and `eval/e7/` if the runners read them in the image), their tests. Item 6: `backend/src/mkc/eval/e3.py`, `backend/src/mkc/eval/e7.py`, `backend/tests/eval/test_e3*.py`, `test_e7*.py`. Docs: design section 18 rows 171–173, the backlog's MKC-436 entry, the runbook's E3/E4/E7 sections (in place), this file.
-- **Decision numbers:** 171–173 (wave 12, MKC-436; unused ones are marked "not used"; 143–145 used by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
+- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436` → `MKC-457`
+- **Branch and worktree:** `mkc-457-eval-runner-followups` (worktree `mkc-lanes/lane-a`, cut from `main` `20d91c6`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
+- **MKC-457 (wave 12):** the evaluation runner follow-ups from the PR #456 review (comment 7414716560, notes 1–7). Before MKC-365. Wave 12 coordinator issue: MKC-442. No live model call. The coordinator rulings are copied in "MKC-457" under "In progress".
+- **Owns (MKC-457 grants):** item 1: the `mkc run` CLI block in `backend/src/mkc/cli.py`, `backend/src/mkc/harness/start.py` (`resume_run` may take the lease arguments), `backend/src/mkc/worker/lease.py` only for a small helper. Item 3: `backend/src/mkc/eval/report.py`, the chart-write lines of `write_e4` in `backend/src/mkc/eval/e4.py`. Item 4: the comment at `backend/src/mkc/db/models.py` line 207 (no migration). Tests in new files under `backend/tests/`. Docs: design section 18 rows 174–176, the backlog's MKC-457 entry, the runbook's E4/E7 and "Baseline, faults and the CLI" sections (in place), this file.
+- **Decision numbers:** 174–176 (wave 12, MKC-457; unused ones are marked "not used"; 171–173 used by MKC-436, 143–145 used by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
 - **Status doc:** never edited by a lane (decision 142); the facts for the coordinator's status-doc section go in this file.
-- **Earlier waves:** MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
+- **Earlier waves:** MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
 
 ## Done
 
@@ -25,6 +25,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `MKC-30` (`#30`): merged with PR #285 (merge commit `c4f35ae`, deployed 01.12.2026, as `HANDOFF.md` records). Its red tests, development log and mutation pass are below.
 - `MKC-288` (`#288`): merged with PR #386 (merge commit `0f06d65`, mergedAt 2026-12-03T12:02:15Z, 13:02 CET). Its red tests, development notes and mutation pass are below.
 - `MKC-32` (`#32`): merged with PR #430 (merge commit `e5d2fa0`, mergedAt 2026-12-03T23:46:52Z, 04.12.2026 00:46 CET). Its red tests, development notes and mutation pass are below.
+- `MKC-436` (`#436`): merged with PR #456 (merge commit `30dddee`, mergedAt 2026-12-04T14:41:52Z, 15:41 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-436" for reference.
 
 ### Mutation pass (MKC-25; test agent, 30.11.2026, head `58df98f`)
 
@@ -45,9 +46,66 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-### MKC-436 (`#436`, evaluation runners ready for the live run)
+### MKC-457 (`#457`, evaluation runner follow-ups from PR #456)
 
-Test agent, 04.12.2026: the red tests are committed (below). Development agent, 04.12.2026: built on the sub-issues MKC-436.1 (#453, items 1–3), MKC-436.2 (#454, item 4) and MKC-436.3 (#455, items 5 and 6), each assigned to `qamran` and linked to #436. Test agent: mutation pass done (section "Mutation pass (MKC-436)"), one gate on `edf96f8`, the push; PR #456 opened 04.12.2026 15:19:45 CET (GitHub `createdAt` 2026-12-04T14:19:45Z), assigned to `qamran`; #436 and #453–#455 are `Testing` on project 1. Next: the review agent (Fable). The MKC-28 notes further down stay for reference.
+Test agent, 04.12.2026: the red tests for items 1 and 3 and the M13 gap test (item 6) are committed (below). Next: the development agent (sub-issues, build, docs items 2, 4, 5, 7), then the test agent's mutation pass (at most 12 mutants, items 1 and 3), one gate, the push.
+
+#### Coordinator rulings (lane brief, 04.12.2026)
+
+1. **Decision block 174–176.** Mark unused numbers "not used".
+2. **Item 1 (resume race): build it, red first.** Today `resume` moves `stopped -> running` in one transaction and `_process` claims the lease in a second one (`cli.py` `resume`, about lines 204–225). With `--inline`, the same transaction (the `FOR UPDATE` row lock already taken) also sets `lease_owner`/`lease_expires_at` to this process's owner (as `start --inline` does since decision 172's finding 5 fix, via `start_run(..., lease_owner=...)`), and `_process` gets that `owner`. Cases to pin: (a) a `stopped` run: resumed and leased in one commit, so no worker can claim it before the fault plan runs; (b) a `running`/`waiting_for_database` run whose lease another owner holds and has not expired: refused, nothing changed, **exit 1** with a message naming the holder, before any fault plan is armed; (c) a `running` run with no lease or an expired one: leased to this process in the same transaction and processed; (d) without `--inline`: unchanged behaviour (no lease). Grants: the `mkc run` CLI block in `backend/src/mkc/cli.py`, `backend/src/mkc/harness/start.py` (`resume_run` may take the lease arguments), `backend/src/mkc/worker/lease.py` only for a small helper; tests in new files under `backend/tests/`.
+3. **Item 2 (a failed E4 arm's run left `running`): document, no code.** The runbook's E4 section says E4 runs on its own database with no worker running, and why (the failed arm's run keeps state `running` with its lease released; a worker would pick it up). Close it in the PR body with that reason.
+4. **Item 3 (report name race): build it, red first.** Every report is written by `write_report` in `backend/src/mkc/eval/report.py` (the five `mkc eval` commands in `cli.py` and `write_e4` in `backend/src/mkc/eval/e4.py` call it). It claims the stem by creating the JSON file exclusively (`open(..., "x")`), then creates the Markdown file exclusively; if the JSON name is taken it moves to the next `-<n>` suffix; if the JSON was created but the Markdown name is taken, it removes the JSON it just made and moves to the next suffix (no orphan file). `write_e4`'s `-chart.csv` follows its JSON's stem and is created exclusively too. MKC-436's names stay (`ddMMyyyyHHmmss`, then `-2`, `-3`). `report_paths` may stay as the name generator. Grants: `backend/src/mkc/eval/report.py`, the chart-write lines of `write_e4` in `backend/src/mkc/eval/e4.py`, their tests.
+5. **Item 4:** fix the stale comment in `backend/src/mkc/db/models.py` (line 207: spend sums take `live` and `record` since decision 172). Comment only, no migration.
+6. **Item 5:** correct lane A's copy of answer 6 in `handoff/lane-a.md` (`--questions` → the real E7 flag `--set`); check the runbook's E7 lines for the same slip.
+7. **Item 6 (mutant M13): the test agent runs it in its red phase** (`earlier_cost` without the `kind` filter, on `main`'s code). If it survives, the gap test is part of the red commits (it is green on the real code and red on the mutant: record both runs in the lane file). If it is killed, record the killing test.
+8. **Item 7 (the committed scripted E4 report has no `enqueues`/`failed` fields): document, do not regenerate.** The status doc, the backlog, the design doc and the lane file name `031220262028-e4.*`, and a 04.12 run behind a 03.12 name would be wrong. The runbook's E4 section says that the 03.12.2026 scripted report predates decision 171 (no `enqueues`, `failed` or arms-not-run fields) and that MKC-365's live run writes a new report with them. Close it in the PR body with that reason.
+9. **Decision 162:** items 1 and 3 add production logic, so the test agent's mutation pass runs on the finished branch before the first push; at most **12** mutants (a small ticket), on items 1 and 3.
+10. No live calls. Never `HANDOFF.md` or the status doc. No migration (head `0021`).
+11. Docs: design section 18 rows 174–176 (only what is a decision: item 1's one-transaction resume, item 3's exclusive write; item 2's runbook rule if you count it), the backlog's MKC-457 entry, the runbook's E4/E7 and "Baseline, faults and the CLI" sections (in place), `handoff/lane-a.md` (header switched to MKC-457: ticket list, branch, owns, decision numbers).
+
+#### Red tests (MKC-457)
+
+Three new files; no existing test changed.
+
+- `backend/tests/test_cli_resume_lease.py` (item 1, ruling 2): 8 tests. Red (6): (a) `test_a_stopped_run_is_leased_before_a_worker_can_claim_it`, `test_a_stopped_run_with_a_fault_plan_gets_the_fault_not_a_worker` (exit 137, not 1); (b) `test_a_run_leased_by_another_owner_is_refused_and_left_alone[running|waiting_for_database]` (exit 1, `worker-1` in the message, no executor built, row unchanged); (c) `test_a_running_run_with_a_free_lease_is_leased_here_and_processed[none|expired]`. Guards (2, green): (d) `test_guard_resume_without_inline_leases_nothing`, `test_guard_resume_without_inline_leaves_another_owners_lease`. Red for the right reason: when the executor is built, the row shows `(None, False)` (or the expired `worker-1`), not this process's live lease, and a worker's claim there succeeds; (b) prints "run 1 is leased by another worker or not claimable" and builds the executor.
+- `backend/tests/eval/test_report_exclusive.py` (item 3, ruling 4): 4 tests. Red (3): `test_a_taken_json_name_moves_the_report_to_the_next_suffix`, `test_a_taken_markdown_name_leaves_no_orphan_json` (both with a stale `exists()` check: today the other process's file is overwritten), `test_an_existing_e4_chart_is_never_overwritten` (today `open("w")`). Guard (1, green): `test_guard_a_free_stem_keeps_mkc436s_name`.
+- `backend/tests/harness/test_baseline_cost_attempts_kind.py` (item 6, ruling 7): the M13 gap test `test_only_model_rows_of_earlier_attempts_count`, green on the real code.
+
+Command (from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a`, `PYTHONDONTWRITEBYTECODE=1`):
+
+`uv run pytest tests/test_cli_resume_lease.py tests/eval/test_report_exclusive.py tests/harness/test_baseline_cost_attempts_kind.py -q -p no:cacheprovider`
+
+Output line: `9 failed, 4 passed in 2.90s` (the 4 are the three guards and the M13 gap test). Neighbouring files, unchanged and green: `tests/test_cli.py tests/test_cli_pr167.py tests/eval/test_report_names.py tests/eval/test_e4_report.py tests/harness/test_baseline_cost_attempts.py`: `35 passed in 7.39s`.
+
+#### Mutant M13 (item 6; test agent, 04.12.2026, on `main`'s code `20d91c6`)
+
+- Mutant: `mkc/harness/runner.py` `earlier_cost` without `RunLog.kind == "model"` (exact string replacement, reverted with `git checkout --`).
+- Run against the relevant files (`tests/harness/test_baseline_cost_attempts.py tests/harness/test_pr167_findings.py tests/harness/test_baseline.py tests/test_cli.py tests/test_cli_pr167.py tests/eval/test_e4_live_ready.py tests/eval/test_e4_live_ready_mutation_gaps.py tests/runs/test_runs_baseline_limits.py`): `52 passed in 15.88s`, so it **survived**.
+- Why: the run_log tracer (`mkc/observability/trace.py`) sets `mode` and `cost_eur` only on `model` rows (tool, stop, outage and retrieval rows have neither), so `mode IN BILLED` already drops them. Near-equivalent for tracer-written rows; the filter is still the contract (only model calls are billed).
+- Gap test `test_only_model_rows_of_earlier_attempts_count` (a `tool` row with `mode` `live` and cost 0.0006 must not stop the run): real code `1 passed in 1.07s`; with M13 `1 failed in 1.29s`. Killed.
+
+#### Pinned interfaces (MKC-457)
+
+- `mkc run resume <id> --inline [--faults F --plan P]`: on a `stopped` run, or a `running` run with no lease or an expired one, the run row carries this process's lease (`lease_owner` = the `owner` keyword passed to `mkc.cli.build_executor`, `lease_expires_at` in the future) when `build_executor` is called, so `claim_run(owner="worker-1", run_id=id)` there returns `None`. A lease of another owner that has not expired (state `running` or `waiting_for_database`): exit 1, the holder's name in the output, the row unchanged, `build_executor` not called. Without `--inline`: no lease written. Which function takes the lease is free (`resume_run` may take lease arguments).
+- `mkc.eval.report.write_report(report, out_dir, *, now) -> (json_path, md_path)`: names stay `ddMMyyyyHHmmss-<suite>`, then `ddMMyyyyHHmmss-2-<suite>`; a file of the same name that another process created (after any existence check) is never overwritten; when the Markdown name is taken, no JSON of that stem is left.
+- `mkc.eval.e4.write_e4(...)`: a `-e4-chart.csv` already there is never overwritten; raising `FileExistsError` or moving all three files to the next stem are both allowed (open question 1); returned paths share one stem.
+
+#### For the development agent (MKC-457)
+
+- The item 1 test seam is `mkc.cli.build_executor` (wrapped; the real one still runs), with `owner=` as a keyword. Call it only after the resume's lease is committed.
+- In (b), refuse before `build_executor`; the message names the holder (`lease_owner`, read inside the `FOR UPDATE` transaction).
+- `_stale_check` in `test_report_exclusive.py` makes `Path.exists` say `False` once per path under the report folder. Exclusive creation (`open(..., "x")`) is the real guard; an `exists()` pre-check is fine only as a hint.
+- Item 5 (`--questions` → `--set`) is in this file's MKC-436 answer 6 copy; that edit is yours (ruling 6).
+
+#### Open questions (MKC-457, test agent)
+
+1. When `write_e4`'s chart name is taken (JSON and Markdown already created): raise `FileExistsError`, or move all three to the next stem? The tests allow both; the safe default is to move all three (removing the two just made), like the Markdown rule.
+2. A `waiting_for_database` run with a free or expired lease: ruling 2 (c) names only `running`. The tests pin (c) for `running` only; the safe default is to lease it the same way (`claim_run` already moves it back to `running`).
+
+### MKC-436 (`#436`, evaluation runners ready for the live run; merged, kept for reference)
+
+Test agent, 04.12.2026: the red tests are committed (below). Development agent, 04.12.2026: built on the sub-issues MKC-436.1 (#453, items 1–3), MKC-436.2 (#454, item 4) and MKC-436.3 (#455, items 5 and 6), each assigned to `qamran` and linked to #436. Test agent: mutation pass done (section "Mutation pass (MKC-436)"), one gate on `edf96f8`, the push; PR #456 opened 04.12.2026 15:19:45 CET (GitHub `createdAt` 2026-12-04T14:19:45Z), assigned to `qamran`; #436 and #453–#455 were `Testing` on project 1. Merged with PR #456 (merge commit `30dddee`, 15:41 CET). The MKC-28 notes further down stay for reference.
 
 #### Coordinator rulings (lane brief, 04.12.2026)
 
@@ -263,9 +321,13 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 2. Done: the development agent's build, docs and GitHub wording (sub-issues #453, #454, #455).
 3. Done: the test agent's mutation pass (20 tried, 19 killed, 1 survived; section "Mutation pass (MKC-436)").
 4. Done: one gate on `edf96f8` (exit 0), the push, PR #456 (opened 15:19:45 CET); #436 and #453–#455 `Testing`.
-5. Next: the review agent (Fable).
+5. Done: the review agent's PASS; merged with PR #456 (merge commit `30dddee`, 15:41 CET).
+6. Done: MKC-457 red tests and mutant M13 (test agent, 04.12.2026).
+7. Next: the MKC-457 development agent.
 
 ## Recent log
+
+- **04.12.2026 17:25** Test agent (MKC-457): red tests for items 1 and 3 and the M13 gap test: `9 failed, 4 passed in 2.90s`. M13 survived (`52 passed in 15.88s`); its gap test is green on the real code and red on the mutant. Section "MKC-457".
 
 - **04.12.2026 15:26** Development agent (MKC-436): the coordinator's docs-drift pass on PR #456 (FOUND) fixed: answer 15 copied; pinned interfaces for the failed arm (ruling 10, decision 171 (2)), the inline exit codes (answer 9) and finding 6 (answer 14) marked amended; the changed-tests line names the docstrings `a42d80e` changed. Docs only.
 
