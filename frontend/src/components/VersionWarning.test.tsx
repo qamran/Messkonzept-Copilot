@@ -46,7 +46,7 @@ describe('VersionWarning (MKC-10.2, decision 46)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('does not check without a build commit (local and preview builds)', async () => {
+  it('does not check without a build commit (local builds)', async () => {
     const fetchMock = stubApi(versionResponse(OTHER))
     render(<VersionWarning builtCommit="" />)
 
