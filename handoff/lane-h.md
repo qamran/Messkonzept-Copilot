@@ -185,6 +185,7 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Recent log
 
+- **04.12.2026 19:37** Development agent (MKC-437): item 2, the runbook's "Limits and retries" table has the row for `MKC_ITEM_MAX_CALLS_PER_REPLY`: `test_mkc437_docs.py` "2 failed, 1 passed in 0.26s" (the E5 flag and the decision rows follow).
 - **04.12.2026 19:37** Development agent (MKC-437): red docs test `test_mkc437_docs.py` (item 2, ruling 13: the runbook row for `MKC_ITEM_MAX_CALLS_PER_REPLY`; also the E5 section's `--allow-existing-runs` and rows 179–181): "3 failed in 0.26s".
 - **04.12.2026 19:36** Development agent (MKC-437): sub-issues `#465`, `#466`, `#467` created, In progress; item 1 built: the cap is `Limits.max_calls_reply` (from `Settings.item_max_calls_per_reply`), `run_item` and `process_run` lose `max_calls_reply`, a call beyond the cap answers `reply_call_cap` and is a refused `ToolTrace` (`ToolRegistry.trace`); MKC-33 tests changed (reasons under "Changed tests (MKC-437)"). `uv run pytest tests/safeguards tests/harness tests/worker tests/eval/test_e9.py -q`: "5 failed, 484 passed, 1 skipped, 1 warning in 98.39s" (items 3 and 5 still red).
 - **04.12.2026 19:25** Test agent (MKC-437): item 4, six sabotage tests (`test_e5_sabotage.py`), green on the real code; each sabotaged run's `detail` is under "Sabotage runs": "6 passed, 1 warning in 2.07s". Red head, the four files: "16 failed, 13 passed, 1 warning in 3.70s"; `tests/safeguards`: "16 failed, 78 passed, 1 warning in 13.24s". Not pushed.
