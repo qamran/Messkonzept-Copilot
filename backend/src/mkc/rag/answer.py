@@ -223,9 +223,37 @@ def _min_cosine(min_cosine: float | None) -> float:
 # --- legal reasons (feature 72) -------------------------------------------------------------
 
 
-def legal_query(facts: SiteFacts) -> str:
-    """The search for a site's legal reasons, from its facts (German, like the corpus)."""
+PURPOSE_WORDS: dict[str, str] = {
+    "Bezug": "Bezug",
+    "Einspeisung": "Einspeisung",
+    "Zweirichtung": "Zweirichtungszähler",
+    "Erzeugung": "Erzeugungsmessung",
+    "Abgrenzung": "Abgrenzungsmessung Abgrenzung",
+    "sVE": "steuerbare Verbrauchseinrichtung",
+    "Summenzähler": "Summenzähler",
+}
+"""A word for each meter purpose (decision 192); only an `Abgrenzung` meter adds "Abgrenzung"."""
+
+
+def _cut(query: str, limit: int = MAX_QUESTION_CHARS) -> str:
+    """`query` cut to `limit` characters at the last space before it (decision 192)."""
+    if len(query) <= limit:
+        return query
+    head = query[: limit + 1]
+    space = head.rfind(" ")
+    return (head[:space] if space > 0 else query[:limit]).rstrip()
+
+
+def legal_query(facts: SiteFacts, concept: Concept | Sequence[Concept] | None = None) -> str:
+    """The search for a site's legal reasons (German, like the corpus). Without a concept, from
+    its facts (MKC-51). With the recommended concept, or several in the recommendation's
+    order (decision 192): every title verbatim, then a word for each meter purpose, then the
+    facts, each part once, cut to `MAX_QUESTION_CHARS` (titles first, then purposes, then
+    facts)."""
+    concepts = [] if concept is None else [concept] if isinstance(concept, Concept) else concept
     parts = ["Messstellenbetrieb Messkonzept"]
+    parts += [c.body.title for c in concepts]
+    parts += [PURPOSE_WORDS[m.purpose] for c in concepts for m in c.body.meters]
     for sve in facts.sve:
         words = f"steuerbare Verbrauchseinrichtung {SVE_WORDS[sve.type]}".strip()
         parts.append(f"§ 14a {words} Modul {sve.modul14a}" if sve.modul14a else words)
@@ -233,7 +261,15 @@ def legal_query(facts: SiteFacts) -> str:
         parts.append("Erzeugungsanlage Photovoltaik Einspeisung")
     if facts.battery is not None and facts.battery.present:
         parts.append("Stromspeicher Batterie")
-    return " ".join(dict.fromkeys(parts))
+    return _cut(" ".join(dict.fromkeys(p for p in parts if p.strip())))
+
+
+def recommended_concepts(session: Session, record_keys: Sequence[str]) -> list[Concept]:
+    """The approved records with these keys, in their order; a key with no record is left
+    out (decision 192)."""
+    operators = dict.fromkeys(key.split(":", 1)[0] for key in record_keys)
+    by_key = {c.record_key: c for op in operators for c in load_concepts(session, op)}
+    return [by_key[key] for key in dict.fromkeys(record_keys) if key in by_key]
 
 
 def find_legal_reasons(
@@ -244,8 +280,11 @@ def find_legal_reasons(
     decisions: DecisionClient | None,
     min_cosine: float | None = None,
     until: float | None = None,
+    record_keys: Sequence[str] = (),
 ) -> LegalReasons:
-    """The relevant passages for the site, quoted with their sources. Never raises: a search
+    """The relevant passages for the site and its recommended concepts (`record_keys`, loaded
+    here so a failed load is `unavailable`, decision 192), best first, quoted with their
+    sources. Never raises: a search
     that cannot run (no embedder, a provider or database error) is `unavailable`. The search
     runs in a savepoint, so a database error leaves the caller's transaction usable. Past
     `until` (a `time.monotonic()` value) it asks no further guard decision: `unavailable`."""
@@ -253,8 +292,13 @@ def find_legal_reasons(
         return LegalReasons(status="unavailable")
     try:
         with session.begin_nested():
+            concepts = recommended_concepts(session, record_keys)
             relevant = _relevant(
-                session, legal_query(facts), LEGAL_K, embedder, _min_cosine(min_cosine)
+                session,
+                legal_query(facts, concept=concepts),
+                LEGAL_K,
+                embedder,
+                _min_cosine(min_cosine),
             )
         if not relevant:
             return LegalReasons(status="not_covered")
@@ -316,6 +360,7 @@ def legal_reasons_within(
     decisions: DecisionClient | None,
     deadline: float,
     min_cosine: float | None = None,
+    record_keys: Sequence[str] = (),
 ) -> LegalReasons:
     """`find_legal_reasons` with one overall deadline (`MKC_LEGAL_REASONS_DEADLINE_SECONDS`,
     decision 135). The search runs in the bounded pool with its own session on `bind`, never
@@ -338,6 +383,7 @@ def legal_reasons_within(
                     decisions=decisions,
                     min_cosine=min_cosine,
                     until=until,
+                    record_keys=record_keys,
                 )
         finally:
             _slots.release()

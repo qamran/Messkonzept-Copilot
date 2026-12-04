@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 05.12.2026, 00:43
+**Last updated:** 05.12.2026, 00:45
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -374,6 +374,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **05.12.2026 00:45** Development agent: MKC-394.1 (`#481`): `legal_query(facts, concept=None)` takes one `Concept` or several (titles, purpose words, facts; each once; cut to `MAX_QUESTION_CHARS` at a space); `recommended_concepts`; `find_legal_reasons` and `legal_reasons_within` take `record_keys` (loaded inside the search's never-fail block); the recommend route passes `rec.concepts`' record keys. `tests/rag/test_legal_query_concepts.py tests/rag/test_legal_query_concept.py tests/rag/test_legal_definitions_rank_concept.py`: `1 failed, 12 passed in 2.57s` (the one left is item 3). `tests/rag tests/advisor` without the item 1 and item 3 files: `786 passed, 13 deselected, 4 warnings in 59.52s`; `ruff`, `mypy` clean.
 - **05.12.2026 00:43** Development agent: MKC-394.1 (`#481`), MKC-394.2 (`#482`): sub-issues `#481`–`#484` created (assigned, on the board, In progress, linked to `#394`); answers 10–14 recorded. Own red tests `backend/tests/rag/test_legal_query_concepts.py` (answer 10: several concepts; 5 tests) and `backend/tests/rag/test_legal_definitions_rank_concept.py` (answer 13: the real query of concept 4; 1 test): `6 failed in 2.21s` (`legal_query()` and `find_legal_reasons()` got an unexpected keyword argument; the route searches without the titles).
 - **05.12.2026 00:36** Test agent: MKC-394 (`#394`): this file's hint on item 3's fixture had a stray line break; written on one line.
 - **05.12.2026 00:36** Test agent: MKC-394 (`#394`): red test `frontend/src/components/advisor/WhyPanel.excerpt.test.tsx` (item 1's toggle): `Tests  3 failed | 2 passed (5)`; the red tests are complete.

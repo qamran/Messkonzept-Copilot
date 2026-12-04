@@ -209,5 +209,6 @@ def recommendation(
         decisions=decisions,
         deadline=settings.legal_reasons_deadline_seconds,
         min_cosine=settings.rag_min_cosine,
+        record_keys=[c.record_key for c in rec.concepts],  # MKC-394: the concepts (decision 192)
     )
     return rec.model_copy(update={"legal_reasons": legal})  # MKC-51
