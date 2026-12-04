@@ -212,6 +212,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Recent log
 
+- **04.12.2026 14:34** Development agent (MKC-436): own red tests for finding 6 (`test_baseline_cost_attempts.py`: the no-tracer warning, none with a tracer, `replay` rows not counted, the stop event carries the earlier cost, full unchanged); on the old `runner.py` with `test_pr167_findings.py`: `4 failed, 6 passed in 3.68s` (the warning, the stop event and the two finding 6 red tests).
+
 - **04.12.2026 14:34** Development agent (MKC-436): item 6 built: E3 `not_run_counts` (`scenarios`, `drafted` on the split) and the note; E7 `WhyAnswerer` (`answer_item` with the question itself; `no_record_key` before `no_context` on the product path). `test_e7_answer_reasons.py`, `test_e3_not_run_drafted.py` green in the `tests/eval` run above.
 
 - **04.12.2026 14:34** Development agent (MKC-436): item 5 names built in `report.py` (`<ddMMyyyyHHmmss>-<suite>`, `-2`/`-3` before the suite when taken). Six existing tests that pinned minute names now expect seconds (reason: ruling 11). `tests/eval`: `507 passed in 115.55s (0:01:55)`.
