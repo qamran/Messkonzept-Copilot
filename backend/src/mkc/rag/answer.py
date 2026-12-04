@@ -24,19 +24,21 @@ still goes to the model, inside its wrapper, with `FLAGGED_NOTE` before it; it i
 Legal reasons (feature 72, decisions 128, 135 and 136): `find_legal_reasons` searches with a
 query built from the site facts (`legal_query`). Its model calls are one query embedding and
 up to three guard decisions (the injection guard, one per relevant passage; chat-model calls
-on the default `llm` decision backend). `legal_reasons_within` runs it in a bounded pool with
-its own session under one overall deadline (`MKC_LEGAL_REASONS_DEADLINE_SECONDS`). It never
+on the default `llm` decision backend). `legal_reasons_within` runs it in a bounded pool of
+daemon threads (decision 186: a hung call never holds the interpreter's exit) with its own
+session under one overall deadline (`MKC_LEGAL_REASONS_DEADLINE_SECONDS`). It never
 fails the recommendation: a search that cannot run, an expired deadline or a busy pool is
 `unavailable`. The recommend route searches only when a concept is recommended.
 """
 
+import itertools
 import json
 import logging
 import re
 import threading
 import time
-from collections.abc import Sequence
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable, Sequence
+from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -267,11 +269,42 @@ def find_legal_reasons(
 
 
 SEARCH_WORKERS = 2
-"""Searches that may run at once (decision 135). A call that outlives its deadline keeps its
-worker until the provider's own timeout ends it; with every worker busy, a new request is
-`unavailable` at once instead of waiting in a queue."""
+"""Searches that may run at once (decisions 135 and 186). A call that outlives its deadline
+keeps its worker thread, its session and one database connection until the provider's own
+timeout ends it; with every worker busy, a new request is `unavailable` at once instead of
+waiting in a queue."""
 
-_pool = ThreadPoolExecutor(max_workers=SEARCH_WORKERS, thread_name_prefix="legal-reasons")
+
+class _DaemonPool:
+    """Runs each submitted search on its own daemon thread (decision 186); `_slots` bounds
+    how many run at once. The stdlib `ThreadPoolExecutor` joins its non-daemon workers in
+    `threading._shutdown`, before any `atexit` handler, so one hung search would hold the
+    interpreter's exit (a pod's shutdown) until the provider's timeout. A daemon thread
+    still running at exit ends with the process; the search only reads."""
+
+    def __init__(self, name: str) -> None:
+        self._name = name
+        self._count = itertools.count(1)
+
+    def submit[T](self, fn: Callable[[], T]) -> Future[T]:
+        future: Future[T] = Future()
+
+        def run() -> None:
+            if not future.set_running_or_notify_cancel():
+                return
+            try:
+                result = fn()
+            except BaseException as error:
+                future.set_exception(error)
+            else:
+                future.set_result(result)
+
+        name = f"{self._name}-{next(self._count)}"
+        threading.Thread(target=run, name=name, daemon=True).start()
+        return future
+
+
+_pool = _DaemonPool("legal-reasons")
 _slots = threading.BoundedSemaphore(SEARCH_WORKERS)
 
 

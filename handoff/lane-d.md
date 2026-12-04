@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 04.12.2026, 21:43
+**Last updated:** 04.12.2026, 21:44
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -302,6 +302,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **04.12.2026 21:44** Development agent: MKC-392.2 (`#474`): `_pool` is `_DaemonPool` (one daemon thread per accepted search, `submit` returns a `Future`; `_slots` and `SEARCH_WORKERS` unchanged). The two red files, the daemon-pool test and the MKC-367 deadline, never-fail, API and docs tests: `67 passed in 19.94s`; `ruff check`, `ruff format --check`, `mypy` on `answer.py` clean.
 - **04.12.2026 21:43** Development agent: MKC-392.2 (`#474`): own red test `backend/tests/rag/test_legal_reasons_daemon_pool.py` (the pool runs a search on a daemon thread, an error comes back through the `Future`, `submit` does not wait): `1 failed, 2 passed in 0.64s` (the search ran on a non-daemon thread).
 - **04.12.2026 21:42** Development agent: MKC-392.1 (`#473`): `answer_why_sourced` reads the prompt after `load_record` and before the embedding; `build_messages` takes the loaded prompt. `tests/rag/test_why_prompt_first.py`, the why, deadline-gaps, docs and E7 product-path tests and `tests/safeguards`: `193 passed, 1 warning in 31.62s`. Sub-issues `#473`–`#475` created; answers 11–12 recorded.
 - **04.12.2026 21:36** Test agent: MKC-392 (`#392`): the pool's red test committed (`backend/tests/rag/test_legal_reasons_pool_bounds.py`: the hung search's child exit, the full pool's refusal without waiting); the red head is this commit.
