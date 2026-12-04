@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 04.12.2026, 20:49
+**Last updated:** 04.12.2026, 20:51
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-438 (`#438`, public demo follow-ups)
 
-- **State:** the development agent builds on the red tests. Sub-issues MKC-438.1 to 438.3 (`#469`, `#470`, `#471`), `In progress`. Done: the bounded limiter (item 2), the examples cache that computes outside its lock (item 5, backend), the Modul 1 heat pump site that ends `none` (item 6), the home page's link to `/demo` (item 1), the demo page that loads the examples apart (item 5, frontend), the runbook lines (items 3 and 4), decisions 182 to 184 and the closing sentence on 156, the backlog entry.
+- **State:** built by the development agent on the red tests (`c9a07a2` to the head): items 1 to 7 done. Sub-issues MKC-438.1 to 438.3 (`#469`, `#470`, `#471`), `In progress`. Next: the test agent's mutation pass (at most 12 mutants on items 2, 5 and 6), then one gate, the push and the PR.
 - **Scope:** the PR #428 review notes (comment 7394112710), items 1 to 7 of the ticket. Items 1, 2, 5 and 6 are code with red tests; items 3, 4 and 7 are docs.
 
 #### Coordinator rulings (04.12.2026)
@@ -31,6 +31,12 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 10. **Decision 162:** production logic changes, so the test agent's mutation pass (at most 12 mutants on items 2, 5 and 6) runs on the finished branch before the first push.
 11. No live calls. Never `HANDOFF.md` or the status doc. No migration (head `0021`).
 12. **One push for the first version** (decision 162; PR #468 note 6): the lane file says "pushed, PR open, Testing" in the last commit before the push (the PR's state written as "opened right after this commit"), so no second push is needed after opening the PR.
+
+Coordinator answers to the test agent (04.12.2026, after red head `2330745`):
+
+13. Confirmed as pinned: the cache computes outside the lock with no single-flight (the demo is low traffic and the value is kept for `demo_examples_cache_seconds`; the decision says so); the limiter drops expired windows on every first-time client (no size cap); the tests may read `_windows`.
+14. Item 6 in production is the coordinator's check after the deploy.
+15. The home link: a plain `<a href="/demo">` is fine (no change to `HomePage.test.tsx`).
 
 #### Red tests (test agent, 04.12.2026)
 
@@ -66,13 +72,33 @@ Red run (04.12.2026, on `1804cb1`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:
 - The existing DemoPage test "shows an alert, and no table, when a request fails" serves 429 on every route: keep at least one alert and no table then.
 - Item 6's facts: a Berlin heat pump under Modul 1 (`sve=[{"type": "heat_pump", "modul14a": 1}]`) or PV with a battery on a separate inverter both end `none` on the test catalogue; check against `backend/data/rules.yaml` which one is likelier to end `none` in production (the coordinator reads production's examples after the deploy). No `out_of_scope` and no `unknown` entry.
 - The cache's lock may still guard reading and writing the kept pair; the last caller to finish may overwrite the kept value.
-- Item 7 is this file's MKC-43 red-run line (19:39 vs `663d2db` 19:41:36), left for the development agent.
+- Item 7 is this file's MKC-43 red-run line (19:39 vs `663d2db` 19:41:36), left for the development agent (done: the line below names the commit time).
+
+#### Built (development agent, 04.12.2026)
+
+- Item 2, `c9a07a2`: `RateLimiter.allow` drops every window that is over whenever a client starts a new window, a first-time client included (decision 182).
+- Item 5 backend, `966ee59`: `ExamplesCache.get` reads the kept pair under the lock, computes outside it, writes the pair under it; no single-flight (decision 183).
+- Item 6, `5bdc49a`: `DEFAULT_SITES` gains `berlin-heat-pump-modul1` ("Synthetic house in Berlin: a heat pump under Paragraph 14a, Modul 1", `sve=[{"type": "heat_pump", "modul14a": 1}]`). Chosen over PV with a battery on a separate inverter: the shipped Berlin rules name a heat pump only under Modul 2 (11, 11.1), while 3.3, 4.2 and 5.2 (`battery_inverter: separate`, machine-verified) may fit the battery site in production (decision 184).
+- Item 1, `fbd4ace`: `HomePage` shows `<a href="/demo">Try the public demo</a>` to every visitor (answer 15).
+- Item 5 frontend, `54a07e8`: `DemoPage` loads catalogue and comparison together and the examples on their own; the "Advisor examples" region appears once the examples settle, with an alert and no article when they fail (decision 183).
+- Items 3 and 4, `fe6e77b`: the runbook's "Public demo": the per-replica limit (`api.replicas: 1`, the chart's default; `deploy/vm/values-production.yaml` does not set it), "Traefik must replace `X-Forwarded-For`" after "Trusted proxies", the two-network check in four steps (PC, VM, a spoofed header; the result is the coordinator's after the deploy), six examples.
+- Docs: decisions 182 to 184 and a closing sentence (4) on 156 (`174fd2c`), the backlog's MKC-438 entry (`92ccc68`; there was none), this file. No ADR names the limiter or the demo cache, so none changes.
+- No test of the test agent changed; no MKC-43 test changed. No own tests added: the red tests and the MKC-43 tests cover each item.
+- Targeted runs (04.12.2026, on the code head `54a07e8`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`): `uv run pytest tests/public -q`: `89 passed in 10.70s`; `ruff check src tests/public`: `All checks passed!`; frontend `npx vitest run`: `Test Files  94 passed (94)`, `Tests  486 passed (486)`; `npm run lint` and `npm run typecheck` exit 0.
+
+#### For the status doc (MKC-438; the coordinator writes it)
+
+- MKC-438: the public demo follow-ups. A home-page link to `/demo`; the limiter's table bounded (decision 182); the examples cache computes outside its lock and the page loads the examples apart (decision 183); a sixth demo site, `berlin-heat-pump-modul1`, meant to end `none` (decision 184); runbook lines on the per-replica limit, the Traefik header and the two-network check.
+- Decisions 182 to 184 used; decision 156 gains a closing sentence (4).
+- Tests: the test agent's 8 backend tests in `backend/tests/public/` (3 files) and 4 frontend tests (2 files); no own tests.
+- LLM spend: none. No live call. No migration, no new dependency.
+- For the coordinator after the deploy: production's `/api/public/examples` (the sixth example ends `none`), and the runbook's two-network check with its result in `HANDOFF.md`.
 
 ## Done
 
 ### MKC-43 (`#43`, public read-only demo; merged, PR #428)
 
-- **State:** built by the development agent on top of the test agent's red tests (`923f4e3` to `663d2db`): the backend routes, the settings, `mkc demo build`, the Helm value, the page, the README link and the docs. Sub-issues MKC-43.1 to 43.3 (`#422`, `#423`, `#425`), in `Testing` with the ticket once the PR is open from this branch (no commit names the PR). The test agent's mutation pass is done (below); next: the review.
+- **State:** built by the development agent on top of the test agent's red tests (`923f4e3` to `663d2db`): the backend routes, the settings, `mkc demo build`, the Helm value, the page, the README link and the docs. Sub-issues MKC-43.1 to 43.3 (`#422`, `#423`, `#425`). Merged with PR #428; the review's notes became MKC-438.
 
 #### Coordinator rulings (03.12.2026)
 
@@ -105,7 +131,7 @@ Frontend:
 - `src/pages/demo/DemoPage.test.tsx` (6): a level-1 heading naming the demo; a region "How it works" with exactly five list items, the steps (fetch, extract, approval by a human, catalogue, advisor) in order; the "LBS comparison" table and a region "Catalogue" with every concept title; a region "Advisor examples" with one article per example, named by its title, each concept as one list item holding its title, "Messkonzept" with the number, its code and "(inferred)" (never "(stated)" in the match's article), "page" with the citation page, the explanation and the open question; only the three public URLs, no Authorization header, `apiFetch` and `getToken` never called; at least one alert and no table on a 429.
 - `src/App.demo.test.tsx` (1): `/demo` shows the page to a signed-out visitor; its public requests carry no token.
 
-Red run (03.12.2026, 19:39, on `663d2db`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`):
+Red run (03.12.2026, on `663d2db`, committed 19:41:36; first noted as 19:39, earlier than that commit, corrected by MKC-438 item 7; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`):
 
 - `uv run pytest tests/public --collect-only -q`: `36 tests collected` (routes 16, rate limit 11, examples 7, README 2).
 - `uv run pytest tests/public -q`: `29 failed, 7 passed in 10.38s`. Reasons: the routes give 404 (no `/api/public` router; `public_paths` is empty); `mkc demo build` exits 2 (no `demo` command); the README has no demo link; the settings `public_rate_limit_per_minute` and `trusted_proxies` do not exist. The 7 passing: `test_check_readme_still_passes`, `test_no_admin_route_is_public`, `test_the_write_detector_sees_a_seed`, `test_the_model_spy_sees_a_client_being_built`, `test_the_spy_and_detector_stay_silent_on_the_signed_in_catalogue`, `test_the_signed_in_catalogue_still_needs_a_token` (2).
@@ -189,10 +215,12 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. Development agent (MKC-438): create the sub-issues, build items 1 to 7 on the red tests, then hand the branch to the test agent for the mutation pass (at most 12 mutants).
+1. Test agent (MKC-438): the mutation pass on the finished branch (at most 12 mutants on items 2, 5 and 6), recorded here.
+2. Development agent: one `bash scripts/pre_pr.sh` on the final head, the PR body, the push and the PR; the ticket and sub-issues to `Testing`.
 
 ## Recent log
 
+- **04.12.2026 20:51** Development agent (MKC-438): items 1 to 7 built on the red tests (`c9a07a2` to `92ccc68`, then this file); sub-issues `#469` to `#471` created, linked and `In progress`. `uv run pytest tests/public -q`: `89 passed`; `npx vitest run`: `Tests  486 passed (486)`. No test changed. Next: the test agent's mutation pass.
 - **04.12.2026 20:39** Test agent (MKC-438): red tests committed (`a5704a3`, `ed2aa82`, `1804cb1`): backend `5 failed, 84 passed` (the limiter keeps one-off windows, the cache computes under its lock, no `none` site); frontend `Tests  3 failed | 483 passed (486)` (no demo link, the page waits for the examples). Lane file switched to MKC-438.
 - **03.12.2026 23:02** Test agent (MKC-43): mutation pass on the development commits: 20 tried, 15 killed, 5 survived; the 5 gap tests in `backend/tests/public/test_public_mutation_gaps.py` kill all 5 (20 of 20 killed). No real bug. `uv run pytest tests/public -q`: `81 passed`.
 - **03.12.2026 20:02** Development agent (MKC-43): a stored examples file without a list is logged before the route computes (decision 155 (5)); the lane file's state and next steps hold at the PR head; `commit_report.py` gives `187c162` 268 lines. The production deploy takes the chart from GitHub at the commit (`deploy/vm/mkc-deploy`), so `MKC_TRUSTED_PROXIES` needs no step on the VM.
