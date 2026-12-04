@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-392` (`#392`), "ask why" reads its prompt first; the legal-reasons pool's shutdown (PR #385 review notes 1–5; wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-392)"). Development agent: sub-issues `#473` (MKC-392.1, the prompt first), `#474` (392.2, the pool's daemon workers), `#475` (392.3, the docs), assigned to `qamran`, on the board, linked to `#392`, In progress. Built: code and docs committed (see "Built (MKC-392, development agent)"). Test agent: mutation pass done, one gap test committed (see "Mutation pass (MKC-392)"). No push yet.
+- `MKC-392` (`#392`), "ask why" reads its prompt first; the legal-reasons pool's shutdown (PR #385 review notes 1–5; wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-392)"). Development agent: sub-issues `#473` (MKC-392.1, the prompt first), `#474` (392.2, the pool's daemon workers), `#475` (392.3, the docs), assigned to `qamran`, on the board, linked to `#392`, In progress. Built: code and docs committed (see "Built (MKC-392, development agent)"). Test agent: mutation pass done, one gap test committed (see "Mutation pass (MKC-392)"). State: pushed; PR opened right after this commit (the PR body names the head and every commit); `#392` and `#473`–`#475` in Testing; next: the review.
 
 ### Coordinator rulings (MKC-392, 04.12.2026)
 
