@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 12: MKC-448 worker test timer races; MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 12:36
+**Last updated:** 04.12.2026, 12:39
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -55,7 +55,7 @@ Green, from `backend/`: `uv run pytest tests/worker/test_timer_races.py -q -p no
 
 ### Follow-ups (MKC-448)
 
-- Wall-clock sleeps (not timers, outside this ticket's criterion) that wait for a worker thread: `test_executor_errors.py:68` (`time.sleep(0.3)`, then `flaky.touches >= 3`: a slow heartbeat thread could write fewer than three times), and `test_executor.py:105`, `:192`, `:196` (a slow model call of 1.0 s or 1.5 s, then the heartbeat's age is read). Not seen failing; a later ticket could drive them from the worker's calls too.
+- Wall-clock sleeps (not timers, outside this ticket's criterion) that wait for a worker thread: `test_executor_errors.py:68` (`time.sleep(0.3)`, then `flaky.touches >= 3`: a slow heartbeat thread could write fewer than three times), `test_executor.py:105` (a slow model-call hook, `time.sleep(1.5)`, then the heartbeat's age and the lease are read), `test_executor.py:192` (`time.sleep(1.2)` in `hanging_renewal`, the stand-in for `renew_lease`: a database that hangs) and `test_executor.py:196` (a slow model-call hook, `time.sleep(1.0)`, then the heartbeat's age is read). Not seen failing; the coordinator keeps them as an open note in `HANDOFF.md` (no ticket).
 
 ## Next steps
 
@@ -411,6 +411,13 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **04.12.2026 12:36** Lane agent (MKC-448): `02861a0`, the lane state at the push: `#448` in `Testing`, the PR open; the full gate at `a9079a7` passed (`=== 3749 passed, 5 skipped, 24 deselected, 6 warnings in 647.12s (0:10:47) ====`; `pre-PR gate: all steps passed`); the gate on `02861a0` took the docs-only path. Then the coordinator's docs-drift pass (FOUND): the `test_executor.py:192` follow-up and this log, fixed in the next commit.
+- **04.12.2026 12:32** Lane agent (MKC-448): PR #449 opened (GitHub `createdAt` 12:32:39, head `a9079a7`); `pr_docs_report.py --body` and `--pr 449` exit 0; `#448` set to `Testing`.
+- **04.12.2026 12:19** Lane agent (MKC-448): `a9079a7`, design section 18 row 168 "not used", the backlog's `### MKC-448` entry, the timer list with reasons; the full gate ran on this head.
+- **04.12.2026 12:17** Lane agent (MKC-448): `e076ee1` (SIGTERM from the first `run_once`) and `8268c0a` (the outage test's shutdown on the first wait).
+- **04.12.2026 12:16** Lane agent (MKC-448): `44b8cfc`, the heartbeat test's ageing driven by the heartbeat thread's writes.
+- **04.12.2026 12:15** Lane agent (MKC-448, test and development agent, ruling 3): `f2c83d2`, the red race tests (`3 failed, 1 warning in 16.51s` on the timer forms).
+- **04.12.2026 12:08** PR #447 (MKC-402) merged as `8410f41`; MKC-448's branch is cut from it.
 - **04.12.2026 11:50** Lane agent (MKC-402): the coordinator's docs-drift pass on head `0da4a1f` (FOUND): "In progress" now gives MKC-402 as `Testing` with PR #447 open; "State at the merge (MKC-439)" no longer names the round 1 re-check or the sub-issues as `Testing` (#443 to #445 are closed and `Done`); the heartbeat follow-up names MKC-448 (`#448`).
 - **04.12.2026 11:46** Lane agent (MKC-402): the gate at `d9f8cdc` passed (`pre-PR gate: all steps passed`; `3746 passed, 5 skipped, 24 deselected, 6 warnings in 644.66s (0:10:44)`); the PR body check exits 0. This commit (only this file) goes with the push, the PR and `#402` to `Testing`.
 - **04.12.2026 11:34** Lane agent (MKC-402): the gate at `2bb8d5c` failed only on `backend: pytest` (`1 failed, 3745 passed, 5 skipped, 24 deselected, 7 warnings in 625.22s (0:10:25)`): `tests/worker/test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll`, a timer race, not this branch's change; alone it gave `8 passed` three times. Follow-up listed above; the gate runs again on this head.
