@@ -58,6 +58,7 @@ from mkc.decision.wiring import guard_text
 from mkc.models.client import ModelClient
 from mkc.models.types import Message
 from mkc.rag.embeddings import QueryEmbedder
+from mkc.rag.excerpt import excerpt
 from mkc.rag.passages import Guard, LegalReasons, QuotedPassage
 from mkc.rag.retriever import RetrievedChunk, retrieve, screen
 
@@ -191,9 +192,11 @@ def _screen(
 
 
 def _quote(
-    session: Session, chunks: Sequence[RetrievedChunk], guards: Sequence[Guard]
+    session: Session, chunks: Sequence[RetrievedChunk], guards: Sequence[Guard], query: str
 ) -> list[_Found]:
-    """Each chunk with its corpus document; the quote is the stored text, unchanged."""
+    """Each chunk with its corpus document; the quote is the stored text, unchanged, and the
+    excerpt its sentences that best match `query`, the search it was found with (decision
+    191)."""
     if not chunks:
         return []
     docs = {
@@ -209,6 +212,7 @@ def _quote(
                 url=docs[chunk.chunk_id].url,
                 source_ref=chunk.source_ref,
                 quote=chunk.text,
+                excerpt=excerpt(chunk.text, query),
                 guard=guard,
             ),
         )
@@ -332,7 +336,7 @@ def find_legal_reasons(
             return LegalReasons(status="not_covered")
         guards = _screen(relevant, decisions, until=until)
         with session.begin_nested():
-            found = _quote(session, relevant, guards)
+            found = _quote(session, relevant, guards, query)
     except Exception as error:
         # The class only: a provider or database message can quote the query.
         log.warning("legal reasons unavailable: %s", type(error).__name__)
@@ -558,7 +562,7 @@ def answer_why_sourced(
     relevant = _relevant(session, question, WHY_K, embedder, _min_cosine(min_cosine))
     if not relevant:
         return SourcedAnswer(not_covered(), (), record)
-    found = _quote(session, relevant, _screen(relevant, decisions))
+    found = _quote(session, relevant, _screen(relevant, decisions), question)
     messages = build_messages(question, concept, found, prompt)
     reply = client.chat_structured("explain", messages, AnswerDraft)
     answer = ground(AnswerDraft.model_validate(reply.parsed), found, concept)
