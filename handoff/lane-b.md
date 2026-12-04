@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 04.12.2026, 22:50
+**Last updated:** 04.12.2026, 22:52
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -719,6 +719,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **04.12.2026 22:52** Development agent: sub-issues #477 (MKC-393.1), #478 (MKC-393.2), #479 (MKC-393.3) created, assigned to `qamran`, on the board (In progress), linked to #393. MKC-393.1 item 1: "Sent to review by" uses the name rule of "Verified by" (`adminName`); `AdvisorRulesPage.review.test.tsx` now expects "sent to review by Ada Admin" (its mock user; reason: the test pinned the raw id the ticket removes). `npx vitest run src/pages/AdvisorRulesPage`: `Tests  74 passed (74)`.
 - **04.12.2026 22:50** Test agent: fixes to the red tests `84e7c48`: `fullBody`'s LBS rationale no longer equals a formula provenance; the item 5 revise test waits for the invalid view to go before it reads the card; the boundary's alert must sit in its "Earlier body" region. Lane file: open question 1 (item 5's unreadable key fields), the `rationale: null` fixture, `Reader` for the list routes. Rerun of the three changed files: `Test Files  3 failed (3)`, `Tests  8 failed (8)` (all red, as before).
 - **04.12.2026 22:45** Test agent: MKC-393 red tests committed (`8ca0caf` to `d893415`, section above): vitest over the seven new files `Tests  37 failed | 9 passed (46)`; pytest over the two new files `6 failed, 4 passed in 2.81s`. Open questions for the coordinator: item 5's one-field API change (the 409 carries the stored body), item 3 covering the current view too, item 4's validity decided in the frontend. MKC-39 is done (PR #426 merged 03.12.2026 21:17, `006ec14`, from GitHub); its section moved below.
 - **03.12.2026 20:22** Test agent: MKC-39 mutation pass on `f563244` (section above): 20 tried, 15 killed, 5 survived; gap tests `backend/tests/eval/test_e3_mutation_gaps.py` (5 tests, `5 passed in 4.18s` on the real code); final 20 killed, 0 survived; no real bug. The coordinator's rulings on the development agent's open questions are recorded (s03 and s15 stay, flagged; Berlin `9992000000084` stays drafted; the `mkc_lane_a` read needs no action).
