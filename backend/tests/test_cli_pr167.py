@@ -30,6 +30,7 @@ from tests.test_cli import E4_FILE, items, mkc, model, run_row
 
 __all__ = ["engine", "items", "model"]
 
+
 def _runs(engine: Engine) -> int:
     with Session(engine) as session:
         return session.scalar(select(func.count()).select_from(Run)) or 0

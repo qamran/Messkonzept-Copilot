@@ -4,7 +4,9 @@
 - `start_run` creates the run (`running`, in its mode) and its `queued` items in one
   transaction; nothing is visible to a worker before the commit. With an operator, the
   run-level operations fetch and segment its catalogue (one item per concept region,
-  MKC-21); a failed operation raises `RunOperationError` and the new run rolls back.
+  MKC-21); a failed operation raises `RunOperationError` and the new run rolls back. With
+  `lease_owner` the run is created leased to that owner, so no worker can take it before
+  `mkc run start --inline` claims it (PR #167 finding 5, MKC-436, decision 172).
 - `resume_run` brings a `stopped` run back to `running` (stop reason and `started_at`
   cleared); a `running` or `waiting_for_database` run stays as it is.
 
@@ -16,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.config import Settings
@@ -88,13 +90,19 @@ def start_run(
     make_documents: MakeDocuments,
     specs: list[ItemSpec] | None = None,
     operator: str | None = None,
+    lease_owner: str | None = None,
+    lease_seconds: float = 0.0,
 ) -> StartedRun:
-    """Create a run with one queued item per spec, or per concept of `operator`."""
+    """Create a run with one queued item per spec, or per concept of `operator`; with
+    `lease_owner`, leased to it for `lease_seconds`."""
     if (specs is None) == (operator is None):
         raise ValueError("give exactly one of specs and operator")
     document = None
     with sessions.begin() as session:
         run = Run(state=RunState.RUNNING.value, mode=mode.value)
+        if lease_owner is not None:
+            run.lease_owner = lease_owner
+            run.lease_expires_at = func.now() + func.make_interval(0, 0, 0, 0, 0, 0, lease_seconds)
         session.add(run)
         session.flush()
         if operator is not None:

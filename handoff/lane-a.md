@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 14:36
+**Last updated:** 04.12.2026, 14:38
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -211,6 +211,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Then: the test agent's mutation pass (about 20 mutants), one gate, the push and the PR.
 
 ## Recent log
+
+- **04.12.2026 14:38** Development agent (MKC-436): findings 4 and 5 built in the `mkc run` block and `start.py` (`start_run(lease_owner=..., lease_seconds=...)`); exit codes 3, 4, 130 in the `mkc.cli` docstring. `test_cli_inline_lease.py`, `test_cli_pr167.py`, `tests/test_cli.py`, `tests/api`: `91 passed in 13.07s`.
 
 - **04.12.2026 14:36** Development agent (MKC-436): red tests for findings 4 and 5: the test agent's two finding 4 tests tightened to exit 3 and 4 (ruling 9), `test_cli.py::test_resume_after_a_cost_stop_stops_again` expects 3, own `test_cli_inline_lease.py` (130, the leased create, the release before the claim, a free run without `--inline`, `waiting_for_database` exits 4). Run of the three files: `9 failed, 16 passed in 6.75s`.
 

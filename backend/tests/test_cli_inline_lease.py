@@ -12,7 +12,7 @@ No model call: the scripted fake of `tests/test_cli.py`.
 """
 
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 from sqlalchemy import Engine, update
@@ -25,9 +25,7 @@ from tests.test_cli import items, mkc, model, run_row
 __all__ = ["engine", "items", "model"]
 
 
-def test_ctrl_c_exits_130_and_says_how_to_resume(
-    engine: Engine, items: Path, model: Any
-) -> None:
+def test_ctrl_c_exits_130_and_says_how_to_resume(engine: Engine, items: Path, model: Any) -> None:
     model.error = KeyboardInterrupt()
     result = mkc("run", "start", "--items", str(items), "--inline")
     assert result.exit_code == 130, result.output
@@ -39,7 +37,7 @@ class _Recorder:
     """An executor stub: notes who held the run's lease when it was built, claims nothing
     new and leaves the run as it is."""
 
-    seen: list[tuple[str | None, str]] = []
+    seen: ClassVar[list[tuple[str | None, str]]] = []
 
     def __init__(self, engine: Engine, owner: str) -> None:
         self.owner = owner
@@ -61,9 +59,7 @@ def test_an_inline_start_creates_the_run_leased_to_the_cli(
     engine: Engine, items: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _Recorder.seen = []
-    monkeypatch.setattr(
-        "mkc.cli.build_executor", lambda *a, **kw: _Recorder(engine, kw["owner"])
-    )
+    monkeypatch.setattr("mkc.cli.build_executor", lambda *a, **kw: _Recorder(engine, kw["owner"]))
     result = mkc("run", "start", "--items", str(items), "--inline")
     ((held, owner),) = _Recorder.seen
     assert owner.startswith("cli-") and held == owner, "leased to the CLI from the create on"
