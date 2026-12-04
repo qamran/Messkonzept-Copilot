@@ -1286,6 +1286,18 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Shutdown with a hung call is bounded and documented.
 - **As built (decisions 185 and 186):** the prompt is read right after the record (an unknown record is still 404 first); `_pool` starts one daemon thread per accepted search, bounded by the unchanged `_slots`, because the stdlib executor joins its non-daemon workers before any `atexit` handler. Mutation pass by the test agent before the first push (decision 162).
 
+### MKC-393: Review and rule pages: Clerk ids and odd stored bodies
+
+- **Goal:** the review and rule pages never show raw Clerk ids or crash on an odd stored body.
+- **Scope (PR #378 review comment 7374180833 notes 2–3; PR #386 round 2 comment 7377517985 N5–N6, round 1 N1):** (1) "Sent to review by" uses MKC-311's name rule; (2) `RequireAdmin`'s bounce to `/sign-in` keeps the full path and query; (3) the read-only record view shows applications, formulas, footnotes and meter types; (4) an earlier body that is not a record reads "not a valid record", `LbsCodes` never throws or shows "stated" without provenance, an error boundary per body; (5) records listed in `invalid` appear in "Catalogue records" and can be revised there. Lane B (the ticket spans lanes A and B), wave 12, decisions 188 to 190; sub-issues MKC-393.1 to 393.3 (`#477`–`#479`).
+- **Depends on:** MKC-311, MKC-288 (done).
+- **Interfaces:** the admin-only 409 of `GET /api/catalogue/{record_id}`: `detail` = `{message, record_id, body_hash, body}`; `frontend/src/lib/returnTarget.ts` (`safeReturnTarget`, `signInPath`), `frontend/src/lib/recordBody.ts` (`isRecordBody`, `keyReadable`), `CatalogueRefused` and `invalidBodyOf` in `frontend/src/lib/catalogue.ts`; `LbsCodes` stays exported from `EntryCard`.
+- **Test:** red first for every item (`AdvisorRulesPage.sentBy`, `App.signInReturn`, `ReviewPage.records.fullBody`, `.invalidBody`, `.boundary`, `.invalidListed`, `.invalidScript`, `LbsCodes.odd`; `backend/tests/catalogue/test_invalid_record_detail_body.py`, `test_review_pages_docs.py`).
+- **Success criteria:**
+  - [ ] No raw Clerk id on either page.
+  - [ ] An invalid earlier body never crashes the page and never shows "stated" without provenance.
+- **As built (decisions 188 to 190):** the return target travels as Clerk's `redirect_url` query parameter and reaches `<SignIn>` as `forceRedirectUrl` only when it is a same-site path. The page decides from the body alone whether it is a record (a structural check, not the schema). An invalid record whose concept number, operator or source can't be read is listed and shown, but says it can only be repaired by script (coordinator answer 11); an editable key in the form is a follow-up. Mutation pass by the test agent before the first push (decision 162).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
