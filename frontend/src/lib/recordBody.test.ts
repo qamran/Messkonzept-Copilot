@@ -49,5 +49,10 @@ describe('keyReadable', () => {
     expect(keyReadable({ number: '3', operator: 'o', source: 5 })).toBe(false)
     expect(keyReadable({ number: 3, operator: 'o', source: { document: 'd', page: 1 } })).toBe(false)
     expect(keyReadable('a string')).toBe(false)
+    // The schema's types: non-empty texts and a page of at least 1.
+    expect(keyReadable({ number: '', operator: 'o', source: { document: 'd', page: 1 } })).toBe(false)
+    expect(keyReadable({ number: '3', operator: '', source: { document: 'd', page: 1 } })).toBe(false)
+    expect(keyReadable({ number: '3', operator: 'o', source: { document: '', page: 1 } })).toBe(false)
+    expect(keyReadable({ number: '3', operator: 'o', source: { document: 'd', page: 0 } })).toBe(false)
   })
 })

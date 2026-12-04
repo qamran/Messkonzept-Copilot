@@ -31,9 +31,14 @@ function isLbs(value: unknown): boolean {
   )
 }
 
-/** The fields a revision's key check reads (decision 140 (2)): concept number, operator, document, page. */
+const filled = (value: unknown): boolean => isText(value) && value.length > 0
+
+/** The fields a revision's key check reads (decision 140 (2)), as the schema's types: a non-empty
+ * concept number, operator and source document, and a whole page of at least 1. */
 export function keyReadable(body: unknown): boolean {
-  return hasTexts(body, ['number', 'operator']) && hasTexts(body.source, ['document']) && Number.isInteger(body.source.page)
+  if (!isFields(body) || !isFields(body.source)) return false
+  const page = body.source.page
+  return filled(body.number) && filled(body.operator) && filled(body.source.document) && Number.isInteger(page) && (page as number) >= 1
 }
 
 /** True when `body` has every field of a record with its type (see above). */
