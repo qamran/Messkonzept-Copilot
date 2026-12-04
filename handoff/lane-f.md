@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 04.12.2026, 20:54
+**Last updated:** 04.12.2026, 20:58
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-438 (`#438`, public demo follow-ups)
 
-- **State:** built by the development agent on the red tests (`c9a07a2` to the head): items 1 to 7 done. Sub-issues MKC-438.1 to 438.3 (`#469`, `#470`, `#471`), `In progress`. Next: the test agent's mutation pass (at most 12 mutants on items 2, 5 and 6), then one gate, the push and the PR.
+- **State:** built by the development agent on the red tests (`c9a07a2` to `d6f9788`): items 1 to 7 done; the test agent's mutation pass done (12 tried, 9 killed, 3 survived, all equivalent or near-equivalent; no gap test, no real bug). Pushed; the PR is opened right after this commit; `#438` and the sub-issues MKC-438.1 to 438.3 (`#469`, `#470`, `#471`) in `Testing`. Next: the review.
 - **Scope:** the PR #428 review notes (comment 7394112710), items 1 to 7 of the ticket. Items 1, 2, 5 and 6 are code with red tests; items 3, 4 and 7 are docs.
 
 #### Coordinator rulings (04.12.2026)
@@ -86,11 +86,22 @@ Red run (04.12.2026, on `1804cb1`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:
 - No test of the test agent changed; no MKC-43 test changed. No own tests added: the red tests and the MKC-43 tests cover each item.
 - Targeted runs (04.12.2026, on `92ccc68`, the code as of `54a07e8`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`): `uv run pytest tests/public -q`: `89 passed in 10.70s`; `ruff check src tests/public`: `All checks passed!`; frontend `npx vitest run`: `Test Files  94 passed (94)`, `Tests  486 passed (486)`; `npm run lint`, `npm run typecheck` and `npm run build` exit 0 (the build on `0096033`).
 
+#### Mutation pass (MKC-438)
+
+Test agent, 04.12.2026, on `d6f9788` (ruling 10: at most 12 mutants on items 2, 5 and 6); one hand mutant at a time, each reverted with `git checkout -- <file>`, none committed. Backend mutants against `uv run pytest tests/public -q -x` (baseline `89 passed`), frontend mutants against `npx vitest run src/pages/demo src/pages/HomePage` (baseline `Tests  21 passed (21)`).
+
+- **Result:** 12 tried, 9 killed, 3 survived; the 3 are E or NE, so no gap test was added (before and after: 9 of 12 killed). No real bug in production code.
+- Killed (9): the limiter without the first-time-client rule (the MKC-43 condition back); the cleanup keeps a window exactly one minute old (`<=`); a window ends only after more than a minute (`>`); `compute` back inside the lock; the cache never keeps the value; the added site under Modul 2; the page treats a failed examples route as an empty list; the page waits for the examples again (`Promise.all` of three); the examples alert without `role="alert"`.
+- Survivors:
+  1. The cleanup also keeps the arriving client's own expired window: **E**, the client's entry is overwritten with its new window on the next line.
+  2. The kept value's expiry counts from after `compute` (`self._clock()`), not from before it (`now`): **NE**, the two differ only by the computation's duration; decision 183 keeps the value for the cache time and names no start point.
+  3. The page sets the loaded examples without the `live` guard: **E**, React ignores a state update after unmount, and the guard on the error branch stays.
+
 #### For the status doc (MKC-438; the coordinator writes it)
 
 - MKC-438: the public demo follow-ups. A home-page link to `/demo`; the limiter's table bounded (decision 182); the examples cache computes outside its lock and the page loads the examples apart (decision 183); a sixth demo site, `berlin-heat-pump-modul1`, meant to end `none` (decision 184); runbook lines on the per-replica limit, the Traefik header and the two-network check.
 - Decisions 182 to 184 used; decision 156 gains a closing sentence (4).
-- Tests: the test agent's 8 backend tests in `backend/tests/public/` (3 files) and 4 frontend tests (2 files); no own tests.
+- Tests: the test agent's 8 backend tests in `backend/tests/public/` (3 files) and 4 frontend tests (2 files); no own tests. Mutation pass: 12 tried, 9 killed, 3 survived (2 E, 1 NE); no gap test, no real bug.
 - LLM spend: none. No live call. No migration, no new dependency.
 - For the coordinator after the deploy: production's `/api/public/examples` (the sixth example ends `none`), and the runbook's two-network check with its result in `HANDOFF.md`.
 
@@ -215,11 +226,12 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. Test agent (MKC-438): the mutation pass on the finished branch (at most 12 mutants on items 2, 5 and 6), recorded here.
-2. Development agent: one `bash scripts/pre_pr.sh` on the final head, the PR body, the push and the PR; the ticket and sub-issues to `Testing`.
+1. The review of the MKC-438 PR (opened right after this file's last commit); on a FAIL, the development agent fixes the findings.
+2. After the merge and deploy, the coordinator's checks: the runbook's two-network rate-limit check, and production's sixth example ending `none`.
 
 ## Recent log
 
+- **04.12.2026 20:58** Test agent (MKC-438): mutation pass on `d6f9788`: 12 tried, 9 killed, 3 survived (2 E, 1 NE); no gap test, no real bug. Then one gate on this commit, the push, the PR; `#438` and `#469` to `#471` to `Testing`.
 - **04.12.2026 20:54** Development agent (MKC-438): docs-fresh fixes: decision 184 amends 157 (2) (five sites); the runbook's step 3 says what a 429 proves; the targeted runs name the commit they ran on.
 - **04.12.2026 20:51** Development agent (MKC-438): items 1 to 7 built on the red tests (`c9a07a2` to `92ccc68`, then this file); sub-issues `#469` to `#471` created, linked and `In progress`. `uv run pytest tests/public -q`: `89 passed`; `npx vitest run`: `Tests  486 passed (486)`. No test changed. Next: the test agent's mutation pass.
 - **04.12.2026 20:39** Test agent (MKC-438): red tests committed (`a5704a3`, `ed2aa82`, `1804cb1`): backend `5 failed, 84 passed` (the limiter keeps one-off windows, the cache computes under its lock, no `none` site); frontend `Tests  3 failed | 483 passed (486)` (no demo link, the page waits for the examples). Lane file switched to MKC-438.
