@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 12: MKC-439 CI and production follow-ups; MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 09:50
+**Last updated:** 04.12.2026, 10:04
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -310,7 +310,8 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
-- **04.12.2026 09:50** Development agent: the gate at `8b39983` failed only on markdownlint (`Summary: 2 error(s)`, MD038 on the code span `gitleaks git ` with its trailing space, in decision 165 and in the red-test notes above); both now say "`gitleaks git` with one space". `npx --yes markdownlint-cli2@0.18.1` on the six changed docs: `Summary: 0 error(s)`. Next: the gate on this head.
+- **04.12.2026 10:04** Development agent: the gate at `d6fd9c7` failed only on markdownlint (`Summary: 1 error(s)`, MD038 in the 09:50 entry below, which quoted the bad code span itself); the entry now describes it in words. `git ls-files -z '*.md' | xargs -0 npx --yes markdownlint-cli2@0.18.1` is run before the next gate.
+- **04.12.2026 09:50** Development agent: the gate at `8b39983` failed only on markdownlint (`Summary: 2 error(s)`, MD038 on a code span of `gitleaks git` with a trailing space inside it, in decision 165 and in the red-test notes above); both now say "`gitleaks git` with one space". `npx --yes markdownlint-cli2@0.18.1` on the six changed docs: `Summary: 0 error(s)`. Next: the gate on this head.
 - **04.12.2026 09:35** Development agent: MKC-439 item 5 (the branch's last commit, ruling 2): the 0x08 byte in `handoff/lane-b-next.md` is the escape it meant, with one log line there and its stamp bumped. "Built for MKC-439", "For the status doc" and "Follow-ups" written; items 1 to 6 built, no test agent test changed. Next: the gate on this head, the push and the PR.
 - **04.12.2026 09:34** Development agent: MKC-439.3 docs: decisions 164 (production `MKC_CORS_ORIGIN_REGEX` empty; amends 45 and 163 (3)) and 165 (the workflow-check gaps; amends 161 (1), (2) and (4)) in design section 18, 166 "not used"; decisions 45, 161 and 163 name their amendment; design section 13's CORS line; ADR 002 line 33, the decision 45 paragraph, "Clerk instance" and the "Production-only Vercel" decision 45 line in the past tense for previews (item 4); the runbook's "Change a setting or a secret" gets the VM step for `/etc/mkc/values.yaml` (the coordinator's, after the merge) and the Clerk "Allowed sites" line; the backlog's new `### MKC-439` entry.
 - **04.12.2026 09:31** Development agent: MKC-439.1 item 1 in `scripts/check_workflows.py`: a pipe after a Vercel CLI install (`| cat`, `2>&1 | tee`, `|& cat`) is refused, every pipe even behind `set -o pipefail` (coordinator answer 7: one simple rule); `gitleaks git` is matched in any spelling (`GITLEAKS_GIT`) for the repeated `--log-opts` rule, the scan step and the self-test's scans; the `git init` rule reads the command's operands (`_git_init_args`: value options and redirects skipped, the command ends at `;`, `&&`, `||`, `|`, `&`): one target under `/tmp/`, not the gitleaks binary's path, a `--separate-git-dir` only under `/tmp/`, so `git init -q -b main /tmp/rangetest > /dev/null` is accepted (answer 7). New `backend/tests/test_workflow_checks_439_dev.py` (12 cases). The eight files that import `check_workflows`: `181 passed in 9.29s`; `test_workflow_checks_439_dev.py`: `12 passed in 0.10s`; `python scripts/check_workflows.py` exit 0.
