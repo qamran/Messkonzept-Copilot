@@ -404,19 +404,18 @@ def test_a_failed_docs_only_gate_keeps_the_marker(gate_repo: Path, stubs: Path) 
 
 
 @needs_bash
-@pytest.mark.parametrize("how", ["restored", "deleted"])
 def test_a_committed_code_change_hidden_in_the_tree_runs_the_full_gate(
-    gate_repo: Path, stubs: Path, how: str
+    gate_repo: Path, stubs: Path
 ) -> None:
-    """Round 2 F1 (a): the change list compares the marker with HEAD, not only the tree."""
+    """Round 2 F1 (a): the change list compares the marker with HEAD, not only the tree.
+
+    MKC-402 (N11): the old `deleted` case ended restored, the same state as this one; the
+    real deletions are the MKC-402 tests below.
+    """
     green = _git(gate_repo, "rev-parse", "HEAD")
     assert _gate(gate_repo, stubs)[0] == 0
     _commit(gate_repo, {"backend/a.py": "x = 2\n", "README.md": "# Readme\nMore.\n"})
-    if how == "restored":
-        _git(gate_repo, "restore", f"--source={green}", "--worktree", "--", "backend/a.py")
-    else:
-        (gate_repo / "backend" / "a.py").unlink()
-        _git(gate_repo, "restore", f"--source={green}", "--worktree", "--", "backend/a.py")
+    _git(gate_repo, "restore", f"--source={green}", "--worktree", "--", "backend/a.py")
     code, out, calls = _gate(gate_repo, stubs)
     assert code == 0, out
     assert "uv run pytest -v" in calls, calls
@@ -432,3 +431,111 @@ def test_a_rename_of_code_outside_backend_runs_the_full_gate(gate_repo: Path, st
     code, out, calls = _gate(gate_repo, stubs)
     assert code == 0, out
     assert "uv run pytest -v" in calls, calls
+
+
+# ---- MKC-402: PR #400 round 3 review notes N10 to N12 ----
+
+
+@needs_bash
+def test_an_uncommitted_rename_of_code_to_markdown_runs_the_full_gate(
+    gate_repo: Path, stubs: Path
+) -> None:
+    """N10: only `--no-renames` in `tree_changes` lists the old `.py` of a staged `git mv`.
+
+    Outside `backend/` (a `.md` there is code anyway) and staged with `git mv` (a plain `mv`
+    shows a deletion and an untracked file). `diff.renames` is set, so the test does not
+    depend on the machine's git config.
+    """
+    _git(gate_repo, "config", "diff.renames", "true")
+    _commit(gate_repo, {"scripts/tool.py": "z = 1\n"})
+    assert _gate(gate_repo, stubs)[0] == 0
+    _git(gate_repo, "mv", "scripts/tool.py", "scripts/tool.md")
+    code, out, calls = _gate(gate_repo, stubs)
+    assert code == 0, out
+    assert "uv run pytest -v" in calls, calls
+
+
+@needs_bash
+@pytest.mark.parametrize("how", ["unstaged", "staged"])
+def test_an_uncommitted_deletion_of_code_runs_the_full_gate(
+    gate_repo: Path, stubs: Path, how: str
+) -> None:
+    """N11: a code file the head holds and the tree lacks; the commits since the marker are docs.
+
+    `backend/b.py` goes and `backend/a.py` stays: the gate's backend steps `cd backend`.
+    """
+    green = _commit(gate_repo, {"backend/b.py": "y = 1\n"})
+    assert _gate(gate_repo, stubs)[0] == 0
+    _commit(gate_repo, {"README.md": "# Readme\nMore.\n"})
+    if how == "unstaged":
+        (gate_repo / "backend" / "b.py").unlink()
+    else:
+        _git(gate_repo, "rm", "-q", "backend/b.py")
+    code, out, calls = _gate(gate_repo, stubs)
+    assert code == 0, out
+    assert "uv run pytest -v" in calls, calls
+    assert json.loads(_green(stubs).read_text(encoding="utf-8"))["head"] == green
+
+
+@needs_bash
+def test_a_committed_deletion_of_code_runs_the_full_gate(gate_repo: Path, stubs: Path) -> None:
+    """N11: the change list since the marker lists a deleted file (the tree is clean)."""
+    _commit(gate_repo, {"backend/b.py": "y = 1\n"})
+    assert _gate(gate_repo, stubs)[0] == 0
+    _git(gate_repo, "rm", "-q", "backend/b.py")
+    _commit(gate_repo, {"README.md": "# Readme\nMore.\n"})
+    code, out, calls = _gate(gate_repo, stubs)
+    assert code == 0, out
+    assert "uv run pytest -v" in calls, calls
+
+
+# POSIX sh: a call that matches GIT_FAIL fails with no output; every other call is real git.
+GIT_STUB = """#!/bin/sh
+if [ -n "${GIT_FAIL:-}" ]; then
+  case "$*" in *"$GIT_FAIL"*) exit 1 ;; esac
+fi
+g="$REAL_GIT"
+case "$g" in [A-Za-z]:*) g="$(cygpath -u "$g")" ;; esac
+exec "$g" "$@"
+"""
+
+
+def _git_stub(stubs: Path) -> str:
+    real = shutil.which("git")
+    if real is None:
+        pytest.skip("git not on the PATH")
+    path = stubs / "git"
+    path.write_text(GIT_STUB, encoding="utf-8", newline="\n")
+    path.chmod(0o755)
+    return real
+
+
+@needs_bash
+@pytest.mark.parametrize("failing", ["change list", "tree diff", "untracked list"])
+def test_a_failing_git_call_never_reads_as_docs_only(
+    gate_repo: Path, stubs: Path, failing: str
+) -> None:
+    """N12: when a git call of the change list fails, the gate runs in full (round 2 N9)."""
+    real = _git_stub(stubs)
+    green = _git(gate_repo, "rev-parse", "HEAD")
+    assert _gate(gate_repo, stubs, REAL_GIT=real)[0] == 0
+    _commit(gate_repo, {"README.md": "# Readme\nMore.\n"})
+    fail = {
+        "change list": f"--no-renames {green} HEAD",
+        "tree diff": "diff --name-only --no-renames HEAD",
+        "untracked list": "ls-files --others",
+    }[failing]
+    code, out, calls = _gate(gate_repo, stubs, REAL_GIT=real, GIT_FAIL=fail)
+    assert code == 0, out
+    assert "uv run pytest -v" in calls, (failing, calls)
+
+
+@needs_bash
+@pytest.mark.parametrize("failing", ["diff --name-only --no-renames HEAD", "ls-files --others"])
+def test_a_failing_git_call_keeps_no_marker(gate_repo: Path, stubs: Path, failing: str) -> None:
+    """N12: a full gate whose tree check fails counts the tree as dirty and writes no marker."""
+    real = _git_stub(stubs)
+    code, out, calls = _gate(gate_repo, stubs, REAL_GIT=real, GIT_FAIL=failing)
+    assert code == 0, out
+    assert "uv run pytest -v" in calls, calls
+    assert not _green(stubs).exists()

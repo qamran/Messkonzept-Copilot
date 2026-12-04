@@ -1,16 +1,73 @@
-# Lane G: process tickets (wave 12: MKC-439 CI and production follow-ups; MKC-431, MKC-391 and wave 10 history below)
+# Lane G: process tickets (wave 12: MKC-402 docs-only gate tests; MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 10:39
+**Last updated:** 04.12.2026, 11:50
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-439` (#439, CI, workflow checks and production settings follow-ups from wave 11; no production logic, so no mutation pass)
-- **Branch and worktree:** `mkc-439-ci-followups` in `mkc-lanes/lane-g`, cut from `main` `1a6a223`; lane DB `mkc_lane_g`; wave 12 coordinator issue MKC-442
-- **Owns (the coordinator's grants):** item 1 `scripts/check_workflows.py` and its tests (`backend/tests/test_workflow_checks*.py`); item 2 `backend/tests/worker/test_tracing.py` (and `tests/worker/test_outage.py` only if the event needs a hook there); item 3 `deploy/vm/values-production.yaml`, the regex's comments in `.env.example` and `backend/src/mkc/config.py` (comments only), `scripts/check_helm.py` and its tests, the runbook's CORS/preview lines; item 4 ADR 002 (line 33 and "Clerk instance"); item 5 `handoff/lane-b-next.md`; item 6 a shared helper under `backend/tests/` and `backend/tests/eval/test_e4_cli.py`, `test_e7_cli.py` (for this change only); design section 18 rows 164 to 166, the backlog's MKC-439 entry, this file
-- **Decision numbers:** 164 to 166 (unused ones marked "not used" in design section 18)
+- **Tickets, in order:** `MKC-402` (#402, tests for the docs-only gate of `scripts/pre_pr.sh`: PR #400 round 3 review notes N10 to N12; tests only)
+- **Branch and worktree:** `mkc-402-docs-only-gate-tests` in `mkc-lanes/lane-g`, cut from `main` `28a2ca5`; lane DB `mkc_lane_g`; wave 12 coordinator issue MKC-442
+- **Owns (the coordinator's grants):** `backend/tests/test_pre_pr.py`; design section 18 row 167, the backlog's MKC-402 entry, this file
+- **Decision numbers:** 167 (not used: tests only)
 - **Status doc:** never edited by a lane (decision 142); facts for the coordinator go in "For the status doc" below
 
-## Coordinator rulings for MKC-439 (04.12.2026)
+## Coordinator rulings for MKC-402 (04.12.2026)
+
+1. **Decision block 167 only** (mark it "not used" in design section 18 if the ticket needs no decision).
+2. **Tests only:** the ticket adds tests for `scripts/pre_pr.sh`'s docs-only gate (`tree_changes`, the change list, the git-failure path) in `backend/tests/test_pre_pr.py` or a new `backend/tests/test_pre_pr_402.py`. No change to `scripts/pre_pr.sh` unless a test shows a real bug; then stop and tell the coordinator first.
+3. **One agent for the whole ticket:** since there is no production code, the lane's agent is test agent and development agent at once. "Red first" here means: each new test must fail on a hand mutant of the behaviour it pins (N10: drop `--no-renames` from `tree_changes` and from the `git diff` change list; N11: the deleted case must be a real deletion, so a mutant that ignores deletions fails it; N12: make a failing git call read as "no code changed", e.g. `|| return 1` → `|| return 0`). Run each mutant against the new tests, record each mutant, the failing test and the output line in the lane file and the PR body, revert each with `git checkout -- scripts/pre_pr.sh`, never commit one.
+4. **Decision 162:** no separate mutation pass (the mutants above are the ticket's own evidence).
+5. No sub-issues needed for a three-test ticket; if none are made, the PR body says so.
+6. Then: lane file, backlog entry for MKC-402 (if missing), docs-fresh pass, `bash scripts/pre_pr.sh` once, body check, push, PR, #402 to `Testing`. Never `HANDOFF.md` or the status doc.
+
+## In progress
+
+- `MKC-402` (`#402`, `Testing`): PR #447 open; next, the review agent (Fable). The tests are built in `backend/tests/test_pre_pr.py`; every mutant below is killed; no sub-issues (ruling 5); `scripts/pre_pr.sh` unchanged (no test showed a bug). The full gate passed at `d9f8cdc` (`pre-PR gate: all steps passed`; `3746 passed, 5 skipped, 24 deselected, 6 warnings in 644.66s (0:10:44)`); `pr_docs_report.py --body` and `--pr 447` exit 0.
+
+### Tests for MKC-402 (04.12.2026)
+
+New tests, in the section "MKC-402: PR #400 round 3 review notes N10 to N12":
+
+- **N10:** `test_an_uncommitted_rename_of_code_to_markdown_runs_the_full_gate`: a staged `git mv scripts/tool.py scripts/tool.md`, no commit, after a green gate; the full gate must run. Outside `backend/` (a `.md` there is code anyway), staged (a plain `mv` shows a deletion and an untracked file); the test repo sets `diff.renames true`, so the test does not depend on the machine's git config.
+- **N11:** `test_an_uncommitted_deletion_of_code_runs_the_full_gate[unstaged|staged]` (the head holds `backend/b.py`, the tree lacks it; the only commit since the marker is docs; the marker keeps its head) and `test_a_committed_deletion_of_code_runs_the_full_gate` (a commit deletes `backend/b.py`, the tree is clean). `backend/a.py` stays, because the gate's backend steps `cd backend`. The old `deleted` case of `test_a_committed_code_change_hidden_in_the_tree_runs_the_full_gate` is removed: it restored the file, so it ended in the same state as `restored`, and a deletion-ignoring mutant could not fail it (its commit already lists `backend/a.py`).
+- **N12:** a `git` stub (`GIT_STUB`, written only by these tests: a call matching `GIT_FAIL` exits 1 with no output, every other call runs the real git from `REAL_GIT`). `test_a_failing_git_call_never_reads_as_docs_only[change list|tree diff|untracked list]`: after a green gate and a docs commit, each failing call gives the full gate. `test_a_failing_git_call_keeps_no_marker[diff --name-only --no-renames HEAD|ls-files --others]`: a full gate whose tree check fails writes no `green.json` (round 2 N9, `dirty_code`).
+- Unmutated head, from `backend/`: `uv run pytest tests/test_pre_pr.py -q`: `44 passed in 116.30s (0:01:56)`.
+
+### Mutants (MKC-402, ruling 3; each reverted with `git checkout -- scripts/pre_pr.sh`, none committed)
+
+Each run, from `backend/`: `uv run pytest tests/test_pre_pr.py -q -k <rename|deletion|failing_git>`. 10 tried, 10 killed, 0 survived.
+
+- **M1 (N10), `tree_changes` drops `--no-renames`:** `FAILED tests/test_pre_pr.py::test_an_uncommitted_rename_of_code_to_markdown_runs_the_full_gate`; `2 failed, 2 passed, 40 deselected in 14.07s`.
+- **M2 (N10), the change list (`"$head" HEAD`) drops `--no-renames`:** `FAILED tests/test_pre_pr.py::test_a_rename_of_code_outside_backend_runs_the_full_gate` (MKC-396's test); `1 failed, 3 passed, 40 deselected in 13.35s`.
+- **M3 (N10), both drop `--no-renames`:** `FAILED tests/test_pre_pr.py::test_a_rename_of_code_outside_backend_runs_the_full_gate` and `FAILED tests/test_pre_pr.py::test_an_uncommitted_rename_of_code_to_markdown_runs_the_full_gate`; `3 failed, 1 passed, 40 deselected in 12.92s`.
+- **M4 (N11), the `tree_changes` diff with `--diff-filter=d`:** `FAILED tests/test_pre_pr.py::test_an_uncommitted_deletion_of_code_runs_the_full_gate[unstaged]` and `[staged]`; `2 failed, 1 passed, 41 deselected in 11.17s`.
+- **M5 (N11), the change list with `--diff-filter=d`:** `FAILED tests/test_pre_pr.py::test_a_committed_deletion_of_code_runs_the_full_gate`; `1 failed, 2 passed, 41 deselected in 11.26s`.
+- **M6 (N12), the `tree_changes` diff's `|| return 1` made `|| return 0`:** `FAILED tests/test_pre_pr.py::test_a_failing_git_call_never_reads_as_docs_only[tree diff]` and `FAILED tests/test_pre_pr.py::test_a_failing_git_call_keeps_no_marker[diff --name-only --no-renames HEAD]`; `2 failed, 3 passed, 39 deselected in 16.51s`.
+- **M7 (N12), the `tree_changes` `ls-files` line's `|| return 1` made `|| return 0`:** `FAILED tests/test_pre_pr.py::test_a_failing_git_call_never_reads_as_docs_only[untracked list]` and `FAILED tests/test_pre_pr.py::test_a_failing_git_call_keeps_no_marker[ls-files --others]`; `2 failed, 3 passed, 39 deselected in 15.92s`.
+- **M8 (N12), `docs_only_since` drops the `|| return 1` after the change list:** `FAILED tests/test_pre_pr.py::test_a_failing_git_call_never_reads_as_docs_only[change list]`; `1 failed, 4 passed, 39 deselected in 16.01s`.
+- **M9 (N12), `docs_only_since` drops the `|| return 1` after `tree_changes`:** `FAILED tests/test_pre_pr.py::test_a_failing_git_call_never_reads_as_docs_only[tree diff]` and `[untracked list]`; `2 failed, 3 passed, 39 deselected in 15.53s`.
+- **M10 (N12), `dirty_code`'s `|| return 0` made `|| return 1`:** `FAILED tests/test_pre_pr.py::test_a_failing_git_call_keeps_no_marker[diff --name-only --no-renames HEAD]` and `[ls-files --others]`; `2 failed, 3 passed, 39 deselected in 17.72s`.
+
+Notes:
+
+- `-k rename` also selects the `keep_no_marker` case whose id holds `--no-renames`; under M1 and M3 it fails only because its `GIT_FAIL` pattern no longer matches the mutated call. The kill that counts for M1 is the N10 test.
+- Equivalent mutants, not run: `|| return 1` made `|| return 0` after the change list or `tree_changes` in `docs_only_since` (the gate reads `GREEN_HEAD` from stdout and both return before the `echo`, so the gate runs in full either way; M8 and M9 delete the `|| return 1` instead); deleting the `ls-files` line's `|| return 1` (it is the function's last command, so its status is returned anyway).
+
+### For the status doc (MKC-402)
+
+- MKC-402 adds tests only (`backend/tests/test_pre_pr.py`: N10 an uncommitted rename, N11 real deletions, N12 a failing git call through a `git` stub); `scripts/pre_pr.sh` unchanged; decision 167 not used; no sub-issues; 10 hand mutants tried, 10 killed (ruling 3; no separate mutation pass, decision 162).
+- No live calls; no spend.
+
+### Follow-ups (MKC-402)
+
+- MKC-448 (`#448`, opened by the coordinator): `backend/tests/worker/test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll` failed once in the gate at `2bb8d5c` (`assert aged.is_set()`: its `threading.Timer(0.2, ...)` had not fired within the worker's 0.6 s run); the file passed three times alone (`8 passed`). The same timer race as the outage tests MKC-439 fixed: drive the ageing from the worker's poll, not a timer. Not this ticket's file.
+
+## Next steps
+
+1. MKC-402: the review agent's (Fable) verdict on PR #447.
+
+## MKC-439 history (wave 12; PR #446 merged 04.12.2026 10:46 as `28a2ca5`)
+
+### Coordinator rulings for MKC-439 (04.12.2026)
 
 1. **Decision block 164–166.** Mark unused numbers "not used" in design section 18.
 2. **Grants (files you may change):**
@@ -32,9 +89,9 @@ Coordinator answers to the test agent's questions (04.12.2026, after red head `5
 8. The new `check_helm.py` rule for the production pattern is accepted.
 9. Items 4 and 5 have no red test; item 5 in the branch's last commit as ruled.
 
-## In progress
+### State at the merge (MKC-439)
 
-- `MKC-439` (`#439`, `Testing`): PR #446 open (opened 04.12.2026 10:19). Review round 1 (Fable, 04.12.2026 10:37): FAIL, one docs finding (F1: ADR 002's decision 45 paragraph read previews in the present tense), fixed with non-blocking note 1 (decision 165 (2) names the `GITLEAKS_GIT` limit); next the review agent's re-check. The test agent's red tests for items 1, 2, 3 and 6 are committed (below). The development agent's sub-issues, each assigned to `qamran`, on project 1, linked to `#439`, now `Testing`: `MKC-439.1` (`#443`, item 1, workflow checks), `MKC-439.2` (`#444`, items 2 and 6, tests only), `MKC-439.3` (`#445`, items 3, 4 and 5, production CORS regex and docs). Items 1 to 6 are built; item 5 is in `8b39983`, after the branch's last code change. No test agent test was changed. The gate passed at `f8da2bd` (`pre-PR gate: all steps passed`; `3738 passed, 5 skipped, 24 deselected, 6 warnings`); the PR body carries its output.
+- `MKC-439` (`#439`, `Done`): PR #446 merged 04.12.2026 10:46 as `28a2ca5`. At the PR: opened 04.12.2026 10:19. Review round 1 (Fable, 04.12.2026 10:37): FAIL, one docs finding (F1: ADR 002's decision 45 paragraph read previews in the present tense), fixed with non-blocking note 1 (decision 165 (2) names the `GITLEAKS_GIT` limit); the review agent's round 2 gave PASS and merged. The test agent's red tests for items 1, 2, 3 and 6 are committed (below). The development agent's sub-issues, each assigned to `qamran`, on project 1, linked to `#439`, closed and `Done` after the merge: `MKC-439.1` (`#443`, item 1, workflow checks), `MKC-439.2` (`#444`, items 2 and 6, tests only), `MKC-439.3` (`#445`, items 3, 4 and 5, production CORS regex and docs). Items 1 to 6 are built; item 5 is in `8b39983`, after the branch's last code change. No test agent test was changed. The gate passed at `f8da2bd` (`pre-PR gate: all steps passed`; `3738 passed, 5 skipped, 24 deselected, 6 warnings`); the PR body carries its output.
 
 ### Red tests for MKC-439 (test agent, 04.12.2026)
 
@@ -92,11 +149,6 @@ Red run, from `backend/` with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/
 ### Follow-ups (MKC-439)
 
 - None new. Known limits of the `git init` reader: `git -C <dir> init` and options with a value glued without `=` (such as `-bmain`) are not read; neither is used in `ci.yml`.
-
-## Next steps
-
-1. MKC-439: the review agent's (Fable) re-check of the F1 fix on PR #446. No mutation pass (decision 162 (4)).
-2. After the merge, the coordinator copies `deploy/vm/values-production.yaml` to the VM's `/etc/mkc/values.yaml` and checks the ConfigMap after the next deploy (runbook "Change a setting or a secret", "Production CORS pattern").
 
 ## MKC-431 history (wave 11; PR #434 merged 04.12.2026 01:15 as `f2c886d`)
 
@@ -310,6 +362,11 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **04.12.2026 11:50** Lane agent (MKC-402): the coordinator's docs-drift pass on head `0da4a1f` (FOUND): "In progress" now gives MKC-402 as `Testing` with PR #447 open; "State at the merge (MKC-439)" no longer names the round 1 re-check or the sub-issues as `Testing` (#443 to #445 are closed and `Done`); the heartbeat follow-up names MKC-448 (`#448`).
+- **04.12.2026 11:46** Lane agent (MKC-402): the gate at `d9f8cdc` passed (`pre-PR gate: all steps passed`; `3746 passed, 5 skipped, 24 deselected, 6 warnings in 644.66s (0:10:44)`); the PR body check exits 0. This commit (only this file) goes with the push, the PR and `#402` to `Testing`.
+- **04.12.2026 11:34** Lane agent (MKC-402): the gate at `2bb8d5c` failed only on `backend: pytest` (`1 failed, 3745 passed, 5 skipped, 24 deselected, 7 warnings in 625.22s (0:10:25)`): `tests/worker/test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll`, a timer race, not this branch's change; alone it gave `8 passed` three times. Follow-up listed above; the gate runs again on this head.
+- **04.12.2026 11:22** Lane agent (MKC-402): design section 18 row 167 "not used" (tests only); the backlog's new `### MKC-402` entry. Next: the docs-fresh pass, the gate on this head, the body check, the push and the PR.
+- **04.12.2026 11:21** Lane agent (MKC-402, test and development agent, ruling 3): tests for N10 (an uncommitted rename), N11 (real deletions, uncommitted and committed; the old `deleted` case removed) and N12 (a failing git call, a `git` stub) in `backend/tests/test_pre_pr.py`; 10 hand mutants of `scripts/pre_pr.sh` tried, 10 killed, each reverted; `44 passed` on the unmutated head. PR #446 (MKC-439) merged 04.12.2026 10:46 as `28a2ca5`; its sections are history below.
 - **04.12.2026 10:39** Development agent: review round 1 (Fable, 10:37) FAIL, F1: ADR 002 line 70, the decision 45 paragraph's opening, now says the pattern added the previews until decision 163 and production's value is empty since decision 164. The rest of ADR 002 and the runbook re-read: the other preview lines are history or describe the still-set preview environment variables (decision 163 (5)). Note 1: decision 165 (2) names the limit that `GITLEAKS_GIT` skips only flags without a separate value (`gitleaks --config x.toml git .` is not matched; on a copy of `ci.yml` the checker still gives "needs exactly one gitleaks scan step"). `#439` back to `Testing` after the push.
 - **04.12.2026 10:23** Development agent: the gate at `f8da2bd` passed (`pre-PR gate: all steps passed`; `3738 passed, 5 skipped, 24 deselected, 6 warnings in 786.70s (0:13:06)`); branch pushed, PR #446 opened 04.12.2026 10:19, `#439` and `#443` to `#445` set to `Testing`; `pr_docs_report.py --body` and `--pr 446` exit 0. Docs-drift fixes (the coordinator's pass on `f8da2bd`): this file's state and next steps; decision 165 (2) names `GITLEAKS_GIT` as the regex, not as a spelling.
 - **04.12.2026 10:04** Development agent: the gate at `d6fd9c7` failed only on markdownlint (`Summary: 1 error(s)`, MD038 in the 09:50 entry below, which quoted the bad code span itself); the entry now describes it in words. `git ls-files -z '*.md' | xargs -0 npx --yes markdownlint-cli2@0.18.1` is run before the next gate.

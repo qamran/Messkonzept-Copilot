@@ -1190,6 +1190,16 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Items 1–6 done, each with its evidence.
 - **As built (decisions 164 and 165; 166 not used):** every pipe after an install is refused, also behind `set -o pipefail`; `git init -q -b main /tmp/rangetest > /dev/null` is accepted; the VM copy of the production values is the coordinator's step after the merge (runbook "Change a setting or a secret"). No mutation pass (decision 162: no production logic).
 
+### MKC-402: Docs-only gate tests for --no-renames, deletion and a failing git call
+
+- **Goal:** the docs-only gate's tests pin what PR #400's round 3 review found untested (notes N10 to N12).
+- **Scope:** tests only, in `backend/tests/test_pre_pr.py`: (1) N10, an uncommitted rename of code to `.md` (`--no-renames` in `tree_changes`); (2) N11, real deletions of a code file, uncommitted and committed; (3) N12, a failing git call never reads as "no code changed" (a `git` stub). No change to `scripts/pre_pr.sh`. Lane G, wave 12; decision 167 not used; no sub-issues.
+- **Depends on:** MKC-396 (done).
+- **Interfaces:** none new; the tests drive `scripts/pre_pr.sh` with stubs, as before.
+- **Test:** each note's tests fail on a hand mutant of the behaviour they pin; the PR body lists each mutant and the test that kills it.
+- **Success criteria:**
+  - [ ] Each of N10–N12 has a test that kills its mutant.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
