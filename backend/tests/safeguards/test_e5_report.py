@@ -73,7 +73,7 @@ def test_the_shared_writer_writes_it(tmp_path: Path) -> None:
     from mkc.eval.report import write_report
 
     json_path, md_path = write_report(e5_report(_results(True, False)), tmp_path, now=NOW)
-    assert json_path.name == "031220261800-e5.json"
+    assert json_path.name == "03122026180000-e5.json"
     assert json.loads(json_path.read_text(encoding="utf-8"))["suite"] == "e5"
     md = md_path.read_text(encoding="utf-8")
     assert "| tool_not_allowed | pass |" in md

@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 14:49
+**Last updated:** 04.12.2026, 14:55
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -133,7 +133,7 @@ Tests changed that the test agent wrote or that already existed (reasons for the
 
 - `tests/test_cli_pr167.py`: the two finding 4 tests pin exit 3 and 4 instead of "not 0, 1, 2, 137" (answer 9); the unused `OWN_CODES` and its docstring line removed; `ruff format` added one blank line.
 - `tests/test_cli.py::test_resume_after_a_cost_stop_stops_again`: exit 3 instead of 0 (finding 4).
-- Exact report names with seconds (answer 11): `tests/eval/test_e4_report.py::test_write_e4_names_its_files_like_mkc31`, `tests/eval/test_e4_dev.py::test_the_generator_writes_a_scripted_report_from_the_committed_items`, `tests/eval/test_reports.py` (two tests; one renamed `..._by_second_and_suite`), `tests/eval/test_eval_cli.py::written` (`\d{14}`), `tests/eval/test_e7_runner.py::test_the_report_renders_through_write_report`, `tests/eval/test_e8_runner.py` (one name). `test_reports.py` and `test_eval_cli.py` are `report.py`'s tests (item 5's grant); `test_e8_runner.py` is lane C's (outside the named grants). Each change is the expected name only.
+- Exact report names with seconds (answer 11): `tests/eval/test_e4_report.py::test_write_e4_names_its_files_like_mkc31`, `tests/eval/test_e4_dev.py::test_the_generator_writes_a_scripted_report_from_the_committed_items`, `tests/eval/test_reports.py` (two tests; one renamed `..._by_second_and_suite`), `tests/eval/test_eval_cli.py::written` (`\d{14}`), `tests/eval/test_e7_runner.py::test_the_report_renders_through_write_report`, `tests/eval/test_e8_runner.py` (one name), `tests/safeguards/test_e5_report.py::test_the_shared_writer_writes_it` (one name; found by the full run). `test_reports.py` and `test_eval_cli.py` are `report.py`'s tests (item 5's grant); `test_e8_runner.py` (lane C's) and `test_e5_report.py` (lane H's) are outside the named grants. Each change is the expected name only.
 
 The development agent's own tests: `tests/eval/test_e4_failed_arm.py` (3), `tests/eval/test_report_suffix.py` (4), `tests/harness/test_baseline_cost_attempts.py` (5), `tests/test_cli_inline_lease.py` (5).
 
@@ -249,6 +249,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Next: the test agent's mutation pass (about 20 mutants) on the finished branch; then one gate run, the PR body, the push and the PR.
 
 ## Recent log
+
+- **04.12.2026 14:55** Development agent (MKC-436): full backend run at `889e055`: `1 failed, 3824 passed, 5 skipped, 24 deselected, 6 warnings in 943.82s (0:15:43)`; the one was `tests/safeguards/test_e5_report.py::test_the_shared_writer_writes_it` (an exact minute name), now seconds: `tests/safeguards`: `72 passed in 15.55s`. On `a42d80e`: the six red-test files `24 passed in 13.50s`, the four own files `17 passed in 11.55s`, `tests/eval/test_e4_*` (runner, dev, mutation gaps, cli, report) `55 passed in 127.88s (0:02:07)`.
 
 - **04.12.2026 14:49** Development agent (MKC-436): the inline lease's expiry is set after the items, from `clock_timestamp()` (a slow `--operator` fetch runs inside the creating transaction, where `now()` is its start); no red test (a timing race), named in row 172 and the report. Docs-fresh pass: row 172 names decision 145 (4), the runbook's resume line covers a baseline cost stop, five test docstrings name the stem with seconds. `test_cli_inline_lease.py`, `test_cli_pr167.py`, `tests/test_cli.py`, `tests/runs`, `test_pr_docs_report.py`: `148 passed in 104.99s (0:01:44)`.
 
