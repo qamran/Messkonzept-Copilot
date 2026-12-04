@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 04.12.2026, 20:39
+**Last updated:** 04.12.2026, 20:45
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-438 (`#438`, public demo follow-ups)
 
-- **State:** the test agent's red tests are committed (`a5704a3`, `ed2aa82`, `1804cb1`); next: the development agent builds items 1 to 7 on them. No sub-issues yet (the development agent creates them).
+- **State:** the development agent builds on the red tests. Sub-issues MKC-438.1 to 438.3 (`#469`, `#470`, `#471`), `In progress`. Done: the bounded limiter (item 2).
 - **Scope:** the PR #428 review notes (comment 7394112710), items 1 to 7 of the ticket. Items 1, 2, 5 and 6 are code with red tests; items 3, 4 and 7 are docs.
 
 #### Coordinator rulings (04.12.2026)

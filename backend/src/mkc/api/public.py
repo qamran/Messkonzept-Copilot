@@ -15,7 +15,8 @@ model, embedding or decision client, no database write:
   file's examples as stored (`mkc demo build` writes such a file as a preview).
 
 Decision 156, the rate limit: `public_rate_limit_per_minute` requests per client and minute
-over all public routes together, then 429. The counter lives in the router, so in one app.
+over all public routes together, then 429. The counter lives in the router, so in one app
+(and in one API replica). Every new window drops the windows that are over (decision 182).
 The client is the TCP peer. Only when the peer is inside `trusted_proxies` is
 `X-Forwarded-For` read, from the right: the first address that is not a trusted proxy. A
 proxy appends the address it saw, so anything left of that is the visitor's own text.
@@ -227,9 +228,10 @@ class RateLimiter:
         with self._lock:
             now = self._clock()
             start, count = self._windows.get(client, (now, 0))
-            if now - start >= self._window:
+            if client not in self._windows or now - start >= self._window:
                 start, count = now, 0
-                # A new window is a good moment to drop the clients whose window is over.
+                # Decision 182: every new window (a first-time client included) drops the
+                # windows that are over, so one-off addresses never pile up in the table.
                 self._windows = {
                     c: w for c, w in self._windows.items() if now - w[0] < self._window
                 }
