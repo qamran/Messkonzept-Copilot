@@ -281,6 +281,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **04.12.2026 09:18** Test agent: MKC-439 item 6 red tests in `backend/tests/test_cli_output_helper.py`: `3 failed, 7 errors in 0.34s` (no `tests.helpers.cli`; the inline `re.sub` in `test_e4_cli.py` and `test_e7_cli.py`). All four files: `22 failed, 9 passed, 7 errors in 6.42s`. Red tests done; next the development agent.
 - **04.12.2026 09:18** Test agent: MKC-439 item 3 red tests in `backend/tests/test_production_cors_regex.py`: `4 failed, 2 passed in 0.34s` (the production pattern is set; no decision 164 to 166 in the values file; `check_helm.py` has no rule; the old preview phrases in `.env.example` and `config.py`).
 - **04.12.2026 09:18** Test agent: MKC-439 item 2 red tests in `backend/tests/worker/test_tracing_outage_race.py` (lane DB `mkc_lane_g`): `2 failed in 4.02s`, CI's failure of run 47234111270 reproduced with a slow first probe. The 09:18 entry below first read 08:18 (a `date` in UTC); fixed here.
 - **04.12.2026 09:18** Test agent: MKC-439 started on `mkc-439-ci-followups` (from `main` `1a6a223`); header rewritten with the coordinator's rulings, MKC-431 (PR #434 merged 04.12.2026 01:15 as `f2c886d`) moved to history. Item 1 red tests in `backend/tests/test_workflow_checks_439_gaps.py`: `13 failed, 7 passed in 0.75s`; the three older workflow-check files: `62 passed in 1.11s`.
