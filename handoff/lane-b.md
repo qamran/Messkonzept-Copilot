@@ -1,10 +1,10 @@
 # Lane B: Advisor
 
-**Last updated:** 04.12.2026, 23:17
+**Last updated:** 04.12.2026, 23:18
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (done, PR #316) → `MKC-317` (done, PR #357) → `MKC-311` (done, PR #378) → `MKC-39` (done, PR #426) → `MKC-393` (wave 12, in progress)
+- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (done, PR #316) → `MKC-317` (done, PR #357) → `MKC-311` (done, PR #378) → `MKC-39` (done, PR #426) → `MKC-393` (wave 12, Testing: pushed, PR opened, next: the review)
 - **Branch and worktree:** `mkc-393-review-pages-ids` in `mkc-lanes/lane-b`, cut from `main` `1b86227`
 - **Owns:** `backend/src/mkc/advisor/`, the advisor API routes (`/api/advisor/*`), the advisor UI pages and components (`frontend/src/pages/AdvisorPage*`, `frontend/src/pages/AdvisorRulesPage*`, `frontend/src/components/advisor/`, `frontend/src/lib/advisor*`)
 - **Owns for MKC-393 (lane brief, ruling 7):** the frontend review, rule and catalogue pages and components the items touch (`frontend/src/pages/**`, `frontend/src/components/**` as needed, `RequireAdmin`, `SignInPage`) and their tests; the backend only where item 1 or 5 needs it (`mkc/api/catalogue.py`, with a red test); the runbook only if an operator step changes; design section 18 rows 188–190; the backlog's MKC-393 entry; this file. `handoff/lane-b-next.md` is stale; leave it.
@@ -15,7 +15,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-393 (`#393`, review and rule pages: Clerk ids and odd stored bodies, wave 12)
 
-The ticket spans lanes A and B; lane B builds all of it (lane A is idle). Sources: PR #378 review comment 7374180833 notes 2–3; PR #386 round 2 comment 7377517985 N5–N6; PR #386 round 1 comment 7376025508 N1.
+**State:** pushed; PR opened right after this commit; #393 and #477–#479 in Testing; next: the review. The ticket spans lanes A and B; lane B builds all of it (lane A is idle). Sources: PR #378 review comment 7374180833 notes 2–3; PR #386 round 2 comment 7377517985 N5–N6; PR #386 round 1 comment 7376025508 N1.
 
 #### Coordinator rulings (lane brief, 04.12.2026; decisions 188–190)
 
@@ -84,7 +84,7 @@ Red run (04.12.2026, 22:43):
 
 #### MKC-393: the build (development agent, 04.12.2026)
 
-- **Sub-issues:** #477 (MKC-393.1, items 1 and 2), #478 (MKC-393.2, items 3 and 4), #479 (MKC-393.3, item 5); assigned to `qamran`, on the board, linked to #393, In progress.
+- **Sub-issues:** #477 (MKC-393.1, items 1 and 2), #478 (MKC-393.2, items 3 and 4), #479 (MKC-393.3, item 5); assigned to `qamran`, on the board, linked to #393; In progress during the build, Testing when the PR opens.
 - **Item 1:** `AdvisorRulesPage`'s `verifiedByName` is now `adminName` and names "Sent to review by" too.
 - **Item 2:** `frontend/src/lib/returnTarget.ts`: `RequireAdmin` sends `/sign-in?redirect_url=<path+query+hash>`; `SignInPage` passes `safeReturnTarget(...)` as `forceRedirectUrl`: a path or a same-origin absolute URL that, parsed with `new URL(target, origin)`, keeps this origin, passed as its path, query and hash; else `/`.
 - **Items 3 and 4:** `RecordsPanel`'s `RecordBody` shows the whole body; `frontend/src/lib/recordBody.ts` (`isRecordBody`, `keyReadable`); `NotARecord` (JSON toggle); `BodyBoundary` per body; `LbsCodes` in `EntryCard` (`asText`, "provenance missing").
@@ -772,10 +772,11 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. MKC-393: the test agent's mutation pass on the finished branch (at most 12 mutants, items 2, 4 and 5), then the one gate run (`bash scripts/pre_pr.sh`), the PR body check, the one push and the PR; then the review.
+1. MKC-393: pushed; PR opened right after this commit; #393 and #477–#479 in Testing. Next: the coordinator's docs-drift pass, then the review (Fable); on PASS the merge, the deploy and the coordinator's status-doc section (facts above).
 
 ## Recent log
 
+- **04.12.2026 23:18** Test agent: this file at its final state for the push: MKC-393 Testing (#393, #477–#479), "Next steps" names the review. Next: the one gate run (`bash scripts/pre_pr.sh`) on this head, the PR body check (`--body`), the one push, the PR, the four issues to Testing.
 - **04.12.2026 23:17** Test agent: MKC-393 mutation pass on `dae25b9` (section above): 12 tried, 9 killed, 3 survived (M09, M10, M11); gap tests `frontend/src/lib/catalogue.invalidBody.gaps.test.ts` (11) and `frontend/src/pages/ReviewPage.records.boundary.gaps.test.tsx` (1), `Tests  12 passed (12)` on the real code; final 12 killed, 0 survived; no real bug.
 - **04.12.2026 23:11** Development agent: coordinator answer 14: decision row 141 ends with a sentence pointing to decision 188 (the pages show invalid records; the admin 409 carries `body`); the runbook's MKC-288 "An invalid stored body" bullet ends with a line pointing to "Invalid catalogue records in `/review` (MKC-393)"; this file: answer 14 in the rulings, the open question marked answered, the docs line. Docs-fresh pass on those lines against the head; markdownlint `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0.
 - **04.12.2026 23:10** Development agent: decision 190 (2) names the origin check; this file: the build notes for `safeReturnTarget` and `keyReadable`, the over-200 disclosure (`b1531a3` 233), an open question for the coordinator (decision 141's row and the runbook's MKC-288 bullet are stale; not edited, outside the grant). At this commit: frontend typecheck and lint pass, `npx vitest run` `Test Files  104 passed (104)`, `Tests  563 passed (563)`; `pytest tests/catalogue -q` (lane DB) `158 passed in 33.73s`; markdownlint `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0. Next: the test agent's mutation pass.
