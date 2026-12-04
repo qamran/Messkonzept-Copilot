@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 17:36
+**Last updated:** 04.12.2026, 17:39
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -48,7 +48,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-457 (`#457`, evaluation runner follow-ups from PR #456)
 
-Test agent, 04.12.2026: the red tests for items 1 and 3 and the M13 gap test (item 6) are committed (below). Next: the development agent (sub-issues, build, docs items 2, 4, 5, 7), then the test agent's mutation pass (at most 12 mutants, items 1 and 3), one gate, the push.
+Test agent, 04.12.2026: the red tests for items 1 and 3 and the M13 gap test (item 6) are committed (below). Development agent, 04.12.2026: items 1 and 3 built, items 2, 4, 5 and 7 written, decisions 174 to 176, the backlog entry and the runbook done (section "Development (MKC-457)"). Next: the test agent's mutation pass (at most 12 mutants, items 1 and 3), then one gate on the final head, the push and the PR.
 
 #### Coordinator rulings (lane brief, 04.12.2026)
 
@@ -113,6 +113,23 @@ Sub-issues (each assigned to `qamran`, on project 1, linked to #457, `In progres
 - **Item 3 (MKC-457.2), the development agent's tests** in `backend/tests/eval/test_report_exclusive_more.py` (3): E4's chart name taken while its JSON and Markdown names are free moves all three files to the next stem and leaves none on the given-up stem (answer 12); a free stem writes all three on it (guard); a write that fails for another reason (the Markdown's exclusive open refused) raises and leaves no file of its stem. Red on the code before item 3: `2 failed, 1 passed` (with the test agent's file: `5 failed, 2 passed in 1.04s`).
 - **Item 3, the code:** `mkc/eval/report.py`: `write_files(out_dir, suite, files, *, now)` creates every file of a stem with `open(..., "x")`; a taken name removes the files it made on that stem and moves to the next (`-2`, `-3`; the `exists()` check stays as a hint only); any other error removes them and raises. `report_files(report, *, now)` renders the JSON and the Markdown before any file is made. `write_report` keeps its signature and names; `report_paths` (used only by `write_report`) gave way to `_stems`. `write_e4` renders the chart into a string and passes all three files to `write_files` (the chart keeps `newline=""` and LF line ends, JSON and Markdown keep the platform's as `write_text` did). Run: the item 3 files and the report and E4 neighbours (`test_report_exclusive_more.py test_report_exclusive.py test_report_names.py test_report_suffix.py test_reports.py test_eval_cli.py test_e4_report.py test_e4_dev.py test_e4_live_ready.py`): `54 passed in 33.31s`; the other report writers' tests (`test_e3_runner.py test_e7_runner.py test_e8_runner.py safeguards/test_e5_report.py test_e3_cli.py test_e7_cli.py`, `-m "not live"`): `65 passed in 5.31s`.
 
+- **Item 2 (MKC-457.3), closed with a reason (ruling 3, decision 176 (1)):** no code; the runbook's E4 section says to run no worker on E4's database, because a failed arm's run keeps state `running` with its lease released and a worker would claim it.
+- **Item 4:** the `run_log.mode` comment in `backend/src/mkc/db/models.py` says spend sums take `live` and `record` (decision 172). Comment only, no migration.
+- **Item 5:** this file's copy of MKC-436 answer 6 and the MKC-436 test agent's open question 1 now name the E7 flag `--set`; the runbook's E7 section already said `--set` (no change there).
+- **Item 6:** the test agent's M13 gap test (red phase, above); nothing more.
+- **Item 7, closed with a reason (ruling 8, decision 176 (2)):** the runbook's E4 section says the 03.12.2026 scripted report predates decision 171: it has no `enqueues` and no `failed` field (it does have `not_run`, from decision 145), and MKC-365's live run writes a new report with both. Not regenerated.
+- **Docs:** design section 18 rows 174 (the leased resume), 175 (exclusive report files), 176 (E4 with no worker; the scripted report kept); no number unused. The backlog's MKC-457 entry (new, after MKC-436). The runbook's "The run CLI" (`resume --inline` and exit code 1) and E4 sections. No ADR changed: decisions 174 to 176 fix and document within decisions 171 and 172. The `mkc.cli` and `mkc.harness.start` module docstrings name the leased resume.
+- **Tests the development agent changed:** none of the test agent's (`test_cli_resume_lease.py`, `test_report_exclusive.py`, `test_baseline_cost_attempts_kind.py` unchanged). The red tests' docstring in `test_report_exclusive.py` still says "`report_paths` may stay"; `report_paths` is gone (only `write_report` used it), which the ruling allowed.
+- **Targeted runs at the code head** (from `backend/`, lane DB): item 1 and the CLI and API neighbours (`tests/test_cli_resume_lease.py tests/test_cli_resume_lease_more.py tests/test_cli.py tests/test_cli_pr167.py tests/test_cli_inline_lease.py tests/api`) `106 passed in 10.32s`; the red command (`tests/test_cli_resume_lease.py tests/eval/test_report_exclusive.py tests/harness/test_baseline_cost_attempts_kind.py`): `14 passed in 3.58s`; item 3 and its neighbours (above): `54 passed in 35.10s`; `ruff check src tests`, `ruff format --check` (600 files), `mypy src` (132 files) clean; `scripts/check_runbook.py` and `scripts/check_handoff.py` exit 0.
+
+#### For the status doc (MKC-457, facts for the coordinator)
+
+- MKC-457: the evaluation runner follow-ups from PR #456 (notes 1–7); decisions 174 to 176; no live call, spend EUR 0.
+- `mkc run resume --inline` leases the run in the resume's own transaction; a live lease of another owner is refused (exit 1, the holder named) before any fault plan is armed.
+- Eval reports (and E4's chart) are created exclusively: a taken name moves the report to the next `-<n>` stem, with no orphan file.
+- E4 runs on its own database with no worker (a failed arm's run stays `running`); the 03.12.2026 scripted E4 report is kept and has no `enqueues`/`failed`; MKC-365 writes the live one.
+- Mutant M13 survived on `main`'s code (near-equivalent); its gap test is in.
+
 #### Open questions (MKC-457, test agent; answered, answers 12 and 13)
 
 1. When `write_e4`'s chart name is taken (JSON and Markdown already created): raise `FileExistsError`, or move all three to the next stem? The tests allow both; the safe default is to move all three (removing the two just made), like the Markdown rule.
@@ -136,7 +153,7 @@ Test agent, 04.12.2026: the red tests are committed (below). Development agent, 
 
 #### Coordinator answers (MKC-436, 04.12.2026, after red head `33f9ab2`)
 
-6. **Item 5, the image half: close it with a reason.** The image is built from `backend/` only, and the E3/E7 sets live at the repo root. MKC-365's live run runs `mkc eval e3/e7` from a checkout (or with `--sets`/`--questions`); write that in the runbook's E3 and E7 sections and in the PR body. No Dockerfile change.
+6. **Item 5, the image half: close it with a reason.** The image is built from `backend/` only, and the E3/E7 sets live at the repo root. MKC-365's live run runs `mkc eval e3/e7` from a checkout (or with `--sets`/`--set`; corrected from `--questions` in MKC-457, item 5); write that in the runbook's E3 and E7 sections and in the PR body. No Dockerfile change.
 7. **Finding 6: build it.** A baseline run's cost limit counts the earlier attempts' cost from `run_log` (`live` rows). Record it as a decision in your block (amends decision 60 (3)). When no `run_log` tracer is wired, keep the in-memory count and log a warning that earlier attempts are not counted; test that path too.
 8. **E7:** your reading is right: "`no_context` before `no_record_key`" is the defect (PR #427 note 2). A question without a `record_key` is `no_record_key` even when nothing was retrieved.
 9. **Finding 4's exit codes:** 3 for a run that ends `stopped`, 4 for one still `running`. Write them in the runbook and the `mkc.cli` docstring; pin them in the tests (tighten the red tests' "not 0, 1, 2, 137" to the exact codes, reason in the PR body).
@@ -234,7 +251,7 @@ The committed scripted report `eval/reports/031220262028-e4.*` is not regenerate
 
 #### Open questions (MKC-436, test agent; answered by the coordinator, answers 6–12 above)
 
-1. **Item 5, the image (blocks that half).** `ci.yml` and `compose.yaml` build the backend image with `context: backend`; `eval/e3/` and `eval/e7/` sit at the repo root, outside the context, so a `COPY eval/e3 ...` can't build. `e3_sets.SETS_DIR` and `e7_set.SET_FILE` are `parents[4]` of the installed module (in the image under `/app/.venv/lib`) and have no setting, so a copy alone would not be found either. Options: close it with a reason (`mkc eval e3 --sets` and `mkc eval e7 --questions` exist; the live run can run from a checkout), copy the sets into `backend/` with a setting such as `MKC_EVAL_SETS_DIR` (the E8 form's setting), or change the build context. No red test until a ruling.
+1. **Item 5, the image (blocks that half).** `ci.yml` and `compose.yaml` build the backend image with `context: backend`; `eval/e3/` and `eval/e7/` sit at the repo root, outside the context, so a `COPY eval/e3 ...` can't build. `e3_sets.SETS_DIR` and `e7_set.SET_FILE` are `parents[4]` of the installed module (in the image under `/app/.venv/lib`) and have no setting, so a copy alone would not be found either. Options: close it with a reason (`mkc eval e3 --sets` and `mkc eval e7 --set` exist; the live run can run from a checkout), copy the sets into `backend/` with a setting such as `MKC_EVAL_SETS_DIR` (the E8 form's setting), or change the build context. No red test until a ruling.
 2. **Finding 4's numbers.** The tests only exclude 0, 1, 2 and 137. Suggested: 3 for `stopped`, 4 for left `running`.
 3. **Item 2, after a failed arm.** Go on with the next arms, or stop and report? Not pinned. Safe default for a paid run: start no further arm after an unexpected error (its cause, such as the database, is likely to hit the next arm too).
 4. **Item 6, E7 reading.** Read as: the order is the defect (a question without a `record_key` is `no_record_key` before `no_context`), as PR #427 note 2 describes it. If the coordinator meant "keep `no_context` first and say so", the red test changes.

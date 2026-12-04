@@ -1231,6 +1231,17 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Items 1–6 done or each closed with a reason in the PR.
 - **As built (decisions 171 to 173):** after a failed E4 arm no further arm starts; a baseline attempt counts the earlier attempts' billed (`live` and `record`) model cost in `run_log` (amends decision 60 (3)); the E3/E7 sets stay out of the image and MKC-365 runs E3 and E7 from a checkout. Mutation pass by the test agent before the first push (decision 162).
 
+### MKC-457: Evaluation runner follow-ups from PR #456
+
+- **Goal:** close the small gaps the PR #456 review left in the evaluation runners before MKC-365's live run.
+- **Scope (review comment 7414716560, notes 1–7):** (1) `mkc run resume --inline` resumes and leases in one transaction; (2) a failed E4 arm's run left `running`: documented (E4 on its own database with no worker); (3) report files created exclusively; (4) the `run_log.mode` comment in `backend/src/mkc/db/models.py` (`live` and `record`); (5) lane A's copy of answer 6 (`--questions` -> `--set`); (6) mutant M13 run, gap test added; (7) the committed scripted E4 report: documented, not regenerated. Lane A, wave 12, decisions 174 to 176; sub-issues MKC-457.1 to 457.3 (`#459`–`#461`).
+- **Depends on:** MKC-436 (done). Before MKC-365.
+- **Interfaces:** `resume_run(session, run_id, *, lease_owner=None, lease_seconds=0.0)`, `LeasedElsewhere`; `mkc.eval.report.write_files(out_dir, suite, files, *, now)` and `report_files(report, *, now)`; `write_report` and `write_e4` unchanged in their signatures and names.
+- **Test:** red first for items 1, 3 and 6 (no live call); items 2, 4, 5 and 7 are docs.
+- **Success criteria:**
+  - [ ] Items 1–7 done or each closed with a reason.
+- **As built (decisions 174 to 176):** a lease another owner holds is refused with exit 1 in every resumable state, `stopped` included; a taken E4 chart name moves all three files to the next stem. Mutation pass by the test agent before the first push (decision 162).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
