@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 04.12.2026, 19:25
+**Last updated:** 04.12.2026, 19:36
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,8 +12,8 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-437` (`#437`), E5 safeguard suite follow-ups (the PR #435 review notes 2–9): the test agent's red tests are committed on `mkc-437-e5-followups` (below), not pushed. Next: the development agent creates the sub-issues and builds items 1–7. No sub-issue yet.
-- `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`) and `#33` closed at 01:34. Its record is under "Done: MKC-33" below.
+- `MKC-437` (`#437`), E5 safeguard suite follow-ups (the PR #435 review notes 2–9), on `mkc-437-e5-followups`, not pushed. Sub-issues `#465` (MKC-437.1, items 1, 2, 6), `#466` (MKC-437.2, item 3), `#467` (MKC-437.3, items 4, 5, 7), all In progress. The development agent builds items 1–7; then the test agent's mutation pass, the gate, the push and the PR.
+- `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`); `#33` and its sub-issues `#409`–`#411` closed at 01:34. Its record is under "Done: MKC-33" below.
 
 ### Coordinator rulings (lane brief MKC-437, 04.12.2026)
 
@@ -28,6 +28,12 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 9. Grants: `backend/src/mkc/harness/limits.py`, `loop.py` (the cap only), the executor/worker lines that build `Limits` from `Settings`, `backend/src/mkc/harness/tools.py` only for the new error code if codes live there, `backend/src/mkc/eval/e5.py` and `e5_cases.py`, the `mkc eval e5` CLI block in `cli.py`, tests under `backend/tests/` (new files; changes to MKC-33's own tests only with a reason in the PR body), the runbook ("Limits and retries", the E5 section), design section 18 rows 179–181, the backlog's MKC-437 entry, `handoff/lane-h.md` (header switched to MKC-437).
 10. **Decision 162:** production logic changes, so the test agent's mutation pass (at most **12** mutants, items 1 and 3) runs on the finished branch before the first push.
 11. No live calls. Never `HANDOFF.md` or the status doc. No migration (head `0021`).
+
+Coordinator answers to the test agent (04.12.2026, after red head `ef0a243`):
+
+12. **Item 3:** every `run` row counts, as in E4 (a crashed E5's leftovers too); the flag is the way past it.
+13. **Item 2:** the development agent adds a small red-first test that the runbook's "Limits and retries" table names `MKC_ITEM_MAX_CALLS_PER_REPLY` (in a test file or an existing runbook check, whichever is smaller). **Item 7** (lane-file wording) has no test: the PR body closes the criterion's "red-first test" for it with that reason.
+14. The MKC-33 test changes listed under "For the development agent" are expected; each with its reason in the PR body. The red commit `4b57cf3` (251 lines) is disclosed in the PR body as over 200 lines.
 
 ### Red tests (MKC-437, test agent)
 
@@ -179,6 +185,7 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Recent log
 
+- **04.12.2026 19:36** Development agent (MKC-437): sub-issues `#465`, `#466`, `#467` created, In progress; item 1 built: the cap is `Limits.max_calls_reply` (from `Settings.item_max_calls_per_reply`), `run_item` and `process_run` lose `max_calls_reply`, a call beyond the cap answers `reply_call_cap` and is a refused `ToolTrace` (`ToolRegistry.trace`); MKC-33 tests changed (reasons under "Changed tests (MKC-437)"). `uv run pytest tests/safeguards tests/harness tests/worker tests/eval/test_e9.py -q`: "5 failed, 484 passed, 1 skipped, 1 warning in 98.39s" (items 3 and 5 still red).
 - **04.12.2026 19:25** Test agent (MKC-437): item 4, six sabotage tests (`test_e5_sabotage.py`), green on the real code; each sabotaged run's `detail` is under "Sabotage runs": "6 passed, 1 warning in 2.07s". Red head, the four files: "16 failed, 13 passed, 1 warning in 3.70s"; `tests/safeguards`: "16 failed, 78 passed, 1 warning in 13.24s". Not pushed.
 - **04.12.2026 19:24** Test agent (MKC-437): item 5, the corrective re-prompt tests drive `infer.infer_lbs` and `diagram.read_image` (the replaced vacuous test and one new; `test_wrapped_as_data.py`), red on `>` only: "2 failed, 6 passed in 0.89s".
 - **04.12.2026 19:24** Test agent (MKC-437): red tests for item 3, `mkc eval e5` refuses a database that holds runs unless `--allow-existing-runs` (`test_e5_existing_runs.py`): "3 failed, 1 passed in 2.09s".
