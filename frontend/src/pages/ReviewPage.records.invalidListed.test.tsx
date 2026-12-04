@@ -14,6 +14,7 @@ import { ReviewPage } from './ReviewPage'
 // - the list (`data-key` = the record id) holds the valid records and then the invalid ones;
 //   an invalid item's text names its concept key and says "invalid". A catalogue with only
 //   invalid records lists them (not "No committed records yet").
+// - the invalid record's view is an `article` (like a valid record's card);
 // - selecting one reads `GET /api/catalogue/{id}`, which answers 409 for an invalid stored
 //   body with `detail: {message, record_id, body_hash, body}` (`body`: the stored body as it
 //   is; the backend's red test `test_invalid_record_detail_body.py` adds it). The card says
@@ -164,9 +165,10 @@ describe('invalid records in "Catalogue records" (MKC-393 item 5)', () => {
     expect(new Headers(init?.headers).get('If-Match')).toBe(`"${BAD_HASH}"`)
     expect(JSON.parse(String(init?.body))).toEqual({ body: body(BAD_TITLE, '7.7') })
 
-    const revised = await screen.findByRole('article')
+    // The invalid view may be replaced by another card: wait for it to go, then read the card anew.
+    await vi.waitFor(() => expect(screen.getByRole('article')).not.toHaveTextContent(/not a valid record/i))
+    const revised = screen.getByRole('article')
     expect(await within(revised).findByText(/revised/i, { selector: '[role="status"]' })).toBeInTheDocument()
-    expect(revised).not.toHaveTextContent(/not a valid record/i)
     expect(nav.querySelector('[data-key="21"]')).not.toHaveTextContent(/invalid/i)
   })
 })

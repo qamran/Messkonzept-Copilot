@@ -10,6 +10,7 @@ import { ReviewPage } from './ReviewPage'
 // record body (the current body and each opened earlier body) shows a short error in its place
 // (`role="alert"`, saying the body could not be shown) instead of a blank page. The rest stays:
 // the records list, the card's title and "Revise", the history and the other bodies.
+// For an earlier body the alert sits inside its "Earlier body" region (the region stays).
 //
 // The trigger: `LbsCodes` (the record view's LBS list, from `@/components/review/EntryCard`)
 // is mocked to throw for an entry whose rationale is the marker "BOOM" (a valid record
@@ -123,6 +124,7 @@ describe('an error boundary around each record body (MKC-393 item 4)', () => {
     await userEvent.click(broken)
     const alert = await within(history).findByRole('alert')
     expect(alert).toHaveTextContent(/could not be shown/i)
+    expect(alert.closest('[role="region"], section[aria-label]')).toHaveAccessibleName(/earlier body/i)
     expect(within(card).getAllByText(FINE)).not.toHaveLength(0) // the current body stays
     expect(within(card).getByRole('button', { name: /^revise$/i })).toBeInTheDocument()
 

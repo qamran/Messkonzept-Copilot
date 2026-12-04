@@ -55,7 +55,7 @@ function body(parts: Parts) {
     ],
     components: [{ kind: 'G', attached_to: 'Z2' }],
     formulas: [{ expression: parts.formula, provenance: parts.formulaProvenance }],
-    lbs: [{ code: '9992000000133', condition: null, provenance: 'stated', rationale: 'printed' }],
+    lbs: [{ code: '9992000000133', condition: null, provenance: 'stated', rationale: 'Seite 3, Tabelle 2' }],
     footnotes: [parts.footnote],
     source: { document: DOC, page: 3 },
   }
