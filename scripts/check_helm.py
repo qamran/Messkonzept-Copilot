@@ -28,6 +28,9 @@ Static text checks only (the docs job runs this with bare python3, without Helm)
 - Model mode (MKC-313): the chart's values.yaml sets `MKC_MODEL_MODE: live` (production makes
   live model calls through the OpenRouter key in mkc-secrets); ci-values.yaml sets `replay`, so
   the kind test never calls a provider; the production values don't override the mode.
+- CORS (MKC-439, decision 164): the production values leave `MKC_CORS_ORIGIN_REGEX` empty
+  (or unset). Vercel builds no previews since decision 163, so a pattern would only widen
+  CORS and the token's `azp` check to look-alike hosts.
 
 Usage: python scripts/check_helm.py  (exit code 0 = ok, 1 = problems)
 """
@@ -181,7 +184,20 @@ def _production_problems(root: Path) -> list[str]:
     text = path.read_text(encoding="utf-8")
     if not re.search(r"^  enabled:\s*true\s*$", _block(text, "backup"), re.MULTILINE):
         return [f"{rel}: must switch the nightly backup on (backup.enabled: true)"]
+    pattern = _env_value(text, "MKC_CORS_ORIGIN_REGEX")
+    if pattern:
+        return [f"{rel}: env.MKC_CORS_ORIGIN_REGEX must be empty in production (found "
+                f"{pattern!r}; no previews since decision 163, decision 164)"]
     return []
+
+
+def _env_value(text: str, name: str) -> str:
+    """The value of `name` under the top-level `env:` key, unquoted; '' when unset or empty."""
+    match = re.search(rf"^  {re.escape(name)}:(.*)$", _block(text, "env"), re.MULTILINE)
+    if not match:
+        return ""
+    value = re.sub(r"(?:^|\s)#.*$", "", match.group(1)).strip()
+    return value.strip("'\"")
 
 
 def _model_mode(text: str) -> str | None:

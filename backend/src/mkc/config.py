@@ -67,8 +67,9 @@ class Settings(BaseSettings):
     """Browser origins allowed to call the API (comma-separated)."""
 
     cors_origin_regex: str = ""
-    """Extra origins as one regular expression (full match), for Vercel previews. Used by CORS
-    and by the token's `azp` check alike. Empty = off."""
+    """Extra origins as one regular expression (full match). Used by CORS and by the token's
+    `azp` check alike. Empty = off, as in production (decision 164: no Vercel previews since
+    decision 163)."""
 
     backup_upload_url: SecretStr = SecretStr("")
     """Object Storage pre-authenticated request that can only write objects (decision 49).

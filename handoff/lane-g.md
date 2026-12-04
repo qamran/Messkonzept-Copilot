@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 12: MKC-439 CI and production follow-ups; MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 09:27
+**Last updated:** 04.12.2026, 09:29
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -288,6 +288,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **04.12.2026 09:29** Development agent: MKC-439.3 item 3: `deploy/vm/values-production.yaml` sets `MKC_CORS_ORIGIN_REGEX: ""` with a comment naming decisions 163 and 164; `scripts/check_helm.py` refuses a non-empty production pattern (`_env_value` reads the `env:` value, quotes and a trailing comment stripped); the regex comments in `.env.example` and `config.py` no longer name previews. New `backend/tests/test_check_helm_cors_439.py` pins the value reader. `uv run pytest tests/test_check_helm_cors_439.py tests/test_production_cors_regex.py -q`: `15 passed in 0.32s`; `python scripts/check_helm.py` exit 0.
 - **04.12.2026 09:27** Development agent: MKC-439.2 item 2: `Outage.restore_on_wait(worker)` in `tests/worker/test_outage.py` restores the database on the worker's first wait after the cut (its probe has failed by then); `test_tracing.py::test_an_outage_the_worker_waits_out_leaves_a_row` and `test_outage.py::test_database_unavailable_sets_waiting_and_resumes` use it, no timer (coordinator answer 6). New `test_the_outage_is_seen_after_a_slow_first_probe` in `test_outage.py` runs the outage test with a 1.5 s first probe. `uv run pytest tests/worker/test_outage.py tests/worker/test_tracing_outage_race.py tests/worker/test_tracing.py -q`: `9 passed in 22.06s`.
 - **04.12.2026 09:24** Development agent: MKC-439 sub-issues `MKC-439.1` (`#443`), `MKC-439.2` (`#444`), `MKC-439.3` (`#445`) created (assigned, project 1, parent `#439`, `In progress`); coordinator answers 6 to 9 copied into the rulings. MKC-439.2 item 6: `backend/tests/helpers/cli.py` (`strip_ansi`, any CSI escape) replaces the inline `re.sub` in `tests/eval/test_e4_cli.py` and `test_e7_cli.py`. `uv run pytest tests/test_cli_output_helper.py tests/eval/test_e4_cli.py tests/eval/test_e7_cli.py -q`: `20 passed in 34.93s`.
 - **04.12.2026 09:18** Test agent: MKC-439 item 6 red tests in `backend/tests/test_cli_output_helper.py`: `3 failed, 7 errors in 0.34s` (no `tests.helpers.cli`; the inline `re.sub` in `test_e4_cli.py` and `test_e7_cli.py`). All four files: `22 failed, 9 passed, 7 errors in 6.42s`. Red tests done; next the development agent.
