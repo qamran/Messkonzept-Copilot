@@ -56,3 +56,18 @@ def test_a_list_moves_behind_unless_the_query_names_a_term() -> None:
     assert definitions_last([lst, specific, other], "Stromspeicher") == [specific, other, lst]
     assert definitions_last([lst, specific], "Was sind Zählpunkte?") == [lst, specific]
     assert definitions_last([specific, lst], "Zählpunkt") == [specific, lst]
+
+
+def test_a_term_inside_a_longer_query_word_is_not_named() -> None:
+    """Every legal-reasons query opens "Messstellenbetrieb Messkonzept": a list defining
+    "Messstelle" is not named by it (only the term with a short inflection ending is)."""
+    from mkc.rag.answer import legal_query
+    from tests.advisor.scenarios import C4, facts, pv
+
+    lst = chunk(2, "§ 2 Begriffsbestimmungen\nIm Sinne dieses Gesetzes ist 1. Messstelle die "
+                "Gesamtheit, 2. Netz das Netz.")  # fmt: skip
+    specific = chunk(9, "§ 9 Messung\n(1) Ein Stromspeicher wird getrennt gemessen.")
+    query = legal_query(facts(pv=pv(), battery={"present": True}), concept=C4)
+
+    assert definitions_last([lst, specific], query) == [specific, lst], query
+    assert definitions_last([lst, specific], "Welche Messstellen gibt es?") == [lst, specific]

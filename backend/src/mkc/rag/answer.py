@@ -297,10 +297,17 @@ def defined_terms(chunk_text: str) -> list[str]:
     return terms if len(terms) >= 2 else []
 
 
+TERM_ENDING = 2
+"""How many letters an inflection may add to a defined term in the query (decision 193)."""
+
+
 def _names_a_term(query: str, terms: Sequence[str]) -> bool:
-    """A query word is a defined term or starts with one ("Zählpunkte" names "Zählpunkt")."""
+    """A query word is a defined term, or the term with an inflection ending of at most
+    `TERM_ENDING` letters ("Zählpunkte" names "Zählpunkt"; "Messstellenbetrieb", in every
+    legal-reasons query, does not name "Messstelle")."""
     words = [w.casefold() for w in _WORD.findall(query)]
-    return any(w.startswith(t.casefold()) for t in terms for w in words)
+    folded = [t.casefold() for t in terms]
+    return any(w.startswith(t) and len(w) - len(t) <= TERM_ENDING for t in folded for w in words)
 
 
 def definitions_last(chunks: Sequence[RetrievedChunk], query: str) -> list[RetrievedChunk]:
