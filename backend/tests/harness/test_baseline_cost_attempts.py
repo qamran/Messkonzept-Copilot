@@ -1,8 +1,8 @@
 """MKC-436 item 4, finding 6: the development agent's tests (lane A, wave 12; coordinator
 ruling 7, decision 172).
 
-- Only the earlier attempts' `live` model rows count: a `replay` row's recorded cost was
-  never paid in this run.
+- Only the earlier attempts' billed model rows count (`live` and `record`, coordinator
+  answer 14): a `replay` row's recorded cost was never paid in this run.
 - Without a `run_log` tracer among `tool_tracers` (the worker, the CLI and E4 always wire
   one), the attempt's own calls are not logged, so a later attempt can't count them: a
   warning says so. With one wired there is no warning.
@@ -84,3 +84,12 @@ def test_a_full_run_ignores_run_log_cost(engine: Engine, caplog: pytest.LogCaptu
         go(engine, run_id, model, limits=LIMIT)
     assert len(model.seen) == 1 and _stop_reason(engine, run_id) is None
     assert [r for r in caplog.records if r.name == "mkc.harness.runner"] == []
+
+
+def test_record_rows_of_earlier_attempts_count(engine: Engine) -> None:
+    """Coordinator answer 14: a `record`-mode call is billed too, so it counts."""
+    run_id, _ = make(engine, 2)
+    _earlier(engine, run_id, "record", "0.0006")
+    model = FakeChatModel(responses=[saved(1), saved(2)])
+    go(engine, run_id, model, limits=LIMIT)
+    assert model.seen == [] and _stop_reason(engine, run_id) == "cost_limit"

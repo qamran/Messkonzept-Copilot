@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 14:55
+**Last updated:** 04.12.2026, 14:56
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -148,7 +148,12 @@ The committed scripted report `eval/reports/031220262028-e4.*` is not regenerate
 - Reports: `<ddMMyyyyHHmmss>-<suite>` with `-2`, `-3` when taken; committed reports keep their names.
 - E3 `not_run_counts`; E7 `no_record_key` first and each question's own `record_key`; the E3/E7 sets are not in the image (MKC-365 runs E3/E7 from a checkout).
 
-#### Open questions (MKC-436, development agent, for the coordinator)
+#### Coordinator answers (MKC-436, 04.12.2026, after the development agent's report at `6ae4cd8`)
+
+13. Ruling 7 as built is accepted: the earlier `live` rows in `run_log` are always read; the warning (no run_log tracer → this attempt's calls aren't logged for later attempts) is the right one. Make decision 172 and the runbook say exactly that.
+14. Count `record`-mode calls too: they are billed (E4 treats `live` and `record` as billed), and it is the safe side for MKC-365. Red test first (an earlier attempt's `record` row counts against `max_cost_eur`), then the change, then decision 172 / runbook wording. The other out-of-grant edits (ADR 001 line, runbook harness sections, the lane C/H tests' report names, #32's `Â·`) are accepted; list them in the PR body.
+
+#### Open questions (MKC-436, development agent; answered, answers 13 and 14)
 
 1. **Finding 6's warning (answer 7).** Answer 7 says "when no `run_log` tracer is wired, keep the in-memory count and log a warning that earlier attempts are not counted". The test agent's red tests run without a tracer and expect the earlier `run_log` cost counted, so the earlier rows are read whatever is wired; the warning instead says that this attempt's own calls are not logged and a later attempt can't count them. The signal is a `Tracer` method among `tool_tracers` (the client's model hooks are private). Production always wires one. Safe default kept; say if the wording should change.
 2. **Finding 6 counts `live` rows only (answer 7).** A `record`-mode call is paid too (E4's `BILLED` is `live` and `record`). Counting `record` as well would be the safer side for MKC-365 if it records; not done, to keep to answer 7.
@@ -249,6 +254,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Next: the test agent's mutation pass (about 20 mutants) on the finished branch; then one gate run, the PR body, the push and the PR.
 
 ## Recent log
+
+- **04.12.2026 14:56** Development agent (MKC-436): coordinator answers 13 and 14 copied. Red test `test_baseline_cost_attempts.py::test_record_rows_of_earlier_attempts_count`: `1 failed, 5 passed in 2.11s`.
 
 - **04.12.2026 14:55** Development agent (MKC-436): full backend run at `889e055`: `1 failed, 3824 passed, 5 skipped, 24 deselected, 6 warnings in 943.82s (0:15:43)`; the one was `tests/safeguards/test_e5_report.py::test_the_shared_writer_writes_it` (an exact minute name), now seconds: `tests/safeguards`: `72 passed in 15.55s`. On `a42d80e`: the six red-test files `24 passed in 13.50s`, the four own files `17 passed in 11.55s`, `tests/eval/test_e4_*` (runner, dev, mutation gaps, cli, report) `55 passed in 127.88s (0:02:07)`.
 
