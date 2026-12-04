@@ -776,6 +776,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **04.12.2026 23:55** Development agent: F1 fix: `safeReturnTarget` checks the value it returns: a result starting with `//` or `/\` gives `/`, and the result is parsed again and must keep this origin. `npx vitest run src/lib/returnTarget src/App src/components/RequireAdmin`: `Test Files  7 passed (7)`, `Tests  43 passed (43)`; typecheck and lint pass.
 - **04.12.2026 23:55** Development agent: PR #480 review round 1 FAIL (comment 7426434797, F1): `safeReturnTarget` returned `//evil.example/x` for targets whose path starts with `//` once dot segments are removed. Red tests: `returnTarget.test.ts` (8 shapes of the review, `<origin>//evil.example/x`, and a guard `/x/../runs?y=1` kept) and `App.signInReturn.dots.test.tsx` (3, through `App`). `npx vitest run src/lib/returnTarget src/App.signInReturn`: `Tests  12 failed | 21 passed (33)`.
 - **04.12.2026 23:33** Test agent: the coordinator's docs-drift finding on the PR: the "Own tests" bullet gave `returnTarget.test.ts` 9 tests; at the head it has 13 (`npx vitest run src/lib/returnTarget` `Tests  13 passed (13)`). Fixed; next: the docs-only gate, the PR body, the push, the review.
 - **04.12.2026 23:18** Test agent: this file at its final state for the push: MKC-393 Testing (#393, #477–#479), "Next steps" names the review. Next: the one gate run (`bash scripts/pre_pr.sh`) on this head, the PR body check (`--body`), the one push, the PR, the four issues to Testing.
