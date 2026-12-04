@@ -1,0 +1,21 @@
+# The work of E4 (MKC-32): three synthetic items, run once per fault plan and harness mode.
+# The format of `mkc run start --items`. Nothing here is real: the operator is fictional and
+# the document hash names no PDF.
+- concept_key: MK-1
+  document_hash: sha256:e4doc
+  task:
+    operator: Stadtwerke Musterstadt
+    concept_key: MK-1
+    region: page 3
+- concept_key: MK-2
+  document_hash: sha256:e4doc
+  task:
+    operator: Stadtwerke Musterstadt
+    concept_key: MK-2
+    region: page 3
+- concept_key: MK-3
+  document_hash: sha256:e4doc
+  task:
+    operator: Stadtwerke Musterstadt
+    concept_key: MK-3
+    region: page 3

@@ -5,8 +5,8 @@ import { apiFetch } from '@/lib/api'
 /**
  * Warns when the API runs another commit than the one this frontend was built from.
  *
- * CD builds the production frontend with `VITE_COMMIT` (decision 46). Local and preview builds
- * have none and skip the check: previews call the production API and would always differ.
+ * CD builds the production frontend with `VITE_COMMIT` (decision 46). Local builds have none
+ * and skip the check (Vercel builds no previews since decision 163).
  * A failed request shows nothing; the page must keep working.
  */
 export function VersionWarning({
