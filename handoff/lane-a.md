@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 17:28
+**Last updated:** 04.12.2026, 17:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -64,6 +64,11 @@ Test agent, 04.12.2026: the red tests for items 1 and 3 and the M13 gap test (it
 10. No live calls. Never `HANDOFF.md` or the status doc. No migration (head `0021`).
 11. Docs: design section 18 rows 174–176 (only what is a decision: item 1's one-transaction resume, item 3's exclusive write; item 2's runbook rule if you count it), the backlog's MKC-457 entry, the runbook's E4/E7 and "Baseline, faults and the CLI" sections (in place), `handoff/lane-a.md` (header switched to MKC-457: ticket list, branch, owns, decision numbers).
 
+#### Coordinator answers (MKC-457, 04.12.2026, after red head `e0670bb`)
+
+12. **`write_e4`'s chart name taken after the JSON and Markdown were made:** move all three to the next stem and remove the two just made (as the Markdown rule). Pin it with a test.
+13. **A `waiting_for_database` run with a free or expired lease:** leased to this process in the same transaction, as a `running` one (ruling 2 (c) covers both states). Pin it with a test.
+
 #### Red tests (MKC-457)
 
 Three new files; no existing test changed. Commits (test agent): `0d27e44` this file, `96501a3` `test_cli_resume_lease.py`, `d9e0836` `test_report_exclusive.py` and `test_baseline_cost_attempts_kind.py`, then the commit after `d9e0836`: the one-commit test (advisor's check) and this file; all under 200 lines.
@@ -99,7 +104,13 @@ Output line at the head: `10 failed, 4 passed in 3.30s` (the 4 are the three gua
 - `_stale_check` in `test_report_exclusive.py` makes `Path.exists` say `False` once per path under the report folder. Exclusive creation (`open(..., "x")`) is the real guard; an `exists()` pre-check is fine only as a hint.
 - Item 5 (`--questions` → `--set`) is in this file's MKC-436 answer 6 copy; that edit is yours (ruling 6).
 
-#### Open questions (MKC-457, test agent)
+#### Development (MKC-457; development agent, 04.12.2026)
+
+Sub-issues (each assigned to `qamran`, on project 1, linked to #457, `In progress`): MKC-457.1 (#459, item 1), MKC-457.2 (#460, item 3), MKC-457.3 (#461, items 2, 4, 5, 7 and the docs).
+
+- **Item 1 (MKC-457.1):** the development agent's tests in `backend/tests/test_cli_resume_lease_more.py` (6): a `waiting_for_database` run with no lease or an expired one is leased here and processed (answer 13); a `stopped` run whose lease another owner holds is refused (exit 1, the holder named, still `stopped`); `resume_run` raises `LeasedElsewhere` and the caller rolls back; without `lease_owner` nothing is leased; with it the lease lasts the given seconds. Red with the old `cli.py`: `3 failed, 3 passed in 2.81s`.
+
+#### Open questions (MKC-457, test agent; answered, answers 12 and 13)
 
 1. When `write_e4`'s chart name is taken (JSON and Markdown already created): raise `FileExistsError`, or move all three to the next stem? The tests allow both; the safe default is to move all three (removing the two just made), like the Markdown rule.
 2. A `waiting_for_database` run with a free or expired lease: ruling 2 (c) names only `running`. The tests pin (c) for `running` only; the safe default is to lease it the same way (`claim_run` already moves it back to `running`).
