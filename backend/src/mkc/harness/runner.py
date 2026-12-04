@@ -3,23 +3,40 @@
 The executor and the CLI call `execute_run`. It reads `run.mode`, picks that mode's switches,
 loads a `RunMemory` when the baseline needs one, builds the default registry for that mode
 (unless a test passes its own) and calls `process_run`.
+
+A baseline attempt counts the model cost of the run's earlier attempts, read once from
+`run_log` (`kind` `model`, `mode` `live` or `record`: the billed calls), against
+`max_cost_eur`, so a run claimed again (a worker retry, a resume, E4's second process) can't
+spend the limit once per attempt (PR #167 finding 6, decision 172, amends decision 60 (3)).
+The earlier rows are always read. Steps and wall time still count from the attempt's start.
+Without a `run_log` tracer among `tool_tracers` this attempt's own calls are not logged, so a
+later attempt can't count them: a warning says so.
 """
 
+import logging
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from mkc.db.models import Run
+from mkc.db.models import Run, RunLog
 from mkc.extraction.operations import DocumentOps
 from mkc.harness.baseline import RunMemory
-from mkc.harness.limits import Limits
+from mkc.harness.limits import Limits, RunUsage
 from mkc.harness.loop import ItemOutcome, process_run
 from mkc.harness.mode import SWITCHES, HarnessMode
 from mkc.harness.registry import default_registry
 from mkc.harness.tools import ToolRegistry, ToolTracer
 from mkc.models.client import ModelClient
+from mkc.observability.trace import Tracer
+
+log = logging.getLogger(__name__)
+
+BILLED = ("live", "record")
+"""The model modes whose calls cost money (`run_log.mode`): an earlier attempt's cost in them
+counts against a baseline attempt's `max_cost_eur` (coordinator answer 14)."""
 
 
 @dataclass(frozen=True)
@@ -28,6 +45,32 @@ class RunResult:
 
     outcomes: list[ItemOutcome]
     memory: RunMemory | None
+
+
+@dataclass
+class _AttemptMemory(RunMemory):
+    """A baseline attempt's memory whose run cost starts at the earlier attempts' cost."""
+
+    earlier_cost: Decimal = Decimal(0)
+
+    def usage(self) -> RunUsage:
+        usage = super().usage()
+        return RunUsage(usage.steps, usage.cost_eur + self.earlier_cost, usage.wall_s)
+
+
+def earlier_cost(session: Session, run_id: int) -> Decimal:
+    """The billed model cost (`live` and `record` rows) the run's earlier attempts logged in
+    `run_log`; `replay` rows were never paid in this run."""
+    cost = session.scalar(
+        select(func.coalesce(func.sum(RunLog.cost_eur), 0)).where(
+            RunLog.run_id == run_id, RunLog.kind == "model", RunLog.mode.in_(BILLED)
+        )
+    )
+    return Decimal(cost or 0)
+
+
+def _logs_runs(tool_tracers: tuple[ToolTracer, ...]) -> bool:
+    return any(isinstance(getattr(t, "__self__", None), Tracer) for t in tool_tracers)
 
 
 def execute_run(
@@ -52,8 +95,14 @@ def execute_run(
     switches = SWITCHES[mode]
     memory = None
     if not (switches.durable_queue and switches.durable_approvals):
-        memory = RunMemory.load(session, run_id)
+        todo = RunMemory.load(session, run_id).todo
+        memory = _AttemptMemory(run_id, todo=todo, earlier_cost=earlier_cost(session, run_id))
         session.commit()
+        if not _logs_runs(tool_tracers):
+            log.warning(
+                "run %s: no run_log tracer, so this baseline attempt's model cost is not "
+                "logged and a later attempt can't count it against max_cost_eur", run_id,
+            )  # fmt: skip
     if registry is None:
         if documents is not None and documents.vision is None:
             documents = documents.with_vision(client)

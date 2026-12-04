@@ -1,9 +1,9 @@
 """MKC-32 (E4): red tests for the written report, its chart data, the committed scripted
 report and the docs (lane A, wave 11; coordinator rulings 1, 3 and 5).
 
-- `write_e4(report, out_dir, *, now)` writes `<ddMMyyyyHHmm>-e4.json` and `.md` the way
+- `write_e4(report, out_dir, *, now)` writes `<ddMMyyyyHHmmss>-e4.json` and `.md` the way
   MKC-31's `mkc.eval.report.write_report` names them, plus the README-ready chart data
-  `<ddMMyyyyHHmm>-e4-chart.csv` (one row per arm and mode, columns `CHART_COLUMNS`).
+  `<ddMMyyyyHHmmss>-e4-chart.csv` (one row per arm and mode, columns `CHART_COLUMNS`).
 - The runner's report made with the scripted model is committed under `eval/reports/`
   (criterion 3) with `model_mode` `scripted`, not `replay`: no provider recording is behind
   it (the coordinator's ruling of 03.12.2026 on the label; changed by the development
@@ -61,12 +61,14 @@ def test_write_e4_names_its_files_like_mkc31(
     report = _small(sessions)
     paths = write_e4(report, tmp_path / "out", now=NOW)
     names = sorted(p.name for p in paths)
-    assert names == ["031220261405-e4-chart.csv", "031220261405-e4.json", "031220261405-e4.md"]
+    assert names == [
+        "03122026140500-e4-chart.csv", "03122026140500-e4.json", "03122026140500-e4.md",
+    ]  # fmt: skip
     assert sorted(p.name for p in (tmp_path / "out").iterdir()) == names
-    data = json.loads((tmp_path / "out" / "031220261405-e4.json").read_text(encoding="utf-8"))
+    data = json.loads((tmp_path / "out" / "03122026140500-e4.json").read_text(encoding="utf-8"))
     assert data["suite"] == "e4"
     assert data["arms"] == report["arms"]
-    md = (tmp_path / "out" / "031220261405-e4.md").read_text(encoding="utf-8")
+    md = (tmp_path / "out" / "03122026140500-e4.md").read_text(encoding="utf-8")
     assert md.startswith("# Eval report: e4")
     assert "kill_during_approval" in md
 
@@ -78,7 +80,7 @@ def test_the_chart_csv_holds_the_report_rows(
 
     report = _small(sessions)
     write_e4(report, tmp_path, now=NOW)
-    with (tmp_path / "031220261405-e4-chart.csv").open(encoding="utf-8", newline="") as f:
+    with (tmp_path / "03122026140500-e4-chart.csv").open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     assert rows and list(rows[0]) == list(CHART_COLUMNS)
     assert {(r["arm"], r["mode"]) for r in rows} == {

@@ -6,7 +6,7 @@ One CLI block appended to `mkc/cli.py` (`# --- MKC-52: ... (lane D) ---`). Pinne
   `dev`, `--set` to `mkc.eval.e7_set.SET_FILE`, `--out` to `mkc.eval.report.REPORTS_DIR`.
   It checks the set first (exit 2, naming the item, on a problem), runs `run_e7` on the
   database of `DATABASE_URL` and writes the report with `write_report`
-  (`<ddMMyyyyHHmm>-e7.json` and `.md`), printing both paths.
+  (`<ddMMyyyyHHmmss>-e7.json` and `.md`), printing both paths.
 - The query embedder comes from `mkc.eval.e7.make_embedder(settings)` (the tests replace
   it, as `mkc.rag.cli.make_embedder` in the corpus tests).
 - Without `--judge` no model client is built: retrieval metrics only. `--judge` adds the
