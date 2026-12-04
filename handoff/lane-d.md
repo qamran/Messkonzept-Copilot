@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 04.12.2026, 21:56
+**Last updated:** 04.12.2026, 22:21
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-392` (`#392`), "ask why" reads its prompt first; the legal-reasons pool's shutdown (PR #385 review notes 1–5; wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-392)"). Development agent: sub-issues `#473` (MKC-392.1, the prompt first), `#474` (392.2, the pool's daemon workers), `#475` (392.3, the docs), assigned to `qamran`, on the board, linked to `#392`, In progress. Built: code and docs committed (see "Built (MKC-392, development agent)"). Test agent: mutation pass done, one gap test committed (see "Mutation pass (MKC-392)"). State: pushed; PR opened right after this commit (the PR body names the head and every commit); `#392` and `#473`–`#475` in Testing; next: the review.
+- `MKC-392` (`#392`), "ask why" reads its prompt first; the legal-reasons pool's shutdown (PR #385 review notes 1–5; wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-392)"). Development agent: sub-issues `#473` (MKC-392.1, the prompt first), `#474` (392.2, the pool's daemon workers), `#475` (392.3, the docs), assigned to `qamran`, on the board, linked to `#392`, In progress. Built: code and docs committed (see "Built (MKC-392, development agent)"). Test agent: mutation pass done, one gap test committed (see "Mutation pass (MKC-392)"). Pushed; the PR opened at 22:08 (the PR body names the head and every commit). Review round 1 (22:19): FAIL on one docs finding, F1 (this file's "Next steps" and "Recent log" were not current at the head); the coordinator moved `#392` and `#473`–`#475` back to In progress. Fixed in this file; docs-only gate, push, `#392` and `#473`–`#475` back to Testing; next: the re-review.
 
 ### Coordinator rulings (MKC-392, 04.12.2026)
 
@@ -321,11 +321,14 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-392: built (code and docs committed); next the test agent's mutation pass (at most 10 mutants, items 1 and 3) on the finished branch, then the lane file's final state, the one gate and the one push (ruling 10).
+1. MKC-392: built, mutation pass done, pushed, the PR open; review round 1's finding F1 fixed in this file; next: the re-review (lane file only), then the merge.
 2. Then MKC-394 in this lane.
 
 ## Recent log
 
+- **04.12.2026 22:21** Test agent: MKC-392 (`#392`): review round 1 (Fable, 22:19, comment 7424539113) FAIL on F1: this file's "Next steps" item 1 and "Recent log" were not current at `a995f01`. Fixed here ("Next steps", the two missing log entries, this entry); docs-only gate, one push, `#392` and `#473`–`#475` back to Testing; next: the re-review. No new mutation pass (decision 162).
+- **04.12.2026 21:56** Test agent: MKC-392 (`#392`): this file in its final state for the first push (`a995f01`); after it the one gate (`pre-PR gate: all steps passed`, `3904 passed, 5 skipped, 24 deselected, 7 warnings`), the push and the PR (opened 22:08), `#392` and `#473`–`#475` in Testing.
+- **04.12.2026 21:56** Test agent: MKC-392 (`#392`): mutation pass (`95ee8a7`): 10 tried, 6 killed before and 7 after the gap test `backend/tests/rag/test_why_prompt_first_mutation_gaps.py`; survivors M5 (NE), M7 (E), M8 (NE); no real bug (see "Mutation pass (MKC-392)").
 - **04.12.2026 21:47** Development agent: MKC-392.3 (`#475`): decisions 185 and 186 (187 not used), the closing sentence on row 135, ADR 004, the runbook section in place, the backlog entry, this file's "Built" and "For the status doc" sections. `tests/rag tests/advisor tests/eval/test_e7_product_path.py tests/safeguards`: `884 passed, 2 deselected, 5 warnings in 70.85s (0:01:10)`; every `scripts/check_*.py` exits 0; `markdownlint-cli2@0.18.1` on the five changed Markdown files: `Summary: 0 error(s)`. Built; waiting for the test agent's mutation pass.
 - **04.12.2026 21:44** Development agent: MKC-392.2 (`#474`): `_pool` is `_DaemonPool` (one daemon thread per accepted search, `submit` returns a `Future`; `_slots` and `SEARCH_WORKERS` unchanged). The two red files, the daemon-pool test and the MKC-367 deadline, never-fail, API and docs tests: `67 passed in 19.94s`; `ruff check`, `ruff format --check`, `mypy` on `answer.py` clean.
 - **04.12.2026 21:43** Development agent: MKC-392.2 (`#474`): own red test `backend/tests/rag/test_legal_reasons_daemon_pool.py` (the pool runs a search on a daemon thread, an error comes back through the `Future`, `submit` does not wait): `1 failed, 2 passed in 0.64s` (the search ran on a non-daemon thread).
