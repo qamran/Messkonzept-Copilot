@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 12: MKC-439 CI and production follow-ups; MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 09:18
+**Last updated:** 04.12.2026, 09:24
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -25,9 +25,16 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 4. **Decision 162:** no production logic changes (a check script, tests, config comments and values), so **no mutation pass**. The development agent gates and pushes after the build.
 5. Do not touch `HANDOFF.md` or the status doc. No live calls.
 
+Coordinator answers to the test agent's questions (04.12.2026, after red head `53ec920`):
+
+6. `test_outage.py::test_database_unavailable_sets_waiting_and_resumes` has the same 1-second timer race: fix it in this ticket the same way (restore on the worker's wait after the cut, no timer). `tests/worker/test_outage.py` is granted for that.
+7. `git init ... /tmp/rangetest > /dev/null` wrongly refused: fix it if it is a small change to the same rule and add a test; `set -o pipefail` before a piped install: your call (refusing the pipe either way is fine); say in the PR what you chose.
+8. The new `check_helm.py` rule for the production pattern is accepted.
+9. Items 4 and 5 have no red test; item 5 in the branch's last commit as ruled.
+
 ## In progress
 
-- `MKC-439` (`#439`, `In progress`): the test agent's red tests for items 1, 2, 3 and 6 are committed (below). Next: the development agent creates the sub-issues, builds items 1 to 6, does item 5 in the branch's last commit, gates and pushes. Items 4 and 5 are docs-only and have no red test.
+- `MKC-439` (`#439`, `In progress`): the test agent's red tests for items 1, 2, 3 and 6 are committed (below). The development agent's sub-issues, each assigned to `qamran`, on project 1, linked to `#439` and `In progress`: `MKC-439.1` (`#443`, item 1, workflow checks), `MKC-439.2` (`#444`, items 2 and 6, tests only), `MKC-439.3` (`#445`, items 3, 4 and 5, production CORS regex and docs). Item 5 goes in the branch's last commit.
 
 ### Red tests for MKC-439 (test agent, 04.12.2026)
 
@@ -281,6 +288,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **04.12.2026 09:24** Development agent: MKC-439 sub-issues `MKC-439.1` (`#443`), `MKC-439.2` (`#444`), `MKC-439.3` (`#445`) created (assigned, project 1, parent `#439`, `In progress`); coordinator answers 6 to 9 copied into the rulings. MKC-439.2 item 6: `backend/tests/helpers/cli.py` (`strip_ansi`, any CSI escape) replaces the inline `re.sub` in `tests/eval/test_e4_cli.py` and `test_e7_cli.py`. `uv run pytest tests/test_cli_output_helper.py tests/eval/test_e4_cli.py tests/eval/test_e7_cli.py -q`: `20 passed in 34.93s`.
 - **04.12.2026 09:18** Test agent: MKC-439 item 6 red tests in `backend/tests/test_cli_output_helper.py`: `3 failed, 7 errors in 0.34s` (no `tests.helpers.cli`; the inline `re.sub` in `test_e4_cli.py` and `test_e7_cli.py`). All four files: `22 failed, 9 passed, 7 errors in 6.42s`. Red tests done; next the development agent.
 - **04.12.2026 09:18** Test agent: MKC-439 item 3 red tests in `backend/tests/test_production_cors_regex.py`: `4 failed, 2 passed in 0.34s` (the production pattern is set; no decision 164 to 166 in the values file; `check_helm.py` has no rule; the old preview phrases in `.env.example` and `config.py`).
 - **04.12.2026 09:18** Test agent: MKC-439 item 2 red tests in `backend/tests/worker/test_tracing_outage_race.py` (lane DB `mkc_lane_g`): `2 failed in 4.02s`, CI's failure of run 47234111270 reproduced with a slow first probe. The 09:18 entry below first read 08:18 (a `date` in UTC); fixed here.
