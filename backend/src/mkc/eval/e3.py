@@ -16,7 +16,8 @@
 - `judge`: the mean score per rubric criterion (`mkc.eval.e3_judge`) over the judged cases.
 
 The expected answer is the scenario's `truth` (the user's when there is one). An operator
-without an approved record is not run (never 0 %): the report names it. `e3_report` gives the
+without an approved record is not run (never 0 %): the report names it, with its scenarios and
+drafted expected answers on the split (`not_run_counts`, MKC-436 item 6). `e3_report` gives the
 dict that `mkc.eval.report.write_report` writes and `regressions` diffs.
 """
 
@@ -60,6 +61,8 @@ class E3Result:
     cases: list[Case]
     metrics: dict[str, dict[str, Any]]
     not_run: list[str] = field(default_factory=list)
+    not_run_counts: dict[str, dict[str, int]] = field(default_factory=dict)
+    """Per operator not run: its `scenarios` and `drafted` expected answers on the split."""
     judged: bool = False
     """Whether a judge was given (the report then names its prompt version)."""
 
@@ -186,10 +189,16 @@ def run_e3(
     cases: list[Case] = []
     metrics: dict[str, dict[str, Any]] = {}
     not_run: list[str] = []
+    not_run_counts: dict[str, dict[str, int]] = {}
     for scenario_set in sets:
         operator = scenario_set.operator
         if operator not in with_records:
             not_run.append(operator)
+            on_split = [s for s in scenario_set.scenarios if s.split == split]
+            not_run_counts[operator] = {
+                "scenarios": len(on_split),
+                "drafted": sum(s.source == "drafted" for s in on_split),
+            }
             continue
         own = [
             _case(operator, s, advise, concepts, judge)
@@ -199,8 +208,9 @@ def run_e3(
         cases += own
         metrics[operator] = _metrics(own, judge is not None)
     return E3Result(
-        split=split, cases=cases, metrics=metrics, not_run=not_run, judged=judge is not None
-    )
+        split=split, cases=cases, metrics=metrics, not_run=not_run,
+        not_run_counts=not_run_counts, judged=judge is not None,
+    )  # fmt: skip
 
 
 def _notes(result: E3Result) -> list[str]:
@@ -215,10 +225,13 @@ def _notes(result: E3Result) -> list[str]:
                 f"({m['derived']} derived); the second model's cross-check and the user's "
                 "verification are MKC-365's."
             )
-    notes += [
-        f"{operator}: not run, the catalogue has no approved record of this operator."
-        for operator in result.not_run
-    ]
+    for operator in result.not_run:
+        counts = result.not_run_counts.get(operator, {"scenarios": 0, "drafted": 0})
+        notes.append(
+            f"{operator}: not run, the catalogue has no approved record of this operator; "
+            f"{counts['drafted']} of {counts['scenarios']} expected answers on the split are "
+            "drafted."
+        )
     return notes
 
 
@@ -250,5 +263,6 @@ def e3_report(
         "metrics": result.metrics,
         "notes": _notes(result),
         "not_run": list(result.not_run),
+        "not_run_counts": {op: dict(c) for op, c in result.not_run_counts.items()},
         "cases": [_case_row(c) for c in result.cases],
     }
