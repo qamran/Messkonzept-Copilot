@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 04.12.2026, 09:08
+**Last updated:** 04.12.2026, 11:05
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -41,7 +41,7 @@ This is the living status document. It is updated whenever a decision is made or
   - `scripts/check_helm.py` (static chart rules) and `scripts/kind_smoke.sh` (install on kind)
   - CI job `kind`: `helm lint --strict` and the kind smoke test; a required check on `main`; `publish` needs it
 - **MKC-10 details** (continuous deployment, merged in PR #109; plan `docs/superpowers/plans/251120261710-mkc-10-cd.md`), sub-issues MKC-10.1 (#106), 10.2 (#105), 10.3 (#104), 10.4 (#107), 10.5 (#108):
-  - `MKC_CORS_ORIGIN_REGEX`: the Vercel previews pass CORS and the `azp` check (decision 45; since 04.12.2026 Vercel builds no previews, decision 163, so the pattern matches no deployment; it stays set on the VM)
+  - `MKC_CORS_ORIGIN_REGEX`: empty in production since 04.12.2026 (decision 164, MKC-439): Vercel builds no previews (decision 163), so only the exact production origin passes CORS and the `azp` check; the setting stays a general mechanism (decision 45)
   - `VersionWarning`: the page warns when the API runs another commit (decision 46); `frontend/vercel.json`
   - VM: user `mkc-deploy` with a forced command (`deploy/vm/mkc-deploy`, commits on `main` only), rights in namespace `mkc` only (Pod Security `restricted`), `/etc/mkc/values.yaml`, Secret `mkc-secrets`
   - `.github/workflows/cd.yml` and `scripts/cd_deploy.sh`: image wait, SSH deploy, smoke test, rollback, then Vercel production (decision 47)
@@ -255,7 +255,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 161 | lane G, workflow check gaps (MKC-391) | 11 |
 | 162 | coordinator (mutation pass before the first push, MKC-401) | 11 |
 | 163 | lane G, Vercel production only (MKC-431) | 11 |
-| 164– | later waves: the coordinator assigns blocks when a wave starts | 12 |
+| 164–166 | lane G, CI and workflow-check follow-ups (MKC-439); 166 not used | 12 |
+| 167– | later tickets: the coordinator assigns a block when a ticket starts | 12 |
 
 ## Open items
 
@@ -708,7 +709,7 @@ User choices:
 - **What changed:**
   - `frontend/vercel.json` sets `"git": {"deploymentEnabled": false}`: Vercel's Git integration builds no branch; production is built and deployed by `cd` with the Vercel CLI, as before (decision 47)
   - `scripts/check_vercel.py` accepts only that form; any other value, a branch map too, gives a `git.deploymentEnabled` problem line
-  - decision 45's `MKC_CORS_ORIGIN_REGEX` stays set on the VM and in `deploy/vm/values-production.yaml` (emptying it is a production change, a follow-up); decision 31's Clerk preview check stands as history
+  - decision 45's `MKC_CORS_ORIGIN_REGEX` stayed set on the VM and in `deploy/vm/values-production.yaml`; emptied in MKC-439 (decision 164); decision 31's Clerk preview check stands as history
 - **Deploy (04.12.2026):** `cd` run 47234748668 deployed the backend (smoke `/api/version` `f2c886d`); its `frontend` job failed at 00:24:27Z on Vercel's `api-deployments-free-per-day` limit ("more than 100", "try again in 24 hours"): the day's previews had used the free plan's deployments before this merge turned them off. The next merge's `cd` run 47237428516 (MKC-33, `5e565b0`) deployed the frontend, which includes this change; that job was not re-run.
 - **No mutation pass:** a single check-script ticket (decision 162).
 - **LLM spend (MKC-431):** EUR 0 (no model call).
@@ -723,3 +724,15 @@ User choices:
 - **Mutation pass (decision 162, before the first push):** 20 tried, 14 killed, 6 survived; after 6 gap tests 20 killed; no real bug.
 - **For MKC-365 and MKC-53:** E5 against a live model, and the re-run after Phase 7.
 - **LLM spend (MKC-33):** EUR 0 (no live call). No migration, no new dependency. User verification time: 0 h.
+
+## CI and workflow-check follow-ups (MKC-439)
+
+- **State (04.12.2026):** done (lane G, wave 12): PR #446 merged as `28a2ca5` and deployed (`cd` run 47309713676: `success`); branch `mkc-439-ci-followups`, sub-issues MKC-439.1 to 439.3 (#443–#445); decisions 164 and 165, 166 not used. Review round 1 FAIL (ADR 002's decision 45 paragraph still in the present tense), round 2 PASS.
+- **What changed:**
+  - the flaky outage tests (`test_tracing.py::test_an_outage_the_worker_waits_out_leaves_a_row`, `test_outage.py::test_database_unavailable_sets_waiting_and_resumes`) restore the database on the worker's first wait after the cut (`Outage.restore_on_wait`), not on a 1-second timer that could beat the worker's first probe; a test with a slow first probe reproduces the old CI failure; no change in `mkc/worker/`
+  - `scripts/check_workflows.py` (decision 165): a pipe after a Vercel CLI install is refused; `gitleaks git` is matched in any spelling; the `git init` rule reads the command's operands, so a redirect after the target is accepted
+  - production `MKC_CORS_ORIGIN_REGEX` is empty (decision 164, amends 45 and 163 (3)): `deploy/vm/values-production.yaml` and `/etc/mkc/values.yaml` (copied by the user before the gate approvals; the session's permission check refused the VM write); `check_helm.py` refuses a non-empty production pattern; decision 45's look-alike-host risk is closed
+  - ADR 002 reads previews in the past tense; a shared test helper `tests.helpers.cli.strip_ansi` replaces the inline ANSI `re.sub` in the E4 and E7 CLI tests; the backspace byte in `handoff/lane-b-next.md` is gone
+- **Production check (04.12.2026 11:04):** `/api/version` reports `28a2ca5`; a CORS preflight from `https://messkonzept-copilot-abc-qamran.vercel.app` gets 400 with no `Access-Control-Allow-Origin`, from `https://messkonzept-copilot.vercel.app` 200 with that origin.
+- **No mutation pass:** a check script, tests, config comments and values (decision 162).
+- **LLM spend (MKC-439):** EUR 0 (no model call).
