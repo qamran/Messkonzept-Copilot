@@ -272,6 +272,37 @@ def recommended_concepts(session: Session, record_keys: Sequence[str]) -> list[C
     return [by_key[key] for key in dict.fromkeys(record_keys) if key in by_key]
 
 
+_DEFINITIONS_OPENING = re.compile(r"\s*Im Sinne (?:dieses|dieser) ")
+_DEFINED_TERM = re.compile(r"(?:^|\s)\d+[a-z]?\.\s+([^\W\d_][\w-]*)")
+_WORD = re.compile(r"[^\W_]+")
+
+
+def defined_terms(chunk_text: str) -> list[str]:
+    """The terms a pure definitions list defines (decision 193), empty for any other chunk.
+    A definitions list is told by its shape, not its reference: the heading line names
+    "Begriffsbestimmungen", or the Absatz opens "Im Sinne dieses Gesetzes" (or "dieser
+    Verordnung"), and at least two numbered items follow; each item's term is the word that
+    opens it ("6. Zählpunkt ...")."""
+    heading, _, body = chunk_text.partition("\n")
+    if "Begriffsbestimmung" not in heading and not _DEFINITIONS_OPENING.match(body):
+        return []
+    terms = _DEFINED_TERM.findall(body)
+    return terms if len(terms) >= 2 else []
+
+
+def _names_a_term(query: str, terms: Sequence[str]) -> bool:
+    """A query word is a defined term or starts with one ("Zählpunkte" names "Zählpunkt")."""
+    words = [w.casefold() for w in _WORD.findall(query)]
+    return any(w.startswith(t.casefold()) for t in terms for w in words)
+
+
+def definitions_last(chunks: Sequence[RetrievedChunk], query: str) -> list[RetrievedChunk]:
+    """`chunks` with every pure definitions list whose terms `query` does not name moved
+    behind the others, each group in its own order (decision 193)."""
+    lists = [c for c in chunks if (t := defined_terms(c.text)) and not _names_a_term(query, t)]
+    return [c for c in chunks if c not in lists] + lists
+
+
 def find_legal_reasons(
     session: Session,
     facts: SiteFacts,
@@ -293,12 +324,9 @@ def find_legal_reasons(
     try:
         with session.begin_nested():
             concepts = recommended_concepts(session, record_keys)
-            relevant = _relevant(
-                session,
-                legal_query(facts, concept=concepts),
-                LEGAL_K,
-                embedder,
-                _min_cosine(min_cosine),
+            query = legal_query(facts, concept=concepts)
+            relevant = definitions_last(
+                _relevant(session, query, LEGAL_K, embedder, _min_cosine(min_cosine)), query
             )
         if not relevant:
             return LegalReasons(status="not_covered")
