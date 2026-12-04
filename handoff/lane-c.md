@@ -1,18 +1,60 @@
 # Lane C: Decision layer
 
-**Last updated:** 03.12.2026, 22:17
+**Last updated:** 04.12.2026, 12:58
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-46` (merged, PR #195) → `MKC-47` (merged, PR #255) → `MKC-48` (merged, PR #359) → `MKC-355` (now, wave 11)
-- **Branch and worktree:** `mkc-355-e8-form` in `mkc-lanes/lane-c`, cut from `main` `1371dae`; lane DB `mkc_lane_c`
-- **Owns (MKC-355, wave 11 brief):** `mkc.eval.e8_sets` (additive changes only); a new `backend/src/mkc/api/eval_sets.py`; one `include_router` line in `app.py`; one append block each in `config.py` and `.env.example`; a new page under `frontend/src/pages/` with `frontend/src/lib/evalSets.ts`, one route line and one nav link; tests in `backend/tests/eval/` and the frontend test files. The earlier tickets' grants follow.
+- **Tickets, in order:** `MKC-46` (merged, PR #195) → `MKC-47` (merged, PR #255) → `MKC-48` (merged, PR #359) → `MKC-355` (merged, PR #429, `df72f06`) → `MKC-440` (now, wave 12)
+- **Branch and worktree:** `mkc-440-e8-one-verified-key` in `mkc-lanes/lane-c`, cut from `main` `94c6898`; lane DB `mkc_lane_c`
+- **Owns (MKC-440, wave 12 brief):** `backend/src/mkc/api/eval_sets.py` (the answer write only); its tests (`backend/tests/` E8 form tests, new files welcome); this file; the backlog's MKC-440 entry; design section 18 for decisions 169–170. The four set files under `eval/e8/` stay byte-for-byte unchanged. The earlier tickets' grants follow.
+- **Owns (MKC-355, wave 11 brief):** `mkc.eval.e8_sets` (additive changes only); a new `backend/src/mkc/api/eval_sets.py`; one `include_router` line in `app.py`; one append block each in `config.py` and `.env.example`; a new page under `frontend/src/pages/` with `frontend/src/lib/evalSets.ts`, one route line and one nav link; tests in `backend/tests/eval/` and the frontend test files.
 - **Owns:** `mkc/decision/` and `tests/decision/`; in `mkc/models/providers.py`, new imports at the top (`cast`, `httpx2`, `langchain_core.decisions`, `TypeSafeClassifier`, `JsonValue`) plus, at the end, the constant `OPENROUTER_SYSTEM_ONE_BASE`, the subclass `_OpenRouterDecisionModel` and `build_decision_model`; one appended block each in `config.py` and `.env.example`. MKC-48 (coordinator's brief, wave 9): a new `mkc/eval/e8.py` and helpers named `e8_*`, their tests, `eval/` data for E8; `mkc/eval/runner.py`, `metrics.py`, `report.py` (lane A's MKC-31) only by appending, named in the PR body; the N4 fix in `mkc/models/replay.py` and `client.py` (ruling 7); in `providers.py`, `Callable` in the top import and `decision_http_client` after `classify_decision_error`; in lane B's `mkc/advisor/facts.py`, the three band reads of `apply_decisions`; the bands file's `COPY` and `ENV` lines in `backend/Dockerfile`; an appended `mkc eval e8` block at the end of `cli.py`
-- **Decision numbers:** 68–70 (wave 1; 70 not used), 96–98 (MKC-47), 124–126 (MKC-48), 149–151 (MKC-355)
+- **Decision numbers:** 68–70 (wave 1; 70 not used), 96–98 (MKC-47), 124–126 (MKC-48), 149–151 (MKC-355), 169–170 (MKC-440)
 
 ## In progress
 
-- `MKC-355` (`#355`), E8 sets: the user's form for the disagreements. Built by the development agent on the test agent's red tests (sub-issues MKC-355.1 `#406`, MKC-355.2 `#407`, MKC-355.3 `#408`; assigned `qamran`, on the board, linked to #355); decisions 149 to 151, the runbook section and the backlog entry are written. No live call, no migration, no new dependency. See "Development (MKC-355)" below. The test agent's mutation pass is done (20 hand mutants, see "Mutation pass (MKC-355)"); next is the review.
+- `MKC-440` (`#440`), E8 form: one `verified` key per answered item. The test agent's red tests are committed (see "Red tests (MKC-440)"); next is the development agent. No sub-issues yet (the development agent creates them). No live call, no migration, no new dependency.
+
+### Coordinator rulings (MKC-440, 04.12.2026)
+
+1. **Decision block 169–170** (MKC-402 left 167 not used; MKC-448 has 168). Mark unused numbers "not used".
+2. **Grants:** `backend/src/mkc/api/eval_sets.py` (the answer write: replace an existing `verified:` line, also `verified: null` or `verified: ~`, instead of appending), its tests (`backend/tests/` E8 form tests, new files welcome), `handoff/lane-c.md`, the backlog's MKC-440 entry, design section 18 for your numbers. The four set files under `eval/` stay byte-for-byte unchanged (a test pins that).
+3. **Red first:** answering an item that has `verified: null` leaves exactly one `verified:` key, and the file loads with a strict YAML loader that refuses duplicate keys (write the loader in the test, e.g. a `yaml.SafeLoader` subclass whose mapping constructor raises on a repeated key). Also the case with no `verified` line, and one with `verified: ~`.
+4. #355's key line shows `Â·`: fix the issue body on GitHub with a UTF-8 `--body-file` (the coordinator allows this one edit of #355), and say so in the PR.
+5. **Decision 162:** this changes production logic (`eval_sets.py`), so the test agent runs a short mutation pass (about 10 mutants are enough for this size) before the first push.
+6. No live calls. Never `HANDOFF.md` or the status doc.
+
+### Red tests (MKC-440)
+
+One new file, **`backend/tests/eval/test_e8_form_one_verified_key.py`** (15 tests; it reuses the helpers of `test_e8_form_api.py` and the fixture sets of `e8_form_fixtures.py`, both unchanged). Command, from `backend/`:
+
+`uv run pytest tests/eval/test_e8_form_one_verified_key.py -q` gives "10 failed, 5 passed in 2.38s".
+
+- **Red (10), each for the right reason:** the answer route returns 200 today, then the item's mapping holds two `verified` keys (`assert 2 == 1`) or the strict loader raises `ConstructorError ... found duplicate key 'verified'`.
+  - `test_answering_an_explicit_null_leaves_one_verified_key` (8): the open triage item `tr-dev-05` with `verified: null` or `verified: ~`, as its last key or in the middle of its block (after `text:`), with LF and with CRLF line ends. After the answer: exactly one `verified` key in the item's mapping (counted on `yaml.compose`, which keeps repeats); the file loads with the strict loader and reads `verified: false`; `load_set` reads the answer, `answered_at` and `opened_at`; `check_set` is empty; the item leaves the list; every other line of the file is kept, in order; the file keeps its line ends (no bare LF in a CRLF file).
+  - `test_the_answer_replaces_the_null_whatever_the_label` (2): `true` and `false` both replace the null; no `verified: null` line is left.
+- **Guards (5), green today:** an item with no `verified` line still gets exactly one (the MKC-355 shape); the fixture shapes are open items with one null `verified`; the strict loader refuses a repeated key and reads a plain file; the fixture sets and the repo's four sets load strictly; the repo's four set files are unchanged (sha256 of each file with CRLF read as LF, as on `main` `94c6898`).
+- The E8 form files together, `uv run pytest tests/eval/ -q -k "e8_form"`: "10 failed, 53 passed, 403 deselected in 7.04s" (the 10 are this file's red tests).
+
+### Pinned interfaces (MKC-440)
+
+- No new interface. The route and its body stay as MKC-355 pinned them: `POST /api/eval/disagreements/{set}/{id}` with `If-Match` and `{"verified", "opened_at"}`, 200 on an open item that carries `verified: null` or `verified: ~`.
+- The written file: exactly one `verified` key in the answered item's mapping, readable by a duplicate-key-refusing `yaml.SafeLoader` subclass; every line outside the item's `verified`, `answered_at` and `opened_at` lines kept, in order; the file's line ends kept.
+- Not pinned: where `verified`, `answered_at` and `opened_at` land in the block (the null line replaced in place, or removed and the three lines added at the end, both pass).
+
+### For the development agent (MKC-440)
+
+- Today `_insert` (`mkc/api/eval_sets.py`) appends the three lines after the item's last key; the layout check passes because PyYAML keeps the last of two keys. The item's `yaml.compose` node already gives the `verified` key's position (`key.start_mark`, `value.end_mark`), so the old line can be replaced or cut before the new lines go in.
+- A strict re-parse of the new text in the layout check (a duplicate-key-refusing loader instead of `yaml.safe_load`) would turn any slip into a 422 instead of a bad file; that is your call.
+- Ruling 4: fix #355's body (`Â·` in its key line) with `gh issue edit 355 --body-file <UTF-8 file>`, and say so in the PR.
+- Decisions 169–170 in design section 18; mark an unused one "not used".
+
+### Open questions (MKC-440, for the coordinator; none blocks the development agent)
+
+1. **Other explicit nulls:** a bare `verified:` (also null in YAML) and explicit `answered_at: null` or `opened_at: null` lines would give the same duplicate key. They are outside ruling 2, so they are not pinned; the development agent may cover them.
+2. **The hash pin:** MKC-365's pass will change the four repo set files; it must update `REPO_SETS` in the new test file then.
+
+### MKC-355 (merged, PR #429, merge commit `df72f06`)
 
 ### Coordinator rulings (MKC-355, 03.12.2026)
 
@@ -462,7 +504,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. MKC-355: the review (the mutation pass is done: 20 mutants on `mkc/api/eval_sets.py`, 19 killed after the gap tests, 1 near-equivalent). Follow-up for the coordinator to open: the duplicate `verified` key when an open item carries an explicit `verified: null` ("Mutation pass (MKC-355)"). After the merge: MKC-365 brings the drafted items, their cross-check, the user's pass in the form and the hours.
+1. MKC-440: the development agent builds on the red tests ("Red tests (MKC-440)"), then the test agent's mutation pass (about 10 mutants), the gate, the push and the review. MKC-355 merged on 03.12.2026 as `df72f06` (PR #429); MKC-440 is its follow-up for the duplicate `verified` key.
 2. Done (MKC-48 merged as `004a612`), kept for the record: MKC-48: PR #359; review round 1 FAIL (two stale doc lines, note N1), fixes in this round; then the re-check. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. MKC-317's two facts have their `stated` items (`6baaabe`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
 3. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
@@ -474,6 +516,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **04.12.2026 12:58** Test agent (MKC-440): red tests committed in `backend/tests/eval/test_e8_form_one_verified_key.py`. `uv run pytest tests/eval/test_e8_form_one_verified_key.py -q`: "10 failed, 5 passed in 2.38s" (the 10 on the second `verified` key or the strict loader's duplicate-key error; the 5 are guards). The coordinator's rulings copied in. Not pushed.
 
 - **03.12.2026 22:17** Test agent (MKC-355, resumed on Claude Opus 5.5): checked the stopped pass `b4778b2`: the section "Mutation pass (MKC-355)" is complete; `git diff --stat 9544b5e HEAD -- backend/src/mkc/api/eval_sets.py backend/src/mkc/eval/e8_sets.py` prints nothing (no mutant left); `uv run pytest tests/eval/test_e8_form_mutation_gaps.py tests/eval/test_e8_form_api.py tests/eval/test_e8_form_details.py tests/eval/test_e8_set_times.py tests/eval/test_e8_sets.py -q`: "81 passed in 8.60s". The coordinator merged `main` into the branch (`f3d7dce`). The backlog entry's criteria now match the amended issue #355 (the pass and the hours move to MKC-365).
 
