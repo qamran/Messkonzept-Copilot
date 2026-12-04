@@ -261,3 +261,32 @@ def test_an_answer_leaves_the_repo_set_files_as_they_were(
     before = _digests()
     _answer_triage(key, monkeypatch, tmp_path, SHAPES["null-last"].encode("utf-8"))
     assert _digests() == before
+
+
+REFUSED = {
+    "answered-set": TRIAGE.replace(
+        CHECK, "  check: false\n  answered_at: '2026-12-01T08:00:00+00:00'\n- id: tr-dev-06"
+    ),
+    "null-not-alone": TRIAGE.replace(
+        "- id: tr-dev-05\n  split: dev\n", "- verified: null\n  id: tr-dev-05\n  split: dev\n"
+    ),
+}
+"""Open items the form cannot answer without a repeated key (development agent's tests)."""
+
+
+@pytest.mark.parametrize("shape", sorted(REFUSED))
+def test_an_answer_that_would_repeat_a_key_is_refused(
+    key: rsa.RSAPrivateKey, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, shape: str
+) -> None:
+    """Decision 169: a non-null `answered_at` already set, or a null key that shares its line
+    with the item's dash, is refused with 422 by the layout check; the file is unchanged."""
+    raw = REFUSED[shape].encode("utf-8")
+    assert REFUSED[shape] != TRIAGE
+    write_sets(tmp_path)
+    _file(tmp_path, "triage").write_bytes(raw)
+    client = _client(key, monkeypatch, tmp_path)
+    version = _find(_items(client, key), "triage", ITEM)["version"]
+    response = _answer(client, key, "triage", ITEM, False, version, opened_at=OPENED)
+    assert response.status_code == 422, response.text
+    assert "layout check" in response.json()["detail"]
+    assert _file(tmp_path, "triage").read_bytes() == raw

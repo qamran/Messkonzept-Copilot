@@ -4,6 +4,8 @@ The user verifies the E8 labelled sets by answering only the disagreements
 (`mkc.eval.e8_sets.disagreements`): the drafted items whose cross-check differs from their
 label. The set files stay the source of truth (decision 124); an answer is written into the
 item's `verified` field, with `answered_at` and `opened_at` next to it, in one atomic write.
+A null `verified`, `answered_at` or `opened_at` line in the item is replaced, never repeated,
+and the new text must load with a loader that refuses a repeated key (MKC-440, decision 169).
 
 - `GET /api/eval/disagreements`: the open items of the four sets, in `SET_NAMES` order and
   file order, each with its text, both labels, the question asked, the choices and the set
@@ -61,6 +63,8 @@ Clock = Callable[[], datetime]
 
 _write_lock = threading.Lock()
 _PLAIN = re.compile(r"[a-z][a-z_]*")
+_ANSWER_KEYS = frozenset({"verified", "answered_at", "opened_at"})
+_NULL_TAG = "tag:yaml.org,2002:null"
 
 
 def get_clock() -> Clock:
@@ -95,8 +99,29 @@ def _version(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def _parse(raw: bytes) -> LabelledSet:
-    data = yaml.safe_load(raw.decode("utf-8"))
+class _StrictLoader(yaml.SafeLoader):
+    """A safe loader that refuses a mapping with a repeated key (the written file's check)."""
+
+
+def _unique_mapping(loader: _StrictLoader, node: yaml.MappingNode, deep: bool = False) -> Any:
+    keys = [loader.construct_object(key, deep=deep) for key, _value in node.value]
+    for index, key in enumerate(keys):
+        if key in keys[:index]:
+            raise yaml.constructor.ConstructorError(
+                "while constructing a mapping",
+                node.start_mark,
+                f"found duplicate key {key!r}",
+                node.value[index][0].start_mark,
+            )
+    return loader.construct_mapping(node, deep=deep)
+
+
+_StrictLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _unique_mapping)
+
+
+def _parse(raw: bytes, *, strict: bool = False) -> LabelledSet:
+    text = raw.decode("utf-8")
+    data = yaml.load(text, Loader=_StrictLoader) if strict else yaml.safe_load(text)
     if not isinstance(data, dict):
         raise ValueError("expected `set:` and `items:`")
     return LabelledSet.model_validate(data)
@@ -193,6 +218,29 @@ def _item_node(text: str, item_id: str) -> yaml.MappingNode | None:
     return found[0] if len(found) == 1 else None
 
 
+def _cut_nulls(text: str, item_id: str) -> str | None:
+    """`text` without the item's null `verified`, `answered_at` and `opened_at` lines (`null`,
+    `~` or empty), so the answer's lines do not repeat a key (MKC-440, decision 169). Every
+    other character is kept. None when the item's block is not found or a null key does not
+    stand alone on its line."""
+    node = _item_node(text, item_id)
+    if node is None:
+        return None
+    spans: list[tuple[int, int]] = []
+    for key, value in node.value:
+        if key.value not in _ANSWER_KEYS or value.tag != _NULL_TAG:
+            continue
+        start = text.rfind("\n", 0, key.start_mark.index) + 1
+        alone = not text[start : key.start_mark.index].strip()
+        if not alone or value.end_mark.line != key.start_mark.line:
+            return None
+        end = text.find("\n", value.end_mark.index)
+        spans.append((start, len(text) if end == -1 else end + 1))
+    for start, end in reversed(spans):
+        text = text[:start] + text[end:]
+    return text
+
+
 def _insert(text: str, item_id: str, lines: list[str]) -> str | None:
     """`text` with `lines` added as the last keys of the item's block, every other character
     kept (comments, order, line ends). None when the item's block is not found."""
@@ -274,10 +322,11 @@ def _write_answer(
     items = list(labelled.items)
     items[index] = items[index].model_copy(update=update)
     wanted = labelled.model_copy(update={"items": items})
-    text = _insert(raw.decode("utf-8"), item_id, lines)
+    cut = _cut_nulls(raw.decode("utf-8"), item_id)
+    text = _insert(cut, item_id, lines) if cut is not None else None
     new_raw = text.encode("utf-8") if text is not None else raw
     try:
-        written = _parse(new_raw)
+        written = _parse(new_raw, strict=True)
     except (ValueError, yaml.YAMLError):
         written = None
     if written != wanted:

@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 04.12.2026, 13:04
+**Last updated:** 04.12.2026, 13:08
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -59,6 +59,9 @@ One new file, **`backend/tests/eval/test_e8_form_one_verified_key.py`** (15 test
 - **Sub-issue:** MKC-440.1 (`#450`, assigned `qamran`, on the board `In progress`, linked to #440).
 - **Answer 7 tests (red first):** `test_every_null_spelling_ends_with_one_key_each` (14: a bare `verified:` last or mid-block, `answered_at: null` / `~`, `opened_at: null` / `~`, all three at once; LF and CRLF) and the fixture guard `test_the_other_null_shapes_are_open_items`, in the test agent's file. `uv run pytest tests/eval/test_e8_form_one_verified_key.py -q` before the fix: "24 failed, 6 passed in 4.10s".
 - **Answer 8 (a changed test-agent test):** `test_the_repo_set_files_are_unchanged` (pinned sha256 per file) is replaced by `test_an_answer_leaves_the_repo_set_files_as_they_were` (hash before and after an answer on temp copies, in the same test), so MKC-365's verification pass can change the set files.
+- **The fix (`mkc/api/eval_sets.py`, decision 169):** `_cut_nulls` cuts the item's null `verified`, `answered_at` and `opened_at` lines (`null`, `~` or empty; found on the `yaml.compose` node by the null tag) before `_insert` adds the answer's lines at the end of the block. A null key that does not stand alone on its line (e.g. `- verified: null` as the block's first key) gives up, and the layout check refuses with 422. The layout check now re-reads the new text with `_StrictLoader` (a `yaml.SafeLoader` that refuses a repeated key), so a non-null `answered_at` already in an open item is a 422, not a file with two keys. Reads of the set files stay on `yaml.safe_load`.
+- **Development agent's own tests:** `test_an_answer_that_would_repeat_a_key_is_refused` (2: a non-null `answered_at` already set; a null key on the dash line): 422 "layout check", file unchanged. Red on the code before the fix ("2 failed, 30 deselected in 1.44s"), green after.
+- **After the fix:** `uv run pytest tests/eval/test_e8_form_one_verified_key.py -q`: "32 passed in 3.46s"; `uv run pytest tests/eval/ -q -k "e8_form"`: "80 passed, 403 deselected in 7.42s"; `uv run pytest tests/eval/ tests/api -q -p no:cacheprovider` (lane DB): "549 passed in 107.16s (0:01:47)". `ruff check .`, `ruff format --check .` and `mypy` clean.
 
 ### Open questions (MKC-440, for the coordinator; none blocks the development agent)
 
