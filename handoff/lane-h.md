@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 04.12.2026, 00:55
+**Last updated:** 04.12.2026, 01:10
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -112,6 +112,7 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Recent log
 
+- **04.12.2026 01:10** Test agent: the coordinator's docs-drift pass on the PR (FOUND, two lines) fixed: the runbook's E5 "Left-over rows" steps and decision 159 (4) now list every row `Lab.cleanup` deletes (`run_log`, `tool_cache`, `blob`, `source_document`, the test operators). Docs only.
 - **04.12.2026 00:55** Test agent: mutation pass (20 tried; 14 killed, 6 survived before the gap tests; 20 killed after), gap tests in `test_e5_mutation_gaps.py`; `uv run pytest tests/safeguards -q`: "72 passed in 13.10s". No real bug.
 - **03.12.2026 20:04** Development agent: the E5 lab passes its own cap (8), so no case depends on `MKC_ITEM_MAX_CALLS_PER_REPLY`; `uv run pytest tests/safeguards -q`: "66 passed in 22.26s".
 - **03.12.2026 19:57** Development agent: docs (decisions 158 to 160, the backlog's MKC-33 entry, the runbook section "Safeguard suite, E5 (MKC-33)") and this file's sections; `uv run pytest tests/safeguards -q`: "65 passed in 33.26s".
