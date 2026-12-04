@@ -177,13 +177,17 @@ class ExamplesCache:
         self._kept: tuple[float, list[dict[str, Any]]] | None = None
 
     def get(self, compute: Callable[[], list[dict[str, Any]]]) -> list[dict[str, Any]]:
+        # Decision 183: `compute` runs outside the lock, with no single-flight, so a slow
+        # database never makes another request wait on the lock. Two cold callers may both
+        # compute; the last one to finish keeps its value. The lock guards only the kept pair.
         with self._lock:
             now = self._clock()
             if self._kept is not None and now < self._kept[0]:
                 return self._kept[1]
-            examples = compute()
+        examples = compute()
+        with self._lock:
             self._kept = (now + self._seconds, examples)
-            return examples
+        return examples
 
 
 def parse_networks(proxies: Sequence[str]) -> list[Network]:
