@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 04.12.2026, 19:37
+**Last updated:** 04.12.2026, 19:38
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -185,6 +185,7 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Recent log
 
+- **04.12.2026 19:38** Development agent (MKC-437): item 3 built: `mkc eval e5` counts the `run` rows (`mkc.eval.e5.runs_held`) after the unknown-case check and refuses one or more without `--allow-existing-runs` (exit 2, E4's wording with E5); `test_e5_report.py`'s `_cli` stubs the count (reason under "Changed tests (MKC-437)"). `uv run pytest tests/safeguards -q`: "4 failed, 93 passed, 1 warning in 14.26s" (item 5 and the docs test still red).
 - **04.12.2026 19:37** Development agent (MKC-437): item 2, the runbook's "Limits and retries" table has the row for `MKC_ITEM_MAX_CALLS_PER_REPLY`: `test_mkc437_docs.py` "2 failed, 1 passed in 0.26s" (the E5 flag and the decision rows follow).
 - **04.12.2026 19:37** Development agent (MKC-437): red docs test `test_mkc437_docs.py` (item 2, ruling 13: the runbook row for `MKC_ITEM_MAX_CALLS_PER_REPLY`; also the E5 section's `--allow-existing-runs` and rows 179–181): "3 failed in 0.26s".
 - **04.12.2026 19:36** Development agent (MKC-437): sub-issues `#465`, `#466`, `#467` created, In progress; item 1 built: the cap is `Limits.max_calls_reply` (from `Settings.item_max_calls_per_reply`), `run_item` and `process_run` lose `max_calls_reply`, a call beyond the cap answers `reply_call_cap` and is a refused `ToolTrace` (`ToolRegistry.trace`); MKC-33 tests changed (reasons under "Changed tests (MKC-437)"). `uv run pytest tests/safeguards tests/harness tests/worker tests/eval/test_e9.py -q`: "5 failed, 484 passed, 1 skipped, 1 warning in 98.39s" (items 3 and 5 still red).

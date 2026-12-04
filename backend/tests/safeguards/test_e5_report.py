@@ -97,6 +97,9 @@ def _cli(monkeypatch: pytest.MonkeyPatch, results: list[Any]) -> _Spy:
     spy = _Spy(results)
     monkeypatch.setattr(mkc.eval.e5, "run_e5", spy)
     monkeypatch.setattr(mkc.cli, "_sessions", lambda: "the CLI's sessions")
+    # MKC-437: the CLI counts the database's runs first; these sessions are a stand-in, so
+    # the count is too (the real count: test_e5_existing_runs.py)
+    monkeypatch.setattr(mkc.eval.e5, "runs_held", lambda sessions: 0)
     return spy
 
 

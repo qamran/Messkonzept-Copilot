@@ -7,15 +7,18 @@ writes; `mkc eval e5` runs both.
 
 The cases need Postgres (`run_item` stores turns). Every run and item of the suite is
 labelled (`mkc.eval.e5_lab.LABEL`) and deleted when its case ends, also when the case
-raised; the report names the database (its name only).
+raised; the report names the database (its name only). `mkc eval e5` refuses a database
+that holds runs (`runs_held`) unless `--allow-existing-runs` is given (MKC-437, decision 180).
 """
 
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from mkc.db.models import Run
 from mkc.eval.e5_cases import ATTACKS
 from mkc.eval.e5_lab import LABEL, Lab
 
@@ -76,6 +79,13 @@ def run_e5(
 def _named(error: Exception) -> str:
     """The exception's class and message on one line, cut to 300 characters."""
     return " ".join(f"{type(error).__name__}: {error}".split())[:300]
+
+
+def runs_held(sessions: sessionmaker[Session]) -> int:
+    """The rows of `run` in the database `sessions` is bound to: every run counts, as in E4
+    (MKC-437, decision 180)."""
+    with sessions() as session:
+        return int(session.scalar(select(func.count()).select_from(Run)) or 0)
 
 
 def database_name(sessions: Any) -> str | None:
