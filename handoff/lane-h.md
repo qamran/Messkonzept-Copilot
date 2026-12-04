@@ -179,6 +179,7 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Recent log
 
+- **04.12.2026 19:24** Test agent (MKC-437): item 5, the corrective re-prompt tests drive `infer.infer_lbs` and `diagram.read_image` (the replaced vacuous test and one new; `test_wrapped_as_data.py`), red on `>` only: "2 failed, 6 passed in 0.89s".
 - **04.12.2026 19:24** Test agent (MKC-437): red tests for item 3, `mkc eval e5` refuses a database that holds runs unless `--allow-existing-runs` (`test_e5_existing_runs.py`): "3 failed, 1 passed in 2.09s".
 - **04.12.2026 19:24** Test agent (MKC-437): lane file switched to MKC-437 (rulings, pinned interfaces, hints); red tests for item 1, the cap as `Limits.max_calls_reply` with its own code `reply_call_cap` and a `ToolTrace` (`test_reply_cap_limits.py`): "11 failed in 1.47s".
 - **04.12.2026 01:10** Test agent: the coordinator's docs-drift pass on the PR (FOUND, two lines) fixed: the runbook's E5 "Left-over rows" steps and decision 159 (4) now list every row `Lab.cleanup` deletes (`run_log`, `tool_cache`, `blob`, `source_document`, the test operators). Docs only.
