@@ -43,9 +43,9 @@ function writeRuleParam(id: string): void {
 
 type SignedIn = ReturnType<typeof useUser>['user']
 
-/** MKC-311.2: who verified a rule, never the raw Clerk id. Other admins' names would need
- * Clerk's backend API, which the frontend does not call. */
-function verifiedByName(id: string | null, me: SignedIn): string {
+/** MKC-311.2: who verified a rule (MKC-393: or sent it to review), never the raw Clerk id.
+ * Other admins' names would need Clerk's backend API, which the frontend does not call. */
+function adminName(id: string | null, me: SignedIn): string {
   if (me && id === me.id) return me.fullName || me.primaryEmailAddress?.emailAddress || 'you'
   return id ? `another admin (…${id.slice(-4)})` : 'another admin'
 }
@@ -81,14 +81,14 @@ function bodyOf(row: RuleRow): RuleBody {
   }
 }
 
-function Provenance({ row }: { row: RuleRow }) {
+function Provenance({ row, me }: { row: RuleRow; me: SignedIn }) {
   const p = row.provenance
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-0.5 border-t pt-3 text-xs text-muted-foreground">
       <span>Sources: {p.sources.join(', ')}</span>
       {p.drafted_by && <span>Drafted by {p.drafted_by}</span>}
       {p.checked_by && <span>Checked by {p.checked_by}</span>}
-      {row.review_requested_by && <span>Sent to review by {row.review_requested_by}</span>}
+      {row.review_requested_by && <span>Sent to review by {adminName(row.review_requested_by, me)}</span>}
     </div>
   )
 }
@@ -151,7 +151,7 @@ function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOp
   if (row.status === 'human_verified' && row.verified_at) {
     actions = (
       <p className="text-sm">
-        Verified by {verifiedByName(row.verified_by, user)} at <time dateTime={row.verified_at}>{row.verified_at}</time>
+        Verified by {adminName(row.verified_by, user)} at <time dateTime={row.verified_at}>{row.verified_at}</time>
       </p>
     )
   } else if (editing) {
@@ -222,7 +222,7 @@ function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOp
         </p>
       )}
       {actions}
-      <Provenance row={row} />
+      <Provenance row={row} me={user} />
     </section>
   )
 }

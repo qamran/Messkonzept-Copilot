@@ -46,22 +46,35 @@ function Findings({ title, findings }: { title: string; findings: Finding[] }) {
   )
 }
 
+/** MKC-393 item 4: a condition or rationale as text; an odd stored value is shown as JSON. */
+function asText(value: unknown): string {
+  if (value === null || value === undefined || value === '') return ''
+  return typeof value === 'string' ? value : JSON.stringify(value)
+}
+
+/** MKC-393 item 4: only a code that says "stated" reads "stated"; anything but "stated" or
+ * "inferred" reads "provenance missing", never "stated". */
+function ProvenanceMark({ provenance }: { provenance: unknown }) {
+  if (provenance === 'inferred') return <mark className="rounded bg-amber-300 px-1 font-semibold text-black">inferred</mark>
+  if (provenance === 'stated') return <span className="text-muted-foreground">stated</span>
+  return <span className="font-medium text-destructive">provenance missing</span>
+}
+
 export function LbsCodes({ codes }: { codes: LbsEntry[] }) {
   if (codes.length === 0) return <p className="text-sm text-muted-foreground">No LBS code.</p>
   return (
     <ul className="space-y-1 text-sm">
-      {codes.map((entry, index) => (
-        <li key={index} className={entry.provenance === 'inferred' ? 'rounded-md bg-amber-100 p-1 dark:bg-amber-900/40' : 'p-1'}>
-          <span className="font-mono">{entry.code}</span>{' '}
-          {entry.provenance === 'inferred' ? (
-            <mark className="rounded bg-amber-300 px-1 font-semibold text-black">inferred</mark>
-          ) : (
-            <span className="text-muted-foreground">stated</span>
-          )}
-          {entry.condition ? <span> ({entry.condition})</span> : null}
-          {entry.rationale ? <span className="block text-muted-foreground">{entry.rationale}</span> : null}
-        </li>
-      ))}
+      {codes.map((entry, index) => {
+        const condition = asText(entry.condition)
+        const rationale = asText(entry.rationale)
+        return (
+          <li key={index} className={entry.provenance === 'inferred' ? 'rounded-md bg-amber-100 p-1 dark:bg-amber-900/40' : 'p-1'}>
+            <span className="font-mono">{asText(entry.code)}</span> <ProvenanceMark provenance={entry.provenance} />
+            {condition ? <span> ({condition})</span> : null}
+            {rationale ? <span className="block text-muted-foreground">{rationale}</span> : null}
+          </li>
+        )
+      })}
     </ul>
   )
 }

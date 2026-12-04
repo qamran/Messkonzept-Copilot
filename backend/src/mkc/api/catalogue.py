@@ -16,7 +16,9 @@ the body's `source.page`. The approver (`approved_by`) is never sent.
 A stored body that is not a `MesskonzeptDraft` (decision 141, the PR #330 review note) never
 makes a route answer 500: both list routes leave it out and name it in `invalid` (record id,
 concept key, document; no operator, which can't be read from a bad body), and the detail
-route answers 409 naming the record. A revision replaces such a body.
+route answers 409 naming the record, with its `body_hash` and (MKC-393, admin only) the stored
+`body` as stored, so `/review` can show it and fill the revise form. A revision replaces such a
+body.
 
 MKC-288 (decisions 139 to 141), admin only (401, 403):
 
@@ -208,7 +210,8 @@ def _etag(value: str | None) -> str | None:
 @router.get("/{record_id}")
 def record(record_id: int, _admin: Admin) -> dict[str, Any]:
     """The record, its approval and its earlier rows, newest first; 409 when the stored body
-    is invalid (decision 141), with the `body_hash` a revision needs."""
+    is invalid (decision 141), with the `body_hash` a revision needs and the stored `body`
+    (MKC-393, decision 188)."""
     try:
         with Session(get_engine()) as session:
             detail = record_detail(session, record_id)
@@ -224,6 +227,7 @@ def record(record_id: int, _admin: Admin) -> dict[str, Any]:
                 " it: POST .../revision with this body_hash in If-Match",
                 "record_id": record_id,
                 "body_hash": detail["body_hash"],
+                "body": detail["body"],
             },
         ) from None
     return detail

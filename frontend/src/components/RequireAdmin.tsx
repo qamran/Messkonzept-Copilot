@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 
 import { CurrentUser } from '@/lib/currentUser'
+import { signInPath } from '@/lib/returnTarget'
 import { isAdmin } from '@/lib/roles'
 
 /**
@@ -17,7 +18,8 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
     return null
   }
   if (!isSignedIn) {
-    return <Navigate to="/sign-in" replace state={{ from: location.pathname }} />
+    // MKC-393 item 2: the full path, query and hash come back after sign-in.
+    return <Navigate to={signInPath(location.pathname + location.search + location.hash)} replace />
   }
   if (!isAdmin(user?.publicMetadata)) {
     return (
