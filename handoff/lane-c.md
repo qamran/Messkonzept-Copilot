@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 04.12.2026, 13:14
+**Last updated:** 04.12.2026, 13:19
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -13,7 +13,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-440` (`#440`), E8 form: one `verified` key per answered item. The test agent's red tests are committed (see "Red tests (MKC-440)"); the build and docs are done (see "Development (MKC-440)"); next is the test agent's mutation pass on the finished branch (decision 162), then the gate, the push and the PR. Sub-issue MKC-440.1 (`#450`). No live call, no migration, no new dependency.
+- `MKC-440` (`#440`), E8 form: one `verified` key per answered item. The test agent's red tests are committed (see "Red tests (MKC-440)"); the build and docs are done (see "Development (MKC-440)"); the test agent's mutation pass is done (12 mutants, 11 killed, 1 near-equivalent; see "Mutation pass (MKC-440)"); the gate, the push and the PR follow, then the review. Sub-issue MKC-440.1 (`#450`). No live call, no migration, no new dependency.
 
 ### Coordinator rulings (MKC-440, 04.12.2026)
 
@@ -67,6 +67,29 @@ One new file, **`backend/tests/eval/test_e8_form_one_verified_key.py`** (15 test
 - **Docs:** decision 169 and decision 170 (not used) in design section 18, and decision 150 marked "Amended by decision 169"; the backlog's MKC-440 entry. No ADR changes (decision 150 has none); no new runbook step, the runbook's "E8 disagreements form (MKC-355)" section updated (null lines replaced, the new 422 cases).
 - **Ruling 4 done:** #355's body had `Â·` twice in its key line; replaced with `·` and written back with `gh issue edit 355 --body-file` (a UTF-8 file) on 04.12.2026; its first line now reads `**Key:** MKC-355 · **Phase:** phase-7 · ...`.
 - **The four set files:** `git diff origin/main --stat -- eval/` is empty (for the PR body).
+
+### Mutation pass (MKC-440, test agent, on head `5ba51fe`)
+
+One mutant at a time on `backend/src/mkc/api/eval_sets.py` (the new logic: `_cut_nulls`, `_StrictLoader`, the keys cut, the comment and dash refusals), each run with `uv run pytest -x -q` against `tests/eval/test_e8_form_one_verified_key.py`, `test_e8_form_details.py`, `test_e8_form_api.py` and `test_e8_form_mutation_gaps.py`, and the file restored after each. Baseline of these files: "82 passed in 15.11s".
+
+- **Run 1 (before the gap test):** tried: 12, killed: 10, survived: 2 (M5, M7).
+- **Run 2 (the 2 survivors, with `tests/eval/test_e8_form_one_key_mutation_gaps.py`):** tried: 2, killed: 1 (M7), survived: 1 (M5, NE).
+- **After the gap test:** tried: 12, killed: 11, survived: 1. The gap file on the code as it is: "1 passed in 1.77s". No real bug found; no production code changed.
+
+| Id | Mutant | Run 1 | Killed by, or class |
+|---|---|---|---|
+| M1 | `_cut_nulls` cuts the answer's keys whatever their value (null-tag check dropped) | killed | `test_an_answer_that_would_repeat_a_key_is_refused[answered-set]` |
+| M2 | `_cut_nulls` cuts every null key of the item (key filter dropped) | killed | `test_a_null_opened_at_stays_when_the_answer_sends_none` |
+| M3 | only `verified` is cut | killed | `test_every_null_spelling_ends_with_one_key_each[lf-all-three]` |
+| M4 | all three keys are cut, also without `opened_at` in the answer | killed | `test_a_null_opened_at_stays_when_the_answer_sends_none` |
+| M5 | the "nothing before the key" check dropped (the dash case) | survived | NE: cutting `- verified: null` removes the item's dash, so its keys join the item before it; the strict re-read or the layout check then refuses with 422, as pinned by `[null-not-alone]` |
+| M6 | the "nothing after the value" check dropped (the comment case) | killed | `test_an_answer_that_would_repeat_a_key_is_refused[null-with-comment]` |
+| M7 | the "key and value on one line" check dropped | survived | `test_a_null_on_the_next_line_after_a_commented_key_is_refused` (a `verified:  # comment` line with `~` on the next line was cut and the comment lost) |
+| M8 | the layout check re-reads with `yaml.safe_load` (strict off) | killed | `test_an_answer_that_would_repeat_a_key_is_refused[answered-set]` |
+| M9 | `_StrictLoader` never raises | killed | `test_an_answer_that_would_repeat_a_key_is_refused[answered-set]` |
+| M10 | the cut keeps the line end | killed | `test_answering_an_explicit_null_leaves_one_verified_key[lf-null-last]` |
+| M11 | the cut starts one character early (takes the line end before) | killed | `test_answering_an_explicit_null_leaves_one_verified_key[lf-null-last]` |
+| M12 | the spans are cut in file order, not from the end | killed | `test_every_null_spelling_ends_with_one_key_each[lf-all-three]` |
 
 ### For the status doc (MKC-440; the coordinator writes it)
 
@@ -528,7 +551,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. MKC-440: the development agent builds on the red tests ("Red tests (MKC-440)"), then the test agent's mutation pass (about 10 mutants), the gate, the push and the review. MKC-355 merged on 03.12.2026 as `df72f06` (PR #429); MKC-440 is its follow-up for the duplicate `verified` key.
+1. MKC-440: the review (built on the red tests; mutation pass done: 12 mutants, 11 killed, 1 near-equivalent). MKC-355 merged on 03.12.2026 as `df72f06` (PR #429); MKC-440 is its follow-up for the duplicate `verified` key.
 2. Done (MKC-48 merged as `004a612`), kept for the record: MKC-48: PR #359; review round 1 FAIL (two stale doc lines, note N1), fixes in this round; then the re-check. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. MKC-317's two facts have their `stated` items (`6baaabe`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
 3. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
@@ -540,6 +563,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **04.12.2026 13:19** Test agent (MKC-440): mutation pass on head `5ba51fe`: 12 hand mutants on `mkc/api/eval_sets.py`; run 1 killed 10, survived 2; with the new `backend/tests/eval/test_e8_form_one_key_mutation_gaps.py` ("1 passed in 1.77s") 11 killed, 1 survived (M5, near-equivalent). No real bug; no production code changed.
 
 - **04.12.2026 12:58** Test agent (MKC-440): red tests committed in `backend/tests/eval/test_e8_form_one_verified_key.py`. `uv run pytest tests/eval/test_e8_form_one_verified_key.py -q`: "10 failed, 5 passed in 2.38s" (the 10 on the second `verified` key or the strict loader's duplicate-key error; the 5 are guards). The coordinator's rulings copied in. Not pushed.
 
