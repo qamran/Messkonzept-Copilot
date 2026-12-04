@@ -1,16 +1,82 @@
 # Lane D: RAG
 
-**Last updated:** 03.12.2026, 21:43
+**Last updated:** 04.12.2026, 22:21
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` (merged, PR #216) → `MKC-51` (merged, PR #358) → `MKC-367` (merged, PR #385) → `MKC-52` (wave 11) → `MKC-394` → `MKC-392` (later)
-- **Branch and worktree:** `mkc-52-e7-rag-eval` in `mkc-lanes\lane-d` (cut from `main` `1371dae`); lane DB `mkc_lane_d`
-- **Owns (wave 11 grants):** new `backend/src/mkc/eval/e7.py` and `e7_*.py`; `backend/tests/eval/test_e7*.py` and helpers, `backend/tests/rag/` for the retriever's mode switch; `eval/e7/`; the prompt files `backend/prompts/e7_*.v1.md`; appended role lines in `backend/src/mkc/models/models.yaml`; one `mkc eval e7` block appended to `backend/src/mkc/cli.py`; `backend/src/mkc/rag/` only for the mode switch. `mkc.eval.report` is read-only (used as it is).
-- **Decision numbers:** 152–154 (wave 11); 135–137 (wave 10); 127–129 (wave 9)
+- **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` (merged, PR #216) → `MKC-51` (merged, PR #358) → `MKC-367` (merged, PR #385) → `MKC-52` (merged, PR #427) → `MKC-392` (wave 12, now) → `MKC-394`
+- **Branch and worktree:** `mkc-392-ask-why-prompt-first` in `mkc-lanes\lane-d` (cut from `main` `cd88e01`); lane DB `mkc_lane_d`
+- **Owns (wave 12 grants, MKC-392):** the `mkc/rag/` ask-why and legal-reasons module (`backend/src/mkc/rag/answer.py`: `answer_why` and the pool); their tests (new files; changes to MKC-367's tests only with a reason in the PR body); ADR 004; the runbook's ask-why/legal-reasons section (in place); design section 18 rows 185–187 and the closing sentence on row 135; the backlog's MKC-392 entry; this file
+- **Decision numbers:** 185–187 (wave 12; unused ones marked "not used"); 152–154 (wave 11); 135–137 (wave 10); 127–129 (wave 9)
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
+
+- `MKC-392` (`#392`), "ask why" reads its prompt first; the legal-reasons pool's shutdown (PR #385 review notes 1–5; wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-392)"). Development agent: sub-issues `#473` (MKC-392.1, the prompt first), `#474` (392.2, the pool's daemon workers), `#475` (392.3, the docs), assigned to `qamran`, on the board, linked to `#392`, In progress. Built: code and docs committed (see "Built (MKC-392, development agent)"). Test agent: mutation pass done, one gap test committed (see "Mutation pass (MKC-392)"). Pushed; the PR opened at 22:08 (the PR body names the head and every commit). Review round 1 (22:19): FAIL on one docs finding, F1 (this file's "Next steps" and "Recent log" were not current at the head); the coordinator moved `#392` and `#473`–`#475` back to In progress. Fixed in this file; docs-only gate, push, `#392` and `#473`–`#475` back to Testing; next: the re-review.
+
+### Coordinator rulings (MKC-392, 04.12.2026)
+
+1. **Decision block 185–187.** Mark unused numbers "not used".
+2. **Item 1:** `answer_why` reads (and checks) its prompt before the query embedding and the guard decisions; a broken or missing prompt answers 503 with **no** model, embedding or decision call (a fake client that counts calls proves it). Red first.
+3. **Item 2:** a call that outlives the deadline holds one DB connection: name it in ADR 004 and the runbook (the legal-reasons/ask-why section). The status doc is the coordinator's: put the line under "For the status doc" in the lane file.
+4. **Item 3:** decide in your block: the legal-reasons pool must not hold a pod's shutdown past a bound. Prefer `shutdown(wait=False, cancel_futures=True)` registered at exit (or daemon threads; one rule, say why). Red-first test that interpreter/pool shutdown with a hung call returns within a bound (a subprocess test with a hung fake is fine; keep it fast and not flaky: no wall-clock assertions tighter than about 5 s).
+5. **Item 4:** tighten the "at once" test so `acquire(blocking=True, timeout=0.3)` fails it (a non-blocking acquire or a clearly smaller bound); the survivor must die.
+6. **Item 5:** reword decision 135's "677 ms" as a whole-question latency (a closing sentence on row 135, pointing to your decision if you make one).
+7. Grants: the `mkc/rag/` ask-why and legal-reasons modules (`answer_why` and the pool's module), their tests (new files; changes to MKC-367's tests only with a reason in the PR body), ADR 004, the runbook's ask-why/legal-reasons section (in place), design section 18 rows 185–187 and the sentence on 135, the backlog's MKC-392 entry, `handoff/lane-d.md` (header switched to MKC-392).
+8. **Decision 162:** production logic changes, so the test agent's mutation pass (at most **10** mutants, items 1 and 3) runs on the finished branch before the first push.
+9. No live calls. Never `HANDOFF.md` or the status doc. No migration (head `0021`).
+10. **One push for the first version:** the lane file reaches its final state ("pushed; PR opened right after this commit; Testing; next: the review") in the last commit before the one gate run and the one push.
+
+### Coordinator answers to the test agent (MKC-392, 04.12.2026, after red head `baeb202`)
+
+11. **Item 3: daemon worker threads** behind a `submit`-compatible `_pool` (the stdlib `ThreadPoolExecutor` joins its non-daemon workers in `threading._shutdown`, before any `atexit` handler, so `shutdown(wait=False)` can't bound the exit). The decision gives that reason and says what a daemon thread abandoned at exit means (the process ends; its DB connection closes with it; no write is in flight, the search only reads).
+12. Item 4's 0.1 s best-of-three bound and the lane header order are accepted. The red commit `5649fc0` (205 lines) is disclosed in the PR body.
+
+### Red tests (MKC-392)
+
+Command (from `backend/`, `DATABASE_URL` = the lane DB): `uv run pytest tests/rag/test_why_prompt_first.py tests/rag/test_legal_reasons_pool_bounds.py -q -p no:cacheprovider`. Output before the red commit: `6 failed, 3 passed in 23.05s`.
+
+- `backend/tests/rag/test_why_prompt_first.py` (item 1, 7 tests): a missing prompt file and a prompt without its sections each answer 503 with no query embedding, no guard decision and no model call (red: the query was embedded); the same with no relevant passage (red: `assert 200 == 503`, the answer was `not_covered`); `answer_why` itself raises `PromptUnavailableError` before it embeds (red: the query was embedded). Guards, green: a good prompt answers with one embedding; a good prompt with nothing relevant is still `not_covered`.
+- `backend/tests/rag/test_legal_reasons_pool_bounds.py` (items 3 and 4, 2 tests): a child process with one hung search (its embedding hangs 60 s) must exit within 20 s (red: `the child did not exit within 20.0s (search hung: True)`); with every slot taken, `legal_reasons_within` refuses with no embedding in under 0.1 s (green today; against the survivor `acquire(blocking=True, timeout=0.3)` it fails with `0.312s: a full pool waited before it refused`, tried by hand and reverted).
+- Items 2 and 5 are docs: no test.
+
+### Pinned interfaces (MKC-392)
+
+- `mkc.rag.answer.answer_why(session, record_key, question, *, client, embedder, decisions, min_cosine=None)` unchanged; it raises `PromptUnavailableError` (from `load_prompt`, `MKC_PROMPTS_DIR`) before any `embedder.embed_query` call or guard decision. The route keeps its 503 with `mkc.api.why.UNAVAILABLE`; an unknown record stays 404 before the prompt is read.
+- `mkc.rag.answer.legal_reasons_within(bind, facts, *, embedder, decisions, deadline, min_cosine=None)` unchanged; the slot semaphore stays `mkc.rag.answer._slots` (the item 4 test fills it directly), and a refused call never waits on it.
+- Item 3 is tested by behaviour only: an interpreter that ran one hung `legal_reasons_within` exits within 20 s. How the pool does it is free.
+
+### For the development agent (MKC-392)
+
+- Item 1: `answer_why` delegates to `answer_why_sourced`; loading the prompt there (after `load_record`, before `_relevant`) and handing it to `build_messages` keeps the E7 path the same.
+- Item 3: the brief's preferred `atexit.register(lambda: _pool.shutdown(wait=False, cancel_futures=True))` does **not** pass the red test (tried by hand and reverted: the child still timed out at 20 s). `concurrent.futures` joins its workers in its own `threading._register_atexit` hook, which runs in `threading._shutdown` before any `atexit` handler, and the workers are non-daemon threads. Daemon threads do pass (a throwaway daemon-thread `submit` stand-in, reverted: `2 passed in 2.83s`). Say the reason in the decision.
+- The child process imports `tests.advisor.scenarios` with `backend/` as its working folder.
+
+### Built (MKC-392, development agent)
+
+- **MKC-392.1 (`#473`), item 1:** `answer_why_sourced` calls `load_prompt()` right after `load_record` (404 first) and before the `embedder is None` check, the retrieval and the guard; `build_messages(question, concept, found, prompt)` takes the loaded prompt (its only caller is `answer_why_sourced`). Decision 185.
+- **MKC-392.2 (`#474`), items 3 and 4:** `_pool` is `_DaemonPool("legal-reasons")`: `submit(fn)` starts one daemon thread (`legal-reasons-<n>`) and returns a `concurrent.futures.Future` filled with `set_result` or `set_exception`; `_slots`, the non-blocking acquire, the release in `search()`'s `finally` and the release after a failed `submit` are unchanged. Own red-first test `backend/tests/rag/test_legal_reasons_daemon_pool.py` (3 tests: a daemon thread off the caller's, an error through the `Future`, `submit` does not wait; red `1 failed, 2 passed`: not a daemon). Decision 186 (amends 135 (2)).
+- **MKC-392.3 (`#475`), items 2 and 5:** decisions 185 and 186, 187 "not used"; the closing sentence on row 135 (the 677 ms is `RetrievalTrace.latency_ms` of one live question in MKC-50: the embedding and the keyword, vector and reference searches and the chunk load); ADR 004 (the MKC-367 bullet names the connection; a new MKC-392 bullet); the runbook's section `Legal reasons and "ask why" (MKC-51)` in place; the backlog's new `### MKC-392` entry.
+- **The test agent's red tests are unchanged:** `git diff baeb202 -- backend/tests/rag/test_why_prompt_first.py backend/tests/rag/test_legal_reasons_pool_bounds.py` is empty. No MKC-367 test changed.
+
+### Mutation pass (MKC-392)
+
+Ten hand mutants on `backend/src/mkc/rag/answer.py` (items 1 and 3), one at a time, each reverted; the relevant files only (item 1: `test_why_prompt_first.py`, `test_why_unavailable.py`, `test_why_sourced.py`, `test_why_api.py`, `test_why_policy.py`, `test_why_mutation_gaps.py`, `test_legal_reasons_deadline_gaps.py`, `test_legal_reasons_api.py`; item 3: `test_legal_reasons_pool_bounds.py`, `test_legal_reasons_daemon_pool.py`, `test_legal_reasons_deadline.py`, `test_legal_reasons_deadline_gaps.py`, `test_legal_reasons_never_fail.py`). Baseline green.
+
+- Before the gap test: 10 tried, 6 killed, 4 survived. After: 10 tried, 7 killed, 3 survived.
+- Killed: M2 prompt read after the retrieval; M3 prompt read after the guard; M4 prompt read before the record (an unknown record would be 503, not 404); M6 non-daemon thread (the subprocess test); M9 a worker error turned into a `None` result; M10 `submit` joins its thread.
+- M1 prompt read after the `embedder is None` check: survived (the route is 503 either way), killed by the gap test `backend/tests/rag/test_why_prompt_first_mutation_gaps.py` (no embedder and a missing prompt raise `PromptUnavailableError`, the order `answer_why`'s docstring pins).
+- M5 `build_messages` reads the prompt again instead of using the one passed in: NE (the same file, read twice; it differs only if the file changes between the two reads).
+- M7 no `set_running_or_notify_cancel` check: E (no caller cancels the future; `legal_reasons_within` only waits on `result(timeout=...)`).
+- M8 `except Exception` instead of `BaseException` in the worker: NE (only a `KeyboardInterrupt` or `SystemExit` raised inside a search would leave the future open; the caller still answers `unavailable` at its deadline).
+- Real bugs: none.
+
+### For the status doc (MKC-392)
+
+- **MKC-392 done** (lane D, wave 12): "ask why" reads and checks its prompt before it spends (a missing or broken prompt answers 503 with no embedding, guard decision or model call; decision 185); the legal-reasons searches run on daemon threads, at most two at once, so a hung call never holds a pod's shutdown (decision 186, amends 135 (2)); decision 135's 677 ms reworded as one live question's whole retrieval. Decision 187 not used. Spend: none (no live call).
+- **Legal reasons deadline (MKC-367) section, item 2's line:** a call that outlives the deadline holds its worker thread, its session and one database connection (in an open transaction) until the provider's own timeout ends it: at most two connections; at exit the daemon thread ends with the process and its connection closes (the search only reads).
+
+### MKC-52 (wave 11, merged as `0c36f06`, PR #427)
 
 - `MKC-52` (`#52`), E7 RAG evaluation (feature 74): built by the development agent (state: Testing once the PR is open; the PR body names the head and every commit). The test agent's red tests: `a796654` (mode switch), `0b4e3c2` (metrics, question set), `baf97d3` (runner, judge, report; 629 lines, over 200: disclosed in the PR), `1ba0d5d` (CLI), `f8fcda6` (pins made explicit; the red head). Sub-issues `#414` (MKC-52.1, mode switch), `#416` (52.2, the set), `#417` (52.3, metrics, runner, judge, report, CLI), `#418` (52.4, docs), all assigned to `qamran` and linked to `#52`. The test agent's red tests are unchanged since the red head `f8fcda6` (`git diff f8fcda6 -- backend/tests/rag/test_retriever_modes.py backend/tests/eval/test_e7_metrics.py backend/tests/eval/test_e7_set.py backend/tests/eval/test_e7_runner.py backend/tests/eval/e7_fixtures.py` is empty), except the docstring of `backend/tests/eval/test_e7_cli.py`, which the test agent itself corrected in the mutation pass (ruling 1 on the development agent's questions: E7 does not replay; no test code changed), and `test_mkc_eval_e7_offers_its_options` in that file, changed by the development agent after CI's `backend` job failed it: Typer forces a Rich terminal when `GITHUB_ACTIONS` is set, Rich then styles the `-` and `-split` of an option apart with ANSI codes, so `"--split" in result.output` was false in CI only; the test now strips the ANSI style codes before the same four option checks (reason in the PR body).
 - Success criterion 3 (MKC-365's scope names the E7 live run, the gold-passage verification with hours logged, and setting `MKC_RAG_MIN_COSINE`) is already met in issue #365's body (read 03.12.2026: its "E7 (MKC-52)" and "MKC-51" scope bullets); no test can read GitHub, so the PR body cites it.
@@ -255,11 +321,20 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. Review of the MKC-52 PR once `gh pr checks` is green (the mutation pass is done: "Mutation pass (MKC-52)").
+1. MKC-392: built, mutation pass done, pushed, the PR open; review round 1's finding F1 fixed in this file; next: the re-review (lane file only), then the merge.
 2. Then MKC-394 in this lane.
 
 ## Recent log
 
+- **04.12.2026 22:21** Test agent: MKC-392 (`#392`): review round 1 (Fable, 22:19, comment 7424539113) FAIL on F1: this file's "Next steps" item 1 and "Recent log" were not current at `a995f01`. Fixed here ("Next steps", the two missing log entries, this entry); docs-only gate, one push, `#392` and `#473`–`#475` back to Testing; next: the re-review. No new mutation pass (decision 162).
+- **04.12.2026 21:56** Test agent: MKC-392 (`#392`): this file in its final state for the first push (`a995f01`); after it the one gate (`pre-PR gate: all steps passed`, `3904 passed, 5 skipped, 24 deselected, 7 warnings`), the push and the PR (opened 22:08), `#392` and `#473`–`#475` in Testing.
+- **04.12.2026 21:56** Test agent: MKC-392 (`#392`): mutation pass (`95ee8a7`): 10 tried, 6 killed before and 7 after the gap test `backend/tests/rag/test_why_prompt_first_mutation_gaps.py`; survivors M5 (NE), M7 (E), M8 (NE); no real bug (see "Mutation pass (MKC-392)").
+- **04.12.2026 21:47** Development agent: MKC-392.3 (`#475`): decisions 185 and 186 (187 not used), the closing sentence on row 135, ADR 004, the runbook section in place, the backlog entry, this file's "Built" and "For the status doc" sections. `tests/rag tests/advisor tests/eval/test_e7_product_path.py tests/safeguards`: `884 passed, 2 deselected, 5 warnings in 70.85s (0:01:10)`; every `scripts/check_*.py` exits 0; `markdownlint-cli2@0.18.1` on the five changed Markdown files: `Summary: 0 error(s)`. Built; waiting for the test agent's mutation pass.
+- **04.12.2026 21:44** Development agent: MKC-392.2 (`#474`): `_pool` is `_DaemonPool` (one daemon thread per accepted search, `submit` returns a `Future`; `_slots` and `SEARCH_WORKERS` unchanged). The two red files, the daemon-pool test and the MKC-367 deadline, never-fail, API and docs tests: `67 passed in 19.94s`; `ruff check`, `ruff format --check`, `mypy` on `answer.py` clean.
+- **04.12.2026 21:43** Development agent: MKC-392.2 (`#474`): own red test `backend/tests/rag/test_legal_reasons_daemon_pool.py` (the pool runs a search on a daemon thread, an error comes back through the `Future`, `submit` does not wait): `1 failed, 2 passed in 0.64s` (the search ran on a non-daemon thread).
+- **04.12.2026 21:42** Development agent: MKC-392.1 (`#473`): `answer_why_sourced` reads the prompt after `load_record` and before the embedding; `build_messages` takes the loaded prompt. `tests/rag/test_why_prompt_first.py`, the why, deadline-gaps, docs and E7 product-path tests and `tests/safeguards`: `193 passed, 1 warning in 31.62s`. Sub-issues `#473`–`#475` created; answers 11–12 recorded.
+- **04.12.2026 21:36** Test agent: MKC-392 (`#392`): the pool's red test committed (`backend/tests/rag/test_legal_reasons_pool_bounds.py`: the hung search's child exit, the full pool's refusal without waiting); the red head is this commit.
+- **04.12.2026 21:36** Test agent: MKC-392 (`#392`): red tests `backend/tests/rag/test_why_prompt_first.py` (7) and `backend/tests/rag/test_legal_reasons_pool_bounds.py` (2): `6 failed, 3 passed in 23.05s`; header switched to MKC-392, the coordinator's rulings recorded.
 - **03.12.2026 21:43** Development agent: MKC-52.3 (`#417`): CI's `backend` job failed `tests/eval/test_e7_cli.py::test_mkc_eval_e7_offers_its_options` (`1 failed, 3396 passed`; the help text carried ANSI codes that split `--split` because Typer forces a Rich terminal under `GITHUB_ACTIONS`). Reproduced locally with `GITHUB_ACTIONS=true` (`1 failed`); the test now strips the ANSI style codes before the option checks; `GITHUB_ACTIONS=true uv run pytest tests/eval/test_e7_cli.py -q`: `3 passed in 1.78s`; without it: `3 passed in 1.72s`.
 - **03.12.2026 20:29** Test agent: MKC-52 (`#52`): mutation pass (22 tried, 17 killed, 5 survived; all 5 killed by `backend/tests/eval/test_e7_mutation_gaps.py`, `5 passed in 4.25s`); the four rulings on the development agent's questions recorded; the `test_e7_cli.py` docstring corrected (E7 does not replay); `tests/eval/test_e7_cli.py tests/eval/test_e7_mutation_gaps.py tests/eval/test_e7_report_notes.py`: `10 passed in 2.80s`.
 - **03.12.2026 20:25** Test agent: MKC-52 (`#52`), coordinator ruling 4: the judged report's note in `e7._notes` (a production edit by the test agent, granted by the coordinator); `uv run pytest tests/eval -q -p no:cacheprovider -k e7`: `80 passed, 176 deselected in 14.07s`.
