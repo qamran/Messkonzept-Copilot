@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 04.12.2026, 18:42
+**Last updated:** 04.12.2026, 18:44
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-452` (`#452`), E8 form: 422 instead of 500 for anchors (PR #451 review notes 1–5). One Opus agent does the whole ticket (ruling 2). Red tests, the fix and the docs committed; next: the mutation pass, the gate, the push and the PR. Sub-issue MKC-452.1 (`#463`, `In progress`). No live call, no migration, no new dependency.
+- `MKC-452` (`#452`), E8 form: 422 instead of 500 for anchors (PR #451 review notes 1–5). One Opus agent does the whole ticket (ruling 2). Red tests, the fix, the docs and the mutation pass committed; next: the gate, the push and the PR. Sub-issue MKC-452.1 (`#463`, `In progress`). No live call, no migration, no new dependency.
 
 ### Coordinator rulings (MKC-452, 04.12.2026)
 
@@ -48,6 +48,21 @@ One new file, **`backend/tests/eval/test_e8_form_422.py`** (5 tests; it reuses t
 - **After the fix:** `uv run pytest tests/eval/test_e8_form_422.py -q`: "5 passed in 1.19s"; `uv run pytest tests/eval/ -q -k "e8_form"`: "88 passed, 434 deselected in 7.72s"; `ruff check`, `ruff format --check` and `mypy` on `eval_sets.py` clean. The red tests are unchanged.
 
 - **Docs:** decisions 177 and 178 "not used" in design section 18 (a bug fix; no ADR); the backlog's new MKC-452 entry; the runbook's "E8 disagreements form (MKC-355)" section has a "Known limits (MKC-452)" list (notes 3–5, and the anchor case).
+
+### Mutation pass (MKC-452, on head `cd3c71c`)
+
+One mutant at a time on `backend/src/mkc/api/eval_sets.py` (the changed lines of `_write_answer`, and `_cut_nulls`'s dash check for ruling 4), each run with `uv run pytest -q -x` against `tests/eval/test_e8_form_422.py`, `test_e8_form_one_verified_key.py`, `test_e8_form_one_key_mutation_gaps.py`, `test_e8_form_details.py`, `test_e8_form_api.py` and `test_e8_form_mutation_gaps.py`; the file restored after each (`git status` clean after the pass). Baseline of these files: "88 passed in 7.38s".
+
+- **Tried: 6, killed: 6, survived: 0.** No gap test needed; no real bug; no production code changed.
+
+| Id | Mutant | Killed by |
+|---|---|---|
+| M1 | `_insert` back outside the `try` (the code before the fix) | `test_a_layout_the_form_cannot_change_answers_422[anchored]` |
+| M2 | the `except` narrowed to `ValueError` | `test_a_layout_the_form_cannot_change_answers_422[anchored]` |
+| M3 | the encode without the None check | `test_a_layout_the_form_cannot_change_answers_422[first-dash]` |
+| M4 | `_cut_nulls`'s "nothing before the key" check dropped (MKC-440's M5) | `test_a_null_on_the_first_items_dash_line_is_not_cut[keys0]` |
+| M5 | `_insert` called on a None cut | `test_a_layout_the_form_cannot_change_answers_422[first-dash]` |
+| M6 | an error in the re-read accepted as the wanted set | `test_a_layout_the_form_cannot_change_answers_422[anchored]` |
 
 ### For the status doc (MKC-452; the coordinator writes it)
 
@@ -590,7 +605,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. MKC-452: the fix, the docs, the mutation pass, the gate, the push and the PR. MKC-440 merged on 04.12.2026 as `7a78596` (PR #451). MKC-355 merged on 03.12.2026 as `df72f06` (PR #429); MKC-440 is its follow-up for the duplicate `verified` key.
+1. MKC-452: the gate, the push and the PR; then the review agent (Fable). MKC-440 merged on 04.12.2026 as `7a78596` (PR #451). MKC-355 merged on 03.12.2026 as `df72f06` (PR #429); MKC-440 is its follow-up for the duplicate `verified` key.
 2. Done (MKC-48 merged as `004a612`), kept for the record: MKC-48: PR #359; review round 1 FAIL (two stale doc lines, note N1), fixes in this round; then the re-check. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. MKC-317's two facts have their `stated` items (`6baaabe`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
 3. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
@@ -602,6 +617,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **04.12.2026 18:44** Agent (MKC-452): mutation pass on head `cd3c71c`: 6 hand mutants on `mkc/api/eval_sets.py`, 6 killed, 0 survived (MKC-440's M5 now killed by `test_a_null_on_the_first_items_dash_line_is_not_cut`). Baseline "88 passed in 7.38s".
 
 - **04.12.2026 18:42** Agent (MKC-452.1): docs: decisions 177–178 not used, the backlog's MKC-452 entry, the runbook's known limits (PR #451 notes 3–5).
 
