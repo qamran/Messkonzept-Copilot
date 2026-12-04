@@ -16,6 +16,8 @@ export interface QuotedPassage {
   url: string
   source_ref: string
   quote: string
+  /** MKC-394 (decision 191): the sentences that best match the query; an older backend sends none. */
+  excerpt?: string
   guard: Guard
 }
 
