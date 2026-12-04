@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 04.12.2026, 02:06
+**Last updated:** 04.12.2026, 09:05
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -554,7 +554,7 @@ User choices:
   - both routes: any signed-in user (401 without a token), GET only (405 otherwise), no model call; a citation is the record's `document_hash` and the body's `source.page`; the approver (`approved_by`) is never sent
   - the page `/catalogue`: the table "LBS comparison" (a column per operator, a row per code), the concepts without a code, then the concepts per operator; every code carries "(stated)" or "(inferred)", and anything not `stated` reads "(inferred)"
 - **From the data, never hard-coded:** columns, rows and operators come from the stored records; the "Berlin 4.4 ≈ SachsenNetze 3-5" row appears only when both records carry the same code. Today only Berlin has committed records, so the table has one operator column.
-- **Not built:** operator labels (the page shows the operator id; a label list belongs with lane A's operator config) and the public access (MKC-43).
+- **Not built:** operator labels (the page shows the operator id; a label list belongs with lane A's operator config) ; the public access was built later in MKC-43 (see "Public demo (MKC-43)").
 - **Tests:** the test agent's red tests (`tests/catalogue/test_catalogue_api.py`, `test_catalogue_comparison.py`; `lib/catalogue.test.ts`, `CataloguePage.test.tsx`, `App.catalogue.test.tsx`), the development agent's `test_catalogue_operators.py` (ruling 1, decision 119 (3)), and the mutation pass's `test_catalogue_view_mutants.py` (rows sorted by code whatever the storage order; the concept key is the record column) and `lib/catalogue.marker.test.ts` (an unknown provenance reads "(inferred)"). Mutation pass: 52 tried, 44 killed, 8 survived (3 real gaps, now killed; 4 near-equivalent; 1 equivalent); details in `handoff/lane-f.md`.
 - **LLM spend (MKC-41):** EUR 0 (no model call).
 

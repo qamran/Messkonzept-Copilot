@@ -58,7 +58,7 @@ Lanes never touch each other's packages. A few files are shared by design. Each 
 | Agent | Model | Per | Job | Never does |
 |---|---|---|---|---|
 | **Coordinator** (the main session) | Opus 5.5 | 1 | picks the wave, sets the lanes up, creates worktrees, owns the shared files, runs the merge queue, pushes `turing`, approves the deploy gates, writes `HANDOFF.md`, reports to the user | write lane code |
-| **Test agent** | Opus 5.5 (or Sonnet for small tickets) | 1 per lane | reads the ticket and the design; **before the dev agent starts**, writes the acceptance tests for every success criterion (red, committed on the lane branch); at the end, runs a mutation pass on the dev agent's code and reports surviving mutants | write or fix production code |
+| **Test agent** | Opus 5.5 (or Sonnet for small tickets) | 1 per lane | reads the ticket and the design; **before the dev agent starts**, writes the acceptance tests for every success criterion (red, committed on the lane branch); before the branch is first pushed, runs a mutation pass on the dev agent's code and reports surviving mutants (decision 162) | write or fix production code |
 | **Dev agent** | Opus 5.5 | 1 per lane | plans the ticket, makes the sub-issues, writes its own unit tests first, makes the acceptance tests green, keeps `handoff/lane-<x>.md`, runs the pre-PR gate, opens the PR | change the test agent's tests without saying why in the PR; touch another lane's package |
 | **Review agent** | Fable | 1 per PR | the AGENTS.md checklist, item by item; merges on PASS | start before CI is green; write code |
 
