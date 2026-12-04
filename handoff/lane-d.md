@@ -1,18 +1,45 @@
 # Lane D: RAG
 
-**Last updated:** 04.12.2026, 22:21
+**Last updated:** 05.12.2026, 00:35
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` (merged, PR #216) → `MKC-51` (merged, PR #358) → `MKC-367` (merged, PR #385) → `MKC-52` (merged, PR #427) → `MKC-392` (wave 12, now) → `MKC-394`
-- **Branch and worktree:** `mkc-392-ask-why-prompt-first` in `mkc-lanes\lane-d` (cut from `main` `cd88e01`); lane DB `mkc_lane_d`
-- **Owns (wave 12 grants, MKC-392):** the `mkc/rag/` ask-why and legal-reasons module (`backend/src/mkc/rag/answer.py`: `answer_why` and the pool); their tests (new files; changes to MKC-367's tests only with a reason in the PR body); ADR 004; the runbook's ask-why/legal-reasons section (in place); design section 18 rows 185–187 and the closing sentence on row 135; the backlog's MKC-392 entry; this file
-- **Decision numbers:** 185–187 (wave 12; unused ones marked "not used"); 152–154 (wave 11); 135–137 (wave 10); 127–129 (wave 9)
+- **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` (merged, PR #216) → `MKC-51` (merged, PR #358) → `MKC-367` (merged, PR #385) → `MKC-52` (merged, PR #427) → `MKC-392` (merged, PR #476) → `MKC-394` (wave 12, now)
+- **Branch and worktree:** `mkc-394-legal-reasons-specific` in `mkc-lanes\lane-d` (cut from `main` `7c25b82`); lane DB `mkc_lane_d`
+- **Owns (wave 12 grants, MKC-394):** `backend/src/mkc/rag/` (answer, retrieval ranking); the advisor route's lines that pass the recommended concept to the legal reasons; wherever the legal reasons render in the frontend (`frontend/src/components/advisor/WhyPanel.tsx`, `frontend/src/lib/why.ts`; `frontend/src/pages/advisor/**`); their tests (new files; changes to existing tests only with a reason in the PR body); ADR 004 if a decision changes it; the runbook's legal-reasons section (in place); design section 18 rows 191–193; the backlog's MKC-394 entry; this file
+- **Decision numbers:** 191–193 (wave 12, MKC-394; unused ones marked "not used"); 185–187 (wave 12, MKC-392); 152–154 (wave 11); 135–137 (wave 10); 127–129 (wave 9)
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 
-- `MKC-392` (`#392`), "ask why" reads its prompt first; the legal-reasons pool's shutdown (PR #385 review notes 1–5; wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-392)"). Development agent: sub-issues `#473` (MKC-392.1, the prompt first), `#474` (392.2, the pool's daemon workers), `#475` (392.3, the docs), assigned to `qamran`, on the board, linked to `#392`, In progress. Built: code and docs committed (see "Built (MKC-392, development agent)"). Test agent: mutation pass done, one gap test committed (see "Mutation pass (MKC-392)"). Pushed; the PR opened at 22:08 (the PR body names the head and every commit). Review round 1 (22:19): FAIL on one docs finding, F1 (this file's "Next steps" and "Recent log" were not current at the head); the coordinator moved `#392` and `#473`–`#475` back to In progress. Fixed in this file; docs-only gate, push, `#392` and `#473`–`#475` back to Testing; next: the re-review.
+- `MKC-394` (`#394`), legal reasons short and specific to the concept (wave 12 coordinator issue MKC-442). Test agent: red tests being committed (see "Red tests (MKC-394)"); not pushed. Next: the development agent creates the sub-issues and builds.
+
+### Coordinator rulings (MKC-394, 05.12.2026)
+
+1. **Decision block 191–193.** Mark unused numbers "not used".
+2. **Item 2 (query):** the legal-reasons query is built from the recommended concept (its title, its meter purposes, e.g. Abgrenzungsmessung, Erzeugungsmessung, Speicher) and the confirmed site facts, not from the site facts alone. Today it is `legal_query(facts)` in `mkc/rag/answer.py`; the concept must reach it from the advisor's recommendation (follow the call path; keep the route's response shape). Two concepts with different meters and facts get different queries; the query stays bounded in length (`MAX_QUESTION_CHARS` or the tsquery limit). Red first.
+3. **Item 3 (definitions list):** a chunk that is a pure definitions list (MsbG § 2, detect it from the chunk's paragraph/section metadata or its shape, say which) ranks below a specific chunk unless the query names one of its defined terms. Red-first fixture test: a definitions chunk and a specific chunk, the specific one ranks first.
+4. **Item 1 (excerpt):** each passage carries a bounded excerpt (the sentences that best match the query, at most about 400 characters, cut on sentence boundaries) and the full Absatz behind a "show all" toggle in the advisor page. API: add an `excerpt` field beside the existing text (additive; old clients unaffected). Red-first tests: pytest for the excerpt (bounded, sentence-cut, matches the query's terms) and vitest for the toggle.
+5. **No live call.** Replay, fakes and fixtures only (the user's rule; "one live smoke check only with the coordinator's go": not given in this ticket; MKC-365 checks it live). The criterion "checked on replay or fixtures" is met by the fixture tests.
+6. Grants: `backend/src/mkc/rag/` (answer, retrieval ranking), the advisor route that passes the recommendation to the legal reasons (only the lines that pass the concept), `frontend/src/pages/advisor/**` or wherever the legal reasons render, their tests (new files; changes to existing tests only with a reason in the PR body), ADR 004 if a decision changes it, the runbook's legal-reasons section (in place), design section 18 rows 191–193, the backlog's MKC-394 entry, `handoff/lane-d.md` (header switched to MKC-394).
+7. **Decision 162:** production logic changes, so the test agent's mutation pass (at most **12** mutants, items 2, 3 and 4's excerpt) runs on the finished branch before the first push.
+8. Never `HANDOFF.md` or the status doc. No migration (head `0021`); ask first if the ranking needs a stored column.
+9. **One push for the first version:** the lane file reaches its final state in the last commit before the one gate and the one push, with "In progress", "Next steps" and "Recent log" all current and no line naming "this commit" as the push point. Re-read the whole lane file against the head before the push (PR #476 F1, PR #480 drift).
+
+### Red tests (MKC-394)
+
+Command: from `backend/` with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d`, `uv run pytest <file> -q -p no:cacheprovider`. Each output is from before its commit. Until the code exists, `mypy` reports the missing `mkc.rag.excerpt` module and the unknown `concept` keyword in these files (red phase only).
+
+- `backend/tests/rag/test_legal_excerpt.py` (item 1, ruling 4; 8 tests): `8 failed in 2.18s`. Six unit tests fail on `ModuleNotFoundError: No module named 'mkc.rag.excerpt'`; the two route tests on the missing `excerpt` field (`isinstance(None, str)`). Cases: the bound is an int of at most 400; a long Absatz gives its matching (7th) sentence, whole, within the bound; "Nr. 2" and "z. B." do not end a sentence; a text that fits is its own excerpt; no matching term still gives whole sentences; one sentence longer than the bound (MsbG § 2's shape) still holds the bound and keeps the term asked for; the recommend route's passages carry `excerpt` beside the unchanged `quote`; a long stored Absatz comes back with `quote` whole and a shorter `excerpt`.
+
+### Pinned interfaces (MKC-394)
+
+- `mkc.rag.excerpt.excerpt(text: str, query: str) -> str` and `mkc.rag.excerpt.MAX_EXCERPT_CHARS: int` (0 < bound <= 400). The excerpt is whole sentences of `text` in text order (an ellipsis "…" may join non-adjacent ones), never empty, within the bound; a text that fits is returned unchanged. Inside one over-long sentence the cut is free, but the query's term stays in.
+- `mkc.rag.passages.QuotedPassage` gains `excerpt: str` (additive); `quote` stays the stored chunk text, unchanged.
+
+### MKC-392 (wave 12, merged as `1b86227`, PR #476, 04.12.2026 22:29)
+
+- "Ask why" reads its prompt first (decision 185); the legal-reasons searches run on daemon threads (decision 186); decision 187 not used. Its sections follow.
 
 ### Coordinator rulings (MKC-392, 04.12.2026)
 
@@ -321,11 +348,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-392: built, mutation pass done, pushed, the PR open; review round 1's finding F1 fixed in this file; next: the re-review (lane file only), then the merge.
-2. Then MKC-394 in this lane.
+1. MKC-394: the test agent commits the red tests (items 1, 2 and 3); then the development agent creates the sub-issues and builds; then the test agent's mutation pass (at most 12 mutants), the one gate and the one push.
 
 ## Recent log
 
+- **05.12.2026 00:35** Test agent: MKC-394 (`#394`): header switched to MKC-394 (branch `mkc-394-legal-reasons-specific`, cut from `main` `7c25b82`), the coordinator's rulings recorded; MKC-392 recorded as merged (PR #476, merge commit `1b86227`, 04.12.2026 22:29 from git). Red test `backend/tests/rag/test_legal_excerpt.py` (item 1): `8 failed in 2.18s`.
 - **04.12.2026 22:21** Test agent: MKC-392 (`#392`): review round 1 (Fable, 22:19, comment 7424539113) FAIL on F1: this file's "Next steps" item 1 and "Recent log" were not current at `a995f01`. Fixed here ("Next steps", the two missing log entries, this entry); docs-only gate, one push, `#392` and `#473`–`#475` back to Testing; next: the re-review. No new mutation pass (decision 162).
 - **04.12.2026 21:56** Test agent: MKC-392 (`#392`): this file in its final state for the first push (`a995f01`); after it the one gate (`pre-PR gate: all steps passed`, `3904 passed, 5 skipped, 24 deselected, 7 warnings`), the push and the PR (opened 22:08), `#392` and `#473`–`#475` in Testing.
 - **04.12.2026 21:56** Test agent: MKC-392 (`#392`): mutation pass (`95ee8a7`): 10 tried, 6 killed before and 7 after the gap test `backend/tests/rag/test_why_prompt_first_mutation_gaps.py`; survivors M5 (NE), M7 (E), M8 (NE); no real bug (see "Mutation pass (MKC-392)").
