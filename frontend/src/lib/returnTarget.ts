@@ -4,10 +4,22 @@
 
 export const RETURN_PARAM = 'redirect_url'
 
-/** The checked return target: a path starting with exactly one "/", else "/". */
+/**
+ * The checked return target as a path (path, query and hash), else "/". Decided as the browser
+ * reads the URL, not by its prefix: it must resolve to this site's origin ("//host", "/\host",
+ * "/<tab>/host", "https:" and "javascript:" do not), and be written as a path or as an absolute
+ * URL on this site (a bare "runs" is refused).
+ */
 export function safeReturnTarget(target: string | null | undefined): string {
-  if (!target || !target.startsWith('/') || target.startsWith('//') || target.startsWith('/\\')) return '/'
-  return target
+  const origin = window.location.origin
+  if (!target || !(target.startsWith('/') || target.startsWith(`${origin}/`))) return '/'
+  let url: URL
+  try {
+    url = new URL(target, origin)
+  } catch {
+    return '/'
+  }
+  return url.origin === origin ? url.pathname + url.search + url.hash : '/'
 }
 
 /** The sign-in route that returns to `target` afterwards. */

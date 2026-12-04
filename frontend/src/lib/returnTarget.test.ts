@@ -5,7 +5,18 @@ import { safeReturnTarget, signInPath } from './returnTarget'
 // MKC-393 item 2 (development agent): the checked target and the sign-in path round trip.
 
 describe('safeReturnTarget', () => {
-  it.each([null, undefined, '', 'runs', 'https://evil.example', '//evil.example', String.raw`/\evil.example`])(
+  it.each([
+    null,
+    undefined,
+    '',
+    'runs',
+    'https://evil.example',
+    '//evil.example',
+    String.raw`/\evil.example`,
+    '/\t/evil.example', // browsers drop tabs and newlines: "//evil.example"
+    '/\n/evil.example',
+    'javascript:alert(1)',
+  ])(
     'falls back to "/" for %s',
     (target) => {
       expect(safeReturnTarget(target)).toBe('/')
@@ -14,6 +25,10 @@ describe('safeReturnTarget', () => {
 
   it('keeps a same-site path with its query and hash', () => {
     expect(safeReturnTarget('/review?mode=records&key=11#history')).toBe('/review?mode=records&key=11#history')
+  })
+
+  it('turns an absolute URL on this site into its path', () => {
+    expect(safeReturnTarget(`${window.location.origin}/runs?x=1#h`)).toBe('/runs?x=1#h')
   })
 })
 

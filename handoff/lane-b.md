@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 04.12.2026, 23:04
+**Last updated:** 04.12.2026, 23:08
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -746,6 +746,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **04.12.2026 23:08** Development agent: MKC-393.1 `safeReturnTarget` decides by origin, not by prefix: `new URL(target, origin)` must keep this origin (a tab or newline after the `/`, which browsers drop, made `/<tab>/evil.example` pass the prefix check); a same-origin absolute URL becomes its path. Red first: `Tests  3 failed | 10 passed (13)`; green: `npx vitest run src/lib/returnTarget src/App src/components/RequireAdmin` `Tests  30 passed (30)`.
 - **04.12.2026 23:04** Development agent: docs: decisions 188 to 190 (design section 18), the backlog's MKC-393 entry, the runbook section "Invalid catalogue records in `/review` (MKC-393)"; this file: the coordinator's answers 11 to 13, the build, the changed test, the status-doc facts, follow-ups, next steps. `pytest tests/catalogue/test_review_pages_docs.py tests/catalogue/test_invalid_record_detail_body.py -q`: `10 passed in 2.54s`; markdownlint on the four docs `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0. Next: the test agent's mutation pass (decision 162), then the gate and the push.
 - **04.12.2026 23:01** Development agent: MKC-393.3 frontend: `fetchRecord` throws `CatalogueRefused` (status and `detail`); `invalidBodyOf` reads a 409 with a `body_hash` as the invalid-record view (a 409 without one stays the load error, review N3). "Catalogue records" lists the `invalid` records after the valid ones (`Concept <key>`, status "invalid"); the invalid card shows "not a valid record" with the JSON toggle and "Revise" (form from the stored body, `If-Match` = the 409's `body_hash`), or, when the key fields cannot be read (`keyReadable`), "can only be repaired by script" with the runbook section and no form. Frontend at this commit: typecheck and lint pass; `npx vitest run`: `Test Files  104 passed (104)`, `Tests  559 passed (559)`.
 - **04.12.2026 23:01** Development agent: MKC-393.2 items 3 and 4: one read-only `RecordBody` for the current and earlier bodies shows applications, meters with their types, components, formulas with their provenance, LBS codes and footnotes; a body that fails `isRecordBody` (`frontend/src/lib/recordBody.ts`, a structural check of `MesskonzeptDraft` that accepts an LBS `rationale` of null) reads "not a valid record" with a "Show the stored JSON" toggle; `BodyBoundary` around each body shows "This body could not be shown." (`role="alert"`). Own test `recordBody.test.ts` (13). `npx vitest run src/pages/ReviewPage src/components/review`: only the item 5 files fail (9 tests, next commit).
