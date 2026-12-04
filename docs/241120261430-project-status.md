@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 04.12.2026, 13:04
+**Last updated:** 04.12.2026, 14:02
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -258,8 +258,9 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 164–166 | lane G, CI and workflow-check follow-ups (MKC-439); 166 not used | 12 |
 | 167 | lane G, docs-only gate tests (MKC-402); not used | 12 |
 | 168 | lane G, heartbeat test timer race (MKC-448); not used | 12 |
-| 169–170 | lane C, E8 form: one verified key (MKC-440) | 12 |
-| 171– | later tickets: the coordinator assigns a block when a ticket starts | 12 |
+| 169–170 | lane C, E8 form: one verified key (MKC-440); 170 not used | 12 |
+| 171–173 | lane A, evaluation runners ready for the live run (MKC-436) | 12 |
+| 174– | later tickets: the coordinator assigns a block when a ticket starts | 12 |
 
 ## Open items
 
@@ -754,3 +755,12 @@ User choices:
 - **What changed (tests only, no change in `mkc/worker/`):** three worker tests that raced a `threading.Timer` now drive each step from a call the worker makes, like MKC-439's `Outage.restore_on_wait`: the heartbeat test (ageing after the heartbeat thread's first write), the SIGTERM test (raised from the first `run_once`, after the handler is installed), the outage shutdown test (from the worker's first `wait`). `tests/worker/test_timer_races.py` slows one worker step by 1.0 s and fails on the old forms (3 failed), passes on the new.
 - **Left, with reasons:** `_run_briefly`'s stopper (cannot race) and two 10 s watchdogs (they only end a hung test). Five wall-clock sleeps that wait on a worker thread are kept as an open note in `HANDOFF.md` (none seen failing).
 - **LLM spend (MKC-448):** EUR 0 (no model call).
+
+## E8 form: one key per answered field (MKC-440)
+
+- **State (04.12.2026):** done (lane C, wave 12): PR #451 merged as `7a78596` and deployed (`cd` run 47338303194: `success`); branch `mkc-440-e8-one-verified-key`, sub-issue MKC-440.1 (#450); decision 169 (amends 150), 170 not used.
+- **What changed (`mkc.api.eval_sets`):** an answer replaces the answered item's null `verified`, `answered_at` and (when sent) `opened_at` lines (`null`, `~` or empty) instead of adding a second key; the new text is re-read with a loader that refuses a repeated key, so any answer that would still repeat one, or a non-null `answered_at` on an open item, is a 422 and the file stays unchanged; a null line with a comment, or on the item's dash line, is refused (422) rather than cut. Reads of the set files still use `yaml.safe_load`. The four set files under `eval/` are unchanged.
+- **Tests:** `test_e8_form_one_verified_key.py` (the test agent's; its pinned-hash guard became a before/after hash so MKC-365's verification pass can change the set files) and `test_e8_form_one_key_mutation_gaps.py`. Mutation pass: 12 tried, 11 killed after one gap test; M5 near-equivalent.
+- **Also:** #355's key line no longer shows `Â·`.
+- **Follow-up:** MKC-452 (an anchored null line or a first-item dash-line null answers 500 instead of 422, nothing written; known limits for the runbook).
+- **LLM spend (MKC-440):** EUR 0 (no model call).
