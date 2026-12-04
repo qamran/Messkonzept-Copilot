@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 04.12.2026, 13:19
+**Last updated:** 04.12.2026, 13:20
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -94,7 +94,6 @@ One mutant at a time on `backend/src/mkc/api/eval_sets.py` (the new logic: `_cut
 ### For the status doc (MKC-440; the coordinator writes it)
 
 - MKC-440 (lane C, wave 12): the E8 form replaces an item's null `verified`, `answered_at` and `opened_at` lines (`null`, `~` or empty) instead of repeating the key; the layout check refuses any repeated key with 422 (decision 169; 170 not used). Sub-issue MKC-440.1 (`#450`). #355's key line fixed on GitHub. The four set files unchanged. No live call, no spend, no migration, no new dependency.
-
 
 ### Open questions (MKC-440, test agent; answered by the coordinator's answers 7 and 8)
 
