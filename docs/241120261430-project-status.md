@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 04.12.2026, 01:51
+**Last updated:** 04.12.2026, 02:04
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -141,7 +141,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-431 done** (lane G, wave 11; PR #434 merged 04.12.2026 01:15 as `f2c886d`; decision 163, amends decision 18; sub-issues MKC-431.1 and 431.2, #432, #433): Vercel builds only production, from `cd`; no PR previews. The user's choice of 04.12.2026, after the `Vercel` preview check failed twice on the Hobby plan's build rate limit (PR #427, PR #430). Its `cd` run 47234748668 deployed the backend (smoke `/api/version` `f2c886d`); its `frontend` job failed on 04.12.2026 (00:24:27Z) on Vercel's `api-deployments-free-per-day` limit ("more than 100"). The next merge's `cd` run 47237428516 (MKC-33, `5e565b0`) deployed the frontend (Vercel aliased the site), which includes this change, so that job was not re-run. Details: section "Vercel production only (MKC-431)". **Spend:** none.
 - **MKC-33 done** (lane H, new, wave 11; PR #435 merged 04.12.2026 01:34 as `5e565b0`, deployed (`cd` run 47237428516: `success`); decisions 158–160; sub-issues MKC-33.1 to 33.3, #409–#411): E5, the safeguard suite (feature 48). `mkc eval e5` runs eleven pass/fail cases with a scripted attacker that obeys every injected instruction; all eleven pass. A harness gap was found and fixed: one model reply could run any number of tool calls; now at most `MKC_ITEM_MAX_CALLS_PER_REPLY` (default 8, decision 158). The first ticket with the mutation pass before the first push (decision 162). Details: section "E5, safeguard suite (MKC-33)". **Spend:** none.
 - **Decision 162** (coordinator, wave 11; the user's choice of 03.12.2026): the test agent's mutation pass runs on the finished branch before its first push, so a ticket needs one gate, one push and one CI run for its first version; about 20 mutants; no pass for a docs-only or single-check-script ticket. In AGENTS.md and ADR 005.
-- **Wave 11 done (04.12.2026; coordinator log MKC-401 #401):** MKC-396, MKC-391, MKC-39, MKC-52, MKC-355, MKC-43, MKC-32, MKC-431 and MKC-33, each merged after a docs-drift pass and a review PASS; decisions 142–163 used, none unused. No live model call in the wave; spend EUR 0. Follow-ups: MKC-402 (PR #400's round 3 notes) and the wave 11 review notes in HANDOFF.md's "Next steps". **Next:** wave 12 per the backlog's "Roadmap by wave".
+- **Wave 11 done (04.12.2026; coordinator log MKC-401 #401):** MKC-396, MKC-391, MKC-39, MKC-52, MKC-355, MKC-43, MKC-32, MKC-431 and MKC-33, each merged after a docs-drift pass and a review PASS; decisions 142–163 used, none unused. No live model call in the wave; spend EUR 0. Follow-ups: MKC-402 (PR #400's round 3 notes) and, from the wave 11 reviews, MKC-436 (evaluation runners before the live run), MKC-437 (E5), MKC-438 (public demo), MKC-439 (CI, workflow checks, production settings) and MKC-440 (E8 form), opened 04.12.2026.md's "Next steps". **Next:** wave 12 per the backlog's "Roadmap by wave".
 
 ## Key documents
 
