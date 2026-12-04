@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 04.12.2026, 02:06
+**Last updated:** 04.12.2026, 16:39
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -41,7 +41,7 @@ This is the living status document. It is updated whenever a decision is made or
   - `scripts/check_helm.py` (static chart rules) and `scripts/kind_smoke.sh` (install on kind)
   - CI job `kind`: `helm lint --strict` and the kind smoke test; a required check on `main`; `publish` needs it
 - **MKC-10 details** (continuous deployment, merged in PR #109; plan `docs/superpowers/plans/251120261710-mkc-10-cd.md`), sub-issues MKC-10.1 (#106), 10.2 (#105), 10.3 (#104), 10.4 (#107), 10.5 (#108):
-  - `MKC_CORS_ORIGIN_REGEX`: the Vercel previews pass CORS and the `azp` check (decision 45; since 04.12.2026 Vercel builds no previews, decision 163, so the pattern matches no deployment; it stays set on the VM)
+  - `MKC_CORS_ORIGIN_REGEX`: empty in production since 04.12.2026 (decision 164, MKC-439): Vercel builds no previews (decision 163), so only the exact production origin passes CORS and the `azp` check; the setting stays a general mechanism (decision 45)
   - `VersionWarning`: the page warns when the API runs another commit (decision 46); `frontend/vercel.json`
   - VM: user `mkc-deploy` with a forced command (`deploy/vm/mkc-deploy`, commits on `main` only), rights in namespace `mkc` only (Pod Security `restricted`), `/etc/mkc/values.yaml`, Secret `mkc-secrets`
   - `.github/workflows/cd.yml` and `scripts/cd_deploy.sh`: image wait, SSH deploy, smoke test, rollback, then Vercel production (decision 47)
@@ -161,7 +161,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of 163 decision numbers, 67, 70, 73, 113, 117, 120 and 130 not used, is in design doc section 18)
+## Decisions so far (summary; the full log of 173 decision numbers, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168 and 170 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -255,7 +255,12 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 161 | lane G, workflow check gaps (MKC-391) | 11 |
 | 162 | coordinator (mutation pass before the first push, MKC-401) | 11 |
 | 163 | lane G, Vercel production only (MKC-431) | 11 |
-| 164– | later waves: the coordinator assigns blocks when a wave starts | 12 |
+| 164–166 | lane G, CI and workflow-check follow-ups (MKC-439); 166 not used | 12 |
+| 167 | lane G, docs-only gate tests (MKC-402); not used | 12 |
+| 168 | lane G, heartbeat test timer race (MKC-448); not used | 12 |
+| 169–170 | lane C, E8 form: one verified key (MKC-440); 170 not used | 12 |
+| 171–173 | lane A, evaluation runners ready for the live run (MKC-436) | 12 |
+| 174– | later tickets: the coordinator assigns a block when a ticket starts | 12 |
 
 ## Open items
 
@@ -554,7 +559,7 @@ User choices:
   - both routes: any signed-in user (401 without a token), GET only (405 otherwise), no model call; a citation is the record's `document_hash` and the body's `source.page`; the approver (`approved_by`) is never sent
   - the page `/catalogue`: the table "LBS comparison" (a column per operator, a row per code), the concepts without a code, then the concepts per operator; every code carries "(stated)" or "(inferred)", and anything not `stated` reads "(inferred)"
 - **From the data, never hard-coded:** columns, rows and operators come from the stored records; the "Berlin 4.4 ≈ SachsenNetze 3-5" row appears only when both records carry the same code. Today only Berlin has committed records, so the table has one operator column.
-- **Not built:** operator labels (the page shows the operator id; a label list belongs with lane A's operator config) and the public access (MKC-43).
+- **Not built:** operator labels (the page shows the operator id; a label list belongs with lane A's operator config) ; the public access was built later in MKC-43 (see "Public demo (MKC-43)").
 - **Tests:** the test agent's red tests (`tests/catalogue/test_catalogue_api.py`, `test_catalogue_comparison.py`; `lib/catalogue.test.ts`, `CataloguePage.test.tsx`, `App.catalogue.test.tsx`), the development agent's `test_catalogue_operators.py` (ruling 1, decision 119 (3)), and the mutation pass's `test_catalogue_view_mutants.py` (rows sorted by code whatever the storage order; the concept key is the record column) and `lib/catalogue.marker.test.ts` (an unknown provenance reads "(inferred)"). Mutation pass: 52 tried, 44 killed, 8 survived (3 real gaps, now killed; 4 near-equivalent; 1 equivalent); details in `handoff/lane-f.md`.
 - **LLM spend (MKC-41):** EUR 0 (no model call).
 
@@ -708,7 +713,7 @@ User choices:
 - **What changed:**
   - `frontend/vercel.json` sets `"git": {"deploymentEnabled": false}`: Vercel's Git integration builds no branch; production is built and deployed by `cd` with the Vercel CLI, as before (decision 47)
   - `scripts/check_vercel.py` accepts only that form; any other value, a branch map too, gives a `git.deploymentEnabled` problem line
-  - decision 45's `MKC_CORS_ORIGIN_REGEX` stays set on the VM and in `deploy/vm/values-production.yaml` (emptying it is a production change, a follow-up); decision 31's Clerk preview check stands as history
+  - decision 45's `MKC_CORS_ORIGIN_REGEX` stayed set on the VM and in `deploy/vm/values-production.yaml`; emptied in MKC-439 (decision 164); decision 31's Clerk preview check stands as history
 - **Deploy (04.12.2026):** `cd` run 47234748668 deployed the backend (smoke `/api/version` `f2c886d`); its `frontend` job failed at 00:24:27Z on Vercel's `api-deployments-free-per-day` limit ("more than 100", "try again in 24 hours"): the day's previews had used the free plan's deployments before this merge turned them off. The next merge's `cd` run 47237428516 (MKC-33, `5e565b0`) deployed the frontend, which includes this change; that job was not re-run.
 - **No mutation pass:** a single check-script ticket (decision 162).
 - **LLM spend (MKC-431):** EUR 0 (no model call).
@@ -723,3 +728,55 @@ User choices:
 - **Mutation pass (decision 162, before the first push):** 20 tried, 14 killed, 6 survived; after 6 gap tests 20 killed; no real bug.
 - **For MKC-365 and MKC-53:** E5 against a live model, and the re-run after Phase 7.
 - **LLM spend (MKC-33):** EUR 0 (no live call). No migration, no new dependency. User verification time: 0 h.
+
+## Wave 12 (coordinator issue MKC-442)
+
+- **State (04.12.2026):** in progress, one ticket at a time. Done and deployed: MKC-439 (PR #446), MKC-402 (PR #447), MKC-448 (PR #449), MKC-440 (PR #451), MKC-436 (PR #456); their sections follow. Next: MKC-457, MKC-452, MKC-437, MKC-438, MKC-392, MKC-393, MKC-394, MKC-34, MKC-35. Decisions 164–173 (166, 167, 168, 170 not used). No live model call, no spend.
+
+## CI and workflow-check follow-ups (MKC-439)
+
+- **State (04.12.2026):** done (lane G, wave 12): PR #446 merged as `28a2ca5` and deployed (`cd` run 47309713676: `success`); branch `mkc-439-ci-followups`, sub-issues MKC-439.1 to 439.3 (#443–#445); decisions 164 and 165, 166 not used. Review round 1 FAIL (ADR 002's decision 45 paragraph still in the present tense), round 2 PASS.
+- **What changed:**
+  - the flaky outage tests (`test_tracing.py::test_an_outage_the_worker_waits_out_leaves_a_row`, `test_outage.py::test_database_unavailable_sets_waiting_and_resumes`) restore the database on the worker's first wait after the cut (`Outage.restore_on_wait`), not on a 1-second timer that could beat the worker's first probe; a test with a slow first probe reproduces the old CI failure; no change in `mkc/worker/`
+  - `scripts/check_workflows.py` (decision 165): a pipe after a Vercel CLI install is refused; `gitleaks git` is matched in any spelling; the `git init` rule reads the command's operands, so a redirect after the target is accepted
+  - production `MKC_CORS_ORIGIN_REGEX` is empty (decision 164, amends 45 and 163 (3)): `deploy/vm/values-production.yaml` and `/etc/mkc/values.yaml` (copied by the user before the gate approvals; the session's permission check refused the VM write); `check_helm.py` refuses a non-empty production pattern; decision 45's look-alike-host risk is closed
+  - ADR 002 reads previews in the past tense; a shared test helper `tests.helpers.cli.strip_ansi` replaces the inline ANSI `re.sub` in the E4 and E7 CLI tests; the backspace byte in `handoff/lane-b-next.md` is gone
+- **Production check (04.12.2026 11:04):** `/api/version` reports `28a2ca5`; a CORS preflight from `https://messkonzept-copilot-abc-qamran.vercel.app` gets 400 with no `Access-Control-Allow-Origin`, from `https://messkonzept-copilot.vercel.app` 200 with that origin.
+- **No mutation pass:** a check script, tests, config comments and values (decision 162).
+- **LLM spend (MKC-439):** EUR 0 (no model call).
+
+## Docs-only gate tests (MKC-402)
+
+- **State (04.12.2026):** done (lane G, wave 12): PR #447 merged as `8410f41` and deployed (`cd` run 47322473190: `success`); branch `mkc-402-docs-only-gate-tests`, no sub-issues; decision 167 not used.
+- **What changed:** tests only, in `backend/tests/test_pre_pr.py`, for PR #400's round 3 notes: N10 (an uncommitted rename of code to `.md` runs the full gate: `--no-renames` in `tree_changes`), N11 (real deletions of code, unstaged, staged and committed, run the full gate; the old `deleted` case ended in the same state as `restored` and was removed), N12 (a failing git call never reads as docs-only and leaves no marker, through a `git` stub that fails one call). `scripts/pre_pr.sh` is unchanged.
+- **Evidence:** 10 hand mutants of `scripts/pre_pr.sh` (dropping `--no-renames`, `--diff-filter=d`, `|| return 1` ↔ `|| return 0`), each killed by a named test; the review re-ran 7 of them, all killed.
+- **Found on the way:** `test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll` failed once in the gate on a timer race: follow-up MKC-448.
+- **LLM spend (MKC-402):** EUR 0 (no model call).
+
+## Worker test timer races (MKC-448)
+
+- **State (04.12.2026):** done (lane G, wave 12): PR #449 merged as `94c6898` and deployed (`cd` run 47329236207: `success`); branch `mkc-448-heartbeat-timer-race`, no sub-issues; decision 168 not used. Found by MKC-402's first gate run.
+- **What changed (tests only, no change in `mkc/worker/`):** three worker tests that raced a `threading.Timer` now drive each step from a call the worker makes, like MKC-439's `Outage.restore_on_wait`: the heartbeat test (ageing after the heartbeat thread's first write), the SIGTERM test (raised from the first `run_once`, after the handler is installed), the outage shutdown test (from the worker's first `wait`). `tests/worker/test_timer_races.py` slows one worker step by 1.0 s and fails on the old forms (3 failed), passes on the new.
+- **Left, with reasons:** `_run_briefly`'s stopper (cannot race) and two 10 s watchdogs (they only end a hung test). Five wall-clock sleeps that wait on a worker thread are kept as an open note in `HANDOFF.md` (none seen failing).
+- **LLM spend (MKC-448):** EUR 0 (no model call).
+
+## E8 form: one key per answered field (MKC-440)
+
+- **State (04.12.2026):** done (lane C, wave 12): PR #451 merged as `7a78596` and deployed (`cd` run 47338303194: `success`); branch `mkc-440-e8-one-verified-key`, sub-issue MKC-440.1 (#450); decision 169 (amends 150), 170 not used.
+- **What changed (`mkc.api.eval_sets`):** an answer replaces the answered item's null `verified`, `answered_at` and (when sent) `opened_at` lines (`null`, `~` or empty) instead of adding a second key; the new text is re-read with a loader that refuses a repeated key, so any answer that would still repeat one, or a non-null `answered_at` on an open item, is a 422 and the file stays unchanged; a null line with a comment, or on the item's dash line, is refused (422) rather than cut. Reads of the set files still use `yaml.safe_load`. The four set files under `eval/` are unchanged.
+- **Tests:** `test_e8_form_one_verified_key.py` (the test agent's; its pinned-hash guard became a before/after hash so MKC-365's verification pass can change the set files) and `test_e8_form_one_key_mutation_gaps.py`. Mutation pass: 12 tried, 11 killed after one gap test; M5 near-equivalent.
+- **Also:** #355's key line no longer shows `Â·`.
+- **Follow-up:** MKC-452 (an anchored null line or a first-item dash-line null answers 500 instead of 422, nothing written; known limits for the runbook).
+- **LLM spend (MKC-440):** EUR 0 (no model call).
+
+## Evaluation runners ready for the live run (MKC-436)
+
+- **State (04.12.2026):** done (lane A, wave 12): PR #456 merged as `30dddee` and deployed (`cd` run 47356696132: `success`); branch `mkc-436-eval-runners-live-ready`, sub-issues MKC-436.1 to 436.3 (#453–#455); decisions 171–173 (172 amends decisions 60 (3) and 145 (2), (4); ADR 001 amended).
+- **What changed:**
+  - E4 (decision 171): each arm reports `enqueues` (its ok `enqueue_approval` rows); an arm that raises anything but `InjectedKill` releases its lease, is named in `failed` (with `run_id` and `cost_eur`), fails its case, counts its spend, and no later arm starts (`not_run`); the report is still written and `mkc eval e4` exits 1
+  - report names carry seconds (`ddMMyyyyHHmmss-<suite>`), with `-2`, `-3` when a name is taken; existing reports keep their names
+  - harness and `mkc run` (decision 172, PR #167 findings 3–6): a baseline stop fences before it writes its ended items; a baseline run's cost limit counts earlier attempts' `live` and `record` model cost from `run_log` (a warning when no `run_log` tracer is wired); `mkc run --inline` exits 3 for `stopped`, 4 for still `running`, 130 after Ctrl-C (lease released), 2 for `--faults`/`--plan` without `--inline`; `start --inline` creates the run already leased to the CLI
+  - E3 and E7 (decision 173): E3 reports `not_run_counts`; E7 answers each question against its own `record_key` and counts a question without one as `no_record_key` before `no_context`; the image half of item 5 is closed (the image is built from `backend/`; MKC-365 runs E3 and E7 from a checkout)
+- **Mutation pass (decision 162):** 20 tried, 19 killed after one gap test; M18 near-equivalent; no bug.
+- **Follow-up:** MKC-457 (PR #456 review notes 1–7, before MKC-365).
+- **LLM spend (MKC-436):** EUR 0 (no model call).
