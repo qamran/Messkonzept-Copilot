@@ -96,9 +96,16 @@ DEFAULT_SITES: tuple[DemoSite, ...] = (
         pv=_PV | {"generation_metered": None},
         unknown=["pv.generation_metered"],
     ),
+    _site(
+        "berlin-heat-pump-modul1",
+        "Synthetic house in Berlin: a heat pump under Paragraph 14a, Modul 1",
+        sve=[{"type": "heat_pump", "modul14a": 1}],
+    ),
 )
 """The demo's fixed sites (decision 157): all synthetic, all of an operator with approved
-records in production (Stromnetz Berlin). A constant, so the image needs no data file."""
+records in production (Stromnetz Berlin). A constant, so the image needs no data file. The
+last one (decision 184, MKC-438) is a site no rule fits: the Berlin rules name a heat pump
+only under Modul 2, so the demo also shows a `none` result."""
 
 _SITES = TypeAdapter(list[DemoSite])
 
