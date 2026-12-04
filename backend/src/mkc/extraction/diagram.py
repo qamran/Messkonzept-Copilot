@@ -196,9 +196,10 @@ def read_image(
                 message = f"read_diagram: schema violation after the re-prompt: {error}"
                 raise SchemaViolation(message) from error
             correction = f"{error}. Reply again with one JSON object that matches the schema."
+            correction = correction.replace("<", "\\u003c").replace(">", "\\u003e")  # MKC-437
             sent += [
                 Message(role="assistant", content=reply.text),
-                Message(role="user", content=correction.replace("<", "\\u003c")),
+                Message(role="user", content=correction),
             ]
     raise AssertionError("unreachable")  # pragma: no cover
 

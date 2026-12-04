@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 04.12.2026, 19:38
+**Last updated:** 04.12.2026, 19:40
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -185,6 +185,7 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Recent log
 
+- **04.12.2026 19:40** Development agent (MKC-437): item 5 built: the corrective re-prompts of `infer.infer_lbs` and `diagram.read_image` escape `>` as well as `<` (two lines in lane A's `infer.py` and `diagram.py`; outside ruling 9's list, named for the coordinator). `uv run pytest tests/safeguards/test_wrapped_as_data.py tests/extraction -q`: "534 passed, 1 skipped, 7 deselected, 2 warnings in 37.58s".
 - **04.12.2026 19:38** Development agent (MKC-437): item 3 built: `mkc eval e5` counts the `run` rows (`mkc.eval.e5.runs_held`) after the unknown-case check and refuses one or more without `--allow-existing-runs` (exit 2, E4's wording with E5); `test_e5_report.py`'s `_cli` stubs the count (reason under "Changed tests (MKC-437)"). `uv run pytest tests/safeguards -q`: "4 failed, 93 passed, 1 warning in 14.26s" (item 5 and the docs test still red).
 - **04.12.2026 19:37** Development agent (MKC-437): item 2, the runbook's "Limits and retries" table has the row for `MKC_ITEM_MAX_CALLS_PER_REPLY`: `test_mkc437_docs.py` "2 failed, 1 passed in 0.26s" (the E5 flag and the decision rows follow).
 - **04.12.2026 19:37** Development agent (MKC-437): red docs test `test_mkc437_docs.py` (item 2, ruling 13: the runbook row for `MKC_ITEM_MAX_CALLS_PER_REPLY`; also the E5 section's `--allow-existing-runs` and rows 179–181): "3 failed in 0.26s".
