@@ -15,6 +15,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from mkc.db.models import Run
+from mkc.worker.executor import Executor
 from mkc.worker.main import run
 from tests.harness.conftest import make_run
 
@@ -22,27 +23,36 @@ TIMEOUT = 10.0  # a refused connect can take 2 s on Windows, twice
 
 
 def test_run_stops_on_sigterm(monkeypatch: pytest.MonkeyPatch) -> None:
+    """SIGTERM comes from the worker's first `run_once`, after `run()` installed its handler
+    (MKC-448). A 0.2-second timer (before MKC-448) raised it before a slow start got there,
+    and pytest's default handler ended the test process."""
     monkeypatch.setenv("MKC_WORKER_POLL_SECONDS", "0.05")
     previous = signal.getsignal(signal.SIGTERM)
     stop = threading.Event()
     timed_out = threading.Event()
+    run_once = Executor.run_once
+    raised: list[bool] = []
 
-    def end_run() -> None:  # ends run() if SIGTERM is ignored
+    def sigterm_on_first_poll(self: Executor, run_id: int | None = None) -> bool:
+        if not raised:
+            raised.append(True)
+            assert signal.getsignal(signal.SIGTERM) is not previous, "no handler installed"
+            signal.raise_signal(signal.SIGTERM)
+        return run_once(self, run_id)
+
+    def end_run() -> None:  # ends run() if SIGTERM is ignored; ends a hung test only
         timed_out.set()
         stop.set()
 
-    sigterm = threading.Timer(0.2, signal.raise_signal, args=(signal.SIGTERM,))
+    monkeypatch.setattr(Executor, "run_once", sigterm_on_first_poll)
     watchdog = threading.Timer(TIMEOUT, end_run)
-
-    sigterm.start()
     watchdog.start()
     try:
         run(stop)
     finally:
-        # Cancel both: if run() fails early, a pending SIGTERM would hit pytest itself.
-        sigterm.cancel()
         watchdog.cancel()
 
+    assert raised, "run() never polled"
     assert not timed_out.is_set(), "run() did not stop on SIGTERM; the watchdog ended it"
     assert signal.getsignal(signal.SIGTERM) == previous  # handlers restored
 

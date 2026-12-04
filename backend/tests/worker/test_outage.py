@@ -133,7 +133,9 @@ def test_database_unavailable_sets_waiting_and_resumes(
 
 def test_shutdown_ends_the_wait_for_an_unreachable_database() -> None:
     """No database at all (as in the kind and Compose smoke tests): the worker waits and
-    still stops at once on SIGTERM."""
+    still stops at once on SIGTERM. The shutdown comes on the worker's first wait (MKC-448);
+    a 0.5-second timer (before MKC-448) could stop it before a slow start reached the wait,
+    and the test then passed without testing the wait."""
     nowhere = create_engine(
         "postgresql+psycopg://mkc:mkc@127.0.0.1:1/mkc", connect_args={"connect_timeout": 2}
     )
@@ -144,10 +146,19 @@ def test_shutdown_ends_the_wait_for_an_unreachable_database() -> None:
         registry=Tools().registry(),
         owner="w1",
     )
-    threading.Timer(0.5, worker.graceful_shutdown).start()
-    started = time.monotonic()
+    wait = worker.wait
+    waited: list[float] = []
+
+    def shutdown_on_wait(seconds: float) -> bool:  # the worker's first wait (MKC-448)
+        waited.append(seconds)
+        worker.graceful_shutdown()
+        return wait(seconds)
+
+    worker.wait = shutdown_on_wait  # type: ignore[method-assign]
     with worker:
+        started = time.monotonic()
         assert worker.run_once() is False
+    assert waited == [0.2]  # one wait for the database, ended by the shutdown
     # A refused connect returns at once on Linux; Windows retries it for up to the 2 s connect
     # timeout, once for the claim and once for the probe. Without the stop it would go on.
     assert time.monotonic() - started < 2 * 2 + 1.5

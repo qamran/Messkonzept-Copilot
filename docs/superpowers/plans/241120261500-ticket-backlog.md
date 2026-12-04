@@ -1200,6 +1200,16 @@ Coordinator tickets that change how the agents work, not the product.
 - **Success criteria:**
   - [ ] Each of N10–N12 has a test that kills its mutant.
 
+### MKC-448: Worker test timer races
+
+- **Goal:** the heartbeat test, and every other worker test, no longer races a timer.
+- **Scope:** tests only, in `backend/tests/worker/`: (1) `test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll` ages the file after the heartbeat thread's first write and stops the worker after its next write, not on 0.2 s and 0.6 s timers (it failed once in MKC-402's gate with `assert aged.is_set()`); (2) `test_worker.py::test_run_stops_on_sigterm` raises SIGTERM from the worker's first `run_once`, after `run()` installed its handler; (3) `test_outage.py::test_shutdown_ends_the_wait_for_an_unreachable_database` shuts down on the worker's first wait, as `Outage.restore_on_wait` (MKC-439) does. The timers left (`_run_briefly`'s stopper, the 10 s watchdogs) can not race; the PR body says why. No change in `mkc/worker/`. Lane G, wave 12; decision 168 not used; no sub-issues.
+- **Depends on:** MKC-439 (done).
+- **Interfaces:** none new; the tests wrap the executor's own calls (`_touch`, `run_once`, `wait`).
+- **Test:** `backend/tests/worker/test_timer_races.py` slows one worker step (the first heartbeat write, `build_executor`, the executor's start) and runs each real test: red on the timer forms, green after.
+- **Success criteria:**
+  - [ ] The test holds under a slowed poll; no `threading.Timer` race left in the worker tests (or each remaining one closed with a reason).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
