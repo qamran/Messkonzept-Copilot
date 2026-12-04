@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 04.12.2026, 13:20
+**Last updated:** 04.12.2026, 13:38
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -13,7 +13,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-440` (`#440`), E8 form: one `verified` key per answered item. The test agent's red tests are committed (see "Red tests (MKC-440)"); the build and docs are done (see "Development (MKC-440)"); the test agent's mutation pass is done (12 mutants, 11 killed, 1 near-equivalent; see "Mutation pass (MKC-440)"); the gate, the push and the PR follow, then the review. Sub-issue MKC-440.1 (`#450`). No live call, no migration, no new dependency.
+- `MKC-440` (`#440`), E8 form: one `verified` key per answered item. Red tests, build, docs and the test agent's mutation pass are done (see "Red tests", "Development" and "Mutation pass (MKC-440)"); the gate passed, the branch is pushed and PR #451 is open; #440 and MKC-440.1 (`#450`) are `Testing`. Next: the review agent (Fable). No live call, no migration, no new dependency.
 
 ### Coordinator rulings (MKC-440, 04.12.2026)
 
@@ -550,7 +550,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. MKC-440: the review (built on the red tests; mutation pass done: 12 mutants, 11 killed, 1 near-equivalent). MKC-355 merged on 03.12.2026 as `df72f06` (PR #429); MKC-440 is its follow-up for the duplicate `verified` key.
+1. MKC-440: the review agent (Fable) on PR #451 (built on the red tests; mutation pass done: 12 mutants, 11 killed, 1 near-equivalent). MKC-355 merged on 03.12.2026 as `df72f06` (PR #429); MKC-440 is its follow-up for the duplicate `verified` key.
 2. Done (MKC-48 merged as `004a612`), kept for the record: MKC-48: PR #359; review round 1 FAIL (two stale doc lines, note N1), fixes in this round; then the re-check. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. MKC-317's two facts have their `stated` items (`6baaabe`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
 3. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
@@ -562,6 +562,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **04.12.2026 13:38** Test agent (MKC-440): after the push, PR #451 opened (assigned `qamran`); #440 and #450 set to `Testing`. The gate on `a4c93fa`: "3784 passed, 5 skipped, 24 deselected, 6 warnings", "pre-PR gate: all steps passed". The backlog entry and decision 169 now also name `test_e8_form_one_key_mutation_gaps.py`.
 
 - **04.12.2026 13:19** Test agent (MKC-440): mutation pass on head `5ba51fe`: 12 hand mutants on `mkc/api/eval_sets.py`; run 1 killed 10, survived 2; with the new `backend/tests/eval/test_e8_form_one_key_mutation_gaps.py` ("1 passed in 1.77s") 11 killed, 1 survived (M5, near-equivalent). No real bug; no production code changed.
 
