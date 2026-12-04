@@ -15,7 +15,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-393 (`#393`, review and rule pages: Clerk ids and odd stored bodies, wave 12)
 
-**State:** PR #480 open (opened 23:30:52 CET, from GitHub, before the lane-file commit `c3ca959` of 23:33, which still said "PR opened right after this commit"); review round 1 FAIL (comment 7426434797, F1); the fix (`b5eaed2` red, `21811a5` fix, `0ba32ba` docs) and the test agent's round-1 mutation pass (section below) are in; this commit is the last before the one gate run and the push; #393 and #477–#479 go back to Testing right after the push; next: the round 2 review. The ticket spans lanes A and B; lane B builds all of it (lane A is idle). Sources: PR #378 review comment 7374180833 notes 2–3; PR #386 round 2 comment 7377517985 N5–N6; PR #386 round 1 comment 7376025508 N1.
+**State:** PR #480 open (opened 23:30:52 CET, from GitHub, before the lane-file commit `c3ca959` of 23:33, which still said "PR opened right after this commit"); review round 1 FAIL (comment 7426434797, F1); the fix (`b5eaed2` red, `21811a5` fix, `0ba32ba` docs) and the test agent's round-1 mutation pass (section below) are in; the gate passed and the branch is pushed right after the last lane-file commit; #393 and #477–#479 go back to Testing right after the push; next: the round 2 review. The ticket spans lanes A and B; lane B builds all of it (lane A is idle). Sources: PR #378 review comment 7374180833 notes 2–3; PR #386 round 2 comment 7377517985 N5–N6; PR #386 round 1 comment 7376025508 N1.
 
 #### Coordinator rulings (lane brief, 04.12.2026; decisions 188–190)
 
@@ -794,10 +794,11 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. MKC-393, PR #480: round 1 FAIL (F1) fixed; the push follows this commit (after the one gate run and the PR body update), then #393 and #477–#479 back to Testing. Next: the coordinator's docs-drift pass and the round 2 review (Fable); on PASS the merge, the deploy and the coordinator's status-doc section (facts above).
+1. MKC-393, PR #480: round 1 FAIL (F1) fixed; the push follows the last lane-file commit (after its gate run and the PR body update), then #393 and #477–#479 back to Testing. Next: the coordinator's docs-drift pass and the round 2 review (Fable); on PASS the merge, the deploy and the coordinator's status-doc section (facts above).
 
 ## Recent log
 
+- **05.12.2026 00:12** Test agent: the "State" line and "Next steps" no longer say the push follows one particular commit (two lane-file commits came after the full gate). Next: the docs-only gate on this head, the PR body, the push, #393 and #477–#479 back to Testing, then the round 2 review.
 - **05.12.2026 00:12** Test agent: docs-fresh pass on this file before the push: the "Own tests" bullet now gives `returnTarget.test.ts` 23 tests (`npx vitest run src/lib/returnTarget.test.ts` `Tests  23 passed (23)`) and names `App.signInReturn.dots.test.tsx` (3). The full gate on `b709a20` exited 0 (`gate summary: head b709a20, pytest 3914 passed, 5 skipped, 24 deselected, 7 warnings`); next: the docs-only gate on this head, the PR body, the push, #393 and #477–#479 back to Testing, then the round 2 review.
 - **04.12.2026 23:58** Test agent: mutation pass on the round 1 fix (section "Mutation pass, round 1 fix"): 6 tried, 2 killed, 4 survived, all equivalent (the `//` refusal and the second parse each guard alone; the `/\` refusal can't be reached); no gap tests, no real bug. This file at its final state for the push: next the one gate run, the PR body update, the push, #393 and #477–#479 back to Testing, then the round 2 review.
 - **04.12.2026 23:56** Development agent: round 1 notes: decision 190 (2) names the second check of the returned value and says what our code guarantees (Clerk's own `sign_in_force_redirect_url` query is outside it; note 3); #477's Interfaces line updated over `gh issue edit --body-file` (UTF-8; `forceRedirectUrl` only, same-origin absolute URLs accepted, the F1 check; note 1); this file: the state (PR #480 opened 23:30:52 CET, before `c3ca959`; note 2), the F1 build note, follow-up 3 (the progress line until reload; note 4), next steps. markdownlint `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0.
