@@ -38,7 +38,7 @@ One new file, **`backend/tests/eval/test_e8_form_one_verified_key.py`** (15 test
 - **Red (10), each for the right reason:** the answer route returns 200 today, then the item's mapping holds two `verified` keys (`assert 2 == 1`) or the strict loader raises `ConstructorError ... found duplicate key 'verified'`.
   - `test_answering_an_explicit_null_leaves_one_verified_key` (8): the open triage item `tr-dev-05` with `verified: null` or `verified: ~`, as its last key or in the middle of its block (after `text:`), with LF and with CRLF line ends. After the answer: exactly one `verified` key in the item's mapping (counted on `yaml.compose`, which keeps repeats); the file loads with the strict loader and reads `verified: false`; `load_set` reads the answer, `answered_at` and `opened_at`; `check_set` is empty; the item leaves the list; every other line of the file is kept, in order; the file keeps its line ends (no bare LF in a CRLF file).
   - `test_the_answer_replaces_the_null_whatever_the_label` (2): `true` and `false` both replace the null; no `verified: null` line is left.
-- **Guards (5), green today:** an item with no `verified` line still gets exactly one (the MKC-355 shape); the fixture shapes are open items with one null `verified`; the strict loader refuses a repeated key and reads a plain file; the fixture sets and the repo's four sets load strictly; the repo's four set files are unchanged (sha256 of each file with CRLF read as LF, as on `main` `94c6898`).
+- **Guards (5), green today:** an item with no `verified` line still gets exactly one (the MKC-355 shape); the fixture shapes are open items with one null `verified`; the strict loader refuses a repeated key and reads a plain file; the fixture sets and the repo's four sets load strictly; the repo's four set files are unchanged (sha256 of each file with CRLF read as LF, as on `main` `94c6898`; replaced by the before/after hash, answer 8, see "Development (MKC-440)").
 - The E8 form files together, `uv run pytest tests/eval/ -q -k "e8_form"`: "10 failed, 53 passed, 403 deselected in 7.04s" (the 10 are this file's red tests).
 
 ### Pinned interfaces (MKC-440)
@@ -73,8 +73,8 @@ One new file, **`backend/tests/eval/test_e8_form_one_verified_key.py`** (15 test
 
 ### Open questions (MKC-440, test agent; answered by the coordinator's answers 7 and 8)
 
-1. **Other explicit nulls:** a bare `verified:` (also null in YAML) and explicit `answered_at: null` or `opened_at: null` lines would give the same duplicate key. They are outside ruling 2, so they are not pinned; the development agent may cover them.
-2. **The hash pin:** MKC-365's pass will change the four repo set files; it must update `REPO_SETS` in the new test file then.
+1. **Other explicit nulls:** a bare `verified:` (also null in YAML) and explicit `answered_at: null` or `opened_at: null` lines would give the same duplicate key. They are outside ruling 2, so they are not pinned; the development agent may cover them. Answered (answer 7): covered, see "Development (MKC-440)".
+2. **The hash pin:** MKC-365's pass will change the four repo set files; it must update `REPO_SETS` in the new test file then. Answered (answer 8): the pinned digests are gone; the guard hashes the files before and after an answer.
 
 ### MKC-355 (merged, PR #429, merge commit `df72f06`)
 
