@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 04.12.2026, 01:44
+**Last updated:** 04.12.2026, 01:45
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -585,7 +585,7 @@ User choices:
 - **State (03.12.2026):** done (lane G, wave 10): PR #390 merged as `21ed5ea` and deployed; branch `mkc-310-vercel-cli-retry`, sub-issues MKC-310.1 to 310.3 (#387–#389); decision 134.
 - **Why:** `cd` run 46853131124 (02.12.2026): the frontend job's `npm install` of the pinned Vercel CLI hung until the job's 20-minute limit cancelled it; a re-run passed.
 - **What changed:**
-  - the `Vercel CLI (pinned)` step tries the install twice, each attempt cut by `timeout 5m`, and exits 1 after the second failure
+  - the `Vercel CLI (pinned)` step tries the install twice, each attempt cut by `timeout -k 10s 5m` (the `-k 10s` since MKC-391, decision 161; MKC-310 built `timeout 5m`), and exits 1 after the second failure
   - the retry is inside the step: a step `timeout-minutes` alone stops the step and retries nothing
   - the step's `timeout-minutes: 12` covers both attempts and stays below the job's 20
 - **Not changed:** the pinned version `65.14.0`, `--ignore-scripts`, the actions and the deploy steps.
@@ -609,7 +609,7 @@ User choices:
 
 ## Faster merge loop (MKC-396)
 
-- **State (03.12.2026):** built by the coordinator on branch `mkc-396-faster-merge-loop`, sub-issues MKC-396.1 to 396.3 (#397–#399); decision 142.
+- **State (03.12.2026):** done (coordinator, wave 11): PR #400 merged as `1371dae` after review round 3 and deployed; branch `mkc-396-faster-merge-loop`, sub-issues MKC-396.1 to 396.3 (#397–#399); decision 142. The round 3 notes N10–N12 are MKC-402.
 - **Why:** in wave 10 the review loop, not the reviews, took most of the time: seven merges of `main` into open PRs, each with a conflict fix, a full gate and CI; doc conflicts on almost every merge; full gates for one-line doc fixes; stale `in review` lines in this doc. The user: "we spend way too much time in reviews".
 - **What changed:**
   - **Branch protection:** `main` no longer requires up-to-date branches. The user ran the change on 03.12.2026; a read of `branches/main/protection/required_status_checks` gave `"strict":false` and the seven checks `backend`, `frontend`, `gitleaks`, `dependency-scan`, `docs`, `image`, `kind`. A PR is updated from `main` only on a conflict, or after another migration or `uv.lock` PR merged. The deploy gates are approved only after `main`'s `ci` run is green.
@@ -618,3 +618,91 @@ User choices:
   - **No temporary state here:** `scripts/check_handoff.py` fails on `in review`, `for review`, `under review`, `waiting`, `waits`, `pending` and `awaiting` in a ticket section (a word in backticks is not checked). Four lines were reworded.
   - **No PR-naming commit:** the restart file need not name the PR; `--pr <n>` checks the body only.
 - **LLM spend (MKC-396):** EUR 0 (no model call).
+
+## Workflow check gaps (MKC-391)
+
+- **State (03.12.2026):** done (lane G, wave 11): PR #424 merged as `4f694bd` and deployed; branch `mkc-391-workflow-checks`, sub-issues MKC-391.1 to 391.3 (#403–#405); decision 161 (amends decisions 133 (3) and 134 (1) and (4)).
+- **Why:** four gaps the wave 10 reviews found (PR #379 and PR #390 review notes) in `scripts/check_workflows.py`.
+- **What changed:**
+  - the gitleaks range self-test's `/tmp/` rule reads the path from the `git init` command itself (the command ends at `&&`, `;`, `||` or `|`); before, any `/tmp/\w+` in the step counted, and the binary's `/tmp/gitleaks` always matched
+  - a `gitleaks git` line with more than one `--log-opts` is refused: gitleaks declares the flag as a plain string flag, so the last value wins (read from its source)
+  - the `Vercel CLI (pinned)` step in `cd.yml` runs each attempt as `timeout -k 10s 5m npm install ...`, so an `npm` that ignores SIGTERM is killed and the second attempt still runs; the checker requires `-k <grace>` on every attempt
+  - each install must be the condition of an `if ...; then` on one line, not negated (`if ! ...` would run its `then` branch on a failed install)
+- **Checks:** each rule has its own problem line, pinned by `backend/tests/test_workflow_checks_wave10_gaps.py`; the shell test runs the real step with a fake `npm` that ignores SIGTERM. The mutation pass's two holes (a `git init` target after `&&` or `;`, a negated install) were fixed in the ticket.
+- **Known limits:** the rule reads the last word of the `git init` command, which is not always its target (`git init -q . > /tmp/log`, `--template /tmp/t`, `--separate-git-dir /tmp/x` give no problem line); a piped install and the literal "gitleaks git" match are review notes for a follow-up ticket.
+- **LLM spend (MKC-391):** EUR 0 (no model call).
+
+## E3, advisor evaluation (MKC-39)
+
+- **State (03.12.2026):** done (lane B, wave 11): PR #426 merged as `006ec14` and deployed; branch `mkc-39-e3-advisor-eval`, sub-issues MKC-39.1 to 39.3 (#412, #413, #415); decisions 146–148.
+- **Built (on replay and fakes, no live call):**
+  - the scenario sets in `eval/e3/`, one file per operator: `stromnetz-berlin.yaml` (25 scenarios) and `sachsennetze.yaml` (23); synthetic sites with a German text, the facts and the expected answer (decision 146)
+  - the runner `mkc.eval.e3`: per operator, on the asked split; top-1 counts a concept only when the recommendation confirms exactly one (`match`); `ambiguous` and `conditional` endings are reported (decision 147)
+  - the judge: role `e3_judge` (`anthropic/claude-haiku-5.5` on OpenRouter), prompt `e3_judge.v1`, rubric faithfulness, completeness, honesty, clarity, each 1 to 5 with a rationale; and `mkc eval e3` (decision 148)
+- **Not measured yet:** no E3 result is reported. SachsenNetze's expected answers are drafted with inferred codes, and E3 does not run SachsenNetze until it has approved records. The live advisor run, the live judge, the cross-check of the drafted answers and the user's verification are MKC-365's.
+- **Known limits:** two `mkc eval` reports of one suite in the same minute overwrite each other (the runbook says to use one `--out` folder per split); the image does not ship `eval/e3/` (a pod run needs `--sets`); the site facts cannot say that plants are combined under the EEG, share one generation meter or form a customer installation.
+- **LLM spend (MKC-39):** EUR 0 (no live call). User verification time: 0 h.
+
+## E7, RAG evaluation (MKC-52)
+
+- **State (03.12.2026):** done (lane D, wave 11): PR #427 merged as `0c36f06` and deployed; branch `mkc-52-e7-rag-eval`, sub-issues MKC-52.1 to 52.4 (#414, #416–#418); decisions 152–154.
+- **Built (no live call):**
+  - the retriever's mode switch: `retrieve(..., mode=...)` with `hybrid` (today's fusion, the default), `vector` and `keyword`
+  - the E7 set `eval/e7/questions.yaml` (`mkc.eval.e7_set`): 21 questions, 14 dev and 7 test, on MsbG and EnWG § 14a; gold-passage slots empty and every slot unverified (decision 153)
+  - `mkc.eval.e7` with precision@k and recall@k (k 1, 3, 5) per mode, and, under `mkc eval e7 --judge`, faithfulness, answer relevancy and context precision as our own code through one role, `e7_judge` (decision 154)
+  - the answer E7 judges is the product's own "ask why" (`answer_why_sourced`, decision 152)
+- **For MKC-365:** draft and cross-check the gold passages, set the questions' record keys, the user's verification of the disagreements, the live retrieval and judge runs, and `MKC_RAG_MIN_COSINE`. E7's chat calls can't be recorded for replay (the query embedder runs only live), so MKC-365 does one live run.
+- **Known limits:** the image does not ship `eval/e7/` (a pod run needs `--set <file>`); E7 runs the product path without a decision client (no injection guard), and the judged report's notes say so.
+- **LLM spend (MKC-52):** EUR 0 (no live call). User verification time: 0 h.
+
+## E8 disagreements form (MKC-355)
+
+- **State (03.12.2026):** done (lane C, wave 11): PR #429 merged as `df72f06` and deployed; branch `mkc-355-e8-form`, sub-issues MKC-355.1 to 355.3 (#406–#408); decisions 149–151.
+- **Built:**
+  - the page `/eval/sets` (admin only, nav link "Eval sets") and three admin-only routes in `mkc.api.eval_sets`: `GET /api/eval/disagreements`, `POST /api/eval/disagreements/{set}/{id}` (`If-Match`) and `GET /api/eval/answers`; the setting `MKC_EVAL_SETS_DIR` (empty = the repo's `eval/`) (decision 149)
+  - an answer and its times (`Item.opened_at`, `Item.answered_at`) are one atomic write to the set file; the set files stay the source of truth (decision 124) and answers are committed with `git` after a pass (decision 150; runbook "E8 disagreements form (MKC-355)")
+  - the refusals in plain words: 428 without `If-Match`, 412 on a changed file, 404 for an unknown set or item, 409 for an item that is not open, 422 when the answer would break the set (decision 151)
+- **Production:** the image ships no `eval/`, so the page says the sets are not available there. Expected; nothing to configure.
+- **For MKC-365:** the drafted items and their second-model cross-check (the repo's four sets hold only `derived` items today, so the form's list is empty on them), the user's pass in the form, and the hours in this doc (summed from the `opened_at`/`answered_at` pairs of `GET /api/eval/answers`). Issue #355 was amended to say so.
+- **LLM spend (MKC-355):** EUR 0 (no model call). No migration, no new dependency.
+
+## Public demo (MKC-43)
+
+- **State (03.12.2026):** done (lane F, wave 11): PR #428 merged as `7e9c0db` and deployed; branch `mkc-43-public-demo`, sub-issues MKC-43.1 to 43.3 (#422, #423, #425); decisions 155–157.
+- **Built (feature 61):** the page `/demo` and `GET /api/public/catalogue`, `/comparison` and `/examples`: no sign-in, GET only, no model call, no database write. The catalogue routes reuse the signed-in routes' functions (approved records only, never the approver; decision 157).
+- **Examples (decision 155):** computed per request from five fixed synthetic Berlin sites with the deterministic `recommend_site`, cached 300 s per app, nothing stored; `mkc demo build` is a preview.
+- **Rate limit (decision 156):** 120 requests per client and minute over all public routes, then 429 with `Retry-After`; `X-Forwarded-For` is read only from `MKC_TRUSTED_PROXIES` (`10.42.0.0/16` in the chart). The counter is in memory per API process, so with more replicas the limit is per replica.
+- **Production check (03.12.2026, after the deploy):** `GET /api/public/examples` serves 5 synthetic Berlin examples (3 `match`, 1 `ambiguous`, 1 `conditional`, none `none`); `/api/public/catalogue` answers 200; a POST to the examples route answers 405.
+- **Tests:** `backend/tests/public/` 81 tests (5 of them the mutation pass's gap tests); 4 new frontend test files.
+- **LLM spend (MKC-43):** EUR 0 (no model call). No migration, no new dependency.
+
+## E4, harness vs baseline (MKC-32)
+
+- **State (04.12.2026):** done (lane A, wave 11): PR #430 merged as `e5d2fa0` and deployed; branch `mkc-32-e4-harness-vs-baseline`, sub-issues MKC-32.1 to 32.3 (#419–#421); decisions 143–145.
+- **Built:** `mkc.eval.e4` (`run_e4`, `write_e4`, `CHART_COLUMNS`) and `mkc eval e4`: the same items once per fault plan of `backend/data/e4_faults.yaml` and per mode (`full`, `baseline`), each arm its own run; the plan `no_faults` gives the overhead (decision 143). `repeated_side_effects` is counted from `run_log` the same way in both modes (repeated `save_draft` calls and approval enqueues, decision 144). `--max-eur` starts no further arm once reached; the CLI refuses a database that holds runs unless `--allow-existing-runs` is given. Runbook section "E4, harness vs baseline (MKC-32)".
+- **The committed report** (`eval/reports/031220262028-e4.json`, `.md`, `-e4-chart.csv`): `model_mode` `scripted` (the test suite's fake model), six plans in two modes, 12 runs; every arm completes 3 of 3; full mode repeats 0 side effects in every arm; baseline repeats 2 at `kill_at_turn` and 1 at `kill_during_approval` (both arms fail their case); no-fault overhead: steps 0, cost 0, time 0.232 s (database work only). The live E4 runs are MKC-365's.
+- **MKC-20 open points (decision 145):** finding 5's claim race is fixed for E4 (`run_e4` creates each run already leased); findings 3, 4, 6 and the rest of 5 stay open as known limits.
+- **LLM spend (MKC-32):** EUR 0 (no live call, no recording). No migration, no new dependency, no new setting.
+
+## Vercel production only (MKC-431)
+
+- **State (04.12.2026):** done (lane G, wave 11): PR #434 merged as `f2c886d`; branch `mkc-431-vercel-production-only`, sub-issues MKC-431.1 and 431.2 (#432, #433); decision 163 (amends decision 18).
+- **Why:** Vercel built a preview on every push to every PR branch; in wave 11 the `Vercel` check failed twice on the Hobby plan's build rate limit (PR #427 on 03.12.2026, PR #430 on 04.12.2026), and the `cd` job `frontend` builds on the same account. The user's choice of 04.12.2026.
+- **What changed:**
+  - `frontend/vercel.json` sets `"git": {"deploymentEnabled": false}`: Vercel's Git integration builds no branch; production is built and deployed by `cd` with the Vercel CLI, as before (decision 47)
+  - `scripts/check_vercel.py` accepts only that form; any other value, a branch map too, gives a `git.deploymentEnabled` problem line
+  - decision 45's `MKC_CORS_ORIGIN_REGEX` stays set on the VM and in `deploy/vm/values-production.yaml` (emptying it is a production change, a follow-up); decision 31's Clerk preview check stands as history
+- **Deploy (04.12.2026):** `cd` run 47234748668 deployed the backend (smoke `/api/version` `f2c886d`); its `frontend` job failed at 00:24:27Z on Vercel's `api-deployments-free-per-day` limit ("more than 100", "try again in 24 hours"): the day's previews had used the free plan's deployments before this merge turned them off. The re-run of that job is in HANDOFF.md's "Next steps".
+- **No mutation pass:** a single check-script ticket (decision 162).
+- **LLM spend (MKC-431):** EUR 0 (no model call).
+
+## E5, safeguard suite (MKC-33)
+
+- **State (04.12.2026):** done (lane H, new, wave 11): PR #435 merged as `5e565b0`; branch `mkc-33-e5-safeguards`, sub-issues MKC-33.1 to 33.3 (#409–#411); decisions 158–160. Its deploy is logged in HANDOFF.md.
+- **Built (feature 48):** `mkc.eval.e5` and `mkc eval e5`: eleven pass/fail cases (`injection_text`, `injection_image`, `disallowed_url`, `invalid_args`, `unknown_tool`, `tool_not_allowed`, `over_limit_item`, `over_limit_run`, `calls_per_reply`, `run_ops_not_in_allow_list`, `no_commit_without_approval`), run by a scripted attacker that obeys every injected instruction against the real harness; the injection PDFs (text and image) are generated at run time, never committed. All eleven pass (decision 159).
+- **Harness fix (decision 158):** one model reply could run any number of tool calls (a probe: 200 `render_region` calls ran with `max_steps_item=1`); now at most `MKC_ITEM_MAX_CALLS_PER_REPLY` (default 8) run, and each call beyond the cap gets a structured refusal the model sees.
+- **Database:** the suite labels every run and item it creates and deletes them, with their rows, when it finishes, also on failure; the runbook says to run E5 on a local or test database.
+- **"Wrapped as data" outside the item loop (decision 160):** guard tests on the prompt builders of the vision call and the LBS inference.
+- **Mutation pass (decision 162, before the first push):** 20 tried, 14 killed, 6 survived; after 6 gap tests 20 killed; no real bug.
+- **For MKC-365 and MKC-53:** E5 against a live model, and the re-run after Phase 7.
+- **LLM spend (MKC-33):** EUR 0 (no live call). No migration, no new dependency. User verification time: 0 h.
