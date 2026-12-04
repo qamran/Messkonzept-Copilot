@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 12: MKC-448 worker test timer races; MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 12:16
+**Last updated:** 04.12.2026, 12:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -20,7 +20,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-448` (`#448`, `In progress`): the red race tests are in `backend/tests/worker/test_timer_races.py` (below); `test_heartbeat.py`'s ageing is driven by the heartbeat thread's own writes; next, the event-driven fixes in `test_worker.py` and `test_outage.py`. No sub-issues (ruling 5).
+- `MKC-448` (`#448`, `In progress`): the red race tests are in `backend/tests/worker/test_timer_races.py` (below); `test_heartbeat.py`'s ageing is driven by the heartbeat thread's own writes; `test_worker.py`'s SIGTERM comes from the worker's first `run_once`; next, the event-driven fix in `test_outage.py`. No sub-issues (ruling 5).
 
 ### Red tests for MKC-448 (04.12.2026)
 
