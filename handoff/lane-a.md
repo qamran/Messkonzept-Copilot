@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 18:00
+**Last updated:** 04.12.2026, 18:18
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -48,7 +48,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-457 (`#457`, evaluation runner follow-ups from PR #456)
 
-Test agent, 04.12.2026: the red tests for items 1 and 3 and the M13 gap test (item 6) are committed (below). Development agent, 04.12.2026: items 1 and 3 built, items 2, 4, 5 and 7 written, decisions 174 to 176, the backlog entry and the runbook done (section "Development (MKC-457)"). Test agent, 04.12.2026: mutation pass done (section "Mutation pass (MKC-457)": 12 tried, 12 killed with the gap tests). Next: one gate on the final head, the push and the PR.
+Test agent, 04.12.2026: the red tests for items 1 and 3 and the M13 gap test (item 6) are committed (below). Development agent, 04.12.2026: items 1 and 3 built, items 2, 4, 5 and 7 written, decisions 174 to 176, the backlog entry and the runbook done (section "Development (MKC-457)"). Test agent, 04.12.2026: mutation pass done (section "Mutation pass (MKC-457)": 12 tried, 12 killed with the gap tests), one gate on `be65933` (exit 0), the push; PR #462 opened 04.12.2026 18:13 CET (GitHub `createdAt` 2026-12-04T17:13:19Z), assigned to `qamran`; #457 and #459–#461 `Testing` on project 1. Next: the coordinator's review.
 
 #### Coordinator rulings (MKC-457, lane brief, 04.12.2026)
 
@@ -119,7 +119,7 @@ Sub-issues (each assigned to `qamran`, on project 1, linked to #457, `In progres
 - **Item 6:** the test agent's M13 gap test (red phase, above); nothing more.
 - **Item 7, closed with a reason (ruling 8, decision 176 (2)):** the runbook's E4 section says the 03.12.2026 scripted report predates decision 171: it has no `enqueues` and no `failed` field (it does have `not_run`, from decision 143), and MKC-365's live run writes a new report with both. Not regenerated.
 - **Docs:** design section 18 rows 174 (the leased resume), 175 (exclusive report files), 176 (E4 with no worker; the scripted report kept); no number unused. The backlog's MKC-457 entry (new, after MKC-436). The runbook's "The run CLI" (`resume --inline` and exit code 1) and E4 sections. No ADR changed: decisions 174 to 176 fix and document within decisions 171 and 172. The `mkc.cli` and `mkc.harness.start` module docstrings name the leased resume.
-- **Tests the development agent changed:** none of the test agent's (`test_cli_resume_lease.py`, `test_report_exclusive.py`, `test_baseline_cost_attempts_kind.py` unchanged). The red tests' docstring in `test_report_exclusive.py` still says "`report_paths` may stay"; `report_paths` is gone (only `write_report` used it), which the ruling allowed.
+- **Tests the development agent changed:** none of the test agent's (`test_cli_resume_lease.py`, `test_report_exclusive.py`, `test_baseline_cost_attempts_kind.py` unchanged). The red tests' docstring in `test_report_exclusive.py` said "`report_paths` may stay"; `report_paths` is gone (only `write_report` used it), which the ruling allowed; the test agent fixed that docstring in `bc580ff` (coordinator answer 15).
 - **Targeted runs at the code head** (from `backend/`, lane DB): item 1 and the CLI and API neighbours (`tests/test_cli_resume_lease.py tests/test_cli_resume_lease_more.py tests/test_cli.py tests/test_cli_pr167.py tests/test_cli_inline_lease.py tests/api`) `106 passed in 10.32s`; the red command (`tests/test_cli_resume_lease.py tests/eval/test_report_exclusive.py tests/harness/test_baseline_cost_attempts_kind.py`): `14 passed in 3.58s`; item 3 and its neighbours (above): `54 passed in 35.10s`; `ruff check src tests`, `ruff format --check` (600 files), `mypy src` (132 files) clean; `scripts/check_runbook.py` and `scripts/check_handoff.py` exit 0. After the docs commit: every `scripts/check_*.py` exits 0; the other E4 tests (`tests/eval/test_e4_cli.py test_e4_failed_arm.py test_e4_live_ready_mutation_gaps.py test_e4_mutation_gaps.py test_e4_runner.py`): `39 passed in 39.25s`.
 
 #### Mutation pass (MKC-457; test agent, 04.12.2026, development head `9ad77ee`)
@@ -368,9 +368,12 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 6. Done: MKC-457 red tests and mutant M13 (test agent, 04.12.2026).
 7. Done: the MKC-457 development agent's build and docs (sub-issues #459, #460, #461; section "Development (MKC-457)").
 8. Done: the test agent's mutation pass (12 tried, 9 killed, 3 survived; with 3 gap tests 12 killed; section "Mutation pass (MKC-457)").
-9. Next (test agent): one gate on the final head, the push, the PR; #457 and #459–#461 to `Testing`.
+9. Done: one gate on `be65933` (exit 0), the push, PR #462 (opened 18:13 CET); #457 and #459–#461 `Testing`.
+10. Next: the review of PR #462.
 
 ## Recent log
+
+- **04.12.2026 18:18** Test agent (MKC-457): gate on `be65933` exit 0 (`3853 passed, 5 skipped, 24 deselected, 6 warnings`); pushed; PR #462 opened 18:13 CET (`createdAt` 2026-12-04T17:13:19Z), assigned to `qamran`; #457 and #459–#461 set to `Testing`. Docs-drift fix: the "Tests the development agent changed" line says the docstring was fixed in `bc580ff`.
 
 - **04.12.2026 18:00** Test agent (MKC-457): the gate on `bc580ff` failed only on markdownlint MD024 (the MKC-457 and MKC-436 rulings headings had the same text); the MKC-457 heading now names the ticket. Backend steps green there: `3853 passed, 5 skipped, 24 deselected, 6 warnings`.
 
