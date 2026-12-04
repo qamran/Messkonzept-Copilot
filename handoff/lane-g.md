@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 12: MKC-439 CI and production follow-ups; MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 10:04
+**Last updated:** 04.12.2026, 10:23
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -34,7 +34,7 @@ Coordinator answers to the test agent's questions (04.12.2026, after red head `5
 
 ## In progress
 
-- `MKC-439` (`#439`, `In progress`): the test agent's red tests for items 1, 2, 3 and 6 are committed (below). The development agent's sub-issues, each assigned to `qamran`, on project 1, linked to `#439` and `In progress`: `MKC-439.1` (`#443`, item 1, workflow checks), `MKC-439.2` (`#444`, items 2 and 6, tests only), `MKC-439.3` (`#445`, items 3, 4 and 5, production CORS regex and docs). Items 1 to 6 are built; item 5 is in the branch's last commit. No test agent test was changed. Next: the gate on the final head, the push, the PR, and `#439`, `#443` to `#445` set to `Testing` (the PR body carries the gate's output).
+- `MKC-439` (`#439`, `Testing`): PR #446 open (opened 04.12.2026 10:19); next the review agent (Fable). The test agent's red tests for items 1, 2, 3 and 6 are committed (below). The development agent's sub-issues, each assigned to `qamran`, on project 1, linked to `#439`, now `Testing`: `MKC-439.1` (`#443`, item 1, workflow checks), `MKC-439.2` (`#444`, items 2 and 6, tests only), `MKC-439.3` (`#445`, items 3, 4 and 5, production CORS regex and docs). Items 1 to 6 are built; item 5 is in `8b39983`, after the branch's last code change. No test agent test was changed. The gate passed at `f8da2bd` (`pre-PR gate: all steps passed`; `3738 passed, 5 skipped, 24 deselected, 6 warnings`); the PR body carries its output.
 
 ### Red tests for MKC-439 (test agent, 04.12.2026)
 
@@ -95,7 +95,7 @@ Red run, from `backend/` with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/
 
 ## Next steps
 
-1. MKC-439: the gate on the final head, the push and the PR; then the review agent (Fable). No mutation pass (decision 162).
+1. MKC-439: the review agent (Fable) on PR #446. No mutation pass (decision 162).
 2. After the merge, the coordinator copies `deploy/vm/values-production.yaml` to the VM's `/etc/mkc/values.yaml` and checks the ConfigMap after the next deploy (runbook "Change a setting or a secret", "Production CORS pattern").
 
 ## MKC-431 history (wave 11; PR #434 merged 04.12.2026 01:15 as `f2c886d`)
@@ -310,6 +310,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **04.12.2026 10:23** Development agent: the gate at `f8da2bd` passed (`pre-PR gate: all steps passed`; `3738 passed, 5 skipped, 24 deselected, 6 warnings in 786.70s (0:13:06)`); branch pushed, PR #446 opened 04.12.2026 10:19, `#439` and `#443` to `#445` set to `Testing`; `pr_docs_report.py --body` and `--pr 446` exit 0. Docs-drift fixes (the coordinator's pass on `f8da2bd`): this file's state and next steps; decision 165 (2) names `GITLEAKS_GIT` as the regex, not as a spelling.
 - **04.12.2026 10:04** Development agent: the gate at `d6fd9c7` failed only on markdownlint (`Summary: 1 error(s)`, MD038 in the 09:50 entry below, which quoted the bad code span itself); the entry now describes it in words. `git ls-files -z '*.md' | xargs -0 npx --yes markdownlint-cli2@0.18.1` is run before the next gate.
 - **04.12.2026 09:50** Development agent: the gate at `8b39983` failed only on markdownlint (`Summary: 2 error(s)`, MD038 on a code span of `gitleaks git` with a trailing space inside it, in decision 165 and in the red-test notes above); both now say "`gitleaks git` with one space". `npx --yes markdownlint-cli2@0.18.1` on the six changed docs: `Summary: 0 error(s)`. Next: the gate on this head.
 - **04.12.2026 09:35** Development agent: MKC-439 item 5 (the branch's last commit, ruling 2): the 0x08 byte in `handoff/lane-b-next.md` is the escape it meant, with one log line there and its stamp bumped. "Built for MKC-439", "For the status doc" and "Follow-ups" written; items 1 to 6 built, no test agent test changed. Next: the gate on this head, the push and the PR.
