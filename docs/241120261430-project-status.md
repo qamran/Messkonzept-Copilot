@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 04.12.2026, 11:05
+**Last updated:** 04.12.2026, 12:17
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -256,7 +256,10 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 162 | coordinator (mutation pass before the first push, MKC-401) | 11 |
 | 163 | lane G, Vercel production only (MKC-431) | 11 |
 | 164–166 | lane G, CI and workflow-check follow-ups (MKC-439); 166 not used | 12 |
-| 167– | later tickets: the coordinator assigns a block when a ticket starts | 12 |
+| 167 | lane G, docs-only gate tests (MKC-402); not used | 12 |
+| 168 | lane G, heartbeat test timer race (MKC-448) | 12 |
+| 169–170 | lane C, E8 form: one verified key (MKC-440) | 12 |
+| 171– | later tickets: the coordinator assigns a block when a ticket starts | 12 |
 
 ## Open items
 
@@ -736,3 +739,11 @@ User choices:
 - **Production check (04.12.2026 11:04):** `/api/version` reports `28a2ca5`; a CORS preflight from `https://messkonzept-copilot-abc-qamran.vercel.app` gets 400 with no `Access-Control-Allow-Origin`, from `https://messkonzept-copilot.vercel.app` 200 with that origin.
 - **No mutation pass:** a check script, tests, config comments and values (decision 162).
 - **LLM spend (MKC-439):** EUR 0 (no model call).
+
+## Docs-only gate tests (MKC-402)
+
+- **State (04.12.2026):** done (lane G, wave 12): PR #447 merged as `8410f41` and deployed (`cd` run 47322473190: `success`); branch `mkc-402-docs-only-gate-tests`, no sub-issues; decision 167 not used.
+- **What changed:** tests only, in `backend/tests/test_pre_pr.py`, for PR #400's round 3 notes: N10 (an uncommitted rename of code to `.md` runs the full gate: `--no-renames` in `tree_changes`), N11 (real deletions of code, unstaged, staged and committed, run the full gate; the old `deleted` case ended in the same state as `restored` and was removed), N12 (a failing git call never reads as docs-only and leaves no marker, through a `git` stub that fails one call). `scripts/pre_pr.sh` is unchanged.
+- **Evidence:** 10 hand mutants of `scripts/pre_pr.sh` (dropping `--no-renames`, `--diff-filter=d`, `|| return 1` ↔ `|| return 0`), each killed by a named test; the review re-ran 7 of them, all killed.
+- **Found on the way:** `test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll` failed once in the gate on a timer race: follow-up MKC-448.
+- **LLM spend (MKC-402):** EUR 0 (no model call).
