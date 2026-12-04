@@ -212,6 +212,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Recent log
 
+- **04.12.2026 14:31** Development agent (MKC-436): items 1 and 2 built in `e4.py` and the `mkc eval e4` block: each arm reports `enqueues` (ok `enqueue_approval` rows in `run_log`); an arm whose `execute_run` raises an `Exception` other than `InjectedKill` is named in `failed` (`arm`, `error`, `run_id`, `cost_eur`), fails its case, starts no further arm (`not_run`), and the report is still written; `mkc eval e4` exits 1 naming it. `test_e4_live_ready.py`, `test_e4_failed_arm.py`: `9 passed in 10.05s`.
+
 - **04.12.2026 14:31** Development agent (MKC-436): sub-issues MKC-436.1 (#453), MKC-436.2 (#454) and MKC-436.3 (#455) created, assigned to `qamran`, on project 1 (`In progress`), linked to #436. The coordinator's answers 6–12 copied above. Own red tests for ruling 10 (`test_e4_failed_arm.py`: no arm after a failed one, its logged cost counted, a bad client is a failed arm): `3 failed in 1.94s` on the old `e4.py`.
 
 - **04.12.2026 14:10** Test agent (MKC-436): red tests for items 1, 2, 4, 5 (names) and 6 in six new files (section "MKC-436" under "In progress"); run of the six: `18 failed, 6 passed in 11.49s`. No production code, no model call. Item 3 is wording (this file's `7bbfb0e` line fixed here); the image half of item 5 waits for the coordinator (open question 1). The head of this file is rewritten for MKC-436; MKC-32 (merged 04.12.2026, `e5d2fa0`) and older stay below as history.

@@ -650,7 +650,8 @@ def eval_e4(
     baseline mode, and write the report and the chart data. The model client follows
     MKC_MODEL_MODE (replay needs each arm's recordings). It creates runs and drafts, so it
     refuses a database that holds runs unless --allow-existing-runs is given. Exit 1 when a
-    full-mode case fails or --max-eur left arms out (the report is written)."""
+    full-mode case fails, an arm failed with an error (no arm starts after it; MKC-436) or
+    --max-eur left arms out (the report is written)."""
     from mkc.eval import e4
     from mkc.harness.limits import Limits
     from mkc.models.types import ModelError
@@ -689,9 +690,13 @@ def eval_e4(
     json_path, md_path, chart_path = e4.write_e4(report, out, now=datetime.now())
     typer.echo(f"e4 ({report['model_mode']}): {json_path}, {md_path} and {chart_path}")
     failed = [c["key"] for c in report["cases"] if c["key"].endswith(":full") and not c["passed"]]
+    for arm in report["failed"]:
+        typer.echo(f"arm {arm['arm']} failed: {arm['error']}", err=True)
     if report["not_run"]:
-        typer.echo(f"--max-eur {max_eur} reached; not run: " + ", ".join(report["not_run"]),
-                   err=True)  # fmt: skip
+        why = "an arm failed" if report["failed"] else f"--max-eur {max_eur} reached"
+        typer.echo(f"{why}; not run: " + ", ".join(report["not_run"]), err=True)
+    if report["failed"]:
+        raise typer.Exit(1)
     if failed:
         raise _fail("full-mode cases failed: " + ", ".join(failed), 1)
     if report["not_run"]:
