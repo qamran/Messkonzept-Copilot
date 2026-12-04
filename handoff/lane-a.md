@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 15:21
+**Last updated:** 04.12.2026, 15:26
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -94,11 +94,11 @@ Output line: `18 failed, 6 passed in 17.07s` (after the tightening; first run `1
 #### Pinned interfaces (MKC-436)
 
 - E4 arm (`report["arms"][plan][mode]`): new `enqueues`, the arm run's ok `enqueue_approval` rows in `run_log` (both modes); full: one per item in every plan; baseline: items plus `repeated_enqueues`.
-- E4 report: new `failed`, a list of `{"arm": "<plan>:<mode>", "error": "<type name>: <message>"}` for an arm whose `execute_run` raised an `Exception` other than `InjectedKill`; that arm has a case with `passed` False and a note naming it; the arms finished before it keep their numbers; no run stays leased; `write_e4` writes the report; the overhead is None when a no-fault arm failed. `KeyboardInterrupt` (a `BaseException`) still ends `run_e4`. Whether the arms after a failed one run is free (open question 3).
+- E4 report: new `failed`, a list of `{"arm": "<plan>:<mode>", "error": "<type name>: <message>"}` for an arm whose `execute_run` raised an `Exception` other than `InjectedKill`; that arm has a case with `passed` False and a note naming it; the arms finished before it keep their numbers; no run stays leased; `write_e4` writes the report; the overhead is None when a no-fault arm failed. `KeyboardInterrupt` (a `BaseException`) still ends `run_e4`. Whether the arms after a failed one run is free (open question 3). **Amended (ruling 10, decision 171 (2)):** no arm starts after a failed one (the arms left are in `not_run`); `failed` entries also carry `run_id` and `cost_eur` (the arm's logged model cost, counted in `--max-eur`'s spend).
 - `mkc eval e4`: exit 1 after writing the report when an arm failed (either mode), the arm named in the output.
-- `mkc run start|resume --inline`: a run that ends `stopped`, or is left `running`, exits with a code not in 0, 1, 2, 137 (the numbers are the development agent's; open question 2); the printed state stays. `--faults`/`--plan` without `--inline`: exit 2, the message names `--inline`, no run created (`start`), the run unchanged (`resume`). Ctrl-C (`KeyboardInterrupt` from the model call) in an inline run: the lease is released, the exit is not 0.
+- `mkc run start|resume --inline`: a run that ends `stopped`, or is left `running`, exits with a code not in 0, 1, 2, 137 (the numbers are the development agent's; open question 2); the printed state stays. `--faults`/`--plan` without `--inline`: exit 2, the message names `--inline`, no run created (`start`), the run unchanged (`resume`). Ctrl-C (`KeyboardInterrupt` from the model call) in an inline run: the lease is released, the exit is not 0. **Amended (answer 9, decision 172):** pinned as exit 3 for `stopped` and 4 for `running` (also `waiting_for_database`); Ctrl-C exits 130.
 - Finding 3: a baseline stop in a process whose lease is lost (`mkc.worker.lease.fence` raises `LeaseLost`) writes no item row, also when the run was already stopped elsewhere; `LeaseLost` propagates out of `execute_run`.
-- Finding 6: a baseline run's earlier attempts' model cost in `run_log` (`kind` `model`, `mode` `live`) counts against `max_cost_eur` in a new attempt: an attempt that starts with the limit spent stops the run `cost_limit` before any model call; one that has part of it left stops once its own calls reach the rest.
+- Finding 6: a baseline run's earlier attempts' model cost in `run_log` (`kind` `model`, `mode` `live`) counts against `max_cost_eur` in a new attempt: an attempt that starts with the limit spent stops the run `cost_limit` before any model call; one that has part of it left stops once its own calls reach the rest. **Amended (answer 14, decision 172):** `mode` `live` or `record` (the billed calls).
 - `mkc.eval.report.write_report` (and `write_e4`): a second report of one suite in the same minute (another second) gets other paths and leaves the first files unchanged; the names still end in `-<suite>.json`, `-<suite>.md`, `-e4-chart.csv`, one stem per write.
 - `mkc.eval.e3.e3_report`: new `not_run_counts`, `{operator: {"scenarios": n, "drafted": d}}` on the asked split for every operator in `not_run`; its note names `"<d> of <n>"` and the word "drafted". `not_run` stays a list of names; no `metrics` entry for it.
 - `mkc.eval.e7` with `why_answerer`: a question without `record_key` is `no_record_key` even when nothing was retrieved; one with a `record_key` and nothing retrieved stays `no_context` and never reaches the answer step; two questions with one text are each answered against their own `record_key` (`answer_why_sourced(session, record_key, question, ...)`).
@@ -133,7 +133,7 @@ Tests changed that the test agent wrote or that already existed (reasons for the
 
 - `tests/test_cli_pr167.py`: the two finding 4 tests pin exit 3 and 4 instead of "not 0, 1, 2, 137" (answer 9); the unused `OWN_CODES` and its docstring line removed; `ruff format` added one blank line.
 - `tests/test_cli.py::test_resume_after_a_cost_stop_stops_again`: exit 3 instead of 0 (finding 4).
-- Exact report names with seconds (answer 11): `tests/eval/test_e4_report.py::test_write_e4_names_its_files_like_mkc31`, `tests/eval/test_e4_dev.py::test_the_generator_writes_a_scripted_report_from_the_committed_items`, `tests/eval/test_reports.py` (two tests; one renamed `..._by_second_and_suite`), `tests/eval/test_eval_cli.py::written` (`\d{14}`), `tests/eval/test_e7_runner.py::test_the_report_renders_through_write_report`, `tests/eval/test_e8_runner.py` (one name), `tests/safeguards/test_e5_report.py::test_the_shared_writer_writes_it` (one name; found by the full run). `test_reports.py` and `test_eval_cli.py` are `report.py`'s tests (item 5's grant); `test_e8_runner.py` (lane C's) and `test_e5_report.py` (lane H's) are outside the named grants. Each change is the expected name only.
+- Exact report names with seconds (answer 11): `tests/eval/test_e4_report.py::test_write_e4_names_its_files_like_mkc31`, `tests/eval/test_e4_dev.py::test_the_generator_writes_a_scripted_report_from_the_committed_items`, `tests/eval/test_reports.py` (two tests; one renamed `..._by_second_and_suite`), `tests/eval/test_eval_cli.py::written` (`\d{14}`), `tests/eval/test_e7_runner.py::test_the_report_renders_through_write_report`, `tests/eval/test_e8_runner.py` (one name), `tests/safeguards/test_e5_report.py::test_the_shared_writer_writes_it` (one name; found by the full run). `test_reports.py` and `test_eval_cli.py` are `report.py`'s tests (item 5's grant); `test_e8_runner.py` (lane C's) and `test_e5_report.py` (lane H's) are outside the named grants. Each change is the expected name; `a42d80e` also changed the module docstrings of `test_e3_cli.py`, `test_e7_cli.py`, `bench.py`, `test_e4_report.py` and `test_reports.py` to the stem with seconds (expected name and docstring).
 
 The development agent's own tests: `tests/eval/test_e4_failed_arm.py` (3), `tests/eval/test_report_suffix.py` (4), `tests/harness/test_baseline_cost_attempts.py` (5), `tests/test_cli_inline_lease.py` (5).
 
@@ -152,6 +152,7 @@ The committed scripted report `eval/reports/031220262028-e4.*` is not regenerate
 
 13. Ruling 7 as built is accepted: the earlier `live` rows in `run_log` are always read; the warning (no run_log tracer → this attempt's calls aren't logged for later attempts) is the right one. Make decision 172 and the runbook say exactly that.
 14. Count `record`-mode calls too: they are billed (E4 treats `live` and `record` as billed), and it is the safe side for MKC-365. Red test first (an earlier attempt's `record` row counts against `max_cost_eur`), then the change, then decision 172 / runbook wording. The other out-of-grant edits (ADR 001 line, runbook harness sections, the lane C/H tests' report names, #32's `Â·`) are accepted; list them in the PR body.
+15. (After the docs-drift pass on PR #456, FOUND.) Accepted outside the named grants: the `mkc eval e4` CLI block in `cli.py` (the docstring sentence, the failed arm on stderr, `raise typer.Exit(1)`, the not-run line: item 2's exit 1) and `backend/tests/eval/bench.py`'s docstring (`a42d80e`). List both in the PR body.
 
 #### Open questions (MKC-436, development agent; answered, answers 13 and 14)
 
@@ -265,6 +266,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 5. Next: the review agent (Fable).
 
 ## Recent log
+
+- **04.12.2026 15:26** Development agent (MKC-436): the coordinator's docs-drift pass on PR #456 (FOUND) fixed: answer 15 copied; pinned interfaces for the failed arm (ruling 10, decision 171 (2)), the inline exit codes (answer 9) and finding 6 (answer 14) marked amended; the changed-tests line names the docstrings `a42d80e` changed. Docs only.
 
 - **04.12.2026 15:21** Test agent (MKC-436): gate on `edf96f8`: exit 0, "pre-PR gate: all steps passed", pytest `3827 passed, 5 skipped, 24 deselected, 6 warnings in 687.62s (0:11:27)`, no commit over 200 lines. Pushed; PR #456 opened at 15:19:45 CET (`createdAt` 2026-12-04T14:19:45Z), assigned to `qamran`; `pr_docs_report.py --pr 456` exit 0. #436, #453, #454, #455 set to `Testing`. Next: the review agent (Fable).
 
