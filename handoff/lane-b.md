@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 04.12.2026, 23:08
+**Last updated:** 04.12.2026, 23:10
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -85,13 +85,18 @@ Red run (04.12.2026, 22:43):
 
 - **Sub-issues:** #477 (MKC-393.1, items 1 and 2), #478 (MKC-393.2, items 3 and 4), #479 (MKC-393.3, item 5); assigned to `qamran`, on the board, linked to #393, In progress.
 - **Item 1:** `AdvisorRulesPage`'s `verifiedByName` is now `adminName` and names "Sent to review by" too.
-- **Item 2:** `frontend/src/lib/returnTarget.ts`: `RequireAdmin` sends `/sign-in?redirect_url=<path+query+hash>`; `SignInPage` passes `safeReturnTarget(...)` as `forceRedirectUrl` (one leading `/`, not `//` or `/\`; else `/`).
+- **Item 2:** `frontend/src/lib/returnTarget.ts`: `RequireAdmin` sends `/sign-in?redirect_url=<path+query+hash>`; `SignInPage` passes `safeReturnTarget(...)` as `forceRedirectUrl`: a path or a same-origin absolute URL that, parsed with `new URL(target, origin)`, keeps this origin, passed as its path, query and hash; else `/`.
 - **Items 3 and 4:** `RecordsPanel`'s `RecordBody` shows the whole body; `frontend/src/lib/recordBody.ts` (`isRecordBody`, `keyReadable`); `NotARecord` (JSON toggle); `BodyBoundary` per body; `LbsCodes` in `EntryCard` (`asText`, "provenance missing").
+- **`keyReadable`:** a non-empty concept number, operator and source document and a whole page of at least 1 (the schema's types).
 - **Item 5:** backend `mkc/api/catalogue.py::record`: the 409's `detail` adds `body`. Frontend: `CatalogueRefused` and `invalidBodyOf` in `lib/catalogue.ts`; the panel lists `invalid` records after the valid ones and shows them in the same card (no approval line, no history), "Revise" only when `keyReadable`, else the script pointer.
 - **Changed test of the test agent:** `AdvisorRulesPage.review.test.tsx` line 98: `/sent to review by user_admin_1/i` became `/sent to review by ada admin/i` (its mock user's name): the old assertion pinned the raw Clerk id that item 1 removes. No other test agent test changed.
 - **Own tests:** `frontend/src/lib/returnTarget.test.ts` (9), `frontend/src/lib/recordBody.test.ts` (13), `frontend/src/pages/ReviewPage.records.invalidScript.test.tsx` (5, answer 11; seen red: `Tests  5 failed (5)`).
 - **Docs:** decisions 188 to 190 (design section 18; 188 amends decision 141, whose row is lane A's and stays as written); the backlog's MKC-393 entry; the runbook's new section "Invalid catalogue records in `/review` (MKC-393)" (an operator step changes: such records are now found and revised in the page).
-- **Over 200 lines (to disclose):** the test agent's `0279c7a` (203); the development agent's commits are listed by `python scripts/commit_report.py 1b86227` at the gate.
+- **Over 200 lines (to disclose; `python scripts/commit_report.py 1b86227`):** the test agent's `0279c7a` (203); the development agent's `b1531a3` (233: `RecordsPanel`'s whole-body view, the invalid-body toggle and the boundary in one component change, with `recordBody.ts` and its test).
+
+#### MKC-393: open question for the coordinator (development agent)
+
+1. **Decision 141's row and the runbook's "An invalid stored body" bullet are now stale.** Row 141 (lane A's) still says the pages "do not show it yet" and describes the 409 without `body`; the runbook bullet in "Revise a catalogue record (MKC-288)" names only the `body_hash`. The test agent's hint asked for both; the lane brief grants rows 188 to 190 only and "append your own section" for the runbook, so neither was edited: decision 188 says it amends 141, and the new runbook section "Invalid catalogue records in `/review` (MKC-393)" describes the page. A ruling is needed: a one-line pointer in row 141 and in the bullet (small, in this PR), or leave them.
 
 #### MKC-393: for the status doc (the coordinator writes it)
 
@@ -746,6 +751,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **04.12.2026 23:10** Development agent: decision 190 (2) names the origin check; this file: the build notes for `safeReturnTarget` and `keyReadable`, the over-200 disclosure (`b1531a3` 233), an open question for the coordinator (decision 141's row and the runbook's MKC-288 bullet are stale; not edited, outside the grant). At this commit: frontend typecheck and lint pass, `npx vitest run` `Test Files  104 passed (104)`, `Tests  563 passed (563)`; `pytest tests/catalogue -q` (lane DB) `158 passed in 33.73s`; markdownlint `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0. Next: the test agent's mutation pass.
 - **04.12.2026 23:08** Development agent: MKC-393.3 `keyReadable` follows the schema's types: non-empty number, operator and document, a whole page of at least 1 (red first: `Tests  1 failed | 12 passed (13)`). `npx vitest run src/lib src/pages/ReviewPage src/components`: `Tests  341 passed (341)`; typecheck and lint pass.
 - **04.12.2026 23:08** Development agent: MKC-393.1 `safeReturnTarget` decides by origin, not by prefix: `new URL(target, origin)` must keep this origin (a tab or newline after the `/`, which browsers drop, made `/<tab>/evil.example` pass the prefix check); a same-origin absolute URL becomes its path. Red first: `Tests  3 failed | 10 passed (13)`; green: `npx vitest run src/lib/returnTarget src/App src/components/RequireAdmin` `Tests  30 passed (30)`.
 - **04.12.2026 23:04** Development agent: docs: decisions 188 to 190 (design section 18), the backlog's MKC-393 entry, the runbook section "Invalid catalogue records in `/review` (MKC-393)"; this file: the coordinator's answers 11 to 13, the build, the changed test, the status-doc facts, follow-ups, next steps. `pytest tests/catalogue/test_review_pages_docs.py tests/catalogue/test_invalid_record_detail_body.py -q`: `10 passed in 2.54s`; markdownlint on the four docs `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0. Next: the test agent's mutation pass (decision 162), then the gate and the push.
