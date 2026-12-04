@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 04.12.2026, 22:55
+**Last updated:** 04.12.2026, 22:56
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -719,6 +719,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **04.12.2026 22:56** Development agent: MKC-393.3 red test for coordinator answer 11: `ReviewPage.records.invalidScript.test.tsx` (5): an invalid record whose key fields cannot be read is listed as invalid, "not a valid record" with the JSON toggle, "can only be repaired by script" naming the runbook section "Revise a catalogue record", no Revise, no form. Red: `Tests  5 failed (5)` (`Unable to find role="navigation"`: no list when no record is valid).
 - **04.12.2026 22:55** Development agent: MKC-393.2 `LbsCodes`: a condition, rationale or code that is not a string shows as JSON text (never `[object Object]`, never a throw); provenance other than `stated` or `inferred` reads "provenance missing". `npx vitest run src/components/review src/pages/ReviewPage.test src/pages/ReviewPage.edit`: `Tests  35 passed (35)`.
 - **04.12.2026 22:55** Development agent: MKC-393.3 backend: the admin-only 409 of `GET /api/catalogue/{id}` adds the stored `body` (module docstring updated). `pytest tests/catalogue -q` (lane DB): `2 failed, 156 passed in 33.85s` (the two docs tests wait for decisions 188-190 and the backlog entry).
 - **04.12.2026 22:53** Development agent: MKC-393.1 item 2: `RequireAdmin` sends `/sign-in?redirect_url=<path+query+hash>`; `SignInPage` passes the checked target (`safeReturnTarget`: one leading `/`, not `//` or `/\`, else `/`) as `forceRedirectUrl`, which wins over the `redirect_url` Clerk reads itself (`frontend/src/lib/returnTarget.ts`). Own test `returnTarget.test.ts` (9). `npx vitest run src/App src/components/RequireAdmin`: `Tests  17 passed (17)`; `src/lib/returnTarget`: `Tests  9 passed (9)`.
