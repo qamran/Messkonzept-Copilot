@@ -1,6 +1,6 @@
 # Lane B (next): rule review page
 
-**Last updated:** 02.12.2026, 10:28
+**Last updated:** 04.12.2026, 09:35
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -77,6 +77,7 @@ The development agent's change to my red test `shows the quote with its page, th
 
 ## Recent log
 
+- **04.12.2026 09:35** Lane G development agent (MKC-439 item 5): the one backspace byte (0x08) in the 02.12.2026 09:33 entry below is now the escape `\b` it meant (`/page 6\b/i`); nothing else in this file changed.
 - **02.12.2026 10:28** Development agent: `bash scripts/pre_pr.sh` at `5f827a3`: `pre-PR gate: all steps passed` (`=== 2323 passed, 5 skipped, 24 deselected, 6 warnings in 248.86s (0:04:08) ====`; markdownlint `Summary: 0 error(s)`; commits over 200 lines: `1c4e6ff` 204, `635b209` 483). Pushed `8a8fa10..5f827a3`; PR #308 body updated to that head; #307 back to `Testing`. This entry's own commit gets a new gate run, named in the PR body.
 - **02.12.2026 10:20** Development agent: docs-fresh pass over everything the branch touched. Corrected: this file's MKC-37 conflict section (was an open question; now the resolution, including `shows a failed send with its status`), the status doc's MKC-307 line ("always start collapsed", PR #308, mutation pass), the backlog's MKC-307 "Test" line (the gap, `aria-controls` and sentence tests; the MKC-37 tests also open the collapsed section). Older log entries stay as history.
 - **02.12.2026 10:18** Development agent: review findings fixed: the backlog's MKC-307 "As built" note says the machine section always starts collapsed; the "In progress" section of this file brought to the current state.
@@ -90,7 +91,7 @@ The development agent's change to my red test `shows the quote with its page, th
 - **02.12.2026 09:41** Development agent: `bash scripts/pre_pr.sh` failed only on `docs: markdownlint` (MD033, `<i>`, `<n>`, `<code>` placeholders outside code spans in the status doc, the backlog and this file); placeholders now in code spans.
 - **02.12.2026 09:34** Development agent: MKC-307 line in the status doc (end of lane B's area) and an MKC-307 section in the backlog (after MKC-37). No API change, no new decision number. `npm run typecheck`, `npm run lint` and `npm run build` pass; `npx vitest run`: `Test Files  42 passed (42)`, `Tests  214 passed (214)`.
 - **02.12.2026 09:33** Development agent: MKC-37 tests moved to the new flow, assertions kept: `shows the rule as a form, not as JSON` and `sends the corrections made in the form` click "Edit" and "Add LBS code" first (the first also checks no JSON in the read view); `sends yes as true and no as false` and `moves the row into a review form ...` click "Edit" first. Unchanged and green: the provenance test (provenance stays on the open rule), `lists a machine-verified row ...` and `shows a failed send ...` (the machine section opens on load when nothing needs review). Rule page and lib: `Test Files  9 passed (9)`, `Tests  42 passed (42)`.
-- **02.12.2026 09:33** Development agent: one red test fixed. `shows the quote with its page, the reason and the condition sentence, in that order` used `getByText(/page 6/i)`, but FIRST's reason itself says "on page 6", so two elements match and `getByText` throws for any markup; it now asserts exactly one element other than the reason holds "page 6".
+- **02.12.2026 09:33** Development agent: one red test fixed. `shows the quote with its page, the reason and the condition sentence, in that order` used `getByText(/page 6\b/i)`, but FIRST's reason itself says "on page 6", so two elements match and `getByText` throws for any markup; it now asserts exactly one element other than the reason holds "page 6".
 - **02.12.2026 09:33** Development agent: `AdvisorRulesPage.tsx` rebuilt: "Rules to review" list with status, `Rule <i> of <n>` with previous and next, the open rule as quote (with page), reason, condition sentence, "Verify" and "Edit", provenance as one small line; "Checked by two models" collapsed (open on load only when nothing needs review); a row sent to review opens.
 - **02.12.2026 09:33** Development agent: edit mode in `AdvisorRulesPage.form.tsx` (MKC-37 field labels, selected LBS codes as chips with `Remove <code>`, "Add LBS code" opens a list with "Search LBS codes", meters and components as pill toggles).
 - **02.12.2026 09:29** Development agent: `main` (`72cc8b5`) merged into the branch; #307 set to `In progress`. Sentence helpers `conditionSentence` and `needsSentence` in `frontend/src/lib/advisorRules.ts`, test first (`advisorRules.sentence.test.ts`: 5 red, then `Tests  5 passed (5)`).

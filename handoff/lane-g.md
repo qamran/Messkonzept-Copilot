@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 12: MKC-439 CI and production follow-ups; MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 09:34
+**Last updated:** 04.12.2026, 09:35
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -34,7 +34,7 @@ Coordinator answers to the test agent's questions (04.12.2026, after red head `5
 
 ## In progress
 
-- `MKC-439` (`#439`, `In progress`): the test agent's red tests for items 1, 2, 3 and 6 are committed (below). The development agent's sub-issues, each assigned to `qamran`, on project 1, linked to `#439` and `In progress`: `MKC-439.1` (`#443`, item 1, workflow checks), `MKC-439.2` (`#444`, items 2 and 6, tests only), `MKC-439.3` (`#445`, items 3, 4 and 5, production CORS regex and docs). Item 5 goes in the branch's last commit.
+- `MKC-439` (`#439`, `In progress`): the test agent's red tests for items 1, 2, 3 and 6 are committed (below). The development agent's sub-issues, each assigned to `qamran`, on project 1, linked to `#439` and `In progress`: `MKC-439.1` (`#443`, item 1, workflow checks), `MKC-439.2` (`#444`, items 2 and 6, tests only), `MKC-439.3` (`#445`, items 3, 4 and 5, production CORS regex and docs). Items 1 to 6 are built; item 5 is in the branch's last commit. No test agent test was changed. Next: the gate on the final head, the push, the PR, and `#439`, `#443` to `#445` set to `Testing` (the PR body carries the gate's output).
 
 ### Red tests for MKC-439 (test agent, 04.12.2026)
 
@@ -72,9 +72,31 @@ Red run, from `backend/` with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/
 - Item 6: create `backend/tests/helpers/__init__.py` and `cli.py`; replace the two inline `re.sub` lines (keep their comments' reason, point to the helper).
 - Items 4 and 5 have no red test (docs). Item 5 goes in the branch's last commit (ruling 2, item 5).
 
+### Built for MKC-439 (development agent, 04.12.2026)
+
+- **Item 1 (`MKC-439.1`, `#443`):** `scripts/check_workflows.py`: `VERCEL_CLI_PIPE` refuses a pipe after an install (every pipe, also behind `set -o pipefail`; coordinator answer 7: one simple rule); `GITLEAKS_GIT` matches `gitleaks git` in any spelling for the repeated-`--log-opts` rule, the scan step and the self-test's scans; `_git_init_args` and `_git_init_ok` read the `git init` operands (value options and redirects skipped; one `/tmp/` target, not the binary's path; `--separate-git-dir` only under `/tmp/`), so `git init -q -b main /tmp/rangetest > /dev/null` is accepted (answer 7). Own cases: `backend/tests/test_workflow_checks_439_dev.py`.
+- **Item 2 (`MKC-439.2`, `#444`):** `Outage.restore_on_wait(worker)` (`tests/worker/test_outage.py`) wraps the worker's `wait`: the first wait after the cut restores the database. Both outage tests use it (answer 6); a new `test_the_outage_is_seen_after_a_slow_first_probe` runs the `test_outage.py` one with a 1.5 s probe. Test-only; no change in `mkc/worker/`.
+- **Item 3 (`MKC-439.3`, `#445`):** `MKC_CORS_ORIGIN_REGEX: ""` in `deploy/vm/values-production.yaml`; `check_helm.py` refuses a non-empty production value (`_env_value`); comments in `.env.example` and `config.py`. Own cases: `backend/tests/test_check_helm_cors_439.py`.
+- **Item 4:** ADR 002 line 33, the decision 45 paragraph, "Clerk instance" and the "Production-only Vercel" decision 45 line.
+- **Item 5:** the one 0x08 byte in `handoff/lane-b-next.md` (its 02.12.2026 09:33 entry, `/page 6\b/i`) is now the escape it meant; one log line there says so.
+- **Item 6:** `backend/tests/helpers/cli.py` (`strip_ansi`) replaces the inline `re.sub` in `tests/eval/test_e4_cli.py` and `test_e7_cli.py`.
+- **Docs:** decisions 164 and 165 (166 not used); design section 13's CORS line (not named in the grants; it said the pattern was still set); the runbook's VM step and Clerk "Allowed sites" line; the backlog's `### MKC-439` entry.
+
+### For the status doc (MKC-439)
+
+- Decisions 164 (production `MKC_CORS_ORIGIN_REGEX` empty; amends 45 and 163 (3)) and 165 (workflow-check gaps; amends 161 (1), (2) and (4)); 166 not used.
+- Status-doc line 44 (`MKC_CORS_ORIGIN_REGEX`: the previews pass CORS and `azp`) and line 711 (decision 45's pattern stays set, a follow-up) are out of date once the VM copy is done: production's pattern is empty (decision 164).
+- The VM copy of `deploy/vm/values-production.yaml` is the coordinator's step after the merge; decision 45's look-alike-host risk closes with it.
+- No live calls; no spend.
+
+### Follow-ups (MKC-439)
+
+- None new. Known limits of the `git init` reader: `git -C <dir> init` and options with a value glued without `=` (such as `-bmain`) are not read; neither is used in `ci.yml`.
+
 ## Next steps
 
-1. MKC-439: the development agent builds items 1 to 6 (sub-issues first), item 5 in the last commit, then the gate and the push. No mutation pass (decision 162).
+1. MKC-439: the gate on the final head, the push and the PR; then the review agent (Fable). No mutation pass (decision 162).
+2. After the merge, the coordinator copies `deploy/vm/values-production.yaml` to the VM's `/etc/mkc/values.yaml` and checks the ConfigMap after the next deploy (runbook "Change a setting or a secret", "Production CORS pattern").
 
 ## MKC-431 history (wave 11; PR #434 merged 04.12.2026 01:15 as `f2c886d`)
 
@@ -288,6 +310,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **04.12.2026 09:35** Development agent: MKC-439 item 5 (the branch's last commit, ruling 2): the 0x08 byte in `handoff/lane-b-next.md` is the escape it meant, with one log line there and its stamp bumped. "Built for MKC-439", "For the status doc" and "Follow-ups" written; items 1 to 6 built, no test agent test changed. Next: the gate on this head, the push and the PR.
 - **04.12.2026 09:34** Development agent: MKC-439.3 docs: decisions 164 (production `MKC_CORS_ORIGIN_REGEX` empty; amends 45 and 163 (3)) and 165 (the workflow-check gaps; amends 161 (1), (2) and (4)) in design section 18, 166 "not used"; decisions 45, 161 and 163 name their amendment; design section 13's CORS line; ADR 002 line 33, the decision 45 paragraph, "Clerk instance" and the "Production-only Vercel" decision 45 line in the past tense for previews (item 4); the runbook's "Change a setting or a secret" gets the VM step for `/etc/mkc/values.yaml` (the coordinator's, after the merge) and the Clerk "Allowed sites" line; the backlog's new `### MKC-439` entry.
 - **04.12.2026 09:31** Development agent: MKC-439.1 item 1 in `scripts/check_workflows.py`: a pipe after a Vercel CLI install (`| cat`, `2>&1 | tee`, `|& cat`) is refused, every pipe even behind `set -o pipefail` (coordinator answer 7: one simple rule); `gitleaks git` is matched in any spelling (`GITLEAKS_GIT`) for the repeated `--log-opts` rule, the scan step and the self-test's scans; the `git init` rule reads the command's operands (`_git_init_args`: value options and redirects skipped, the command ends at `;`, `&&`, `||`, `|`, `&`): one target under `/tmp/`, not the gitleaks binary's path, a `--separate-git-dir` only under `/tmp/`, so `git init -q -b main /tmp/rangetest > /dev/null` is accepted (answer 7). New `backend/tests/test_workflow_checks_439_dev.py` (12 cases). The eight files that import `check_workflows`: `181 passed in 9.29s`; `test_workflow_checks_439_dev.py`: `12 passed in 0.10s`; `python scripts/check_workflows.py` exit 0.
 - **04.12.2026 09:29** Development agent: MKC-439.3 item 3: `deploy/vm/values-production.yaml` sets `MKC_CORS_ORIGIN_REGEX: ""` with a comment naming decisions 163 and 164; `scripts/check_helm.py` refuses a non-empty production pattern (`_env_value` reads the `env:` value, quotes and a trailing comment stripped); the regex comments in `.env.example` and `config.py` no longer name previews. New `backend/tests/test_check_helm_cors_439.py` pins the value reader. `uv run pytest tests/test_check_helm_cors_439.py tests/test_production_cors_regex.py -q`: `15 passed in 0.32s`; `python scripts/check_helm.py` exit 0.
