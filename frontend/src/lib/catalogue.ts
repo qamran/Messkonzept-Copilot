@@ -56,12 +56,40 @@ export interface Comparison {
   invalid?: InvalidRecord[]
 }
 
+/** MKC-393: a refused catalogue request, with its status and the answer's `detail` (or null). */
+export class CatalogueRefused extends Error {
+  readonly status: number
+  readonly detail: unknown
+
+  constructor(status: number, detail: unknown) {
+    super(`The catalogue request failed with status ${status}`)
+    this.status = status
+    this.detail = detail
+  }
+}
+
 async function read<T>(path: string): Promise<T> {
   const response = await apiFetch(path)
   if (!response.ok) {
-    throw new Error(`The catalogue request failed with status ${response.status}`)
+    const data: unknown = await response.json().catch(() => null)
+    throw new CatalogueRefused(response.status, data && typeof data === 'object' && 'detail' in data ? data.detail : null)
   }
   return (await response.json()) as T
+}
+
+/** MKC-393 item 5: the admin-only 409 of an invalid stored body (decision 141, decision 188). */
+export interface InvalidBody {
+  record_id: number
+  body_hash: string
+  body: unknown
+}
+
+/** The 409's detail when a record's stored body is invalid; null for any other refusal. */
+export function invalidBodyOf(error: unknown): InvalidBody | null {
+  if (!(error instanceof CatalogueRefused) || error.status !== 409) return null
+  const detail = error.detail
+  if (!detail || typeof detail !== 'object' || !('body_hash' in detail) || typeof detail.body_hash !== 'string') return null
+  return { record_id: Number((detail as { record_id?: unknown }).record_id), body_hash: detail.body_hash, body: (detail as { body?: unknown }).body ?? null }
 }
 
 /** The approved records per operator. */
