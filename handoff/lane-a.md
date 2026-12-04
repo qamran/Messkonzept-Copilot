@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 15:06
+**Last updated:** 04.12.2026, 15:21
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -47,7 +47,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-436 (`#436`, evaluation runners ready for the live run)
 
-Test agent, 04.12.2026: the red tests are committed (below). Development agent, 04.12.2026: building on the sub-issues MKC-436.1 (#453, items 1–3), MKC-436.2 (#454, item 4) and MKC-436.3 (#455, items 5 and 6), each assigned to `qamran`, on project 1 (`In progress`) and linked to #436. Then the test agent's mutation pass (decision 162: production logic changes), then one gate, the push and the PR. The MKC-28 notes further down stay for reference.
+Test agent, 04.12.2026: the red tests are committed (below). Development agent, 04.12.2026: built on the sub-issues MKC-436.1 (#453, items 1–3), MKC-436.2 (#454, item 4) and MKC-436.3 (#455, items 5 and 6), each assigned to `qamran` and linked to #436. Test agent: mutation pass done (section "Mutation pass (MKC-436)"), one gate on `edf96f8`, the push; PR #456 opened 04.12.2026 15:19:45 CET (GitHub `createdAt` 2026-12-04T14:19:45Z), assigned to `qamran`; #436 and #453–#455 are `Testing` on project 1. Next: the review agent (Fable). The MKC-28 notes further down stay for reference.
 
 #### Coordinator rulings (lane brief, 04.12.2026)
 
@@ -259,11 +259,14 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 ## Next steps
 
 1. Done: MKC-436 red acceptance tests (test agent, 04.12.2026).
-2. Done: the development agent's build, docs and GitHub wording (sub-issues #453, #454, #455). Stopped before the gate and the push (decision 162).
+2. Done: the development agent's build, docs and GitHub wording (sub-issues #453, #454, #455).
 3. Done: the test agent's mutation pass (20 tried, 19 killed, 1 survived; section "Mutation pass (MKC-436)").
-4. Next: one gate run on the final head, the PR body, the push, the PR and the review.
+4. Done: one gate on `edf96f8` (exit 0), the push, PR #456 (opened 15:19:45 CET); #436 and #453–#455 `Testing`.
+5. Next: the review agent (Fable).
 
 ## Recent log
+
+- **04.12.2026 15:21** Test agent (MKC-436): gate on `edf96f8`: exit 0, "pre-PR gate: all steps passed", pytest `3827 passed, 5 skipped, 24 deselected, 6 warnings in 687.62s (0:11:27)`, no commit over 200 lines. Pushed; PR #456 opened at 15:19:45 CET (`createdAt` 2026-12-04T14:19:45Z), assigned to `qamran`; `pr_docs_report.py --pr 456` exit 0. #436, #453, #454, #455 set to `Testing`. Next: the review agent (Fable).
 
 - **04.12.2026 15:06** Test agent (MKC-436): mutation pass on `3e3a7a0`: 20 mutants, 18 killed, 2 survived; the gap test `backend/tests/eval/test_e4_live_ready_mutation_gaps.py` (1 test, green on the code as built) kills M2: **20 tried, 19 killed, 1 survived** (NE). No real bug. Section "Mutation pass (MKC-436)".
 
