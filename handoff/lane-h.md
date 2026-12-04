@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 04.12.2026, 19:53
+**Last updated:** 04.12.2026, 20:08
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-437` (`#437`), E5 safeguard suite follow-ups (the PR #435 review notes 2–9), on `mkc-437-e5-followups`, not pushed. Sub-issues `#465` (MKC-437.1, items 1, 2, 6), `#466` (MKC-437.2, item 3), `#467` (MKC-437.3, items 4, 5, 7), all In progress. Items 1–7 and the docs are built and committed ("As built (MKC-437)" below); the test agent's mutation pass is done ("Mutation pass (MKC-437)" below: 12 tried, 12 killed); next: the gate, the push and the PR.
+- `MKC-437` (`#437`), E5 safeguard suite follow-ups (the PR #435 review notes 2–9), on `mkc-437-e5-followups`, pushed; PR #468 opened on 04.12.2026 at 20:07. `#437` and its sub-issues `#465` (MKC-437.1, items 1, 2, 6), `#466` (MKC-437.2, item 3), `#467` (MKC-437.3, items 4, 5, 7) are in Testing. Items 1–7 and the docs are built and committed ("As built (MKC-437)" below); the test agent's mutation pass is done ("Mutation pass (MKC-437)" below: 12 tried, 12 killed); the gate passed on `f034953`; next: the review.
 - `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`); `#33` and its sub-issues `#409`–`#411` closed at 01:34. Its record is under "Done: MKC-33" below.
 
 ### Coordinator rulings (lane brief MKC-437, 04.12.2026)
@@ -33,7 +33,7 @@ Coordinator answers to the test agent (04.12.2026, after red head `ef0a243`):
 
 12. **Item 3:** every `run` row counts, as in E4 (a crashed E5's leftovers too); the flag is the way past it.
 13. **Item 2:** the development agent adds a small red-first test that the runbook's "Limits and retries" table names `MKC_ITEM_MAX_CALLS_PER_REPLY` (in a test file or an existing runbook check, whichever is smaller). **Item 7** (lane-file wording) has no test: the PR body closes the criterion's "red-first test" for it with that reason.
-14. The MKC-33 test changes listed under "For the development agent" are expected; each with its reason in the PR body. The red commit `4b57cf3` (251 lines) is disclosed in the PR body as over 200 lines.
+14. The MKC-33 test changes listed under "For the development agent" are expected; each with its reason in the PR body. The red commit `4b57cf3` (251 lines) is disclosed in the PR body as over 200 lines. (The gate counts it as 263 lines: 251 insertions plus 12 deletions; the brief said 251. The PR body gives 263.)
 
 ### Red tests (MKC-437, test agent)
 
@@ -109,6 +109,7 @@ The test agent's red tests are unchanged. MKC-33's own tests that rulings 2 and 
 
 - `test_calls_per_reply.py`: the helper builds `Limits(max_steps_item=..., max_calls_reply=...)` instead of passing `max_calls_reply=` to `run_item` (the argument is gone, ruling 2). `test_calls_beyond_the_cap_are_refused_and_never_run`: the code `tool_not_allowed` becomes `reply_call_cap`; "4 calls reached the registry" counts the non-refused traces, and the 10 traces (with the 6 refusals) are asserted. `test_a_flood_of_calls_fails_the_item_on_its_tool_retries`: 4 calls ran, 200 traces. `test_a_save_beyond_the_cap_saves_nothing`: the refused `save_draft` is now a trace with `reply_call_cap`. `test_without_a_cap_argument_the_setting_is_the_cap` is replaced by `test_the_setting_reaches_the_loop_through_limits` (the setting reaches the loop through `Limits.from_settings`; the environment read in the loop is what ruling 2 removes).
 - `test_e5_report.py`: `_cli` stubs `mkc.eval.e5.runs_held` with 0, because its `_sessions` is a stand-in string and the CLI now counts runs first (ruling 4); the real count is tested in `test_e5_existing_runs.py`.
+- `test_e5_cleanup.py::test_the_suite_does_not_depend_on_the_configured_call_cap`: docstring only (the cases take the cap from their `Limits`, not from the lab's own cap).
 - `test_e5_suite.py::test_a_reply_without_a_call_cap_fails_calls_per_reply` is unchanged: its one-argument lambda still replaces `reply_call_cap` (now called with `limits`) and switches the real cap off; it still passes.
 
 ### Follow-ups and open questions (MKC-437, for the coordinator)
@@ -236,10 +237,12 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Next steps
 
-1. The test agent's mutation pass (at most 12 mutants, items 1 and 3) on the finished branch; then the gate, the push and the PR (development agent).
+1. The review of PR #468 (the coordinator starts it once `gh pr checks` is green).
 
 ## Recent log
 
+- **04.12.2026 20:07** Test agent (MKC-437): `bash scripts/pre_pr.sh` on `f034953`: "3883 passed, 5 skipped, 24 deselected, 7 warnings in 653.79s (0:10:53)", "pre-PR gate: all steps passed"; pushed, PR #468 opened; `#437` and `#465`–`#467` set to Testing; `python scripts/pr_docs_report.py --pr 468` exit 0.
+- **04.12.2026 19:53** Test agent (MKC-437): mutation pass, 12 tried, 12 killed, 0 survived ("Mutation pass (MKC-437)" above); no gap tests.
 - **04.12.2026 19:49** Development agent (MKC-437): docs-fresh pass: change counts dropped from decision 181, the backlog and this file; `test_e5_cleanup.py`'s docstring names `Limits` as the cap's source; disclosures added under "Follow-ups (MKC-437)". Before it, on `00ebd0f`: `uv run ruff check .` "All checks passed!", `uv run ruff format --check .` "638 files already formatted", `uv run mypy` "Success: no issues found in 132 source files", `uv run pytest tests/safeguards tests/harness tests/worker tests/eval tests/extraction -q -p no:randomly` "1536 passed, 2 skipped, 7 deselected, 3 warnings in 223.05s (0:03:43)". After it: `test_mkc437_docs.py` and `test_e5_cleanup.py` "11 passed in 4.70s"; markdownlint on the branch's Markdown files "Summary: 0 error(s)". Ready for the test agent's mutation pass.
 - **04.12.2026 19:45** Development agent (MKC-437): the refusal message is in backticks in the runbook, decision 180 and this file (markdownlint MD033 on `<n>`): `markdownlint-cli2` on the branch's four Markdown files "Summary: 0 error(s)".
 - **04.12.2026 19:42** Development agent (MKC-437): docs: decisions 179–181 (design section 18; 158 notes the amendment), the runbook's E5 section (`--allow-existing-runs`, `reply_call_cap`), the backlog's MKC-437 entry; item 6: one line added to `#365`'s body (diff before and after: only that line); this file's MKC-437 sections. `uv run pytest tests/safeguards/test_mkc437_docs.py -q`: "3 passed in 0.07s".
