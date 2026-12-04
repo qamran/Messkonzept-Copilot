@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 04.12.2026, 23:55
+**Last updated:** 04.12.2026, 23:56
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -15,7 +15,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-393 (`#393`, review and rule pages: Clerk ids and odd stored bodies, wave 12)
 
-**State:** pushed; PR opened right after this commit; #393 and #477–#479 in Testing; next: the review. The ticket spans lanes A and B; lane B builds all of it (lane A is idle). Sources: PR #378 review comment 7374180833 notes 2–3; PR #386 round 2 comment 7377517985 N5–N6; PR #386 round 1 comment 7376025508 N1.
+**State:** PR #480 open (opened 23:30:52 CET, from GitHub, before the lane-file commit `c3ca959` of 23:33, which still said "PR opened right after this commit"); review round 1 FAIL (comment 7426434797, F1); the fix is committed, not pushed; #393 and #477–#479 In progress (the coordinator moved them); next: the test agent's short mutation pass on the fix, then the gate and the push. The ticket spans lanes A and B; lane B builds all of it (lane A is idle). Sources: PR #378 review comment 7374180833 notes 2–3; PR #386 round 2 comment 7377517985 N5–N6; PR #386 round 1 comment 7376025508 N1.
 
 #### Coordinator rulings (lane brief, 04.12.2026; decisions 188–190)
 
@@ -86,7 +86,7 @@ Red run (04.12.2026, 22:43):
 
 - **Sub-issues:** #477 (MKC-393.1, items 1 and 2), #478 (MKC-393.2, items 3 and 4), #479 (MKC-393.3, item 5); assigned to `qamran`, on the board, linked to #393; In progress during the build, Testing when the PR opens.
 - **Item 1:** `AdvisorRulesPage`'s `verifiedByName` is now `adminName` and names "Sent to review by" too.
-- **Item 2:** `frontend/src/lib/returnTarget.ts`: `RequireAdmin` sends `/sign-in?redirect_url=<path+query+hash>`; `SignInPage` passes `safeReturnTarget(...)` as `forceRedirectUrl`: a path or a same-origin absolute URL that, parsed with `new URL(target, origin)`, keeps this origin, passed as its path, query and hash; else `/`.
+- **Item 2:** `frontend/src/lib/returnTarget.ts`: `RequireAdmin` sends `/sign-in?redirect_url=<path+query+hash>`; `SignInPage` passes `safeReturnTarget(...)` as `forceRedirectUrl`: a path or a same-origin absolute URL that, parsed with `new URL(target, origin)`, keeps this origin, passed as its path, query and hash; else `/`. Round 1 F1 fix: the returned value is checked again (no leading `//` or `/\`, and parsed again it keeps this origin), since parsing removes dot segments (`/.//evil.example/x` gave `//evil.example/x`).
 - **Items 3 and 4:** `RecordsPanel`'s `RecordBody` shows the whole body; `frontend/src/lib/recordBody.ts` (`isRecordBody`, `keyReadable`); `NotARecord` (JSON toggle); `BodyBoundary` per body; `LbsCodes` in `EntryCard` (`asText`, "provenance missing").
 - **`keyReadable`:** a non-empty concept number, operator and source document and a whole page of at least 1 (the schema's types).
 - **Item 5:** backend `mkc/api/catalogue.py::record`: the 409's `detail` adds `body`. Frontend: `CatalogueRefused` and `invalidBodyOf` in `lib/catalogue.ts`; the panel lists `invalid` records after the valid ones and shows them in the same card (no approval line, no history), "Revise" only when `keyReadable`, else the script pointer.
@@ -107,6 +107,7 @@ Red run (04.12.2026, 22:43):
 
 1. An editable key (concept number, operator, source document and page) in the revise form, so an invalid record whose key fields can't be read is revised in the page, not by script (coordinator answer 11).
 2. `marker()` in `frontend/src/lib/catalogue.ts` (the catalogue and comparison pages) still reads anything but `stated` as "(inferred)"; it never shows "stated" without provenance, so it is safe, but it does not say "provenance missing" as `LbsCodes` now does. Only valid records reach those lists, so no change was made.
+3. After an invalid record is revised in the page, its list item loses the "invalid" mark, but the progress line ("1 committed record, 1 invalid") keeps its count until the page is reloaded (PR #480 round 1 note 4).
 
 #### Mutation pass (MKC-393) (test agent, 04.12.2026)
 
@@ -772,10 +773,11 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. MKC-393: pushed; PR opened right after this commit; #393 and #477–#479 in Testing. Next: the coordinator's docs-drift pass, then the review (Fable); on PASS the merge, the deploy and the coordinator's status-doc section (facts above).
+1. MKC-393, PR #480 round 1 FAIL (F1) fixed on the branch, not pushed: the test agent's short mutation pass on `safeReturnTarget`, then the one gate run, the PR body update, the push and the round 2 review.
 
 ## Recent log
 
+- **04.12.2026 23:56** Development agent: round 1 notes: decision 190 (2) names the second check of the returned value and says what our code guarantees (Clerk's own `sign_in_force_redirect_url` query is outside it; note 3); #477's Interfaces line updated over `gh issue edit --body-file` (UTF-8; `forceRedirectUrl` only, same-origin absolute URLs accepted, the F1 check; note 1); this file: the state (PR #480 opened 23:30:52 CET, before `c3ca959`; note 2), the F1 build note, follow-up 3 (the progress line until reload; note 4), next steps. markdownlint `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0.
 - **04.12.2026 23:55** Development agent: F1 fix: `safeReturnTarget` checks the value it returns: a result starting with `//` or `/\` gives `/`, and the result is parsed again and must keep this origin. `npx vitest run src/lib/returnTarget src/App src/components/RequireAdmin`: `Test Files  7 passed (7)`, `Tests  43 passed (43)`; typecheck and lint pass.
 - **04.12.2026 23:55** Development agent: PR #480 review round 1 FAIL (comment 7426434797, F1): `safeReturnTarget` returned `//evil.example/x` for targets whose path starts with `//` once dot segments are removed. Red tests: `returnTarget.test.ts` (8 shapes of the review, `<origin>//evil.example/x`, and a guard `/x/../runs?y=1` kept) and `App.signInReturn.dots.test.tsx` (3, through `App`). `npx vitest run src/lib/returnTarget src/App.signInReturn`: `Tests  12 failed | 21 passed (33)`.
 - **04.12.2026 23:33** Test agent: the coordinator's docs-drift finding on the PR: the "Own tests" bullet gave `returnTarget.test.ts` 9 tests; at the head it has 13 (`npx vitest run src/lib/returnTarget` `Tests  13 passed (13)`). Fixed; next: the docs-only gate, the PR body, the push, the review.
