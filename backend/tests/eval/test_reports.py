@@ -33,13 +33,13 @@ def report(cases: dict[str, bool], suite: str = "e1") -> dict[str, Any]:
     }
 
 
-def test_write_report_names_both_files_by_minute_and_suite(tmp_path: Path) -> None:
+def test_write_report_names_both_files_by_second_and_suite(tmp_path: Path) -> None:
     data = report({key("4.4"): True})
     json_path, md_path = module("report").write_report(
         data, tmp_path, now=datetime(2026, 12, 1, 20, 5)
     )
-    assert Path(json_path) == tmp_path / "011220262005-e1.json"
-    assert Path(md_path) == tmp_path / "011220262005-e1.md"
+    assert Path(json_path) == tmp_path / "01122026200500-e1.json"
+    assert Path(md_path) == tmp_path / "01122026200500-e1.md"
     assert json.loads(Path(json_path).read_text(encoding="utf-8")) == data
 
 
@@ -48,7 +48,7 @@ def test_write_report_creates_the_folder(tmp_path: Path) -> None:
     json_path, _ = module("report").write_report(
         report({}, suite="e2"), out, now=datetime(2026, 1, 9, 7, 3)
     )
-    assert Path(json_path) == out / "090120260703-e2.json"
+    assert Path(json_path) == out / "09012026070300-e2.json"
 
 
 def test_the_markdown_report_names_models_prompts_spend_and_set_sizes(tmp_path: Path) -> None:

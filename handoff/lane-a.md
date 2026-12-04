@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 14:31
+**Last updated:** 04.12.2026, 14:34
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -211,6 +211,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Then: the test agent's mutation pass (about 20 mutants), one gate, the push and the PR.
 
 ## Recent log
+
+- **04.12.2026 14:34** Development agent (MKC-436): item 5 names built in `report.py` (`<ddMMyyyyHHmmss>-<suite>`, `-2`/`-3` before the suite when taken). Six existing tests that pinned minute names now expect seconds (reason: ruling 11). `tests/eval`: `507 passed in 115.55s (0:01:55)`.
 
 - **04.12.2026 14:31** Development agent (MKC-436): own red tests for ruling 11 (`test_report_suffix.py`: seconds in the stem, `-2`/`-3` before the suite, a lone Markdown file takes the stem, another suite keeps the plain stem): `4 failed in 0.49s` on the old `report.py`.
 

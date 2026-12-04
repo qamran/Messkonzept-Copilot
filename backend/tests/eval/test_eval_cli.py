@@ -204,7 +204,7 @@ def run_e1(bench: dict[str, Any], *extra: str) -> Result:
 def written(out: Path, suite: str) -> dict[str, Any]:
     reports = sorted(out.glob(f"*-{suite}.json"))
     assert len(reports) == 1, list(out.iterdir()) if out.exists() else "no folder"
-    assert re.fullmatch(rf"\d{{12}}-{suite}\.json", reports[0].name)
+    assert re.fullmatch(rf"\d{{14}}-{suite}\.json", reports[0].name)
     assert reports[0].with_suffix(".md").is_file()
     return json.loads(reports[0].read_text(encoding="utf-8"))
 

@@ -233,7 +233,7 @@ def test_the_generator_writes_a_scripted_report_from_the_committed_items(
     now = datetime(2026, 12, 3, 14, 5)
     paths = main(tmp_path, now=now, limits=LIMITS)
     assert [p.name for p in paths] == [
-        "031220261405-e4.json", "031220261405-e4.md", "031220261405-e4-chart.csv",
+        "03122026140500-e4.json", "03122026140500-e4.md", "03122026140500-e4-chart.csv",
     ]  # fmt: skip
     report = json.loads(paths[0].read_text(encoding="utf-8"))
     assert report["model_mode"] == "scripted" and report["spend_eur"] == 0.0

@@ -179,7 +179,7 @@ def test_the_report_renders_through_write_report(
     json_path, md_path = write_report(
         e7.e7_report(result), tmp_path, now=datetime(2026, 12, 3, 12, 0)
     )
-    assert json_path.name == "031220261200-e7.json"
+    assert json_path.name == "03122026120000-e7.json"
     data = json.loads(json_path.read_text(encoding="utf-8"))
     assert data["metrics"]["hybrid.recall@5"] == 1.0
     markdown = md_path.read_text(encoding="utf-8")
