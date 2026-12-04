@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 14:58
+**Last updated:** 04.12.2026, 15:06
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -167,6 +167,15 @@ The committed scripted report `eval/reports/031220262028-e4.*` is not regenerate
 5. **Finding 6 is a decision, not only a fix.** Pinned: the cost of a baseline run's earlier attempts, read from `run_log` (`live` rows only), counts against `max_cost_eur` (decision 145 (2): "a baseline kill arm can spend up to twice `MKC_RUN_MAX_COST_EUR`"). This changes decision 60 (3) (limits counted in memory from the attempt's start); without a `run_log` tracer nothing changes. The review only suggested a worker warning or an attempt cap; the alternative within the grants is to refuse a baseline run without `--inline` in the CLI (decision 60 (3)'s "run baseline with `--inline`"), which leaves API-started baseline runs in the worker open. Steps and wall time still restart per attempt (not pinned). Finding 5's create-and-claim race in `mkc run start --inline` lives in `mkc/harness/start.py`, which is not granted, and is not pinned: decision 145 (1) fixed it for E4 only.
 6. **Item 5, the same second.** The ticket says names "can't collide within a minute"; the tests write the second report at another second (09:30:15, then 09:30:40), because the brief allows seconds. Two reports in the same second are not pinned; a counter would cover them too.
 
+#### Mutation pass (MKC-436; test agent, 04.12.2026, head `3e3a7a0`)
+
+- Method: one hand-written mutant at a time on the development commits' production code (exact string replacement, CRLF-aware, applied once, reverted with `git checkout --`; `PYTHONDONTWRITEBYTECODE=1`), then only the relevant test files with `-x`. No mutant committed, no production code changed, no model call. Baseline of the 18 relevant files: `130 passed in 47.08s`.
+- Mutants: M1 `e4`: arms still start after a failed one; M2 `e4`: a failed arm's cost not added to `spent`; M3 `e4`: no case for a failed arm; M4 `e4`: `enqueues` = the saves; M5 `e4`: an error in `_process_arm` not wrapped as `_ArmFailed`; M6 `report`: a free stem checks only the JSON; M7 `report`: the counter after the suite (`-e3-2`); M8 `report`: no seconds in the stem; M9 `loop._stop`: no fence before `write_report`; M10 `runner.earlier_cost`: every mode counted (replay too); M11 `runner.BILLED` = `live` only; M12 `_AttemptMemory.usage` without `earlier_cost`; M14 `cli`: `stopped` not exit 3; M15 `cli`: `waiting_for_database` not exit 4; M16 `cli`: Ctrl-C does not release the lease; M17 `cli`: `start --inline` creates the run unleased; M18 `start_run`: the lease expiry from `now()` (the transaction's start), not `clock_timestamp()`; M19 `e3`: `not_run_counts` over every split; M20 `e7`: no `no_record_key` check before `no_context`; M21 `e7`: the `WhyAnswerer` called with the text only (last duplicate's key). (M13, `earlier_cost` without the `kind` filter, was written but not run: the cap of 20.)
+- First run: **20 tried, 18 killed, 2 survived** (M2, M18).
+- Gap test (`backend/tests/eval/test_e4_live_ready_mutation_gaps.py`, 1 test, green on the code as built): `test_a_failed_arms_model_cost_counts_in_the_spend` (the second arm makes its six calls, then raises: its `cost_eur` 0.0018 and `spend_eur` 0.0036). Re-run of M2 against it: killed. After: **20 tried, 19 killed, 1 survived**.
+- Survivor (1): M18, `start_run`'s lease expiry from `now()` instead of `clock_timestamp()`. NE: the two differ only by how long the creating transaction ran (an operator's fetch and segmentation); a test would need a transaction slower than the lease (`MKC_WORKER_LEASE_SECONDS`).
+- No real bug found.
+
 ### Coordinator answers (MKC-28, 30.11.2026)
 
 - Assumptions 1 to 13: confirmed. Assumption 7 (a plain-text JSON reply): the development agent's choice; kept (no fake changed).
@@ -251,9 +260,12 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 1. Done: MKC-436 red acceptance tests (test agent, 04.12.2026).
 2. Done: the development agent's build, docs and GitHub wording (sub-issues #453, #454, #455). Stopped before the gate and the push (decision 162).
-3. Next: the test agent's mutation pass (about 20 mutants) on the finished branch; then one gate run, the PR body, the push and the PR.
+3. Done: the test agent's mutation pass (20 tried, 19 killed, 1 survived; section "Mutation pass (MKC-436)").
+4. Next: one gate run on the final head, the PR body, the push, the PR and the review.
 
 ## Recent log
+
+- **04.12.2026 15:06** Test agent (MKC-436): mutation pass on `3e3a7a0`: 20 mutants, 18 killed, 2 survived; the gap test `backend/tests/eval/test_e4_live_ready_mutation_gaps.py` (1 test, green on the code as built) kills M2: **20 tried, 19 killed, 1 survived** (NE). No real bug. Section "Mutation pass (MKC-436)".
 
 - **04.12.2026 14:58** Development agent (MKC-436): answer 14 built (`runner.BILLED` = `live`, `record`; `earlier_cost` sums both); answer 13 wording in decision 172, the runbook, ADR 001, the backlog and the `runner.py` docstring. `test_baseline_cost_attempts.py`, `test_pr167_findings.py`, `test_baseline.py`, `test_mode.py`: `33 passed in 5.94s`. Stopped again before the gate (decision 162).
 
