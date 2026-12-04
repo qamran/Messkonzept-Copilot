@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 05.12.2026, 00:35
+**Last updated:** 05.12.2026, 00:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -32,6 +32,7 @@ Command: from `backend/` with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/
 
 - `backend/tests/rag/test_legal_excerpt.py` (item 1, ruling 4; 8 tests): `8 failed in 2.18s`. Six unit tests fail on `ModuleNotFoundError: No module named 'mkc.rag.excerpt'`; the two route tests on the missing `excerpt` field (`isinstance(None, str)`). Cases: the bound is an int of at most 400; a long Absatz gives its matching (7th) sentence, whole, within the bound; "Nr. 2" and "z. B." do not end a sentence; a text that fits is its own excerpt; no matching term still gives whole sentences; one sentence longer than the bound (MsbG § 2's shape) still holds the bound and keeps the term asked for; the recommend route's passages carry `excerpt` beside the unchanged `quote`; a long stored Absatz comes back with `quote` whole and a shorter `excerpt`.
 - `backend/tests/rag/test_legal_query_concept.py` (item 2, ruling 2; 7 tests): `6 failed, 1 passed in 2.05s`. Five unit tests fail on `TypeError: legal_query() got an unexpected keyword argument 'concept'`; the route test on `two concepts, two queries` (the sites of scenarios `pv-generation-metered` (concept 3) and `pv-full-feed-in` (concept 7) both search `Messstellenbetrieb Messkonzept Erzeugungsanlage Photovoltaik Einspeisung` today). Cases: the query names the concept's title verbatim (concepts 3, 4, 7); two concepts, same facts, different queries; an `Abgrenzung` meter puts "Abgrenzung" in the query (and concept 3 does not); the facts still count (a battery adds "Stromspeicher"); a 6,000-character title and every fact stay within `MAX_QUESTION_CHARS`; the route searches with the recommended concept's title. Guard, green: without a concept the query is unchanged (`Messstellenbetrieb Messkonzept` for an empty site).
+- `backend/tests/rag/test_legal_definitions_rank.py` (item 3, ruling 3; 2 tests): `1 failed, 1 passed in 1.94s`. The red test fails on `assert '§ 2' == '§ 9 Abs. 1'` (the definitions list first). The corpus is replaced by two synthetic MsbG chunks: `§ 2` (heading "Begriffsbestimmungen", "Im Sinne dieses Gesetzes ist oder sind", six numbered terms; cosine 0.97, inserted first, more query words) and `§ 9 Abs. 1` (a specific Absatz on Stromspeicher; cosine 0.80). The query is fixed by monkeypatching `mkc.rag.answer.legal_query`. Red: with a query that names no defined term, `§ 9 Abs. 1` ranks first in `find_legal_reasons(...).passages`. Guard, green: a query naming the defined term "Zählpunkt" keeps `§ 2` first.
 
 ### Pinned interfaces (MKC-394)
 
@@ -39,6 +40,7 @@ Command: from `backend/` with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/
 - `mkc.rag.passages.QuotedPassage` gains `excerpt: str` (additive); `quote` stays the stored chunk text, unchanged.
 - `mkc.rag.answer.legal_query(facts, concept=None)`: `concept` (keyword, optional) is the recommended record, `mkc.advisor.match.Concept`. With it the query names the concept's title verbatim, a word for each meter purpose ("Abgrenzung" for an `Abgrenzung` meter) and the facts; at most `MAX_QUESTION_CHARS` characters. Without it the query is MKC-51's (its tests still call `legal_query(facts)`).
 - The recommend route hands the recommended concept to the search (how is free); the tests read the query from the scripted embedder's `queries`. Only single-concept recommendations are tested.
+- `find_legal_reasons(session, facts, *, embedder, decisions, min_cosine=..., ...)` returns its passages best first and builds its query by calling `mkc.rag.answer.legal_query` (looked up on the module at call time, any arguments). A pure definitions list ranks below a specific relevant chunk unless the query names one of its defined terms (the word that opens a numbered item). Detection and where the down-rank lives are free (the decision says which).
 
 ### MKC-392 (wave 12, merged as `1b86227`, PR #476, 04.12.2026 22:29)
 
@@ -355,6 +357,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **05.12.2026 00:36** Test agent: MKC-394 (`#394`): red test `backend/tests/rag/test_legal_definitions_rank.py` (item 3): `1 failed, 1 passed in 1.94s`.
 - **05.12.2026 00:35** Test agent: MKC-394 (`#394`): red test `backend/tests/rag/test_legal_query_concept.py` (item 2): `6 failed, 1 passed in 2.05s`.
 - **05.12.2026 00:35** Test agent: MKC-394 (`#394`): header switched to MKC-394 (branch `mkc-394-legal-reasons-specific`, cut from `main` `7c25b82`), the coordinator's rulings recorded; MKC-392 recorded as merged (PR #476, merge commit `1b86227`, 04.12.2026 22:29 from git). Red test `backend/tests/rag/test_legal_excerpt.py` (item 1): `8 failed in 2.18s`.
 - **04.12.2026 22:21** Test agent: MKC-392 (`#392`): review round 1 (Fable, 22:19, comment 7424539113) FAIL on F1: this file's "Next steps" item 1 and "Recent log" were not current at `a995f01`. Fixed here ("Next steps", the two missing log entries, this entry); docs-only gate, one push, `#392` and `#473`–`#475` back to Testing; next: the re-review. No new mutation pass (decision 162).
