@@ -100,9 +100,6 @@ def start_run(
     document = None
     with sessions.begin() as session:
         run = Run(state=RunState.RUNNING.value, mode=mode.value)
-        if lease_owner is not None:
-            run.lease_owner = lease_owner
-            run.lease_expires_at = func.now() + func.make_interval(0, 0, 0, 0, 0, 0, lease_seconds)
         session.add(run)
         session.flush()
         if operator is not None:
@@ -113,6 +110,11 @@ def start_run(
                  task=s.task, state=ItemState.QUEUED.value)
             for s in specs
         )  # fmt: skip
+        if lease_owner is not None:  # from the clock, not the transaction's start: after a fetch
+            run.lease_owner = lease_owner
+            run.lease_expires_at = func.clock_timestamp() + func.make_interval(
+                0, 0, 0, 0, 0, 0, lease_seconds
+            )
         run_id = run.id
     return StartedRun(run_id=run_id, mode=mode, items=len(specs), document=document)
 

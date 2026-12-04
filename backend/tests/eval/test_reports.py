@@ -1,6 +1,6 @@
 """MKC-31 (feature 44, decision 55, design 11.5): versioned reports and the per-case diff.
 
-Reports are written to `<out>/<ddMMyyyyHHmm>-<suite>.json` and `.md` (the CLI's default
+Reports are written to `<out>/<ddMMyyyyHHmmss>-<suite>.json` and `.md` (the CLI's default
 `<out>` is the repo's `eval/reports/`; tests always pass a temporary one). Every report
 names its model ids, prompt versions, spend in EUR and set sizes, and stores pass or fail
 per case. `mkc eval diff PREVIOUS CURRENT` lists the cases that passed before and fail now,

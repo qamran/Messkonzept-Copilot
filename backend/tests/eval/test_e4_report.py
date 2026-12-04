@@ -1,9 +1,9 @@
 """MKC-32 (E4): red tests for the written report, its chart data, the committed scripted
 report and the docs (lane A, wave 11; coordinator rulings 1, 3 and 5).
 
-- `write_e4(report, out_dir, *, now)` writes `<ddMMyyyyHHmm>-e4.json` and `.md` the way
+- `write_e4(report, out_dir, *, now)` writes `<ddMMyyyyHHmmss>-e4.json` and `.md` the way
   MKC-31's `mkc.eval.report.write_report` names them, plus the README-ready chart data
-  `<ddMMyyyyHHmm>-e4-chart.csv` (one row per arm and mode, columns `CHART_COLUMNS`).
+  `<ddMMyyyyHHmmss>-e4-chart.csv` (one row per arm and mode, columns `CHART_COLUMNS`).
 - The runner's report made with the scripted model is committed under `eval/reports/`
   (criterion 3) with `model_mode` `scripted`, not `replay`: no provider recording is behind
   it (the coordinator's ruling of 03.12.2026 on the label; changed by the development

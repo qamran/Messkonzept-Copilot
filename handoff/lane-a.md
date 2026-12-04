@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 14:44
+**Last updated:** 04.12.2026, 14:49
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -249,6 +249,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Next: the test agent's mutation pass (about 20 mutants) on the finished branch; then one gate run, the PR body, the push and the PR.
 
 ## Recent log
+
+- **04.12.2026 14:49** Development agent (MKC-436): the inline lease's expiry is set after the items, from `clock_timestamp()` (a slow `--operator` fetch runs inside the creating transaction, where `now()` is its start); no red test (a timing race), named in row 172 and the report. Docs-fresh pass: row 172 names decision 145 (4), the runbook's resume line covers a baseline cost stop, five test docstrings name the stem with seconds. `test_cli_inline_lease.py`, `test_cli_pr167.py`, `tests/test_cli.py`, `tests/runs`, `test_pr_docs_report.py`: `148 passed in 104.99s (0:01:44)`.
 
 - **04.12.2026 14:42** Development agent (MKC-436): docs: design section 18 rows 171–173, ADR 001 amendment, runbook (`mkc run` exit codes 3, 4, 130 and `--faults` only inline, the baseline cost across attempts, E3/E4/E7 sections, the image half closed), the backlog's MKC-436 entry; #32 criterion 3 and #421's Test line say `scripted` (UTF-8 `--body-file`; #32's mangled key line fixed too). `scripts/check_*.py` all pass; markdownlint on the five touched files: `Summary: 0 error(s)`. Stopped before the gate (decision 162).
 

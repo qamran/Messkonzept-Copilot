@@ -51,7 +51,7 @@ name and not as one collection error.
 `tool_choice_accuracy`, `valid_args_rate`, `refused`.
 
 `mkc.eval.report`: `write_report(report, out_dir, *, now) -> (json_path, md_path)` named
-`<ddMMyyyyHHmm>-<suite>.json` and `.md`; `regressions(previous, current) -> list[str]`.
+`<ddMMyyyyHHmmss>-<suite>.json` and `.md`; `regressions(previous, current) -> list[str]`.
 
 CLI: `mkc eval run --suite e1|e2 --split test [--run ID] [--out DIR]` and
 `mkc eval diff PREVIOUS CURRENT` (exit 1 when a case regressed, else 0).

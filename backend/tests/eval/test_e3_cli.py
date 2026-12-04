@@ -13,7 +13,7 @@ Pinned interface (one appended block in `mkc/cli.py`, like `mkc eval e8`):
   `mkc.eval.e3_judge.judge` over `make_client(settings, ...)` (so `MKC_MODEL_MODE=replay`
   replays it); `--no-judge` skips it. A judge call that fails (a replay miss) is counted in
   `judge_errors`, and the report is still written.
-- The report is written with `write_report` (`<ddMMyyyyHHmm>-e3.json` and `.md`); the command
+- The report is written with `write_report` (`<ddMMyyyyHHmmss>-e3.json` and `.md`); the command
   prints a line naming `e3` and both paths.
 """
 
