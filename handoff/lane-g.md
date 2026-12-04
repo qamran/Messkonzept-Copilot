@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 12: MKC-448 worker test timer races; MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 12:17
+**Last updated:** 04.12.2026, 12:19
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -20,7 +20,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-448` (`#448`, `In progress`): the red race tests are in `backend/tests/worker/test_timer_races.py` (below); `test_heartbeat.py`'s ageing is driven by the heartbeat thread's own writes; `test_worker.py`'s SIGTERM comes from the worker's first `run_once`; `test_outage.py`'s shutdown comes on the worker's first wait; next, the docs, the gate, the PR. No sub-issues (ruling 5).
+- `MKC-448` (`#448`, `In progress`): the three timer races are fixed in the tests (below); `mkc/worker/` unchanged (no test showed a bug); no sub-issues (ruling 5); no mutation pass (ruling 4); decision 168 not used. Next: the gate, the body check, the push and the PR.
 
 ### Red tests for MKC-448 (04.12.2026)
 
@@ -31,9 +31,35 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `test_the_shutdown_reaches_the_wait_after_a_slow_start`: a slow `Executor.__enter__`; the old `threading.Timer(0.5, worker.graceful_shutdown)` stops the worker before its first `run_once`, which returns at once, so the old test passed without reaching `_wait_for_database`. A slowdown cannot make the old test fail; the race shows as a pass that tests nothing, so the race test spies on `_wait_for_database` and asserts the wait was reached.
 - Red run on the old tests, from `backend/`: `uv run pytest tests/worker/test_timer_races.py -q -p no:cacheprovider`: `>       assert aged.is_set()`; `AssertionError: run() did not stop on SIGTERM; the watchdog ended it`; `AssertionError: the worker stopped before it waited for the database`; `3 failed, 1 warning in 16.51s`.
 
+### Timers in `backend/tests/worker/` (MKC-448, ruling 2)
+
+Fixed (each driven by the worker's own call, as `Outage.restore_on_wait` is):
+
+- `test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll`: the `age_it` timer (0.2 s) and the 0.6 s stopper. Now `Executor._touch` is wrapped: the file is aged after the heartbeat thread's first write, and the worker stops after its next write. Not the main loop's `wait`: these tests point at a closed port, so on Windows the main thread can spend about 4 s in refused connects before its first wait; the heartbeat thread is the poll that writes the file.
+- `test_worker.py::test_run_stops_on_sigterm`: the 0.2 s SIGTERM timer. Now the first `Executor.run_once` raises SIGTERM, after `run()` installed its handler (it asserts the handler is no longer the old one).
+- `test_outage.py::test_shutdown_ends_the_wait_for_an_unreachable_database`: the 0.5 s `graceful_shutdown` timer. Now the worker's first `wait` calls `graceful_shutdown`; the test asserts one wait (`waited == [0.2]`), and its time bound starts inside the `with` block, so it covers `run_once` only.
+
+Left, each because it can not race:
+
+- `test_heartbeat.py::_run_briefly`'s stopper (used by `test_worker_writes_heartbeat_on_start`, 0.2 s, and `test_no_heartbeat_file_when_not_configured`, 0.15 s): `run()` always enters the executor, whose heartbeat thread writes once before `__exit__` can end it, so the file exists (or, unconfigured, nothing is written) however early or late the stop comes.
+- The 10 s watchdogs (`test_worker.py::test_run_stops_on_sigterm`, and the new one in the heartbeat refresh test): each only ends a hung test and makes it fail with a message; the worker stops in about 4 s at most on Windows (two refused 2 s connects).
+- `test_worker.py::test_worker_runs_the_executor`'s `stop_when_done` thread: not a timer; it polls the run's state and stops on `done`, bounded by 10 s.
+- `test_worker.py::test_worker_process_exits_cleanly_on_sigterm`: sends SIGTERM only after the worker's "worker started" line, which comes after the handler install (skipped on Windows).
+
+Green, from `backend/`: `uv run pytest tests/worker/test_timer_races.py -q -p no:cacheprovider`: `3 passed in 15.08s`; with `DATABASE_URL` on `mkc_lane_g`, `uv run pytest tests/worker -q -p no:cacheprovider`: `47 passed, 1 skipped in 56.78s`.
+
+### For the status doc (MKC-448)
+
+- MKC-448 changes tests only (`backend/tests/worker/`): the heartbeat refresh test, the SIGTERM test and the shutdown-during-an-outage test are driven by the worker's own calls (`_touch`, `run_once`, `wait`), not by timers; `test_timer_races.py` runs each under a slowed worker step (red on the timer forms, green after); the timers left can not race (reasons above). `mkc/worker/` unchanged; decision 168 not used; no sub-issues; no mutation pass (decision 162).
+- No live calls; no spend.
+
+### Follow-ups (MKC-448)
+
+- Wall-clock sleeps (not timers, outside this ticket's criterion) that wait for a worker thread: `test_executor_errors.py:68` (`time.sleep(0.3)`, then `flaky.touches >= 3`: a slow heartbeat thread could write fewer than three times), and `test_executor.py:105`, `:192`, `:196` (a slow model call of 1.0 s or 1.5 s, then the heartbeat's age is read). Not seen failing; a later ticket could drive them from the worker's calls too.
+
 ## Next steps
 
-1. MKC-448: the event-driven fixes, then the docs, the gate, the PR.
+1. MKC-448: the gate, the body check, the push and the PR; then the review agent (Fable).
 
 ## MKC-402 history (wave 12; PR #447 merged 04.12.2026 12:08 as `8410f41`)
 
