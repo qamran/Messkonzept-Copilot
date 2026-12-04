@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 04.12.2026, 20:51
+**Last updated:** 04.12.2026, 20:54
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -84,7 +84,7 @@ Red run (04.12.2026, on `1804cb1`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:
 - Items 3 and 4, `fe6e77b`: the runbook's "Public demo": the per-replica limit (`api.replicas: 1`, the chart's default; `deploy/vm/values-production.yaml` does not set it), "Traefik must replace `X-Forwarded-For`" after "Trusted proxies", the two-network check in four steps (PC, VM, a spoofed header; the result is the coordinator's after the deploy), six examples.
 - Docs: decisions 182 to 184 and a closing sentence (4) on 156 (`174fd2c`), the backlog's MKC-438 entry (`92ccc68`; there was none), this file. No ADR names the limiter or the demo cache, so none changes.
 - No test of the test agent changed; no MKC-43 test changed. No own tests added: the red tests and the MKC-43 tests cover each item.
-- Targeted runs (04.12.2026, on the code head `54a07e8`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`): `uv run pytest tests/public -q`: `89 passed in 10.70s`; `ruff check src tests/public`: `All checks passed!`; frontend `npx vitest run`: `Test Files  94 passed (94)`, `Tests  486 passed (486)`; `npm run lint` and `npm run typecheck` exit 0.
+- Targeted runs (04.12.2026, on `92ccc68`, the code as of `54a07e8`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`): `uv run pytest tests/public -q`: `89 passed in 10.70s`; `ruff check src tests/public`: `All checks passed!`; frontend `npx vitest run`: `Test Files  94 passed (94)`, `Tests  486 passed (486)`; `npm run lint`, `npm run typecheck` and `npm run build` exit 0 (the build on `0096033`).
 
 #### For the status doc (MKC-438; the coordinator writes it)
 
@@ -220,6 +220,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **04.12.2026 20:54** Development agent (MKC-438): docs-fresh fixes: decision 184 amends 157 (2) (five sites); the runbook's step 3 says what a 429 proves; the targeted runs name the commit they ran on.
 - **04.12.2026 20:51** Development agent (MKC-438): items 1 to 7 built on the red tests (`c9a07a2` to `92ccc68`, then this file); sub-issues `#469` to `#471` created, linked and `In progress`. `uv run pytest tests/public -q`: `89 passed`; `npx vitest run`: `Tests  486 passed (486)`. No test changed. Next: the test agent's mutation pass.
 - **04.12.2026 20:39** Test agent (MKC-438): red tests committed (`a5704a3`, `ed2aa82`, `1804cb1`): backend `5 failed, 84 passed` (the limiter keeps one-off windows, the cache computes under its lock, no `none` site); frontend `Tests  3 failed | 483 passed (486)` (no demo link, the page waits for the examples). Lane file switched to MKC-438.
 - **03.12.2026 23:02** Test agent (MKC-43): mutation pass on the development commits: 20 tried, 15 killed, 5 survived; the 5 gap tests in `backend/tests/public/test_public_mutation_gaps.py` kill all 5 (20 of 20 killed). No real bug. `uv run pytest tests/public -q`: `81 passed`.
