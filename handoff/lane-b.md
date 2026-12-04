@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 04.12.2026, 23:11
+**Last updated:** 04.12.2026, 23:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -107,6 +107,30 @@ Red run (04.12.2026, 22:43):
 
 1. An editable key (concept number, operator, source document and page) in the revise form, so an invalid record whose key fields can't be read is revised in the page, not by script (coordinator answer 11).
 2. `marker()` in `frontend/src/lib/catalogue.ts` (the catalogue and comparison pages) still reads anything but `stated` as "(inferred)"; it never shows "stated" without provenance, so it is safe, but it does not say "provenance missing" as `LbsCodes` now does. Only valid records reach those lists, so no change was made.
+
+#### Mutation pass (MKC-393) (test agent, 04.12.2026)
+
+12 hand mutants on `dae25b9` (ruling 8: items 2, 4 and 5), one at a time, each reverted with `git checkout` (never committed; the driver stays in the scratchpad). Killed means the relevant files fail. Baselines: `npx vitest run src/lib/returnTarget src/App src/components/RequireAdmin src/lib/recordBody src/lib/catalogue src/pages/ReviewPage src/components/review` `Test Files  32 passed (32)`, `Tests  180 passed (180)`; `pytest tests/catalogue -q` (lane DB) `158 passed in 34.02s`.
+
+| Part | First run | Gap tests | Final |
+|---|---|---|---|
+| `returnTarget.ts` (M01 to M03), `recordBody.ts` (M04 to M08), `catalogue.ts` (M09, M10), `RecordsPanel.tsx` (M11), `api/catalogue.py` (M12) | tried 12, killed 9, survived 3 | `frontend/src/lib/catalogue.invalidBody.gaps.test.ts` (11), `frontend/src/pages/ReviewPage.records.boundary.gaps.test.tsx` (1) | 12 tried, 12 killed, 0 survived |
+
+Mutants:
+
+- `safeReturnTarget`: M01 the origin check always true; M02 the path-or-same-origin prefix check dropped; M03 the hash dropped from the target.
+- `isRecordBody` and `keyReadable`: M04 any LBS provenance accepted; M05 the LBS `condition` type not checked; M06 page 0 accepted; M07 a page that is not a whole number accepted; M08 the operator not checked.
+- `invalidBodyOf`: M09 any status read as the invalid-body 409; M10 a `body_hash` that is not a string accepted.
+- `BodyBoundary`: M11 the boundary around the current body without `key={record.body_hash}`.
+- The 409's `body`: M12 `body` left out of the 409's `detail`.
+
+First-run survivors, all killed by the gap tests (each re-run against them):
+
+- M09 (near-equivalent in the page: `GET /api/catalogue/{id}` gives no other status with a `body_hash`): the gap tests give a 400, 403, 404, 412, 422 and 500 with a `body_hash` and expect null.
+- M10 (near-equivalent in the page: the server always sends a string): the gap tests give a number, null and an object as `body_hash`.
+- M11: no test revised a record whose body had failed to render; without the key the boundary kept the old body's error after the revision. The gap test revises it and expects the new body and no alert.
+
+Gap tests on the real code: `Test Files  2 passed (2)`, `Tests  12 passed (12)`; eslint and `npm run typecheck` pass. No real bug found; no production file changed.
 
 ## Done earlier
 
@@ -752,6 +776,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **04.12.2026 23:17** Test agent: MKC-393 mutation pass on `dae25b9` (section above): 12 tried, 9 killed, 3 survived (M09, M10, M11); gap tests `frontend/src/lib/catalogue.invalidBody.gaps.test.ts` (11) and `frontend/src/pages/ReviewPage.records.boundary.gaps.test.tsx` (1), `Tests  12 passed (12)` on the real code; final 12 killed, 0 survived; no real bug.
 - **04.12.2026 23:11** Development agent: coordinator answer 14: decision row 141 ends with a sentence pointing to decision 188 (the pages show invalid records; the admin 409 carries `body`); the runbook's MKC-288 "An invalid stored body" bullet ends with a line pointing to "Invalid catalogue records in `/review` (MKC-393)"; this file: answer 14 in the rulings, the open question marked answered, the docs line. Docs-fresh pass on those lines against the head; markdownlint `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0.
 - **04.12.2026 23:10** Development agent: decision 190 (2) names the origin check; this file: the build notes for `safeReturnTarget` and `keyReadable`, the over-200 disclosure (`b1531a3` 233), an open question for the coordinator (decision 141's row and the runbook's MKC-288 bullet are stale; not edited, outside the grant). At this commit: frontend typecheck and lint pass, `npx vitest run` `Test Files  104 passed (104)`, `Tests  563 passed (563)`; `pytest tests/catalogue -q` (lane DB) `158 passed in 33.73s`; markdownlint `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0. Next: the test agent's mutation pass.
 - **04.12.2026 23:08** Development agent: MKC-393.3 `keyReadable` follows the schema's types: non-empty number, operator and document, a whole page of at least 1 (red first: `Tests  1 failed | 12 passed (13)`). `npx vitest run src/lib src/pages/ReviewPage src/components`: `Tests  341 passed (341)`; typecheck and lint pass.
