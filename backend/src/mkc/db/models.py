@@ -204,7 +204,8 @@ class RunLog(Base):
     name: Mapped[str] = mapped_column(Text)
     ok: Mapped[bool] = mapped_column(Boolean)
     error: Mapped[str | None] = mapped_column(Text)
-    # `live`, `record` or `replay` for a model call; spend sums take `live` only
+    # `live`, `record` or `replay` for a model call; spend sums take `live` and `record` (the
+    # billed calls, decision 172; MKC-457)
     mode: Mapped[str | None] = mapped_column(String(16))
     input_tokens: Mapped[int | None] = mapped_column(Integer)
     output_tokens: Mapped[int | None] = mapped_column(Integer)
