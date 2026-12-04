@@ -55,10 +55,13 @@ def _enqueue_rows(engine: Engine, run_id: int) -> int:
 def test_guard_a_full_arm_logs_one_enqueue_row_per_item(
     engine: Engine, sessions: sessionmaker[Session]
 ) -> None:
-    """Green today: every full arm's run has one ok `enqueue_approval` row per item."""
+    """Green today: every full arm's run has one ok `enqueue_approval` row per item; a
+    baseline arm's has one per item plus its repeated ones."""
     report = run(sessions)
     for plan, modes in report["arms"].items():
         assert _enqueue_rows(engine, modes["full"]["run_id"]) == N_ITEMS, plan
+        base = modes["baseline"]
+        assert _enqueue_rows(engine, base["run_id"]) == N_ITEMS + base["repeated_enqueues"], plan
 
 
 def test_each_arm_reports_its_enqueues_one_per_item_in_full(

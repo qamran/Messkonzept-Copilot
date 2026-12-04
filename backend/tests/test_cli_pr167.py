@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 from mkc.db.models import Run
 from tests.harness.conftest import engine, make_run
 from tests.harness.test_baseline import saved
+from tests.helpers.cli import strip_ansi
 from tests.models.fakes import FakeChatModel
 from tests.test_cli import E4_FILE, items, mkc, model, run_row
 
@@ -49,8 +50,8 @@ def test_an_inline_run_that_ends_stopped_does_not_exit_0(
     result = mkc("run", "start", "--items", str(items), "--inline")
     assert result.exception is None or isinstance(result.exception, SystemExit), result.output
     assert "stopped (cost_limit)" in result.output
-    assert result.exit_code not in OWN_CODES, result.exit_code
     assert run_row(engine, 1).lease_owner is None
+    assert result.exit_code not in OWN_CODES, result.exit_code
 
 
 class _CaughtError:
@@ -90,7 +91,7 @@ def test_start_with_faults_but_not_inline_exits_2_and_creates_no_run(
     args = ("--faults", str(E4_FILE), "--plan", "kill_at_turn")
     result = mkc("run", "start", "--items", str(items), *args)
     assert result.exit_code == 2, result.output
-    assert "--inline" in result.output
+    assert "--inline" in strip_ansi(result.output)
     assert _runs(engine) == 0
 
 
@@ -99,7 +100,7 @@ def test_resume_with_faults_but_not_inline_exits_2_and_leaves_the_run(engine: En
     args = ("--faults", str(E4_FILE), "--plan", "kill_at_turn")
     result = mkc("run", "resume", str(run_id), *args)
     assert result.exit_code == 2, result.output
-    assert "--inline" in result.output
+    assert "--inline" in strip_ansi(result.output)
     assert run_row(engine, run_id).state == "stopped"
 
 

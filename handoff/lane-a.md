@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 14:12
+**Last updated:** 04.12.2026, 14:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -63,13 +63,13 @@ Test agent, 04.12.2026: the red tests are committed (below). Next: the developme
 
 #### Red tests (MKC-436)
 
-Six new files; no existing test changed. Commits (test agent): `5861ea2` this file, `9470d66` `test_e4_live_ready.py` (with this file's stamp), `4f3e563` `test_pr167_findings.py`, `ec568aa` `test_cli_pr167.py`, `fa69f5c` `test_report_names.py` and `test_e3_not_run_drafted.py`, `df25fca` `test_e7_answer_reasons.py`; all under 200 lines. Re-run at `df25fca`: `18 failed, 6 passed in 12.05s`; the neighbouring files `tests/eval/test_e7_mutation_gaps.py tests/test_cli.py tests/harness/test_baseline.py`: `32 passed in 8.04s`. Command (from `backend/`; the tests make a throwaway database on the server of `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a`):
+Six new files; no existing test changed. Commits (test agent): `5861ea2` this file, `9470d66` `test_e4_live_ready.py` (with this file's stamp), `4f3e563` `test_pr167_findings.py`, `ec568aa` `test_cli_pr167.py`, `fa69f5c` `test_report_names.py` and `test_e3_not_run_drafted.py`, `df25fca` `test_e7_answer_reasons.py`; all under 200 lines; the commit after `f4346b4` tightens `test_e4_live_ready.py` and `test_cli_pr167.py` after the advisor's check (below). Re-run at `df25fca`: `18 failed, 6 passed in 12.05s`; the neighbouring files `tests/eval/test_e7_mutation_gaps.py tests/test_cli.py tests/harness/test_baseline.py`: `32 passed in 8.04s`. Command (from `backend/`, `DATABASE_URL` on the lane DB's server; the tests make their own throwaway database):
 
 `uv run pytest tests/eval/test_e4_live_ready.py tests/harness/test_pr167_findings.py tests/test_cli_pr167.py tests/eval/test_report_names.py tests/eval/test_e3_not_run_drafted.py tests/eval/test_e7_answer_reasons.py -q`
 
-Output line: `18 failed, 6 passed in 11.49s` (the 6 are the guards named below).
+Output line: `18 failed, 6 passed in 17.07s` (after the tightening; first run `18 failed, 6 passed in 11.49s`). The 6 are the guards named below.
 
-- Item 1, `backend/tests/eval/test_e4_live_ready.py`: `test_each_arm_reports_its_enqueues_one_per_item_in_full` (red: the arm has no `enqueues` field). Red only through that new field: the guard `test_guard_a_full_arm_logs_one_enqueue_row_per_item` reads `run_log` directly and is green today.
+- Item 1, `backend/tests/eval/test_e4_live_ready.py`: `test_each_arm_reports_its_enqueues_one_per_item_in_full` (red: the arm has no `enqueues` field). Red only through that new field: the guard `test_guard_a_full_arm_logs_one_enqueue_row_per_item` reads `run_log` directly (full: one per item; baseline: one per item plus `repeated_enqueues`) and is green today.
 - Item 2, same file: `test_an_unexpected_error_keeps_the_finished_arms_and_names_the_failed_one` and `test_a_failed_no_fault_arm_leaves_no_overhead_and_the_report_is_written` (red: the `RuntimeError` subclass raised by the wrapped `execute_run` ends `run_e4`); `test_the_cli_exits_1_after_writing_the_report_when_an_arm_failed` (red: the error ends the command, no report). Guard: `test_guard_an_interrupt_still_ends_the_e4_run` (green).
 - Item 3: wording on GitHub and in this file, no test. This file's `7bbfb0e` line is fixed in this commit; #32 criterion 3 and #421's Test line are the development agent's.
 - Item 4, finding 3, `backend/tests/harness/test_pr167_findings.py`: `test_a_baseline_stop_after_the_lease_was_lost_writes_no_item` (red: item 1 is written `pending_approval`). Guard: `test_guard_a_baseline_stop_with_the_lease_held_writes_the_ended_items` (green).
@@ -102,6 +102,7 @@ Output line: `18 failed, 6 passed in 11.49s` (the 6 are the guards named below).
 - Item 2: the tests wrap `mkc.eval.e4.execute_run` (the name `e4.py` imports), so keep calling it through the module global.
 - Item 5, names: the CLI tests glob `*-<suite>.json`; keep the suffix.
 - Item 6, E7: the `Answerer` takes only the question text; the E11 gap test passes a plain function and must stay green.
+- Check too: `tests/eval/test_e4_dev.py`'s committed-report and generator tests against the new `enqueues` and `failed` fields (the committed scripted report may need regenerating); the runbook's `mkc run` exit-code line ("Exit codes: 0 done, 1 refused, ...") and the `mkc.cli` docstring for finding 4 and 5, and `scripts/check_runbook.py`; the E4 CLI's exit-code line in the runbook for item 2. The other `exit_code == 0` inline runs in `tests/test_cli.py` end `awaiting_approval` and stay 0.
 - The GitHub wording (item 3): #32 criterion 3 ("the replay report committed") and #421's Test line (`test_the_replay_report_is_committed`) → `scripted`, with a UTF-8 `--body-file`.
 
 #### Open questions (MKC-436, for the coordinator)
@@ -110,7 +111,8 @@ Output line: `18 failed, 6 passed in 11.49s` (the 6 are the guards named below).
 2. **Finding 4's numbers.** The tests only exclude 0, 1, 2 and 137. Suggested: 3 for `stopped`, 4 for left `running`.
 3. **Item 2, after a failed arm.** Go on with the next arms, or stop and report? Not pinned. Safe default for a paid run: start no further arm after an unexpected error (its cause, such as the database, is likely to hit the next arm too).
 4. **Item 6, E7 reading.** Read as: the order is the defect (a question without a `record_key` is `no_record_key` before `no_context`), as PR #427 note 2 describes it. If the coordinator meant "keep `no_context` first and say so", the red test changes.
-5. **Finding 6 reading.** Pinned on the cost limit across attempts (decision 145 (2): "a baseline kill arm can spend up to twice `MKC_RUN_MAX_COST_EUR`"). Steps and wall time still restart per attempt (not pinned). Finding 5's create-and-claim race in `mkc run start --inline` lives in `mkc/harness/start.py`, which is not granted, and is not pinned: decision 145 (1) fixed it for E4 only.
+5. **Finding 6 is a decision, not only a fix.** Pinned: the cost of a baseline run's earlier attempts, read from `run_log` (`live` rows only), counts against `max_cost_eur` (decision 145 (2): "a baseline kill arm can spend up to twice `MKC_RUN_MAX_COST_EUR`"). This changes decision 60 (3) (limits counted in memory from the attempt's start); without a `run_log` tracer nothing changes. The review only suggested a worker warning or an attempt cap; the alternative within the grants is to refuse a baseline run without `--inline` in the CLI (decision 60 (3)'s "run baseline with `--inline`"), which leaves API-started baseline runs in the worker open. Steps and wall time still restart per attempt (not pinned). Finding 5's create-and-claim race in `mkc run start --inline` lives in `mkc/harness/start.py`, which is not granted, and is not pinned: decision 145 (1) fixed it for E4 only.
+6. **Item 5, the same second.** The ticket says names "can't collide within a minute"; the tests write the second report at another second (09:30:15, then 09:30:40), because the brief allows seconds. Two reports in the same second are not pinned; a counter would cover them too.
 
 ### Coordinator answers (MKC-28, 30.11.2026)
 
