@@ -5,11 +5,12 @@ loads a `RunMemory` when the baseline needs one, builds the default registry for
 (unless a test passes its own) and calls `process_run`.
 
 A baseline attempt counts the model cost of the run's earlier attempts, read once from
-`run_log` (`kind` `model`, `mode` `live`), against `max_cost_eur`, so a run claimed again (a
-worker retry, a resume, E4's second process) can't spend the limit once per attempt (PR #167
-finding 6, decision 172, amends decision 60 (3)). Steps and wall time still count from the
-attempt's start. Without a `run_log` tracer among `tool_tracers` the attempt's own calls are
-not logged, so a later attempt can't count them: a warning says so.
+`run_log` (`kind` `model`, `mode` `live` or `record`: the billed calls), against
+`max_cost_eur`, so a run claimed again (a worker retry, a resume, E4's second process) can't
+spend the limit once per attempt (PR #167 finding 6, decision 172, amends decision 60 (3)).
+The earlier rows are always read. Steps and wall time still count from the attempt's start.
+Without a `run_log` tracer among `tool_tracers` this attempt's own calls are not logged, so a
+later attempt can't count them: a warning says so.
 """
 
 import logging
@@ -33,6 +34,10 @@ from mkc.observability.trace import Tracer
 
 log = logging.getLogger(__name__)
 
+BILLED = ("live", "record")
+"""The model modes whose calls cost money (`run_log.mode`): an earlier attempt's cost in them
+counts against a baseline attempt's `max_cost_eur` (coordinator answer 14)."""
+
 
 @dataclass(frozen=True)
 class RunResult:
@@ -54,10 +59,11 @@ class _AttemptMemory(RunMemory):
 
 
 def earlier_cost(session: Session, run_id: int) -> Decimal:
-    """The model cost the run's earlier attempts logged in `run_log` (`live` rows)."""
+    """The billed model cost (`live` and `record` rows) the run's earlier attempts logged in
+    `run_log`; `replay` rows were never paid in this run."""
     cost = session.scalar(
         select(func.coalesce(func.sum(RunLog.cost_eur), 0)).where(
-            RunLog.run_id == run_id, RunLog.kind == "model", RunLog.mode == "live"
+            RunLog.run_id == run_id, RunLog.kind == "model", RunLog.mode.in_(BILLED)
         )
     )
     return Decimal(cost or 0)

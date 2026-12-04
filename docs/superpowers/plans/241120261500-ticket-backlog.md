@@ -1229,7 +1229,7 @@ Coordinator tickets that change how the agents work, not the product.
 - **Test:** each item gets a test that fails without the fix (no live call).
 - **Success criteria:**
   - [ ] Items 1–6 done or each closed with a reason in the PR.
-- **As built (decisions 171 to 173):** after a failed E4 arm no further arm starts; a baseline attempt counts the earlier attempts' `live` model cost in `run_log` (amends decision 60 (3)); the E3/E7 sets stay out of the image and MKC-365 runs E3 and E7 from a checkout. Mutation pass by the test agent before the first push (decision 162).
+- **As built (decisions 171 to 173):** after a failed E4 arm no further arm starts; a baseline attempt counts the earlier attempts' billed (`live` and `record`) model cost in `run_log` (amends decision 60 (3)); the E3/E7 sets stay out of the image and MKC-365 runs E3 and E7 from a checkout. Mutation pass by the test agent before the first push (decision 162).
 
 ## Coverage check (spec → tickets)
 

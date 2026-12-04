@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 14:56
+**Last updated:** 04.12.2026, 14:58
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -123,7 +123,7 @@ Sub-issues: MKC-436.1 (#453, items 1–3), MKC-436.2 (#454, item 4), MKC-436.3 (
 - **Item 2:** `run_e4` catches an arm's `Exception` (`_ArmFailed` from `_run_arm`, after its lease is released): `failed` entries `{arm, error, run_id, cost_eur}` (the cost from `run_log`, added to the `--max-eur` spend); a case `{key, passed: False, note}`; a note; no arm after it (`not_run`, answer 10); a model client that can't be built is a failed arm with `run_id` None. `mkc eval e4` prints each failed arm and exits 1.
 - **Item 3:** #32 criterion 3 now says "the scripted report committed"; #421's Test line names `test_the_scripted_report_is_committed` (the test's real name); both with a UTF-8 `--body-file`. #32's key line had a mangled `Â·` since 03.12.2026 (its edit history); fixed to `·` in the same edit. This file's `7bbfb0e` line was fixed by the test agent.
 - **Item 4, finding 3:** `loop._stop` calls `fence(session)` before `queue.write_report(session)`.
-- **Item 4, finding 6 (answer 7):** `runner.execute_run` builds a baseline attempt's memory as `_AttemptMemory` (a `RunMemory` whose `usage()` adds `earlier_cost`, the run's `live` model cost in `run_log` read at the attempt's start), so the loop's own `_run_limit` path stops the run. The warning fires when no `mkc.observability.trace.Tracer` method is among `tool_tracers` (the worker's executor, the CLI and E4 always pass `tracer.span_tool`). Note: the red tests seed `run_log` and run with no tracer and expect the earlier cost counted, so the earlier rows are always read; what the warning says is that this attempt's own calls are not logged, so a later attempt can't count them (open question 1 below).
+- **Item 4, finding 6 (answer 7):** `runner.execute_run` builds a baseline attempt's memory as `_AttemptMemory` (a `RunMemory` whose `usage()` adds `earlier_cost`, the run's billed (`live` and `record`, answer 14) model cost in `run_log` read at the attempt's start), so the loop's own `_run_limit` path stops the run. The warning fires when no `mkc.observability.trace.Tracer` method is among `tool_tracers` (the worker's executor, the CLI and E4 always pass `tracer.span_tool`). Note: the red tests seed `run_log` and run with no tracer and expect the earlier cost counted, so the earlier rows are always read; what the warning says is that this attempt's own calls are not logged, so a later attempt can't count them (accepted, answer 13).
 - **Item 4, finding 4 (answer 9):** exit 3 `stopped`, 4 `running` or `waiting_for_database`, in the `mkc.cli` docstring and the runbook.
 - **Item 4, finding 5:** `--faults`/`--plan` without `--inline` exit 2 (checked after the plan itself, so `test_unknown_plan_is_refused` keeps "no plan"); Ctrl-C releases the lease and exits 130; `start --inline` creates the run leased to `cli-<owner>` (`start_run(lease_owner=..., lease_seconds=MKC_WORKER_LEASE_SECONDS)`, answer 12), and `_process` releases the lease on any error and after the run (a run left `running` is no longer held until expiry).
 - **Item 5:** stems `<ddMMyyyyHHmmss>-<suite>`, `-<n>-<suite>` (n ≥ 2) when the JSON or Markdown exists (answer 11). The image half: closed (answer 6), written in the runbook's E3 and E7 sections.
@@ -143,7 +143,7 @@ The committed scripted report `eval/reports/031220262028-e4.*` is not regenerate
 
 - MKC-436: the eval runners ready for the live run; decisions 171 to 173; no live call, spend EUR 0.
 - E4: `enqueues` per arm; a failed arm is reported (`failed`) and no arm starts after it; `mkc eval e4` exits 1.
-- Harness: a baseline stop is fenced; a baseline attempt counts the earlier attempts' `live` model cost in `run_log` (amends decision 60 (3); ADR 001 amended).
+- Harness: a baseline stop is fenced; a baseline attempt counts the earlier attempts' billed (`live` and `record`) model cost in `run_log` (amends decision 60 (3); ADR 001 amended).
 - `mkc run --inline`: exit 3 `stopped`, 4 left running, 130 Ctrl-C; `--faults` needs `--inline`; the inline run is created leased to the CLI.
 - Reports: `<ddMMyyyyHHmmss>-<suite>` with `-2`, `-3` when taken; committed reports keep their names.
 - E3 `not_run_counts`; E7 `no_record_key` first and each question's own `record_key`; the E3/E7 sets are not in the image (MKC-365 runs E3/E7 from a checkout).
@@ -254,6 +254,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Next: the test agent's mutation pass (about 20 mutants) on the finished branch; then one gate run, the PR body, the push and the PR.
 
 ## Recent log
+
+- **04.12.2026 14:58** Development agent (MKC-436): answer 14 built (`runner.BILLED` = `live`, `record`; `earlier_cost` sums both); answer 13 wording in decision 172, the runbook, ADR 001, the backlog and the `runner.py` docstring. `test_baseline_cost_attempts.py`, `test_pr167_findings.py`, `test_baseline.py`, `test_mode.py`: `33 passed in 5.94s`. Stopped again before the gate (decision 162).
 
 - **04.12.2026 14:56** Development agent (MKC-436): coordinator answers 13 and 14 copied. Red test `test_baseline_cost_attempts.py::test_record_rows_of_earlier_attempts_count`: `1 failed, 5 passed in 2.11s`.
 
