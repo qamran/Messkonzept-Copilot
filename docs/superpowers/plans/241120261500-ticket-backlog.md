@@ -1263,6 +1263,17 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Items 1–5 and 7 done, each with a red-first test; item 6 written into MKC-365.
 - **As built (decisions 179 to 181):** the corrective re-prompts of `infer.infer_lbs` and `diagram.read_image` escaped `<` but not `>`; both escape `>` now (in lane A's `infer.py` and `diagram.py`). E9 keeps its own refusal set, so its `refused` count leaves `reply_call_cap` out (a follow-up). Mutation pass by the test agent before the first push (decision 162).
 
+### MKC-438: Public demo follow-ups
+
+- **Goal:** the public demo's open points from the PR #428 review.
+- **Scope (review comment 7394112710):** (1) a home-page link to `/demo`; (2) the rate limiter's table stays bounded, decision 156's wording corrected; (3) the per-replica limit documented; (4) a runbook line that the `X-Forwarded-For` handling relies on Traefik replacing the header, and the two-network check's steps (its result is the coordinator's, after the deploy); (5) `DemoPage` loads the examples apart from the catalogue and the comparison, `ExamplesCache` computes outside its lock; (6) a demo site that ends `none`; (7) lane F's MKC-43 red-run stamp. Lane F, wave 12, decisions 182 to 184; sub-issues MKC-438.1 to 438.3 (`#469`–`#471`).
+- **Depends on:** MKC-43 (done).
+- **Interfaces:** `mkc.api.public.RateLimiter`, `ExamplesCache`, `DEFAULT_SITES`; `HomePage`, `DemoPage`.
+- **Test:** red first for 1, 2, 5 and 6 (`backend/tests/public/test_public_limiter_bounded.py`, `test_examples_cache_lock.py`, `test_demo_none_example.py`; `frontend/src/pages/HomePage.demo.test.tsx`, `src/pages/demo/DemoPage.examples.test.tsx`); 3, 4 and 7 are docs.
+- **Success criteria:**
+  - [ ] Items 1–7 done or each closed with a reason.
+- **As built (decisions 182 to 184):** every new limiter window, a first-time client's included, drops the windows that are over (no size cap); the examples cache computes outside its lock with no single-flight; the page shows the comparison and the catalogue whatever the examples route answers, with an alert in the examples region when it fails; `DEFAULT_SITES` gains `berlin-heat-pump-modul1` (a heat pump under Modul 1, which no Berlin rule names). The home page links `/demo` with a plain anchor. The runbook's "Public demo" section names the per-replica limit (`api.replicas: 1` in production), the Traefik header rule and the two-network check's steps. Mutation pass by the test agent before the first push (decision 162).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |

@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-438 (`#438`, public demo follow-ups)
 
-- **State:** the development agent builds on the red tests. Sub-issues MKC-438.1 to 438.3 (`#469`, `#470`, `#471`), `In progress`. Done: the bounded limiter (item 2), the examples cache that computes outside its lock (item 5, backend), the Modul 1 heat pump site that ends `none` (item 6), the home page's link to `/demo` (item 1), the demo page that loads the examples apart (item 5, frontend), the runbook lines (items 3 and 4), decisions 182 to 184 and the closing sentence on 156.
+- **State:** the development agent builds on the red tests. Sub-issues MKC-438.1 to 438.3 (`#469`, `#470`, `#471`), `In progress`. Done: the bounded limiter (item 2), the examples cache that computes outside its lock (item 5, backend), the Modul 1 heat pump site that ends `none` (item 6), the home page's link to `/demo` (item 1), the demo page that loads the examples apart (item 5, frontend), the runbook lines (items 3 and 4), decisions 182 to 184 and the closing sentence on 156, the backlog entry.
 - **Scope:** the PR #428 review notes (comment 7394112710), items 1 to 7 of the ticket. Items 1, 2, 5 and 6 are code with red tests; items 3, 4 and 7 are docs.
 
 #### Coordinator rulings (04.12.2026)
