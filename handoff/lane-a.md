@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 14:34
+**Last updated:** 04.12.2026, 14:35
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -211,6 +211,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Then: the test agent's mutation pass (about 20 mutants), one gate, the push and the PR.
 
 ## Recent log
+
+- **04.12.2026 14:35** Development agent (MKC-436): findings 3 and 6 built (`loop._stop` fences before the baseline `write_report`; `runner.py` `_AttemptMemory` starts the run cost at `earlier_cost`, the warning without a `run_log` tracer). `tests/harness`: `342 passed in 29.65s`.
 
 - **04.12.2026 14:34** Development agent (MKC-436): own red tests for finding 6 (`test_baseline_cost_attempts.py`: the no-tracer warning, none with a tracer, `replay` rows not counted, the stop event carries the earlier cost, full unchanged); on the old `runner.py` with `test_pr167_findings.py`: `4 failed, 6 passed in 3.68s` (the warning, the stop event and the two finding 6 red tests).
 
