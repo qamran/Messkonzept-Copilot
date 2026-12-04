@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 14:17
+**Last updated:** 04.12.2026, 14:31
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -47,7 +47,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-436 (`#436`, evaluation runners ready for the live run)
 
-Test agent, 04.12.2026: the red tests are committed (below). Next: the development agent (sub-issues, the build), then the test agent's mutation pass (decision 162: production logic changes), then one gate, the push and the PR. The MKC-28 notes further down stay for reference.
+Test agent, 04.12.2026: the red tests are committed (below). Development agent, 04.12.2026: building on the sub-issues MKC-436.1 (#453, items 1–3), MKC-436.2 (#454, item 4) and MKC-436.3 (#455, items 5 and 6), each assigned to `qamran`, on project 1 (`In progress`) and linked to #436. Then the test agent's mutation pass (decision 162: production logic changes), then one gate, the push and the PR. The MKC-28 notes further down stay for reference.
 
 #### Coordinator rulings (lane brief, 04.12.2026)
 
@@ -60,6 +60,16 @@ Test agent, 04.12.2026: the red tests are committed (below). Next: the developme
 3. **Red first** for each item (the ticket: "each item gets a test that fails without the fix"). An item closed instead of fixed needs its reason in the PR body (criterion: "done or each closed with a reason").
 4. **Decision 162:** production logic changes, so the test agent's mutation pass (about 20 mutants) runs on the finished branch before the first push.
 5. No live calls. Never `HANDOFF.md` or the status doc. No migration expected (head `0021`); ask first if one is needed.
+
+#### Coordinator answers (MKC-436, 04.12.2026, after red head `33f9ab2`)
+
+6. **Item 5, the image half: close it with a reason.** The image is built from `backend/` only, and the E3/E7 sets live at the repo root. MKC-365's live run runs `mkc eval e3/e7` from a checkout (or with `--sets`/`--questions`); write that in the runbook's E3 and E7 sections and in the PR body. No Dockerfile change.
+7. **Finding 6: build it.** A baseline run's cost limit counts the earlier attempts' cost from `run_log` (`live` rows). Record it as a decision in your block (amends decision 60 (3)). When no `run_log` tracer is wired, keep the in-memory count and log a warning that earlier attempts are not counted; test that path too.
+8. **E7:** your reading is right: "`no_context` before `no_record_key`" is the defect (PR #427 note 2). A question without a `record_key` is `no_record_key` even when nothing was retrieved.
+9. **Finding 4's exit codes:** 3 for a run that ends `stopped`, 4 for one still `running`. Write them in the runbook and the `mkc.cli` docstring; pin them in the tests (tighten the red tests' "not 0, 1, 2, 137" to the exact codes, reason in the PR body).
+10. **Item 2:** after a failed arm, start no further arm (safe for the paid run); the report names the arms not run. Pin it.
+11. **Report names:** seconds in the stem (`ddMMyyyyHHmmss`), and if that stem is already taken, a `-2`, `-3` suffix. Existing reports keep their names. Update `test_write_e4_names_its_files_like_mkc31` with the reason in the PR body.
+12. **Finding 5's create-and-claim race in `mkc run start --inline`:** `mkc/harness/start.py` is granted for that fix if it is small (like decision 145 (1) did for E4), with a red test; otherwise list it as a known limit with the reason.
 
 #### Red tests (MKC-436)
 
@@ -197,10 +207,12 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 ## Next steps
 
 1. Done: MKC-436 red acceptance tests (test agent, 04.12.2026).
-2. Next: the development agent (sub-issues, the build, the docs, the GitHub wording of item 3), after the coordinator's answers to the open questions (MKC-436).
+2. In progress: the development agent (sub-issues #453, #454, #455; the build, the docs, the GitHub wording of item 3).
 3. Then: the test agent's mutation pass (about 20 mutants), one gate, the push and the PR.
 
 ## Recent log
+
+- **04.12.2026 14:31** Development agent (MKC-436): sub-issues MKC-436.1 (#453), MKC-436.2 (#454) and MKC-436.3 (#455) created, assigned to `qamran`, on project 1 (`In progress`), linked to #436. The coordinator's answers 6–12 copied above. Own red tests for ruling 10 (`test_e4_failed_arm.py`: no arm after a failed one, its logged cost counted, a bad client is a failed arm): `3 failed in 1.94s` on the old `e4.py`.
 
 - **04.12.2026 14:10** Test agent (MKC-436): red tests for items 1, 2, 4, 5 (names) and 6 in six new files (section "MKC-436" under "In progress"); run of the six: `18 failed, 6 passed in 11.49s`. No production code, no model call. Item 3 is wording (this file's `7bbfb0e` line fixed here); the image half of item 5 waits for the coordinator (open question 1). The head of this file is rewritten for MKC-436; MKC-32 (merged 04.12.2026, `e5d2fa0`) and older stay below as history.
 
