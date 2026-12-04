@@ -10,8 +10,13 @@ with a duplicate-key-refusing loader, `load_set` reads the answer, the item leav
 and every other line of the file is kept, in order. Where `answered_at` and `opened_at` land
 is left to the development agent.
 
+Coordinator answer 7 (development agent): the other null spellings, a bare `verified:` line
+and `answered_at` or `opened_at` set to `null` or `~`, also end with exactly one key each.
+
 Guards (green before the change): an item with no `verified` line; the strict loader itself;
-the repo's four set files load strictly and stay byte-for-byte as on `main` `94c6898`.
+the repo's four set files load strictly, and an answer leaves them byte-for-byte as they were
+before the test (coordinator answer 8: a before/after hash, not a pinned digest, so MKC-365's
+verification pass can change them).
 """
 
 import hashlib
@@ -32,15 +37,6 @@ ITEM = "tr-dev-05"
 CHECK = "  check: false\n- id: tr-dev-06"
 """The end of `tr-dev-05`'s block in the triage fixture (its last key, then the next item)."""
 TEXT = "  text: 'Allgemeine Hinweise zu Messkonzepten mit einer Skizze der Zählerplätze.'\n"
-
-REPO_SETS = {
-    "injection": "f6bf00ae84c52c6d60b2c9f206e27856f5eeabab8b61c4afbd0a7c9688aa80c7",
-    "scope": "0b315adc52bb6d3a5979a0dc755b188872c052f1edacf60566984840e32a4b8a",
-    "stated": "b57853f887b850a91c8cd9a8a61309679423eeecff71e45df3b9848a753f44d6",
-    "triage": "dce4935aa3083d005628c2c31b2c7098707c5018064411046a7bf364653ae8fb",
-}
-"""sha256 of each repo set file with CRLF read as LF, as on `main` `94c6898` (MKC-440's
-criterion: the four set files are unchanged). MKC-365's pass changes them; it updates these."""
 
 
 class StrictLoader(yaml.SafeLoader):
@@ -72,15 +68,15 @@ def strict_load(text: str) -> Any:
     return yaml.load(text, Loader=StrictLoader)  # a SafeLoader subclass
 
 
-def _verified_keys(text: str, item_id: str) -> int:
-    """How many `verified` keys the item's own mapping holds (`compose` keeps repeats)."""
+def _verified_keys(text: str, item_id: str, name: str = "verified") -> int:
+    """How many `name` keys the item's own mapping holds (`compose` keeps repeats)."""
     root = yaml.compose(text)
     assert isinstance(root, yaml.MappingNode)
     items = next(v for k, v in root.value if k.value == "items")
     node = next(
         n for n in items.value if [v.value for k, v in n.value if k.value == "id"] == [item_id]
     )
-    return sum(1 for k, _v in node.value if k.value == "verified")
+    return sum(1 for k, _v in node.value if k.value == name)
 
 
 _ANSWER_LINE = re.compile(r"^\s*(verified|answered_at|opened_at):")
@@ -110,6 +106,20 @@ SHAPES = {
     "null-mid": TRIAGE.replace(TEXT, TEXT + "  verified: null\n"),
     "tilde-mid": TRIAGE.replace(TEXT, TEXT + "  verified: ~\n"),
 }
+
+OTHER_NULLS = {
+    "bare-verified-last": TRIAGE.replace(CHECK, "  check: false\n  verified:\n- id: tr-dev-06"),
+    "bare-verified-mid": TRIAGE.replace(TEXT, TEXT + "  verified:\n"),
+    "answered-null": TRIAGE.replace(CHECK, "  check: false\n  answered_at: null\n- id: tr-dev-06"),
+    "answered-tilde": TRIAGE.replace(TEXT, TEXT + "  answered_at: ~\n"),
+    "opened-null": TRIAGE.replace(TEXT, TEXT + "  opened_at: null\n"),
+    "opened-tilde": TRIAGE.replace(CHECK, "  check: false\n  opened_at: ~\n- id: tr-dev-06"),
+    "all-three": TRIAGE.replace(
+        CHECK,
+        "  check: false\n  verified:\n  answered_at: ~\n  opened_at: null\n- id: tr-dev-06",
+    ),
+}
+"""Coordinator answer 7: the other null spellings (development agent's tests)."""
 
 
 def _answer_triage(
@@ -202,9 +212,52 @@ def test_the_fixture_sets_and_the_repo_sets_load_strictly() -> None:
         assert strict_load((SETS_DIR / f"{name}.yaml").read_text(encoding="utf-8"))["set"] == name
 
 
-def test_the_repo_set_files_are_unchanged() -> None:
-    """Guard: MKC-440 leaves the four repo set files byte-for-byte as they are."""
-    assert sorted(REPO_SETS) == sorted(SET_NAMES)
-    for name, digest in REPO_SETS.items():
-        raw = (SETS_DIR / f"{name}.yaml").read_bytes().replace(b"\r\n", b"\n")
-        assert hashlib.sha256(raw).hexdigest() == digest, name
+def test_the_other_null_shapes_are_open_items() -> None:
+    """Fixture guard: each shape changed the fixture, loads strictly and is still open."""
+    for name, text in OTHER_NULLS.items():
+        assert text != TRIAGE, name
+        item = strict_load(text)["items"][4]
+        assert item["id"] == ITEM, name
+        assert item.get("verified") is None, name
+
+
+@pytest.mark.parametrize("shape", sorted(OTHER_NULLS))
+@pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_every_null_spelling_ends_with_one_key_each(
+    key: rsa.RSAPrivateKey,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    shape: str,
+    newline: str,
+) -> None:
+    """Coordinator answer 7: a bare `verified:` and null `answered_at` / `opened_at` lines."""
+    before = OTHER_NULLS[shape].replace("\n", newline)
+    after = _answer_triage(key, monkeypatch, tmp_path, before.encode("utf-8"), True)
+
+    for name in ("verified", "answered_at", "opened_at"):
+        assert _verified_keys(after, ITEM, name) == 1, name
+    data = strict_load(after)["items"][4]
+    assert data["verified"] is True
+    assert data["answered_at"] is not None
+    assert data["opened_at"] is not None
+    assert check_set(load_set(_file(tmp_path, "triage"))) == []
+    assert _kept(after, ITEM) == _kept(before, ITEM)
+    if newline == "\r\n":
+        assert "\n" not in after.replace("\r\n", "")
+
+
+def _digests() -> dict[str, str]:
+    return {
+        name: hashlib.sha256((SETS_DIR / f"{name}.yaml").read_bytes()).hexdigest()
+        for name in SET_NAMES
+    }
+
+
+def test_an_answer_leaves_the_repo_set_files_as_they_were(
+    key: rsa.RSAPrivateKey, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Guard (coordinator answer 8, replacing the test agent's pinned digests): the answer
+    works on temp copies, and the four repo set files hash the same after it as before."""
+    before = _digests()
+    _answer_triage(key, monkeypatch, tmp_path, SHAPES["null-last"].encode("utf-8"))
+    assert _digests() == before

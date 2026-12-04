@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 04.12.2026, 12:58
+**Last updated:** 04.12.2026, 13:04
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -13,7 +13,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-440` (`#440`), E8 form: one `verified` key per answered item. The test agent's red tests are committed (see "Red tests (MKC-440)"); next is the development agent. No sub-issues yet (the development agent creates them). No live call, no migration, no new dependency.
+- `MKC-440` (`#440`), E8 form: one `verified` key per answered item. The test agent's red tests are committed (see "Red tests (MKC-440)"); the development agent is building (see "Development (MKC-440)"). Sub-issue MKC-440.1 (`#450`). No live call, no migration, no new dependency.
 
 ### Coordinator rulings (MKC-440, 04.12.2026)
 
@@ -23,6 +23,11 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 4. #355's key line shows `Â·`: fix the issue body on GitHub with a UTF-8 `--body-file` (the coordinator allows this one edit of #355), and say so in the PR.
 5. **Decision 162:** this changes production logic (`eval_sets.py`), so the test agent runs a short mutation pass (about 10 mutants are enough for this size) before the first push.
 6. No live calls. Never `HANDOFF.md` or the status doc.
+
+### Coordinator answers to the test agent's questions (MKC-440, 04.12.2026, after red head `7ea0ab5`)
+
+7. Cover the other null spellings too (same root cause, small): a bare `verified:` line, and `answered_at: null` / `opened_at: null` (and `~`) must each end with exactly one key after an answer. Add the tests (red first) and the fix.
+8. The repo-set hash guard would break MKC-365's legitimate verification pass. Change it (with the reason in the PR body, as a changed test-agent test) to: the answer tests work on temp copies and leave the four repo set files byte-for-byte as they were before the test (hash before/after in the same test), not a hard-coded hash. "The four set files are unchanged" in this PR is shown by `git diff origin/main --stat -- eval/` in the PR body.
 
 ### Red tests (MKC-440)
 
@@ -48,6 +53,12 @@ One new file, **`backend/tests/eval/test_e8_form_one_verified_key.py`** (15 test
 - A strict re-parse of the new text in the layout check (a duplicate-key-refusing loader instead of `yaml.safe_load`) would turn any slip into a 422 instead of a bad file; that is your call.
 - Ruling 4: fix #355's body (`Â·` in its key line) with `gh issue edit 355 --body-file <UTF-8 file>`, and say so in the PR.
 - Decisions 169–170 in design section 18; mark an unused one "not used".
+
+### Development (MKC-440)
+
+- **Sub-issue:** MKC-440.1 (`#450`, assigned `qamran`, on the board `In progress`, linked to #440).
+- **Answer 7 tests (red first):** `test_every_null_spelling_ends_with_one_key_each` (14: a bare `verified:` last or mid-block, `answered_at: null` / `~`, `opened_at: null` / `~`, all three at once; LF and CRLF) and the fixture guard `test_the_other_null_shapes_are_open_items`, in the test agent's file. `uv run pytest tests/eval/test_e8_form_one_verified_key.py -q` before the fix: "24 failed, 6 passed in 4.10s".
+- **Answer 8 (a changed test-agent test):** `test_the_repo_set_files_are_unchanged` (pinned sha256 per file) is replaced by `test_an_answer_leaves_the_repo_set_files_as_they_were` (hash before and after an answer on temp copies, in the same test), so MKC-365's verification pass can change the set files.
 
 ### Open questions (MKC-440, for the coordinator; none blocks the development agent)
 
