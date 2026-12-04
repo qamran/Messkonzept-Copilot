@@ -1220,6 +1220,17 @@ Coordinator tickets that change how the agents work, not the product.
 - **Success criteria:**
   - [ ] The test is red first and green after; the four set files are unchanged.
 
+### MKC-436: Evaluation runners ready for the live run (wave 11 follow-ups)
+
+- **Goal:** the evaluation runners are safe to run live in MKC-365: no lost results, no silent zero counts, no stale wording.
+- **Scope:** (1) E4 pins a full arm's `enqueue_approval` rows (`enqueues`); (2) an E4 arm that fails with an error other than `InjectedKill` keeps the finished arms and is reported; (3) "replay report" -> `scripted` on #32, #421 and the lane A file; (4) PR #167 findings 3, 4, 6 and the rest of 5 in the harness and `mkc run`; (5) report names that can't collide; the image half (the E3/E7 sets in the image) closed with a reason; (6) E3 shows a `not_run` operator's drafted count; E7 counts `no_record_key` before `no_context` and answers each question against its own `record_key`. Lane A, wave 12, decisions 171 to 173; sub-issues MKC-436.1 to 436.3 (`#453`–`#455`).
+- **Depends on:** MKC-32, MKC-39, MKC-52 (done). Before MKC-365.
+- **Interfaces:** E4 arm `enqueues`, report `failed`; `write_report` stems `<ddMMyyyyHHmmss>[-<n>]-<suite>`; `e3_report(...)["not_run_counts"]`; `mkc.eval.e7.WhyAnswerer`; `start_run(lease_owner=..., lease_seconds=...)`; `mkc run --inline` exit codes 3, 4 and 130.
+- **Test:** each item gets a test that fails without the fix (no live call).
+- **Success criteria:**
+  - [ ] Items 1–6 done or each closed with a reason in the PR.
+- **As built (decisions 171 to 173):** after a failed E4 arm no further arm starts; a baseline attempt counts the earlier attempts' `live` model cost in `run_log` (amends decision 60 (3)); the E3/E7 sets stay out of the image and MKC-365 runs E3 and E7 from a checkout. Mutation pass by the test agent before the first push (decision 162).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |

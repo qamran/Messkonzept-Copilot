@@ -1,13 +1,13 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 14:38
+**Last updated:** 04.12.2026, 14:42
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436`
 - **Branch and worktree:** `mkc-436-eval-runners-live-ready` (worktree `mkc-lanes/lane-a`, cut from `main` `7a78596`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
 - **MKC-436 (wave 12):** the evaluation runners ready for the live run (wave 11 follow-ups, items 1–6 of the issue). Before MKC-365. Wave 12 coordinator issue: MKC-442. No live model call. The coordinator rulings are copied in "MKC-436" under "In progress".
-- **Owns (MKC-436 grants):** items 1–4: `backend/src/mkc/eval/e4.py` and `e4_*.py`, `backend/tests/eval/test_e4*.py`; in the harness only what PR #167 findings 3, 4, 6 and the rest of 5 need (`mkc/harness/runner.py`, `loop.py` only where finding 3's baseline stop writes its report before the fence, `faults.py`, `mode.py`, the `mkc run` CLI block); #32 criterion 3 and #421 wording on GitHub; this file's `7bbfb0e` line. Item 5: `backend/src/mkc/eval/report.py`, `backend/Dockerfile` (one `COPY` line each for `eval/e3/` and `eval/e7/` if the runners read them in the image), their tests. Item 6: `backend/src/mkc/eval/e3.py`, `backend/src/mkc/eval/e7.py`, `backend/tests/eval/test_e3*.py`, `test_e7*.py`. Docs: design section 18 rows 171–173, the backlog's MKC-436 entry, the runbook's E3/E4/E7 sections (in place), this file.
+- **Owns (MKC-436 grants):** items 1–4: `backend/src/mkc/eval/e4.py` and `e4_*.py`, `backend/tests/eval/test_e4*.py`; in the harness only what PR #167 findings 3, 4, 6 and the rest of 5 need (`mkc/harness/runner.py`, `loop.py` only where finding 3's baseline stop writes its report before the fence, `faults.py`, `mode.py`, the `mkc run` CLI block, and `mkc/harness/start.py` for the finding 5 race, answer 12); #32 criterion 3 and #421 wording on GitHub; this file's `7bbfb0e` line. Item 5: `backend/src/mkc/eval/report.py`, `backend/Dockerfile` (one `COPY` line each for `eval/e3/` and `eval/e7/` if the runners read them in the image), their tests. Item 6: `backend/src/mkc/eval/e3.py`, `backend/src/mkc/eval/e7.py`, `backend/tests/eval/test_e3*.py`, `test_e7*.py`. Docs: design section 18 rows 171–173, the backlog's MKC-436 entry, the runbook's E3/E4/E7 sections (in place), this file.
 - **Decision numbers:** 171–173 (wave 12, MKC-436; unused ones are marked "not used"; 143–145 used by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
 - **Status doc:** never edited by a lane (decision 142); the facts for the coordinator's status-doc section go in this file.
 - **Earlier waves:** MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
@@ -115,7 +115,45 @@ Output line: `18 failed, 6 passed in 17.07s` (after the tightening; first run `1
 - Check too: `tests/eval/test_e4_dev.py`'s committed-report and generator tests against the new `enqueues` and `failed` fields (the committed scripted report may need regenerating); the runbook's `mkc run` exit-code line ("Exit codes: 0 done, 1 refused, ...") and the `mkc.cli` docstring for finding 4 and 5, and `scripts/check_runbook.py`; the E4 CLI's exit-code line in the runbook for item 2. The other `exit_code == 0` inline runs in `tests/test_cli.py` end `awaiting_approval` and stay 0.
 - The GitHub wording (item 3): #32 criterion 3 ("the replay report committed") and #421's Test line (`test_the_replay_report_is_committed`) → `scripted`, with a UTF-8 `--body-file`.
 
-#### Open questions (MKC-436, for the coordinator)
+#### Development (MKC-436; development agent, 04.12.2026)
+
+Sub-issues: MKC-436.1 (#453, items 1–3), MKC-436.2 (#454, item 4), MKC-436.3 (#455, items 5 and 6). Decisions 171 (E4 and report names), 172 (harness and `mkc run`), 173 (E3, E7, the image). Every item is done except the image half of item 5, closed with a reason (answer 6).
+
+- **Item 1:** `report["arms"][plan][mode]["enqueues"]` (and `saves`), from `run_log`.
+- **Item 2:** `run_e4` catches an arm's `Exception` (`_ArmFailed` from `_run_arm`, after its lease is released): `failed` entries `{arm, error, run_id, cost_eur}` (the cost from `run_log`, added to the `--max-eur` spend); a case `{key, passed: False, note}`; a note; no arm after it (`not_run`, answer 10); a model client that can't be built is a failed arm with `run_id` None. `mkc eval e4` prints each failed arm and exits 1.
+- **Item 3:** #32 criterion 3 now says "the scripted report committed"; #421's Test line names `test_the_scripted_report_is_committed` (the test's real name); both with a UTF-8 `--body-file`. #32's key line had a mangled `Â·` since 03.12.2026 (its edit history); fixed to `·` in the same edit. This file's `7bbfb0e` line was fixed by the test agent.
+- **Item 4, finding 3:** `loop._stop` calls `fence(session)` before `queue.write_report(session)`.
+- **Item 4, finding 6 (answer 7):** `runner.execute_run` builds a baseline attempt's memory as `_AttemptMemory` (a `RunMemory` whose `usage()` adds `earlier_cost`, the run's `live` model cost in `run_log` read at the attempt's start), so the loop's own `_run_limit` path stops the run. The warning fires when no `mkc.observability.trace.Tracer` method is among `tool_tracers` (the worker's executor, the CLI and E4 always pass `tracer.span_tool`). Note: the red tests seed `run_log` and run with no tracer and expect the earlier cost counted, so the earlier rows are always read; what the warning says is that this attempt's own calls are not logged, so a later attempt can't count them (open question 1 below).
+- **Item 4, finding 4 (answer 9):** exit 3 `stopped`, 4 `running` or `waiting_for_database`, in the `mkc.cli` docstring and the runbook.
+- **Item 4, finding 5:** `--faults`/`--plan` without `--inline` exit 2 (checked after the plan itself, so `test_unknown_plan_is_refused` keeps "no plan"); Ctrl-C releases the lease and exits 130; `start --inline` creates the run leased to `cli-<owner>` (`start_run(lease_owner=..., lease_seconds=MKC_WORKER_LEASE_SECONDS)`, answer 12), and `_process` releases the lease on any error and after the run (a run left `running` is no longer held until expiry).
+- **Item 5:** stems `<ddMMyyyyHHmmss>-<suite>`, `-<n>-<suite>` (n ≥ 2) when the JSON or Markdown exists (answer 11). The image half: closed (answer 6), written in the runbook's E3 and E7 sections.
+- **Item 6:** E3 `not_run_counts` and the note; E7 `WhyAnswerer` with `answer_item(question, contexts)`, `_judged` gets the question itself.
+
+Tests changed that the test agent wrote or that already existed (reasons for the PR body):
+
+- `tests/test_cli_pr167.py`: the two finding 4 tests pin exit 3 and 4 instead of "not 0, 1, 2, 137" (answer 9); the unused `OWN_CODES` and its docstring line removed; `ruff format` added one blank line.
+- `tests/test_cli.py::test_resume_after_a_cost_stop_stops_again`: exit 3 instead of 0 (finding 4).
+- Exact report names with seconds (answer 11): `tests/eval/test_e4_report.py::test_write_e4_names_its_files_like_mkc31`, `tests/eval/test_e4_dev.py::test_the_generator_writes_a_scripted_report_from_the_committed_items`, `tests/eval/test_reports.py` (two tests; one renamed `..._by_second_and_suite`), `tests/eval/test_eval_cli.py::written` (`\d{14}`), `tests/eval/test_e7_runner.py::test_the_report_renders_through_write_report`, `tests/eval/test_e8_runner.py` (one name). `test_reports.py` and `test_eval_cli.py` are `report.py`'s tests (item 5's grant); `test_e8_runner.py` is lane C's (outside the named grants). Each change is the expected name only.
+
+The development agent's own tests: `tests/eval/test_e4_failed_arm.py` (3), `tests/eval/test_report_suffix.py` (4), `tests/harness/test_baseline_cost_attempts.py` (5), `tests/test_cli_inline_lease.py` (5).
+
+The committed scripted report `eval/reports/031220262028-e4.*` is not regenerated: it keeps its name (answer 11) and has no `enqueues` or `failed` field; MKC-365 writes the live one.
+
+#### For the status doc (MKC-436, facts for the coordinator)
+
+- MKC-436: the eval runners ready for the live run; decisions 171 to 173; no live call, spend EUR 0.
+- E4: `enqueues` per arm; a failed arm is reported (`failed`) and no arm starts after it; `mkc eval e4` exits 1.
+- Harness: a baseline stop is fenced; a baseline attempt counts the earlier attempts' `live` model cost in `run_log` (amends decision 60 (3); ADR 001 amended).
+- `mkc run --inline`: exit 3 `stopped`, 4 left running, 130 Ctrl-C; `--faults` needs `--inline`; the inline run is created leased to the CLI.
+- Reports: `<ddMMyyyyHHmmss>-<suite>` with `-2`, `-3` when taken; committed reports keep their names.
+- E3 `not_run_counts`; E7 `no_record_key` first and each question's own `record_key`; the E3/E7 sets are not in the image (MKC-365 runs E3/E7 from a checkout).
+
+#### Open questions (MKC-436, development agent, for the coordinator)
+
+1. **Finding 6's warning (answer 7).** Answer 7 says "when no `run_log` tracer is wired, keep the in-memory count and log a warning that earlier attempts are not counted". The test agent's red tests run without a tracer and expect the earlier `run_log` cost counted, so the earlier rows are read whatever is wired; the warning instead says that this attempt's own calls are not logged and a later attempt can't count them. The signal is a `Tracer` method among `tool_tracers` (the client's model hooks are private). Production always wires one. Safe default kept; say if the wording should change.
+2. **Finding 6 counts `live` rows only (answer 7).** A `record`-mode call is paid too (E4's `BILLED` is `live` and `record`). Counting `record` as well would be the safer side for MKC-365 if it records; not done, to keep to answer 7.
+
+#### Open questions (MKC-436, test agent; answered by the coordinator, answers 6–12 above)
 
 1. **Item 5, the image (blocks that half).** `ci.yml` and `compose.yaml` build the backend image with `context: backend`; `eval/e3/` and `eval/e7/` sit at the repo root, outside the context, so a `COPY eval/e3 ...` can't build. `e3_sets.SETS_DIR` and `e7_set.SET_FILE` are `parents[4]` of the installed module (in the image under `/app/.venv/lib`) and have no setting, so a copy alone would not be found either. Options: close it with a reason (`mkc eval e3 --sets` and `mkc eval e7 --questions` exist; the live run can run from a checkout), copy the sets into `backend/` with a setting such as `MKC_EVAL_SETS_DIR` (the E8 form's setting), or change the build context. No red test until a ruling.
 2. **Finding 4's numbers.** The tests only exclude 0, 1, 2 and 137. Suggested: 3 for `stopped`, 4 for left `running`.
@@ -207,10 +245,12 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 ## Next steps
 
 1. Done: MKC-436 red acceptance tests (test agent, 04.12.2026).
-2. In progress: the development agent (sub-issues #453, #454, #455; the build, the docs, the GitHub wording of item 3).
-3. Then: the test agent's mutation pass (about 20 mutants), one gate, the push and the PR.
+2. Done: the development agent's build, docs and GitHub wording (sub-issues #453, #454, #455). Stopped before the gate and the push (decision 162).
+3. Next: the test agent's mutation pass (about 20 mutants) on the finished branch; then one gate run, the PR body, the push and the PR.
 
 ## Recent log
+
+- **04.12.2026 14:42** Development agent (MKC-436): docs: design section 18 rows 171–173, ADR 001 amendment, runbook (`mkc run` exit codes 3, 4, 130 and `--faults` only inline, the baseline cost across attempts, E3/E4/E7 sections, the image half closed), the backlog's MKC-436 entry; #32 criterion 3 and #421's Test line say `scripted` (UTF-8 `--body-file`; #32's mangled key line fixed too). `scripts/check_*.py` all pass; markdownlint on the five touched files: `Summary: 0 error(s)`. Stopped before the gate (decision 162).
 
 - **04.12.2026 14:38** Development agent (MKC-436): findings 4 and 5 built in the `mkc run` block and `start.py` (`start_run(lease_owner=..., lease_seconds=...)`); exit codes 3, 4, 130 in the `mkc.cli` docstring. `test_cli_inline_lease.py`, `test_cli_pr167.py`, `tests/test_cli.py`, `tests/api`: `91 passed in 13.07s`.
 
