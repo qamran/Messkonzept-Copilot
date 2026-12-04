@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine, func, select, text, update
+from sqlalchemy import Engine, event, func, select, text, update
 from sqlalchemy.orm import Session
 
 from mkc import cli as mkc_cli
@@ -126,6 +126,39 @@ def test_a_stopped_run_with_a_fault_plan_gets_the_fault_not_a_worker(
     assert window.worker_got is False
     assert result.exit_code == 137, result.output  # the fault plan ran, not exit 1
     assert run_row(engine, run_id).lease_owner is None  # released, so resume can go on
+
+
+def test_no_commit_shows_the_resumed_run_unleased(
+    engine: Engine, items: Path, model: FakeChatModel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One commit, not two: every commit before the executor is built leaves the run either
+    still `stopped` or `running` with a live lease (a second claim transaction would show a
+    committed `running` run with no lease in between)."""
+    run_id = _created(items)
+    _set(engine, run_id, state="stopped", stop_reason="wall_time")
+    window = _Window(engine, run_id, worker_claims=False)
+    monkeypatch.setattr("mkc.cli.build_executor", window)
+    seen: list[tuple[str, str | None, bool]] = []
+
+    def committed(session: Session) -> None:
+        if window.calls == 0:
+            with engine.connect() as conn:
+                state, owner, live = conn.execute(
+                    select(Run.state, Run.lease_owner, Run.lease_expires_at > func.now()).where(
+                        Run.id == run_id
+                    )
+                ).one()
+                seen.append((state, owner, bool(live)))
+
+    event.listen(Session, "after_commit", committed)
+    try:
+        model.responses = [READ, saved(1), saved(2)]
+        result = mkc("run", "resume", str(run_id), "--inline")
+    finally:
+        event.remove(Session, "after_commit", committed)
+    assert window.calls == 1, result.output
+    assert seen, "no commit seen before the executor was built"
+    assert [s for s in seen if s[0] != "stopped" and not s[2]] == [], seen
 
 
 # --- (b) a live lease of another owner: refused before anything is armed ------------------

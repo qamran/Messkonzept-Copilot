@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 17:25
+**Last updated:** 04.12.2026, 17:28
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -66,9 +66,9 @@ Test agent, 04.12.2026: the red tests for items 1 and 3 and the M13 gap test (it
 
 #### Red tests (MKC-457)
 
-Three new files; no existing test changed.
+Three new files; no existing test changed. Commits (test agent): `0d27e44` this file, `96501a3` `test_cli_resume_lease.py`, `d9e0836` `test_report_exclusive.py` and `test_baseline_cost_attempts_kind.py`, then the commit after `d9e0836`: the one-commit test (advisor's check) and this file; all under 200 lines.
 
-- `backend/tests/test_cli_resume_lease.py` (item 1, ruling 2): 8 tests. Red (6): (a) `test_a_stopped_run_is_leased_before_a_worker_can_claim_it`, `test_a_stopped_run_with_a_fault_plan_gets_the_fault_not_a_worker` (exit 137, not 1); (b) `test_a_run_leased_by_another_owner_is_refused_and_left_alone[running|waiting_for_database]` (exit 1, `worker-1` in the message, no executor built, row unchanged); (c) `test_a_running_run_with_a_free_lease_is_leased_here_and_processed[none|expired]`. Guards (2, green): (d) `test_guard_resume_without_inline_leases_nothing`, `test_guard_resume_without_inline_leaves_another_owners_lease`. Red for the right reason: when the executor is built, the row shows `(None, False)` (or the expired `worker-1`), not this process's live lease, and a worker's claim there succeeds; (b) prints "run 1 is leased by another worker or not claimable" and builds the executor.
+- `backend/tests/test_cli_resume_lease.py` (item 1, ruling 2): 9 tests. Red (7): (a) `test_a_stopped_run_is_leased_before_a_worker_can_claim_it`, `test_a_stopped_run_with_a_fault_plan_gets_the_fault_not_a_worker` (exit 137, not 1), `test_no_commit_shows_the_resumed_run_unleased` (an `after_commit` listener: no commit before the executor is built may show the run `running` without a live lease; today it records `('running', None, False)`, so a second claim transaction can't pass); (b) `test_a_run_leased_by_another_owner_is_refused_and_left_alone[running|waiting_for_database]` (exit 1, `worker-1` in the message, no executor built, row unchanged); (c) `test_a_running_run_with_a_free_lease_is_leased_here_and_processed[none|expired]`. Guards (2, green): (d) `test_guard_resume_without_inline_leases_nothing`, `test_guard_resume_without_inline_leaves_another_owners_lease`. Red for the right reason: when the executor is built, the row shows `(None, False)` (or the expired `worker-1`), not this process's live lease, and a worker's claim there succeeds; (b) prints "run 1 is leased by another worker or not claimable" and builds the executor.
 - `backend/tests/eval/test_report_exclusive.py` (item 3, ruling 4): 4 tests. Red (3): `test_a_taken_json_name_moves_the_report_to_the_next_suffix`, `test_a_taken_markdown_name_leaves_no_orphan_json` (both with a stale `exists()` check: today the other process's file is overwritten), `test_an_existing_e4_chart_is_never_overwritten` (today `open("w")`). Guard (1, green): `test_guard_a_free_stem_keeps_mkc436s_name`.
 - `backend/tests/harness/test_baseline_cost_attempts_kind.py` (item 6, ruling 7): the M13 gap test `test_only_model_rows_of_earlier_attempts_count`, green on the real code.
 
@@ -76,7 +76,7 @@ Command (from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_
 
 `uv run pytest tests/test_cli_resume_lease.py tests/eval/test_report_exclusive.py tests/harness/test_baseline_cost_attempts_kind.py -q -p no:cacheprovider`
 
-Output line: `9 failed, 4 passed in 2.90s` (the 4 are the three guards and the M13 gap test). Neighbouring files, unchanged and green: `tests/test_cli.py tests/test_cli_pr167.py tests/eval/test_report_names.py tests/eval/test_e4_report.py tests/harness/test_baseline_cost_attempts.py`: `35 passed in 7.39s`.
+Output line at the head: `10 failed, 4 passed in 3.30s` (the 4 are the three guards and the M13 gap test; before the one-commit test: `9 failed, 4 passed in 2.95s`). Neighbouring files, unchanged and green: `tests/test_cli.py tests/test_cli_pr167.py tests/eval/test_report_names.py tests/eval/test_e4_report.py tests/harness/test_baseline_cost_attempts.py`: `35 passed in 7.39s`.
 
 #### Mutant M13 (item 6; test agent, 04.12.2026, on `main`'s code `20d91c6`)
 
@@ -94,7 +94,8 @@ Output line: `9 failed, 4 passed in 2.90s` (the 4 are the three guards and the M
 #### For the development agent (MKC-457)
 
 - The item 1 test seam is `mkc.cli.build_executor` (wrapped; the real one still runs), with `owner=` as a keyword. Call it only after the resume's lease is committed.
-- In (b), refuse before `build_executor`; the message names the holder (`lease_owner`, read inside the `FOR UPDATE` transaction).
+- In (b), refuse before `build_executor`; the message names the holder (`lease_owner`, read inside the `FOR UPDATE` transaction) and keeps the word "leased" (`tests/test_cli.py::test_inline_on_a_leased_run_refuses` asserts it).
+- The lease must be in the resume's own commit: `test_no_commit_shows_the_resumed_run_unleased` fails a second claim transaction before `build_executor`.
 - `_stale_check` in `test_report_exclusive.py` makes `Path.exists` say `False` once per path under the report folder. Exclusive creation (`open(..., "x")`) is the real guard; an `exists()` pre-check is fine only as a hint.
 - Item 5 (`--questions` → `--set`) is in this file's MKC-436 answer 6 copy; that edit is yours (ruling 6).
 
@@ -321,11 +322,13 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 2. Done: the development agent's build, docs and GitHub wording (sub-issues #453, #454, #455).
 3. Done: the test agent's mutation pass (20 tried, 19 killed, 1 survived; section "Mutation pass (MKC-436)").
 4. Done: one gate on `edf96f8` (exit 0), the push, PR #456 (opened 15:19:45 CET); #436 and #453–#455 `Testing`.
-5. Done: the review agent's PASS; merged with PR #456 (merge commit `30dddee`, 15:41 CET).
+5. Done: merged with PR #456 (merge commit `30dddee`, 15:41 CET).
 6. Done: MKC-457 red tests and mutant M13 (test agent, 04.12.2026).
 7. Next: the MKC-457 development agent.
 
 ## Recent log
+
+- **04.12.2026 17:28** Test agent (MKC-457): red commits `96501a3`, `d9e0836` and the one-commit test after them; red run at the head `10 failed, 4 passed in 3.30s`. Not pushed; next: the development agent.
 
 - **04.12.2026 17:25** Test agent (MKC-457): red tests for items 1 and 3 and the M13 gap test: `9 failed, 4 passed in 2.90s`. M13 survived (`52 passed in 15.88s`); its gap test is green on the real code and red on the mutant. Section "MKC-457".
 
