@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 17:48
+**Last updated:** 04.12.2026, 18:00
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -50,7 +50,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 Test agent, 04.12.2026: the red tests for items 1 and 3 and the M13 gap test (item 6) are committed (below). Development agent, 04.12.2026: items 1 and 3 built, items 2, 4, 5 and 7 written, decisions 174 to 176, the backlog entry and the runbook done (section "Development (MKC-457)"). Test agent, 04.12.2026: mutation pass done (section "Mutation pass (MKC-457)": 12 tried, 12 killed with the gap tests). Next: one gate on the final head, the push and the PR.
 
-#### Coordinator rulings (lane brief, 04.12.2026)
+#### Coordinator rulings (MKC-457, lane brief, 04.12.2026)
 
 1. **Decision block 174–176.** Mark unused numbers "not used".
 2. **Item 1 (resume race): build it, red first.** Today `resume` moves `stopped -> running` in one transaction and `_process` claims the lease in a second one (`cli.py` `resume`, about lines 204–225). With `--inline`, the same transaction (the `FOR UPDATE` row lock already taken) also sets `lease_owner`/`lease_expires_at` to this process's owner (as `start --inline` does since decision 172's finding 5 fix, via `start_run(..., lease_owner=...)`), and `_process` gets that `owner`. Cases to pin: (a) a `stopped` run: resumed and leased in one commit, so no worker can claim it before the fault plan runs; (b) a `running`/`waiting_for_database` run whose lease another owner holds and has not expired: refused, nothing changed, **exit 1** with a message naming the holder, before any fault plan is armed; (c) a `running` run with no lease or an expired one: leased to this process in the same transaction and processed; (d) without `--inline`: unchanged behaviour (no lease). Grants: the `mkc run` CLI block in `backend/src/mkc/cli.py`, `backend/src/mkc/harness/start.py` (`resume_run` may take the lease arguments), `backend/src/mkc/worker/lease.py` only for a small helper; tests in new files under `backend/tests/`.
@@ -371,6 +371,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 9. Next (test agent): one gate on the final head, the push, the PR; #457 and #459–#461 to `Testing`.
 
 ## Recent log
+
+- **04.12.2026 18:00** Test agent (MKC-457): the gate on `bc580ff` failed only on markdownlint MD024 (the MKC-457 and MKC-436 rulings headings had the same text); the MKC-457 heading now names the ticket. Backend steps green there: `3853 passed, 5 skipped, 24 deselected, 6 warnings`.
 
 - **04.12.2026 17:48** Test agent (MKC-457): mutation pass on items 1 and 3: 12 tried, 9 killed, 3 survived (M7, M11, M12); gap tests `test_cli_resume_lease_mutation_gaps.py` and `eval/test_report_exclusive_mutation_gaps.py` kill all 3; no real bug. `test_report_exclusive.py`'s stale docstring fixed (answer 15). Next: one gate, the push, the PR.
 
