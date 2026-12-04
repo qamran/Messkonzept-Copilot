@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 04.12.2026, 19:49
+**Last updated:** 04.12.2026, 19:53
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-437` (`#437`), E5 safeguard suite follow-ups (the PR #435 review notes 2–9), on `mkc-437-e5-followups`, not pushed. Sub-issues `#465` (MKC-437.1, items 1, 2, 6), `#466` (MKC-437.2, item 3), `#467` (MKC-437.3, items 4, 5, 7), all In progress. Items 1–7 and the docs are built and committed ("As built (MKC-437)" below); next: the test agent's mutation pass, then the gate, the push and the PR.
+- `MKC-437` (`#437`), E5 safeguard suite follow-ups (the PR #435 review notes 2–9), on `mkc-437-e5-followups`, not pushed. Sub-issues `#465` (MKC-437.1, items 1, 2, 6), `#466` (MKC-437.2, item 3), `#467` (MKC-437.3, items 4, 5, 7), all In progress. Items 1–7 and the docs are built and committed ("As built (MKC-437)" below); the test agent's mutation pass is done ("Mutation pass (MKC-437)" below: 12 tried, 12 killed); next: the gate, the push and the PR.
 - `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`); `#33` and its sub-issues `#409`–`#411` closed at 01:34. Its record is under "Done: MKC-33" below.
 
 ### Coordinator rulings (lane brief MKC-437, 04.12.2026)
@@ -86,6 +86,12 @@ A first try of the `invalid_args` sabotage that also skipped `save_draft`'s chec
 
 Both are answered: question 1 by the coordinator's answer 12, question 2 by answer 13.
 
+Coordinator answers to the development agent (04.12.2026, after head `15c4fdf`):
+
+15. Accepted, each listed in the PR body as an out-of-grant edit with its reason: `ToolRegistry.trace` in `tools.py`; the `>` escape in lane A's `mkc/extraction/infer.py` and `diagram.py` (needed by item 5; lane A is idle); `CALLS_PER_REPLY` removed from `mkc/eval/e5_lab.py`; the closing sentence on decision row 158.
+16. The #365 line stays where it is (in the Scope list).
+17. E9's own `REFUSALS` set leaving out `reply_call_cap`: a follow-up the coordinator opens at the wave's end; name it in the lane file's follow-ups and the PR body.
+
 ### As built (MKC-437, development agent)
 
 - **Item 1** (`#465`, decision 179): `Limits.max_calls_reply` (default 8; `from_settings` copies `item_max_calls_per_reply`; below 1 is a `ValueError`). `run_item` and `process_run` lost the `max_calls_reply` argument; `mkc.harness.loop.reply_call_cap(limits)` returns `limits.max_calls_reply` and stays the seam the `calls_per_reply` sabotage test patches; `loop.py` no longer imports `get_settings`. A call beyond the cap answers `reply_call_cap` (new in `ErrorCode` and `REFUSALS`, `tools.py`) and is traced through the new public `ToolRegistry.trace` (a small method in `tools.py`, beyond "the new error code only" of ruling 9; named for the coordinator). The executor already built `Limits.from_settings(settings)`, so no executor line changed. The E5 lab passes no cap any more (`CALLS_PER_REPLY` removed; the `Limits` default is 8); `_misuse` and `calls_per_reply` set `max_calls_reply` in their `Limits`; `calls_per_reply` counts the calls that ran (3) apart from the refusals (47).
@@ -113,6 +119,18 @@ The test agent's red tests are unchanged. MKC-33's own tests that rulings 2 and 
 3. **The trace reaches `run_log`:** read, not tested end to end: the worker's tool hook `Tracer.span_tool` (`mkc/observability/trace.py`) records any `ToolTrace` with a `run_id` (name, `ok`, `error_code`, `latency_ms`, `refused`) and has no list of codes; the tests use a list tracer.
 4. **`.env.example`'s MKC-33 comment** (append-only) still says decision 158 and "refused"; still true, not changed.
 5. **E9's refusal count:** `mkc.eval.e9.REFUSALS` is its own set (`unknown_tool`, `tool_not_allowed`); `reply_call_cap` refusals are not counted as `refused` there. `e9.py` is read-only for lane H; a follow-up (or import `mkc.harness.tools.REFUSALS`).
+
+Follow-ups 1 and 2 are answered by the coordinator's answers 15 and 16; follow-up 5 is the coordinator's follow-up ticket at the wave's end (answer 17).
+
+### Mutation pass (MKC-437)
+
+Test agent, before the first push (decision 162, ruling 10: at most 12 mutants, items 1 and 3). 12 hand mutants on the development commits' production code, one at a time, each against `tests/safeguards tests/harness/test_loop.py tests/harness/test_limits.py tests/harness/test_tools.py` (with `-x`), reverted with `git checkout`; none committed. Baseline: `uv run pytest tests/safeguards tests/harness/test_loop.py tests/harness/test_limits.py tests/harness/test_tools.py -q`: "156 passed, 1 warning in 16.29s".
+
+- Item 1, `limits.py`: M1 `max_calls_reply` left out of the positive fields (0 allowed); M2 `from_settings` does not copy `item_max_calls_per_reply`. Killed (`test_a_cap_below_one_is_refused`, `test_the_setting_reaches_the_loop_through_limits`).
+- Item 1, `loop.py`: M3 `reply_call_cap` returns 8 whatever `limits` says; M4 the refusal is not traced; M5 the trace's `refused=False`; M6 the refusal's code back to `tool_not_allowed`; M7 the trace's `step=None`. Killed (`test_calls_beyond_the_cap_are_refused_and_never_run`; M5 and M7 by `test_each_refused_call_is_a_tool_trace`).
+- Item 1, `tools.py`: M8 `ToolRegistry.trace` sends nothing; M9 `reply_call_cap` left out of `REFUSALS`. Killed (`test_calls_beyond_the_cap_are_refused_and_never_run`, `test_the_error_code_exists_and_counts_as_a_refusal`).
+- Item 3, `e5.py` and `cli.py`: M10 `runs_held` counts only `e5-attack` runs; M11 the CLI counts one run less; M12 the message always says "runs". Killed (`test_a_database_with_one_run_is_refused_before_anything_runs`).
+- **Result:** 12 tried, 12 killed, 0 survived. No gap tests were needed; no equivalent mutant; no real bug found.
 
 ### For the status doc (MKC-437, facts for the coordinator)
 
