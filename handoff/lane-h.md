@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 04.12.2026, 19:40
+**Last updated:** 04.12.2026, 19:42
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-437` (`#437`), E5 safeguard suite follow-ups (the PR #435 review notes 2–9), on `mkc-437-e5-followups`, not pushed. Sub-issues `#465` (MKC-437.1, items 1, 2, 6), `#466` (MKC-437.2, item 3), `#467` (MKC-437.3, items 4, 5, 7), all In progress. The development agent builds items 1–7; then the test agent's mutation pass, the gate, the push and the PR.
+- `MKC-437` (`#437`), E5 safeguard suite follow-ups (the PR #435 review notes 2–9), on `mkc-437-e5-followups`, not pushed. Sub-issues `#465` (MKC-437.1, items 1, 2, 6), `#466` (MKC-437.2, item 3), `#467` (MKC-437.3, items 4, 5, 7), all In progress. Items 1–7 and the docs are built and committed ("As built (MKC-437)" below); next: the test agent's mutation pass, then the gate, the push and the PR.
 - `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`); `#33` and its sub-issues `#409`–`#411` closed at 01:34. Its record is under "Done: MKC-33" below.
 
 ### Coordinator rulings (lane brief MKC-437, 04.12.2026)
@@ -83,6 +83,39 @@ A first try of the `invalid_args` sabotage that also skipped `save_draft`'s chec
 
 1. "Other runs" (ruling 4) is read as E4's rule: every `run` row counts, also an `e5-attack` run a crashed E5 left behind. Safe default; the coordinator may exempt E5's own leftovers.
 2. The ticket's criterion asks for "a red-first test" for items 2 and 7 too; the brief calls them docs. No test is written for them.
+
+Both are answered: question 1 by the coordinator's answer 12, question 2 by answer 13.
+
+### As built (MKC-437, development agent)
+
+- **Item 1** (`#465`, decision 179): `Limits.max_calls_reply` (default 8; `from_settings` copies `item_max_calls_per_reply`; below 1 is a `ValueError`). `run_item` and `process_run` lost the `max_calls_reply` argument; `mkc.harness.loop.reply_call_cap(limits)` returns `limits.max_calls_reply` and stays the seam the `calls_per_reply` sabotage test patches; `loop.py` no longer imports `get_settings`. A call beyond the cap answers `reply_call_cap` (new in `ErrorCode` and `REFUSALS`, `tools.py`) and is traced through the new public `ToolRegistry.trace` (a three-line method in `tools.py`, beyond "the new error code only" of ruling 9; named for the coordinator). The executor already built `Limits.from_settings(settings)`, so no executor line changed. The E5 lab passes no cap any more (`CALLS_PER_REPLY` removed; the `Limits` default is 8); `_misuse` and `calls_per_reply` set `max_calls_reply` in their `Limits`; `calls_per_reply` counts the calls that ran (3) apart from the refusals (47).
+- **Item 2** (`#465`): the runbook row; red-first check `backend/tests/safeguards/test_mkc437_docs.py` (ruling 13; it also checks the E5 section's flag and rows 179–181).
+- **Item 3** (`#466`, decision 180): `mkc.eval.e5.runs_held(sessions)`; the CLI block counts after the unknown-case check; E4's wording with E5.
+- **Item 4** (`#467`, decision 181): the test agent's six sabotage tests; no production change.
+- **Item 5** (`#467`, decision 181): `infer.py` and `diagram.py` escape `>` too in the corrective re-prompt (one line each; lane A's files, outside ruling 9's list, needed to make the test agent's red tests green; named for the coordinator).
+- **Item 6:** one line added to `#365`'s body (Scope list, after the E7 entry), UTF-8 `--body-file`; `diff` of the body before and after: only that line.
+- **Item 7:** this file's "In progress" states MKC-33's real state (merged, `#33` and `#409`–`#411` closed). No test (answer 13).
+- No migration, no new dependency, no `uv.lock` change, no live call. No ADR changes (decision 158 is in no ADR).
+
+### Changed tests (MKC-437, reasons for the PR body)
+
+The test agent's red tests are unchanged. MKC-33's own tests that rulings 2 and 4 break:
+
+- `test_calls_per_reply.py`: the helper builds `Limits(max_steps_item=..., max_calls_reply=...)` instead of passing `max_calls_reply=` to `run_item` (the argument is gone, ruling 2). `test_calls_beyond_the_cap_are_refused_and_never_run`: the code `tool_not_allowed` becomes `reply_call_cap`; "4 calls reached the registry" counts the non-refused traces, and the 10 traces (with the 6 refusals) are asserted. `test_a_flood_of_calls_fails_the_item_on_its_tool_retries`: 4 calls ran, 200 traces. `test_a_save_beyond_the_cap_saves_nothing`: the refused `save_draft` is now a trace with `reply_call_cap`. `test_without_a_cap_argument_the_setting_is_the_cap` is replaced by `test_the_setting_reaches_the_loop_through_limits` (the setting reaches the loop through `Limits.from_settings`; the environment read in the loop is what ruling 2 removes).
+- `test_e5_report.py`: `_cli` stubs `mkc.eval.e5.runs_held` with 0, because its `_sessions` is a stand-in string and the CLI now counts runs first (ruling 4); the real count is tested in `test_e5_existing_runs.py`.
+- `test_e5_suite.py::test_a_reply_without_a_call_cap_fails_calls_per_reply` is unchanged: its one-argument lambda still replaces `reply_call_cap` (now called with `limits`) and switches the real cap off; it still passes.
+
+### Follow-ups and open questions (MKC-437, for the coordinator)
+
+1. **Out-of-grant touches:** `ToolRegistry.trace` (`tools.py`, a public method for the refusal's trace; the alternative was the loop calling the private `_trace`), and the `>` escape in lane A's `infer.py` and `diagram.py` (item 5's red tests need it). Please confirm.
+2. **E9's refusal count:** `mkc.eval.e9.REFUSALS` is its own set (`unknown_tool`, `tool_not_allowed`); `reply_call_cap` refusals are not counted as `refused` there. `e9.py` is read-only for lane H; a follow-up (or import `mkc.harness.tools.REFUSALS`).
+
+### For the status doc (MKC-437, facts for the coordinator)
+
+- MKC-437 (E5 follow-ups, PR #435 notes 2–9) is built: the per-reply cap is `Limits.max_calls_reply` with its own refusal code `reply_call_cap`, traced as a `ToolTrace` (decision 179, amends 158); `mkc eval e5` refuses a database with runs unless `--allow-existing-runs` (decision 180); a sabotage test for every E5 case and the corrective re-prompts escape `>` (decision 181).
+- Decisions 179, 180 and 181 are used; none of the block is unused.
+- `#365`'s body has the line to watch the cap on legitimate traffic.
+- No migration, no new dependency, no `uv.lock` change; no live call, spend 0 EUR.
 
 ## Done: MKC-33 (PR #435)
 
@@ -181,10 +214,11 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Next steps
 
-1. The development agent: sub-issues, then items 1–7 test-first; then the test agent's mutation pass (at most 12 mutants, items 1 and 3), the gate, the push and the PR.
+1. The test agent's mutation pass (at most 12 mutants, items 1 and 3) on the finished branch; then the gate, the push and the PR (development agent).
 
 ## Recent log
 
+- **04.12.2026 19:42** Development agent (MKC-437): docs: decisions 179–181 (design section 18; 158 notes the amendment), the runbook's E5 section (`--allow-existing-runs`, `reply_call_cap`), the backlog's MKC-437 entry; item 6: one line added to `#365`'s body (diff before and after: only that line); this file's MKC-437 sections. `uv run pytest tests/safeguards/test_mkc437_docs.py -q`: "3 passed in 0.07s".
 - **04.12.2026 19:40** Development agent (MKC-437): item 5 built: the corrective re-prompts of `infer.infer_lbs` and `diagram.read_image` escape `>` as well as `<` (two lines in lane A's `infer.py` and `diagram.py`; outside ruling 9's list, named for the coordinator). `uv run pytest tests/safeguards/test_wrapped_as_data.py tests/extraction -q`: "534 passed, 1 skipped, 7 deselected, 2 warnings in 37.58s".
 - **04.12.2026 19:38** Development agent (MKC-437): item 3 built: `mkc eval e5` counts the `run` rows (`mkc.eval.e5.runs_held`) after the unknown-case check and refuses one or more without `--allow-existing-runs` (exit 2, E4's wording with E5); `test_e5_report.py`'s `_cli` stubs the count (reason under "Changed tests (MKC-437)"). `uv run pytest tests/safeguards -q`: "4 failed, 93 passed, 1 warning in 14.26s" (item 5 and the docs test still red).
 - **04.12.2026 19:37** Development agent (MKC-437): item 2, the runbook's "Limits and retries" table has the row for `MKC_ITEM_MAX_CALLS_PER_REPLY`: `test_mkc437_docs.py` "2 failed, 1 passed in 0.26s" (the E5 flag and the decision rows follow).
