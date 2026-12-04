@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 04.12.2026, 12:17
+**Last updated:** 04.12.2026, 13:04
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -257,7 +257,7 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 163 | lane G, Vercel production only (MKC-431) | 11 |
 | 164–166 | lane G, CI and workflow-check follow-ups (MKC-439); 166 not used | 12 |
 | 167 | lane G, docs-only gate tests (MKC-402); not used | 12 |
-| 168 | lane G, heartbeat test timer race (MKC-448) | 12 |
+| 168 | lane G, heartbeat test timer race (MKC-448); not used | 12 |
 | 169–170 | lane C, E8 form: one verified key (MKC-440) | 12 |
 | 171– | later tickets: the coordinator assigns a block when a ticket starts | 12 |
 
@@ -747,3 +747,10 @@ User choices:
 - **Evidence:** 10 hand mutants of `scripts/pre_pr.sh` (dropping `--no-renames`, `--diff-filter=d`, `|| return 1` ↔ `|| return 0`), each killed by a named test; the review re-ran 7 of them, all killed.
 - **Found on the way:** `test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll` failed once in the gate on a timer race: follow-up MKC-448.
 - **LLM spend (MKC-402):** EUR 0 (no model call).
+
+## Worker test timer races (MKC-448)
+
+- **State (04.12.2026):** done (lane G, wave 12): PR #449 merged as `94c6898` and deployed (`cd` run 47329236207: `success`); branch `mkc-448-heartbeat-timer-race`, no sub-issues; decision 168 not used. Found by MKC-402's first gate run.
+- **What changed (tests only, no change in `mkc/worker/`):** three worker tests that raced a `threading.Timer` now drive each step from a call the worker makes, like MKC-439's `Outage.restore_on_wait`: the heartbeat test (ageing after the heartbeat thread's first write), the SIGTERM test (raised from the first `run_once`, after the handler is installed), the outage shutdown test (from the worker's first `wait`). `tests/worker/test_timer_races.py` slows one worker step by 1.0 s and fails on the old forms (3 failed), passes on the new.
+- **Left, with reasons:** `_run_briefly`'s stopper (cannot race) and two 10 s watchdogs (they only end a hung test). Five wall-clock sleeps that wait on a worker thread are kept as an open note in `HANDOFF.md` (none seen failing).
+- **LLM spend (MKC-448):** EUR 0 (no model call).
