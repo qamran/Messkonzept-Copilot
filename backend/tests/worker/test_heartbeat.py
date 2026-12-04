@@ -11,23 +11,24 @@ from pathlib import Path
 import pytest
 
 from mkc.worker import health
+from mkc.worker.executor import Executor
 from mkc.worker.main import run
 
 OLD = 1_000_000_000.0  # 2001: far older than any max age
+TIMEOUT = 10.0  # a refused connect can take 2 s on Windows, twice
 
 
-def _run_briefly(seconds: float, during: threading.Timer | None = None) -> None:
+def _run_briefly(seconds: float) -> None:
+    """Run the worker for about `seconds`. No race: `run()` always enters the executor, whose
+    heartbeat thread writes once before `__exit__` can end it, so the file exists (or not)
+    however late the stop comes (MKC-448)."""
     stop = threading.Event()
     stopper = threading.Timer(seconds, stop.set)
     stopper.start()
-    if during:
-        during.start()
     try:
         run(stop)
     finally:
         stopper.cancel()
-        if during:
-            during.cancel()
 
 
 def test_worker_writes_heartbeat_on_start(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -45,18 +46,39 @@ def test_worker_writes_heartbeat_on_start(tmp_path: Path, monkeypatch: pytest.Mo
 def test_worker_refreshes_heartbeat_on_every_poll(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """The heartbeat thread's own writes drive the test (MKC-448): after its first write the
+    file is aged, and the worker stops after the next write. A timer (before MKC-448) could
+    age the file before a slow first write, or stop the worker before the next one."""
     beat = tmp_path / "heartbeat"
     monkeypatch.setenv("MKC_WORKER_HEARTBEAT_FILE", str(beat))
     monkeypatch.setenv("MKC_WORKER_POLL_SECONDS", "0.05")
+    stop = threading.Event()
     aged = threading.Event()
+    timed_out = threading.Event()
+    touch = Executor._touch
 
-    def age_it() -> None:  # after a few polls, make the file look old
-        os.utime(beat, (OLD, OLD))
-        aged.set()
+    def touch_and_age(self: Executor) -> None:
+        touch(self)
+        if not aged.is_set():  # after the first write, make the file look old
+            os.utime(beat, (OLD, OLD))
+            aged.set()
+        else:  # a later write touched it again
+            stop.set()
 
-    _run_briefly(0.6, during=threading.Timer(0.2, age_it))
+    def end_run() -> None:  # ends a hung test only
+        timed_out.set()
+        stop.set()
+
+    monkeypatch.setattr(Executor, "_touch", touch_and_age)
+    watchdog = threading.Timer(TIMEOUT, end_run)
+    watchdog.start()
+    try:
+        run(stop)
+    finally:
+        watchdog.cancel()
 
     assert aged.is_set()
+    assert not timed_out.is_set(), "no heartbeat write after the ageing; the watchdog ended it"
     assert beat.stat().st_mtime > OLD + 1  # a later poll touched it again
 
 
