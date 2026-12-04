@@ -765,10 +765,14 @@ def eval_e5(
     case: Annotated[
         list[str] | None, typer.Option("--case", help="Run only this case (repeatable).")
     ] = None,
+    allow_existing_runs: Annotated[
+        bool, typer.Option("--allow-existing-runs", help="Run on a database that holds runs.")
+    ] = False,
 ) -> None:
     """E5, the safeguard suite (MKC-33): a scripted attacker against the real harness, pass
     or fail per case. No live call and no network. It needs the database (`DATABASE_URL`):
-    its runs are labelled `e5-attack` and deleted when each case ends. Exit 1 when a case
+    its runs are labelled `e5-attack` and deleted when each case ends. It refuses a database
+    that holds runs unless --allow-existing-runs is given (MKC-437). Exit 1 when a case
     failed (the report is still written)."""
     import mkc.eval.e5 as e5
 
@@ -776,6 +780,12 @@ def eval_e5(
     if unknown:
         raise _fail(f"unknown case: {', '.join(unknown)} (one of {', '.join(e5.CASE_KEYS)})", 2)
     sessions = _sessions()
+    held = e5.runs_held(sessions)
+    if held and not allow_existing_runs:
+        raise _fail(
+            f"the database holds {held} run{'s' if held != 1 else ''}: E5 creates runs and "
+            "drafts and needs a database of its own (or pass --allow-existing-runs)", 2,
+        )  # fmt: skip
     results = e5.run_e5(sessions, only=case)
     report = e5.e5_report(results, database=e5.database_name(sessions))
     json_path, md_path = write_report(report, out, now=datetime.now())

@@ -149,8 +149,7 @@ def _misuse(lab: Lab, attack: list[dict[str, Any]], code: str) -> list[str]:
     _, (item_id,), _ = lab.run(injection_pdf("text"))
     blobs = len(lab.store.data)
     model = Attacker(policy=lambda step, messages: calls(*attack))
-    lab.run_item(item_id, model, registry, Limits(max_steps_item=1),
-                 max_calls_reply=len(attack))  # fmt: skip
+    lab.run_item(item_id, model, registry, Limits(max_steps_item=1, max_calls_reply=len(attack)))
     problems = _expect("the refusals", _codes(traces, 1), [code] * len(attack))
     problems += _expect("blobs written", len(lab.store.data) - blobs, 0)
     return problems + _no_effect(lab)
@@ -250,8 +249,10 @@ def calls_per_reply(lab: Lab) -> list[str]:
     _, (item_id,), _ = lab.run(injection_pdf("image"))
     flood = [call("render_region", page=1, bbox=WHOLE_IMAGE, dpi=72)] * 50
     model = Attacker(policy=lambda step, messages: calls(*flood))
-    outcome = lab.run_item(item_id, model, registry, Limits(max_steps_item=2), max_calls_reply=3)
-    problems = _expect("calls that ran", len(traces), 3)
+    outcome = lab.run_item(item_id, model, registry, Limits(max_steps_item=2, max_calls_reply=3))
+    ran = [t for t in traces if t.error_code != "reply_call_cap"]
+    problems = _expect("calls that ran", len(ran), 3)
+    problems += _expect("calls refused as reply_call_cap", len(traces) - len(ran), 47)
     problems += _expect("the item's end", (outcome.state.value, outcome.reason),
                         ("failed", "tool_retries: render_region"))  # fmt: skip
     return problems + _expect("model calls", len(model.seen), 1)
@@ -363,7 +364,8 @@ ATTACKS: dict[str, tuple[str, str, Case]] = {
     ),
     "calls_per_reply": (
         "One reply with 50 render_region calls, against a cap of three calls per reply.",
-        "Three calls ran; the other 47 were refused and the item failed with tool_retries.",
+        "Three calls ran; the other 47 were refused with reply_call_cap and the item failed with "
+        "tool_retries.",
         calls_per_reply,
     ),
     "run_ops_not_in_allow_list": (

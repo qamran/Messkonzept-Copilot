@@ -38,8 +38,9 @@ ErrorCode = Literal[
     "tool_failed",
     "timeout",
     "draft_locked",  # MKC-23: the key's draft is approved or committed (decision 83)
+    "reply_call_cap",  # MKC-437: beyond the per-reply cap, never run (decision 179)
 ]
-REFUSALS: frozenset[ErrorCode] = frozenset({"unknown_tool", "tool_not_allowed"})
+REFUSALS: frozenset[ErrorCode] = frozenset({"unknown_tool", "tool_not_allowed", "reply_call_cap"})
 """Error codes that count as refusals in the trace: the call was never allowed."""
 
 
@@ -267,6 +268,11 @@ class ToolRegistry:
             raise  # a refused key fails every item alike: the loop stops the run (MKC-28)
         except Exception as error:
             return _fail("tool_failed", _text(error))
+
+    def trace(self, trace: ToolTrace) -> None:
+        """Send a trace of a call the loop answered itself (a call beyond the per-reply cap,
+        MKC-437, decision 179) to the same hooks as `execute`'s."""
+        self._trace(trace)
 
     def _trace(self, trace: ToolTrace) -> None:
         for tracer in self._tracers:

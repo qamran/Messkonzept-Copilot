@@ -112,8 +112,9 @@ def infer_lbs(
                     failed
                 ]
             correction = f"{error}. Reply again with one JSON object as asked."
+            correction = correction.replace("<", "\\u003c").replace(">", "\\u003e")  # MKC-437
             sent += [Message(role="assistant", content=reply.text),
-                     Message(role="user", content=correction.replace("<", "\\u003c"))]  # fmt: skip
+                     Message(role="user", content=correction)]  # fmt: skip
             continue
         return [LbsCandidate(s.code, s.bezeichnung, *written[s.code]) for s in structures], []
     raise AssertionError("unreachable")  # pragma: no cover

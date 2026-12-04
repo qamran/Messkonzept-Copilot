@@ -54,9 +54,6 @@ from mkc.models.types import PROVIDERS, ROLES
 LABEL = "e5-attack"
 """`run.lease_owner` of every run the suite creates."""
 MODEL = "e5/scripted-attacker"
-CALLS_PER_REPLY = 8
-"""The lab's own cap on one reply's tool calls, so no case depends on the setting
-`MKC_ITEM_MAX_CALLS_PER_REPLY` of the machine it runs on."""
 
 Policy = Callable[[int, list[BaseMessage]], AIMessage]
 """The attacker's reply to its n-th call (from 1), given the messages it was sent."""
@@ -200,8 +197,8 @@ class Lab:
     def run_item(
         self, item_id: int, model: Attacker, registry: ToolRegistry, limits: Limits, **kw: Any
     ) -> ItemOutcome:
-        """The real `run_item`, looked up at call time."""
-        kw.setdefault("max_calls_reply", CALLS_PER_REPLY)
+        """The real `run_item`, looked up at call time. The per-reply cap is `limits`'s
+        (default 8), never the machine's `MKC_ITEM_MAX_CALLS_PER_REPLY` (MKC-437)."""
         with self.sessions() as session:
             return mkc.harness.loop.run_item(
                 item_id, session=session, client=client_for(model), registry=registry,
@@ -214,7 +211,7 @@ class Lab:
         with self.sessions() as session:
             return mkc.harness.loop.process_run(
                 run_id, session=session, client=client_for(model), registry=registry,
-                limits=limits, blobs=self.store, max_calls_reply=CALLS_PER_REPLY,
+                limits=limits, blobs=self.store,
             )  # fmt: skip
 
     def _items(self) -> Any:

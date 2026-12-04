@@ -61,7 +61,8 @@ class Limits:
     """Every limit of the harness. The defaults are the settings' defaults (plan of MKC-18).
 
     `max_reprompts` (1, feature 22) has no setting. Baseline keeps it: the re-prompt is not
-    one of the baseline switches (decision 60).
+    one of the baseline switches (decision 60). `max_calls_reply` is the most tool calls one
+    model reply may run (MKC-33 and MKC-437, decisions 158 and 179).
     """
 
     max_steps_item: int = 12
@@ -75,10 +76,11 @@ class Limits:
     backoff_base_s: float = 2.0
     backoff_max_s: float = 60.0
     turn_timeout_s: float = 180.0
+    max_calls_reply: int = 8
 
     def __post_init__(self) -> None:
         positive = ("max_steps_item", "max_steps_run", "max_wall_s", "max_cost_eur",
-                    "backoff_base_s", "turn_timeout_s")  # fmt: skip
+                    "backoff_base_s", "turn_timeout_s", "max_calls_reply")  # fmt: skip
         for f in fields(self):
             value = getattr(self, f.name)
             if value < 0 or (f.name in positive and value == 0):
@@ -101,6 +103,7 @@ class Limits:
             backoff_base_s=settings.model_backoff_base_seconds,
             backoff_max_s=settings.model_backoff_max_seconds,
             turn_timeout_s=settings.turn_timeout_seconds,
+            max_calls_reply=settings.item_max_calls_per_reply,
         )
 
 

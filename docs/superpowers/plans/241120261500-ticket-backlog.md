@@ -1252,6 +1252,17 @@ Coordinator tickets that change how the agents work, not the product.
 - **Success criteria:**
   - [ ] Both cases answer 422 with the file unchanged; the known limits are in the runbook.
 
+### MKC-437: E5 safeguard suite follow-ups
+
+- **Goal:** close the E5 safeguard suite's gaps the PR #435 review found.
+- **Scope (review comment 7396923689, notes 2–9):** (1) the per-reply cap as the `Limits` field `max_calls_reply` (from the executor's `Settings`), refusals beyond it answer their own code `reply_call_cap` and are traced as a `ToolTrace`; (2) `MKC_ITEM_MAX_CALLS_PER_REPLY` in the runbook's "Limits and retries" table; (3) `mkc eval e5` refuses a database with runs unless `--allow-existing-runs`, like E4; (4) sabotage tests for the six cases without one; (5) the corrective re-prompt test drives the production path (and `>`); (6) MKC-365 watches the cap on legitimate traffic (a line in #365's body); (7) the lane H file's "In progress" wording. Lane H, wave 12, decisions 179 to 181; sub-issues MKC-437.1 to 437.3 (`#465`–`#467`).
+- **Depends on:** MKC-33 (done).
+- **Interfaces:** `Limits.max_calls_reply`; `run_item` and `process_run` without `max_calls_reply`; `mkc.harness.loop.reply_call_cap(limits)`; the tool error code `reply_call_cap` (a refusal); `ToolRegistry.trace`; `mkc eval e5 --allow-existing-runs`; `mkc.eval.e5.runs_held`.
+- **Test:** each item gets a test that fails without the fix (no live call); item 2 a runbook check (`test_mkc437_docs.py`); item 7 is the lane file's wording, no test.
+- **Success criteria:**
+  - [ ] Items 1–5 and 7 done, each with a red-first test; item 6 written into MKC-365.
+- **As built (decisions 179 to 181):** the corrective re-prompts of `infer.infer_lbs` and `diagram.read_image` escaped `<` but not `>`; both escape `>` now (in lane A's `infer.py` and `diagram.py`). E9 keeps its own refusal set, so its `refused` count leaves `reply_call_cap` out (a follow-up). Mutation pass by the test agent before the first push (decision 162).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
