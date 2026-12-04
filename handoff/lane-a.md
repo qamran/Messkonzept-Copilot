@@ -212,6 +212,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Recent log
 
+- **04.12.2026 14:31** Development agent (MKC-436): own red tests for ruling 11 (`test_report_suffix.py`: seconds in the stem, `-2`/`-3` before the suite, a lone Markdown file takes the stem, another suite keeps the plain stem): `4 failed in 0.49s` on the old `report.py`.
+
 - **04.12.2026 14:31** Development agent (MKC-436): items 1 and 2 built in `e4.py` and the `mkc eval e4` block: each arm reports `enqueues` (ok `enqueue_approval` rows in `run_log`); an arm whose `execute_run` raises an `Exception` other than `InjectedKill` is named in `failed` (`arm`, `error`, `run_id`, `cost_eur`), fails its case, starts no further arm (`not_run`), and the report is still written; `mkc eval e4` exits 1 naming it. `test_e4_live_ready.py`, `test_e4_failed_arm.py`: `9 passed in 10.05s`.
 
 - **04.12.2026 14:31** Development agent (MKC-436): sub-issues MKC-436.1 (#453), MKC-436.2 (#454) and MKC-436.3 (#455) created, assigned to `qamran`, on project 1 (`In progress`), linked to #436. The coordinator's answers 6–12 copied above. Own red tests for ruling 10 (`test_e4_failed_arm.py`: no arm after a failed one, its logged cost counted, a bad client is a failed arm): `3 failed in 1.94s` on the old `e4.py`.
