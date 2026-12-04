@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 04.12.2026, 21:47
+**Last updated:** 04.12.2026, 21:56
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-392` (`#392`), "ask why" reads its prompt first; the legal-reasons pool's shutdown (PR #385 review notes 1–5; wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-392)"). Development agent: sub-issues `#473` (MKC-392.1, the prompt first), `#474` (392.2, the pool's daemon workers), `#475` (392.3, the docs), assigned to `qamran`, on the board, linked to `#392`, In progress. Built: code and docs committed (see "Built (MKC-392, development agent)"); waiting for the test agent's mutation pass. No push yet.
+- `MKC-392` (`#392`), "ask why" reads its prompt first; the legal-reasons pool's shutdown (PR #385 review notes 1–5; wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-392)"). Development agent: sub-issues `#473` (MKC-392.1, the prompt first), `#474` (392.2, the pool's daemon workers), `#475` (392.3, the docs), assigned to `qamran`, on the board, linked to `#392`, In progress. Built: code and docs committed (see "Built (MKC-392, development agent)"). Test agent: mutation pass done, one gap test committed (see "Mutation pass (MKC-392)"). No push yet.
 
 ### Coordinator rulings (MKC-392, 04.12.2026)
 
@@ -58,6 +58,18 @@ Command (from `backend/`, `DATABASE_URL` = the lane DB): `uv run pytest tests/ra
 - **MKC-392.2 (`#474`), items 3 and 4:** `_pool` is `_DaemonPool("legal-reasons")`: `submit(fn)` starts one daemon thread (`legal-reasons-<n>`) and returns a `concurrent.futures.Future` filled with `set_result` or `set_exception`; `_slots`, the non-blocking acquire, the release in `search()`'s `finally` and the release after a failed `submit` are unchanged. Own red-first test `backend/tests/rag/test_legal_reasons_daemon_pool.py` (3 tests: a daemon thread off the caller's, an error through the `Future`, `submit` does not wait; red `1 failed, 2 passed`: not a daemon). Decision 186 (amends 135 (2)).
 - **MKC-392.3 (`#475`), items 2 and 5:** decisions 185 and 186, 187 "not used"; the closing sentence on row 135 (the 677 ms is `RetrievalTrace.latency_ms` of one live question in MKC-50: the embedding and the keyword, vector and reference searches and the chunk load); ADR 004 (the MKC-367 bullet names the connection; a new MKC-392 bullet); the runbook's section `Legal reasons and "ask why" (MKC-51)` in place; the backlog's new `### MKC-392` entry.
 - **The test agent's red tests are unchanged:** `git diff baeb202 -- backend/tests/rag/test_why_prompt_first.py backend/tests/rag/test_legal_reasons_pool_bounds.py` is empty. No MKC-367 test changed.
+
+### Mutation pass (MKC-392)
+
+Ten hand mutants on `backend/src/mkc/rag/answer.py` (items 1 and 3), one at a time, each reverted; the relevant files only (item 1: `test_why_prompt_first.py`, `test_why_unavailable.py`, `test_why_sourced.py`, `test_why_api.py`, `test_why_policy.py`, `test_why_mutation_gaps.py`, `test_legal_reasons_deadline_gaps.py`, `test_legal_reasons_api.py`; item 3: `test_legal_reasons_pool_bounds.py`, `test_legal_reasons_daemon_pool.py`, `test_legal_reasons_deadline.py`, `test_legal_reasons_deadline_gaps.py`, `test_legal_reasons_never_fail.py`). Baseline green.
+
+- Before the gap test: 10 tried, 6 killed, 4 survived. After: 10 tried, 7 killed, 3 survived.
+- Killed: M2 prompt read after the retrieval; M3 prompt read after the guard; M4 prompt read before the record (an unknown record would be 503, not 404); M6 non-daemon thread (the subprocess test); M9 a worker error turned into a `None` result; M10 `submit` joins its thread.
+- M1 prompt read after the `embedder is None` check: survived (the route is 503 either way), killed by the gap test `backend/tests/rag/test_why_prompt_first_mutation_gaps.py` (no embedder and a missing prompt raise `PromptUnavailableError`, the order `answer_why`'s docstring pins).
+- M5 `build_messages` reads the prompt again instead of using the one passed in: NE (the same file, read twice; it differs only if the file changes between the two reads).
+- M7 no `set_running_or_notify_cancel` check: E (no caller cancels the future; `legal_reasons_within` only waits on `result(timeout=...)`).
+- M8 `except Exception` instead of `BaseException` in the worker: NE (only a `KeyboardInterrupt` or `SystemExit` raised inside a search would leave the future open; the caller still answers `unavailable` at its deadline).
+- Real bugs: none.
 
 ### For the status doc (MKC-392)
 
