@@ -1,7 +1,9 @@
 """Versioned eval reports and the per-case diff (MKC-31.5, design 11.5, decision 55).
 
-A report is written twice: `<ddMMyyyyHHmm>-<suite>.json` (the data) and `.md` (for people),
-local time, into `REPORTS_DIR` (the repo's `eval/reports/`) unless told otherwise. It names
+A report is written twice: `<ddMMyyyyHHmmss>-<suite>.json` (the data) and `.md` (for people),
+local time, into `REPORTS_DIR` (the repo's `eval/reports/`) unless told otherwise. A `-2`,
+`-3` ... goes before the suite when that stem is taken, so two reports never overwrite each
+other (MKC-436, decision 171); reports written before keep their minute names. It names
 its model ids, prompt versions, spend in EUR and set sizes, and holds pass or fail per case,
 so `regressions` can list the cases that passed before and fail now.
 """
@@ -18,12 +20,22 @@ REPORTS_DIR = Path(__file__).resolve().parents[4] / "eval" / "reports"
 def write_report(report: Mapping[str, Any], out_dir: Path, *, now: datetime) -> tuple[Path, Path]:
     """Write the JSON and Markdown report into `out_dir` (created) and return both paths."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"{now:%d%m%Y%H%M}-{report['suite']}"
-    json_path, md_path = out_dir / f"{stem}.json", out_dir / f"{stem}.md"
+    json_path, md_path = report_paths(out_dir, report["suite"], now=now)
     text = json.dumps(report, ensure_ascii=False, indent=2)
     json_path.write_text(text + "\n", encoding="utf-8")
     md_path.write_text(markdown(report, now=now), encoding="utf-8")
     return json_path, md_path
+
+
+def report_paths(out_dir: Path, suite: str, *, now: datetime) -> tuple[Path, Path]:
+    """The first free `<ddMMyyyyHHmmss>[-<n>]-<suite>` stem's JSON and Markdown paths."""
+    stamp, n = f"{now:%d%m%Y%H%M%S}", 1
+    while True:
+        stem = f"{stamp}-{suite}" if n == 1 else f"{stamp}-{n}-{suite}"
+        json_path, md_path = out_dir / f"{stem}.json", out_dir / f"{stem}.md"
+        if not json_path.exists() and not md_path.exists():
+            return json_path, md_path
+        n += 1
 
 
 def regressions(previous: Mapping[str, Any], current: Mapping[str, Any]) -> list[str]:

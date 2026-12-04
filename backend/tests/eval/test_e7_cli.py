@@ -6,7 +6,7 @@ One CLI block appended to `mkc/cli.py` (`# --- MKC-52: ... (lane D) ---`). Pinne
   `dev`, `--set` to `mkc.eval.e7_set.SET_FILE`, `--out` to `mkc.eval.report.REPORTS_DIR`.
   It checks the set first (exit 2, naming the item, on a problem), runs `run_e7` on the
   database of `DATABASE_URL` and writes the report with `write_report`
-  (`<ddMMyyyyHHmm>-e7.json` and `.md`), printing both paths.
+  (`<ddMMyyyyHHmmss>-e7.json` and `.md`), printing both paths.
 - The query embedder comes from `mkc.eval.e7.make_embedder(settings)` (the tests replace
   it, as `mkc.rag.cli.make_embedder` in the corpus tests).
 - Without `--judge` no model client is built: retrieval metrics only. `--judge` adds the
@@ -17,7 +17,6 @@ One CLI block appended to `mkc/cli.py` (`# --- MKC-52: ... (lane D) ---`). Pinne
 """
 
 import json
-import re
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +26,7 @@ from typer.testing import CliRunner
 from mkc.cli import app
 from tests.eval import e7_fixtures as fx
 from tests.eval.e7_fixtures import MapEmbedder
+from tests.helpers.cli import strip_ansi
 
 runner = CliRunner()
 
@@ -82,7 +82,8 @@ def test_mkc_eval_e7_offers_its_options() -> None:
     result = runner.invoke(app, ["eval", "e7", "--help"])
     assert result.exit_code == 0, result.output
     # Typer forces a Rich terminal when GITHUB_ACTIONS (or FORCE_COLOR, PY_COLORS) is set, as
-    # in CI; Rich then styles the "-" and "-split" of an option apart. Read the plain text.
-    text = re.sub(r"\x1b\[[0-9;]*m", "", result.output)
+    # in CI; Rich then styles the "-" and "-split" of an option apart. Read the plain text
+    # through the shared helper (MKC-439).
+    text = strip_ansi(result.output)
     for option in ("--split", "--set", "--out", "--judge"):
         assert option in text, option

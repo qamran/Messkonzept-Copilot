@@ -11,13 +11,20 @@ baseline starts from zero). Nothing is assumed: every number is read after the a
 - `completed`: the run's items that have a draft (`draft_saved` or later, not `rejected`).
 - `repeated_side_effects`: measured the same way in both modes, from `run_log`: the ok
   `save_draft` calls beyond the first per item (`repeated_saves`) plus the ok
-  `enqueue_approval` operations beyond the first per item (`repeated_enqueues`).
+  `enqueue_approval` operations beyond the first per item (`repeated_enqueues`). `saves` and
+  `enqueues` are all of them: a full arm has one enqueue per item, so a tracing change that
+  lost them can't make `repeated_enqueues` 0 unnoticed (MKC-436 item 1).
 - `repeated_stored`: what is kept beyond one per key. Full: the `draft` and `approval` rows
   of the run's keys (0 by the unique key). Baseline: the extra entries of the last process's
   `RunMemory.approvals`.
 - `recovery_s`: from the moment the fault fired until the next model reply arrived (a tool
   timeout, a 429, a malformed reply) or, after a kill, until the run's last process ended.
 - `wall_s`: the time inside `execute_run`, every process.
+
+An arm whose `execute_run` raises an error other than `InjectedKill` ends E4 there: its lease
+is released, it is named in `failed` (and fails its case), the arms finished before it keep
+their numbers, the arms after it are not started (`not_run`), and the report is still
+returned (MKC-436 item 2, decision 171). A `BaseException` such as Ctrl-C still ends E4.
 
 Each run is created leased to this process, so a worker on the same database can't take it
 and run it without the fault plan (PR #167 finding 5). All arms share the items' record
@@ -153,7 +160,8 @@ def run_e4(
 
     The no-fault arm runs first. With `max_eur`, no arm starts once the arms so far have cost
     that much (their `cost_eur`, whatever the model mode); the arms not run are named in
-    `not_run`, and without both no-fault arms the overhead is None."""
+    `not_run`, and without both no-fault arms the overhead is None. An arm that fails with an
+    `Exception` other than `InjectedKill` is named in `failed`; no arm starts after it."""
     if NO_FAULTS not in plans:
         raise ValueError(f"E4 needs the plan {NO_FAULTS!r}: the overhead is measured on it")
     if not items:
@@ -163,13 +171,22 @@ def run_e4(
     tracer, meter = Tracer(sessions), _Meter()
     arms: dict[str, dict[str, dict[str, Any]]] = {}
     not_run: list[str] = []
+    failed: list[dict[str, Any]] = []
     spent = 0.0
     for name, plan in {NO_FAULTS: plans[NO_FAULTS], **plans}.items():
         for mode in HarnessMode:
-            if max_eur is not None and spent >= max_eur:
-                not_run.append(f"{name}:{mode.value}")
+            key = f"{name}:{mode.value}"
+            if failed or (max_eur is not None and spent >= max_eur):
+                not_run.append(key)
                 continue
-            arm = _run_arm(sessions, make_client, items, plan, mode, limits, tracer, meter)
+            try:
+                arm = _run_arm(sessions, make_client, items, plan, mode, limits, tracer, meter)
+            except _ArmFailed as failure:  # an InjectedKill never gets here: _run_arm handles it
+                error, cost = failure.error, _spent(sessions, failure.run_id)
+                failed.append({"arm": key, "error": f"{type(error).__name__}: {error}",
+                               "run_id": failure.run_id, "cost_eur": cost})  # fmt: skip
+                spent = round(spent + (cost or 0.0), 6)
+                continue
             arms.setdefault(name, {})[mode.value] = arm
             spent = round(spent + arm["cost_eur"], 6)
     planned = {name: len(plan.model_dump(exclude_none=True)) for name, plan in plans.items()}
@@ -178,8 +195,9 @@ def run_e4(
         for name, modes in arms.items()
         for mode, arm in modes.items()
     ]
+    cases += [_failed_case(f) for f in failed]
     overhead: dict[str, Any] = {"time_s": None, "cost_eur": None, "steps": None}
-    if len(arms[NO_FAULTS]) == len(HarnessMode):
+    if len(arms.get(NO_FAULTS, {})) == len(HarnessMode):
         full, base = (arms[NO_FAULTS][mode.value] for mode in HarnessMode)
         overhead = {
             "time_s": round(full["wall_s"] - base["wall_s"], 6),
@@ -188,9 +206,15 @@ def run_e4(
         }
     mode_label = model_mode or "+".join(sorted(meter.modes)) or "none"
     total = spent
-    limit_note = [] if not not_run else [
-        f"max_eur {max_eur}: stopped after EUR {spent:.6f}; not run: {', '.join(not_run)}."
-    ]  # fmt: skip
+    limit_note = [
+        f"failed: {f['arm']} ({f['error']}); its model calls cost EUR {f['cost_eur']}; no arm "
+        "was started after it."
+        for f in failed
+    ]
+    if not_run:
+        why = f"max_eur {max_eur}: stopped after EUR {spent:.6f}"
+        why = "after the failed arm" if failed else why
+        limit_note.append(f"{why}; not run: {', '.join(not_run)}.")
     billed = model_mode is None and bool(meter.modes & set(BILLED))
     return {
         "suite": "e4",
@@ -202,6 +226,7 @@ def run_e4(
         "set_sizes": {"items": len(items), "plans": len(plans), "runs": len(cases)},
         "max_eur": max_eur,
         "not_run": not_run,
+        "failed": failed,
         "notes": [*_NOTES, *limit_note, *notes],
         "metrics": {f"overhead_{key}": value for key, value in overhead.items()},
         "overhead": overhead,
@@ -241,6 +266,35 @@ def _case(name: str, mode: str, arm: dict[str, Any], n_items: int, planned: int)
     return {**row, "cost_eur": f"{arm['cost_eur']:.6f}"}  # the Markdown keeps every digit
 
 
+class _ArmFailed(Exception):
+    """An arm's run raised an error other than `InjectedKill`; its lease is released."""
+
+    def __init__(self, run_id: int | None, error: Exception) -> None:
+        super().__init__(str(error))
+        self.run_id, self.error = run_id, error
+
+
+def _spent(sessions: sessionmaker[Session], run_id: int | None) -> float | None:
+    """The model cost a failed arm's run logged (None when it can't be read)."""
+    if run_id is None:
+        return 0.0
+    try:
+        with sessions() as session:
+            cost = session.scalar(
+                select(func.coalesce(func.sum(RunLog.cost_eur), 0)).where(
+                    RunLog.run_id == run_id, RunLog.kind == "model"
+                )
+            )
+    except Exception:  # the database may be what failed
+        return None
+    return round(float(cost or 0), 6)
+
+
+def _failed_case(failed: Mapping[str, Any]) -> dict[str, Any]:
+    """The case of an arm that raised: failed, with the error as its note."""
+    return {"key": failed["arm"], "passed": False, "note": f"arm failed: {failed['error']}"}
+
+
 def _create_run(
     sessions: sessionmaker[Session], mode: HarnessMode, items: Sequence[ItemSpec], owner: str,
     lease_s: float,
@@ -272,8 +326,31 @@ def _run_arm(
     meter: _Meter,
 ) -> dict[str, Any]:
     owner = f"e4-{os.getpid()}"
-    client = make_client([tracer.span_model, meter])  # a bad model setup leaves no run behind
-    run_id = _create_run(sessions, mode, items, owner, MAX_PROCESSES * limits.max_wall_s + 600)
+    try:
+        client = make_client([tracer.span_model, meter])  # a bad setup leaves no run behind
+        run_id = _create_run(sessions, mode, items, owner, MAX_PROCESSES * limits.max_wall_s + 600)
+    except Exception as error:
+        raise _ArmFailed(None, error) from error
+    try:
+        return _process_arm(sessions, make_client, items, plan, mode, limits, tracer, meter,
+                            client, run_id, owner)  # fmt: skip
+    except Exception as error:  # the lease is released already
+        raise _ArmFailed(run_id, error) from error
+
+
+def _process_arm(
+    sessions: sessionmaker[Session],
+    make_client: MakeClient,
+    items: Sequence[ItemSpec],
+    plan: FaultPlan,
+    mode: HarnessMode,
+    limits: Limits,
+    tracer: Tracer,
+    meter: _Meter,
+    client: ModelClient,
+    run_id: int,
+    owner: str,
+) -> dict[str, Any]:
     fired: list[str] = []
     fired_at: float | None = None
     memory: RunMemory | None = None
@@ -373,6 +450,7 @@ def _counts(
         "model_calls": int(calls),
         "cost_eur": round(float(cost or 0), 6),
         "saves": sum(saves),
+        "enqueues": sum(enqueues),
         "repeated_saves": repeated_saves,
         "repeated_enqueues": repeated_enqueues,
         "repeated_side_effects": repeated_saves + repeated_enqueues,
@@ -383,8 +461,8 @@ def _counts(
 
 
 def write_e4(report: Mapping[str, Any], out_dir: Path, *, now: datetime) -> tuple[Path, ...]:
-    """Write `<ddMMyyyyHHmm>-e4.json` and `.md` (as every eval report) and the chart data
-    `<ddMMyyyyHHmm>-e4-chart.csv` (one row per arm and mode, columns `CHART_COLUMNS`)."""
+    """Write `<stem>-e4.json` and `.md` (as every eval report, `mkc.eval.report`) and the chart
+    data `<stem>-e4-chart.csv` (one row per arm and mode, columns `CHART_COLUMNS`)."""
     json_path, md_path = write_report(report, out_dir, now=now)
     chart_path = json_path.with_name(json_path.stem + "-chart.csv")
     with chart_path.open("w", encoding="utf-8", newline="") as f:

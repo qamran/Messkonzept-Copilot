@@ -47,8 +47,10 @@ class Outage:
     def __init__(self, url: URL) -> None:
         self.name = url.database
         self.admin = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+        self.is_cut = False
 
     def cut(self) -> None:
+        self.is_cut = True
         with self.admin.connect() as conn:
             conn.execute(text(f'ALTER DATABASE "{self.name}" ALLOW_CONNECTIONS false'))
             conn.execute(
@@ -62,6 +64,25 @@ class Outage:
     def restore(self) -> None:
         with self.admin.connect() as conn:
             conn.execute(text(f'ALTER DATABASE "{self.name}" ALLOW_CONNECTIONS true'))
+        self.is_cut = False
+
+    def restore_on_wait(self, worker: Executor) -> threading.Event:
+        """Restore on the worker's first wait after `cut`; the event is set once restored.
+
+        The worker waits only after its probe found the database gone, so the outage is
+        always seen. A timer (before MKC-439) could restore before a slow first probe, and
+        the worker then took the "reachable" branch (CI run 47234111270)."""
+        restored = threading.Event()
+        wait = worker.wait
+
+        def wait_after_restore(seconds: float) -> bool:
+            if self.is_cut:
+                self.restore()
+                restored.set()
+            return wait(seconds)
+
+        worker.wait = wait_after_restore  # type: ignore[method-assign]
+        return restored
 
 
 def run_history(engine: Engine, run_id: int) -> list[str]:
@@ -77,20 +98,10 @@ def test_database_unavailable_sets_waiting_and_resumes(
 ) -> None:
     run_id, (item_id,) = make_run(engine, "queued")
     outage = Outage(database_env)
-    restored = threading.Event()
-
-    def cut_then_restore() -> None:  # during model call 2: the database goes away for 1 s
-        outage.cut()
-
-        def back() -> None:
-            outage.restore()
-            restored.set()
-
-        threading.Timer(1.0, back).start()
-
+    # during model call 2 the database goes away; it comes back on the worker's first wait
     model = HookModel(
         responses=[read(1), read(2), read(2), ai(tool_calls=[SAVE])],
-        hooks={2: cut_then_restore},
+        hooks={2: outage.cut},
     )
     worker_engine = create_engine(database_env, pool_pre_ping=True)
     worker = Executor(
@@ -100,6 +111,7 @@ def test_database_unavailable_sets_waiting_and_resumes(
         registry=Tools().registry(),
         owner="w1",
     )
+    restored = outage.restore_on_wait(worker)
     try:
         with worker:
             assert worker.run_once() is True  # turn 2 could not be stored: waits, marks
@@ -121,7 +133,9 @@ def test_database_unavailable_sets_waiting_and_resumes(
 
 def test_shutdown_ends_the_wait_for_an_unreachable_database() -> None:
     """No database at all (as in the kind and Compose smoke tests): the worker waits and
-    still stops at once on SIGTERM."""
+    still stops at once on SIGTERM. The shutdown comes on the worker's first wait (MKC-448);
+    a 0.5-second timer (before MKC-448) could stop it before a slow start reached the wait,
+    and the test then passed without testing the wait."""
     nowhere = create_engine(
         "postgresql+psycopg://mkc:mkc@127.0.0.1:1/mkc", connect_args={"connect_timeout": 2}
     )
@@ -132,10 +146,34 @@ def test_shutdown_ends_the_wait_for_an_unreachable_database() -> None:
         registry=Tools().registry(),
         owner="w1",
     )
-    threading.Timer(0.5, worker.graceful_shutdown).start()
-    started = time.monotonic()
+    wait = worker.wait
+    waited: list[float] = []
+
+    def shutdown_on_wait(seconds: float) -> bool:  # the worker's first wait (MKC-448)
+        waited.append(seconds)
+        worker.graceful_shutdown()
+        return wait(seconds)
+
+    worker.wait = shutdown_on_wait  # type: ignore[method-assign]
     with worker:
+        started = time.monotonic()
         assert worker.run_once() is False
+    assert waited == [0.2]  # one wait for the database, ended by the shutdown
     # A refused connect returns at once on Linux; Windows retries it for up to the 2 s connect
     # timeout, once for the claim and once for the probe. Without the stop it would go on.
     assert time.monotonic() - started < 2 * 2 + 1.5
+
+
+def test_the_outage_is_seen_after_a_slow_first_probe(
+    engine: Engine, history: None, database_env: URL, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-439 (coordinator answer 6): a slow first probe, as on a slow CI runner, still finds
+    the database gone. With the old 1-second timer it found it back and nothing waited."""
+    probe = Executor._database_up
+
+    def slow_probe(self: Executor) -> bool:
+        time.sleep(1.5)  # longer than the old timer
+        return probe(self)
+
+    monkeypatch.setattr(Executor, "_database_up", slow_probe)
+    test_database_unavailable_sets_waiting_and_resumes(engine, history, database_env)

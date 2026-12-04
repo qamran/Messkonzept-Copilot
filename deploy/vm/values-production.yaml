@@ -9,11 +9,12 @@ existingSecret: mkc-secrets
 env:
   # Clerk development instance (decision 39); public, it is also in the frontend bundle.
   MKC_CLERK_ISSUER: https://better-cicada-5480.clerk.accounts.dev
-  # Production site (exact) ...
+  # Production site (exact), for CORS and azp (decision 45).
   MKC_CLERK_AUTHORIZED_PARTIES: https://messkonzept-copilot.vercel.app
   MKC_CORS_ORIGINS: https://messkonzept-copilot.vercel.app
-  # ... and the Vercel previews of this project and team, for CORS and azp (decision 45).
-  MKC_CORS_ORIGIN_REGEX: '^https://messkonzept-copilot-[a-z0-9-]+-qamran\.vercel\.app$'
+  # No extra origin pattern: Vercel builds no previews (decision 163), so the old preview
+  # pattern is gone and no look-alike host passes CORS or azp (decision 164).
+  MKC_CORS_ORIGIN_REGEX: ""
   # Langfuse traces from production carry this environment (MKC-19). The keys are in
   # mkc-secrets; without them the worker traces to run_log only.
   MKC_LANGFUSE_ENVIRONMENT: production

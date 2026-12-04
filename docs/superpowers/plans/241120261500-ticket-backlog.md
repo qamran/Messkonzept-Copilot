@@ -1179,6 +1179,58 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] The first PR after the merge shows no `Vercel` preview check; the `cd` run of the merge commit deploys the frontend (checked by the coordinator after the merge).
 - **As built (decision 163):** only the documented all-off form is accepted (a branch map is refused: an unlisted branch defaults to on); decision 45's `MKC_CORS_ORIGIN_REGEX` is kept for now (emptying it is a follow-up); decision 31's Clerk preview check stands as history.
 
+### MKC-439: CI, workflow checks and production settings follow-ups (wave 11)
+
+- **Goal:** close the CI, workflow-check and production-setting follow-ups of wave 11 (PR #424 and PR #434 reviews, CI run 47234111270, PR #427 and PR #430).
+- **Scope:** (1) `scripts/check_workflows.py`: a piped Vercel CLI install, `gitleaks git` in any spelling, the `git init` command's real target; (2) the worker outage tests restore on the worker's wait, not a 1-second timer; (3) production's `MKC_CORS_ORIGIN_REGEX` empty, `check_helm.py` holds it, the config comments; (4) ADR 002's preview lines in the past tense; (5) the 0x08 byte in `handoff/lane-b-next.md`; (6) a shared `strip_ansi` test helper. Sub-issues MKC-439.1 to 439.3 (`#443`–`#445`). Lane G, wave 12, decisions 164 to 166.
+- **Depends on:** MKC-391, MKC-431 (done).
+- **Interfaces:** `check_workflows.problems(root)` and `_range_self_test_problems(code, flag)` (new problem lines with `pipe`, `repeated` and `--log-opts`, `git init`); `check_helm.problems(root)` names a non-empty production `MKC_CORS_ORIGIN_REGEX`; `tests.worker.test_outage.Outage.restore_on_wait(worker)`; `tests.helpers.cli.strip_ansi(text)`.
+- **Test:** `test_workflow_checks_439_gaps.py`, `test_workflow_checks_439_dev.py`, `worker/test_tracing_outage_race.py`, `worker/test_outage.py`, `test_production_cors_regex.py`, `test_check_helm_cors_439.py`, `test_cli_output_helper.py`.
+- **Success criteria:**
+  - [ ] Items 1–6 done, each with its evidence.
+- **As built (decisions 164 and 165; 166 not used):** every pipe after an install is refused, also behind `set -o pipefail`; `git init -q -b main /tmp/rangetest > /dev/null` is accepted; the VM copy of the production values is the coordinator's step after the merge (runbook "Change a setting or a secret"). No mutation pass (decision 162: no production logic).
+
+### MKC-402: Docs-only gate tests for --no-renames, deletion and a failing git call
+
+- **Goal:** the docs-only gate's tests pin what PR #400's round 3 review found untested (notes N10 to N12).
+- **Scope:** tests only, in `backend/tests/test_pre_pr.py`: (1) N10, an uncommitted rename of code to `.md` (`--no-renames` in `tree_changes`); (2) N11, real deletions of a code file, uncommitted and committed; (3) N12, a failing git call never reads as "no code changed" (a `git` stub). No change to `scripts/pre_pr.sh`. Lane G, wave 12; decision 167 not used; no sub-issues.
+- **Depends on:** MKC-396 (done).
+- **Interfaces:** none new; the tests drive `scripts/pre_pr.sh` with stubs, as before.
+- **Test:** each note's tests fail on a hand mutant of the behaviour they pin; the PR body lists each mutant and the test that kills it.
+- **Success criteria:**
+  - [ ] Each of N10–N12 has a test that kills its mutant.
+
+### MKC-448: Worker test timer races
+
+- **Goal:** the heartbeat test, and every other worker test, no longer races a timer.
+- **Scope:** tests only, in `backend/tests/worker/`: (1) `test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll` ages the file after the heartbeat thread's first write and stops the worker after its next write, not on 0.2 s and 0.6 s timers (it failed once in MKC-402's gate with `assert aged.is_set()`); (2) `test_worker.py::test_run_stops_on_sigterm` raises SIGTERM from the worker's first `run_once`, after `run()` installed its handler; (3) `test_outage.py::test_shutdown_ends_the_wait_for_an_unreachable_database` shuts down on the worker's first wait, as `Outage.restore_on_wait` (MKC-439) does. The timers left (`_run_briefly`'s stopper, the 10 s watchdogs) can not race; the PR body says why. No change in `mkc/worker/`. Lane G, wave 12; decision 168 not used; no sub-issues.
+- **Depends on:** MKC-439 (done).
+- **Interfaces:** none new; the tests wrap the executor's own calls (`_touch`, `run_once`, `wait`).
+- **Test:** `backend/tests/worker/test_timer_races.py` slows one worker step (the first heartbeat write, `build_executor`, the executor's start) and runs each real test: red on the timer forms, green after.
+- **Success criteria:**
+  - [ ] The test holds under a slowed poll; no `threading.Timer` race left in the worker tests (or each remaining one closed with a reason).
+
+### MKC-440: E8 form: one verified key per answered item
+
+- **Goal:** the E8 disagreements form writes a valid set file for every item shape.
+- **Scope:** `backend/src/mkc/api/eval_sets.py` (the answer write only): the item's null `verified`, `answered_at` and `opened_at` lines (`null`, `~` or empty) are replaced, never repeated, and the layout check re-reads the new text with a loader that refuses a repeated key (decision 169; decision 170 not used); tests in `backend/tests/eval/test_e8_form_one_verified_key.py` and `backend/tests/eval/test_e8_form_one_key_mutation_gaps.py`; #355's key line (`Â·`) fixed on GitHub. The four set files under `eval/e8/` are unchanged. Lane C, wave 12; sub-issue MKC-440.1 (`#450`).
+- **Depends on:** MKC-355 (done). Before MKC-365's verification pass.
+- **Interfaces:** `POST /api/eval/disagreements/{set}/{id}` unchanged; the written file has one key each per answered item and loads with a strict (duplicate-key-refusing) YAML loader.
+- **Test:** red first: answering an item with `verified: null`, `verified: ~`, a bare `verified:`, or `answered_at` / `opened_at` set to null leaves exactly one key each, LF and CRLF; a repeat the form cannot avoid, or a comment on a null line, is a 422 with the file unchanged.
+- **Success criteria:**
+  - [ ] The test is red first and green after; the four set files are unchanged.
+
+### MKC-436: Evaluation runners ready for the live run (wave 11 follow-ups)
+
+- **Goal:** the evaluation runners are safe to run live in MKC-365: no lost results, no silent zero counts, no stale wording.
+- **Scope:** (1) E4 pins a full arm's `enqueue_approval` rows (`enqueues`); (2) an E4 arm that fails with an error other than `InjectedKill` keeps the finished arms and is reported; (3) "replay report" -> `scripted` on #32, #421 and the lane A file; (4) PR #167 findings 3, 4, 6 and the rest of 5 in the harness and `mkc run`; (5) report names that can't collide; the image half (the E3/E7 sets in the image) closed with a reason; (6) E3 shows a `not_run` operator's drafted count; E7 counts `no_record_key` before `no_context` and answers each question against its own `record_key`. Lane A, wave 12, decisions 171 to 173; sub-issues MKC-436.1 to 436.3 (`#453`–`#455`).
+- **Depends on:** MKC-32, MKC-39, MKC-52 (done). Before MKC-365.
+- **Interfaces:** E4 arm `enqueues`, report `failed`; `write_report` stems `<ddMMyyyyHHmmss>[-<n>]-<suite>`; `e3_report(...)["not_run_counts"]`; `mkc.eval.e7.WhyAnswerer`; `start_run(lease_owner=..., lease_seconds=...)`; `mkc run --inline` exit codes 3, 4 and 130.
+- **Test:** each item gets a test that fails without the fix (no live call).
+- **Success criteria:**
+  - [ ] Items 1–6 done or each closed with a reason in the PR.
+- **As built (decisions 171 to 173):** after a failed E4 arm no further arm starts; a baseline attempt counts the earlier attempts' billed (`live` and `record`) model cost in `run_log` (amends decision 60 (3)); the E3/E7 sets stay out of the image and MKC-365 runs E3 and E7 from a checkout. Mutation pass by the test agent before the first push (decision 162).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |

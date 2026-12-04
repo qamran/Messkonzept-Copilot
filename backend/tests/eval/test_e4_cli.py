@@ -13,7 +13,6 @@ replay by default); the tests swap in the scripted agent. A bad input exits 2 be
 """
 
 import json
-import re
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +25,7 @@ from typer.testing import CliRunner
 from mkc.cli import app
 from mkc.db.models import Run
 from tests.eval.test_e4_runner import FAULT_TYPES, MODES, items, make_client_factory
+from tests.helpers.cli import strip_ansi
 
 runner = CliRunner()
 
@@ -121,6 +121,6 @@ def test_items_is_required(bench: dict[str, Any]) -> None:
     assert result.exit_code == 2
     # Typer forces a Rich terminal when GITHUB_ACTIONS (or FORCE_COLOR, PY_COLORS) is set, as
     # in CI; Rich then styles the "-" and "-items" of its usage error apart. Read the plain
-    # text (changed by the development agent after CI failed; the same fix as MKC-52's 16d0d76).
-    assert "--items" in re.sub(r"\x1b\[[0-9;]*m", "", result.output)
+    # text through the shared helper (MKC-439; first fixed inline after CI failed).
+    assert "--items" in strip_ansi(result.output)
     assert _runs(bench["engine"]) == 0

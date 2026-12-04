@@ -24,7 +24,9 @@ the user message as data, each passage only as `RetrievedChunk.as_prompt_data()`
 contexts)` gets the hybrid mode's chunks and returns the text (then judged on those chunks),
 an `Answer` (the text with the passages and the record its model really saw, which are then
 the judged contexts) or a `NotJudged` with the reason. `why_answerer` is the product's own
-"ask why" path, for the questions that name a `record_key`. The judged metrics are means over
+"ask why" path, for the questions that name a `record_key`: it answers each question against
+its own `record_key`, and a question without one is `no_record_key` before any other reason,
+even when nothing was retrieved (MKC-436 item 6, decision 173). The judged metrics are means over
 the answered questions; the report counts the others by reason (`answers`).
 
 No live call is needed to test this: the embedder and the model client are passed in.
@@ -160,23 +162,35 @@ NOT_COVERED = "not_covered"
 the model's answer was left without a valid citation."""
 
 
-def why_answerer(
-    session: Session,
-    questions: QuestionSet,
-    *,
-    client: ModelClient,
-    embedder: QueryEmbedder,
-    min_cosine: float | None = None,
-) -> Answerer:
-    """The product's own "ask why" path as the answer step (decision 152): a question with a
-    `record_key` is answered by `mkc.rag.answer.answer_why_sourced`, which retrieves for
-    itself, and judged on the passages and the record that call sent to its model. The
-    injection guard is not run (no decision client): it marks passages, it never changes
-    which are sent. A question's record is found by its text (unique in a checked set)."""
-    record_keys = {item.question: item.record_key for item in questions.items}
+class WhyAnswerer:
+    """The product's "ask why" path as an `Answerer`. `run_e7` calls `answer_item` with the
+    question itself, so each question is answered against its own `record_key`; called with
+    the text only (as any `Answerer`), the record is found by the text (unique in a checked
+    set)."""
 
-    def answer(question: str, _contexts: list[RetrievedChunk]) -> Answer | NotJudged:
-        record_key = record_keys.get(question)
+    def __init__(
+        self,
+        session: Session,
+        questions: QuestionSet,
+        *,
+        client: ModelClient,
+        embedder: QueryEmbedder,
+        min_cosine: float | None = None,
+    ) -> None:
+        self._session, self._client, self._embedder = session, client, embedder
+        self._min_cosine = min_cosine
+        self._record_keys = {item.question: item.record_key for item in questions.items}
+
+    def __call__(self, question: str, _contexts: list[RetrievedChunk]) -> Answer | NotJudged:
+        return self.answer(self._record_keys.get(question), question)
+
+    def answer_item(self, item: Question, _contexts: list[RetrievedChunk]) -> Answer | NotJudged:
+        return self.answer(item.record_key, item.question)
+
+    def answer(self, record_key: str | None, question: str) -> Answer | NotJudged:
+        session, client, embedder, min_cosine = (
+            self._session, self._client, self._embedder, self._min_cosine
+        )  # fmt: skip
         if record_key is None:
             return NotJudged(NO_RECORD_KEY)
         try:
@@ -200,7 +214,22 @@ def why_answerer(
             prompt_version=PROMPT_VERSION,
         )
 
-    return answer
+
+def why_answerer(
+    session: Session,
+    questions: QuestionSet,
+    *,
+    client: ModelClient,
+    embedder: QueryEmbedder,
+    min_cosine: float | None = None,
+) -> WhyAnswerer:
+    """The product's own "ask why" path as the answer step (decision 152): a question with a
+    `record_key` is answered by `mkc.rag.answer.answer_why_sourced`, which retrieves for
+    itself, and judged on the passages and the record that call sent to its model. The
+    injection guard is not run (no decision client): it marks passages, it never changes
+    which are sent."""
+    return WhyAnswerer(session, questions, client=client, embedder=embedder,
+                       min_cosine=min_cosine)  # fmt: skip
 
 
 # --- the judge ------------------------------------------------------------------------------
@@ -342,13 +371,18 @@ def _retrieval(
 
 
 def _judged(
-    judge: _Judge, question: str, hybrid: list[RetrievedChunk], answer: Answerer
+    judge: _Judge, item: Question, hybrid: list[RetrievedChunk], answer: Answerer
 ) -> tuple[str, dict[str, float | None], str | None]:
-    """The answer state, the judged metrics and the answer's prompt version."""
+    """The answer state, the judged metrics and the answer's prompt version. On the product
+    path a question without a `record_key` is `no_record_key` before `no_context`."""
+    question = item.question
+    why = answer if isinstance(answer, WhyAnswerer) else None
+    if why is not None and item.record_key is None:
+        return NO_RECORD_KEY, {}, None
     if not hybrid:
         return NO_CONTEXT, {}, None
     try:
-        given = answer(question, hybrid)
+        given = why.answer_item(item, hybrid) if why is not None else answer(question, hybrid)
         if isinstance(given, NotJudged):
             return given.reason, {}, None
         if isinstance(given, str):
@@ -387,7 +421,7 @@ def run_e7(
         state: str = NOT_RUN
         judged: dict[str, float | None] = {}
         if judge is not None and answer is not None:
-            state, judged, version = _judged(judge, item.question, hybrid, answer)
+            state, judged, version = _judged(judge, item, hybrid, answer)
             versions |= {version} if version else set()
         results.append(
             QuestionResult(

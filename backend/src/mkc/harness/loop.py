@@ -482,9 +482,11 @@ def _stop(
     item_id: int | None,
     detail: str | None = None,
 ) -> bool:
-    """Stop the run; a baseline run writes its ended items first, in the same commit."""
+    """Stop the run; a baseline run writes its ended items first, in the same commit, after
+    the fence: a worker that lost its lease writes no item (PR #167 finding 3)."""
     usage = _usage(session, run_id, queue)
     if queue is not None:
+        fence(session)
         queue.write_report(session)
     event = stop_run(session, run_id, reason, usage=usage, fence=fence, tracers=tracers,
                      item_id=item_id, detail=detail)  # fmt: skip

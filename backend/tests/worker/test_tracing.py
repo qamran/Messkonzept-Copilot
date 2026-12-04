@@ -1,6 +1,5 @@
 """MKC-19.4: the worker traces every run it processes (decision 59)."""
 
-import threading
 from collections import Counter
 from typing import Any
 
@@ -78,19 +77,9 @@ def test_an_outage_the_worker_waits_out_leaves_a_row(engine: Engine, database_en
     """Finding 17#1: the run log is the durable record of an outage."""
     run_id, _ = make_run(engine, "queued")
     outage = Outage(database_env)
-    restored = threading.Event()
-
-    def cut_then_restore() -> None:
-        outage.cut()
-
-        def back() -> None:
-            outage.restore()
-            restored.set()
-
-        threading.Timer(1.0, back).start()
-
+    # the database comes back on the worker's first wait after the cut, not on a timer
     model = HookModel(responses=[read(1), read(2), read(2), ai(tool_calls=[SAVE])],
-                      hooks={2: cut_then_restore})  # fmt: skip
+                      hooks={2: outage.cut})  # fmt: skip
     worker_engine = create_engine(database_env, pool_pre_ping=True)
     tracer = Tracer(sessionmaker(bind=worker_engine), FakeLangfuse())
     worker = Executor(settings(worker_db_backoff_max_seconds=0.2),
@@ -98,6 +87,7 @@ def test_an_outage_the_worker_waits_out_leaves_a_row(engine: Engine, database_en
                       client_factory=lambda: ModelClient(config(), lambda p, n, t: model,
                                                          mode="live"),
                       registry=Tools().registry(), owner="w1", tracer=tracer)  # fmt: skip
+    restored = outage.restore_on_wait(worker)
     try:
         with worker:
             assert worker.run_once() is True

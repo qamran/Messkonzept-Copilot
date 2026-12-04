@@ -7,11 +7,15 @@
 - `resume` brings a `stopped` run back to `running` (stop reason and wall clock cleared;
   steps and cost keep counting from the stored turns).
 - `status` and `inspect` read the run, its items, turns and `run_log`.
-- Fault plans (`--faults FILE --plan NAME`) only come in here, never from a setting. An
-  injected kill exits with 137 after the lease is released, so `resume` can go on at once.
+- Fault plans (`--faults FILE --plan NAME`) only come in here, never from a setting, and
+  only with `--inline` (the worker never injects). An injected kill exits with 137 after the
+  lease is released, so `resume` can go on at once; so does Ctrl-C, with 130.
+- `start --inline` creates the run leased to this process, so no worker takes it first.
 
-Exit codes: 0 done, 1 refused (no such run, wrong state, leased elsewhere), 2 bad input,
-137 killed by a fault plan.
+Exit codes: 0 done (or `awaiting_approval`), 1 refused (no such run, wrong state, leased
+elsewhere), 2 bad input, 3 an inline run ended `stopped`, 4 an inline run was left `running`
+(or `waiting_for_database`) after an error the executor caught, 130 interrupted (Ctrl-C),
+137 killed by a fault plan (MKC-436, decision 172).
 """
 
 from collections import Counter
@@ -47,6 +51,11 @@ run_app = typer.Typer(no_args_is_help=True, help="Start, resume and inspect runs
 app.add_typer(run_app, name="run")
 
 KILLED = 137
+STOPPED = 3
+"""An inline run that ended `stopped` (a limit, a setup error)."""
+LEFT_RUNNING = 4
+"""An inline run left `running` or `waiting_for_database` (an error the executor caught)."""
+INTERRUPTED = 130
 
 
 def make_client(settings: Settings, tracers: Sequence[Any]) -> ModelClient:
@@ -103,29 +112,57 @@ def _read_items(path: Path) -> list[ItemSpec]:
         raise _fail(f"items file {path}: {error}", 2) from error
 
 
-def _process(settings: Settings, run_id: int, faults: FaultInjector | None) -> None:
-    """Claim `run_id` with this process's lease and run it here; report how it ended."""
+def _cli_owner() -> str:
+    return f"cli-{default_owner()}"
+
+
+def _no_faults_without_inline(injector: FaultInjector | None, inline: bool) -> None:
+    if injector is not None and not inline:
+        raise _fail("--faults and --plan need --inline: the worker never injects faults", 2)
+
+
+def _process(
+    settings: Settings, run_id: int, faults: FaultInjector | None, owner: str | None = None
+) -> None:
+    """Claim `run_id` with this process's lease (`owner`, which may hold it already) and run
+    it here; report how it ended. Any error releases the lease."""
     settings = settings.model_copy(update={"worker_heartbeat_file": ""})  # not the worker's
     sessions = _sessions()
-    executor = build_executor(
-        settings, sessions, make_client=make_client, owner=f"cli-{default_owner()}",
-        faults=faults,
-    )  # fmt: skip
+    owner = owner or _cli_owner()
+
+    def release() -> None:
+        with sessions.begin() as session:
+            release_lease(session, run_id, owner=owner)
+
+    resume = f"resume with `mkc run resume {run_id}`"
     try:
+        executor = build_executor(
+            settings, sessions, make_client=make_client, owner=owner, faults=faults
+        )
         with executor:
             claimed = executor.run_once(run_id)
     except InjectedKill as kill:
-        with sessions.begin() as session:
-            release_lease(session, run_id, owner=executor.owner)
-        raise _fail(
-            f"run {run_id}: {kill}; resume with `mkc run resume {run_id}`", KILLED
-        ) from kill
+        release()
+        raise _fail(f"run {run_id}: {kill}; {resume}", KILLED) from kill
+    except KeyboardInterrupt as stop:
+        release()
+        raise _fail(f"run {run_id}: interrupted; {resume}", INTERRUPTED) from stop
+    except BaseException:
+        release()
+        raise
     if not claimed:
+        release()
         raise _fail(f"run {run_id} is leased by another worker or not claimable", 1)
     with sessions() as session:
         run = session.get_one(Run, run_id)
-        reason = f" ({run.stop_reason})" if run.stop_reason else ""
-        typer.echo(f"run {run_id}: {run.state}{reason}")
+        state, stop_reason = RunState(run.state), run.stop_reason
+    release()  # the executor released it already unless it left the run running
+    reason = f" ({stop_reason})" if stop_reason else ""
+    typer.echo(f"run {run_id}: {state.value}{reason}")
+    if state is RunState.STOPPED:
+        raise typer.Exit(STOPPED)
+    if state in (RunState.RUNNING, RunState.WAITING_FOR_DATABASE):
+        raise typer.Exit(LEFT_RUNNING)
 
 
 @run_app.command()
@@ -143,10 +180,13 @@ def start(
     settings = get_settings()
     specs = _read_items(items) if items is not None else None
     injector = _injector(faults, plan)
+    _no_faults_without_inline(injector, inline)
+    owner = _cli_owner() if inline else None
     try:
         started = start_run(
             settings, _sessions(), mode=mode or settings.harness_mode,
             make_documents=make_documents, specs=specs, operator=operator,
+            lease_owner=owner, lease_seconds=settings.worker_lease_seconds,
         )  # fmt: skip
     except RunOperationError as error:  # the new run rolled back
         raise _fail(str(error), 1) from error
@@ -158,7 +198,7 @@ def start(
         )
     typer.echo(f"run {started.run_id} created (mode {started.mode.value}): {started.items} items")
     if inline:
-        _process(settings, started.run_id, injector)
+        _process(settings, started.run_id, injector, owner)
 
 
 @run_app.command()
@@ -167,6 +207,7 @@ def resume(
 ) -> None:
     """Bring a stopped run back to running; with --inline, process it here."""
     injector = _injector(faults, plan)
+    _no_faults_without_inline(injector, inline)
     with _sessions().begin() as session:
         run = session.scalars(select(Run).where(Run.id == run_id).with_for_update()).first()
         if run is None:
@@ -650,7 +691,8 @@ def eval_e4(
     baseline mode, and write the report and the chart data. The model client follows
     MKC_MODEL_MODE (replay needs each arm's recordings). It creates runs and drafts, so it
     refuses a database that holds runs unless --allow-existing-runs is given. Exit 1 when a
-    full-mode case fails or --max-eur left arms out (the report is written)."""
+    full-mode case fails, an arm failed with an error (no arm starts after it; MKC-436) or
+    --max-eur left arms out (the report is written)."""
     from mkc.eval import e4
     from mkc.harness.limits import Limits
     from mkc.models.types import ModelError
@@ -689,9 +731,13 @@ def eval_e4(
     json_path, md_path, chart_path = e4.write_e4(report, out, now=datetime.now())
     typer.echo(f"e4 ({report['model_mode']}): {json_path}, {md_path} and {chart_path}")
     failed = [c["key"] for c in report["cases"] if c["key"].endswith(":full") and not c["passed"]]
+    for arm in report["failed"]:
+        typer.echo(f"arm {arm['arm']} failed: {arm['error']}", err=True)
     if report["not_run"]:
-        typer.echo(f"--max-eur {max_eur} reached; not run: " + ", ".join(report["not_run"]),
-                   err=True)  # fmt: skip
+        why = "an arm failed" if report["failed"] else f"--max-eur {max_eur} reached"
+        typer.echo(f"{why}; not run: " + ", ".join(report["not_run"]), err=True)
+    if report["failed"]:
+        raise typer.Exit(1)
     if failed:
         raise _fail("full-mode cases failed: " + ", ".join(failed), 1)
     if report["not_run"]:
