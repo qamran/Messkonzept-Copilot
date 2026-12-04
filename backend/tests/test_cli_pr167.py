@@ -3,9 +3,9 @@ lane A, wave 12).
 
 - Finding 4: exit 0 must mean the run ended well. An inline run that ends `stopped`, or that
   is left `running` after an error the executor caught, exits with a code of its own: not
-  0 (done), 1 (refused), 2 (bad input) or 137 (killed by a fault plan). The numbers are the
-  development agent's (module docstring of `mkc.cli` and the runbook); the printed state
-  stays. `awaiting_approval` and `done` stay 0 (`tests/test_cli.py`).
+  0 (done), 1 (refused), 2 (bad input) or 137 (killed by a fault plan): 3 for `stopped`, 4
+  for `running` (coordinator ruling 9; `mkc.cli`'s docstring and the runbook); the printed
+  state stays. `awaiting_approval` and `done` stay 0 (`tests/test_cli.py`).
 - Finding 5, the rest: `--faults`/`--plan` without `--inline` is refused with exit 2 before
   anything changes (the worker never injects, so the plan would be ignored silently), on
   `start` (no run is created) and on `resume` (the run stays as it was). Ctrl-C during an
@@ -30,10 +30,6 @@ from tests.test_cli import E4_FILE, items, mkc, model, run_row
 
 __all__ = ["engine", "items", "model"]
 
-OWN_CODES = (0, 1, 2, 137)
-"""The codes that already mean something else (`mkc.cli`'s docstring)."""
-
-
 def _runs(engine: Engine) -> int:
     with Session(engine) as session:
         return session.scalar(select(func.count()).select_from(Run)) or 0
@@ -51,7 +47,7 @@ def test_an_inline_run_that_ends_stopped_does_not_exit_0(
     assert result.exception is None or isinstance(result.exception, SystemExit), result.output
     assert "stopped (cost_limit)" in result.output
     assert run_row(engine, 1).lease_owner is None
-    assert result.exit_code not in OWN_CODES, result.exit_code
+    assert result.exit_code == 3, result.exit_code  # coordinator ruling 9: 3 for `stopped`
 
 
 class _CaughtError:
@@ -79,7 +75,7 @@ def test_an_inline_run_left_running_does_not_exit_0(
     result = mkc("run", "resume", str(run_id), "--inline")
     assert result.exception is None or isinstance(result.exception, SystemExit), result.output
     assert "running" in result.output
-    assert result.exit_code not in OWN_CODES, result.exit_code
+    assert result.exit_code == 4, result.exit_code  # coordinator ruling 9: 4 for `running`
 
 
 # --- finding 5, the rest: faults only inline; Ctrl-C releases the lease ---------------------

@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 14:35
+**Last updated:** 04.12.2026, 14:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -211,6 +211,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 3. Then: the test agent's mutation pass (about 20 mutants), one gate, the push and the PR.
 
 ## Recent log
+
+- **04.12.2026 14:36** Development agent (MKC-436): red tests for findings 4 and 5: the test agent's two finding 4 tests tightened to exit 3 and 4 (ruling 9), `test_cli.py::test_resume_after_a_cost_stop_stops_again` expects 3, own `test_cli_inline_lease.py` (130, the leased create, the release before the claim, a free run without `--inline`, `waiting_for_database` exits 4). Run of the three files: `9 failed, 16 passed in 6.75s`.
 
 - **04.12.2026 14:35** Development agent (MKC-436): findings 3 and 6 built (`loop._stop` fences before the baseline `write_report`; `runner.py` `_AttemptMemory` starts the run cost at `earlier_cost`, the warning without a `run_log` tracer). `tests/harness`: `342 passed in 29.65s`.
 

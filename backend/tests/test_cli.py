@@ -157,7 +157,7 @@ def test_resume_after_a_cost_stop_stops_again(
     mkc("run", "start", "--items", str(items), "--inline")
     assert run_row(engine, 1).stop_reason == "cost_limit"
     result = mkc("run", "resume", "1", "--inline")
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 3, result.output  # MKC-436: a run that ends stopped exits 3
     assert "stopped (cost_limit)" in result.output
     assert len(model.seen) == 1  # the resumed run made no call
 
