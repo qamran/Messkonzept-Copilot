@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 05.12.2026, 00:36
+**Last updated:** 05.12.2026, 00:43
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-394` (`#394`), legal reasons short and specific to the concept (wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-394)"); not pushed. Next: the development agent creates the sub-issues and builds.
+- `MKC-394` (`#394`), legal reasons short and specific to the concept (wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-394)"). Development agent: sub-issues `#481` (MKC-394.1, item 2), `#482` (MKC-394.2, item 3), `#483` (MKC-394.3, item 1), `#484` (MKC-394.4, docs), all In progress; building. Not pushed.
 
 ### Coordinator rulings (MKC-394, 05.12.2026)
 
@@ -25,6 +25,14 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 7. **Decision 162:** production logic changes, so the test agent's mutation pass (at most **12** mutants, items 2, 3 and 4's excerpt) runs on the finished branch before the first push.
 8. Never `HANDOFF.md` or the status doc. No migration (head `0021`); ask first if the ranking needs a stored column.
 9. **One push for the first version:** the lane file reaches its final state in the last commit before the one gate and the one push, with "In progress", "Next steps" and "Recent log" all current and no line naming "this commit" as the push point. Re-read the whole lane file against the head before the push (PR #476 F1, PR #480 drift).
+
+### Coordinator answers to the test agent (MKC-394, 05.12.2026, after red head `3cae6fd`)
+
+10. **More than one recommended concept** (ambiguous, conditional): the query names every recommended concept's title and meter purposes, deduplicated, in the recommendation's order, cut to the length bound (titles first, then purposes, then facts). Pin it with a test.
+11. Over-long sentences: as pinned (within the bound, the query's term kept); the cut is the development agent's.
+12. "Ask why" passages carry `excerpt` too; if the same component renders them, the toggle comes along; no separate pin.
+13. The title stays verbatim. Item 3's fixed-query test stands; the development agent adds one test with a realistic concept query (e.g. a PV with battery concept) showing § 2 does not rank first.
+14. The red commit `1c8b4bb` (225 lines) is disclosed in the PR body.
 
 ### Red tests (MKC-394)
 
@@ -362,10 +370,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-394: red tests committed (items 1, 2 and 3); next the development agent creates the sub-issues and builds; then the test agent's mutation pass (at most 12 mutants), the one gate and the one push.
+1. MKC-394: the development agent builds items 2, 3 and 1 and the docs; then the test agent's mutation pass (at most 12 mutants), the one gate and the one push.
 
 ## Recent log
 
+- **05.12.2026 00:43** Development agent: MKC-394.1 (`#481`), MKC-394.2 (`#482`): sub-issues `#481`–`#484` created (assigned, on the board, In progress, linked to `#394`); answers 10–14 recorded. Own red tests `backend/tests/rag/test_legal_query_concepts.py` (answer 10: several concepts; 5 tests) and `backend/tests/rag/test_legal_definitions_rank_concept.py` (answer 13: the real query of concept 4; 1 test): `6 failed in 2.21s` (`legal_query()` and `find_legal_reasons()` got an unexpected keyword argument; the route searches without the titles).
 - **05.12.2026 00:36** Test agent: MKC-394 (`#394`): this file's hint on item 3's fixture had a stray line break; written on one line.
 - **05.12.2026 00:36** Test agent: MKC-394 (`#394`): red test `frontend/src/components/advisor/WhyPanel.excerpt.test.tsx` (item 1's toggle): `Tests  3 failed | 2 passed (5)`; the red tests are complete.
 - **05.12.2026 00:36** Test agent: MKC-394 (`#394`): red test `backend/tests/rag/test_legal_definitions_rank.py` (item 3): `1 failed, 1 passed in 1.94s`.
