@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 12: MKC-439 CI and production follow-ups; MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 08:18
+**Last updated:** 04.12.2026, 09:18
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -281,7 +281,8 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
-- **04.12.2026 08:18** Test agent: MKC-439 started on `mkc-439-ci-followups` (from `main` `1a6a223`); header rewritten with the coordinator's rulings, MKC-431 (PR #434 merged 04.12.2026 01:15 as `f2c886d`) moved to history. Item 1 red tests in `backend/tests/test_workflow_checks_439_gaps.py`: `13 failed, 7 passed in 0.75s`; the three older workflow-check files: `62 passed in 1.11s`.
+- **04.12.2026 09:18** Test agent: MKC-439 item 2 red tests in `backend/tests/worker/test_tracing_outage_race.py` (lane DB `mkc_lane_g`): `2 failed in 4.02s`, CI's failure of run 47234111270 reproduced with a slow first probe. The 09:18 entry below first read 08:18 (a `date` in UTC); fixed here.
+- **04.12.2026 09:18** Test agent: MKC-439 started on `mkc-439-ci-followups` (from `main` `1a6a223`); header rewritten with the coordinator's rulings, MKC-431 (PR #434 merged 04.12.2026 01:15 as `f2c886d`) moved to history. Item 1 red tests in `backend/tests/test_workflow_checks_439_gaps.py`: `13 failed, 7 passed in 0.75s`; the three older workflow-check files: `62 passed in 1.11s`.
 - **04.12.2026 00:56** Development agent: MKC-431 docs-drift fixes (the coordinator's pass on `7df69e4`): ADR 002's decision 45 sign-in rule and decision 46 version-warning line, design section 13's Clerk line, the `VersionWarning.tsx` comment and its test's name no longer speak of previews as current (behaviour unchanged). `npm run lint` and `npm run typecheck` exit 0; `npx vitest run src/components/VersionWarning.test.tsx`: `Tests  5 passed (5)`.
 - **04.12.2026 00:52** Development agent: MKC-431: the gate at `2ebaac6` exited 0 (`3551 passed, 5 skipped, 24 deselected, 6 warnings in 518.78s (0:08:38)`); branch pushed, PR opened, `#431`, `#432`, `#433` set to `Testing`. Docs-fresh fix: ADR 002's CD "Frontend:" paragraph put the per-PR previews in the past tense; this file's state and next steps say the PR is open.
 - **04.12.2026 00:39** Development agent: MKC-431 docs-fresh pass: decision 163 named the runbook's "Server setup" for the project's `createDeployments` switch; the line is in "Deploy and rollback" ("Vercel previews"); fixed in the decision row and this file.
