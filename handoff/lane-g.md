@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 12: MKC-402 docs-only gate tests; MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 11:34
+**Last updated:** 04.12.2026, 11:46
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -21,7 +21,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-402` (`#402`, `In progress`): the tests are built in `backend/tests/test_pre_pr.py`; every mutant below is killed; no sub-issues (ruling 5); `scripts/pre_pr.sh` unchanged (no test showed a bug). Next: the gate on the final head, the body check, the push, the PR and `#402` to `Testing`.
+- `MKC-402` (`#402`, `In progress`): the tests are built in `backend/tests/test_pre_pr.py`; every mutant below is killed; no sub-issues (ruling 5); `scripts/pre_pr.sh` unchanged (no test showed a bug). The full gate passed at `d9f8cdc` (`pre-PR gate: all steps passed`; `3746 passed, 5 skipped, 24 deselected, 6 warnings in 644.66s (0:10:44)`); `pr_docs_report.py --body` exit 0. With this commit the branch is pushed, the PR opened and `#402` set to `Testing`. Next: the review agent (Fable).
 
 ### Tests for MKC-402 (04.12.2026)
 
@@ -63,7 +63,7 @@ Notes:
 
 ## Next steps
 
-1. MKC-402: the gate on the final head, the PR, then the review agent (Fable).
+1. MKC-402: the review agent's (Fable) verdict on the PR.
 
 ## MKC-439 history (wave 12; PR #446 merged 04.12.2026 10:46 as `28a2ca5`)
 
@@ -362,6 +362,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **04.12.2026 11:46** Lane agent (MKC-402): the gate at `d9f8cdc` passed (`pre-PR gate: all steps passed`; `3746 passed, 5 skipped, 24 deselected, 6 warnings in 644.66s (0:10:44)`); the PR body check exits 0. This commit (only this file) goes with the push, the PR and `#402` to `Testing`.
 - **04.12.2026 11:34** Lane agent (MKC-402): the gate at `2bb8d5c` failed only on `backend: pytest` (`1 failed, 3745 passed, 5 skipped, 24 deselected, 7 warnings in 625.22s (0:10:25)`): `tests/worker/test_heartbeat.py::test_worker_refreshes_heartbeat_on_every_poll`, a timer race, not this branch's change; alone it gave `8 passed` three times. Follow-up listed above; the gate runs again on this head.
 - **04.12.2026 11:22** Lane agent (MKC-402): design section 18 row 167 "not used" (tests only); the backlog's new `### MKC-402` entry. Next: the docs-fresh pass, the gate on this head, the body check, the push and the PR.
 - **04.12.2026 11:21** Lane agent (MKC-402, test and development agent, ruling 3): tests for N10 (an uncommitted rename), N11 (real deletions, uncommitted and committed; the old `deleted` case removed) and N12 (a failing git call, a `git` stub) in `backend/tests/test_pre_pr.py`; 10 hand mutants of `scripts/pre_pr.sh` tried, 10 killed, each reverted; `44 passed` on the unmutated head. PR #446 (MKC-439) merged 04.12.2026 10:46 as `28a2ca5`; its sections are history below.
