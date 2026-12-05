@@ -31,6 +31,10 @@ Static text checks only (the docs job runs this with bare python3, without Helm)
 - CORS (MKC-439, decision 164): the production values leave `MKC_CORS_ORIGIN_REGEX` empty
   (or unset). Vercel builds no previews since decision 163, so a pattern would only widen
   CORS and the token's `azp` check to look-alike hosts.
+- Traefik (MKC-485, decision 198): deploy/vm/traefik-config.yaml is a k3s HelmChartConfig
+  named `traefik` in `kube-system` whose valuesContent sets
+  `service.spec.externalTrafficPolicy: Local` (outside a comment), so Traefik sees the
+  visitor's address and the public demo counts each visitor apart.
 
 Usage: python scripts/check_helm.py  (exit code 0 = ok, 1 = problems)
 """
@@ -56,6 +60,16 @@ FILES = [
     "templates/backup-cronjob.yaml",
 ]
 PRODUCTION_VALUES = Path("deploy/vm/values-production.yaml")
+TRAEFIK_CONFIG = Path("deploy/vm/traefik-config.yaml")
+TRAEFIK = {
+    r"^apiVersion:\s*helm\.cattle\.io/v1\s*$": "have apiVersion helm.cattle.io/v1",
+    r"^kind:\s*HelmChartConfig\s*$": "be a HelmChartConfig",
+    r"^  name:\s*traefik\s*$": "be named traefik (the k3s HelmChart it customizes)",
+    r"^  namespace:\s*kube-system\s*$": "be in the kube-system namespace",
+    r"^\s+externalTrafficPolicy:\s*['\"]?Local['\"]?\s*$": (
+        "set service.spec.externalTrafficPolicy: Local (keep the visitor's address)"
+    ),
+}
 MIN_GRACE_SECONDS = 300
 
 BOTH_DEPLOYMENTS = {
@@ -191,6 +205,16 @@ def _production_problems(root: Path) -> list[str]:
     return []
 
 
+def _traefik_problems(root: Path) -> list[str]:
+    rel = TRAEFIK_CONFIG.as_posix()
+    path = root / TRAEFIK_CONFIG
+    if not path.is_file():
+        return [f"{rel}: file missing (decision 198)"]
+    lines = path.read_text(encoding="utf-8").splitlines()
+    text = "\n".join(line for line in lines if not line.lstrip().startswith("#"))
+    return _require(rel, text, TRAEFIK)
+
+
 def _env_value(text: str, name: str) -> str:
     """The value of `name` under the top-level `env:` key, unquoted; '' when unset or empty."""
     match = re.search(rf"^  {re.escape(name)}:(.*)$", _block(text, "env"), re.MULTILINE)
@@ -262,6 +286,7 @@ def problems(root: Path = ROOT) -> list[str]:
                                  _text(root, "ci-values.yaml"))
     found += _production_problems(root)
     found += _model_mode_problems(root)
+    found += _traefik_problems(root)
     return found
 
 

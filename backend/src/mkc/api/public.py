@@ -234,6 +234,11 @@ class RateLimiter:
         self._clock = clock
         self._lock = threading.Lock()
         self._windows: dict[str, tuple[float, int]] = {}
+        self._swept: float | None = None  # the time of the last cleanup
+
+    def _sweep(self, now: float) -> None:
+        """Drop every window that is over at `now`. Called under the lock."""
+        self._windows = {c: w for c, w in self._windows.items() if now - w[0] < self._window}
 
     def allow(self, client: str) -> bool:
         with self._lock:
@@ -241,11 +246,12 @@ class RateLimiter:
             start, count = self._windows.get(client, (now, 0))
             if client not in self._windows or now - start >= self._window:
                 start, count = now, 0
-                # Decision 182: every new window (a first-time client included) drops the
-                # windows that are over, so one-off addresses never pile up in the table.
-                self._windows = {
-                    c: w for c, w in self._windows.items() if now - w[0] < self._window
-                }
+                # Decisions 182 and 197: a new window (a first-time client included) cleans
+                # the table, but at most once per window, so a flood of one-off addresses
+                # never rebuilds it per request; the table holds at most two windows' clients.
+                if self._swept is None or now - self._swept >= self._window:
+                    self._sweep(now)
+                    self._swept = now
             if count >= self._limit:
                 self._windows[client] = (start, count)
                 return False
