@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-494 image scan follow-ups; MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 05.12.2026, 14:43
+**Last updated:** 05.12.2026, 14:59
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-### MKC-494 (`#494`; built, mutation pass done, docs-fresh pass done; the PR is opened after this commit and `#494` goes to `Testing`)
+### MKC-494 (`#494`, `Testing`; PR #496 open, the review next)
 
 - **Scope:** items 1–5 of PR #493's review notes (comments 7437797178 and 7437902923); coordinator rulings 1–10 in the lane brief.
 - **No sub-issues** (ruling 9): one check per item, all small; the PR body says so.
@@ -85,7 +85,7 @@ Gap tests: `backend/tests/test_mutation_gaps_494.py`, 7 tests, each red on its m
 
 ## Next steps
 
-1. MKC-494: the gate on this head, the push, the PR (`Closes #494`), `#494` to `Testing`; then the review agent's (Fable) verdict.
+1. MKC-494: the review agent's (Fable) verdict on PR #496.
 2. On the PR's `image` job log: the runtime stage's `apt-get` step is not `CACHED` on either platform (the filter's first evidence).
 
 ## MKC-492 history (wave 13; PR #493 merged 05.12.2026 13:23 as `918fa92`)
@@ -524,7 +524,8 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
-- **05.12.2026 14:43** Development agent (MKC-494): the full gate on `290fc71` failed only `docs: markdownlint` (`handoff/lane-g.md:79:188 MD038/no-space-in-code`, the mutation table's W4 row; `4005 passed, 5 skipped, 24 deselected, 7 warnings in 669.67s (0:11:09)`); the code span fixed, the gate runs again on this head (docs only). The PR is opened after it and `#494` set to `Testing`.
+- **05.12.2026 14:59** Development agent (MKC-494): the full gate on `e31ef8b` passed (`=== 4005 passed, 5 skipped, 24 deselected, 7 warnings in 681.31s (0:11:21) ====`; `pre-PR gate: all steps passed`); `e31ef8b` pushed; PR #496 opened (GitHub `createdAt` 13:56:07Z, 14:56:07 CET); `pr_docs_report.py --body` and `--pr 496` exit 0; `#494` set to `Testing`. The coordinator's docs-drift pass found the 14:43 entry calling that gate "docs only"; it was a full gate, fixed in this commit.
+- **05.12.2026 14:43** Development agent (MKC-494): the full gate on `290fc71` failed only `docs: markdownlint` (`handoff/lane-g.md:79:188 MD038/no-space-in-code`, the mutation table's W4 row; `4005 passed, 5 skipped, 24 deselected, 7 warnings in 669.67s (0:11:09)`); the code span fixed, the gate runs again on this head (a full gate: the failed gate left no green marker). The PR is opened after it and `#494` set to `Testing`.
 - **05.12.2026 14:31** Development agent (MKC-494): docs-fresh pass over every touched doc line, this file and the PR body draft against the head: the backlog's `Test:` line now names the dev cases and the gap tests; nothing else drifted. This commit is the head the gate runs on and the one pushed; the PR is opened after it and `#494` set to `Testing`.
 - **05.12.2026 14:30** Test agent (MKC-494): mutation pass on `5aec613`: 20 mutants tried, 19 killed (12 by the red and dev tests, 7 by the new gap tests in `backend/tests/test_mutation_gaps_494.py`), 1 survived (W4, equivalent); each reverted, none committed. The four 494 files: `48 passed`.
 - **05.12.2026 14:24** Development agent (MKC-494): a `RUN` with a quote left open in an `&&` piece (`echo "x && apt-get upgrade -y && y"`) no longer passes (own red cases first); the runbook's unrun `apt-cache policy` step removed; ADR 002 no longer says `publish` pushes once per commit; design row 195 names the known limits; this file's header, numbers and known limits.
