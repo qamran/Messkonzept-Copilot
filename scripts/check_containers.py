@@ -69,7 +69,13 @@ def _is_upgrade(words: list[str]) -> bool:
 
 
 def _apt_run_ok(commands: list[list[str]]) -> bool:
-    """update, upgrade, the postgresql-client-17 install and the lists' removal, in order."""
+    """update, upgrade, the postgresql-client-17 install and the lists' removal, in order.
+
+    A piece with a quote left open means the `&&` split cut through a quoted string
+    (`echo "x && apt-get upgrade -y"`), so that RUN is not read as the apt RUN.
+    """
+    if any(" ".join(words).count(q) % 2 for words in commands for q in "\"'"):
+        return False
     steps = [
         lambda w: w[:2] == ["apt-get", "update"],
         _is_upgrade,
