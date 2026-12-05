@@ -35,7 +35,10 @@ interface Loaded {
   comparison: Comparison
 }
 
-/** MKC-438 (decision 183): the examples load apart, so their failure never hides the catalogue. */
+/**
+ * MKC-438 (decision 183): the examples load apart, so their failure never hides the catalogue.
+ * MKC-485 (decision 199): their alert names only their own failure, never what else shows.
+ */
 type Examples = { status: 'loading' } | { status: 'ok'; list: DemoExample[] } | { status: 'error'; message: string }
 
 function message(caught: unknown): string {
@@ -175,8 +178,7 @@ export function DemoPage() {
           </p>
           {shown.status === 'error' ? (
             <p role="alert" className="text-sm text-destructive">
-              The examples could not be loaded ({shown.message}). The catalogue and the comparison below still
-              show.
+              The examples could not be loaded ({shown.message}).
             </p>
           ) : shown.list.length > 0 ? (
             shown.list.map((example) => <Example key={example.id} example={example} />)

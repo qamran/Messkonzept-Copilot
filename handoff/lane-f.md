@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 05.12.2026, 15:42
+**Last updated:** 05.12.2026, 15:43
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-485 (`#485`, public demo: per-visitor rate limit and limiter follow-ups)
 
-- **State:** the test agent's red tests committed (`430776f`, `e3c4a76`, `27af6cb`); the development agent is building on them (items 2 and 1's manifest and check done). Next: the test agent's mutation pass (about 15 mutants: the limiter cleanup, the cache expiry, the new check), one gate, the push, the PR.
+- **State:** the test agent's red tests committed (`430776f`, `e3c4a76`, `27af6cb`); the development agent is building on them (the code of items 1, 2 and 5 done; the docs next). Next: the test agent's mutation pass (about 15 mutants: the limiter cleanup, the cache expiry, the new check), one gate, the push, the PR.
 - **Scope:** MKC-438's two-network check of 04.12.2026 and PR #472's review comment 7423318350 (notes 4, 6 to 8): items 1 to 5 of the ticket.
 
 #### Coordinator rulings (05.12.2026, the brief)
@@ -289,6 +289,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **05.12.2026 15:43** Development agent (MKC-485): item 5 built: the examples alert names only the examples' failure; `npx vitest run src/pages/demo`: `Tests  19 passed (19)`.
 - **05.12.2026 15:42** Development agent (MKC-485): item 1's manifest and check built; `python scripts/check_helm.py` exits 0; the three check_helm test files: `25 passed`.
 - **05.12.2026 15:41** Development agent (MKC-485): item 2 built: the limiter cleans at most once per window through `_sweep`; `uv run pytest tests/public -q`: `95 passed`.
 - **05.12.2026 15:36** Test agent (MKC-485): the all-fail vitest's header and the pinned interfaces name its second pin (two alerts, one in the examples region). A throwaway once-per-window `_sweep` (both starting points, reverted, never committed) passes every limiter test in `tests/public`: no other MKC-438 or MKC-43 test conflicts with ruling 3. Every `scripts/check_*.py` exits 0; `npm run typecheck` exits 0. Red run unchanged (`Tests  1 failed | 18 passed (19)`).
