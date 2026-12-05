@@ -1,18 +1,47 @@
-# Lane G: process tickets (wave 13: MKC-492 backend image security updates; MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
+# Lane G: process tickets (wave 13: MKC-494 image scan follow-ups; MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 05.12.2026, 13:15
+**Last updated:** 05.12.2026, 14:11
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-492` (#492, the backend image takes Debian's security updates; built by the coordinator as this lane's development agent, no lanes running)
-- **Branch and worktree:** `mkc-492-image-security-updates` in `mkc-lanes/lane-g`, cut from `main` `feab982`
-- **Owns:** `backend/Dockerfile`'s runtime `RUN apt-get` layer, `scripts/check_containers.py`'s backend rule, the backlog's MKC-492 entry, this file
-- **Decision numbers:** none (a fix that keeps the scan's existing rule)
-- **Status doc:** never edited by a lane (decision 142); facts for the coordinator go in "For the status doc" below
+- **Tickets, in order:** `MKC-494` (#494, image scan follow-ups from PR #493's review; wave 13, coordinator issue MKC-495 #495)
+- **Branch and worktree:** `mkc-494-image-scan-followups` in `mkc-lanes/lane-g`, cut from `origin/main` `9019c1c`
+- **Owns:** `scripts/check_containers.py`'s MKC-492/494 rule, the backend build-push rule in `scripts/check_workflows.py`, the backend `docker/build-push-action` steps' cache inputs in `.github/workflows/ci.yml`, ADR 002's image sentence, the backlog's MKC-494 entry, this file
+- **Decision numbers:** 194–196 (design section 18); unused ones marked "not used" at the end
+- **Status doc:** never edited by a lane (decision 142); facts for the coordinator go in "For the status doc (MKC-494)" below
 
 ## In progress
 
-### MKC-492 (`#492`, `In progress` after review round 1 FAIL; the PR is open)
+### MKC-494 (`#494`, `In progress`; red tests committed, the development agent next)
+
+- **Scope:** items 1–5 of PR #493's review notes (comments 7437797178 and 7437902923); coordinator rulings 1–10 in the lane brief.
+- **No sub-issues** so far (ruling 9).
+
+#### Red tests (MKC-494)
+
+- `backend/tests/test_check_containers_494.py` (item 2, ruling 3; item 3): 24 tests (15 red, 9 green). Red: the valid `apt-get -y upgrade`; the upgrade in its own later or earlier `RUN`; three `echo` forms; four simulated forms with the flag after `upgrade` (`--dry-run`, `-s`, `--simulate`, `--just-print`); no `AS runtime` marker; upgrade before `update`, after the install, after the `rm`; the docstring. Already green (9): the head Dockerfile (twice), its single-line form, upgrade only in the builder, no upgrade, and the four simulated forms with the flag before `upgrade` (the old literal is absent there); they guard against over-correction.
+- `backend/tests/test_workflow_checks_494.py` (item 1, ruling 2): 13 tests (9 red, 4 green) on a baseline `ci.yml` with every `no-cache-filters` line removed. Red: the head's two backend build-push steps carry `no-cache-filters` naming `runtime` and keep `cache-from`; neither step has it (both jobs named); only one step has it (the other job named); `builder`, commented out, `runtimes`, empty; the text only in a neighbouring `run:` step. Already green (4): the head passes the check, both steps with the filter, `builder,runtime`, a step with no `cache-from`.
+- **No red test for items 4 and 5** (ADR 002 sentence, the frontend image's finding): docs whose wording depends on the development agent's finding; checked by the docs-drift pass and the review.
+
+#### Pinned interfaces (MKC-494)
+
+- `check_containers.backend_problems(root: Path) -> list[str]` (exists): every failure of the MKC-492/494 rule gives a line containing `upgrade` (the missing-marker case may name `AS runtime` instead); a valid form gives `[]`. `check_containers.__doc__` names `MKC-492` and `upgrade`.
+- `check_workflows.problems(root: Path) -> list[str]` (exists): a backend build-push step (`docker/build-push-action` with `context: backend`) with `cache-from` but no non-comment `no-cache-filters` naming `runtime` gives a line containing `no-cache-filters` and the job name in quotes (`'image'`, `'publish'`). The tests also use `check_workflows.job_text` and `check_workflows._steps` (exist).
+- The tests encode ruling 2's primary choice; the fallback (scan the pushed image) changes them, with the reason in the PR body.
+
+## Next steps
+
+1. MKC-494 development agent: make the red tests green (rulings 2–6, 10), decisions 194–196, then the test agent's mutation pass (about 10 mutants, ruling 8), the gate, the push and the PR.
+
+## MKC-492 history (wave 13; PR #493 merged 05.12.2026 13:23 as `918fa92`)
+
+The lane file's header while MKC-492 ran:
+
+- **Tickets, in order:** `MKC-492` (#492, the backend image takes Debian's security updates; built by the coordinator as this lane's development agent, no lanes running)
+- **Branch and worktree:** `mkc-492-image-security-updates` in `mkc-lanes/lane-g`, cut from `main` `feab982`
+- **Decision numbers:** none (a fix that keeps the scan's existing rule)
+
+### State at the last push (MKC-492; `In progress` after review round 1 FAIL, then fixed and merged)
 
 - **Why:** PR #491's `image` job (run 47500343816, 05.12.2026) failed `grype mkc-backend:smoke --only-fixed --fail-on high`: libssl3t64, openssl and openssl-provider-legacy 3.5.9-1~deb13u1 carry High CVEs (CVE-2026-124709, -107494, -95692, -107496, -121482, -84786, -95691, -88823 and -107493: nine) fixed in 3.5.10-1~deb13u1. The newest `python:3.12-slim-trixie` digest (`sha256:5b5fe805…`) still ships 3.5.9 (`dpkg -l libssl3t64` in it), while `apt-cache policy` there offers 3.5.10 from trixie-security; so a digest bump would not fix it.
 - **Red (`436889e`):** `scripts/check_containers.py` refuses a backend runtime stage without `apt-get upgrade -y`; on the old Dockerfile: `backend/Dockerfile: the runtime stage must run 'apt-get upgrade -y' (Debian's security updates) before the image is scanned`, exit 1.
@@ -25,7 +54,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - The backend image's runtime stage takes Debian's security updates (`apt-get upgrade -y`), so a pinned base image that lags a fix no longer fails the `image` job's scan; `check_containers.py` keeps the line. Found by PR #491's `image` job (OpenSSL 3.5.9, High CVEs fixed in 3.5.10).
 - LLM spend (MKC-492): EUR 0 (no model call).
 
-## Next steps
+### Next steps at the time (MKC-492)
 
 - MKC-492: after this fix, the docs-only gate, the PR body update, `#492` back to `Testing` and the review's re-check of F1; after the merge the coordinator reruns PR #491's `image` job.
 
@@ -440,6 +469,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **05.12.2026 14:11** Test agent (MKC-494): branch `mkc-494-image-scan-followups` cut from `origin/main` `9019c1c`; the MKC-492 block moved to its history section; red tests `backend/tests/test_check_containers_494.py` and `backend/tests/test_workflow_checks_494.py`: `uv run pytest tests/test_check_containers_494.py tests/test_workflow_checks_494.py -q` gives `24 failed, 13 passed` (15 and 9 red; 9 and 4 green guards). No red test for items 4 and 5 (docs).
 - **05.12.2026 13:15** Coordinator (MKC-492): review round 1 FAIL (F1: this file did not record the PR or the move to `Testing`); `#492` back to `In progress`. Non-blocking notes 1–5 (ADR 002 sentence, scanned vs published image drift, the check's false passes, the docstring, the unscanned frontend image) go to the coordinator's follow-ups.
 - **05.12.2026 13:03** Coordinator (MKC-492): `4beeb92` pushed (13:03:29); CI on it green, `image`'s grype step passed; review started.
 - **05.12.2026 13:01** Coordinator (MKC-492): `d4dae65` pushed (13:00:59); the PR opened (GitHub `createdAt` 13:01:01); `pr_docs_report.py --pr` exit 0; `#492` to `Testing` (13:01:20).
