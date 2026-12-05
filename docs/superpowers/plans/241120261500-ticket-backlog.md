@@ -1315,6 +1315,17 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Checked on replay or fixtures; one live smoke check only with the coordinator's go.
 - **As built (decisions 191 to 193):** the route passes the recommended record keys and the search loads the concepts in its own never-fail block; an ambiguous result names every concept, titles first. The definitions list is told by its shape and reordered within the three passages, not dropped. The excerpt is built from the query each passage was found with, so "ask why" passages carry one too and share the toggle. No live call (MKC-365 checks it live). Mutation pass by the test agent before the first push (decision 162).
 
+### MKC-492: Backend image takes Debian security updates
+
+- **Goal:** the backend image passes the `image` job's grype scan again.
+- **Scope (PR #491's `image` job, run 47500343816, 05.12.2026):** the pinned `python:3.12-slim-trixie` ships OpenSSL 3.5.9-1~deb13u1 with High CVEs fixed in 3.5.10-1~deb13u1 (trixie-security); the newest upstream digest still ships 3.5.9. (1) The runtime stage of `backend/Dockerfile` runs `apt-get upgrade -y` in the layer that installs `postgresql-client-17`; (2) `scripts/check_containers.py` refuses a runtime stage without it.
+- **Depends on:** none.
+- **Interfaces:** `backend/Dockerfile`, `scripts/check_containers.py`.
+- **Test:** the check fails on the old Dockerfile and passes on the new; the `image` job's scan passes.
+- **Success criteria:**
+  - [ ] `python scripts/check_containers.py` fails before the Dockerfile change and passes after.
+  - [ ] The `image` job's grype step passes on the PR.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |

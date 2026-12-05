@@ -27,7 +27,10 @@ FROM python:3.12-slim-trixie@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf30
 
 # pg_dump for mkc-backup (MKC-11.2): the client only, the same major version as the server
 # (Supabase runs Postgres 17; pg_dump refuses newer servers).
+# MKC-492: `apt-get upgrade -y` takes Debian's security updates, which the pinned base image
+# lags (OpenSSL 3.5.9 with High CVEs fixed in 3.5.10); the image scan fails without them.
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends postgresql-client-17 \
     && rm -rf /var/lib/apt/lists/*
 

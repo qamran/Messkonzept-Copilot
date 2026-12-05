@@ -84,6 +84,11 @@ def backend_problems(root: Path) -> list[str]:
                      runtime):
         found.append(f"{rel}: the runtime stage must install postgresql-client-17 "
                      "(apt-get install --no-install-recommends) for mkc-backup")
+    # MKC-492: the pinned base image lags Debian's security fixes (OpenSSL 3.5.9 with High
+    # CVEs fixed in 3.5.10); the runtime stage takes them, so grype's scan can pass.
+    if not re.search(r"apt-get upgrade -y\b", runtime):
+        found.append(f"{rel}: the runtime stage must run 'apt-get upgrade -y' "
+                     "(Debian's security updates) before the image is scanned")
     found += _ignore_problems(
         BACKEND_DOCKERIGNORE.as_posix(),
         root / BACKEND_DOCKERIGNORE,
