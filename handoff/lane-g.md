@@ -1,16 +1,35 @@
-# Lane G: process tickets (wave 12: MKC-448 worker test timer races; MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
+# Lane G: process tickets (wave 13: MKC-492 backend image security updates; MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 04.12.2026, 12:39
+**Last updated:** 05.12.2026, 10:00
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-448` (#448, the heartbeat test's timer race and the other `threading.Timer` races in `backend/tests/worker/`; tests only)
-- **Branch and worktree:** `mkc-448-heartbeat-timer-race` in `mkc-lanes/lane-g`, cut from `main` `8410f41`; lane DB `mkc_lane_g`; wave 12 coordinator issue MKC-442
-- **Owns (the coordinator's grants):** `backend/tests/worker/test_heartbeat.py`, the timer races in the other `backend/tests/worker/` tests, the new `backend/tests/worker/test_timer_races.py`; design section 18 row 168, the backlog's MKC-448 entry, this file
-- **Decision numbers:** 168 (not used: tests only)
+- **Tickets, in order:** `MKC-492` (#492, the backend image takes Debian's security updates; built by the coordinator as this lane's development agent, no lanes running)
+- **Branch and worktree:** `mkc-492-image-security-updates` in `mkc-lanes/lane-g`, cut from `main` `feab982`
+- **Owns:** `backend/Dockerfile`'s runtime `RUN apt-get` layer, `scripts/check_containers.py`'s backend rule, the backlog's MKC-492 entry, this file
+- **Decision numbers:** none (a fix that keeps the scan's existing rule)
 - **Status doc:** never edited by a lane (decision 142); facts for the coordinator go in "For the status doc" below
 
-## Coordinator rulings for MKC-448 (04.12.2026)
+## MKC-492 (`#492`, `In progress`)
+
+- **Why:** PR #491's `image` job (run 47500343816, 05.12.2026) failed `grype mkc-backend:smoke --only-fixed --fail-on high`: libssl3t64, openssl and openssl-provider-legacy 3.5.9-1~deb13u1 carry High CVEs (CVE-2026-124709 and six more) fixed in 3.5.10-1~deb13u1. The newest `python:3.12-slim-trixie` digest (`sha256:5b5fe805…`) still ships 3.5.9 (`dpkg -l libssl3t64` in it), while `apt-cache policy` there offers 3.5.10 from trixie-security; so a digest bump would not fix it.
+- **Red (`436889e`):** `scripts/check_containers.py` refuses a backend runtime stage without `apt-get upgrade -y`; on the old Dockerfile: `backend/Dockerfile: the runtime stage must run 'apt-get upgrade -y' (Debian's security updates) before the image is scanned`, exit 1.
+- **Green:** the runtime stage runs `apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends postgresql-client-17` in one layer; `python scripts/check_containers.py` exit 0; a local `docker build backend` exit 0, and in the image `dpkg -l` shows `libssl3t64:amd64 3.5.10-1~deb13u1` and `openssl 3.5.10-1~deb13u1`.
+- **No mutation pass:** a Dockerfile line and one check script (decision 162).
+- **No sub-issues:** one change and its check.
+
+### For the status doc (MKC-492)
+
+- The backend image's runtime stage takes Debian's security updates (`apt-get upgrade -y`), so a pinned base image that lags a fix no longer fails the `image` job's scan; `check_containers.py` keeps the line. Found by PR #491's `image` job (OpenSSL 3.5.9, High CVEs fixed in 3.5.10).
+- LLM spend (MKC-492): EUR 0 (no model call).
+
+## Log (MKC-492)
+
+- **05.12.2026 10:00** Coordinator (as lane G's development agent): MKC-492 opened, branch cut from `feab982`; red check `436889e`; the Dockerfile fix, the backlog entry and this file. Next: the gate, the PR.
+
+## MKC-448 history (wave 12; PR #449 merged 04.12.2026 as `94c6898`)
+
+### Coordinator rulings for MKC-448 (04.12.2026)
 
 1. **Decision block 168 only** (mark it "not used" in design section 18 if no decision is needed).
 2. **Tests only:** `backend/tests/worker/test_heartbeat.py` (the `_run_briefly` and `age_it` timers), and any other timer race in `backend/tests/worker/` (`test_worker.py`'s SIGTERM timer and watchdog, `test_outage.py:147`'s shutdown timer): fix each that can race, or name in the lane file and PR body why it cannot (e.g. a watchdog that only ends a hung test). Follow MKC-439's pattern (`Outage.restore_on_wait`: drive the step from the worker's own call, not wall-clock time). No change in `mkc/worker/` unless a test shows a real bug; then stop and tell the coordinator first.
@@ -18,7 +37,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 4. **Decision 162:** no mutation pass (tests only).
 5. No sub-issues needed; the PR body says so. Lane file, backlog entry for MKC-448, docs-fresh pass, `bash scripts/pre_pr.sh` once, body check, push, PR, #448 to `Testing`. Never `HANDOFF.md` or the status doc.
 
-## In progress
+### State at the merge (MKC-448)
 
 - `MKC-448` (`#448`, `Testing`): the PR is open. The three timer races are fixed in the tests (below); `mkc/worker/` unchanged (no test showed a bug); no sub-issues (ruling 5); no mutation pass (ruling 4); decision 168 not used. The full gate passed at `a9079a7` (`=== 3749 passed, 5 skipped, 24 deselected, 6 warnings in 647.12s (0:10:47) ====`; `pre-PR gate: all steps passed`); `pr_docs_report.py --body` and `--pr` exit 0.
 
@@ -57,7 +76,7 @@ Green, from `backend/`: `uv run pytest tests/worker/test_timer_races.py -q -p no
 
 - Wall-clock sleeps (not timers, outside this ticket's criterion) that wait for a worker thread: `test_executor_errors.py:68` (`time.sleep(0.3)`, then `flaky.touches >= 3`: a slow heartbeat thread could write fewer than three times), `test_executor.py:105` (a slow model-call hook, `time.sleep(1.5)`, then the heartbeat's age and the lease are read), `test_executor.py:192` (`time.sleep(1.2)` in `hanging_renewal`, the stand-in for `renew_lease`: a database that hangs) and `test_executor.py:196` (a slow model-call hook, `time.sleep(1.0)`, then the heartbeat's age is read). Not seen failing; the coordinator keeps them as an open note in `HANDOFF.md` (no ticket).
 
-## Next steps
+### Next steps at the time (MKC-448)
 
 1. MKC-448: the review agent's (Fable) verdict on the PR.
 
