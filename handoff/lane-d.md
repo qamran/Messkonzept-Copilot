@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 05.12.2026, 01:07
+**Last updated:** 05.12.2026, 01:22
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -32,7 +32,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 11. Over-long sentences: as pinned (within the bound, the query's term kept); the cut is the development agent's.
 12. "Ask why" passages carry `excerpt` too; if the same component renders them, the toggle comes along; no separate pin.
 13. The title stays verbatim. Item 3's fixed-query test stands; the development agent adds one test with a realistic concept query (e.g. a PV with battery concept) showing § 2 does not rank first.
-14. The red commit `1c8b4bb` (225 lines) is disclosed in the PR body.
+14. The red commit `1c8b4bb` (233 lines (225 insertions, 8 deletions; the brief said 225)) is disclosed in the PR body.
 
 ### Red tests (MKC-394)
 
@@ -401,6 +401,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **05.12.2026 01:22** Test agent: MKC-394 (`#394`): the coordinator's drift pass on the PR found answer 14's copy giving `1c8b4bb` as 225 lines; the gate counts 233 (225 insertions, 8 deletions); corrected. Docs only: a docs-only gate, one push; next: the review.
 - **05.12.2026 01:07** Test agent: MKC-394 (`#394`): this file in its final state for the first push; after it the one gate, the PR body checked with `--body`, the one push, the PR, `#394` and `#481`–`#484` in Testing; next: the review.
 - **05.12.2026 01:06** Test agent: MKC-394 (`#394`): mutation pass: 12 tried, 7 killed before and 12 after the gap tests `backend/tests/rag/test_legal_specific_mutation_gaps.py` (5 tests: Q2, Q3, E1, E2, E4); no survivor left; no real bug (see "Mutation pass (MKC-394)"). `uv run mypy`: `Success: no issues found in 133 source files`.
 - **05.12.2026 01:02** Development agent: MKC-394 (`#394`), checks on the built code (`0f530c0`): `tests/rag tests/advisor tests/eval tests/safeguards tests/public`: `1518 passed, 2 deselected, 5 warnings in 168.84s (0:02:48)`; from `frontend/`, `npx vitest run src/components/advisor/ src/lib/why.test.ts`: `Test Files  16 passed (16)`, `Tests  92 passed (92)`; `npx eslint` on `WhyPanel.tsx` and `why.ts` and `npx tsc -b` clean; `uv run mypy`: `Success: no issues found in 133 source files`. The test agent's four red files are unchanged since `3cae6fd` (`git diff --stat` empty). Commit `48d6d4d` has 254 lines (over 200; the PR body discloses it with `1c8b4bb`). Built; next the test agent's mutation pass.
