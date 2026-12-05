@@ -240,6 +240,8 @@ jobs:
           push: false
           cache-from: type=gha,scope=backend
           cache-to: type=gha,scope=backend,mode=max
+          # MKC-494: the runtime stage (its apt upgrade) is never taken from the cache.
+          no-cache-filters: runtime
 
   # MKC-9.4: lint the Helm chart, then install it on a throwaway kind cluster and check
   # /health, /api/version (this commit), the worker probe and a clean SIGTERM stop.
@@ -318,6 +320,8 @@ jobs:
             ${{ env.IMAGE }}:main
           labels: org.opencontainers.image.source=https://github.com/qamran/Messkonzept-Copilot
           cache-from: type=gha,scope=backend
+          # MKC-494: the runtime stage (its apt upgrade) is built fresh, as the scanned image was.
+          no-cache-filters: runtime
       - name: Show both tags and their platforms (evidence for MKC-8)
         run: |
           for tag in "${GITHUB_SHA}" main; do

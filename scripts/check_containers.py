@@ -4,6 +4,13 @@
   numeric non-root user, takes the build argument `MKC_COMMIT` and sets it as env,
   and uses exec-form commands (so SIGTERM reaches the process).
 - MKC-11.2: the runtime stage installs `postgresql-client-17` (pg_dump for `mkc-backup`).
+- MKC-492/494: the runtime stage (the stage `FROM ... AS runtime`, up to the next `FROM`) takes
+  Debian's security updates. One `RUN` (backslash continuations joined) holds, among its
+  `&&`-separated commands and in this order: `apt-get update`, an upgrade (`apt-get` with the
+  words `upgrade` and `-y`, so `apt-get upgrade -y` or `apt-get -y upgrade`, and none of
+  `--dry-run`, `-s`, `--simulate`, `--just-print`), the `postgresql-client-17` install, and
+  `rm -rf /var/lib/apt/lists/*`. An `echo` of the text, an upgrade in a `RUN` of its own, an
+  upgrade in the builder only, or a Dockerfile without the `AS runtime` marker fails.
 - `backend/.dockerignore` keeps `.env*`, `.venv`, caches and tests out of the build context.
 - `compose.yaml` has the services db, api, worker and frontend, and is the only Compose file.
 - `frontend/Dockerfile` pins its base images by digest and runs as non-root;
@@ -32,6 +39,54 @@ PINNED = re.compile(r"@sha256:[0-9a-f]{64}$")
 COPY_FROM_IMAGE = re.compile(r"^COPY\s+--from=(\S+)", re.I | re.M)
 USER = re.compile(r"^USER\s+(\S+)\s*$", re.I | re.M)
 SHELL_FORM = re.compile(r"^(CMD|ENTRYPOINT)\s+[^\[\s]", re.I | re.M)
+RUNTIME_FROM = re.compile(r"^FROM\s+.*\s+AS\s+runtime\s*$", re.I | re.M)
+SIMULATE_FLAGS = {"--dry-run", "-s", "--simulate", "--just-print"}
+
+
+def _runtime_stage(text: str) -> str | None:
+    """The text of the stage `FROM ... AS runtime`, up to the next FROM (None if missing)."""
+    start = RUNTIME_FROM.search(text)
+    if not start:
+        return None
+    rest = text[start.end():]
+    following = re.search(r"^FROM\s", rest, re.I | re.M)
+    return rest[:following.start()] if following else rest
+
+
+def _join_continuations(text: str) -> str:
+    return re.sub(r"\\[ \t]*\n", " ", text)
+
+
+def _run_commands(stage: str) -> list[list[list[str]]]:
+    """Each RUN of a stage as its `&&`-separated commands, each command as its words."""
+    runs = re.findall(r"^RUN\s+(.*)$", _join_continuations(stage), re.I | re.M)
+    return [[cmd.split() for cmd in run.split("&&")] for run in runs]
+
+
+def _is_upgrade(words: list[str]) -> bool:
+    return (words[:1] == ["apt-get"] and "upgrade" in words and "-y" in words
+            and not SIMULATE_FLAGS & set(words))
+
+
+def _apt_run_ok(commands: list[list[str]]) -> bool:
+    """update, upgrade, the postgresql-client-17 install and the lists' removal, in order.
+
+    A piece with a quote left open means the `&&` split cut through a quoted string
+    (`echo "x && apt-get upgrade -y"`), so that RUN is not read as the apt RUN.
+    """
+    if any(" ".join(words).count(q) % 2 for words in commands for q in "\"'"):
+        return False
+    steps = [
+        lambda w: w[:2] == ["apt-get", "update"],
+        _is_upgrade,
+        lambda w: w[:2] == ["apt-get", "install"] and "postgresql-client-17" in w,
+        lambda w: w == ["rm", "-rf", "/var/lib/apt/lists/*"],
+    ]
+    index = 0
+    for words in commands:
+        if index < len(steps) and steps[index](words):
+            index += 1
+    return index == len(steps)
 
 
 def _lines(text: str) -> str:
@@ -79,16 +134,22 @@ def backend_problems(root: Path) -> list[str]:
         found.append(f"{rel}: needs 'ENV MKC_COMMIT=${{MKC_COMMIT}}'")
     # MKC-11.2: mkc-backup runs pg_dump; it must match the server's major version
     # (Supabase runs Postgres 17), and only the client package, without recommends.
-    runtime = text.split("AS runtime", 1)[-1]
-    if not re.search(r"apt-get install\b[^\n]*--no-install-recommends[^\n]*\bpostgresql-client-17\b",
-                     runtime):
+    runtime = _runtime_stage(text)
+    if runtime is None:
+        found.append(f"{rel}: no stage 'AS runtime'; the runtime stage must install "
+                     "postgresql-client-17 and run the apt upgrade")
+    elif not re.search(r"apt-get install\b[^\n]*--no-install-recommends[^\n]*"
+                       r"\bpostgresql-client-17\b", _join_continuations(runtime)):
         found.append(f"{rel}: the runtime stage must install postgresql-client-17 "
                      "(apt-get install --no-install-recommends) for mkc-backup")
     # MKC-492: the pinned base image lags Debian's security fixes (OpenSSL 3.5.9 with High
     # CVEs fixed in 3.5.10); the runtime stage takes them, so grype's scan can pass.
-    if not re.search(r"apt-get upgrade -y\b", runtime):
-        found.append(f"{rel}: the runtime stage must run 'apt-get upgrade -y' "
-                     "(Debian's security updates) before the image is scanned")
+    # MKC-494: update, upgrade and install in one RUN, in that order, before the lists go.
+    if runtime is not None and not any(_apt_run_ok(cmds) for cmds in _run_commands(runtime)):
+        found.append(f"{rel}: the runtime stage needs one RUN with 'apt-get update', then "
+                     "'apt-get upgrade -y' (no --dry-run/-s/--simulate/--just-print), then the "
+                     "postgresql-client-17 install, then 'rm -rf /var/lib/apt/lists/*' "
+                     "(Debian's security updates, before the image is scanned)")
     found += _ignore_problems(
         BACKEND_DOCKERIGNORE.as_posix(),
         root / BACKEND_DOCKERIGNORE,
