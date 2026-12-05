@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-494 image scan follow-ups; MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 05.12.2026, 14:30
+**Last updated:** 05.12.2026, 14:31
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-### MKC-494 (`#494`, `In progress`; built, mutation pass done; the docs-fresh pass, gate and PR next)
+### MKC-494 (`#494`; built, mutation pass done, docs-fresh pass done; the PR is opened after this commit and `#494` goes to `Testing`)
 
 - **Scope:** items 1–5 of PR #493's review notes (comments 7437797178 and 7437902923); coordinator rulings 1–10 in the lane brief.
 - **No sub-issues** (ruling 9): one check per item, all small; the PR body says so.
@@ -37,7 +37,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - **Item 5 (ruling 6, decision 196):** the frontend image (`frontend/Dockerfile`, `mkc-frontend`) is built only by `compose.yaml` (locally and in CI's Compose smoke test); it is never pushed (no build-push step, `publish` pushes only the backend), not in the Helm chart (`deploy/helm/mkc/templates` has no frontend), and production's frontend is Vercel's static build. Not scanned; why is in ADR 002 (also its line on the local stack) and the runbook's new section "Image scan and security updates". `npm audit` in `dependency-scan` covers its packages; its base images are not scanned.
 - **Docs:** design section 18 rows 194–196 (all used); the backlog's new `### MKC-494` entry before "Coverage check"; ADR 002's `image` job line names the filter.
 - **No test agent test changed.**
-- **Checks, from `backend/`:** `uv run pytest tests/test_check_containers_494.py tests/test_workflow_checks_494.py -q`: `37 passed in 0.57s`; with the older workflow-check files (`test_workflow_checks_391_gaps.py`, `_439_dev.py`, `_439_gaps.py`, `_wave10_gaps.py`, `_wave10_gaps_dev.py`), `test_gitleaks_range.py`, `test_gitleaks_range_mutants.py`, `test_vercel_cli_retry.py` and `test_vercel_cli_retry_mutants.py`: `230 passed in 10.30s`; with the dev cases: `41 passed in 0.62s`; the doc-reading tests (`test_check_handoff.py`, `test_pr_docs_report.py`, `test_late_stamps_wiring.py` and 12 more): `217 passed in 85.49s (0:01:25)`; `uv run ruff check .`: `All checks passed!`; `uv run ruff format --check .`: `659 files already formatted`; `uv run mypy`: `Success: no issues found in 133 source files`. Every `python scripts/check_*.py` from the repo root exits 0.
+- **Checks, from `backend/`:** `uv run pytest tests/test_check_containers_494.py tests/test_workflow_checks_494.py -q`: `37 passed in 0.57s`; with the older workflow-check files (`test_workflow_checks_391_gaps.py`, `_439_dev.py`, `_439_gaps.py`, `_wave10_gaps.py`, `_wave10_gaps_dev.py`), `test_gitleaks_range.py`, `test_gitleaks_range_mutants.py`, `test_vercel_cli_retry.py` and `test_vercel_cli_retry_mutants.py`: `230 passed in 10.30s`; with the dev cases: `41 passed in 0.62s`; the doc-reading tests (`test_check_handoff.py`, `test_pr_docs_report.py`, `test_late_stamps_wiring.py` and 12 more): `217 passed in 85.49s (0:01:25)`; `uv run ruff check .`: `All checks passed!`; `uv run ruff format --check .`: `659 files already formatted` (660 after the dev cases); `uv run mypy`: `Success: no issues found in 133 source files`. Every `python scripts/check_*.py` from the repo root exits 0.
 
 #### For the status doc (MKC-494)
 
@@ -85,7 +85,7 @@ Gap tests: `backend/tests/test_mutation_gaps_494.py`, 7 tests, each red on its m
 
 ## Next steps
 
-1. MKC-494: mutation pass done (20 tried, 19 killed, 1 equivalent); next the development agent's docs-fresh pass, the gate, the push and the PR.
+1. MKC-494: the gate on this head, the push, the PR (`Closes #494`), `#494` to `Testing`; then the review agent's (Fable) verdict.
 2. On the PR's `image` job log: the runtime stage's `apt-get` step is not `CACHED` on either platform (the filter's first evidence).
 
 ## MKC-492 history (wave 13; PR #493 merged 05.12.2026 13:23 as `918fa92`)
@@ -524,6 +524,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **05.12.2026 14:31** Development agent (MKC-494): docs-fresh pass over every touched doc line, this file and the PR body draft against the head: the backlog's `Test:` line now names the dev cases and the gap tests; nothing else drifted. This commit is the head the gate runs on and the one pushed; the PR is opened after it and `#494` set to `Testing`.
 - **05.12.2026 14:30** Test agent (MKC-494): mutation pass on `5aec613`: 20 mutants tried, 19 killed (12 by the red and dev tests, 7 by the new gap tests in `backend/tests/test_mutation_gaps_494.py`), 1 survived (W4, equivalent); each reverted, none committed. The four 494 files: `48 passed`.
 - **05.12.2026 14:24** Development agent (MKC-494): a `RUN` with a quote left open in an `&&` piece (`echo "x && apt-get upgrade -y && y"`) no longer passes (own red cases first); the runbook's unrun `apt-cache policy` step removed; ADR 002 no longer says `publish` pushes once per commit; design row 195 names the known limits; this file's header, numbers and known limits.
 - **05.12.2026 14:19** Development agent (MKC-494): ADR 002 (item 4 trade-off; item 5 frontend image not scanned), the runbook's "Image scan and security updates", design section 18 rows 194–196, the backlog's `### MKC-494` entry; code complete, the mutation pass next (no gate, no push yet).

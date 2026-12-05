@@ -1332,7 +1332,7 @@ Coordinator tickets that change how the agents work, not the product.
 - **Scope (PR #493 review comments 7437797178 and 7437902923, non-blocking notes 1–5):** (1) the published backend image is built without a cached apt layer, or the pushed image is scanned; (2) `scripts/check_containers.py` needs update, upgrade and install in one `RUN`; (3) its docstring lists the rule; (4) ADR 002 names the reproducibility trade-off; (5) the frontend image is scanned, or why not is recorded. Lane G, wave 13, decisions 194 to 196; no sub-issues (ruling 9).
 - **Depends on:** MKC-492 (done).
 - **Interfaces:** `.github/workflows/ci.yml`'s backend build-push steps, `scripts/check_containers.py` (`backend_problems`), `scripts/check_workflows.py` (`build_cache_problems`), ADR 002, the runbook.
-- **Test:** red first: `backend/tests/test_check_containers_494.py`, `backend/tests/test_workflow_checks_494.py`.
+- **Test:** red first: `backend/tests/test_check_containers_494.py`, `backend/tests/test_workflow_checks_494.py`; the development agent's `test_check_containers_494_dev.py`; the mutation pass's gap tests `test_mutation_gaps_494.py`.
 - **Success criteria:**
   - [ ] The published backend image is scanned, or built without a cached apt layer.
   - [ ] Items 2–5 done.
