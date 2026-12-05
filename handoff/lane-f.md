@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 05.12.2026, 15:33
+**Last updated:** 05.12.2026, 15:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -50,7 +50,7 @@ Red run (05.12.2026, on `e3c4a76`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:
 - `mkc.api.public.ExamplesCache(seconds, clock)`, `.get(compute)`: unchanged; the expiry is the clock read before `compute` plus `seconds`.
 - `deploy/vm/traefik-config.yaml`: `apiVersion: helm.cattle.io/v1`, `kind: HelmChartConfig`, `metadata: {name: traefik, namespace: kube-system}`, `spec.valuesContent` a YAML string setting `service.spec.externalTrafficPolicy: Local`.
 - `scripts/check_helm.py` `problems(root)` (CI's docs job runs every `scripts/check_*.py` with bare python3, so text checks, no `yaml`): a problem naming `traefik-config.yaml` when the file under `root` is missing, its kind, name or namespace is wrong, or `externalTrafficPolicy: Local` is not set outside a comment.
-- `DemoPage`: with every route failing, no text "still show"; the new wording is the development agent's.
+- `DemoPage`: with every route failing, two alerts (the page's and one inside the "Advisor examples" region, as in MKC-438) and no text "still show"; the new wording is the development agent's.
 
 #### For the development agent (MKC-485)
 
@@ -284,6 +284,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **05.12.2026 15:36** Test agent (MKC-485): the all-fail vitest's header and the pinned interfaces name its second pin (two alerts, one in the examples region). A throwaway once-per-window `_sweep` (both starting points, reverted, never committed) passes every limiter test in `tests/public`: no other MKC-438 or MKC-43 test conflicts with ruling 3. Every `scripts/check_*.py` exits 0; `npm run typecheck` exits 0. Red run unchanged (`Tests  1 failed | 18 passed (19)`).
 - **05.12.2026 15:33** Test agent (MKC-485): branch `mkc-485-demo-rate-limit` cut from `main` `268e351`; red tests committed (`430776f`, `e3c4a76`): backend `12 failed, 108 passed` (no cleanup through `_sweep`, the table rebuilt per request, no Traefik manifest or check), frontend `Tests  1 failed | 18 passed (19)` ("still show"); item 4's test green today (kills survivor 2). MKC-438's bound test loosened to two windows. Lane file switched to MKC-485.
 - **04.12.2026 20:58** Test agent (MKC-438): mutation pass on `d6f9788`: 12 tried, 9 killed, 3 survived (2 E, 1 NE); no gap test, no real bug. Then one gate on this commit, the push, the PR; `#438` and `#469` to `#471` to `Testing`.
 - **04.12.2026 20:54** Development agent (MKC-438): docs-fresh fixes: decision 184 amends 157 (2) (five sites); the runbook's step 3 says what a 429 proves; the targeted runs name the commit they ran on.

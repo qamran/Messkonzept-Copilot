@@ -7,8 +7,9 @@ import { CATALOGUE, COMPARISON } from './DemoPage.fixtures'
 
 // MKC-485 red test (test agent), item 5 (coordinator ruling 6): when every public route fails,
 // the examples alert must not say that the catalogue and the comparison "still show"; they
-// don't. The replacement wording is the development agent's choice; only "still show" is
-// pinned. The two fetches settle apart, so the test waits for both alerts first.
+// don't. The replacement wording is the development agent's choice. Also pinned (MKC-438's
+// behaviour): two alerts then, the page's and one inside the "Advisor examples" region. The two
+// fetches settle apart, so the test waits for both alerts first.
 
 vi.mock('@clerk/react', () => ({ getToken: vi.fn(async () => 'tok_signed_in') }))
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
