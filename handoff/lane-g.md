@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-494 image scan follow-ups; MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 05.12.2026, 14:11
+**Last updated:** 05.12.2026, 14:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-### MKC-494 (`#494`, `In progress`; red tests committed, the development agent next)
+### MKC-494 (`#494`, `In progress`; the development agent builds)
 
 - **Scope:** items 1–5 of PR #493's review notes (comments 7437797178 and 7437902923); coordinator rulings 1–10 in the lane brief.
 - **No sub-issues** so far (ruling 9).
@@ -469,6 +469,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **05.12.2026 14:17** Development agent (MKC-494): `scripts/check_containers.py` reads the runtime stage (`FROM ... AS runtime` to the next `FROM`) and needs one `RUN` with update, upgrade (`apt-get` with `upgrade` and `-y`, no simulate flag), the `postgresql-client-17` install and the lists' removal, in order (ruling 3); a missing marker is named; the docstring lists the rule (ruling 4). `tests/test_check_containers_494.py`: `24 passed in 0.23s`.
 - **05.12.2026 14:11** Test agent (MKC-494): branch `mkc-494-image-scan-followups` cut from `origin/main` `9019c1c`; the MKC-492 block moved to its history section; red tests `backend/tests/test_check_containers_494.py` and `backend/tests/test_workflow_checks_494.py`: `uv run pytest tests/test_check_containers_494.py tests/test_workflow_checks_494.py -q` gives `24 failed, 13 passed` (15 and 9 red; 9 and 4 green guards). No red test for items 4 and 5 (docs).
 - **05.12.2026 13:15** Coordinator (MKC-492): review round 1 FAIL (F1: this file did not record the PR or the move to `Testing`); `#492` back to `In progress`. Non-blocking notes 1–5 (ADR 002 sentence, scanned vs published image drift, the check's false passes, the docstring, the unscanned frontend image) go to the coordinator's follow-ups.
 - **05.12.2026 13:03** Coordinator (MKC-492): `4beeb92` pushed (13:03:29); CI on it green, `image`'s grype step passed; review started.
