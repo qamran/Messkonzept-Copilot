@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 05.12.2026, 00:58
+**Last updated:** 05.12.2026, 01:02
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -390,6 +390,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **05.12.2026 01:02** Development agent: MKC-394 (`#394`), checks on the built code (`0f530c0`): `tests/rag tests/advisor tests/eval tests/safeguards tests/public`: `1518 passed, 2 deselected, 5 warnings in 168.84s (0:02:48)`; from `frontend/`, `npx vitest run src/components/advisor/ src/lib/why.test.ts`: `Test Files  16 passed (16)`, `Tests  92 passed (92)`; `npx eslint` on `WhyPanel.tsx` and `why.ts` and `npx tsc -b` clean; `uv run mypy`: `Success: no issues found in 133 source files`. The test agent's four red files are unchanged since `3cae6fd` (`git diff --stat` empty). Commit `48d6d4d` has 254 lines (over 200; the PR body discloses it with `1c8b4bb`). Built; next the test agent's mutation pass.
 - **05.12.2026 00:58** Development agent: MKC-394.2 (`#482`), found on self-review: `_names_a_term` matched any query word that starts with a term, so "Messstellenbetrieb" (in every legal-reasons query) named a list defining "Messstelle" and it never moved. Own red test `test_a_term_inside_a_longer_query_word_is_not_named` (`backend/tests/rag/test_definitions_detect.py`, the real query of concept 4): `1 failed, 5 passed in 0.81s`; now a word names a term when it is the term plus at most `TERM_ENDING` = 2 letters; decision 193 (2) says so. `tests/rag/test_definitions_detect.py tests/rag/test_legal_definitions_rank.py tests/rag/test_legal_definitions_rank_concept.py`: `9 passed in 1.94s`; `uv run mypy` (CI's command): `Success: no issues found in 133 source files`.
 - **05.12.2026 00:55** Development agent: MKC-394.4 (`#484`): this file's item 3 hint wrote `<n>` as bare inline HTML (MD033, from `3cae6fd`; CI lints every tracked Markdown file); reworded with an example in code. `markdownlint-cli2@0.18.1` on this file: `Summary: 0 error(s)`.
 - **05.12.2026 00:55** Development agent: MKC-394.4 (`#484`): decisions 191–193 in design section 18; ADR 004 (the legal-reasons line amended, a MKC-394 bullet); the runbook's legal-reasons section (one bullet, in place); the backlog's MKC-394 entry; `answer.py`'s module docstring; this file's "Built", "For the status doc" and "Follow-ups" sections. `tests/rag/test_legal_reasons_docs.py`: `14 passed in 0.99s`; every `scripts/check_*.py` exits 0; `markdownlint-cli2@0.18.1` on the four changed docs: `Summary: 0 error(s)` (this file failed MD033 then; fixed in the next entry). Built; waiting for the test agent's mutation pass.
