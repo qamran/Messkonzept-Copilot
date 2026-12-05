@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 05.12.2026, 15:46
+**Last updated:** 05.12.2026, 15:51
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -297,6 +297,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **05.12.2026 15:51** Development agent (MKC-485): docs-fresh fixes: decision 197 cites only the review comment; 198 names the NAT from "Server setup" step 3 and `EXAMPLES.md` at the chart's tag; the runbook repeats the `jsonpath` check until `Local`. The 15 docs-reading test files: `183 passed, 1 deselected`.
 - **05.12.2026 15:46** Development agent (MKC-485): the backlog's MKC-485 entry with "As built"; the build is complete (`19bbb63` to this commit). Targeted runs green (`120 passed`, `Tests  19 passed (19)`). Next: the test agent's mutation pass.
 - **05.12.2026 15:45** Development agent (MKC-485): the runbook's "Public demo" section: the two-window bound, the Traefik manifest's apply, verify and undo steps.
 - **05.12.2026 15:44** Development agent (MKC-485): decisions 197 to 199 and the back-pointers on 155, 157 and 182 written.
