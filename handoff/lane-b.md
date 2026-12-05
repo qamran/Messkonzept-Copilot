@@ -1,19 +1,162 @@
 # Lane B: Advisor
 
-**Last updated:** 03.12.2026, 20:22
+**Last updated:** 05.12.2026, 00:12
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (done, PR #316) → `MKC-317` (done, PR #357) → `MKC-311` (done, PR #378) → `MKC-39` (E3, the advisor evaluation, wave 11) → `MKC-393` (wave 12)
-- **Branch and worktree:** `mkc-39-e3-advisor-eval` in `mkc-lanes/lane-b`, cut from `main` `1371dae`
+- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (done, PR #316) → `MKC-317` (done, PR #357) → `MKC-311` (done, PR #378) → `MKC-39` (done, PR #426) → `MKC-393` (wave 12, PR #480: round 1 FAIL fixed and pushed, round 2 review next)
+- **Branch and worktree:** `mkc-393-review-pages-ids` in `mkc-lanes/lane-b`, cut from `main` `1b86227`
 - **Owns:** `backend/src/mkc/advisor/`, the advisor API routes (`/api/advisor/*`), the advisor UI pages and components (`frontend/src/pages/AdvisorPage*`, `frontend/src/pages/AdvisorRulesPage*`, `frontend/src/components/advisor/`, `frontend/src/lib/advisor*`)
-- **Owns for MKC-39 (lane brief):** new `backend/src/mkc/eval/e3.py` (+ `e3_*.py`), `backend/tests/eval/test_e3*.py`, `eval/e3/`, `backend/prompts/e3_judge.v1.md`, one role line in `models.yaml`, one `mkc eval e3` block in `cli.py`; `mkc/advisor/` read-only for E3
-- **Decision numbers:** 146–148 (MKC-39, wave 11); 138 (MKC-311, wave 10); 121–123 (MKC-317, assigned by the coordinator, wave 9); 111–113 (MKC-38 used 111, MKC-315 112); 108–110 (MKC-37); MKC-36 used 65–66 (67 not used)
+- **Owns for MKC-393 (lane brief, ruling 7):** the frontend review, rule and catalogue pages and components the items touch (`frontend/src/pages/**`, `frontend/src/components/**` as needed, `RequireAdmin`, `SignInPage`) and their tests; the backend only where item 1 or 5 needs it (`mkc/api/catalogue.py`, with a red test); the runbook only if an operator step changes; design section 18 rows 188–190; the backlog's MKC-393 entry; this file. `handoff/lane-b-next.md` is stale; leave it.
+- **Decision numbers:** 188–190 (MKC-393, wave 12); 146–148 (MKC-39, wave 11); 138 (MKC-311, wave 10); 121–123 (MKC-317, assigned by the coordinator, wave 9); 111–113 (MKC-38 used 111, MKC-315 112); 108–110 (MKC-37); MKC-36 used 65–66 (67 not used)
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 
-### MKC-39 (`#39`, E3: the advisor evaluation, wave 11)
+### MKC-393 (`#393`, review and rule pages: Clerk ids and odd stored bodies, wave 12)
+
+**State:** PR #480 open (opened 23:30:52 CET, from GitHub, before the lane-file commit `c3ca959` of 23:33, which still said "PR opened right after this commit"); review round 1 FAIL (comment 7426434797, F1); the fix (`b5eaed2` red, `21811a5` fix, `0ba32ba` docs) and the test agent's round-1 mutation pass (section below) are in; the gate passed and the branch is pushed right after the last lane-file commit; #393 and #477–#479 go back to Testing right after the push; next: the round 2 review. The ticket spans lanes A and B; lane B builds all of it (lane A is idle). Sources: PR #378 review comment 7374180833 notes 2–3; PR #386 round 2 comment 7377517985 N5–N6; PR #386 round 1 comment 7376025508 N1.
+
+#### Coordinator rulings (lane brief, 04.12.2026; decisions 188–190)
+
+1. **Decision block 188–190.** Mark unused numbers "not used".
+2. **Item 1:** the rule review page shows "Sent to review by" with MKC-311's name rule (decision 138), never the raw Clerk id. Red-first test (vitest, or the API if the name is resolved server-side; follow how MKC-311 did it).
+3. **Item 2:** `RequireAdmin`'s bounce to `/sign-in` keeps the full path and query (`?rule=...`) as the return target, and the page returns there after sign-in. Red-first test.
+4. **Item 3:** the read-only history view of catalogue records shows applications, formulas, footnotes and meter types like the current view (reuse its components). Red-first test.
+5. **Item 4:** an earlier body that does not validate as a record shows "not a valid record" (with the raw JSON behind a "show" toggle) instead of a sparse record; `LbsCodes` never throws on a string `code` with an object `condition`/`rationale`; an entry without `provenance` is shown as "provenance missing", never "stated"; an error boundary around each record body shows a short error instead of a blank page. Red-first tests for each.
+6. **Item 5:** records listed in `invalid` appear in "Catalogue records" marked invalid, with the revise action available (follow MKC-288's revise path; if that needs an API change, keep it small and red-first). If it turns out larger than a small change, stop and report to the coordinator with what it needs.
+7. Grants: the frontend review/rule/catalogue pages and components these items touch (`frontend/src/pages/**`, `frontend/src/components/**` as needed, `RequireAdmin`), their tests; the backend only where item 1 or 5 needs it (the API module serving the page, with a red test); the runbook only if an operator step changes; design section 18 rows 188–190; the backlog's MKC-393 entry; `handoff/lane-b.md` (header switched to MKC-393). `lane-b-next.md` is stale: leave it unless the lane file says otherwise.
+8. **Decision 162:** production logic changes, so the test agent's mutation pass (at most **12** mutants, items 2, 4 and 5) runs on the finished branch before the first push.
+9. No live calls. Never `HANDOFF.md` or the status doc. No migration (head `0021`); ask first if item 5 seems to need one.
+10. **One push for the first version:** the lane file reaches its final state ("pushed; PR opened right after this commit; Testing; next: the review"), with "Next steps" and "Recent log" both current (PR #476 round 1 F1), in the last commit before the one gate run and the one push.
+
+Coordinator answers to the test agent (04.12.2026, after red head `d7bb892`):
+
+11. **Item 5 stays small.** An invalid record whose key fields are readable (number, operator, source document and page as the schema's types) is listed as invalid and revisable through the 409's `body` and `body_hash`, as pinned. A record whose key fields can't be read (a string or list body, `number: ["3"]`, an object `operator`, `source: 5`, PR #386 round 1 shapes) is still listed as invalid, with the text "can only be repaired by script" (runbook section named) and no revise form. Pin that with a red test. The PR body closes that part with the reason; a follow-up (an editable key in the form) goes in the lane file's follow-ups.
+12. Item 3 covers the current body too: accepted. Item 4's validity check stays in the frontend (accepting `rationale: null`): accepted.
+13. The red commit `0279c7a` (203 lines) is disclosed in the PR body; `AdvisorRulesPage.review.test.tsx`'s changed assertion carries its reason.
+14. **Answer 14 (after the build):** yes: a one-line closing sentence on decision row 141 pointing to decision 188, and one line on the runbook's MKC-288 "An invalid stored body" bullet pointing to the new MKC-393 section; one commit, no gate, no push.
+
+#### MKC-393 red tests (test agent, 04.12.2026)
+
+Commits `8ca0caf`, `0279c7a`, `8c41bc0`, `561406a`, `432e571`, `d893415`, and the fixes `84e7c48` (tests only; no production file changed). `0279c7a` has 203 lines (over 200, to disclose in the PR; `python scripts/commit_report.py 1b86227`). Seven new vitest files and two new pytest files:
+
+- `frontend/src/pages/AdvisorRulesPage.sentBy.test.tsx` (5, item 1): "Sent to review by" names the signed-in sender by `fullName`, else email, else "you"; another sender "another admin (…r_77)"; no `user_...` text on the page.
+- `frontend/src/App.signInReturn.test.tsx` (7, item 2): through `App`, signed out at `/advisor/rules?rule=...`, `/review?mode=records&key=11#history` and `/runs`, Clerk's mocked `<SignIn>` gets the full path, query and hash as `forceRedirectUrl ?? fallbackRedirectUrl`. Guards (green today): `/sign-in` without a target, and `redirect_url` = `https://evil.example/x`, `//evil.example/x`, `javascript:alert(1)` all return to `/`.
+- `frontend/src/pages/ReviewPage.records.fullBody.test.tsx` (2, item 3): the current body and an opened earlier body show the application, the formula with its provenance, the footnote and the meter type's band and type.
+- `frontend/src/components/review/LbsCodes.odd.test.tsx` (7, item 4): an object `condition` or `rationale` renders without throwing and never as `[object Object]`; a missing, null or unknown `provenance` reads "provenance missing", neither "stated" nor "inferred". Green today (guards): an array condition; real `stated` and `inferred` keep their markers.
+- `frontend/src/pages/ReviewPage.records.invalidBody.test.tsx` (19, item 4): nine invalid earlier bodies (the six shapes of the PR #386 round 1 table, an LBS entry with an object condition, one without provenance, meters that are not a list) read "not a valid record", never "Concept ?", "No LBS code." or "stated"; each has a toggle button named "... JSON" (`aria-expanded`) that shows and hides the stored JSON. Green today: the list and string shapes' "not a valid record" (already named) and a complete body shown as a record without a toggle (guard).
+- `frontend/src/pages/ReviewPage.records.boundary.test.tsx` (2, item 4): `LbsCodes` is mocked (a partial mock of `@/components/review/EntryCard`) to throw for an entry whose rationale is `BOOM`; a current or earlier body that throws shows `role="alert"` with "could not be shown" in its place; the list, title, "Revise", history and the other bodies stay.
+- `frontend/src/pages/ReviewPage.records.invalidListed.test.tsx` (4, item 5): `invalid` records listed after the valid ones (`data-key` = record id), the item text has the concept key and "invalid"; listed also when no record is valid; selecting one: a 409 detail with `body` gives "not a valid record", the JSON toggle and "Revise"; the form is filled from the stored body (`toForm`), "Save revision" posts with `If-Match` = the 409's `body_hash`; after the 200 the card shows the record and the item is no longer marked invalid.
+- `backend/tests/catalogue/test_invalid_record_detail_body.py` (8, item 5): the admin-only 409 `detail` gains `body` (the stored body as stored: a sparse object, a list in a field, a list, a string). Guards (green today): the list routes' `invalid` entries keep exactly `record_id`, `concept_key`, `document` and never the stored title; the detail route stays 401 without a token and 403 without the admin role.
+- `backend/tests/catalogue/test_review_pages_docs.py` (2): design section 18 rows 188–190 each name MKC-393 or "not used" (at least one MKC-393); the backlog has one `### MKC-393:` entry naming 188.
+
+Red run (04.12.2026, 22:43):
+
+- `npx vitest run` over the seven new files (from `frontend/`): `Test Files  7 failed (7)`, `Tests  37 failed | 9 passed (46)`. Reasons: "Sent to review by user_admin_1"; `<SignIn>` gets `/` (the page hard-codes `fallbackRedirectUrl="/"`, and `RequireAdmin` sends only `location.pathname` in router state, which the sign-in page never reads); the view has no applications, formulas, footnotes or meter types; React "Objects are not valid as a React child" and no "provenance missing"; a sparse invalid body shows "Concept ?" and no JSON toggle; no error boundary (no `article` left, "a render failure" thrown); `invalid` records not listed (`[ '11' ]` against `[ '11', '21' ]`).
+- `npx vitest run src/pages/ReviewPage src/pages/AdvisorRulesPage src/components src/App`: `Test Files  7 failed | 52 passed (59)`, `Tests  37 failed | 275 passed (312)` (only the new files fail).
+- `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b uv run pytest tests/catalogue/test_invalid_record_detail_body.py tests/catalogue/test_review_pages_docs.py -q` (from `backend/`): `6 failed, 4 passed in 2.81s`. Reasons: `assert 'body' in {'message': ..., 'record_id': 2, 'body_hash': 'eee...'}`; no rows 188–190, no `### MKC-393:` entry.
+- `npm run typecheck` and `npx eslint` on the new files pass; `ruff check` and `ruff format --check` on the two Python files pass.
+
+#### MKC-393 pinned interfaces (also in each test file's header)
+
+- **Item 1:** the text `Sent to review by <who>`, `<who>` by MKC-311's `verifiedByName` rule (from `useUser()`); no backend change.
+- **Item 2:** pinned end to end only: `<SignIn>` from `@clerk/react` receives the return target (path, query and hash) as `forceRedirectUrl` or `fallbackRedirectUrl`; `/` without a target; a target that is not a same-site path (`https:`, `//`, `javascript:`) is never used. How the target travels is free (router state or a query parameter such as Clerk's `redirect_url`).
+- **Item 3:** one read-only view for the current and earlier bodies; it shows applications, formulas (expression, with its provenance after it), footnotes and meter types (band and type). The history list keeps `aria-label="History"` (the test removes it to read the current body alone).
+- **Item 4:** the page decides validity from the body alone, and the check must accept `rationale: null` in an LBS entry (see the hints) (the history carries no validity flag); invalid gives "not a valid record" and a button whose name contains "JSON", with `aria-expanded`, showing the stored JSON (the first line of `JSON.stringify(body, null, 2)` must appear, so a string body shows with its quotes). `LbsCodes` (still exported from `@/components/review/EntryCard` and used by the record view) shows "provenance missing" for anything but `stated` or `inferred`. The boundary: `role="alert"` with "could not be shown", per body; for an earlier body the alert sits inside its "Earlier body" region, which stays.
+- **Item 5:** `GET /api/catalogue/{id}` stays 409 for an invalid stored body, `detail` = `{message, record_id, body_hash, body}`; the list routes are unchanged. Frontend: the invalid record's view is an `article` (like a valid record's card); invalid items after the valid ones, `data-key` = record id, text with the concept key and "invalid"; a 409 whose detail has a `body_hash` is the invalid-record view (no `role="alert"`); a 409 without one stays the load error of MKC-288 N3 (`ReviewPage.revise.history.test.tsx`, unchanged); Revise posts `toLabel(toForm(stored))` with `If-Match: "<the 409's body_hash>"`. No migration.
+
+#### MKC-393: for the development agent
+
+- **Existing test to change (item 1):** `frontend/src/pages/AdvisorRulesPage.review.test.tsx` asserts `/sent to review by user_admin_1/i`; with its mock user (`user_admin_1`, "Ada Admin") it becomes "Sent to review by Ada Admin". Change it with a reason in the PR body. No other test file matches "sent to review by".
+- **Item 2:** `SignInPage` hard-codes `fallbackRedirectUrl="/"`. Router state is lost when Clerk moves between its own steps (`/sign-in/factor-one`, ...); a `redirect_url` query parameter survives them and Clerk reads it itself, so the guard sending `/sign-in?redirect_url=<encoded path+search+hash>` and the page passing the same checked value as `fallbackRedirectUrl` is the robust shape. Accept only a value that starts with one `/` (not `//`).
+- **Item 4 validity and an existing fixture:** `ReviewPage.revise.history.test.tsx` has `rationale: null` in an LBS entry of a body that must still render as a record, though the schema (`Lbs.rationale: Text`) requires a string. The safe default: the frontend check does not decide on `rationale` (leave that test unchanged). Run every `ReviewPage*.test.tsx` after adding the check: another fixture may be loose in the same way.
+- **Item 4 validity:** there is no frontend schema validator; a small structural check of `MesskonzeptDraft` (strings, lists, `source.document` a string and `page` a number, each meter, component, formula and LBS entry with its required fields and types, LBS `provenance` `stated` or `inferred`) covers the nine shapes. `messkonzept-enums.json` has the enum values.
+- **Item 4 boundary:** the boundary test works only while the record view renders `LbsCodes` imported from `@/components/review/EntryCard`; if it moves, keep that export or tell the test agent.
+- **Item 5 backend:** `mkc/api/catalogue.py::record` already holds the stored body in `detail["body"]`; add it to the 409's `detail`. The route is admin only; the list routes are for any signed-in user (`Reader`, `require_user`; the module docstring says MKC-43 makes them public) and must not carry it. Update the module docstring, decision 141's wording where it describes the 409, and the runbook's "An invalid stored body" if it names the 409's fields.
+- **Item 5 frontend:** `fetchRecord`'s `read` throws a plain `Error` and drops the 409's body; the page needs the status and `detail`. Selecting an invalid record must not break the MKC-288 N3 test (a 409 with a string detail stays an alert).
+
+#### Open questions for the coordinator (test agent; answered by 11 to 13 above)
+
+1. **Item 5 needs an API change; small only for some shapes.** The red tests pin one field: the admin-only 409 of `GET /api/catalogue/{id}` adds the stored `body`, so the form starts from it (the 409 already carries `body_hash` for `If-Match`). That revises a stored body whose key fields are readable (the pinned case: an extra field the schema forbids). It does **not** reach the round-1 shapes whose key fields are unreadable (a string, a list, `number: ["3"]`, `operator: {...}`, `source: 5`): `LabelForm` shows `operator`, the concept number and `source` read-only (`<dd>`, no input), `toForm` leaves them empty or null, and the revision's key check (`_check_key`, decision 140 (2)) needs `number` = the concept key, `operator` = the document's operator and `source.document` = the document hash; `source.page` exists only in the body. Making those records revisable needs either the 409 to carry the record's key (`concept_key`, `document_hash`, the document's operator) and the form to fill them, plus an editable source page, or a decision that such records are repaired by script. Not pinned by a red test; the coordinator's ruling is needed (the brief says to stop and report when item 5 grows beyond a small change).
+2. **Item 3, "like the current view":** the current body's view lacks the same four parts (it is the same `RecordBody`), so the tests ask both views to show them.
+3. **Item 4 validity:** the tests pin a frontend decision from the body alone; a `valid` flag per history entry from the API would be the alternative (a second backend change). Safe default: frontend only.
+
+#### MKC-393: the build (development agent, 04.12.2026)
+
+- **Sub-issues:** #477 (MKC-393.1, items 1 and 2), #478 (MKC-393.2, items 3 and 4), #479 (MKC-393.3, item 5); assigned to `qamran`, on the board, linked to #393; In progress during the build, Testing when the PR opens.
+- **Item 1:** `AdvisorRulesPage`'s `verifiedByName` is now `adminName` and names "Sent to review by" too.
+- **Item 2:** `frontend/src/lib/returnTarget.ts`: `RequireAdmin` sends `/sign-in?redirect_url=<path+query+hash>`; `SignInPage` passes `safeReturnTarget(...)` as `forceRedirectUrl`: a path or a same-origin absolute URL that, parsed with `new URL(target, origin)`, keeps this origin, passed as its path, query and hash; else `/`. Round 1 F1 fix: the returned value is checked again (no leading `//` or `/\`, and parsed again it keeps this origin), since parsing removes dot segments (`/.//evil.example/x` gave `//evil.example/x`).
+- **Items 3 and 4:** `RecordsPanel`'s `RecordBody` shows the whole body; `frontend/src/lib/recordBody.ts` (`isRecordBody`, `keyReadable`); `NotARecord` (JSON toggle); `BodyBoundary` per body; `LbsCodes` in `EntryCard` (`asText`, "provenance missing").
+- **`keyReadable`:** a non-empty concept number, operator and source document and a whole page of at least 1 (the schema's types).
+- **Item 5:** backend `mkc/api/catalogue.py::record`: the 409's `detail` adds `body`. Frontend: `CatalogueRefused` and `invalidBodyOf` in `lib/catalogue.ts`; the panel lists `invalid` records after the valid ones and shows them in the same card (no approval line, no history), "Revise" only when `keyReadable`, else the script pointer.
+- **Changed test of the test agent:** `AdvisorRulesPage.review.test.tsx` line 98: `/sent to review by user_admin_1/i` became `/sent to review by ada admin/i` (its mock user's name): the old assertion pinned the raw Clerk id that item 1 removes. No other test agent test changed.
+- **Own tests:** `frontend/src/lib/returnTarget.test.ts` (23 since round 1; 13 before), `frontend/src/App.signInReturn.dots.test.tsx` (3, round 1), `frontend/src/lib/recordBody.test.ts` (13), `frontend/src/pages/ReviewPage.records.invalidScript.test.tsx` (5, answer 11; seen red: `Tests  5 failed (5)`).
+- **Docs:** decisions 188 to 190 (design section 18; 188 amends decision 141; row 141 gains one closing sentence pointing to 188, answer 14); the backlog's MKC-393 entry; the runbook's new section "Invalid catalogue records in `/review` (MKC-393)" and a pointer to it on the MKC-288 "An invalid stored body" bullet (an operator step changes: such records are now found and revised in the page).
+- **Over 200 lines (to disclose; `python scripts/commit_report.py 1b86227`):** the test agent's `0279c7a` (203); the development agent's `b1531a3` (233: `RecordsPanel`'s whole-body view, the invalid-body toggle and the boundary in one component change, with `recordBody.ts` and its test).
+
+#### MKC-393: open question for the coordinator (development agent; answered by answer 14: one pointer line each, done)
+
+1. **Decision 141's row and the runbook's "An invalid stored body" bullet** (lane A's row 141 said the pages "do not show it yet"; the MKC-288 bullet named only the `body_hash`): answered by answer 14. Row 141 ends with a sentence pointing to decision 188, and the bullet ends with a line pointing to the runbook section "Invalid catalogue records in `/review` (MKC-393)".
+
+#### MKC-393: for the status doc (the coordinator writes it)
+
+- MKC-393 (lane B, wave 12): no raw Clerk id on the rule page ("Sent to review by"); the sign-in bounce returns to the full path, query and hash; the catalogue record view shows the whole body, names an invalid body "not a valid record" with its JSON, never claims "stated" without provenance, and has an error boundary per body; invalid records are listed in "Catalogue records" and revised there when their key can be read. Decisions 188 to 190. No live call, no spend, no migration.
+
+#### MKC-393: follow-ups (for the coordinator to open)
+
+1. An editable key (concept number, operator, source document and page) in the revise form, so an invalid record whose key fields can't be read is revised in the page, not by script (coordinator answer 11).
+2. `marker()` in `frontend/src/lib/catalogue.ts` (the catalogue and comparison pages) still reads anything but `stated` as "(inferred)"; it never shows "stated" without provenance, so it is safe, but it does not say "provenance missing" as `LbsCodes` now does. Only valid records reach those lists, so no change was made.
+3. After an invalid record is revised in the page, its list item loses the "invalid" mark, but the progress line ("1 committed record, 1 invalid") keeps its count until the page is reloaded (PR #480 round 1 note 4).
+
+#### Mutation pass (MKC-393) (test agent, 04.12.2026)
+
+12 hand mutants on `dae25b9` (ruling 8: items 2, 4 and 5), one at a time, each reverted with `git checkout` (never committed; the driver stays in the scratchpad). Killed means the relevant files fail. Baselines: `npx vitest run src/lib/returnTarget src/App src/components/RequireAdmin src/lib/recordBody src/lib/catalogue src/pages/ReviewPage src/components/review` `Test Files  32 passed (32)`, `Tests  180 passed (180)`; `pytest tests/catalogue -q` (lane DB) `158 passed in 34.02s`.
+
+| Part | First run | Gap tests | Final |
+|---|---|---|---|
+| `returnTarget.ts` (M01 to M03), `recordBody.ts` (M04 to M08), `catalogue.ts` (M09, M10), `RecordsPanel.tsx` (M11), `api/catalogue.py` (M12) | tried 12, killed 9, survived 3 | `frontend/src/lib/catalogue.invalidBody.gaps.test.ts` (11), `frontend/src/pages/ReviewPage.records.boundary.gaps.test.tsx` (1) | 12 tried, 12 killed, 0 survived |
+
+Mutants:
+
+- `safeReturnTarget`: M01 the origin check always true; M02 the path-or-same-origin prefix check dropped; M03 the hash dropped from the target.
+- `isRecordBody` and `keyReadable`: M04 any LBS provenance accepted; M05 the LBS `condition` type not checked; M06 page 0 accepted; M07 a page that is not a whole number accepted; M08 the operator not checked.
+- `invalidBodyOf`: M09 any status read as the invalid-body 409; M10 a `body_hash` that is not a string accepted.
+- `BodyBoundary`: M11 the boundary around the current body without `key={record.body_hash}`.
+- The 409's `body`: M12 `body` left out of the 409's `detail`.
+
+First-run survivors, all killed by the gap tests (each re-run against them):
+
+- M09 (near-equivalent in the page: `GET /api/catalogue/{id}` gives no other status with a `body_hash`): the gap tests give a 400, 403, 404, 412, 422 and 500 with a `body_hash` and expect null.
+- M10 (near-equivalent in the page: the server always sends a string): the gap tests give a number, null and an object as `body_hash`.
+- M11: no test revised a record whose body had failed to render; without the key the boundary kept the old body's error after the revision. The gap test revises it and expects the new body and no alert.
+
+Gap tests on the real code: `Test Files  2 passed (2)`, `Tests  12 passed (12)`; eslint and `npm run typecheck` pass. No real bug found; no production file changed.
+
+#### Mutation pass, round 1 fix (test agent, 04.12.2026)
+
+6 hand mutants on `0ba32ba` (the coordinator's limit), all on the line of `safeReturnTarget` that checks the returned value (`21811a5`, PR #480 round 1 F1): one at a time, each reverted with `git checkout`, never committed. Killed means `npx vitest run src/lib/returnTarget src/App.signInReturn` fails (three files: `returnTarget.test.ts`, `App.signInReturn.test.tsx`, `App.signInReturn.dots.test.tsx`). Baseline: `Test Files  3 passed (3)`, `Tests  33 passed (33)`.
+
+| Mutant | What it drops | Result |
+|---|---|---|
+| R1 | the `//` refusal | survived (E) |
+| R2 | the `/\` refusal | survived (E) |
+| R3 | the second parse (origin check of the result) | survived (E) |
+| R4 | both prefix refusals (only the second parse stays) | survived (E) |
+| R5 | all three checks (the round 1 code) | killed, `Tests  12 failed \| 21 passed (33)` |
+| R6 | the `//` refusal and the second parse (only `/\` stays) | killed, `Tests  12 failed \| 21 passed (33)` |
+
+Tried 6, killed 2, survived 4; no gap tests (none can kill them): the checks are two independent guards of the same fact, so dropping either one alone changes no result.
+
+- R1, R4 (E): a result starting with `//` also fails the second parse (it resolves to another origin), so the second parse alone refuses it.
+- R3 (E): the result is a parsed same-origin URL's path, query and hash; its path always starts with `/`, so it leaves the site only when it starts with `//`, which the prefix refusal catches.
+- R2 (E): the `/\` refusal can't be reached: for `http:` and `https:` the URL parser turns `\` in a path into `/` (node: `new URL('/.' + String.fromCharCode(92) + '/evil', 'http://localhost:3000').pathname` is `//evil`), so a parsed path never holds a backslash. Harmless; kept as written.
+
+No real bug found; no production file changed.
+
+## Done earlier
+
+### MKC-39 (done: PR #426 merged 03.12.2026 21:17, `006ec14`; E3, the advisor evaluation, wave 11)
 
 #### Coordinator rulings (lane brief, 03.12.2026; decisions 146–148)
 
@@ -47,7 +190,7 @@ The tests were checked against a throwaway reference implementation kept outside
 - `mkc.eval.e3_judge`: `PROMPT_VERSION == "e3_judge.v1"`, `RUBRIC` (at least three names), `Judgement` (one int from 1 to 5 per rubric name, and `rationale`), `judge(client, scenario, recommendation)`: one `chat_structured` call with role `e3_judge` and schema `Judgement`; the system message is the prompt's System section; the recommendation goes into the user message as data; a failed call or an invalid reply raises `ModelError`.
 - CLI: `mkc eval e3 [--split test|dev] [--sets <folder>] [--out <folder>] [--no-judge]`, split default `test`; the sets are checked first (exit 2, `sets:`); the judge's client comes from `mkc.cli.make_client(settings, tracers)`; the report goes through `write_report`, and the output line names `e3`.
 
-#### For the development agent
+#### MKC-39: for the development agent
 
 - **Outside the brief's grant (answered: ruling 1 below, approved):** the `e3_judge` role needs the `Role` literal in `backend/src/mkc/models/types.py` as well as the `models.yaml` line (`ModelsConfig` refuses an unknown role key). `tests/models/test_config.py:41` asserts the exact role set, so it goes red once the role is added; change it with a reason in the PR body.
 - **Top-1 and ties (answered: ruling 2 below, confirmed, with counts added):** the top-1 answer is the shown concept only when the recommendation confirms exactly one (`status == "match"`). An `ambiguous` tie or a conditional concept is no top-1 answer, so a scenario that expects a concept scores wrong there, and one that expects `null` scores right.
@@ -141,7 +284,7 @@ First-run survivors, all killed by the gap tests (each re-run against them):
 
 No real bug found. Not mutated (the limit of 20 was used on the runner and the set check): `e3_judge.py` itself (the `ValidationError` wrap, the tag escaping, `sort_keys`, `load_prompt`); the runner's handling of a failing judge is M16.
 
-### Done earlier
+### Done earlier: MKC-311 and MKC-317
 
 #### MKC-311 (`#311`, rule review: a double click on Verify verifies the next rule)
 
@@ -651,11 +794,33 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. MKC-39: the mutation pass is done (section above); next the docs-drift pass and the review.
-2. Then MKC-393 (wave 12).
+1. MKC-393, PR #480: round 1 FAIL (F1) fixed; the push follows the last lane-file commit (after its gate run and the PR body update), then #393 and #477–#479 back to Testing. Next: the coordinator's docs-drift pass and the round 2 review (Fable); on PASS the merge, the deploy and the coordinator's status-doc section (facts above).
 
 ## Recent log
 
+- **05.12.2026 00:12** Test agent: the "State" line and "Next steps" no longer say the push follows one particular commit (two lane-file commits came after the full gate). Next: the docs-only gate on this head, the PR body, the push, #393 and #477–#479 back to Testing, then the round 2 review.
+- **05.12.2026 00:12** Test agent: docs-fresh pass on this file before the push: the "Own tests" bullet now gives `returnTarget.test.ts` 23 tests (`npx vitest run src/lib/returnTarget.test.ts` `Tests  23 passed (23)`) and names `App.signInReturn.dots.test.tsx` (3). The full gate on `b709a20` exited 0 (`gate summary: head b709a20, pytest 3914 passed, 5 skipped, 24 deselected, 7 warnings`); next: the docs-only gate on this head, the PR body, the push, #393 and #477–#479 back to Testing, then the round 2 review.
+- **04.12.2026 23:58** Test agent: mutation pass on the round 1 fix (section "Mutation pass, round 1 fix"): 6 tried, 2 killed, 4 survived, all equivalent (the `//` refusal and the second parse each guard alone; the `/\` refusal can't be reached); no gap tests, no real bug. This file at its final state for the push: next the one gate run, the PR body update, the push, #393 and #477–#479 back to Testing, then the round 2 review.
+- **04.12.2026 23:56** Development agent: round 1 notes: decision 190 (2) names the second check of the returned value and says what our code guarantees (Clerk's own `sign_in_force_redirect_url` query is outside it; note 3); #477's Interfaces line updated over `gh issue edit --body-file` (UTF-8; `forceRedirectUrl` only, same-origin absolute URLs accepted, the F1 check; note 1); this file: the state (PR #480 opened 23:30:52 CET, before `c3ca959`; note 2), the F1 build note, follow-up 3 (the progress line until reload; note 4), next steps. markdownlint `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0.
+- **04.12.2026 23:55** Development agent: F1 fix: `safeReturnTarget` checks the value it returns: a result starting with `//` or `/\` gives `/`, and the result is parsed again and must keep this origin. `npx vitest run src/lib/returnTarget src/App src/components/RequireAdmin`: `Test Files  7 passed (7)`, `Tests  43 passed (43)`; typecheck and lint pass.
+- **04.12.2026 23:55** Development agent: PR #480 review round 1 FAIL (comment 7426434797, F1): `safeReturnTarget` returned `//evil.example/x` for targets whose path starts with `//` once dot segments are removed. Red tests: `returnTarget.test.ts` (8 shapes of the review, `<origin>//evil.example/x`, and a guard `/x/../runs?y=1` kept) and `App.signInReturn.dots.test.tsx` (3, through `App`). `npx vitest run src/lib/returnTarget src/App.signInReturn`: `Tests  12 failed | 21 passed (33)`.
+- **04.12.2026 23:33** Test agent: the coordinator's docs-drift finding on the PR: the "Own tests" bullet gave `returnTarget.test.ts` 9 tests; at the head it has 13 (`npx vitest run src/lib/returnTarget` `Tests  13 passed (13)`). Fixed; next: the docs-only gate, the PR body, the push, the review.
+- **04.12.2026 23:18** Test agent: this file at its final state for the push: MKC-393 Testing (#393, #477–#479), "Next steps" names the review. Next: the one gate run (`bash scripts/pre_pr.sh`) on this head, the PR body check (`--body`), the one push, the PR, the four issues to Testing.
+- **04.12.2026 23:17** Test agent: MKC-393 mutation pass on `dae25b9` (section above): 12 tried, 9 killed, 3 survived (M09, M10, M11); gap tests `frontend/src/lib/catalogue.invalidBody.gaps.test.ts` (11) and `frontend/src/pages/ReviewPage.records.boundary.gaps.test.tsx` (1), `Tests  12 passed (12)` on the real code; final 12 killed, 0 survived; no real bug.
+- **04.12.2026 23:11** Development agent: coordinator answer 14: decision row 141 ends with a sentence pointing to decision 188 (the pages show invalid records; the admin 409 carries `body`); the runbook's MKC-288 "An invalid stored body" bullet ends with a line pointing to "Invalid catalogue records in `/review` (MKC-393)"; this file: answer 14 in the rulings, the open question marked answered, the docs line. Docs-fresh pass on those lines against the head; markdownlint `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0.
+- **04.12.2026 23:10** Development agent: decision 190 (2) names the origin check; this file: the build notes for `safeReturnTarget` and `keyReadable`, the over-200 disclosure (`b1531a3` 233), an open question for the coordinator (decision 141's row and the runbook's MKC-288 bullet are stale; not edited, outside the grant). At this commit: frontend typecheck and lint pass, `npx vitest run` `Test Files  104 passed (104)`, `Tests  563 passed (563)`; `pytest tests/catalogue -q` (lane DB) `158 passed in 33.73s`; markdownlint `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0. Next: the test agent's mutation pass.
+- **04.12.2026 23:08** Development agent: MKC-393.3 `keyReadable` follows the schema's types: non-empty number, operator and document, a whole page of at least 1 (red first: `Tests  1 failed | 12 passed (13)`). `npx vitest run src/lib src/pages/ReviewPage src/components`: `Tests  341 passed (341)`; typecheck and lint pass.
+- **04.12.2026 23:08** Development agent: MKC-393.1 `safeReturnTarget` decides by origin, not by prefix: `new URL(target, origin)` must keep this origin (a tab or newline after the `/`, which browsers drop, made `/<tab>/evil.example` pass the prefix check); a same-origin absolute URL becomes its path. Red first: `Tests  3 failed | 10 passed (13)`; green: `npx vitest run src/lib/returnTarget src/App src/components/RequireAdmin` `Tests  30 passed (30)`.
+- **04.12.2026 23:04** Development agent: docs: decisions 188 to 190 (design section 18), the backlog's MKC-393 entry, the runbook section "Invalid catalogue records in `/review` (MKC-393)"; this file: the coordinator's answers 11 to 13, the build, the changed test, the status-doc facts, follow-ups, next steps. `pytest tests/catalogue/test_review_pages_docs.py tests/catalogue/test_invalid_record_detail_body.py -q`: `10 passed in 2.54s`; markdownlint on the four docs `Summary: 0 error(s)`; every `scripts/check_*.py` exits 0. Next: the test agent's mutation pass (decision 162), then the gate and the push.
+- **04.12.2026 23:01** Development agent: MKC-393.3 frontend: `fetchRecord` throws `CatalogueRefused` (status and `detail`); `invalidBodyOf` reads a 409 with a `body_hash` as the invalid-record view (a 409 without one stays the load error, review N3). "Catalogue records" lists the `invalid` records after the valid ones (`Concept <key>`, status "invalid"); the invalid card shows "not a valid record" with the JSON toggle and "Revise" (form from the stored body, `If-Match` = the 409's `body_hash`), or, when the key fields cannot be read (`keyReadable`), "can only be repaired by script" with the runbook section and no form. Frontend at this commit: typecheck and lint pass; `npx vitest run`: `Test Files  104 passed (104)`, `Tests  559 passed (559)`.
+- **04.12.2026 23:01** Development agent: MKC-393.2 items 3 and 4: one read-only `RecordBody` for the current and earlier bodies shows applications, meters with their types, components, formulas with their provenance, LBS codes and footnotes; a body that fails `isRecordBody` (`frontend/src/lib/recordBody.ts`, a structural check of `MesskonzeptDraft` that accepts an LBS `rationale` of null) reads "not a valid record" with a "Show the stored JSON" toggle; `BodyBoundary` around each body shows "This body could not be shown." (`role="alert"`). Own test `recordBody.test.ts` (13). `npx vitest run src/pages/ReviewPage src/components/review`: only the item 5 files fail (9 tests, next commit).
+- **04.12.2026 22:56** Development agent: MKC-393.3 red test for coordinator answer 11: `ReviewPage.records.invalidScript.test.tsx` (5): an invalid record whose key fields cannot be read is listed as invalid, "not a valid record" with the JSON toggle, "can only be repaired by script" naming the runbook section "Revise a catalogue record", no Revise, no form. Red: `Tests  5 failed (5)` (`Unable to find role="navigation"`: no list when no record is valid).
+- **04.12.2026 22:55** Development agent: MKC-393.2 `LbsCodes`: a condition, rationale or code that is not a string shows as JSON text (never `[object Object]`, never a throw); provenance other than `stated` or `inferred` reads "provenance missing". `npx vitest run src/components/review src/pages/ReviewPage.test src/pages/ReviewPage.edit`: `Tests  35 passed (35)`.
+- **04.12.2026 22:55** Development agent: MKC-393.3 backend: the admin-only 409 of `GET /api/catalogue/{id}` adds the stored `body` (module docstring updated). `pytest tests/catalogue -q` (lane DB): `2 failed, 156 passed in 33.85s` (the two docs tests wait for decisions 188-190 and the backlog entry).
+- **04.12.2026 22:53** Development agent: MKC-393.1 item 2: `RequireAdmin` sends `/sign-in?redirect_url=<path+query+hash>`; `SignInPage` passes the checked target (`safeReturnTarget`: one leading `/`, not `//` or `/\`, else `/`) as `forceRedirectUrl`, which wins over the `redirect_url` Clerk reads itself (`frontend/src/lib/returnTarget.ts`). Own test `returnTarget.test.ts` (9). `npx vitest run src/App src/components/RequireAdmin`: `Tests  17 passed (17)`; `src/lib/returnTarget`: `Tests  9 passed (9)`.
+- **04.12.2026 22:52** Development agent: sub-issues #477 (MKC-393.1), #478 (MKC-393.2), #479 (MKC-393.3) created, assigned to `qamran`, on the board (In progress), linked to #393. MKC-393.1 item 1: "Sent to review by" uses the name rule of "Verified by" (`adminName`); `AdvisorRulesPage.review.test.tsx` now expects "sent to review by Ada Admin" (its mock user; reason: the test pinned the raw id the ticket removes). `npx vitest run src/pages/AdvisorRulesPage`: `Tests  74 passed (74)`.
+- **04.12.2026 22:50** Test agent: fixes to the red tests `84e7c48`: `fullBody`'s LBS rationale no longer equals a formula provenance; the item 5 revise test waits for the invalid view to go before it reads the card; the boundary's alert must sit in its "Earlier body" region. Lane file: open question 1 (item 5's unreadable key fields), the `rationale: null` fixture, `Reader` for the list routes. Rerun of the three changed files: `Test Files  3 failed (3)`, `Tests  8 failed (8)` (all red, as before).
+- **04.12.2026 22:45** Test agent: MKC-393 red tests committed (`8ca0caf` to `d893415`, section above): vitest over the seven new files `Tests  37 failed | 9 passed (46)`; pytest over the two new files `6 failed, 4 passed in 2.81s`. Open questions for the coordinator: item 5's one-field API change (the 409 carries the stored body), item 3 covering the current view too, item 4's validity decided in the frontend. MKC-39 is done (PR #426 merged 03.12.2026 21:17, `006ec14`, from GitHub); its section moved below.
 - **03.12.2026 20:22** Test agent: MKC-39 mutation pass on `f563244` (section above): 20 tried, 15 killed, 5 survived; gap tests `backend/tests/eval/test_e3_mutation_gaps.py` (5 tests, `5 passed in 4.18s` on the real code); final 20 killed, 0 survived; no real bug. The coordinator's rulings on the development agent's open questions are recorded (s03 and s15 stay, flagged; Berlin `9992000000084` stays drafted; the `mkc_lane_a` read needs no action).
 - **03.12.2026 20:00** Development agent: `eval/e3/stromnetz-berlin.yaml`: b12 and b23 are now `drafted` (they rest on the two-code records 4 and 5; decision 146 (2)); counts from `load_set`: test 7 derived and 5 drafted, dev 7 derived and 6 drafted; `check_set` reports no problem for both operators. The test agent's hints in the MKC-39 section are marked as answered by rulings 1 to 3; follow-up 3 names s03 and s15. Before the gate: `ruff check .` `All checks passed!`, `ruff format --check .` `543 files already formatted`, mypy `Success: no issues found in 123 source files`, `pytest tests/eval tests/models` and the prompt, rules-file and drafting tests `440 passed, 12 deselected in 22.44s`, markdownlint `Summary: 0 error(s)`.
 - **03.12.2026 19:55** Development agent: the test agent's five files are green and unchanged since `ff7b93b`: `64 passed in 3.83s` (sets `30 passed`, runner `15 passed`, judge `12 passed`, CLI `4 passed`, docs `3 passed`); own files: `test_e3_sets_facts.py` `8 passed`, `test_e3_runner_counts.py` `7 passed`. `python scripts/commit_report.py origin/main`: over 200 lines, to disclose: `27da3a4` 436, `ccbb4f0` 410, `e924f08` 416 (the test agent's), `e852e77` 263, `ccba4f4` 363, `e415cba` 306, `c352cb9` 389.

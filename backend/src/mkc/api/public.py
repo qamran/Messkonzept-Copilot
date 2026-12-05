@@ -15,7 +15,8 @@ model, embedding or decision client, no database write:
   file's examples as stored (`mkc demo build` writes such a file as a preview).
 
 Decision 156, the rate limit: `public_rate_limit_per_minute` requests per client and minute
-over all public routes together, then 429. The counter lives in the router, so in one app.
+over all public routes together, then 429. The counter lives in the router, so in one app
+(and in one API replica). Every new window drops the windows that are over (decision 182).
 The client is the TCP peer. Only when the peer is inside `trusted_proxies` is
 `X-Forwarded-For` read, from the right: the first address that is not a trusted proxy. A
 proxy appends the address it saw, so anything left of that is the visitor's own text.
@@ -95,9 +96,16 @@ DEFAULT_SITES: tuple[DemoSite, ...] = (
         pv=_PV | {"generation_metered": None},
         unknown=["pv.generation_metered"],
     ),
+    _site(
+        "berlin-heat-pump-modul1",
+        "Synthetic house in Berlin: a heat pump under Paragraph 14a, Modul 1",
+        sve=[{"type": "heat_pump", "modul14a": 1}],
+    ),
 )
 """The demo's fixed sites (decision 157): all synthetic, all of an operator with approved
-records in production (Stromnetz Berlin). A constant, so the image needs no data file."""
+records in production (Stromnetz Berlin). A constant, so the image needs no data file. The
+last one (decision 184, MKC-438) is a site no rule fits: the Berlin rules name a heat pump
+only under Modul 2, so the demo also shows a `none` result."""
 
 _SITES = TypeAdapter(list[DemoSite])
 
@@ -176,13 +184,17 @@ class ExamplesCache:
         self._kept: tuple[float, list[dict[str, Any]]] | None = None
 
     def get(self, compute: Callable[[], list[dict[str, Any]]]) -> list[dict[str, Any]]:
+        # Decision 183: `compute` runs outside the lock, with no single-flight, so a slow
+        # database never makes another request wait on the lock. Two cold callers may both
+        # compute; the last one to finish keeps its value. The lock guards only the kept pair.
         with self._lock:
             now = self._clock()
             if self._kept is not None and now < self._kept[0]:
                 return self._kept[1]
-            examples = compute()
+        examples = compute()
+        with self._lock:
             self._kept = (now + self._seconds, examples)
-            return examples
+        return examples
 
 
 def parse_networks(proxies: Sequence[str]) -> list[Network]:
@@ -227,9 +239,10 @@ class RateLimiter:
         with self._lock:
             now = self._clock()
             start, count = self._windows.get(client, (now, 0))
-            if now - start >= self._window:
+            if client not in self._windows or now - start >= self._window:
                 start, count = now, 0
-                # A new window is a good moment to drop the clients whose window is over.
+                # Decision 182: every new window (a first-time client included) drops the
+                # windows that are over, so one-off addresses never pile up in the table.
                 self._windows = {
                     c: w for c, w in self._windows.items() if now - w[0] < self._window
                 }

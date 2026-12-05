@@ -27,13 +27,12 @@ from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from functools import partial
-from typing import Any
+from typing import Any, Final
 
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
-from mkc.config import get_settings
 from mkc.db.models import Draft, Item, Turn
 from mkc.harness.baseline import RunMemory, memory_draft_id
 from mkc.harness.blobs import BlobStore, DbBlobStore
@@ -70,7 +69,7 @@ from mkc.harness.queue import has_work, next_item, resumable_item, settle_run
 from mkc.harness.retry import RetriesExhausted, RetryInterrupted, call_model
 from mkc.harness.states import ItemState, transition
 from mkc.harness.storage import LayeredBlobStore
-from mkc.harness.tools import ToolEnv, ToolError, ToolRegistry, ToolResult
+from mkc.harness.tools import ToolEnv, ToolError, ToolRegistry, ToolResult, ToolTrace
 from mkc.models.client import ModelClient, TraceScope
 from mkc.models.types import (
     Message,
@@ -92,6 +91,8 @@ recording, a refused key: `ModelAuthError` is a `ModelConfigError`). They stop t
 
 SAVE_TOOL = "save_draft"
 ENQUEUE_TOOL = "enqueue_approval"
+REPLY_CALL_CAP: Final = "reply_call_cap"
+"""The refusal of a call beyond the per-reply cap (MKC-437, decision 179)."""
 DRAFT_LOCKED = "draft_locked"
 """The error code of a save whose key is approved or committed; it fails the item at once,
 stored as `tool_error: draft_locked` (MKC-23, decision 83)."""
@@ -169,13 +170,12 @@ def run_item(
     memory: RunMemory | None = None,
     faults: FaultInjector | None = None,
     blobs: BlobStore | None = None,
-    max_calls_reply: int | None = None,
 ) -> ItemOutcome:
     """Run the model-driven tool loop for one claimed item: `running` in the database, or,
     with `durable_queue` off, claimed in `memory` (MKC-20, decision 60). One reply runs at
-    most `max_calls_reply` tool calls (None: the setting `item_max_calls_per_reply`); the
-    others are answered with a refusal and never run (MKC-33, decision 158)."""
-    cap = reply_call_cap(max_calls_reply)
+    most `limits.max_calls_reply` tool calls; the others are refused with `reply_call_cap`,
+    traced, and never run (MKC-33 and MKC-437, decisions 158 and 179)."""
+    cap = reply_call_cap(limits)
     item = session.get_one(Item, item_id)
     queue = _memory_queue(switches, memory)
     if queue is None and item.state != ItemState.RUNNING:
@@ -305,7 +305,6 @@ def process_run(
     memory: RunMemory | None = None,
     faults: FaultInjector | None = None,
     blobs: BlobStore | None = None,
-    max_calls_reply: int | None = None,
 ) -> list[ItemOutcome]:
     """Claim and run items until the queue is empty, then settle the run.
 
@@ -326,7 +325,6 @@ def process_run(
         "inline_max_bytes": inline_max_bytes, "code_version": code_version,
         "should_stop": should_stop, "fence": fence, "tracers": tracers, "sleep": sleep,
         "switches": switches, "memory": memory, "faults": faults, "blobs": blobs,
-        "max_calls_reply": max_calls_reply,
     }  # fmt: skip
     if queue is not None:
         while not should_stop():
@@ -557,13 +555,10 @@ def _answer_the_rest(
     return answered
 
 
-def reply_call_cap(max_calls_reply: int | None) -> int:
-    """The most tool calls one model reply may run (MKC-33, decision 158): the argument, or
-    the setting `item_max_calls_per_reply` (`MKC_ITEM_MAX_CALLS_PER_REPLY`) when it is None."""
-    cap = get_settings().item_max_calls_per_reply if max_calls_reply is None else max_calls_reply
-    if cap < 1:
-        raise ValueError("max_calls_reply must be at least 1")
-    return cap
+def reply_call_cap(limits: Limits) -> int:
+    """The most tool calls one model reply may run: `limits.max_calls_reply`, which the
+    worker builds from its `Settings` (MKC-437, decision 179; `Limits` refuses one below 1)."""
+    return limits.max_calls_reply
 
 
 def _over_the_cap(cap: int) -> ToolResult:
@@ -571,7 +566,7 @@ def _over_the_cap(cap: int) -> ToolResult:
     message = (
         f"not run: one reply may make at most {cap} tool calls; call it again in a later reply"
     )
-    return ToolResult(ok=False, error=ToolError(code="tool_not_allowed", message=message))
+    return ToolResult(ok=False, error=ToolError(code=REPLY_CALL_CAP, message=message))
 
 
 def _run_calls(
@@ -583,14 +578,19 @@ def _run_calls(
     cap: int | None = None,
 ) -> tuple[list[dict[str, Any]], bool]:
     """Run the calls of the turn, at most `cap` of them (None: all): a call beyond the cap is
-    answered with a refusal and reaches neither the registry nor the fault injector (MKC-33,
-    decision 158). Returns the results, one per call in order, and whether a save succeeded."""
+    answered with the refusal `reply_call_cap`, traced to the registry's hooks, and reaches
+    neither the registry's tools nor the fault injector (MKC-33 and MKC-437, decisions 158 and
+    179). Returns the results, one per call in order, and whether a save succeeded."""
     results: list[dict[str, Any]] = []
     saved = False
     for index, call in enumerate(calls):
         try:
             if cap is not None and index >= cap:
                 result = _over_the_cap(cap)
+                registry.trace(
+                    ToolTrace(call.name, "item", False, REPLY_CALL_CAP, True, 0,
+                              run_id=env.run_id, item_id=env.item_id, step=env.step)
+                )  # fmt: skip
             else:
                 injected = None if faults is None else faults.tool(call)
                 result = injected or registry.execute(call, "item", env, cache)

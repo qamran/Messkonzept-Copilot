@@ -95,7 +95,7 @@ describe('AdvisorRulesPage, send to review (MKC-37)', () => {
     await userEvent.click(await screen.findByRole('button', SEND))
 
     const row = within(await screen.findByRole('region', { name: MACHINE.title }))
-    expect(row.getByText(/sent to review by user_admin_1/i)).toBeInTheDocument()
+    expect(row.getByText(/sent to review by ada admin/i)).toBeInTheDocument()
     expect(row.getByText('Why it needs review: contradicts derived battery')).toBeInTheDocument()
     // MKC-307: the form fields appear only on "Edit"; "Verify" there sends the form.
     await userEvent.click(row.getByRole('button', { name: 'Edit' }))

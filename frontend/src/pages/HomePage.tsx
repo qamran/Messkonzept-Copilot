@@ -14,6 +14,13 @@ export function HomePage() {
   return (
     <section className="space-y-6">
       <h1 className="font-heading text-2xl font-semibold">Messkonzept-Copilot</h1>
+      {/* MKC-438: the public demo, for every visitor. A plain anchor, so the page needs no router. */}
+      <p className="text-sm">
+        <a href="/demo" className="font-medium underline underline-offset-4">
+          Try the public demo
+        </a>{' '}
+        <span className="text-muted-foreground">without signing in.</span>
+      </p>
       {!isLoaded ? null : isSignedIn ? (
         <BackendIdentity />
       ) : (

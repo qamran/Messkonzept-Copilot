@@ -1,10 +1,19 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { Component, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 
 import { LbsCodes } from '@/components/review/EntryCard'
 import { LabelForm } from '@/components/review/LabelForm'
 import { MasterDetail } from '@/components/review/MasterDetail'
 import { Button } from '@/components/ui/button'
-import { type CatalogueConcept, fetchCatalogue, fetchRecord, type RecordDetail, type RecordHistoryEntry, reviseRecord } from '@/lib/catalogue'
+import {
+  type Catalogue,
+  fetchCatalogue,
+  fetchRecord,
+  type InvalidBody,
+  invalidBodyOf,
+  type RecordDetail,
+  type RecordHistoryEntry,
+  reviseRecord,
+} from '@/lib/catalogue'
 import { CurrentUser, verifierName } from '@/lib/currentUser'
 import {
   checkForm,
@@ -16,6 +25,7 @@ import {
   toLabel,
 } from '@/lib/messkonzept'
 import { type Finding, type LbsEntry, refusalFindings } from '@/lib/review'
+import { isRecordBody, keyReadable } from '@/lib/recordBody'
 import { readParam, writeParams } from '@/lib/urlState'
 
 // MKC-288 (decisions 139 to 141): the committed catalogue records in /review, one at a time
@@ -39,40 +49,105 @@ type Fields = Record<string, unknown>
 const isFields = (value: unknown): value is Fields => !!value && typeof value === 'object' && !Array.isArray(value)
 const fieldsIn = (value: unknown): Fields[] => (Array.isArray(value) ? value.filter(isFields) : [])
 const shown = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' ? String(value) : '')
+const texts = (value: unknown): string[] => (Array.isArray(value) ? value.map(shown).filter(Boolean) : [])
+
+/** MKC-393 item 4: a stored body that is not a record, with its JSON behind a toggle. */
+function NotARecord({ body }: { body: unknown }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-destructive">This body is not a valid record; it is kept as stored.</p>
+      <Button type="button" variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen((was) => !was)}>
+        {open ? 'Hide the stored JSON' : 'Show the stored JSON'}
+      </Button>
+      {open ? <pre className="max-h-96 overflow-auto rounded-md bg-muted p-2 text-xs whitespace-pre-wrap">{JSON.stringify(body, null, 2)}</pre> : null}
+    </div>
+  )
+}
+
+/** MKC-393 item 4: a body that fails to render shows a short error in its place, never a blank page. */
+class BodyBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <p role="alert" className="text-sm text-destructive">
+          This body could not be shown.
+        </p>
+      )
+    }
+    return this.props.children
+  }
+}
+
+function Section({ title, items }: { title: string; items: ReactNode[] }) {
+  if (items.length === 0) return null
+  return (
+    <div>
+      <h4 className="text-sm font-medium">{title}</h4>
+      <ul className="list-disc pl-5 text-sm">{items}</ul>
+    </div>
+  )
+}
 
 /**
- * A body read-only (review R1): its meters, components and LBS codes, each code with its stated or
- * inferred marker; with `meta`, also its concept, page and operator. Never JSON. A stored body
- * that is not a record (decision 141) is named as such, never a crash.
+ * A body read-only (review R1; MKC-393 item 3: the whole body): its applications, meters with
+ * their types, components, formulas with their provenance, LBS codes (each with its stated or
+ * inferred marker) and footnotes; with `meta`, also its concept, page and operator. Never JSON.
+ * A stored body that is not a record (decision 141; MKC-393: decided from the body alone,
+ * decision 189), or one the caller knows is invalid, is named as such with its JSON behind a
+ * toggle, never shown as a sparse record.
  */
-function RecordBody({ body, meta = false }: { body: unknown; meta?: boolean }) {
-  if (!isFields(body)) return <p className="text-sm text-destructive">This body is not a valid record; it is kept as stored.</p>
+function RecordBody({ body, meta = false, invalid = false }: { body: unknown; meta?: boolean; invalid?: boolean }) {
+  if (invalid || !isFields(body) || !isRecordBody(body)) return <NotARecord body={body} />
   const source = isFields(body.source) ? body.source : {}
-  const codes = fieldsIn(body.lbs).filter((entry) => typeof entry.code === 'string') as unknown as LbsEntry[]
   return (
     <div className="space-y-2">
       {meta ? (
         <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted-foreground">
-          <span>Concept {shown(body.number) || '?'}</span>
-          <span>Page {shown(source.page) || '?'}</span>
+          <span>Concept {shown(body.number)}</span>
+          <span>Page {shown(source.page)}</span>
           <span>{shown(body.operator)}</span>
         </p>
       ) : null}
-      <ul className="list-disc pl-5 text-sm">
-        {fieldsIn(body.meters).map((meter, index) => (
-          <li key={`m${index}`}>
-            <span className="font-mono">{shown(meter.label)}</span> {shown(meter.purpose)}
-            {Array.isArray(meter.directions) ? ` (${meter.directions.map(shown).join(', ')})` : ''}
-            {meter.upstream ? ` under ${shown(meter.upstream)}` : ''}
+      <Section title="Applications" items={texts(body.applications).map((text, index) => <li key={index}>{text}</li>)} />
+      <Section
+        title="Meters and components"
+        items={[
+          ...fieldsIn(body.meters).map((meter, index) => (
+            <li key={`m${index}`}>
+              <span className="font-mono">{shown(meter.label)}</span> {shown(meter.purpose)}
+              {Array.isArray(meter.directions) ? ` (${meter.directions.map(shown).join(', ')})` : ''}
+              {meter.upstream ? ` under ${shown(meter.upstream)}` : ''}
+              {fieldsIn(meter.types).length > 0
+                ? `; types: ${fieldsIn(meter.types)
+                    .map((t) => `${shown(t.band)}: ${shown(t.type)}`)
+                    .join('; ')}`
+                : ''}
+            </li>
+          )),
+          ...fieldsIn(body.components).map((component, index) => (
+            <li key={`c${index}`}>
+              {shown(component.kind)} on {shown(component.attached_to)}
+            </li>
+          )),
+        ]}
+      />
+      <Section
+        title="Formulas"
+        items={fieldsIn(body.formulas).map((formula, index) => (
+          <li key={index}>
+            <span className="font-mono">{shown(formula.expression)}</span> ({shown(formula.provenance)})
           </li>
         ))}
-        {fieldsIn(body.components).map((component, index) => (
-          <li key={`c${index}`}>
-            {shown(component.kind)} on {shown(component.attached_to)}
-          </li>
-        ))}
-      </ul>
-      <LbsCodes codes={codes} />
+      />
+      <LbsCodes codes={fieldsIn(body.lbs) as unknown as LbsEntry[]} />
+      <Section title="Footnotes" items={texts(body.footnotes).map((text, index) => <li key={index}>{text}</li>)} />
     </div>
   )
 }
@@ -92,20 +167,22 @@ function HistoryEntry({ entry }: { entry: RecordHistoryEntry }) {
       </Button>
       {open ? (
         <section aria-label={`Earlier body: ${titleOf(entry.body)}`} className="rounded-md bg-muted/40 p-2">
-          <RecordBody body={entry.body} meta />
+          <BodyBoundary>
+            <RecordBody body={entry.body} meta />
+          </BodyBoundary>
         </section>
       ) : null}
     </li>
   )
 }
 
-function History({ record }: { record: RecordDetail }) {
-  if (record.history.length === 0) return <p className="text-sm text-muted-foreground">No earlier bodies.</p>
+function History({ history }: { history: RecordHistoryEntry[] }) {
+  if (history.length === 0) return <p className="text-sm text-muted-foreground">No earlier bodies.</p>
   return (
     <div className="space-y-1">
       <h3 className="font-medium">Earlier bodies</h3>
       <ol aria-label="History" className="space-y-1 text-sm">
-        {record.history.map((entry) => (
+        {history.map((entry) => (
           <HistoryEntry key={`${entry.body_hash}-${entry.revised_at}`} entry={entry} />
         ))}
       </ol>
@@ -126,7 +203,38 @@ function Findings({ findings }: { findings: Finding[] }) {
   )
 }
 
-function RecordCard({ record, onRevised }: { record: RecordDetail; onRevised: (record: RecordDetail) => void }) {
+/** One record as the card shows it: a committed record (`GET /api/catalogue/{id}`), or one whose
+ * stored body is invalid (MKC-393 item 5: the 409's `body` and `body_hash`; no approval or history). */
+interface Shown {
+  record_id: number
+  concept_key: string
+  body: unknown
+  body_hash: string
+  invalid: boolean
+  approval: { by: string; at: string } | null
+  history: RecordHistoryEntry[]
+}
+
+function fromRecord(record: RecordDetail): Shown {
+  return {
+    record_id: record.record_id,
+    concept_key: record.concept_key,
+    body: record.body,
+    body_hash: record.body_hash,
+    invalid: false,
+    approval: { by: record.approved_by, at: record.approved_at },
+    history: record.history,
+  }
+}
+
+function fromInvalid(recordId: number, conceptKey: string, invalid: InvalidBody): Shown {
+  return { record_id: recordId, concept_key: conceptKey, body: invalid.body, body_hash: invalid.body_hash, invalid: true, approval: null, history: [] }
+}
+
+const BY_SCRIPT =
+  'Its concept number, operator or source can’t be read, so it can only be repaired by script (runbook: "Revise a catalogue record (MKC-288)", "By script").'
+
+function RecordCard({ record, onRevised }: { record: Shown; onRevised: (record: RecordDetail) => void }) {
   const me = useContext(CurrentUser)
   const [form, setForm] = useState<LabelFormState | null>(null)
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -134,6 +242,10 @@ function RecordCard({ record, onRevised }: { record: RecordDetail; onRevised: (r
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const { body } = record
+  const fields = isFields(body) ? body : {}
+  const source = isFields(fields.source) ? fields.source : {}
+  // MKC-393 item 5 (coordinator answer 11): the form can't edit the key the revision checks.
+  const revisable = !record.invalid || keyReadable(body)
 
   async function onSave() {
     if (!form) return
@@ -175,14 +287,18 @@ function RecordCard({ record, onRevised }: { record: RecordDetail; onRevised: (r
         <h2 className="text-lg font-semibold break-words">{titleOf(body)}</h2>
         <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted-foreground">
           <span>Concept {record.concept_key}</span>
-          <span>Page {body.source?.page ?? '?'}</span>
-          <span>{body.operator}</span>
-          <span>
-            Approved by {verifierName(record.approved_by, me)} on {when(record.approved_at)}
-          </span>
+          <span>Page {shown(source.page) || '?'}</span>
+          <span>{shown(fields.operator)}</span>
+          {record.approval ? (
+            <span>
+              Approved by {verifierName(record.approval.by, me)} on {when(record.approval.at)}
+            </span>
+          ) : null}
         </p>
       </header>
-      <RecordBody body={body} />
+      <BodyBoundary key={record.body_hash}>
+        <RecordBody body={body} invalid={record.invalid} />
+      </BodyBoundary>
       {form ? (
         <div className="space-y-4 rounded-lg border p-3">
           <h3 className="text-base font-semibold">Revise the record</h3>
@@ -199,7 +315,7 @@ function RecordCard({ record, onRevised }: { record: RecordDetail; onRevised: (r
               Cancel
             </Button>
           </>
-        ) : (
+        ) : revisable ? (
           <Button
             type="button"
             variant="outline"
@@ -212,6 +328,8 @@ function RecordCard({ record, onRevised }: { record: RecordDetail; onRevised: (r
           >
             Revise
           </Button>
+        ) : (
+          <p className="text-sm">{BY_SCRIPT}</p>
         )}
         {message ? (
           <p className="text-sm" role="status">
@@ -220,19 +338,39 @@ function RecordCard({ record, onRevised }: { record: RecordDetail; onRevised: (r
         ) : null}
       </div>
       <Findings findings={findings} />
-      <History record={record} />
+      {record.invalid ? null : <History history={record.history} />}
     </article>
   )
 }
 
 interface Listed {
-  concept: CatalogueConcept
+  record_id: number
+  concept_key: string
+  label: string
+  title: string
   operator: string
+  /** MKC-393 item 5: named in the catalogue's `invalid`, so not in the lists. */
+  invalid: boolean
+}
+
+function listedOf(catalogue: Catalogue): Listed[] {
+  const valid = catalogue.operators.flatMap((o) =>
+    o.concepts.map((c) => ({ record_id: c.record_id, concept_key: c.concept_key, label: c.number, title: c.title, operator: o.operator_id, invalid: false })),
+  )
+  const invalid = (catalogue.invalid ?? []).map((r) => ({
+    record_id: r.record_id,
+    concept_key: r.concept_key,
+    label: r.concept_key,
+    title: 'Stored body not readable as a record',
+    operator: '',
+    invalid: true,
+  }))
+  return [...valid, ...invalid]
 }
 
 export function RecordsPanel() {
   const [records, setRecords] = useState<Listed[] | null>(null)
-  const [details, setDetails] = useState<Record<string, RecordDetail>>({})
+  const [details, setDetails] = useState<Record<string, Shown>>({})
   const [selected, setSelected] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [failed, setFailed] = useState<Record<string, string>>({})
@@ -243,11 +381,11 @@ export function RecordsPanel() {
     fetchCatalogue()
       .then((catalogue) => {
         if (!active) return
-        const listed = catalogue.operators.flatMap((o) => o.concepts.map((concept) => ({ concept, operator: o.operator_id })))
+        const listed = listedOf(catalogue)
         setRecords(listed)
         const wanted = readParam('key')
-        const start = listed.find((r) => String(r.concept.record_id) === wanted) ?? listed[0]
-        if (start) setSelected(String(start.concept.record_id))
+        const start = listed.find((r) => String(r.record_id) === wanted) ?? listed[0]
+        if (start) setSelected(String(start.record_id))
       })
       .catch((caught: unknown) => {
         if (active) setError(caught instanceof Error ? caught.message : String(caught))
@@ -260,14 +398,21 @@ export function RecordsPanel() {
   useEffect(() => {
     if (selected === null || requested.current.has(selected)) return
     requested.current.add(selected)
+    const conceptKey = records?.find((r) => String(r.record_id) === selected)?.concept_key ?? ''
     fetchRecord(Number(selected))
-      .then((detail) => setDetails((all) => ({ ...all, [selected]: detail })))
+      .then((detail) => setDetails((all) => ({ ...all, [selected]: fromRecord(detail) })))
       .catch((caught: unknown) => {
+        // MKC-393 item 5: an invalid stored body is a known state, shown with its body.
+        const invalid = invalidBodyOf(caught)
+        if (invalid) {
+          setDetails((all) => ({ ...all, [selected]: fromInvalid(Number(selected), conceptKey, invalid) }))
+          return
+        }
         // Review N3: the error stands in place of this record only; the list stays.
         requested.current.delete(selected)
         setFailed((all) => ({ ...all, [selected]: caught instanceof Error ? caught.message : String(caught) }))
       })
-  }, [selected])
+  }, [selected, records])
 
   function select(key: string) {
     setSelected(key)
@@ -279,20 +424,28 @@ export function RecordsPanel() {
   if (records.length === 0 || selected === null) return <p className="text-muted-foreground">No committed records yet.</p>
   const record = details[selected]
   if (!record && !failed[selected] && Object.keys(details).length === 0) return <p className="text-muted-foreground">Loading the record…</p>
+  const count = records.filter((r) => !r.invalid).length
+  const invalidCount = records.length - count
 
   return (
     <MasterDetail
       name="Catalogue records"
-      items={records.map(({ concept, operator }) => ({
-        key: String(concept.record_id),
-        label: `Concept ${concept.number}`,
-        detail: details[String(concept.record_id)] ? titleOf(details[String(concept.record_id)].body) : concept.title,
-        status: operator,
-        done: true,
-      }))}
+      items={records.map((listed) => {
+        const key = String(listed.record_id)
+        const detail = details[key]
+        const invalid = detail ? detail.invalid : listed.invalid
+        const operator = listed.operator || (detail && isFields(detail.body) ? shown(detail.body.operator) : '')
+        return {
+          key,
+          label: `Concept ${listed.label}`,
+          detail: detail ? titleOf(detail.body) : listed.title,
+          status: invalid ? 'invalid' : operator,
+          done: !invalid,
+        }
+      })}
       selected={selected}
       onSelect={select}
-      progress={`${records.length} ${records.length === 1 ? 'committed record' : 'committed records'}`}
+      progress={`${count} ${count === 1 ? 'committed record' : 'committed records'}${invalidCount > 0 ? `, ${invalidCount} invalid` : ''}`}
     >
       {failed[selected] && !record ? (
         <p role="alert" className="text-destructive">
@@ -302,7 +455,7 @@ export function RecordsPanel() {
         <RecordCard
           key={record.record_id}
           record={record}
-          onRevised={(saved) => setDetails((all) => ({ ...all, [String(saved.record_id)]: saved }))}
+          onRevised={(saved) => setDetails((all) => ({ ...all, [String(saved.record_id)]: fromRecord(saved) }))}
         />
       ) : (
         <p className="text-muted-foreground">Loading the record…</p>

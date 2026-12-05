@@ -6,8 +6,10 @@ paragraph (`RetrievedChunk.named`) or its cosine to the query reaches the floor
 (`MKC_RAG_MIN_COSINE`, default `DEFAULT_MIN_COSINE`). A shared word alone is not enough: the
 keyword side ORs the query's terms, so a word like "gilt" matches most of a law.
 
-"Ask why" (decision 127): `answer_why` loads the approved record by key, retrieves passages for
-the question and keeps the relevant ones. With none, the answer is `not_covered` and no model
+"Ask why" (decision 127): `answer_why` loads the approved record by key, then reads and checks
+its prompt before it spends anything (decision 185: a missing or broken prompt raises
+`PromptUnavailableError` with no embedding, guard decision or model call), retrieves passages
+for the question and keeps the relevant ones. With none, the answer is `not_covered` and no model
 is called. Otherwise one model call (role `explain`, schema `AnswerDraft`) gets the policy as a
 fixed system message and the question, the record and the passages as data in the user
 message. The policy is then enforced in code, whatever the model returned: only passages that
@@ -20,21 +22,26 @@ still goes to the model, inside its wrapper, with `FLAGGED_NOTE` before it; it i
 `flagged`, never dropped. No decision client, or a guard that raises: `not_checked`.
 
 Legal reasons (feature 72, decisions 128, 135 and 136): `find_legal_reasons` searches with a
-query built from the site facts (`legal_query`). Its model calls are one query embedding and
-up to three guard decisions (the injection guard, one per relevant passage; chat-model calls
-on the default `llm` decision backend). `legal_reasons_within` runs it in a bounded pool with
-its own session under one overall deadline (`MKC_LEGAL_REASONS_DEADLINE_SECONDS`). It never
-fails the recommendation: a search that cannot run, an expired deadline or a busy pool is
-`unavailable`. The recommend route searches only when a concept is recommended.
+query built from the recommended concepts and the site facts (`legal_query`, decision 192)
+and ranks a pure definitions list behind the specific passages unless the query names one of
+its terms (`definitions_last`, decision 193). Each passage carries its excerpt (decision
+191). Its model calls are one query embedding and up to three guard decisions (the injection
+guard, one per relevant passage; chat-model calls on the default `llm` decision backend).
+`legal_reasons_within` runs it in a bounded pool of daemon threads (decision 186: a hung call
+never holds the interpreter's exit) with its own session under one overall deadline
+(`MKC_LEGAL_REASONS_DEADLINE_SECONDS`). It never fails the recommendation: a search that
+cannot run, an expired deadline or a busy pool is `unavailable`. The recommend route searches
+only when a concept is recommended.
 """
 
+import itertools
 import json
 import logging
 import re
 import threading
 import time
-from collections.abc import Sequence
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable, Sequence
+from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -54,6 +61,7 @@ from mkc.decision.wiring import guard_text
 from mkc.models.client import ModelClient
 from mkc.models.types import Message
 from mkc.rag.embeddings import QueryEmbedder
+from mkc.rag.excerpt import excerpt
 from mkc.rag.passages import Guard, LegalReasons, QuotedPassage
 from mkc.rag.retriever import RetrievedChunk, retrieve, screen
 
@@ -187,9 +195,11 @@ def _screen(
 
 
 def _quote(
-    session: Session, chunks: Sequence[RetrievedChunk], guards: Sequence[Guard]
+    session: Session, chunks: Sequence[RetrievedChunk], guards: Sequence[Guard], query: str
 ) -> list[_Found]:
-    """Each chunk with its corpus document; the quote is the stored text, unchanged."""
+    """Each chunk with its corpus document; the quote is the stored text, unchanged, and the
+    excerpt its sentences that best match `query`, the search it was found with (decision
+    191)."""
     if not chunks:
         return []
     docs = {
@@ -205,6 +215,7 @@ def _quote(
                 url=docs[chunk.chunk_id].url,
                 source_ref=chunk.source_ref,
                 quote=chunk.text,
+                excerpt=excerpt(chunk.text, query),
                 guard=guard,
             ),
         )
@@ -219,9 +230,37 @@ def _min_cosine(min_cosine: float | None) -> float:
 # --- legal reasons (feature 72) -------------------------------------------------------------
 
 
-def legal_query(facts: SiteFacts) -> str:
-    """The search for a site's legal reasons, from its facts (German, like the corpus)."""
+PURPOSE_WORDS: dict[str, str] = {
+    "Bezug": "Bezug",
+    "Einspeisung": "Einspeisung",
+    "Zweirichtung": "Zweirichtungszähler",
+    "Erzeugung": "Erzeugungsmessung",
+    "Abgrenzung": "Abgrenzungsmessung Abgrenzung",
+    "sVE": "steuerbare Verbrauchseinrichtung",
+    "Summenzähler": "Summenzähler",
+}
+"""A word for each meter purpose (decision 192); only an `Abgrenzung` meter adds "Abgrenzung"."""
+
+
+def _cut(query: str, limit: int = MAX_QUESTION_CHARS) -> str:
+    """`query` cut to `limit` characters at the last space before it (decision 192)."""
+    if len(query) <= limit:
+        return query
+    head = query[: limit + 1]
+    space = head.rfind(" ")
+    return (head[:space] if space > 0 else query[:limit]).rstrip()
+
+
+def legal_query(facts: SiteFacts, concept: Concept | Sequence[Concept] | None = None) -> str:
+    """The search for a site's legal reasons (German, like the corpus). Without a concept, from
+    its facts (MKC-51). With the recommended concept, or several in the recommendation's
+    order (decision 192): every title verbatim, then a word for each meter purpose, then the
+    facts, each part once, cut to `MAX_QUESTION_CHARS` (titles first, then purposes, then
+    facts)."""
+    concepts = [] if concept is None else [concept] if isinstance(concept, Concept) else concept
     parts = ["Messstellenbetrieb Messkonzept"]
+    parts += [c.body.title for c in concepts]
+    parts += [PURPOSE_WORDS[m.purpose] for c in concepts for m in c.body.meters]
     for sve in facts.sve:
         words = f"steuerbare Verbrauchseinrichtung {SVE_WORDS[sve.type]}".strip()
         parts.append(f"§ 14a {words} Modul {sve.modul14a}" if sve.modul14a else words)
@@ -229,7 +268,53 @@ def legal_query(facts: SiteFacts) -> str:
         parts.append("Erzeugungsanlage Photovoltaik Einspeisung")
     if facts.battery is not None and facts.battery.present:
         parts.append("Stromspeicher Batterie")
-    return " ".join(dict.fromkeys(parts))
+    return _cut(" ".join(dict.fromkeys(p for p in parts if p.strip())))
+
+
+def recommended_concepts(session: Session, record_keys: Sequence[str]) -> list[Concept]:
+    """The approved records with these keys, in their order; a key with no record is left
+    out (decision 192)."""
+    operators = dict.fromkeys(key.split(":", 1)[0] for key in record_keys)
+    by_key = {c.record_key: c for op in operators for c in load_concepts(session, op)}
+    return [by_key[key] for key in dict.fromkeys(record_keys) if key in by_key]
+
+
+_DEFINITIONS_OPENING = re.compile(r"\s*Im Sinne (?:dieses|dieser) ")
+_DEFINED_TERM = re.compile(r"(?:^|\s)\d+[a-z]?\.\s+([^\W\d_][\w-]*)")
+_WORD = re.compile(r"[^\W_]+")
+
+
+def defined_terms(chunk_text: str) -> list[str]:
+    """The terms a pure definitions list defines (decision 193), empty for any other chunk.
+    A definitions list is told by its shape, not its reference: the heading line names
+    "Begriffsbestimmungen", or the Absatz opens "Im Sinne dieses Gesetzes" (or "dieser
+    Verordnung"), and at least two numbered items follow; each item's term is the word that
+    opens it ("6. Zählpunkt ...")."""
+    heading, _, body = chunk_text.partition("\n")
+    if "Begriffsbestimmung" not in heading and not _DEFINITIONS_OPENING.match(body):
+        return []
+    terms = _DEFINED_TERM.findall(body)
+    return terms if len(terms) >= 2 else []
+
+
+TERM_ENDING = 2
+"""How many letters an inflection may add to a defined term in the query (decision 193)."""
+
+
+def _names_a_term(query: str, terms: Sequence[str]) -> bool:
+    """A query word is a defined term, or the term with an inflection ending of at most
+    `TERM_ENDING` letters ("Zählpunkte" names "Zählpunkt"; "Messstellenbetrieb", in every
+    legal-reasons query, does not name "Messstelle")."""
+    words = [w.casefold() for w in _WORD.findall(query)]
+    folded = [t.casefold() for t in terms]
+    return any(w.startswith(t) and len(w) - len(t) <= TERM_ENDING for t in folded for w in words)
+
+
+def definitions_last(chunks: Sequence[RetrievedChunk], query: str) -> list[RetrievedChunk]:
+    """`chunks` with every pure definitions list whose terms `query` does not name moved
+    behind the others, each group in its own order (decision 193)."""
+    lists = [c for c in chunks if (t := defined_terms(c.text)) and not _names_a_term(query, t)]
+    return [c for c in chunks if c not in lists] + lists
 
 
 def find_legal_reasons(
@@ -240,8 +325,11 @@ def find_legal_reasons(
     decisions: DecisionClient | None,
     min_cosine: float | None = None,
     until: float | None = None,
+    record_keys: Sequence[str] = (),
 ) -> LegalReasons:
-    """The relevant passages for the site, quoted with their sources. Never raises: a search
+    """The relevant passages for the site and its recommended concepts (`record_keys`, loaded
+    here so a failed load is `unavailable`, decision 192), best first, quoted with their
+    sources. Never raises: a search
     that cannot run (no embedder, a provider or database error) is `unavailable`. The search
     runs in a savepoint, so a database error leaves the caller's transaction usable. Past
     `until` (a `time.monotonic()` value) it asks no further guard decision: `unavailable`."""
@@ -249,14 +337,16 @@ def find_legal_reasons(
         return LegalReasons(status="unavailable")
     try:
         with session.begin_nested():
-            relevant = _relevant(
-                session, legal_query(facts), LEGAL_K, embedder, _min_cosine(min_cosine)
+            concepts = recommended_concepts(session, record_keys)
+            query = legal_query(facts, concept=concepts)
+            relevant = definitions_last(
+                _relevant(session, query, LEGAL_K, embedder, _min_cosine(min_cosine)), query
             )
         if not relevant:
             return LegalReasons(status="not_covered")
         guards = _screen(relevant, decisions, until=until)
         with session.begin_nested():
-            found = _quote(session, relevant, guards)
+            found = _quote(session, relevant, guards, query)
     except Exception as error:
         # The class only: a provider or database message can quote the query.
         log.warning("legal reasons unavailable: %s", type(error).__name__)
@@ -265,11 +355,42 @@ def find_legal_reasons(
 
 
 SEARCH_WORKERS = 2
-"""Searches that may run at once (decision 135). A call that outlives its deadline keeps its
-worker until the provider's own timeout ends it; with every worker busy, a new request is
-`unavailable` at once instead of waiting in a queue."""
+"""Searches that may run at once (decisions 135 and 186). A call that outlives its deadline
+keeps its worker thread, its session and one database connection until the provider's own
+timeout ends it; with every worker busy, a new request is `unavailable` at once instead of
+waiting in a queue."""
 
-_pool = ThreadPoolExecutor(max_workers=SEARCH_WORKERS, thread_name_prefix="legal-reasons")
+
+class _DaemonPool:
+    """Runs each submitted search on its own daemon thread (decision 186); `_slots` bounds
+    how many run at once. The stdlib `ThreadPoolExecutor` joins its non-daemon workers in
+    `threading._shutdown`, before any `atexit` handler, so one hung search would hold the
+    interpreter's exit (a pod's shutdown) until the provider's timeout. A daemon thread
+    still running at exit ends with the process; the search only reads."""
+
+    def __init__(self, name: str) -> None:
+        self._name = name
+        self._count = itertools.count(1)
+
+    def submit[T](self, fn: Callable[[], T]) -> Future[T]:
+        future: Future[T] = Future()
+
+        def run() -> None:
+            if not future.set_running_or_notify_cancel():
+                return
+            try:
+                result = fn()
+            except BaseException as error:
+                future.set_exception(error)
+            else:
+                future.set_result(result)
+
+        name = f"{self._name}-{next(self._count)}"
+        threading.Thread(target=run, name=name, daemon=True).start()
+        return future
+
+
+_pool = _DaemonPool("legal-reasons")
 _slots = threading.BoundedSemaphore(SEARCH_WORKERS)
 
 
@@ -281,6 +402,7 @@ def legal_reasons_within(
     decisions: DecisionClient | None,
     deadline: float,
     min_cosine: float | None = None,
+    record_keys: Sequence[str] = (),
 ) -> LegalReasons:
     """`find_legal_reasons` with one overall deadline (`MKC_LEGAL_REASONS_DEADLINE_SECONDS`,
     decision 135). The search runs in the bounded pool with its own session on `bind`, never
@@ -303,6 +425,7 @@ def legal_reasons_within(
                     decisions=decisions,
                     min_cosine=min_cosine,
                     until=until,
+                    record_keys=record_keys,
                 )
         finally:
             _slots.release()
@@ -376,10 +499,11 @@ def record_data(concept: Concept) -> dict[str, Any]:
     )
 
 
-def build_messages(question: str, concept: Concept, found: Sequence[_Found]) -> list[Message]:
+def build_messages(
+    question: str, concept: Concept, found: Sequence[_Found], prompt: Prompt
+) -> list[Message]:
     """The fixed policy as the system message; the question, the record and the passages as
     data in the user message. A flagged passage gets `FLAGGED_NOTE` before its wrapper."""
-    prompt = load_prompt()
     record = record_data(concept)
     lines = [prompt.instruction, _data("question", question), _data("approved_record", record)]
     for item in found:
@@ -441,14 +565,16 @@ def answer_why_sourced(
 ) -> SourcedAnswer:
     """`answer_why`, with the passages and the record sent to the model (MKC-52)."""
     concept = load_record(session, record_key)
+    prompt = load_prompt()  # before any spend (decision 185)
     if embedder is None:
         raise EmbedderUnavailableError("no query embedder is configured")
     record = record_data(concept)
     relevant = _relevant(session, question, WHY_K, embedder, _min_cosine(min_cosine))
     if not relevant:
         return SourcedAnswer(not_covered(), (), record)
-    found = _quote(session, relevant, _screen(relevant, decisions))
-    reply = client.chat_structured("explain", build_messages(question, concept, found), AnswerDraft)
+    found = _quote(session, relevant, _screen(relevant, decisions), question)
+    messages = build_messages(question, concept, found, prompt)
+    reply = client.chat_structured("explain", messages, AnswerDraft)
     answer = ground(AnswerDraft.model_validate(reply.parsed), found, concept)
     return SourcedAnswer(answer, tuple(item.chunk for item in found), record)
 
@@ -463,10 +589,11 @@ def answer_why(
     decisions: DecisionClient | None,
     min_cosine: float | None = None,
 ) -> GroundedAnswer:
-    """A grounded answer to "why" about an approved record. Raises `UnknownRecordError`,
-    `EmbedderUnavailableError`, `PromptUnavailableError`, a database error, or the
-    `ModelError` of a failed embedding or model call;
-    "not covered" only when the search ran and found nothing relevant."""
+    """A grounded answer to "why" about an approved record. Raises `UnknownRecordError` (before
+    the prompt is read), `PromptUnavailableError` (before any embedding, guard decision or
+    model call), `EmbedderUnavailableError`, a database error, or the `ModelError` of a failed
+    embedding or model call; "not covered" only when the search ran and found nothing
+    relevant."""
     return answer_why_sourced(
         session,
         record_key,

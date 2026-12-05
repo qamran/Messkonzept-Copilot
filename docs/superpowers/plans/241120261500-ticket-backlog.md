@@ -1231,6 +1231,86 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Items 1–6 done or each closed with a reason in the PR.
 - **As built (decisions 171 to 173):** after a failed E4 arm no further arm starts; a baseline attempt counts the earlier attempts' billed (`live` and `record`) model cost in `run_log` (amends decision 60 (3)); the E3/E7 sets stay out of the image and MKC-365 runs E3 and E7 from a checkout. Mutation pass by the test agent before the first push (decision 162).
 
+### MKC-457: Evaluation runner follow-ups from PR #456
+
+- **Goal:** close the small gaps the PR #456 review left in the evaluation runners before MKC-365's live run.
+- **Scope (review comment 7414716560, notes 1–7):** (1) `mkc run resume --inline` resumes and leases in one transaction; (2) a failed E4 arm's run left `running`: documented (E4 on its own database with no worker); (3) report files created exclusively; (4) the `run_log.mode` comment in `backend/src/mkc/db/models.py` (`live` and `record`); (5) lane A's copy of answer 6 (`--questions` -> `--set`); (6) mutant M13 run, gap test added; (7) the committed scripted E4 report: documented, not regenerated. Lane A, wave 12, decisions 174 to 176; sub-issues MKC-457.1 to 457.3 (`#459`–`#461`).
+- **Depends on:** MKC-436 (done). Before MKC-365.
+- **Interfaces:** `resume_run(session, run_id, *, lease_owner=None, lease_seconds=0.0)`, `LeasedElsewhere`; `mkc.eval.report.write_files(out_dir, suite, files, *, now)` and `report_files(report, *, now)`; `write_report` and `write_e4` unchanged in their signatures and names.
+- **Test:** red first for items 1, 3 and 6 (no live call); items 2, 4, 5 and 7 are docs.
+- **Success criteria:**
+  - [ ] Items 1–7 done or each closed with a reason.
+- **As built (decisions 174 to 176):** a lease another owner holds is refused with exit 1 in every resumable state, `stopped` included; a taken E4 chart name moves all three files to the next stem. Mutation pass by the test agent before the first push (decision 162).
+
+### MKC-452: E8 form 422 instead of 500 for anchors
+
+- **Goal:** the E8 form answers 422, never 500, for every set file it can't safely change.
+- **Scope (PR #451 review comment 7412046941, notes 1–5):** (1) `_write_answer` in `backend/src/mkc/api/eval_sets.py` composes the cut text inside the `try` around the strict re-read, so an anchor on the answered null line that an alias elsewhere uses (`verified: &n null`, `*n` in another item) is the layout check's 422, not a 500; (2) the dash-line null on the list's first item is pinned (422 at the route, `_cut_nulls` returns None: mutant M5); (3) notes 3–5 (the whole-file strict re-read names the answered item, `<<` merge keys refused, comment placement) are known limits in the runbook's "E8 disagreements form (MKC-355)" section. Tests in `backend/tests/eval/test_e8_form_422.py`. Lane C, wave 12; decisions 177–178 not used; sub-issue MKC-452.1 (`#463`).
+- **Depends on:** MKC-440 (done).
+- **Interfaces:** consumes `mkc.api.eval_sets` (`_cut_nulls`, `_insert`, `_StrictLoader`); `POST /api/eval/disagreements/{set}/{id}` answers 422 for those files.
+- **Test:** red first for 1 (500 before the fix); pinning tests for 2.
+- **Success criteria:**
+  - [ ] Both cases answer 422 with the file unchanged; the known limits are in the runbook.
+
+### MKC-437: E5 safeguard suite follow-ups
+
+- **Goal:** close the E5 safeguard suite's gaps the PR #435 review found.
+- **Scope (review comment 7396923689, notes 2–9):** (1) the per-reply cap as the `Limits` field `max_calls_reply` (from the executor's `Settings`), refusals beyond it answer their own code `reply_call_cap` and are traced as a `ToolTrace`; (2) `MKC_ITEM_MAX_CALLS_PER_REPLY` in the runbook's "Limits and retries" table; (3) `mkc eval e5` refuses a database with runs unless `--allow-existing-runs`, like E4; (4) sabotage tests for the six cases without one; (5) the corrective re-prompt test drives the production path (and `>`); (6) MKC-365 watches the cap on legitimate traffic (a line in #365's body); (7) the lane H file's "In progress" wording. Lane H, wave 12, decisions 179 to 181; sub-issues MKC-437.1 to 437.3 (`#465`–`#467`).
+- **Depends on:** MKC-33 (done).
+- **Interfaces:** `Limits.max_calls_reply`; `run_item` and `process_run` without `max_calls_reply`; `mkc.harness.loop.reply_call_cap(limits)`; the tool error code `reply_call_cap` (a refusal); `ToolRegistry.trace`; `mkc eval e5 --allow-existing-runs`; `mkc.eval.e5.runs_held`.
+- **Test:** each item gets a test that fails without the fix (no live call); item 2 a runbook check (`test_mkc437_docs.py`); item 7 is the lane file's wording, no test.
+- **Success criteria:**
+  - [ ] Items 1–5 and 7 done, each with a red-first test; item 6 written into MKC-365.
+- **As built (decisions 179 to 181):** the corrective re-prompts of `infer.infer_lbs` and `diagram.read_image` escaped `<` but not `>`; both escape `>` now (in lane A's `infer.py` and `diagram.py`). E9 keeps its own refusal set, so its `refused` count leaves `reply_call_cap` out (a follow-up). Mutation pass by the test agent before the first push (decision 162).
+
+### MKC-438: Public demo follow-ups
+
+- **Goal:** the public demo's open points from the PR #428 review.
+- **Scope (review comment 7394112710):** (1) a home-page link to `/demo`; (2) the rate limiter's table stays bounded, decision 156's wording corrected; (3) the per-replica limit documented; (4) a runbook line that the `X-Forwarded-For` handling relies on Traefik replacing the header, and the two-network check's steps (its result is the coordinator's, after the deploy); (5) `DemoPage` loads the examples apart from the catalogue and the comparison, `ExamplesCache` computes outside its lock; (6) a demo site that ends `none`; (7) lane F's MKC-43 red-run stamp. Lane F, wave 12, decisions 182 to 184; sub-issues MKC-438.1 to 438.3 (`#469`–`#471`).
+- **Depends on:** MKC-43 (done).
+- **Interfaces:** `mkc.api.public.RateLimiter`, `ExamplesCache`, `DEFAULT_SITES`; `HomePage`, `DemoPage`.
+- **Test:** red first for 1, 2, 5 and 6 (`backend/tests/public/test_public_limiter_bounded.py`, `test_examples_cache_lock.py`, `test_demo_none_example.py`; `frontend/src/pages/HomePage.demo.test.tsx`, `src/pages/demo/DemoPage.examples.test.tsx`); 3, 4 and 7 are docs.
+- **Success criteria:**
+  - [ ] Items 1–7 done or each closed with a reason.
+- **As built (decisions 182 to 184):** every new limiter window, a first-time client's included, drops the windows that are over (no size cap); the examples cache computes outside its lock with no single-flight; the page shows the comparison and the catalogue whatever the examples route answers, with an alert in the examples region when it fails; `DEFAULT_SITES` gains `berlin-heat-pump-modul1` (a heat pump under Modul 1, which no Berlin rule names). The home page links `/demo` with a plain anchor. The runbook's "Public demo" section names the per-replica limit (`api.replicas: 1` in production), the Traefik header rule and the two-network check's steps. Mutation pass by the test agent before the first push (decision 162).
+
+### MKC-392: Ask why reads its prompt first; the legal-reasons pool's shutdown
+
+- **Goal:** "ask why" and the legal reasons spend nothing they don't need and never hold up a shutdown.
+- **Scope (PR #385 review comment 7376329472, notes 1–5):** (1) `answer_why` reads and checks its prompt before the query embedding and the guard decisions; (2) a call that outlives the deadline holds one database connection, named in ADR 004 and the runbook (the status doc's line is the coordinator's); (3) the legal-reasons pool never holds a pod's shutdown; (4) the "at once" refusal bound tightened so MKC-367's surviving mutant dies; (5) decision 135's "677 ms" reworded as one whole question's retrieval. Lane D, wave 12, decisions 185 and 186 (187 not used); sub-issues MKC-392.1 to 392.3 (`#473`–`#475`).
+- **Depends on:** MKC-367 (done).
+- **Interfaces:** `mkc.rag.answer.answer_why` and `legal_reasons_within` unchanged; `build_messages` takes the loaded `Prompt`; `_pool.submit(fn)` returns a `concurrent.futures.Future`.
+- **Test:** red first for 1 and 3 (`backend/tests/rag/test_why_prompt_first.py`, `test_legal_reasons_pool_bounds.py`, `test_legal_reasons_daemon_pool.py`); 4 is pinned in `test_legal_reasons_pool_bounds.py`; 2 and 5 are docs.
+- **Success criteria:**
+  - [ ] A broken prompt answers 503 with no model call.
+  - [ ] Shutdown with a hung call is bounded and documented.
+- **As built (decisions 185 and 186):** the prompt is read right after the record (an unknown record is still 404 first); `_pool` starts one daemon thread per accepted search, bounded by the unchanged `_slots`, because the stdlib executor joins its non-daemon workers before any `atexit` handler. Mutation pass by the test agent before the first push (decision 162).
+
+### MKC-393: Review and rule pages: Clerk ids and odd stored bodies
+
+- **Goal:** the review and rule pages never show raw Clerk ids or crash on an odd stored body.
+- **Scope (PR #378 review comment 7374180833 notes 2–3; PR #386 round 2 comment 7377517985 N5–N6, round 1 N1):** (1) "Sent to review by" uses MKC-311's name rule; (2) `RequireAdmin`'s bounce to `/sign-in` keeps the full path and query; (3) the read-only record view shows applications, formulas, footnotes and meter types; (4) an earlier body that is not a record reads "not a valid record", `LbsCodes` never throws or shows "stated" without provenance, an error boundary per body; (5) records listed in `invalid` appear in "Catalogue records" and can be revised there. Lane B (the ticket spans lanes A and B), wave 12, decisions 188 to 190; sub-issues MKC-393.1 to 393.3 (`#477`–`#479`).
+- **Depends on:** MKC-311, MKC-288 (done).
+- **Interfaces:** the admin-only 409 of `GET /api/catalogue/{record_id}`: `detail` = `{message, record_id, body_hash, body}`; `frontend/src/lib/returnTarget.ts` (`safeReturnTarget`, `signInPath`), `frontend/src/lib/recordBody.ts` (`isRecordBody`, `keyReadable`), `CatalogueRefused` and `invalidBodyOf` in `frontend/src/lib/catalogue.ts`; `LbsCodes` stays exported from `EntryCard`.
+- **Test:** red first for every item (`AdvisorRulesPage.sentBy`, `App.signInReturn`, `ReviewPage.records.fullBody`, `.invalidBody`, `.boundary`, `.invalidListed`, `.invalidScript`, `LbsCodes.odd`; `backend/tests/catalogue/test_invalid_record_detail_body.py`, `test_review_pages_docs.py`).
+- **Success criteria:**
+  - [ ] No raw Clerk id on either page.
+  - [ ] An invalid earlier body never crashes the page and never shows "stated" without provenance.
+- **As built (decisions 188 to 190):** the return target travels as Clerk's `redirect_url` query parameter and reaches `<SignIn>` as `forceRedirectUrl` only when it is a same-site path. The page decides from the body alone whether it is a record (a structural check, not the schema). An invalid record whose concept number, operator or source can't be read is listed and shown, but says it can only be repaired by script (coordinator answer 11); an editable key in the form is a follow-up. Mutation pass by the test agent before the first push (decision 162).
+
+### MKC-394: Legal reasons, short and specific to the concept
+
+- **Goal:** the legal reasons under a recommendation are short and specific to the concept.
+- **Scope (the user's MKC-317 try in production, 03.12.2026: concepts 4.2 and 5.2 both showed MsbG § 2, § 3 Abs. 2 and § 60 Abs. 3 as whole Absätze):** (1) a short excerpt per passage, the full Absatz behind "Show all"; (2) the query uses the recommended concept (title, meter purposes) and the confirmed facts; (3) a pure definitions list (§ 2) ranks below a specific passage unless the query names a defined term. Lane D, wave 12, decisions 191 to 193; sub-issues MKC-394.1 to 394.4 (`#481`–`#484`).
+- **Depends on:** MKC-51, MKC-367 (done).
+- **Interfaces:** `mkc.rag.excerpt.excerpt(text, query)`, `MAX_EXCERPT_CHARS`; `QuotedPassage.excerpt` (additive); `legal_query(facts, concept=None)` (one `Concept` or several); `find_legal_reasons` and `legal_reasons_within` take `record_keys`; `defined_terms`, `definitions_last`; frontend `QuotedPassage.excerpt?`.
+- **Test:** red first for every item (`backend/tests/rag/test_legal_excerpt.py`, `test_legal_query_concept.py`, `test_legal_query_concepts.py`, `test_legal_definitions_rank.py`, `test_legal_definitions_rank_concept.py`; `frontend/src/components/advisor/WhyPanel.excerpt.test.tsx`).
+- **Success criteria:**
+  - [ ] Each passage shows a bounded excerpt, the full text on demand.
+  - [ ] The query uses the recommended concept and its facts.
+  - [ ] Checked on replay or fixtures; one live smoke check only with the coordinator's go.
+- **As built (decisions 191 to 193):** the route passes the recommended record keys and the search loads the concepts in its own never-fail block; an ambiguous result names every concept, titles first. The definitions list is told by its shape and reordered within the three passages, not dropped. The excerpt is built from the query each passage was found with, so "ask why" passages carry one too and share the toggle. No live call (MKC-365 checks it live). Mutation pass by the test agent before the first push (decision 162).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |

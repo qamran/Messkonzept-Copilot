@@ -32,6 +32,7 @@ keys: run E4 on a database of its own (runbook).
 """
 
 import csv
+import io
 import os
 import time
 from collections import Counter
@@ -44,7 +45,7 @@ from sqlalchemy import func, select, tuple_
 from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.db.models import Approval, Draft, Item, Run, RunLog
-from mkc.eval.report import write_report
+from mkc.eval.report import report_files, write_files
 from mkc.harness.baseline import RunMemory
 from mkc.harness.faults import FaultInjector, FaultPlan, InjectedKill
 from mkc.harness.limits import Limits
@@ -462,11 +463,11 @@ def _counts(
 
 def write_e4(report: Mapping[str, Any], out_dir: Path, *, now: datetime) -> tuple[Path, ...]:
     """Write `<stem>-e4.json` and `.md` (as every eval report, `mkc.eval.report`) and the chart
-    data `<stem>-e4-chart.csv` (one row per arm and mode, columns `CHART_COLUMNS`)."""
-    json_path, md_path = write_report(report, out_dir, now=now)
-    chart_path = json_path.with_name(json_path.stem + "-chart.csv")
-    with chart_path.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(CHART_COLUMNS), lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(report["chart"])
-    return json_path, md_path, chart_path
+    data `<stem>-e4-chart.csv` (one row per arm and mode, columns `CHART_COLUMNS`). All three
+    are created exclusively on one stem; a taken name moves all three to the next (MKC-457)."""
+    chart = io.StringIO()
+    writer = csv.DictWriter(chart, fieldnames=list(CHART_COLUMNS), lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(report["chart"])
+    files = [*report_files(report, now=now), ("-chart.csv", chart.getvalue(), "")]
+    return tuple(write_files(out_dir, report["suite"], files, now=now))

@@ -10,7 +10,10 @@
 - Fault plans (`--faults FILE --plan NAME`) only come in here, never from a setting, and
   only with `--inline` (the worker never injects). An injected kill exits with 137 after the
   lease is released, so `resume` can go on at once; so does Ctrl-C, with 130.
-- `start --inline` creates the run leased to this process, so no worker takes it first.
+- `start --inline` creates the run leased to this process, so no worker takes it first;
+  `resume --inline` leases it in the resume's own transaction and refuses (exit 1, naming
+  the holder) a run whose lease another owner holds and has not expired (MKC-457, decision
+  174).
 
 Exit codes: 0 done (or `awaiting_approval`), 1 refused (no such run, wrong state, leased
 elsewhere), 2 bad input, 3 an inline run ended `stopped`, 4 an inline run was left `running`
@@ -38,8 +41,16 @@ from mkc.extraction.storage import LOCAL_CACHE_DIR
 from mkc.harness.faults import FaultInjector, InjectedKill, load_fault_plans
 from mkc.harness.limits import run_usage
 from mkc.harness.mode import HarnessMode
-from mkc.harness.start import ItemSpec, RunOperationError, start_run
-from mkc.harness.states import RunState, transition
+from mkc.harness.start import (
+    CannotResume,
+    ItemSpec,
+    LeasedElsewhere,
+    NoSuchRun,
+    RunOperationError,
+    resume_run,
+    start_run,
+)
+from mkc.harness.states import RunState
 from mkc.harness.storage import FileBlobStore, storage_from_settings
 from mkc.models.client import ModelClient
 from mkc.worker.executor import default_owner
@@ -205,23 +216,24 @@ def start(
 def resume(
     run_id: int, inline: InlineOpt = False, faults: FaultsOpt = None, plan: PlanOpt = None
 ) -> None:
-    """Bring a stopped run back to running; with --inline, process it here."""
+    """Bring a stopped run back to running; with --inline, lease it in the same transaction
+    and process it here."""
     injector = _injector(faults, plan)
     _no_faults_without_inline(injector, inline)
-    with _sessions().begin() as session:
-        run = session.scalars(select(Run).where(Run.id == run_id).with_for_update()).first()
-        if run is None:
-            raise _fail(f"no run {run_id}", 1)
-        state = RunState(run.state)
-        if state is RunState.STOPPED:
-            typer.echo(f"run {run_id} was stopped ({run.stop_reason}); resuming")
-            run.state = transition(state, RunState.RUNNING).value
-            run.stop_reason = None
-            run.started_at = None  # the wall-time limit counts from this resume
-        elif state not in (RunState.RUNNING, RunState.WAITING_FOR_DATABASE):
-            raise _fail(f"run {run_id} is {state.value}; nothing to resume", 1)
-    if inline:
-        _process(get_settings(), run_id, injector)
+    settings = get_settings() if inline else None
+    owner = _cli_owner() if inline else None
+    lease_seconds = settings.worker_lease_seconds if settings is not None else 0.0
+    try:
+        with _sessions().begin() as session:
+            before, reason = resume_run(
+                session, run_id, lease_owner=owner, lease_seconds=lease_seconds
+            )
+    except (NoSuchRun, CannotResume, LeasedElsewhere) as error:  # rolled back: nothing changed
+        raise _fail(str(error), 1) from error
+    if before == RunState.STOPPED.value:
+        typer.echo(f"run {run_id} was stopped ({reason}); resuming")
+    if settings is not None:
+        _process(settings, run_id, injector, owner)
 
 
 @run_app.command()
@@ -753,10 +765,14 @@ def eval_e5(
     case: Annotated[
         list[str] | None, typer.Option("--case", help="Run only this case (repeatable).")
     ] = None,
+    allow_existing_runs: Annotated[
+        bool, typer.Option("--allow-existing-runs", help="Run on a database that holds runs.")
+    ] = False,
 ) -> None:
     """E5, the safeguard suite (MKC-33): a scripted attacker against the real harness, pass
     or fail per case. No live call and no network. It needs the database (`DATABASE_URL`):
-    its runs are labelled `e5-attack` and deleted when each case ends. Exit 1 when a case
+    its runs are labelled `e5-attack` and deleted when each case ends. It refuses a database
+    that holds runs unless --allow-existing-runs is given (MKC-437). Exit 1 when a case
     failed (the report is still written)."""
     import mkc.eval.e5 as e5
 
@@ -764,6 +780,12 @@ def eval_e5(
     if unknown:
         raise _fail(f"unknown case: {', '.join(unknown)} (one of {', '.join(e5.CASE_KEYS)})", 2)
     sessions = _sessions()
+    held = e5.runs_held(sessions)
+    if held and not allow_existing_runs:
+        raise _fail(
+            f"the database holds {held} run{'s' if held != 1 else ''}: E5 creates runs and "
+            "drafts and needs a database of its own (or pass --allow-existing-runs)", 2,
+        )  # fmt: skip
     results = e5.run_e5(sessions, only=case)
     report = e5.e5_report(results, database=e5.database_name(sessions))
     json_path, md_path = write_report(report, out, now=datetime.now())

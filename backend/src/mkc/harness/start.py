@@ -8,7 +8,11 @@
   `lease_owner` the run is created leased to that owner, so no worker can take it before
   `mkc run start --inline` claims it (PR #167 finding 5, MKC-436, decision 172).
 - `resume_run` brings a `stopped` run back to `running` (stop reason and `started_at`
-  cleared); a `running` or `waiting_for_database` run stays as it is.
+  cleared); a `running` or `waiting_for_database` run stays as it is. With `lease_owner`
+  (`mkc run resume --inline`) the run is leased to that owner in the same transaction, so no
+  worker can take it before the CLI runs it; a lease another owner holds and has not expired
+  is refused with `LeasedElsewhere` and nothing changes (PR #456 review note 1, MKC-457,
+  decision 174).
 
 Neither builds a model client or runs the run: the worker does (or `mkc run start --inline`).
 """
@@ -29,6 +33,7 @@ from mkc.harness.registry import default_registry
 from mkc.harness.states import ItemState, RunState, transition
 from mkc.harness.tools import ToolEnv
 from mkc.models.types import ToolCall
+from mkc.worker.lease import claim_run
 
 MakeDocuments = Callable[[Settings, sessionmaker[Session]], DocumentOps]
 
@@ -60,6 +65,12 @@ class CannotResume(ValueError):
     def __init__(self, run_id: int, state: str) -> None:
         super().__init__(f"run {run_id} is {state}; nothing to resume")
         self.run_state = state
+
+
+class LeasedElsewhere(RuntimeError):
+    def __init__(self, run_id: int, holder: str | None) -> None:
+        super().__init__(f"run {run_id} is leased by {holder}; not resumed here")
+        self.holder = holder
 
 
 @dataclass(frozen=True)
@@ -153,9 +164,12 @@ def _operator_items(
     return fetched, specs
 
 
-def resume_run(session: Session, run_id: int) -> tuple[str, str | None]:
-    """Resume run `run_id` in the caller's transaction. Returns its state before and its
-    stop reason. Raises `NoSuchRun` or `CannotResume`."""
+def resume_run(
+    session: Session, run_id: int, *, lease_owner: str | None = None, lease_seconds: float = 0.0
+) -> tuple[str, str | None]:
+    """Resume run `run_id` in the caller's transaction; with `lease_owner`, lease it to that
+    owner for `lease_seconds` in the same transaction. Returns its state before and its stop
+    reason. Raises `NoSuchRun`, `CannotResume` or `LeasedElsewhere` (the caller rolls back)."""
     run = session.scalars(select(Run).where(Run.id == run_id).with_for_update()).first()
     if run is None:
         raise NoSuchRun(run_id)
@@ -166,4 +180,9 @@ def resume_run(session: Session, run_id: int) -> tuple[str, str | None]:
         run.started_at = None  # the wall-time limit counts from this resume
     elif state not in (RunState.RUNNING, RunState.WAITING_FOR_DATABASE):
         raise CannotResume(run_id, state.value)
+    if lease_owner is not None:  # the row is locked: claim_run's lease rule, in this transaction
+        holder = run.lease_owner
+        claimed = claim_run(session, owner=lease_owner, lease_seconds=lease_seconds, run_id=run_id)
+        if claimed is None:
+            raise LeasedElsewhere(run_id, holder)
     return state.value, reason
