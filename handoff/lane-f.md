@@ -1,12 +1,12 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 05.12.2026, 15:57
+**Last updated:** 05.12.2026, 15:58
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-41` (catalogue and comparison view, feature 59; done, PR #330), `MKC-43` (public read-only demo, feature 61; done, PR #428), `MKC-438` (public demo follow-ups; done, PR #472), `MKC-485` (per-visitor rate limit and limiter follow-ups; wave 13)
 - **Branch and worktree:** `mkc-485-demo-rate-limit` in `mkc-lanes/lane-f`, cut from `main` `268e351`; lane DB `mkc_lane_f`
-- **Owns (MKC-438 grants; MKC-485 adds `deploy/vm/traefik-config.yaml`, its check in `scripts/check_helm.py`, the runbook's public demo section, design rows 155, 157 and 197 to 199, the backlog's MKC-485 entry):** `backend/src/mkc/api/public.py`, `frontend/src/pages/HomePage.tsx`, `frontend/src/pages/demo/**`, their tests (new files; the MKC-43 tests changed only with a reason in the PR body), the runbook's public demo section and its "Trusted proxies" line (in place), design section 18 rows 182 to 184 and the closing sentence on 156, the backlog's MKC-438 entry, this file
+- **Owns (MKC-438 grants; MKC-485 adds `deploy/vm/traefik-config.yaml`, its check in `scripts/check_helm.py`, the runbook's public demo section, design rows 155, 157 and 197 to 199, a back-pointer (5) on row 156 (the coordinator's answer 4), the backlog's MKC-485 entry):** `backend/src/mkc/api/public.py`, `frontend/src/pages/HomePage.tsx`, `frontend/src/pages/demo/**`, their tests (new files; the MKC-43 tests changed only with a reason in the PR body), the runbook's public demo section and its "Trusted proxies" line (in place), design section 18 rows 182 to 184 and the closing sentence on 156, the backlog's MKC-438 entry, this file
 - **Decision numbers:** 197 to 199 (MKC-485; unused numbers marked "not used"); MKC-438 used 182 to 184; MKC-43 used 155 to 157; MKC-41 used 118 and 119, 120 not used
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-485 (`#485`, public demo: per-visitor rate limit and limiter follow-ups)
 
-- **State:** built by the development agent on the red tests (`19bbb63` to this commit); no test of the test agent changed by the development agent. The test agent's mutation pass done on `107e25f` (20 tried, 18 killed, 2 survived, both equivalent; no gap test, no real bug). Next: one gate, the push, the PR. The live two-network check is the coordinator's after the merge.
+- **State:** built by the development agent on the red tests (`19bbb63` to `107e25f`); no test of the test agent changed by the development agent. The test agent's mutation pass done on `107e25f` (20 tried, 18 killed, 2 survived, both equivalent; no gap test, no real bug). Docs-fresh pass done in this commit (row 156 (5); who applies the manifest). The gate runs on this commit; the branch is pushed and the PR opened after this commit; `#485` to `Testing`.
 - **Scope:** MKC-438's two-network check of 04.12.2026 and PR #472's review comment 7423318350 (notes 4, 6 to 8): items 1 to 5 of the ticket.
 
 #### Coordinator rulings (05.12.2026, the brief)
@@ -102,7 +102,8 @@ Test agent, 05.12.2026, on `107e25f` (ruling 7, decision 162): one hand mutant a
 - Decisions 197 to 199 used (none unused).
 - Tests: the test agent's red tests (backend 4 limiter tests and 1 guard, 1 cache test, 10 check tests; frontend 2), one MKC-438 bound test changed to two windows (reason in the PR body); no own tests. Mutation pass on `107e25f`: 20 tried, 18 killed, 2 survived (both E); no gap test, no real bug.
 - LLM spend: none. No live call. No migration, no new dependency.
-- For the coordinator after the merge: copy `deploy/vm/traefik-config.yaml` to the VM and run the two-network check (runbook "Public demo"); result in `HANDOFF.md`. The status doc's MKC-438 line on the limiter ("whenever a client starts a new window ... every window that is over is dropped") is superseded by decision 197.
+- Row 156 gains (5), pointing at 198 (the coordinator's answer 4).
+- After the merge: the user copies `deploy/vm/traefik-config.yaml` to the VM (the sessions can't reach it); the coordinator runs or records the two-network check (runbook "Public demo"); result in `HANDOFF.md`. The status doc's MKC-438 line on the limiter ("whenever a client starts a new window ... every window that is over is dropped") is superseded by decision 197.
 
 ## MKC-438 history (merged, PR #472)
 
@@ -324,11 +325,12 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. MKC-485: one gate, the push and the PR (the mutation pass is done).
-2. After the merge: the coordinator copies `deploy/vm/traefik-config.yaml` to the VM and runs the runbook's two-network check (result in `HANDOFF.md`).
+1. MKC-485: the review of the PR (opened after the gate on this commit).
+2. After the merge: the user applies `deploy/vm/traefik-config.yaml` on the VM (the session can't reach the VM); the coordinator runs the runbook's two-network check (result in `HANDOFF.md`).
 
 ## Recent log
 
+- **05.12.2026 15:58** Development agent (MKC-485): docs-fresh pass on every touched doc line: row 156 gains (5) pointing at 198; decision 198, the runbook and the backlog say the user applies the manifest by hand (the sessions can't reach the VM). Planned: the gate on this commit, then the push, the PR, `#485` to `Testing`.
 - **05.12.2026 15:57** Test agent (MKC-485): mutation pass on `107e25f`: 20 tried, 18 killed, 2 survived (both E: `_swept` starting at `0.0`; the check without its comment strip); no gap test, no real bug. The `VALID` fixture comment names decision 198. `uv run pytest` on the selection: `120 passed`.
 - **05.12.2026 15:51** Development agent (MKC-485): docs-fresh fixes: decision 197 cites only the review comment; 198 names the NAT from "Server setup" step 3 and `EXAMPLES.md` at the chart's tag; the runbook repeats the `jsonpath` check until `Local`. The 15 docs-reading test files: `183 passed, 1 deselected`.
 - **05.12.2026 15:46** Development agent (MKC-485): the backlog's MKC-485 entry with "As built"; the build is complete (`19bbb63` to this commit). Targeted runs green (`120 passed`, `Tests  19 passed (19)`). Next: the test agent's mutation pass.
