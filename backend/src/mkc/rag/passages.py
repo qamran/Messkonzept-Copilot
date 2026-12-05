@@ -16,7 +16,8 @@ LegalReasonsStatus = Literal["found", "not_covered", "unavailable"]
 
 
 class QuotedPassage(BaseModel):
-    """A corpus passage as shown: the stored chunk text, unchanged, and its document."""
+    """A corpus passage as shown: the stored chunk text, unchanged, its short excerpt
+    (MKC-394, decision 191) and its document."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -27,6 +28,11 @@ class QuotedPassage(BaseModel):
     """The corpus document's URL: the source link."""
     source_ref: str
     quote: str
+    """The stored chunk text, unchanged: the full Absatz behind "Show all"."""
+    excerpt: str
+    """MKC-394 (decision 191): the sentences that best match the query the passage was found
+    with, at most `mkc.rag.excerpt.MAX_EXCERPT_CHARS` characters; `quote` itself when that
+    fits."""
     guard: Guard
 
 

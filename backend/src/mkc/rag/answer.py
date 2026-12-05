@@ -22,13 +22,16 @@ still goes to the model, inside its wrapper, with `FLAGGED_NOTE` before it; it i
 `flagged`, never dropped. No decision client, or a guard that raises: `not_checked`.
 
 Legal reasons (feature 72, decisions 128, 135 and 136): `find_legal_reasons` searches with a
-query built from the site facts (`legal_query`). Its model calls are one query embedding and
-up to three guard decisions (the injection guard, one per relevant passage; chat-model calls
-on the default `llm` decision backend). `legal_reasons_within` runs it in a bounded pool of
-daemon threads (decision 186: a hung call never holds the interpreter's exit) with its own
-session under one overall deadline (`MKC_LEGAL_REASONS_DEADLINE_SECONDS`). It never
-fails the recommendation: a search that cannot run, an expired deadline or a busy pool is
-`unavailable`. The recommend route searches only when a concept is recommended.
+query built from the recommended concepts and the site facts (`legal_query`, decision 192)
+and ranks a pure definitions list behind the specific passages unless the query names one of
+its terms (`definitions_last`, decision 193). Each passage carries its excerpt (decision
+191). Its model calls are one query embedding and up to three guard decisions (the injection
+guard, one per relevant passage; chat-model calls on the default `llm` decision backend).
+`legal_reasons_within` runs it in a bounded pool of daemon threads (decision 186: a hung call
+never holds the interpreter's exit) with its own session under one overall deadline
+(`MKC_LEGAL_REASONS_DEADLINE_SECONDS`). It never fails the recommendation: a search that
+cannot run, an expired deadline or a busy pool is `unavailable`. The recommend route searches
+only when a concept is recommended.
 """
 
 import itertools
@@ -58,6 +61,7 @@ from mkc.decision.wiring import guard_text
 from mkc.models.client import ModelClient
 from mkc.models.types import Message
 from mkc.rag.embeddings import QueryEmbedder
+from mkc.rag.excerpt import excerpt
 from mkc.rag.passages import Guard, LegalReasons, QuotedPassage
 from mkc.rag.retriever import RetrievedChunk, retrieve, screen
 
@@ -191,9 +195,11 @@ def _screen(
 
 
 def _quote(
-    session: Session, chunks: Sequence[RetrievedChunk], guards: Sequence[Guard]
+    session: Session, chunks: Sequence[RetrievedChunk], guards: Sequence[Guard], query: str
 ) -> list[_Found]:
-    """Each chunk with its corpus document; the quote is the stored text, unchanged."""
+    """Each chunk with its corpus document; the quote is the stored text, unchanged, and the
+    excerpt its sentences that best match `query`, the search it was found with (decision
+    191)."""
     if not chunks:
         return []
     docs = {
@@ -209,6 +215,7 @@ def _quote(
                 url=docs[chunk.chunk_id].url,
                 source_ref=chunk.source_ref,
                 quote=chunk.text,
+                excerpt=excerpt(chunk.text, query),
                 guard=guard,
             ),
         )
@@ -223,9 +230,37 @@ def _min_cosine(min_cosine: float | None) -> float:
 # --- legal reasons (feature 72) -------------------------------------------------------------
 
 
-def legal_query(facts: SiteFacts) -> str:
-    """The search for a site's legal reasons, from its facts (German, like the corpus)."""
+PURPOSE_WORDS: dict[str, str] = {
+    "Bezug": "Bezug",
+    "Einspeisung": "Einspeisung",
+    "Zweirichtung": "Zweirichtungszähler",
+    "Erzeugung": "Erzeugungsmessung",
+    "Abgrenzung": "Abgrenzungsmessung Abgrenzung",
+    "sVE": "steuerbare Verbrauchseinrichtung",
+    "Summenzähler": "Summenzähler",
+}
+"""A word for each meter purpose (decision 192); only an `Abgrenzung` meter adds "Abgrenzung"."""
+
+
+def _cut(query: str, limit: int = MAX_QUESTION_CHARS) -> str:
+    """`query` cut to `limit` characters at the last space before it (decision 192)."""
+    if len(query) <= limit:
+        return query
+    head = query[: limit + 1]
+    space = head.rfind(" ")
+    return (head[:space] if space > 0 else query[:limit]).rstrip()
+
+
+def legal_query(facts: SiteFacts, concept: Concept | Sequence[Concept] | None = None) -> str:
+    """The search for a site's legal reasons (German, like the corpus). Without a concept, from
+    its facts (MKC-51). With the recommended concept, or several in the recommendation's
+    order (decision 192): every title verbatim, then a word for each meter purpose, then the
+    facts, each part once, cut to `MAX_QUESTION_CHARS` (titles first, then purposes, then
+    facts)."""
+    concepts = [] if concept is None else [concept] if isinstance(concept, Concept) else concept
     parts = ["Messstellenbetrieb Messkonzept"]
+    parts += [c.body.title for c in concepts]
+    parts += [PURPOSE_WORDS[m.purpose] for c in concepts for m in c.body.meters]
     for sve in facts.sve:
         words = f"steuerbare Verbrauchseinrichtung {SVE_WORDS[sve.type]}".strip()
         parts.append(f"§ 14a {words} Modul {sve.modul14a}" if sve.modul14a else words)
@@ -233,7 +268,53 @@ def legal_query(facts: SiteFacts) -> str:
         parts.append("Erzeugungsanlage Photovoltaik Einspeisung")
     if facts.battery is not None and facts.battery.present:
         parts.append("Stromspeicher Batterie")
-    return " ".join(dict.fromkeys(parts))
+    return _cut(" ".join(dict.fromkeys(p for p in parts if p.strip())))
+
+
+def recommended_concepts(session: Session, record_keys: Sequence[str]) -> list[Concept]:
+    """The approved records with these keys, in their order; a key with no record is left
+    out (decision 192)."""
+    operators = dict.fromkeys(key.split(":", 1)[0] for key in record_keys)
+    by_key = {c.record_key: c for op in operators for c in load_concepts(session, op)}
+    return [by_key[key] for key in dict.fromkeys(record_keys) if key in by_key]
+
+
+_DEFINITIONS_OPENING = re.compile(r"\s*Im Sinne (?:dieses|dieser) ")
+_DEFINED_TERM = re.compile(r"(?:^|\s)\d+[a-z]?\.\s+([^\W\d_][\w-]*)")
+_WORD = re.compile(r"[^\W_]+")
+
+
+def defined_terms(chunk_text: str) -> list[str]:
+    """The terms a pure definitions list defines (decision 193), empty for any other chunk.
+    A definitions list is told by its shape, not its reference: the heading line names
+    "Begriffsbestimmungen", or the Absatz opens "Im Sinne dieses Gesetzes" (or "dieser
+    Verordnung"), and at least two numbered items follow; each item's term is the word that
+    opens it ("6. Zählpunkt ...")."""
+    heading, _, body = chunk_text.partition("\n")
+    if "Begriffsbestimmung" not in heading and not _DEFINITIONS_OPENING.match(body):
+        return []
+    terms = _DEFINED_TERM.findall(body)
+    return terms if len(terms) >= 2 else []
+
+
+TERM_ENDING = 2
+"""How many letters an inflection may add to a defined term in the query (decision 193)."""
+
+
+def _names_a_term(query: str, terms: Sequence[str]) -> bool:
+    """A query word is a defined term, or the term with an inflection ending of at most
+    `TERM_ENDING` letters ("Zählpunkte" names "Zählpunkt"; "Messstellenbetrieb", in every
+    legal-reasons query, does not name "Messstelle")."""
+    words = [w.casefold() for w in _WORD.findall(query)]
+    folded = [t.casefold() for t in terms]
+    return any(w.startswith(t) and len(w) - len(t) <= TERM_ENDING for t in folded for w in words)
+
+
+def definitions_last(chunks: Sequence[RetrievedChunk], query: str) -> list[RetrievedChunk]:
+    """`chunks` with every pure definitions list whose terms `query` does not name moved
+    behind the others, each group in its own order (decision 193)."""
+    lists = [c for c in chunks if (t := defined_terms(c.text)) and not _names_a_term(query, t)]
+    return [c for c in chunks if c not in lists] + lists
 
 
 def find_legal_reasons(
@@ -244,8 +325,11 @@ def find_legal_reasons(
     decisions: DecisionClient | None,
     min_cosine: float | None = None,
     until: float | None = None,
+    record_keys: Sequence[str] = (),
 ) -> LegalReasons:
-    """The relevant passages for the site, quoted with their sources. Never raises: a search
+    """The relevant passages for the site and its recommended concepts (`record_keys`, loaded
+    here so a failed load is `unavailable`, decision 192), best first, quoted with their
+    sources. Never raises: a search
     that cannot run (no embedder, a provider or database error) is `unavailable`. The search
     runs in a savepoint, so a database error leaves the caller's transaction usable. Past
     `until` (a `time.monotonic()` value) it asks no further guard decision: `unavailable`."""
@@ -253,14 +337,16 @@ def find_legal_reasons(
         return LegalReasons(status="unavailable")
     try:
         with session.begin_nested():
-            relevant = _relevant(
-                session, legal_query(facts), LEGAL_K, embedder, _min_cosine(min_cosine)
+            concepts = recommended_concepts(session, record_keys)
+            query = legal_query(facts, concept=concepts)
+            relevant = definitions_last(
+                _relevant(session, query, LEGAL_K, embedder, _min_cosine(min_cosine)), query
             )
         if not relevant:
             return LegalReasons(status="not_covered")
         guards = _screen(relevant, decisions, until=until)
         with session.begin_nested():
-            found = _quote(session, relevant, guards)
+            found = _quote(session, relevant, guards, query)
     except Exception as error:
         # The class only: a provider or database message can quote the query.
         log.warning("legal reasons unavailable: %s", type(error).__name__)
@@ -316,6 +402,7 @@ def legal_reasons_within(
     decisions: DecisionClient | None,
     deadline: float,
     min_cosine: float | None = None,
+    record_keys: Sequence[str] = (),
 ) -> LegalReasons:
     """`find_legal_reasons` with one overall deadline (`MKC_LEGAL_REASONS_DEADLINE_SECONDS`,
     decision 135). The search runs in the bounded pool with its own session on `bind`, never
@@ -338,6 +425,7 @@ def legal_reasons_within(
                     decisions=decisions,
                     min_cosine=min_cosine,
                     until=until,
+                    record_keys=record_keys,
                 )
         finally:
             _slots.release()
@@ -484,7 +572,7 @@ def answer_why_sourced(
     relevant = _relevant(session, question, WHY_K, embedder, _min_cosine(min_cosine))
     if not relevant:
         return SourcedAnswer(not_covered(), (), record)
-    found = _quote(session, relevant, _screen(relevant, decisions))
+    found = _quote(session, relevant, _screen(relevant, decisions), question)
     messages = build_messages(question, concept, found, prompt)
     reply = client.chat_structured("explain", messages, AnswerDraft)
     answer = ground(AnswerDraft.model_validate(reply.parsed), found, concept)

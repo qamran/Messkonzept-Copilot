@@ -9,6 +9,8 @@ import { askWhy, type GroundedAnswer, type QuotedPassage, type WithLegalReasons 
 // text: React escapes it, and only an https: URL becomes a link. A flagged passage is shown
 // marked, never dropped; a passage that was not checked says so. The answer text is plain
 // text (no links made from it). Nothing is requested until "Ask".
+// MKC-394 (decision 191): a passage shows its short excerpt, with the full Absatz behind
+// "Show all"; no excerpt (an older backend), an empty one or one equal to the quote: the quote.
 
 const MAX_QUESTION_CHARS = 1000
 
@@ -33,28 +35,50 @@ function GuardNote({ passage }: { passage: QuotedPassage }) {
   return null
 }
 
+function Passage({ passage }: { passage: QuotedPassage }) {
+  const quoteId = useId()
+  const [all, setAll] = useState(false)
+  const href = safeUrl(passage.url)
+  const excerpt = passage.excerpt
+  const short = excerpt !== undefined && excerpt !== '' && excerpt !== passage.quote
+  return (
+    <li className="space-y-1">
+      <blockquote id={quoteId} className="border-l-2 pl-3 text-sm whitespace-pre-line">
+        {short && !all ? excerpt : passage.quote}
+      </blockquote>
+      {short && (
+        <Button
+          type="button"
+          variant="link"
+          size="xs"
+          aria-expanded={all}
+          aria-controls={quoteId}
+          onClick={() => setAll((open) => !open)}
+        >
+          {all ? 'Show less' : 'Show all'}
+        </Button>
+      )}
+      <p className="text-sm">
+        {href !== null ? (
+          <a href={href} target="_blank" rel="noopener noreferrer" className="underline">
+            {passage.title}
+          </a>
+        ) : (
+          <span>{passage.title}</span>
+        )}
+        , {passage.source_ref}
+      </p>
+      <GuardNote passage={passage} />
+    </li>
+  )
+}
+
 function Passages({ passages }: { passages: QuotedPassage[] }) {
   return (
     <ul className="space-y-3">
-      {passages.map((passage) => {
-        const href = safeUrl(passage.url)
-        return (
-          <li key={passage.chunk_id} className="space-y-1">
-            <blockquote className="border-l-2 pl-3 text-sm whitespace-pre-line">{passage.quote}</blockquote>
-            <p className="text-sm">
-              {href !== null ? (
-                <a href={href} target="_blank" rel="noopener noreferrer" className="underline">
-                  {passage.title}
-                </a>
-              ) : (
-                <span>{passage.title}</span>
-              )}
-              , {passage.source_ref}
-            </p>
-            <GuardNote passage={passage} />
-          </li>
-        )
-      })}
+      {passages.map((passage) => (
+        <Passage key={passage.chunk_id} passage={passage} />
+      ))}
     </ul>
   )
 }
