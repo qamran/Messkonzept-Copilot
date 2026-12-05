@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 04.12.2026, 16:39
+**Last updated:** 05.12.2026, 13:55
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -142,6 +142,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-33 done** (lane H, new, wave 11; PR #435 merged 04.12.2026 01:34 as `5e565b0`, deployed (`cd` run 47237428516: `success`); decisions 158–160; sub-issues MKC-33.1 to 33.3, #409–#411): E5, the safeguard suite (feature 48). `mkc eval e5` runs eleven pass/fail cases with a scripted attacker that obeys every injected instruction; all eleven pass. A harness gap was found and fixed: one model reply could run any number of tool calls; now at most `MKC_ITEM_MAX_CALLS_PER_REPLY` (default 8, decision 158). The first ticket with the mutation pass before the first push (decision 162). Details: section "E5, safeguard suite (MKC-33)". **Spend:** none.
 - **Decision 162** (coordinator, wave 11; the user's choice of 03.12.2026): the test agent's mutation pass runs on the finished branch before its first push, so a ticket needs one gate, one push and one CI run for its first version; about 20 mutants; no pass for a docs-only or single-check-script ticket. In AGENTS.md and ADR 005.
 - **Wave 11 done (04.12.2026; coordinator log MKC-401 #401):** MKC-396, MKC-391, MKC-39, MKC-52, MKC-355, MKC-43, MKC-32, MKC-431 and MKC-33, each merged after a docs-drift pass and a review PASS; decisions 142–163 used, none unused. No live model call in the wave; spend EUR 0. Follow-ups: MKC-402 (PR #400's round 3 notes) and, from the wave 11 reviews, MKC-436 (evaluation runners before the live run), MKC-437 (E5), MKC-438 (public demo), MKC-439 (CI, workflow checks, production settings) and MKC-440 (E8 form), opened 04.12.2026. **Next:** wave 12 per the backlog's "Roadmap by wave".
+- **Wave 12 done (05.12.2026; coordinator issue MKC-442 #442):** MKC-439, MKC-402, MKC-448, MKC-440, MKC-436, MKC-457, MKC-452, MKC-437, MKC-438, MKC-392, MKC-393 and MKC-394, one ticket at a time, each merged after a docs-drift pass and a Fable review PASS and deployed; decisions 164–193 used, 166, 167, 168, 170, 177, 178 and 187 not used. No live model call in the wave; spend EUR 0. The user (05.12.2026): development first, nothing dropped, all evals at the end, so MKC-34 (E6) and MKC-35 (CI eval gate) moved to the eval wave. Follow-ups MKC-485 to MKC-488 and MKC-490. Details: section "Wave 12 (coordinator issue MKC-442)" and the ticket sections after it. **Next:** wave 13 (hardening: MKC-494, MKC-485, MKC-486, MKC-487, MKC-488, MKC-490), then waves 14–18 per the backlog's "Roadmap by wave".
 
 ## Key documents
 
@@ -161,7 +162,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of 173 decision numbers, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168 and 170 not used, is in design doc section 18)
+## Decisions so far (summary; the full log of 193 decision numbers, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178 and 187 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -203,12 +204,20 @@ This is the living status document. It is updated whenever a decision is made or
   - E7, RAG evaluation (152–154): the judged answer is the product's own "ask why"; the set and retrieval metrics per mode; one judge role `e7_judge`
   - public demo (155–157): computed examples, a per-client rate limit with trusted proxies, the signed-in catalogue functions reused
   - E5, safeguard suite (158–160): a cap on one reply's tool calls (`MKC_ITEM_MAX_CALLS_PER_REPLY`, default 8); eleven cases with a scripted attacker; "wrapped as data" outside the item loop
+- **Wave 12 decisions (164–193; 166, 167, 168, 170, 177, 178 and 187 not used):**
+  - CI and workflow checks (164–165): production sets no `MKC_CORS_ORIGIN_REGEX` (amends 45 and 163 (3)); a pipe after a Vercel CLI install is refused, `gitleaks git` matched in any spelling
+  - E8 form (169): an answer replaces the item's null lines and never repeats a key (amends 150)
+  - evaluation runners (171–176): E4 reports `enqueues` and stops at a failed arm; the MKC-32 leftovers in the harness and `mkc run`; honest E3 and E7 counts; `mkc run resume --inline` leases in one transaction; report files created exclusively; E4 on its own database with no worker
+  - E5 follow-ups (179–181): the per-reply cap is a `Limits` field with its own refusal code `reply_call_cap` (amends 158); `mkc eval e5` refuses a database with runs; a sabotage test per case and `>` escaped in the corrective re-prompts
+  - public demo (182–184): the limiter's table stays bounded (corrects 156 (1)); the examples load apart from the catalogue; a sixth demo site that no rule fits
+  - legal reasons and "ask why" (185–186, 191–193): the prompt is read before any spend; daemon threads for the pool (amends 135 (2)); a bounded excerpt per passage; the query from the recommended concepts (amends 128); a definitions list ranks last
+  - review and rule pages (188–190): invalid records listed and revised in `/review` (amends 141); the whole body in the record view; the sign-in bounce keeps the page and the rule page names its sender
 - **Budgets:** LLM €20–30; user verification 10–12 h.
 - **Feature list:** 82 features across Phases 0–8, plus a deferred list. **Phase 6 is the submittable release;** RAG and the decision layer follow in Phase 7.
 
 ## Decision numbers per lane
 
-Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24; wave 5: none; wave 6: none; wave 7: none; wave 8: 113; wave 9: 117, 120 and 130; wave 10: none; wave 11: none).
+Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24; wave 5: none; wave 6: none; wave 7: none; wave 8: 113; wave 9: 117, 120 and 130; wave 10: none; wave 11: none; wave 12: 166, 167, 168, 170, 177, 178 and 187).
 
 | Numbers | Owner | Wave |
 |---|---|---|
@@ -260,7 +269,14 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 168 | lane G, heartbeat test timer race (MKC-448); not used | 12 |
 | 169–170 | lane C, E8 form: one verified key (MKC-440); 170 not used | 12 |
 | 171–173 | lane A, evaluation runners ready for the live run (MKC-436) | 12 |
-| 174– | later tickets: the coordinator assigns a block when a ticket starts | 12 |
+| 174–176 | lane A, evaluation runner follow-ups (MKC-457) | 12 |
+| 177–178 | lane C, E8 form 422 for anchors (MKC-452); not used | 12 |
+| 179–181 | lane H, E5 safeguard suite follow-ups (MKC-437) | 12 |
+| 182–184 | lane F, public demo follow-ups (MKC-438) | 12 |
+| 185–187 | lane D, ask why prompt first and the pool's shutdown (MKC-392); 187 not used | 12 |
+| 188–190 | lane B, review and rule pages (MKC-393) | 12 |
+| 191–193 | lane D, legal reasons short and specific (MKC-394) | 12 |
+| 194– | later tickets: the coordinator assigns a block when a ticket starts | 13 |
 
 ## Open items
 
@@ -342,9 +358,9 @@ User choices:
 - **State (03.12.2026):** done (lane D, wave 10): PR #385 merged as `9ca8dfc` and deployed; branch `mkc-367-legal-reasons-deadline`; the PR #358 review notes 1 to 4; sub-issues MKC-367.1 to 367.3 (`#375`–`#377`); decisions 135–137.
 - **The calls:** a recommendation's legal reasons make one query embedding and up to three guard decisions (the injection guard, one per relevant passage; chat-model calls on the default `llm` decision backend).
 - **The deadline (decision 135):** `MKC_LEGAL_REASONS_DEADLINE_SECONDS` (default 6) covers all of them together. On expiry the recommendation comes back at once with legal reasons `unavailable`, the rest unchanged.
-- **The bounded pool:** the search runs in a pool of two workers with its own database session. When both are busy, a request is `unavailable` at once, with no embedding call. A call that outlives the deadline keeps its worker until the provider's own timeout ends it, and asks no further guard decision.
+- **The bounded pool (changed by MKC-392, decision 186, which amends 135 (2)):** each accepted search runs on its own daemon thread (`legal-reasons-<n>`) with its own database session; at most two run at once (`SEARCH_WORKERS` = 2). When both slots are taken, a request is `unavailable` at once, with no embedding call. A call that outlives the deadline holds its thread, its session and one database connection (in an open transaction) until the provider's own timeout ends it, and asks no further guard decision: at most two connections. At exit a daemon thread ends with the process and its connection closes (the search only reads), so a hung call never holds a pod's shutdown.
 - **Only with a recommended concept (decision 136):** "no match", a conditional result and an out-of-scope site make no embedding and no guard decision; `legal_reasons` is `null`.
-- **"Ask why" (decision 137):** a database error, a missing or broken prompt file and an embedder that cannot be built answer a clean 503 with the fixed detail; the recommendation keeps `unavailable` legal reasons when the embedder cannot be built.
+- **"Ask why" (decision 137):** a database error, a missing or broken prompt file and an embedder that cannot be built answer a clean 503 with the fixed detail; the recommendation keeps `unavailable` legal reasons when the embedder cannot be built. Since MKC-392 (decision 185) the prompt is read and checked before any embedding, guard decision or model call.
 - **Docs:** the status doc, ADR 004, decision 128 (4), the backlog's MKC-51 entry, the runbook and the docstrings of `mkc.rag.answer` and `mkc.advisor.api` name these calls.
 - **Spend:** none (no model call); built and tested on fakes.
 
@@ -731,7 +747,10 @@ User choices:
 
 ## Wave 12 (coordinator issue MKC-442)
 
-- **State (04.12.2026):** in progress, one ticket at a time. Done and deployed: MKC-439 (PR #446), MKC-402 (PR #447), MKC-448 (PR #449), MKC-440 (PR #451), MKC-436 (PR #456); their sections follow. Next: MKC-457, MKC-452, MKC-437, MKC-438, MKC-392, MKC-393, MKC-394, MKC-34, MKC-35. Decisions 164–173 (166, 167, 168, 170 not used). No live model call, no spend.
+- **State (05.12.2026):** done, one ticket at a time; each ticket merged after a docs-drift pass and a Fable review PASS, and deployed. Tickets: MKC-439 (PR #446), MKC-402 (PR #447), MKC-448 (PR #449), MKC-440 (PR #451), MKC-436 (PR #456), MKC-457 (PR #462), MKC-452 (PR #464), MKC-437 (PR #468), MKC-438 (PR #472), MKC-392 (PR #476), MKC-393 (PR #480), MKC-394 (PR #489); their sections follow. Decisions 164–193 (166, 167, 168, 170, 177, 178 and 187 not used). No live model call, no spend.
+- **Moved out of the wave:** MKC-34 (E6) and MKC-35 (CI eval gate) go to the evals at the end (the user, 05.12.2026: development first, nothing dropped, evals at the end).
+- **Follow-ups opened:** MKC-485 (from MKC-438), MKC-486 (from MKC-437), MKC-487 (from MKC-457), MKC-488 (from MKC-393), MKC-490 (from MKC-394).
+- **Next:** wave 13, hardening: MKC-494, MKC-485, MKC-486, MKC-487, MKC-488, MKC-490 (the backlog's "Roadmap by wave").
 
 ## CI and workflow-check follow-ups (MKC-439)
 
@@ -780,3 +799,84 @@ User choices:
 - **Mutation pass (decision 162):** 20 tried, 19 killed after one gap test; M18 near-equivalent; no bug.
 - **Follow-up:** MKC-457 (PR #456 review notes 1–7, before MKC-365).
 - **LLM spend (MKC-436):** EUR 0 (no model call).
+
+## Evaluation runner follow-ups (MKC-457)
+
+- **State (04.12.2026):** done (lane A, wave 12): PR #462 merged as `fd4a66d` and deployed (`cd` run 47388580857: `success`; production `/api/version` reports `fd4a66d`); branch `mkc-457-eval-runner-followups`, sub-issues MKC-457.1 to 457.3 (#459–#461); decisions 174–176, none unused. The PR #456 review notes 1–7. Review PASS in round 1 (Fable).
+- **What changed:**
+  - `mkc run resume --inline` leases the run in the resume's own `FOR UPDATE` transaction (`resume_run(..., lease_owner=...)`, the worker's own lease rule); a live lease of another owner is refused with exit 1, the holder named, before any fault plan is armed (decision 174)
+  - eval reports, E4's chart included, are created exclusively (`open(..., "x")`): a taken name moves all files of the report to the next `-<n>` stem, with no orphan file; any other error removes the stem's files and raises (decision 175)
+  - E4 runs on its own database with no worker (a failed arm's run stays `running` with its lease released); the 03.12.2026 scripted E4 report is kept and has no `enqueues` or `failed` field; MKC-365 writes the live one (decision 176, runbook only)
+  - the `run_log.mode` comment names the `live` and `record` spend sums (no migration); the lane file names E7's flag `--set`
+- **Mutation pass (decision 162):** 12 tried, 9 killed, 3 survived; after three gap tests 12 killed; no bug.
+- **Follow-up:** MKC-487 (PR #462 review notes 1–5: `resume_run` and report-writer hardening).
+- **LLM spend (MKC-457):** EUR 0 (no model call).
+
+## E8 form: 422 for anchors (MKC-452)
+
+- **State (04.12.2026):** done (lane C, wave 12): PR #464 merged as `26469cd` and deployed (`cd` run 47395005666: `success`; production `/api/version` reports `26469cd`); branch `mkc-452-e8-form-422`, sub-issue MKC-452.1 (#463); decisions 177 and 178 not used (a bug fix). The PR #451 review notes 1–5; one Opus agent built it. Review PASS in round 1 (Fable).
+- **What changed (`mkc.api.eval_sets`):** the insert of the answer's lines and its encode moved inside the `try` around the strict re-read, so a cut text that no longer composes (an anchor on the answered null line that an alias uses elsewhere) answers 422 "layout check", never 500, and the file stays unchanged. The dash-line null on the list's first item is pinned (the route answers 422, `_cut_nulls` returns None). The runbook's E8 form section lists notes 3–5 and the anchor case as "Known limits (MKC-452)".
+- **Tests:** `backend/tests/eval/test_e8_form_422.py` (5 tests; red: the anchored case answered 500).
+- **Mutation pass (decision 162):** 6 tried, 6 killed; no gap test, no bug.
+- **LLM spend (MKC-452):** EUR 0 (no model call). No migration, no new dependency.
+
+## E5 safeguard suite follow-ups (MKC-437)
+
+- **State (04.12.2026):** done (lane H, wave 12): PR #468 merged as `6ef9973` and deployed (`cd` run 47408616396: `success`; production `/api/version` reports `6ef9973`); branch `mkc-437-e5-followups`, sub-issues MKC-437.1 to 437.3 (#465–#467); decisions 179–181, none unused (179 amends 158 (2) and (4)). The PR #435 review notes 2–9. Review PASS in round 1 (Fable).
+- **What changed:**
+  - the per-reply cap is `Limits.max_calls_reply` (default 8, copied from `MKC_ITEM_MAX_CALLS_PER_REPLY` by `Limits.from_settings`, so the worker carries it to the loop); a call beyond it is refused with its own code `reply_call_cap`, traced as a `ToolTrace` refusal through the new `ToolRegistry.trace` (decision 179)
+  - `mkc eval e5` refuses a database that holds runs (exit 2, no case, no report) unless `--allow-existing-runs` (decision 180, E4's rule)
+  - each E5 case without one has a sabotage test that switches its safeguard off and fails the case; both corrective re-prompts (`infer.py`, `diagram.py`) escape `>` (decision 181)
+  - #365's body has a line to watch the cap on legitimate traffic in the live run
+- **Mutation pass (decision 162):** 12 tried, 12 killed; no gap test, no bug.
+- **Follow-ups:** MKC-486 (review notes 1 and 2: E9 counts `reply_call_cap` refusals, a refusal-trace test); note 3 (a 200-call reply writes 196 refusal rows) goes to MKC-365.
+- **LLM spend (MKC-437):** EUR 0 (no model call). No migration, no new dependency.
+
+## Public demo follow-ups (MKC-438)
+
+- **State (04.12.2026):** done (lane F, wave 12): PR #472 merged as `cd88e01` and deployed (`cd` run 47418744261: `success`; production `/api/version` reports `cd88e01`); branch `mkc-438-demo-followups`, sub-issues MKC-438.1 to 438.3 (#469–#471); decisions 182–184, none unused; decision 156 gains a closing sentence (4). The PR #428 review notes, items 1–7. Review PASS in round 1 (Fable).
+- **What changed:**
+  - the home page links to `/demo` for every visitor
+  - the rate limiter's table stays bounded: whenever a client starts a new window, a first-time client included, every window that is over is dropped (decision 182)
+  - the examples cache computes outside its lock (no single-flight), and the demo page loads the examples apart from the catalogue and the comparison (decision 183)
+  - a sixth demo site, `berlin-heat-pump-modul1` (a heat pump under Paragraph 14a, Modul 1), meant to end `none` (decision 184)
+  - the runbook's "Public demo": the per-replica limit, Traefik must replace `X-Forwarded-For`, the two-network check in four steps
+- **Production check (04.12.2026):** `/api/public/examples` serves six examples; the sixth, `berlin-heat-pump-modul1`, ends `none`. Two-network check (21:38:44–21:39:30): from the PC 120 × 200 and 1 × 429; from the VM 429; with a spoofed `X-Forwarded-For` 429. The API does not see visitors' addresses (k3s ServiceLB), so all public visitors share one bucket: safe (a visitor's own header opens no bucket), but one busy visitor can hold the demo at 429 for a minute.
+- **Mutation pass (decision 162):** 12 tried, 9 killed, 3 survived (2 equivalent, 1 near-equivalent); no gap test, no bug.
+- **Follow-up:** MKC-485 (a per-visitor rate limit, PR #472 notes 4 and 6–8).
+- **LLM spend (MKC-438):** EUR 0 (no model call). No migration, no new dependency.
+
+## Ask why prompt first, legal-reasons pool shutdown (MKC-392)
+
+- **State (04.12.2026):** done (lane D, wave 12): PR #476 merged as `1b86227` and deployed (`cd` run 47429058832: `success`; production `/api/version` reports `1b86227`); branch `mkc-392-ask-why-prompt-first`, sub-issues MKC-392.1 to 392.3 (#473–#475); decisions 185 and 186 (186 amends 135 (2)), 187 not used. The PR #385 review notes 1–4. Review round 1 FAIL (the lane file's "Next steps" and log behind the head), round 2 PASS (Fable).
+- **What changed:**
+  - "ask why" reads and checks its prompt right after the record and before the query embedding, the guard decisions and the model call: a missing or broken prompt answers 503 with no call; an unknown record is still 404 first (decision 185)
+  - the legal-reasons searches run on daemon threads, one per accepted search, at most two at once; a full pool still refuses at once; a hung call never holds a pod's shutdown (decision 186; the stdlib pool joins its non-daemon workers before any `atexit` handler, so it could not bound the exit)
+  - a call that outlives the deadline holds one database connection until the provider's own timeout: ADR 004 and the runbook say so; the section "Legal reasons deadline (MKC-367)" above is corrected
+  - decision 135's 677 ms reads as one live question's whole retrieval
+- **Mutation pass (decision 162):** 10 tried, 6 killed, 4 survived; after one gap test 7 killed, 3 survived (1 equivalent, 2 near-equivalent); no bug.
+- **LLM spend (MKC-392):** EUR 0 (no model call). No migration, no new dependency.
+
+## Review and rule pages: Clerk ids and odd stored bodies (MKC-393)
+
+- **State (05.12.2026):** done (lane B, for lanes A and B, wave 12): PR #480 merged as `7c25b82` and deployed (`cd` run 47446298166: `success`; production `/api/version` reports `7c25b82`); branch `mkc-393-review-pages-ids`, sub-issues MKC-393.1 to 393.3 (#477–#479); decisions 188–190, none unused (188 amends 141). The PR #378 review notes 2–3, PR #386 round 1 N1 and round 2 N5–N6. Review round 1 FAIL (an open redirect: `safeReturnTarget` returned a protocol-relative path for dot-segment and backslash shapes), fixed red-first; round 2 PASS (Fable; 80 redirect probes, none left the site).
+- **What changed:**
+  - the rule page names who sent a rule to review ("Sent to review by"), never the raw Clerk id (decision 190)
+  - the sign-in bounce keeps the full path, query and hash as the return target; `safeReturnTarget` passes only a path on this site, checked again after parsing (decision 190)
+  - the catalogue record view shows the whole body (applications, meters with types, components, formulas with provenance, LBS codes, footnotes), names an invalid body "not a valid record" with its JSON behind a toggle, never claims "stated" without provenance ("provenance missing"), and has an error boundary per body (decision 189)
+  - invalid records are listed in "Catalogue records" after the valid ones; one whose key can be read is revised in the page from the admin 409's `body`; one whose key can't be read says "can only be repaired by script" (decision 188; the runbook's "Invalid catalogue records in `/review` (MKC-393)")
+- **Mutation pass (decision 162):** 12 tried, 9 killed, 3 survived; after two gap-test files 12 killed. The round 1 fix: 6 tried, 2 killed, 4 survived (all equivalent: two independent guards of the same fact). No bug.
+- **Not checked:** whether Clerk follows an off-site `sign_in_force_redirect_url` (Clerk's own behaviour, outside our code) is unverified in a browser.
+- **Follow-up:** MKC-488 (an editable key in the revise form; "provenance missing" in `marker()`; the progress count after a revision).
+- **LLM spend (MKC-393):** EUR 0 (no model call). No migration.
+
+## Legal reasons short and specific (MKC-394)
+
+- **State (05.12.2026):** done (lane D, wave 12): PR #489 merged as `feab982` and deployed (`cd` run 47459747447: `success`; production `/api/version` reports `feab982`); branch `mkc-394-legal-reasons-specific`, sub-issues MKC-394.1 to 394.4 (#481–#484); decisions 191–193, none unused (192 amends decision 128's query). From the user's MKC-317 try in production. Review round 1 FAIL (no test proved that a failed concept load leaves the search `unavailable`), fixed with tests only; round 2 PASS (Fable).
+- **What changed:**
+  - each passage carries a bounded `excerpt` (whole sentences that best match the query, at most 400 characters) beside the unchanged `quote`; the advisor page shows the excerpt with the full Absatz behind "Show all", also in "ask why" (decision 191)
+  - the legal-reasons query names the recommended concepts' titles (verbatim) and meter purposes before the site facts, every concept of an ambiguous result in order, within `MAX_QUESTION_CHARS`; the concepts load inside the search's never-fail block, so a failed load is `unavailable` (decision 192)
+  - a pure definitions list (MsbG § 2, told by its shape) ranks behind the specific passages unless the query names one of its terms (decision 193)
+- **Mutation pass (decision 162):** 12 tried, 7 killed, 5 survived; after five gap tests 12 killed; no bug.
+- **Follow-ups:** MKC-490 (review notes 1, 3 and 5: excerpt edge cases); note 4 and two live checks (a definitions list cut instead of shown third; the sentence split on the real corpus) are on #365. Checked on fixtures only; MKC-365 checks it live.
+- **LLM spend (MKC-394):** EUR 0 (no model call). No migration, no new setting, no new dependency.
