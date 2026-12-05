@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-494 image scan follow-ups; MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 05.12.2026, 14:24
+**Last updated:** 05.12.2026, 14:30
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-### MKC-494 (`#494`, `In progress`; built and committed, the test agent's mutation pass next)
+### MKC-494 (`#494`, `In progress`; built, mutation pass done; the docs-fresh pass, gate and PR next)
 
 - **Scope:** items 1–5 of PR #493's review notes (comments 7437797178 and 7437902923); coordinator rulings 1–10 in the lane brief.
 - **No sub-issues** (ruling 9): one check per item, all small; the PR body says so.
@@ -52,9 +52,40 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `check_workflows.py`: only the literal `context: backend` (quoted or not) marks a backend step; `context: ./backend` would not be checked. `no-cache-filters` given as a YAML list on several lines is not read (only the first line's value).
 - The tests prove the YAML text, not that BuildKit honours the filter: the first evidence is the PR's `image` job log (the runtime stage's `apt-get` step must not read `CACHED` on either platform; `uv sync` may). The cost: the arm64 apt step runs under QEMU on every run.
 
+#### Mutation pass (MKC-494)
+
+Test agent, decision 162 and ruling 8. Each mutant applied to `scripts/check_containers.py` or `scripts/check_workflows.py`, run against `tests/test_check_containers_494.py`, `tests/test_workflow_checks_494.py`, `tests/test_check_containers_494_dev.py` (and, after it was written, `tests/test_mutation_gaps_494.py`), then reverted with `git checkout -- <file>`; none committed. The accepted known limits (`|| true`, `-ys`/`--yes`, `./backend` context, a multi-line YAML list) are not counted.
+
+**Tried 20, killed 19 (12 by the red and dev tests, 7 by the new gap tests), survived 1 (equivalent).**
+
+| Mutant | Result |
+|---|---|
+| C1 `RUNTIME_FROM` matches any `AS <name>` stage | killed: `test_head_dockerfile_passes` and 4 more |
+| C2 the runtime stage read to the end of the file, not to the next `FROM` | killed by gap `test_the_apt_run_in_a_stage_after_runtime_does_not_count` |
+| C3 the upgrade needs no `-y` | killed by gap `test_the_apt_run_needs_every_step[upgrade-without-y]` |
+| C4 simulate flags ignored | killed: 8 `test_simulated_upgrade_fails` cases |
+| C5 `--just-print` dropped from `SIMULATE_FLAGS` | killed: 2 `--just-print` cases |
+| C6 `apt-get` as the first word not required | killed: `test_echo_of_the_upgrade_fails[echo apt-get upgrade -y]` |
+| C7 the open-quote guard removed | killed: 2 `test_an_upgrade_inside_quotes_across_and_and_fails` cases (dev file) |
+| C8 order ignored (each step anywhere in the RUN) | killed: 3 `test_wrong_order_or_missing_upgrade_fails` cases |
+| C9 `rm -rf /var/lib/apt/lists/*` not required | killed by gap `test_the_apt_run_needs_every_step[no-rm]` |
+| C10 backslash continuations not joined | killed: `test_head_dockerfile_passes` and 3 more |
+| C11 the `apt-get update` step always true | killed by gap `test_the_apt_run_needs_every_step[no-update]` |
+| C12 the install need not name `postgresql-client-17` | killed by gap `test_the_apt_run_needs_every_step[other-package]` |
+| C13 every runtime RUN must be the apt RUN (`any` to `all`) | killed: `test_head_dockerfile_passes` and 4 more |
+| W1 the `context: backend` condition dropped | killed by gap `test_a_cached_build_of_another_context_is_not_refused` |
+| W2 the `cache-from` condition dropped | killed: `test_a_step_without_cache_from_needs_no_filter` |
+| W3 `runtime` as a substring of the list | killed: `test_a_filter_that_does_not_name_runtime_fails[not-the-stage-name]` |
+| W4 comments not stripped before the steps are read | survived, equivalent: `NO_CACHE_FILTERS` is anchored at `^\s*no-cache-filters:`, so a commented-out line never matches; a trailing ` # ...` only makes an entry differ from `runtime`, which refuses more, never passes falsely |
+| W5 the filter searched in the whole job, not the build step | killed by gap `test_a_filter_in_another_step_of_the_job_does_not_count` |
+| W6 `build_cache_problems` not called from `problems` | killed: 9 tests |
+| W7 only the first job checked | killed: 9 tests |
+
+Gap tests: `backend/tests/test_mutation_gaps_494.py`, 7 tests, each red on its mutant and green on the head. Run on the head: `48 passed` across the four 494 files.
+
 ## Next steps
 
-1. MKC-494: the test agent's mutation pass (about 10 hand mutants of the two new rules, ruling 8), then the development agent's docs-fresh pass, the gate, the push and the PR.
+1. MKC-494: mutation pass done (20 tried, 19 killed, 1 equivalent); next the development agent's docs-fresh pass, the gate, the push and the PR.
 2. On the PR's `image` job log: the runtime stage's `apt-get` step is not `CACHED` on either platform (the filter's first evidence).
 
 ## MKC-492 history (wave 13; PR #493 merged 05.12.2026 13:23 as `918fa92`)
@@ -493,6 +524,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **05.12.2026 14:30** Test agent (MKC-494): mutation pass on `5aec613`: 20 mutants tried, 19 killed (12 by the red and dev tests, 7 by the new gap tests in `backend/tests/test_mutation_gaps_494.py`), 1 survived (W4, equivalent); each reverted, none committed. The four 494 files: `48 passed`.
 - **05.12.2026 14:24** Development agent (MKC-494): a `RUN` with a quote left open in an `&&` piece (`echo "x && apt-get upgrade -y && y"`) no longer passes (own red cases first); the runbook's unrun `apt-cache policy` step removed; ADR 002 no longer says `publish` pushes once per commit; design row 195 names the known limits; this file's header, numbers and known limits.
 - **05.12.2026 14:19** Development agent (MKC-494): ADR 002 (item 4 trade-off; item 5 frontend image not scanned), the runbook's "Image scan and security updates", design section 18 rows 194–196, the backlog's `### MKC-494` entry; code complete, the mutation pass next (no gate, no push yet).
 - **05.12.2026 14:17** Development agent (MKC-494): `no-cache-filters: runtime` on the `image` job's multi-arch build and the `publish` job's build in `ci.yml` (ruling 2; the input is in `docker/build-push-action`'s `action.yml` at the pinned `c3c9e26`: "Do not cache specified stages"); `cd.yml` has no build-push step. `scripts/check_workflows.py` (`build_cache_problems`) refuses a backend build-push step with `cache-from` and no `no-cache-filters` naming `runtime`. `tests/test_workflow_checks_494.py` green with the older workflow-check files: `230 passed in 10.30s`.
