@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 05.12.2026, 15:43
+**Last updated:** 05.12.2026, 15:44
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-485 (`#485`, public demo: per-visitor rate limit and limiter follow-ups)
 
-- **State:** the test agent's red tests committed (`430776f`, `e3c4a76`, `27af6cb`); the development agent is building on them (the code of items 1, 2 and 5 done; the docs next). Next: the test agent's mutation pass (about 15 mutants: the limiter cleanup, the cache expiry, the new check), one gate, the push, the PR.
+- **State:** the test agent's red tests committed (`430776f`, `e3c4a76`, `27af6cb`); the development agent is building on them (the code of items 1, 2 and 5 and the decisions done; the runbook and the backlog next). Next: the test agent's mutation pass (about 15 mutants: the limiter cleanup, the cache expiry, the new check), one gate, the push, the PR.
 - **Scope:** MKC-438's two-network check of 04.12.2026 and PR #472's review comment 7423318350 (notes 4, 6 to 8): items 1 to 5 of the ticket.
 
 #### Coordinator rulings (05.12.2026, the brief)
@@ -56,7 +56,7 @@ Red run (05.12.2026, on `e3c4a76`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:
 
 - Keep the time of the last cleanup in the limiter; the arriving client's own expired window is still reset by `allow` itself, with no cleanup.
 - The check's tests copy `deploy/` into a temp root and write the manifest there; `problems(root)` must read the manifest under `root`.
-- The chart's values key: the Traefik Helm chart's `service.spec` map (its `values.yaml` lists `externalTrafficPolicy` there); decision row 197 names the source.
+- The chart's values key: the Traefik Helm chart's `service.spec` map (extra Service spec entries); decision row 198 names the source (the coordinator's answer 1 put the two-window bound in 197).
 - `DemoPage`: the examples alert may depend on the catalogue's `error`; MKC-438's test "shows the catalogue and the comparison when the examples route fails" keeps its alert.
 
 #### Built (development agent, 05.12.2026)
@@ -289,6 +289,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **05.12.2026 15:44** Development agent (MKC-485): decisions 197 to 199 and the back-pointers on 155, 157 and 182 written.
 - **05.12.2026 15:43** Development agent (MKC-485): item 5 built: the examples alert names only the examples' failure; `npx vitest run src/pages/demo`: `Tests  19 passed (19)`.
 - **05.12.2026 15:42** Development agent (MKC-485): item 1's manifest and check built; `python scripts/check_helm.py` exits 0; the three check_helm test files: `25 passed`.
 - **05.12.2026 15:41** Development agent (MKC-485): item 2 built: the limiter cleans at most once per window through `_sweep`; `uv run pytest tests/public -q`: `95 passed`.
