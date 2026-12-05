@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 05.12.2026, 15:41
+**Last updated:** 05.12.2026, 15:42
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-485 (`#485`, public demo: per-visitor rate limit and limiter follow-ups)
 
-- **State:** the test agent's red tests committed (`430776f`, `e3c4a76`, `27af6cb`); the development agent is building on them (item 2 done). Next: the test agent's mutation pass (about 15 mutants: the limiter cleanup, the cache expiry, the new check), one gate, the push, the PR.
+- **State:** the test agent's red tests committed (`430776f`, `e3c4a76`, `27af6cb`); the development agent is building on them (items 2 and 1's manifest and check done). Next: the test agent's mutation pass (about 15 mutants: the limiter cleanup, the cache expiry, the new check), one gate, the push, the PR.
 - **Scope:** MKC-438's two-network check of 04.12.2026 and PR #472's review comment 7423318350 (notes 4, 6 to 8): items 1 to 5 of the ticket.
 
 #### Coordinator rulings (05.12.2026, the brief)
@@ -62,6 +62,7 @@ Red run (05.12.2026, on `e3c4a76`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:
 #### Built (development agent, 05.12.2026)
 
 - Item 2: `RateLimiter._sweep(now)` drops the windows that are over; `allow` calls it on a new window only when no cleanup ran in the last window (`_swept`, the time of the last cleanup; the first cleanup on the first new window). The table holds at most two windows' clients (decision 197).
+- Item 1: `deploy/vm/traefik-config.yaml` (the pinned `HelmChartConfig`, `service.spec.externalTrafficPolicy: Local`); `scripts/check_helm.py` `_traefik_problems(root)` refuses the file when it is missing or its apiVersion, kind, name, namespace or the `Local` line (outside a comment) is wrong (decision 198). The manifest's comment names decision 198; the test agent's `VALID` fixture comment says "decision 197" (the coordinator made 197 the limiter's bound; only a comment, the test is not changed).
 
 #### For the status doc (MKC-485; the coordinator writes it)
 
@@ -288,6 +289,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **05.12.2026 15:42** Development agent (MKC-485): item 1's manifest and check built; `python scripts/check_helm.py` exits 0; the three check_helm test files: `25 passed`.
 - **05.12.2026 15:41** Development agent (MKC-485): item 2 built: the limiter cleans at most once per window through `_sweep`; `uv run pytest tests/public -q`: `95 passed`.
 - **05.12.2026 15:36** Test agent (MKC-485): the all-fail vitest's header and the pinned interfaces name its second pin (two alerts, one in the examples region). A throwaway once-per-window `_sweep` (both starting points, reverted, never committed) passes every limiter test in `tests/public`: no other MKC-438 or MKC-43 test conflicts with ruling 3. Every `scripts/check_*.py` exits 0; `npm run typecheck` exits 0. Red run unchanged (`Tests  1 failed | 18 passed (19)`).
 - **05.12.2026 15:33** Test agent (MKC-485): branch `mkc-485-demo-rate-limit` cut from `main` `268e351`; red tests committed (`430776f`, `e3c4a76`): backend `12 failed, 108 passed` (no cleanup through `_sweep`, the table rebuilt per request, no Traefik manifest or check), frontend `Tests  1 failed | 18 passed (19)` ("still show"); item 4's test green today (kills survivor 2). MKC-438's bound test loosened to two windows. Lane file switched to MKC-485.
