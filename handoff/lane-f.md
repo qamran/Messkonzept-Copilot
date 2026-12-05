@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 05.12.2026, 15:58
+**Last updated:** 05.12.2026, 16:18
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,8 +14,8 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-485 (`#485`, public demo: per-visitor rate limit and limiter follow-ups)
 
-- **State:** built by the development agent on the red tests (`19bbb63` to `107e25f`); no test of the test agent changed by the development agent. The test agent's mutation pass done on `107e25f` (20 tried, 18 killed, 2 survived, both equivalent; no gap test, no real bug). Docs-fresh pass done in this commit (row 156 (5); who applies the manifest). The gate runs on this commit; the branch is pushed and the PR opened after this commit; `#485` to `Testing`.
-- **Scope:** MKC-438's two-network check of 04.12.2026 and PR #472's review comment 7423318350 (notes 4, 6 to 8): items 1 to 5 of the ticket.
+- **State:** `Testing`, PR #498 open (head `defd7c1`, then this commit). Built on the red tests (`19bbb63` to `107e25f`); the test agent's mutation pass on `107e25f` (20 tried, 18 killed, 2 survived, both equivalent; no gap test, no real bug). The coordinator's docs-drift pass on `defd7c1` found two things, fixed in this commit: the review note numbers (1, 3, 7 and 8, not 4 and 6 to 8) and four MKC-485 lines that sat in the MKC-438 history. Next: the review.
+- **Scope:** MKC-438's two-network check of 04.12.2026 and PR #472's review comment 7423318350 (notes 1, 3, 7 and 8): items 1 to 5 of the ticket.
 
 #### Coordinator rulings (05.12.2026, the brief)
 
@@ -61,8 +61,15 @@ Red run (05.12.2026, on `e3c4a76`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:
 
 #### Built (development agent, 05.12.2026)
 
-- Item 2: `RateLimiter._sweep(now)` drops the windows that are over; `allow` calls it on a new window only when no cleanup ran in the last window (`_swept`, the time of the last cleanup; the first cleanup on the first new window). The table holds at most two windows' clients (decision 197).
-- Item 1: `deploy/vm/traefik-config.yaml` (the pinned `HelmChartConfig`, `service.spec.externalTrafficPolicy: Local`); `scripts/check_helm.py` `_traefik_problems(root)` refuses the file when it is missing or its apiVersion, kind, name, namespace or the `Local` line (outside a comment) is wrong (decision 198). The manifest's comment names decision 198; the test agent's `VALID` fixture comment said "decision 197", corrected to 198 by the test agent in the mutation-pass commit (a comment only; no assertion changed).
+- Item 2, `19bbb63`: `RateLimiter._sweep(now)` drops the windows that are over; `allow` calls it on a new window only when no cleanup ran in the last window (`_swept`, the time of the last cleanup; the first cleanup on the first new window). The table holds at most two windows' clients (decision 197).
+- Item 1, `eefc1c2`: `deploy/vm/traefik-config.yaml` (the pinned `HelmChartConfig`, `service.spec.externalTrafficPolicy: Local`); `scripts/check_helm.py` `_traefik_problems(root)` refuses the file when it is missing or its apiVersion, kind, name, namespace or the `Local` line (outside a comment) is wrong (decision 198). The manifest's comment names decision 198; the test agent's `VALID` fixture comment said "decision 197", corrected to 198 by the test agent in the mutation-pass commit (a comment only; no assertion changed).
+- Item 5, `1eb1a29`: the examples alert reads "The examples could not be loaded (...)." and says nothing about the catalogue or the comparison, which may have failed or still be loading (decision 199).
+- Docs, `a3bdbb9`: decisions 197 (the limiter's cleanup once per window, the two-window bound; corrects 182 (1) and (2)), 198 (Traefik `Local`, with the chart key's source), 199 (the alert wording); back-pointers 155 (6) to 183, 157 (4) to 184, 182 (5) to 197 (item 3); `defd7c1` adds 156 (5) to 198. No ADR names the limiter, the demo or Traefik's service policy, so none changes.
+- Runbook "Public demo", `31d300f`: the two-window bound (decisions 182 and 197); `MKC_TRUSTED_PROXIES` stays right with `Local`; the Traefik header paragraph names `Local` and `Cluster`; the check's step 4 points at a new item "Count each visitor apart" (the pre-check for an existing `HelmChartConfig`, the copy to `/var/lib/rancher/k3s/server/manifests/traefik-config.yaml`, the `jsonpath` check, the undo by `Cluster`, `node-external-ip` unset).
+- Backlog, `e3a3205`: a MKC-485 entry before "## Coverage check" (there was none) with its "As built" line.
+- Docs-fresh fixes: `107e25f` (decisions 197 and 198, the runbook's `jsonpath` repeat) and `defd7c1` (row 156 (5); the user applies the manifest).
+- Targeted runs (05.12.2026, on `31d300f`, the code as of `1eb1a29`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`): `uv run pytest tests/public tests/test_check_helm_traefik_485.py tests/test_production_cors_regex.py tests/test_check_helm_cors_439.py -q`: `120 passed in 14.44s`; `uv run ruff check .`: `All checks passed!`; `uv run ruff format --check .`: `664 files already formatted`; `uv run mypy`: `Success: no issues found in 133 source files`; `npx vitest run src/pages/demo`: `Test Files  4 passed (4)`, `Tests  19 passed (19)`; `npm run lint` and `npm run typecheck` exit 0; every `python scripts/check_*.py` exits 0; `python scripts/commit_report.py origin/main`: no commit over 200 lines.
+- For the PR body: the changed MKC-438 test (`test_one_off_addresses_never_hold_more_than_two_windows`, bound `2 * WINDOW_SECONDS + 1`; the reason under "Red tests"; the coordinator's answer 1); item 4's test passes on the current code and kills MKC-438's survivor 2 (the coordinator's answer 2); the live two-network check follows the merge.
 
 #### Mutation pass (MKC-485)
 
@@ -109,7 +116,7 @@ Test agent, 05.12.2026, on `107e25f` (ruling 7, decision 162): one hand mutant a
 
 ### MKC-438 (`#438`, public demo follow-ups)
 
-- **State:** merged with PR #472 (04.12.2026 21:27, `cd88e01`); the review's notes 4 and 6 to 8 and the two-network check's result became MKC-485.
+- **State:** merged with PR #472 (04.12.2026 21:27, `cd88e01`); the review's notes 1, 3, 7 and 8 and the two-network check's result became MKC-485.
 - **Scope:** the PR #428 review notes (comment 7394112710), items 1 to 7 of the ticket. Items 1, 2, 5 and 6 are code with red tests; items 3, 4 and 7 are docs.
 
 #### Coordinator rulings (04.12.2026)
@@ -178,10 +185,6 @@ Red run (04.12.2026, on `1804cb1`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:
 - Item 5 frontend, `54a07e8`: `DemoPage` loads catalogue and comparison together and the examples on their own; the "Advisor examples" region appears once the examples settle, with an alert and no article when they fail (decision 183).
 - Items 3 and 4, `fe6e77b`: the runbook's "Public demo": the per-replica limit (`api.replicas: 1`, the chart's default; `deploy/vm/values-production.yaml` does not set it), "Traefik must replace `X-Forwarded-For`" after "Trusted proxies", the two-network check in four steps (PC, VM, a spoofed header; the result is the coordinator's after the deploy), six examples.
 - Docs: decisions 182 to 184 and a closing sentence (4) on 156 (`174fd2c`), the backlog's MKC-438 entry (`92ccc68`; there was none), this file. No ADR names the limiter or the demo cache, so none changes.
-- Runbook "Public demo": the two-window bound (decisions 182 and 197); `MKC_TRUSTED_PROXIES` stays right with `Local`; the Traefik header paragraph names `Local` and `Cluster`; the check's step 4 points at a new item "Count each visitor apart" (the pre-check for an existing `HelmChartConfig`, the copy to `/var/lib/rancher/k3s/server/manifests/traefik-config.yaml`, the `jsonpath` check, the undo by `Cluster`, `node-external-ip` unset).
-- Backlog: a MKC-485 entry before "## Coverage check" (there was none) with its "As built" line.
-- Targeted runs (05.12.2026, on `31d300f`, the code as of `1eb1a29`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`): `uv run pytest tests/public tests/test_check_helm_traefik_485.py tests/test_production_cors_regex.py tests/test_check_helm_cors_439.py -q`: `120 passed in 14.44s`; `uv run ruff check .`: `All checks passed!`; `uv run ruff format --check .`: `664 files already formatted`; `uv run mypy`: `Success: no issues found in 133 source files`; `npx vitest run src/pages/demo`: `Test Files  4 passed (4)`, `Tests  19 passed (19)`; `npm run lint` and `npm run typecheck` exit 0; every `python scripts/check_*.py` exits 0; `python scripts/commit_report.py origin/main`: no commit over 200 lines.
-- For the PR body: the changed MKC-438 test (`test_one_off_addresses_never_hold_more_than_two_windows`, bound `2 * WINDOW_SECONDS + 1`; the reason under "Red tests"; the coordinator's answer 1); item 4's test passes on the current code and kills MKC-438's survivor 2 (the coordinator's answer 2); the live two-network check follows the merge.
 - No test of the test agent changed; no MKC-43 test changed. No own tests added: the red tests and the MKC-43 tests cover each item.
 - Targeted runs (04.12.2026, on `92ccc68`, the code as of `54a07e8`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`): `uv run pytest tests/public -q`: `89 passed in 10.70s`; `ruff check src tests/public`: `All checks passed!`; frontend `npx vitest run`: `Test Files  94 passed (94)`, `Tests  486 passed (486)`; `npm run lint`, `npm run typecheck` and `npm run build` exit 0 (the build on `0096033`).
 
@@ -325,11 +328,13 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. MKC-485: the review of the PR (opened after the gate on this commit).
+1. MKC-485: the review of PR #498.
 2. After the merge: the user applies `deploy/vm/traefik-config.yaml` on the VM (the session can't reach the VM); the coordinator runs the runbook's two-network check (result in `HANDOFF.md`).
 
 ## Recent log
 
+- **05.12.2026 16:18** Development agent (MKC-485): the coordinator's docs-drift pass on `defd7c1` found two things, fixed here: the review note numbers (notes 1, 3, 7 and 8) in the backlog and this file, and four MKC-485 lines moved from the MKC-438 history to the MKC-485 "Built" list (with item 5 and the docs commits).
+- **05.12.2026 16:15** Development agent (MKC-485): `bash scripts/pre_pr.sh` on `defd7c1`: "pre-PR gate: all steps passed" (`4021 passed, 5 skipped, 24 deselected, 7 warnings`); `defd7c1` pushed; PR #498 opened (GitHub `createdAt` 15:15:35Z, 16:15:35 CET); `python scripts/pr_docs_report.py --body` and `--pr 498` exit 0; `#485` to `Testing`.
 - **05.12.2026 15:58** Development agent (MKC-485): docs-fresh pass on every touched doc line: row 156 gains (5) pointing at 198; decision 198, the runbook and the backlog say the user applies the manifest by hand (the sessions can't reach the VM). Planned: the gate on this commit, then the push, the PR, `#485` to `Testing`.
 - **05.12.2026 15:57** Test agent (MKC-485): mutation pass on `107e25f`: 20 tried, 18 killed, 2 survived (both E: `_swept` starting at `0.0`; the check without its comment strip); no gap test, no real bug. The `VALID` fixture comment names decision 198. `uv run pytest` on the selection: `120 passed`.
 - **05.12.2026 15:51** Development agent (MKC-485): docs-fresh fixes: decision 197 cites only the review comment; 198 names the NAT from "Server setup" step 3 and `EXAMPLES.md` at the chart's tag; the runbook repeats the `jsonpath` check until `Local`. The 15 docs-reading test files: `183 passed, 1 deselected`.
