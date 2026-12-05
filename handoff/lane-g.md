@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-494 image scan follow-ups; MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 05.12.2026, 14:17
+**Last updated:** 05.12.2026, 14:19
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,10 +12,10 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-### MKC-494 (`#494`, `In progress`; the development agent builds)
+### MKC-494 (`#494`, `In progress`; built and committed, the test agent's mutation pass next)
 
 - **Scope:** items 1–5 of PR #493's review notes (comments 7437797178 and 7437902923); coordinator rulings 1–10 in the lane brief.
-- **No sub-issues** so far (ruling 9).
+- **No sub-issues** (ruling 9): one check per item, all small; the PR body says so.
 
 #### Red tests (MKC-494)
 
@@ -29,9 +29,26 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `check_workflows.problems(root: Path) -> list[str]` (exists): a backend build-push step (`docker/build-push-action` with `context: backend`) with `cache-from` but no non-comment `no-cache-filters` naming `runtime` gives a line containing `no-cache-filters` and the job name in quotes (`'image'`, `'publish'`). The tests also use `check_workflows.job_text` and `check_workflows._steps` (exist).
 - The tests encode ruling 2's primary choice; the fallback (scan the pushed image) changes them, with the reason in the PR body.
 
+#### Built (MKC-494, development agent)
+
+- **Item 1 (ruling 2, decision 194):** `no-cache-filters: runtime` on both backend `docker/build-push-action` steps in `.github/workflows/ci.yml` (the `image` job's multi-arch build and `publish`), `cache-from` kept. The input exists in the action's `action.yml` at the pinned `c3c9e26` ("Do not cache specified stages"), so ruling 2's primary choice holds; no fallback. `cd.yml` has no build-push step (it waits for `publish`'s image). `scripts/check_workflows.py` `build_cache_problems` checks every `ci.yml` job. The scanned `mkc-backend:smoke` is built by `compose_smoke.sh` (`up --build`) on a fresh runner with no cache settings in `compose.yaml`.
+- **Items 2 and 3 (rulings 3 and 4, decision 195):** `scripts/check_containers.py`: `_runtime_stage`, `_join_continuations`, `_run_commands`, `_is_upgrade`, `_apt_run_ok`; the pg-client check reads the same stage; the docstring lists the rule. Combined short flags and `|| true` are not read (coordinator answer 2).
+- **Item 4 (ruling 5):** ADR 002's new section "Security updates in the backend image": the image is no longer a function of the Dockerfile and the base digests alone; what runs is fixed per commit by the SHA tag.
+- **Item 5 (ruling 6, decision 196):** the frontend image (`frontend/Dockerfile`, `mkc-frontend`) is built only by `compose.yaml` (locally and in CI's Compose smoke test); it is never pushed (no build-push step, `publish` pushes only the backend), not in the Helm chart (`deploy/helm/mkc/templates` has no frontend), and production's frontend is Vercel's static build. Not scanned; why is in ADR 002 (also its line on the local stack) and the runbook's new section "Image scan and security updates". `npm audit` in `dependency-scan` covers its packages; its base images are not scanned.
+- **Docs:** design section 18 rows 194–196 (all used); the backlog's new `### MKC-494` entry before "Coverage check"; ADR 002's `image` job line names the filter.
+- **No test agent test changed.**
+- **Checks, from `backend/`:** `uv run pytest tests/test_check_containers_494.py tests/test_workflow_checks_494.py -q`: `37 passed in 0.57s`; with every older workflow-check test file: `230 passed in 10.30s`; `uv run ruff check .`: `All checks passed!`; `uv run ruff format --check .`: `659 files already formatted`; `uv run mypy`: `Success: no issues found in 133 source files`. Every `python scripts/check_*.py` from the repo root exits 0 (17 scripts).
+
+#### For the status doc (MKC-494)
+
+- The published backend image is built without a cached apt layer: both backend build-push steps set `no-cache-filters: runtime` (decision 194), held by `check_workflows.py`. ADR 002 names the trade-off (the image depends on the build day; the SHA tag fixes what runs).
+- `check_containers.py`'s MKC-492 rule reads the runtime stage's apt `RUN` (update, upgrade, install, lists removed, in order); the review's false passes now fail and `apt-get -y upgrade` passes (decision 195).
+- The frontend image is not scanned: built only by Compose, never pushed or deployed (decision 196; ADR 002, runbook).
+- Decisions 194–196 used. LLM spend (MKC-494): EUR 0 (no model call).
+
 ## Next steps
 
-1. MKC-494 development agent: make the red tests green (rulings 2–6, 10), decisions 194–196, then the test agent's mutation pass (about 10 mutants, ruling 8), the gate, the push and the PR.
+1. MKC-494: the test agent's mutation pass (about 10 hand mutants of the two new rules, ruling 8), then the development agent's docs-fresh pass, the gate, the push and the PR.
 
 ## MKC-492 history (wave 13; PR #493 merged 05.12.2026 13:23 as `918fa92`)
 
@@ -469,6 +486,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **05.12.2026 14:19** Development agent (MKC-494): ADR 002 (item 4 trade-off; item 5 frontend image not scanned), the runbook's "Image scan and security updates", design section 18 rows 194–196, the backlog's `### MKC-494` entry; code complete, the mutation pass next (no gate, no push yet).
 - **05.12.2026 14:17** Development agent (MKC-494): `no-cache-filters: runtime` on the `image` job's multi-arch build and the `publish` job's build in `ci.yml` (ruling 2; the input is in `docker/build-push-action`'s `action.yml` at the pinned `c3c9e26`: "Do not cache specified stages"); `cd.yml` has no build-push step. `scripts/check_workflows.py` (`build_cache_problems`) refuses a backend build-push step with `cache-from` and no `no-cache-filters` naming `runtime`. `tests/test_workflow_checks_494.py` green with the older workflow-check files: `230 passed in 10.30s`.
 - **05.12.2026 14:17** Development agent (MKC-494): `scripts/check_containers.py` reads the runtime stage (`FROM ... AS runtime` to the next `FROM`) and needs one `RUN` with update, upgrade (`apt-get` with `upgrade` and `-y`, no simulate flag), the `postgresql-client-17` install and the lists' removal, in order (ruling 3); a missing marker is named; the docstring lists the rule (ruling 4). `tests/test_check_containers_494.py`: `24 passed in 0.23s`.
 - **05.12.2026 14:11** Test agent (MKC-494): branch `mkc-494-image-scan-followups` cut from `origin/main` `9019c1c`; the MKC-492 block moved to its history section; red tests `backend/tests/test_check_containers_494.py` and `backend/tests/test_workflow_checks_494.py`: `uv run pytest tests/test_check_containers_494.py tests/test_workflow_checks_494.py -q` gives `24 failed, 13 passed` (15 and 9 red; 9 and 4 green guards). No red test for items 4 and 5 (docs).

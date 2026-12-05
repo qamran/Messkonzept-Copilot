@@ -1326,6 +1326,18 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] `python scripts/check_containers.py` fails before the Dockerfile change and passes after.
   - [ ] The `image` job's grype step passes on the PR.
 
+### MKC-494: Image scan follow-ups from PR #493
+
+- **Goal:** the image that is published is the image that was scanned, and the MKC-492 rule cannot pass falsely.
+- **Scope (PR #493 review comments 7437797178 and 7437902923, non-blocking notes 1–5):** (1) the published backend image is built without a cached apt layer, or the pushed image is scanned; (2) `scripts/check_containers.py` needs update, upgrade and install in one `RUN`; (3) its docstring lists the rule; (4) ADR 002 names the reproducibility trade-off; (5) the frontend image is scanned, or why not is recorded. Lane G, wave 13, decisions 194 to 196; no sub-issues (ruling 9).
+- **Depends on:** MKC-492 (done).
+- **Interfaces:** `.github/workflows/ci.yml`'s backend build-push steps, `scripts/check_containers.py` (`backend_problems`), `scripts/check_workflows.py` (`build_cache_problems`), ADR 002, the runbook.
+- **Test:** red first: `backend/tests/test_check_containers_494.py`, `backend/tests/test_workflow_checks_494.py`.
+- **Success criteria:**
+  - [ ] The published backend image is scanned, or built without a cached apt layer.
+  - [ ] Items 2–5 done.
+- **As built (decisions 194 to 196):** both backend build-push steps set `no-cache-filters: runtime` and `check_workflows.py` holds it; `check_containers.py` reads the runtime stage's `RUN`s (continuations joined, `&&` split) and needs update, upgrade, the `postgresql-client-17` install and the lists' removal in order in one of them; the frontend image is not scanned (built only by Compose, never pushed or deployed; `npm audit` covers its packages). Mutation pass by the test agent before the first push (decision 162).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
