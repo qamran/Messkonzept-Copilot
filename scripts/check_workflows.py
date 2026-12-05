@@ -45,6 +45,11 @@
   after an install (`| cat`, `2>&1 | tee ...`, `|& cat`): the step runs without `pipefail`,
   so the `if` would read the pipe's last command. Every pipe is refused, also behind a
   `set -o pipefail` (one simple rule).
+- MKC-494: every backend `docker/build-push-action` step in `ci.yml` (`context: backend`)
+  that reads a cache (`cache-from`) sets `no-cache-filters` with `runtime` among its stages,
+  so the runtime stage, with its `apt-get upgrade -y` (MKC-492), is built fresh as the
+  scanned image is, while the builder stage keeps the cache. A commented-out line or a
+  `no-cache-filters` text in another step does not count.
 
 Usage: python scripts/check_workflows.py  (exit code 0 = ok, 1 = problems)
 """
@@ -117,6 +122,10 @@ VERCEL_CLI_LOOP =re.compile(r"\bfor\s+\w+\s+in\s+([\d ]+?)\s*;")
 VERCEL_CLI_ATTEMPTS = 2
 TIME_UNITS = {"": 1, "s": 1, "m": 60, "h": 3600}
 PUBLISH_JOB = "publish"
+# MKC-494: a backend docker/build-push-action step and its no-cache-filters list.
+BUILD_PUSH = re.compile(r"^\s*(?:-\s+)?uses:\s*['\"]?docker/build-push-action@", re.MULTILINE)
+BACKEND_CONTEXT = re.compile(r"^\s*context:\s*['\"]?backend['\"]?\s*$", re.MULTILINE)
+NO_CACHE_FILTERS = re.compile(r"^\s*no-cache-filters:[ \t]*([^\n]*)$", re.MULTILINE)
 PUBLISH_GUARD = (
     "github.event_name == 'push' && github.ref == 'refs/heads/main'"
     " && github.repository == 'qamran/Messkonzept-Copilot'"
@@ -193,6 +202,7 @@ def problems(root: Path = ROOT) -> list[str]:
     if "gitleaks" in jobs:
         found += gitleaks_problems(ci.read_text(encoding="utf-8"))
     found += _publish_needs_problems(ci.read_text(encoding="utf-8"))
+    found += build_cache_problems(ci.read_text(encoding="utf-8"))
     ci_text = _strip_comments(ci.read_text(encoding="utf-8"))
     found += [f"{CI.as_posix()}: must run {test}" for test in DEPLOY_TESTS if test not in ci_text]
     found += cd_problems(root)
@@ -424,6 +434,27 @@ def _git_init_ok(targets: list[str], git_dir: str | None, binaries: set[str]) ->
     return (len(targets) == 1 and bool(re.fullmatch(under_tmp, targets[0]))
             and targets[0] not in binaries
             and (git_dir is None or bool(re.fullmatch(under_tmp, git_dir))))
+
+
+def build_cache_problems(text: str) -> list[str]:
+    """A cached backend build rebuilds its runtime stage (MKC-494).
+
+    The apt layer's cache key is only its `RUN` text and the pinned base, so a build with
+    `cache-from` could reuse an old apt upgrade while the scanned image (built fresh) passed.
+    """
+    found: list[str] = []
+    for job in sorted(ci_jobs(text)):
+        for step in _steps(_strip_comments(job_text(text, job))):
+            if not (BUILD_PUSH.search(step) and BACKEND_CONTEXT.search(step)
+                    and re.search(r"^\s*cache-from:", step, re.MULTILINE)):
+                continue
+            filters = NO_CACHE_FILTERS.search(step)
+            stages = {s.strip() for s in filters.group(1).split(",")} if filters else set()
+            if "runtime" not in stages:
+                found.append(f"{CI.as_posix()}: job '{job}': the backend build-push step with "
+                             "cache-from needs 'no-cache-filters: runtime' (the apt upgrade "
+                             "is never taken from the cache)")
+    return found
 
 
 def _publish_needs_problems(text: str) -> list[str]:
