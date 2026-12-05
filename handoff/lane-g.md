@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-492 backend image security updates; MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 05.12.2026, 12:48
+**Last updated:** 05.12.2026, 13:02
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-492 (`#492`, `In progress`)
 
-- **Why:** PR #491's `image` job (run 47500343816, 05.12.2026) failed `grype mkc-backend:smoke --only-fixed --fail-on high`: libssl3t64, openssl and openssl-provider-legacy 3.5.9-1~deb13u1 carry High CVEs (CVE-2026-124709 and six more) fixed in 3.5.10-1~deb13u1. The newest `python:3.12-slim-trixie` digest (`sha256:5b5fe805…`) still ships 3.5.9 (`dpkg -l libssl3t64` in it), while `apt-cache policy` there offers 3.5.10 from trixie-security; so a digest bump would not fix it.
+- **Why:** PR #491's `image` job (run 47500343816, 05.12.2026) failed `grype mkc-backend:smoke --only-fixed --fail-on high`: libssl3t64, openssl and openssl-provider-legacy 3.5.9-1~deb13u1 carry High CVEs (CVE-2026-124709, -107494, -95692, -107496, -121482, -84786, -95691, -88823 and -107493: nine) fixed in 3.5.10-1~deb13u1. The newest `python:3.12-slim-trixie` digest (`sha256:5b5fe805…`) still ships 3.5.9 (`dpkg -l libssl3t64` in it), while `apt-cache policy` there offers 3.5.10 from trixie-security; so a digest bump would not fix it.
 - **Red (`436889e`):** `scripts/check_containers.py` refuses a backend runtime stage without `apt-get upgrade -y`; on the old Dockerfile: `backend/Dockerfile: the runtime stage must run 'apt-get upgrade -y' (Debian's security updates) before the image is scanned`, exit 1.
 - **Green:** the runtime stage runs `apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends postgresql-client-17` in one layer; `python scripts/check_containers.py` exit 0; a local `docker build backend` exit 0, and in the image `dpkg -l` shows `libssl3t64:amd64 3.5.10-1~deb13u1` and `openssl 3.5.10-1~deb13u1`.
 - **No mutation pass:** a Dockerfile line and one check script (decision 162).
@@ -31,6 +31,14 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## MKC-448 history (wave 12; PR #449 merged 04.12.2026 as `94c6898`)
 
+The lane file's header while MKC-448 ran:
+
+- **Tickets, in order:** `MKC-448` (#448, the heartbeat test's timer race and the other `threading.Timer` races in `backend/tests/worker/`; tests only)
+- **Branch and worktree:** `mkc-448-heartbeat-timer-race` in `mkc-lanes/lane-g`, cut from `main` `8410f41`; lane DB `mkc_lane_g`; wave 12 coordinator issue MKC-442
+- **Owns (the coordinator's grants):** `backend/tests/worker/test_heartbeat.py`, the timer races in the other `backend/tests/worker/` tests, the new `backend/tests/worker/test_timer_races.py`; design section 18 row 168, the backlog's MKC-448 entry, this file
+- **Decision numbers:** 168 (not used: tests only)
+- **Status doc:** never edited by a lane (decision 142); facts for the coordinator go in "For the status doc" below
+
 ### Coordinator rulings for MKC-448 (04.12.2026)
 
 1. **Decision block 168 only** (mark it "not used" in design section 18 if no decision is needed).
@@ -39,7 +47,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 4. **Decision 162:** no mutation pass (tests only).
 5. No sub-issues needed; the PR body says so. Lane file, backlog entry for MKC-448, docs-fresh pass, `bash scripts/pre_pr.sh` once, body check, push, PR, #448 to `Testing`. Never `HANDOFF.md` or the status doc.
 
-### State at the merge (MKC-448)
+### State at the push (MKC-448; PR #449 then merged 04.12.2026 12:53 as `94c6898`)
 
 - `MKC-448` (`#448`, `Testing`): the PR is open. The three timer races are fixed in the tests (below); `mkc/worker/` unchanged (no test showed a bug); no sub-issues (ruling 5); no mutation pass (ruling 4); decision 168 not used. The full gate passed at `a9079a7` (`=== 3749 passed, 5 skipped, 24 deselected, 6 warnings in 647.12s (0:10:47) ====`; `pre-PR gate: all steps passed`); `pr_docs_report.py --body` and `--pr` exit 0.
 
@@ -432,6 +440,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **05.12.2026 13:02** Coordinator (MKC-492): the docs-drift pass on `d4dae65` found three lines: the CVE count (nine, not seven, in run 47500343816's `image` log), "State at the merge (MKC-448)" holding the state at the push, and the MKC-448 header lines lost in the restructure; all fixed. Issue #492's body lists the nine CVEs too.
 - **05.12.2026 12:48** Coordinator (MKC-492): the first gate failed `check_handoff.py` (`handoff/lane-g.md: missing section '## In progress'`; 5 failed, 3952 passed); this file keeps its `## In progress`, `## Next steps` and `## Recent log` sections again.
 - **05.12.2026 10:00** Coordinator (as lane G's development agent): MKC-492 opened, branch cut from `feab982`; red check `436889e`; the Dockerfile fix, the backlog entry and this file. Next: the gate, the PR.
 - **04.12.2026 12:36** Lane agent (MKC-448): `02861a0`, the lane state at the push: `#448` in `Testing`, the PR open; the full gate at `a9079a7` passed (`=== 3749 passed, 5 skipped, 24 deselected, 6 warnings in 647.12s (0:10:47) ====`; `pre-PR gate: all steps passed`); the gate on `02861a0` took the docs-only path. Then the coordinator's docs-drift pass (FOUND): the `test_executor.py:192` follow-up and this log, fixed in the next commit.
