@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-492 backend image security updates; MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 05.12.2026, 13:02
+**Last updated:** 05.12.2026, 13:15
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-### MKC-492 (`#492`, `In progress`)
+### MKC-492 (`#492`, `In progress` after review round 1 FAIL; the PR is open)
 
 - **Why:** PR #491's `image` job (run 47500343816, 05.12.2026) failed `grype mkc-backend:smoke --only-fixed --fail-on high`: libssl3t64, openssl and openssl-provider-legacy 3.5.9-1~deb13u1 carry High CVEs (CVE-2026-124709, -107494, -95692, -107496, -121482, -84786, -95691, -88823 and -107493: nine) fixed in 3.5.10-1~deb13u1. The newest `python:3.12-slim-trixie` digest (`sha256:5b5fe805…`) still ships 3.5.9 (`dpkg -l libssl3t64` in it), while `apt-cache policy` there offers 3.5.10 from trixie-security; so a digest bump would not fix it.
 - **Red (`436889e`):** `scripts/check_containers.py` refuses a backend runtime stage without `apt-get upgrade -y`; on the old Dockerfile: `backend/Dockerfile: the runtime stage must run 'apt-get upgrade -y' (Debian's security updates) before the image is scanned`, exit 1.
@@ -27,7 +27,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## Next steps
 
-- MKC-492: the gate on the head, the PR, `#492` to `Testing`; after its merge the coordinator reruns PR #491's `image` job.
+- MKC-492: after this fix, the docs-only gate, the PR body update, `#492` back to `Testing` and the review's re-check of F1; after the merge the coordinator reruns PR #491's `image` job.
 
 ## MKC-448 history (wave 12; PR #449 merged 04.12.2026 as `94c6898`)
 
@@ -440,6 +440,9 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **05.12.2026 13:15** Coordinator (MKC-492): review round 1 FAIL (F1: this file did not record the PR or the move to `Testing`); `#492` back to `In progress`. Non-blocking notes 1–5 (ADR 002 sentence, scanned vs published image drift, the check's false passes, the docstring, the unscanned frontend image) go to the coordinator's follow-ups.
+- **05.12.2026 13:03** Coordinator (MKC-492): `4beeb92` pushed (13:03:29); CI on it green, `image`'s grype step passed; review started.
+- **05.12.2026 13:01** Coordinator (MKC-492): `d4dae65` pushed (13:00:59); the PR opened (GitHub `createdAt` 13:01:01); `pr_docs_report.py --pr` exit 0; `#492` to `Testing` (13:01:20).
 - **05.12.2026 13:02** Coordinator (MKC-492): the docs-drift pass on `d4dae65` found three lines: the CVE count (nine, not seven, in run 47500343816's `image` log), "State at the merge (MKC-448)" holding the state at the push, and the MKC-448 header lines lost in the restructure; all fixed. Issue #492's body lists the nine CVEs too.
 - **05.12.2026 12:48** Coordinator (MKC-492): the first gate failed `check_handoff.py` (`handoff/lane-g.md: missing section '## In progress'`; 5 failed, 3952 passed); this file keeps its `## In progress`, `## Next steps` and `## Recent log` sections again.
 - **05.12.2026 10:00** Coordinator (as lane G's development agent): MKC-492 opened, branch cut from `feab982`; red check `436889e`; the Dockerfile fix, the backlog entry and this file. Next: the gate, the PR.
