@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 05.12.2026, 09:12
+**Last updated:** 05.12.2026, 13:55
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -142,7 +142,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-33 done** (lane H, new, wave 11; PR #435 merged 04.12.2026 01:34 as `5e565b0`, deployed (`cd` run 47237428516: `success`); decisions 158–160; sub-issues MKC-33.1 to 33.3, #409–#411): E5, the safeguard suite (feature 48). `mkc eval e5` runs eleven pass/fail cases with a scripted attacker that obeys every injected instruction; all eleven pass. A harness gap was found and fixed: one model reply could run any number of tool calls; now at most `MKC_ITEM_MAX_CALLS_PER_REPLY` (default 8, decision 158). The first ticket with the mutation pass before the first push (decision 162). Details: section "E5, safeguard suite (MKC-33)". **Spend:** none.
 - **Decision 162** (coordinator, wave 11; the user's choice of 03.12.2026): the test agent's mutation pass runs on the finished branch before its first push, so a ticket needs one gate, one push and one CI run for its first version; about 20 mutants; no pass for a docs-only or single-check-script ticket. In AGENTS.md and ADR 005.
 - **Wave 11 done (04.12.2026; coordinator log MKC-401 #401):** MKC-396, MKC-391, MKC-39, MKC-52, MKC-355, MKC-43, MKC-32, MKC-431 and MKC-33, each merged after a docs-drift pass and a review PASS; decisions 142–163 used, none unused. No live model call in the wave; spend EUR 0. Follow-ups: MKC-402 (PR #400's round 3 notes) and, from the wave 11 reviews, MKC-436 (evaluation runners before the live run), MKC-437 (E5), MKC-438 (public demo), MKC-439 (CI, workflow checks, production settings) and MKC-440 (E8 form), opened 04.12.2026. **Next:** wave 12 per the backlog's "Roadmap by wave".
-- **Wave 12 done (05.12.2026; coordinator issue MKC-442 #442):** MKC-439, MKC-402, MKC-448, MKC-440, MKC-436, MKC-457, MKC-452, MKC-437, MKC-438, MKC-392, MKC-393 and MKC-394, one ticket at a time, each merged after a docs-drift pass and a Fable review PASS and deployed; decisions 164–193 used, 166, 167, 168, 170, 177, 178 and 187 not used. No live model call in the wave; spend EUR 0. The user (05.12.2026): development first, nothing dropped, all evals at the end, so MKC-34 (E6) and MKC-35 (CI eval gate) moved to the eval wave. Follow-ups MKC-485 to MKC-488 and MKC-490. Details: section "Wave 12 (coordinator issue MKC-442)" and the ticket sections after it. **Next:** wave 13 (hardening: MKC-485, MKC-486, MKC-487, MKC-488, MKC-490), then waves 14–18 per the backlog's "Roadmap by wave".
+- **Wave 12 done (05.12.2026; coordinator issue MKC-442 #442):** MKC-439, MKC-402, MKC-448, MKC-440, MKC-436, MKC-457, MKC-452, MKC-437, MKC-438, MKC-392, MKC-393 and MKC-394, one ticket at a time, each merged after a docs-drift pass and a Fable review PASS and deployed; decisions 164–193 used, 166, 167, 168, 170, 177, 178 and 187 not used. No live model call in the wave; spend EUR 0. The user (05.12.2026): development first, nothing dropped, all evals at the end, so MKC-34 (E6) and MKC-35 (CI eval gate) moved to the eval wave. Follow-ups MKC-485 to MKC-488 and MKC-490. Details: section "Wave 12 (coordinator issue MKC-442)" and the ticket sections after it. **Next:** wave 13 (hardening: MKC-494, MKC-485, MKC-486, MKC-487, MKC-488, MKC-490), then waves 14–18 per the backlog's "Roadmap by wave".
 
 ## Key documents
 
@@ -750,7 +750,7 @@ User choices:
 - **State (05.12.2026):** done, one ticket at a time; each ticket merged after a docs-drift pass and a Fable review PASS, and deployed. Tickets: MKC-439 (PR #446), MKC-402 (PR #447), MKC-448 (PR #449), MKC-440 (PR #451), MKC-436 (PR #456), MKC-457 (PR #462), MKC-452 (PR #464), MKC-437 (PR #468), MKC-438 (PR #472), MKC-392 (PR #476), MKC-393 (PR #480), MKC-394 (PR #489); their sections follow. Decisions 164–193 (166, 167, 168, 170, 177, 178 and 187 not used). No live model call, no spend.
 - **Moved out of the wave:** MKC-34 (E6) and MKC-35 (CI eval gate) go to the evals at the end (the user, 05.12.2026: development first, nothing dropped, evals at the end).
 - **Follow-ups opened:** MKC-485 (from MKC-438), MKC-486 (from MKC-437), MKC-487 (from MKC-457), MKC-488 (from MKC-393), MKC-490 (from MKC-394).
-- **Next:** wave 13, hardening: MKC-485, MKC-486, MKC-487, MKC-488, MKC-490 (the backlog's "Roadmap by wave").
+- **Next:** wave 13, hardening: MKC-494, MKC-485, MKC-486, MKC-487, MKC-488, MKC-490 (the backlog's "Roadmap by wave").
 
 ## CI and workflow-check follow-ups (MKC-439)
 
