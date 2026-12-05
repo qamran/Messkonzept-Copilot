@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 05.12.2026, 15:45
+**Last updated:** 05.12.2026, 15:46
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-485 (`#485`, public demo: per-visitor rate limit and limiter follow-ups)
 
-- **State:** the test agent's red tests committed (`430776f`, `e3c4a76`, `27af6cb`); the development agent is building on them (the code of items 1, 2 and 5, the decisions and the runbook done; the backlog next). Next: the test agent's mutation pass (about 15 mutants: the limiter cleanup, the cache expiry, the new check), one gate, the push, the PR.
+- **State:** built by the development agent on the red tests (`19bbb63` to this commit); no test of the test agent changed by the development agent. Next: the test agent's mutation pass (about 15 mutants: the limiter cleanup, the cache expiry, the new check), then one gate, the push, the PR. The live two-network check is the coordinator's after the merge.
 - **Scope:** MKC-438's two-network check of 04.12.2026 and PR #472's review comment 7423318350 (notes 4, 6 to 8): items 1 to 5 of the ticket.
 
 #### Coordinator rulings (05.12.2026, the brief)
@@ -66,7 +66,11 @@ Red run (05.12.2026, on `e3c4a76`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:
 
 #### For the status doc (MKC-485; the coordinator writes it)
 
-- Filled in by the development agent.
+- MKC-485: the public demo's per-visitor rate limit and limiter follow-ups. The limiter cleans its table at most once per window (decision 197; the table holds at most two windows' clients, decision 182 corrected); `deploy/vm/traefik-config.yaml` sets `externalTrafficPolicy: Local` on k3s' Traefik service, held by `check_helm.py` (decision 198); the examples alert names only its own failure (decision 199); rows 155, 157 and 182 point at 183, 184 and 197; a test pins the cache's expiry from before `compute`.
+- Decisions 197 to 199 used (none unused).
+- Tests: the test agent's red tests (backend 4 limiter tests and 1 guard, 1 cache test, 10 check tests; frontend 2), one MKC-438 bound test changed to two windows (reason in the PR body); no own tests. Mutation pass: the test agent's, before the first push.
+- LLM spend: none. No live call. No migration, no new dependency.
+- For the coordinator after the merge: copy `deploy/vm/traefik-config.yaml` to the VM and run the two-network check (runbook "Public demo"); result in `HANDOFF.md`. The status doc's MKC-438 line on the limiter ("whenever a client starts a new window ... every window that is over is dropped") is superseded by decision 197.
 
 ## MKC-438 history (merged, PR #472)
 
@@ -142,6 +146,9 @@ Red run (04.12.2026, on `1804cb1`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:
 - Items 3 and 4, `fe6e77b`: the runbook's "Public demo": the per-replica limit (`api.replicas: 1`, the chart's default; `deploy/vm/values-production.yaml` does not set it), "Traefik must replace `X-Forwarded-For`" after "Trusted proxies", the two-network check in four steps (PC, VM, a spoofed header; the result is the coordinator's after the deploy), six examples.
 - Docs: decisions 182 to 184 and a closing sentence (4) on 156 (`174fd2c`), the backlog's MKC-438 entry (`92ccc68`; there was none), this file. No ADR names the limiter or the demo cache, so none changes.
 - Runbook "Public demo": the two-window bound (decisions 182 and 197); `MKC_TRUSTED_PROXIES` stays right with `Local`; the Traefik header paragraph names `Local` and `Cluster`; the check's step 4 points at a new item "Count each visitor apart" (the pre-check for an existing `HelmChartConfig`, the copy to `/var/lib/rancher/k3s/server/manifests/traefik-config.yaml`, the `jsonpath` check, the undo by `Cluster`, `node-external-ip` unset).
+- Backlog: a MKC-485 entry before "## Coverage check" (there was none) with its "As built" line.
+- Targeted runs (05.12.2026, on `31d300f`, the code as of `1eb1a29`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`): `uv run pytest tests/public tests/test_check_helm_traefik_485.py tests/test_production_cors_regex.py tests/test_check_helm_cors_439.py -q`: `120 passed in 14.44s`; `uv run ruff check .`: `All checks passed!`; `uv run ruff format --check .`: `664 files already formatted`; `uv run mypy`: `Success: no issues found in 133 source files`; `npx vitest run src/pages/demo`: `Test Files  4 passed (4)`, `Tests  19 passed (19)`; `npm run lint` and `npm run typecheck` exit 0; every `python scripts/check_*.py` exits 0; `python scripts/commit_report.py origin/main`: no commit over 200 lines.
+- For the PR body: the changed MKC-438 test (`test_one_off_addresses_never_hold_more_than_two_windows`, bound `2 * WINDOW_SECONDS + 1`; the reason under "Red tests"; the coordinator's answer 1); item 4's test passes on the current code and kills MKC-438's survivor 2 (the coordinator's answer 2); the live two-network check follows the merge.
 - No test of the test agent changed; no MKC-43 test changed. No own tests added: the red tests and the MKC-43 tests cover each item.
 - Targeted runs (04.12.2026, on `92ccc68`, the code as of `54a07e8`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`): `uv run pytest tests/public -q`: `89 passed in 10.70s`; `ruff check src tests/public`: `All checks passed!`; frontend `npx vitest run`: `Test Files  94 passed (94)`, `Tests  486 passed (486)`; `npm run lint`, `npm run typecheck` and `npm run build` exit 0 (the build on `0096033`).
 
@@ -285,11 +292,12 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. MKC-485: the development agent builds items 1 to 5 on the red tests; then the test agent's mutation pass (about 15 mutants), one gate, the push and the PR.
+1. MKC-485: the test agent's mutation pass (about 15 mutants), then one gate, the push and the PR.
 2. After the merge: the coordinator copies `deploy/vm/traefik-config.yaml` to the VM and runs the runbook's two-network check (result in `HANDOFF.md`).
 
 ## Recent log
 
+- **05.12.2026 15:46** Development agent (MKC-485): the backlog's MKC-485 entry with "As built"; the build is complete (`19bbb63` to this commit). Targeted runs green (`120 passed`, `Tests  19 passed (19)`). Next: the test agent's mutation pass.
 - **05.12.2026 15:45** Development agent (MKC-485): the runbook's "Public demo" section: the two-window bound, the Traefik manifest's apply, verify and undo steps.
 - **05.12.2026 15:44** Development agent (MKC-485): decisions 197 to 199 and the back-pointers on 155, 157 and 182 written.
 - **05.12.2026 15:43** Development agent (MKC-485): item 5 built: the examples alert names only the examples' failure; `npx vitest run src/pages/demo`: `Tests  19 passed (19)`.

@@ -1338,6 +1338,18 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Items 2–5 done.
 - **As built (decisions 194 to 196):** both backend build-push steps set `no-cache-filters: runtime` and `check_workflows.py` holds it; `check_containers.py` reads the runtime stage's `RUN`s (continuations joined, `&&` split) and needs update, upgrade, the `postgresql-client-17` install and the lists' removal in order in one of them; the frontend image is not scanned (built only by Compose, never pushed or deployed; `npm audit` covers its packages). Mutation pass by the test agent before the first push (decision 162).
 
+### MKC-485: Public demo: per-visitor rate limit and limiter follow-ups
+
+- **Goal:** the public demo's rate limit counts each visitor apart and stays cheap under a flood.
+- **Scope (MKC-438's two-network check of 04.12.2026; PR #472 review comment 7423318350, notes 4 and 6 to 8):** (1) all visitors shared one bucket (k3s ServiceLB hid the visitor's address): `externalTrafficPolicy: Local` on k3s' Traefik service; (2) the limiter cleans at most once per window; (3) back-pointers on decision rows 155 and 157; (4) a test that the examples cache counts its expiry from before `compute`; (5) the examples alert no longer says the catalogue and the comparison "still show". Lane F, wave 13, decisions 197 to 199; no sub-issues.
+- **Depends on:** MKC-438 (done).
+- **Interfaces:** `mkc.api.public.RateLimiter._sweep(now)`, `ExamplesCache`; `deploy/vm/traefik-config.yaml`; `scripts/check_helm.py`; `DemoPage`.
+- **Test:** red first for 1's check, 2 and 5 (`backend/tests/public/test_public_limiter_sweep_485.py`, `backend/tests/test_check_helm_traefik_485.py`, `frontend/src/pages/demo/DemoPage.allfail.test.tsx`); 4 is `backend/tests/public/test_examples_cache_expiry_485.py` (green on the code, it kills MKC-438's mutation survivor 2); 1 live is the runbook's two-network check after the merge.
+- **Success criteria:**
+  - [ ] The two-network check's step 2 answers 200 (or the fix chosen is recorded with its reason).
+  - [ ] Items 2–5 done.
+- **As built (decisions 197 to 199):** `RateLimiter.allow` cleans the table through `_sweep` on a new window only when no cleanup ran in the last window, so the table holds at most two windows' clients (MKC-438's bound test now asserts two windows). `deploy/vm/traefik-config.yaml` is a k3s `HelmChartConfig` setting `service.spec.externalTrafficPolicy: Local`, held by `check_helm.py`; the coordinator copies it to the VM after the merge and runs the two-network check (runbook "Public demo"). The examples alert names only the examples' failure. Mutation pass by the test agent before the first push (decision 162).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
