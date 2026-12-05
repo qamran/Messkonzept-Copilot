@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 05.12.2026, 01:22
+**Last updated:** 05.12.2026, 01:52
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-394` (`#394`), legal reasons short and specific to the concept (wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-394)"). Development agent: sub-issues `#481` (MKC-394.1, item 2), `#482` (MKC-394.2, item 3), `#483` (MKC-394.3, item 1), `#484` (MKC-394.4, docs); code and docs built (see "Built (MKC-394, development agent)"). Test agent: mutation pass done (see "Mutation pass (MKC-394)"). Gated, pushed, PR open; `#394` and `#481`–`#484` in Testing; next: the review.
+- `MKC-394` (`#394`), legal reasons short and specific to the concept (wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-394)"). Development agent: sub-issues `#481` (MKC-394.1, item 2), `#482` (MKC-394.2, item 3), `#483` (MKC-394.3, item 1), `#484` (MKC-394.4, docs); code and docs built (see "Built (MKC-394, development agent)"). Test agent: mutation pass done (see "Mutation pass (MKC-394)"). Pushed, PR open. Review round 1 (Fable, comment 7428661827): FAIL on F1 (tests only); fixed by the test agent (see "Review round 1 (MKC-394)"), gated, pushed once; `#394` and `#481`–`#484` back in Testing; next: the re-review.
 
 ### Coordinator rulings (MKC-394, 05.12.2026)
 
@@ -33,6 +33,10 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 12. "Ask why" passages carry `excerpt` too; if the same component renders them, the toggle comes along; no separate pin.
 13. The title stays verbatim. Item 3's fixed-query test stands; the development agent adds one test with a realistic concept query (e.g. a PV with battery concept) showing § 2 does not rank first.
 14. The red commit `1c8b4bb` (233 lines (225 insertions, 8 deletions; the brief said 225)) is disclosed in the PR body.
+
+### Coordinator answers to the development agent (MKC-394, 05.12.2026, after head `f71d04c`)
+
+15. Accepted as built: the query uses `rec.concepts` only (decision 136; conditional concepts are not recommendations yet), `record_keys` on the search functions, the excerpt's known limit (a weaker fitting sentence over a window of the best). The MKC-365 follow-ups stay in the lane file and the PR body. The two over-200-line commits (`1c8b4bb` 233, `48d6d4d` 254) are disclosed in the PR body.
 
 ### Red tests (MKC-394)
 
@@ -77,6 +81,14 @@ Twelve hand mutants (ruling 7), one at a time, each reverted; never committed. F
 - Gap tests: `backend/tests/rag/test_legal_specific_mutation_gaps.py` (5 tests, green on the built code: `5 passed in 1.59s`).
 - Real bugs: none (each gap test passes on the built code; the survivors were untested behaviour, not wrong behaviour).
 
+### Review round 1 (MKC-394)
+
+- Fable's verdict on `487ca6a` (comment 7428661827): FAIL on F1, tests only; the production code unchanged.
+- **F1:** no test proved `#481`'s "a failed concept load never fails the recommendation": `concepts = recommended_concepts(...)` moved out of the `try`/savepoint in `find_legal_reasons` survived (the route's second net, `legal_reasons_within`, catches it).
+- **Fix (test agent):** `backend/tests/rag/test_legal_concept_load_never_fails.py` (2 tests; `mkc.rag.answer.load_concepts` made to raise): `find_legal_reasons` returns `unavailable` without raising and the caller's session stays usable; the recommend route stays 200 with the concept recommended and `legal_reasons` `unavailable`. With the load moved out of the `try` (by hand, reverted): `1 failed, 1 passed in 2.18s`; at the head: `2 passed in 1.88s`. Tests only: no new mutation pass (decision 162).
+- Docs in the same push: answer 15 recorded above (note 6); the runbook's and ADR 004's excerpt lines name the window case (one over-long sentence cut at word boundaries with "…", note 2).
+- Notes 1, 3, 4 and 5 are follow-ups (below).
+
 ### For the status doc (MKC-394)
 
 - MKC-394 (lane D, decisions 191–193): the legal reasons are short and specific to the concept. The query names the recommended concepts' titles and meter purposes before the site facts (an ambiguous result names every concept); a pure definitions list (MsbG § 2) ranks behind the specific passages unless the query names one of its terms; each passage shows an excerpt of at most 400 characters with the full Absatz behind "Show all" (also in "ask why").
@@ -85,6 +97,10 @@ Twelve hand mutants (ruling 7), one at a time, each reverted; never committed. F
 ### Follow-ups (MKC-394; the coordinator opens them)
 
 - MKC-365 (live): whether to fetch one passage more and cut a definitions list ranked last, instead of showing it third (decision 193 (4)); whether the excerpt's sentence split holds on the real corpus.
+- Review round 1 note 1: `excerpt("")` is `""` and a whitespace-only text over 400 characters comes back whole (unreachable today: the chunker yields no such chunk); a one-line guard or test, production logic for a later ticket.
+- Review round 1 note 3: a chunk without a heading line (the preamble block) over 400 characters loses its first line from the excerpt's sentences.
+- Review round 1 note 4 (MKC-365, live): a concept title that cites a paragraph ("§ 14a") names that paragraph's chunks in the query, so they pass the cosine floor (`RetrievedChunk.named`).
+- Review round 1 note 5: the sentence split slows on unnatural text (`_LAST_WORD` searched over the whole text before each period: 15.54 s for 91,200 characters); law text and `MAX_CHUNK_CHARS` chunks are fine.
 
 ### MKC-392 (wave 12, merged as `1b86227`, PR #476, 04.12.2026 22:29)
 
@@ -397,10 +413,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-394: the review of the PR (Fable); on a FAIL, the development agent fixes the findings.
+1. MKC-394: the re-review of the PR (Fable) after the round 1 fix.
 
 ## Recent log
 
+- **05.12.2026 01:52** Test agent: MKC-394 (`#394`): review round 1 (Fable, comment 7428661827) FAIL on F1 (tests only): no test made the concept load fail. New test `backend/tests/rag/test_legal_concept_load_never_fails.py` (2): with `recommended_concepts` moved out of the `try` `1 failed, 1 passed in 2.18s`, at the head `2 passed in 1.88s`. Answer 15 recorded (note 6); the runbook's and ADR 004's excerpt lines name the window case (note 2); notes 1, 3, 4, 5 under "Follow-ups". After it the one full gate, one push, `#394` and `#481`–`#484` back in Testing; next: the re-review.
 - **05.12.2026 01:22** Test agent: MKC-394 (`#394`): the coordinator's drift pass on the PR found answer 14's copy giving `1c8b4bb` as 225 lines; the gate counts 233 (225 insertions, 8 deletions); corrected. Docs only: a docs-only gate, one push; next: the review.
 - **05.12.2026 01:07** Test agent: MKC-394 (`#394`): this file in its final state for the first push; after it the one gate, the PR body checked with `--body`, the one push, the PR, `#394` and `#481`–`#484` in Testing; next: the review.
 - **05.12.2026 01:06** Test agent: MKC-394 (`#394`): mutation pass: 12 tried, 7 killed before and 12 after the gap tests `backend/tests/rag/test_legal_specific_mutation_gaps.py` (5 tests: Q2, Q3, E1, E2, E4); no survivor left; no real bug (see "Mutation pass (MKC-394)"). `uv run mypy`: `Success: no issues found in 133 source files`.
