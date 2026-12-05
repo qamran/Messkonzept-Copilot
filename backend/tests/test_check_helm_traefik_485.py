@@ -31,7 +31,7 @@ import check_helm  # noqa: E402
 MANIFEST = Path("deploy/vm/traefik-config.yaml")
 
 VALID = """\
-# MKC-485: keep the visitor's address (decision 197).
+# MKC-485: keep the visitor's address (decision 198).
 apiVersion: helm.cattle.io/v1
 kind: HelmChartConfig
 metadata:

@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view and public demo
 
-**Last updated:** 05.12.2026, 15:51
+**Last updated:** 05.12.2026, 15:57
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-485 (`#485`, public demo: per-visitor rate limit and limiter follow-ups)
 
-- **State:** built by the development agent on the red tests (`19bbb63` to this commit); no test of the test agent changed by the development agent. Next: the test agent's mutation pass (about 15 mutants: the limiter cleanup, the cache expiry, the new check), then one gate, the push, the PR. The live two-network check is the coordinator's after the merge.
+- **State:** built by the development agent on the red tests (`19bbb63` to this commit); no test of the test agent changed by the development agent. The test agent's mutation pass done on `107e25f` (20 tried, 18 killed, 2 survived, both equivalent; no gap test, no real bug). Next: one gate, the push, the PR. The live two-network check is the coordinator's after the merge.
 - **Scope:** MKC-438's two-network check of 04.12.2026 and PR #472's review comment 7423318350 (notes 4, 6 to 8): items 1 to 5 of the ticket.
 
 #### Coordinator rulings (05.12.2026, the brief)
@@ -62,13 +62,45 @@ Red run (05.12.2026, on `e3c4a76`; `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:
 #### Built (development agent, 05.12.2026)
 
 - Item 2: `RateLimiter._sweep(now)` drops the windows that are over; `allow` calls it on a new window only when no cleanup ran in the last window (`_swept`, the time of the last cleanup; the first cleanup on the first new window). The table holds at most two windows' clients (decision 197).
-- Item 1: `deploy/vm/traefik-config.yaml` (the pinned `HelmChartConfig`, `service.spec.externalTrafficPolicy: Local`); `scripts/check_helm.py` `_traefik_problems(root)` refuses the file when it is missing or its apiVersion, kind, name, namespace or the `Local` line (outside a comment) is wrong (decision 198). The manifest's comment names decision 198; the test agent's `VALID` fixture comment says "decision 197" (the coordinator made 197 the limiter's bound; only a comment, the test is not changed).
+- Item 1: `deploy/vm/traefik-config.yaml` (the pinned `HelmChartConfig`, `service.spec.externalTrafficPolicy: Local`); `scripts/check_helm.py` `_traefik_problems(root)` refuses the file when it is missing or its apiVersion, kind, name, namespace or the `Local` line (outside a comment) is wrong (decision 198). The manifest's comment names decision 198; the test agent's `VALID` fixture comment said "decision 197", corrected to 198 by the test agent in the mutation-pass commit (a comment only; no assertion changed).
+
+#### Mutation pass (MKC-485)
+
+Test agent, 05.12.2026, on `107e25f` (ruling 7, decision 162): one hand mutant at a time, applied by a scratch script, each reverted with `git checkout -- <file>`, none committed. Limiter and cache mutants against `uv run pytest tests/public -q -x`; check mutants against `uv run pytest tests/test_check_helm_traefik_485.py tests/test_production_cors_regex.py tests/test_check_helm_cors_439.py -q -x` (`DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f`; baseline over both: `120 passed in 13.82s`).
+
+- **Result:** 20 tried, 18 killed, 2 survived; both survivors equivalent (E), so no gap test. No real bug in production code.
+
+| # | Mutant | Result |
+| --- | --- | --- |
+| L1 | cleanup due only after more than a window (`>`) | killed: `test_a_new_address_drops_the_windows_that_are_over` |
+| L2 | `self._swept = now` dropped (a cleanup on every new window) | killed: `test_a_flood_of_one_off_addresses_cleans_once` |
+| L3 | `_swept is not None and ...` (never cleans) | killed: `test_a_new_address_drops_the_windows_that_are_over` |
+| L4 | cleanup due only after two windows | killed: `test_a_new_address_drops_the_windows_that_are_over` |
+| L5 | `_sweep` keeps a window exactly one window old (`<=`) | killed: `test_a_new_address_drops_the_windows_that_are_over` |
+| L6 | `_sweep` does nothing | killed: `test_a_new_address_drops_the_windows_that_are_over` |
+| L7 | `_sweep` gets the last cleanup's time, not `now` | killed: `test_one_off_addresses_never_hold_more_than_two_windows` |
+| L8 | `_swept` starts at `0.0`, not `None` | survived, **E**: with a test clock at 0 the first cleanup moves from the first call (empty table) to one window later, which the pin allows; with `time.monotonic` in production the first call cleans either way |
+| L9 | cleanup due after half a window | killed: `test_a_flood_over_ten_minutes_cleans_once_per_window` |
+| L10 | an extra `_sweep(now)` on every new window | killed: `test_a_flood_of_one_off_addresses_cleans_once` |
+| C1 | cache expiry from after `compute` (MKC-438 survivor 2) | killed: `test_expiry_counts_from_before_a_slow_compute` |
+| C2 | kept value served at its expiry (`<=`) | killed: `test_the_cache_expires_and_never_keeps_a_failure` |
+| C3 | expiry one second early | killed: `test_the_cache_expires_and_never_keeps_a_failure` |
+| H1 | `_traefik_problems` no longer strips comment lines | survived, **E**: every `TRAEFIK` rule is anchored at the line start (`^kind`, `^  name`, `^\s+externalTrafficPolicy`), so no commented line (with `#` before the key) can match one; the strip is redundant for this file |
+| H2 | the policy line accepts any value | killed: `[cluster]` |
+| H3 | no namespace rule | killed: `[namespace]` |
+| H4 | a missing manifest gives no problem | killed: `[missing]` |
+| H5 | `problems` does not call `_traefik_problems` | killed: `[missing]` |
+| H6 | kind `HelmChart\w*` (a `HelmChart` passes) | killed: `[kind]` |
+| H7 | any `name:` line passes | killed: `[name]` |
+
+- After the pass (on `107e25f` plus the fixture comment): `uv run pytest tests/public tests/test_check_helm_traefik_485.py tests/test_production_cors_regex.py tests/test_check_helm_cors_439.py -q`: `120 passed in 15.16s`; `ruff check src tests/public tests/test_check_helm_traefik_485.py`: `All checks passed!`; `ruff format --check`: `149 files already formatted`; `mypy`: `Success: no issues found in 133 source files`.
+- The `VALID` fixture's comment in `test_check_helm_traefik_485.py` now names decision 198 (Traefik), not 197; no assertion changed.
 
 #### For the status doc (MKC-485; the coordinator writes it)
 
 - MKC-485: the public demo's per-visitor rate limit and limiter follow-ups. The limiter cleans its table at most once per window (decision 197; the table holds at most two windows' clients, decision 182 corrected); `deploy/vm/traefik-config.yaml` sets `externalTrafficPolicy: Local` on k3s' Traefik service, held by `check_helm.py` (decision 198); the examples alert names only its own failure (decision 199); rows 155, 157 and 182 point at 183, 184 and 197; a test pins the cache's expiry from before `compute`.
 - Decisions 197 to 199 used (none unused).
-- Tests: the test agent's red tests (backend 4 limiter tests and 1 guard, 1 cache test, 10 check tests; frontend 2), one MKC-438 bound test changed to two windows (reason in the PR body); no own tests. Mutation pass: the test agent's, before the first push.
+- Tests: the test agent's red tests (backend 4 limiter tests and 1 guard, 1 cache test, 10 check tests; frontend 2), one MKC-438 bound test changed to two windows (reason in the PR body); no own tests. Mutation pass on `107e25f`: 20 tried, 18 killed, 2 survived (both E); no gap test, no real bug.
 - LLM spend: none. No live call. No migration, no new dependency.
 - For the coordinator after the merge: copy `deploy/vm/traefik-config.yaml` to the VM and run the two-network check (runbook "Public demo"); result in `HANDOFF.md`. The status doc's MKC-438 line on the limiter ("whenever a client starts a new window ... every window that is over is dropped") is superseded by decision 197.
 
@@ -292,11 +324,12 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. MKC-485: the test agent's mutation pass (about 15 mutants), then one gate, the push and the PR.
+1. MKC-485: one gate, the push and the PR (the mutation pass is done).
 2. After the merge: the coordinator copies `deploy/vm/traefik-config.yaml` to the VM and runs the runbook's two-network check (result in `HANDOFF.md`).
 
 ## Recent log
 
+- **05.12.2026 15:57** Test agent (MKC-485): mutation pass on `107e25f`: 20 tried, 18 killed, 2 survived (both E: `_swept` starting at `0.0`; the check without its comment strip); no gap test, no real bug. The `VALID` fixture comment names decision 198. `uv run pytest` on the selection: `120 passed`.
 - **05.12.2026 15:51** Development agent (MKC-485): docs-fresh fixes: decision 197 cites only the review comment; 198 names the NAT from "Server setup" step 3 and `EXAMPLES.md` at the chart's tag; the runbook repeats the `jsonpath` check until `Local`. The 15 docs-reading test files: `183 passed, 1 deselected`.
 - **05.12.2026 15:46** Development agent (MKC-485): the backlog's MKC-485 entry with "As built"; the build is complete (`19bbb63` to this commit). Targeted runs green (`120 passed`, `Tests  19 passed (19)`). Next: the test agent's mutation pass.
 - **05.12.2026 15:45** Development agent (MKC-485): the runbook's "Public demo" section: the two-window bound, the Traefik manifest's apply, verify and undo steps.
