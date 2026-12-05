@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-494 image scan follow-ups; MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 05.12.2026, 14:31
+**Last updated:** 05.12.2026, 14:43
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -76,7 +76,7 @@ Test agent, decision 162 and ruling 8. Each mutant applied to `scripts/check_con
 | W1 the `context: backend` condition dropped | killed by gap `test_a_cached_build_of_another_context_is_not_refused` |
 | W2 the `cache-from` condition dropped | killed: `test_a_step_without_cache_from_needs_no_filter` |
 | W3 `runtime` as a substring of the list | killed: `test_a_filter_that_does_not_name_runtime_fails[not-the-stage-name]` |
-| W4 comments not stripped before the steps are read | survived, equivalent: `NO_CACHE_FILTERS` is anchored at `^\s*no-cache-filters:`, so a commented-out line never matches; a trailing ` # ...` only makes an entry differ from `runtime`, which refuses more, never passes falsely |
+| W4 comments not stripped before the steps are read | survived, equivalent: `NO_CACHE_FILTERS` is anchored at `^\s*no-cache-filters:`, so a commented-out line never matches; a trailing comment (`# ...`) only makes an entry differ from `runtime`, which refuses more, never passes falsely |
 | W5 the filter searched in the whole job, not the build step | killed by gap `test_a_filter_in_another_step_of_the_job_does_not_count` |
 | W6 `build_cache_problems` not called from `problems` | killed: 9 tests |
 | W7 only the first job checked | killed: 9 tests |
@@ -524,6 +524,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **05.12.2026 14:43** Development agent (MKC-494): the full gate on `290fc71` failed only `docs: markdownlint` (`handoff/lane-g.md:79:188 MD038/no-space-in-code`, the mutation table's W4 row; `4005 passed, 5 skipped, 24 deselected, 7 warnings in 669.67s (0:11:09)`); the code span fixed, the gate runs again on this head (docs only). The PR is opened after it and `#494` set to `Testing`.
 - **05.12.2026 14:31** Development agent (MKC-494): docs-fresh pass over every touched doc line, this file and the PR body draft against the head: the backlog's `Test:` line now names the dev cases and the gap tests; nothing else drifted. This commit is the head the gate runs on and the one pushed; the PR is opened after it and `#494` set to `Testing`.
 - **05.12.2026 14:30** Test agent (MKC-494): mutation pass on `5aec613`: 20 mutants tried, 19 killed (12 by the red and dev tests, 7 by the new gap tests in `backend/tests/test_mutation_gaps_494.py`), 1 survived (W4, equivalent); each reverted, none committed. The four 494 files: `48 passed`.
 - **05.12.2026 14:24** Development agent (MKC-494): a `RUN` with a quote left open in an `&&` piece (`echo "x && apt-get upgrade -y && y"`) no longer passes (own red cases first); the runbook's unrun `apt-cache policy` step removed; ADR 002 no longer says `publish` pushes once per commit; design row 195 names the known limits; this file's header, numbers and known limits.
