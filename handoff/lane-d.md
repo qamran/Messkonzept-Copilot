@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 05.12.2026, 01:02
+**Last updated:** 05.12.2026, 01:06
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-394` (`#394`), legal reasons short and specific to the concept (wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-394)"). Development agent: sub-issues `#481` (MKC-394.1, item 2), `#482` (MKC-394.2, item 3), `#483` (MKC-394.3, item 1), `#484` (MKC-394.4, docs), all In progress; code and docs built (see "Built (MKC-394, development agent)"), waiting for the test agent's mutation pass. Not pushed.
+- `MKC-394` (`#394`), legal reasons short and specific to the concept (wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-394)"). Development agent: sub-issues `#481` (MKC-394.1, item 2), `#482` (MKC-394.2, item 3), `#483` (MKC-394.3, item 1), `#484` (MKC-394.4, docs), all In progress; code and docs built (see "Built (MKC-394, development agent)"). Test agent: mutation pass done (see "Mutation pass (MKC-394)"); next the one gate, the push and the PR. Not pushed.
 
 ### Coordinator rulings (MKC-394, 05.12.2026)
 
@@ -65,6 +65,17 @@ Command: from `backend/` with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/
 - **Item 3 (decision 193):** `defined_terms(chunk_text)` tells a definitions list by its shape (heading "Begriffsbestimmung" or the Absatz opening "Im Sinne dieses Gesetzes"/"dieser Verordnung", at least two numbered items); `definitions_last(chunks, query)` moves a list whose terms the query does not name (a query word that is a term, or the term plus at most `TERM_ENDING` = 2 letters) behind the others, before the guard. Legal reasons only, not "ask why"; it reorders the three passages, it does not fetch more or drop § 2.
 - **Item 1 (decision 191):** `mkc.rag.excerpt` (`excerpt`, `sentences`, `MAX_EXCERPT_CHARS` = 400); `QuotedPassage.excerpt: str` (required, additive), built in `_quote` from the query each passage was found with (the legal-reasons query or the "ask why" question). `WhyPanel`'s `Passage` component: the excerpt and a "Show all"/"Show less" link button per passage; no, empty or equal excerpt: the quote, no button. "Ask why" passages share it (answer 12).
 - **Own tests:** `backend/tests/rag/test_legal_query_concepts.py` (answer 10, 5), `test_legal_definitions_rank_concept.py` (answer 13, 1), `test_definitions_detect.py` (6), `test_excerpt_more.py` (7). No test agent's test changed.
+
+### Mutation pass (MKC-394)
+
+Twelve hand mutants (ruling 7), one at a time, each reverted; never committed. Files run per mutant: `tests/rag/test_legal_query_concept.py`, `test_legal_query_concepts.py`, `test_legal_definitions_rank.py`, `test_legal_definitions_rank_concept.py`, `test_definitions_detect.py`, `test_legal_excerpt.py`, `test_excerpt_more.py` (and, after it existed, the gap file). Baseline: `36 passed in 2.76s`.
+
+- Before the gap tests: 12 tried, 7 killed, 5 survived. After: 12 tried, 12 killed, 0 survived.
+- Item 2 (`legal_query`, `answer.py`; `advisor/api.py`): Q1 purposes before titles: killed. Q2 `_cut` cuts at the bound inside a word: survived (the bound held), killed by the gap test. Q3 `recommended_concepts` in catalogue order, not the recommendation's: survived (the route's concepts `2`, `8` are in catalogue order too), killed by the gap test. Q4 the route passes no record keys: killed.
+- Item 3 (`defined_terms`, `definitions_last`, `TERM_ENDING`): D1 one numbered item is a list: killed. D2 no `TERM_ENDING` bound: killed. D3 a list moves even when the query names its term: killed. D4 only the heading tells a list (the "Im Sinne dieses Gesetzes" opening dropped): killed.
+- Item 1's excerpt (`mkc.rag.excerpt`): E1 only the best-scoring sentences (not those with half the best score): survived, killed by the gap test. E2 no abbreviation list ("bzw." before a capital ends a sentence): survived, killed by the gap test. E3 no list-number check: killed. E4 the window's leading "… " not counted in the bound (an excerpt of up to 402 characters): survived, killed by the gap test.
+- Gap tests: `backend/tests/rag/test_legal_specific_mutation_gaps.py` (5 tests, green on the built code: `5 passed in 1.59s`).
+- Real bugs: none (each gap test passes on the built code; the survivors were untested behaviour, not wrong behaviour).
 
 ### For the status doc (MKC-394)
 
@@ -386,10 +397,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-394: the test agent's mutation pass (at most 12 mutants, items 2, 3 and 1's excerpt) on the built branch; then the one gate, the PR body, the one push and the PR; `#394` and `#481`–`#484` to Testing.
+1. MKC-394: the lane file in its final state, then the one gate, the PR body, the one push and the PR; `#394` and `#481`–`#484` to Testing.
 
 ## Recent log
 
+- **05.12.2026 01:06** Test agent: MKC-394 (`#394`): mutation pass: 12 tried, 7 killed before and 12 after the gap tests `backend/tests/rag/test_legal_specific_mutation_gaps.py` (5 tests: Q2, Q3, E1, E2, E4); no survivor left; no real bug (see "Mutation pass (MKC-394)"). `uv run mypy`: `Success: no issues found in 133 source files`.
 - **05.12.2026 01:02** Development agent: MKC-394 (`#394`), checks on the built code (`0f530c0`): `tests/rag tests/advisor tests/eval tests/safeguards tests/public`: `1518 passed, 2 deselected, 5 warnings in 168.84s (0:02:48)`; from `frontend/`, `npx vitest run src/components/advisor/ src/lib/why.test.ts`: `Test Files  16 passed (16)`, `Tests  92 passed (92)`; `npx eslint` on `WhyPanel.tsx` and `why.ts` and `npx tsc -b` clean; `uv run mypy`: `Success: no issues found in 133 source files`. The test agent's four red files are unchanged since `3cae6fd` (`git diff --stat` empty). Commit `48d6d4d` has 254 lines (over 200; the PR body discloses it with `1c8b4bb`). Built; next the test agent's mutation pass.
 - **05.12.2026 00:58** Development agent: MKC-394.2 (`#482`), found on self-review: `_names_a_term` matched any query word that starts with a term, so "Messstellenbetrieb" (in every legal-reasons query) named a list defining "Messstelle" and it never moved. Own red test `test_a_term_inside_a_longer_query_word_is_not_named` (`backend/tests/rag/test_definitions_detect.py`, the real query of concept 4): `1 failed, 5 passed in 0.81s`; now a word names a term when it is the term plus at most `TERM_ENDING` = 2 letters; decision 193 (2) says so. `tests/rag/test_definitions_detect.py tests/rag/test_legal_definitions_rank.py tests/rag/test_legal_definitions_rank_concept.py`: `9 passed in 1.94s`; `uv run mypy` (CI's command): `Success: no issues found in 133 source files`.
 - **05.12.2026 00:55** Development agent: MKC-394.4 (`#484`): this file's item 3 hint wrote `<n>` as bare inline HTML (MD033, from `3cae6fd`; CI lints every tracked Markdown file); reworded with an example in code. `markdownlint-cli2@0.18.1` on this file: `Summary: 0 error(s)`.
