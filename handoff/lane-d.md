@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 05.12.2026, 01:06
+**Last updated:** 05.12.2026, 01:07
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-394` (`#394`), legal reasons short and specific to the concept (wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-394)"). Development agent: sub-issues `#481` (MKC-394.1, item 2), `#482` (MKC-394.2, item 3), `#483` (MKC-394.3, item 1), `#484` (MKC-394.4, docs), all In progress; code and docs built (see "Built (MKC-394, development agent)"). Test agent: mutation pass done (see "Mutation pass (MKC-394)"); next the one gate, the push and the PR. Not pushed.
+- `MKC-394` (`#394`), legal reasons short and specific to the concept (wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-394)"). Development agent: sub-issues `#481` (MKC-394.1, item 2), `#482` (MKC-394.2, item 3), `#483` (MKC-394.3, item 1), `#484` (MKC-394.4, docs); code and docs built (see "Built (MKC-394, development agent)"). Test agent: mutation pass done (see "Mutation pass (MKC-394)"). Gated, pushed, PR open; `#394` and `#481`–`#484` in Testing; next: the review.
 
 ### Coordinator rulings (MKC-394, 05.12.2026)
 
@@ -397,10 +397,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-394: the lane file in its final state, then the one gate, the PR body, the one push and the PR; `#394` and `#481`–`#484` to Testing.
+1. MKC-394: the review of the PR (Fable); on a FAIL, the development agent fixes the findings.
 
 ## Recent log
 
+- **05.12.2026 01:07** Test agent: MKC-394 (`#394`): this file in its final state for the first push; after it the one gate, the PR body checked with `--body`, the one push, the PR, `#394` and `#481`–`#484` in Testing; next: the review.
 - **05.12.2026 01:06** Test agent: MKC-394 (`#394`): mutation pass: 12 tried, 7 killed before and 12 after the gap tests `backend/tests/rag/test_legal_specific_mutation_gaps.py` (5 tests: Q2, Q3, E1, E2, E4); no survivor left; no real bug (see "Mutation pass (MKC-394)"). `uv run mypy`: `Success: no issues found in 133 source files`.
 - **05.12.2026 01:02** Development agent: MKC-394 (`#394`), checks on the built code (`0f530c0`): `tests/rag tests/advisor tests/eval tests/safeguards tests/public`: `1518 passed, 2 deselected, 5 warnings in 168.84s (0:02:48)`; from `frontend/`, `npx vitest run src/components/advisor/ src/lib/why.test.ts`: `Test Files  16 passed (16)`, `Tests  92 passed (92)`; `npx eslint` on `WhyPanel.tsx` and `why.ts` and `npx tsc -b` clean; `uv run mypy`: `Success: no issues found in 133 source files`. The test agent's four red files are unchanged since `3cae6fd` (`git diff --stat` empty). Commit `48d6d4d` has 254 lines (over 200; the PR body discloses it with `1c8b4bb`). Built; next the test agent's mutation pass.
 - **05.12.2026 00:58** Development agent: MKC-394.2 (`#482`), found on self-review: `_names_a_term` matched any query word that starts with a term, so "Messstellenbetrieb" (in every legal-reasons query) named a list defining "Messstelle" and it never moved. Own red test `test_a_term_inside_a_longer_query_word_is_not_named` (`backend/tests/rag/test_definitions_detect.py`, the real query of concept 4): `1 failed, 5 passed in 0.81s`; now a word names a term when it is the term plus at most `TERM_ENDING` = 2 letters; decision 193 (2) says so. `tests/rag/test_definitions_detect.py tests/rag/test_legal_definitions_rank.py tests/rag/test_legal_definitions_rank_concept.py`: `9 passed in 1.94s`; `uv run mypy` (CI's command): `Success: no issues found in 133 source files`.
