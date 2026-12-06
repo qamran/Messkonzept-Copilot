@@ -52,7 +52,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-55 (`#55`, LangGraph comparison arm for E4)
 
-Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (`19efdbb`, 986 insertions, 10 deletions: over 200 lines, to disclose; the rule-13 test on the default arms added after it; section "Red tests (MKC-55)"; open questions 1–5). Next: the coordinator's answers, then the development agent.
+Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (`19efdbb`, 986 insertions, 10 deletions: over 200 lines, to disclose; the rule-13 test on the default arms in `cf1cc79`, the red head; section "Red tests (MKC-55)"; open questions 1–5). Next: the coordinator's answers, then the development agent.
 
 #### Coordinator rulings (lane brief MKC-55, 07.12.2026)
 
@@ -98,7 +98,7 @@ Lane A rulings (MKC-55, decisions 246–248):
 - A-55-6. Grants: a new module (e.g. `mkc/eval/e4_langgraph.py` or `mkc/harness_langgraph/`), E4's arm wiring, the `e4` command's option in `cli.py` (append), the optional extra in `pyproject.toml`/`uv.lock`, tests, design rows from 246, ADR 001, the runbook (append), the backlog's MKC-55 entry, this file.
 - A-55-7. Mutation pass: about 20 mutants.
 
-#### Red tests (MKC-55; test agent, 07.12.2026)
+#### Red tests (MKC-55; test agent, 07.12.2026, red head `cf1cc79`)
 
 Two tiers, so a test that did not run says why (`backend/tests/eval/langgraph_arm.py`):
 
@@ -931,6 +931,8 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 39. Next: the coordinator's answers to the test agent's open questions 1–5 (section "Open questions (MKC-55, test agent; for the coordinator)"), then the MKC-55 development agent's build and docs.
 
 ## Recent log
+
+- **07.12.2026 00:44** Test agent (MKC-55): red head `cf1cc79` (red commits `19efdbb` and `cf1cc79`). Next: the coordinator's answers to open questions 1–5, then the development agent.
 
 - **07.12.2026 00:44** Test agent (MKC-55): standing rule 13 also pinned on E4's default two arms (tier A, so CI runs it): a stopped run's case names its stop reason and the overhead is `None`; red on the missing `note`. Counts now: without the package `12 failed, 61 passed, 2 skipped`; with `uv run --with langgraph==1.2.25` and `MKC_TEST_LANGGRAPH=1` `24 failed, 65 passed, 7 errors`. Open questions 1–5 for the coordinator. A toy graph under `langgraph==1.2.25` kept its checkpoints when a node raised a `BaseException` and resumed without re-running the first node.
 
