@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 06.12.2026, 11:20
+**Last updated:** 06.12.2026, 11:25
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -16,7 +16,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-488 (`#488`, review page: editable key for invalid records, exact labels; wave 13)
 
-**State:** Testing (assigned to `qamran`; PR #509, opened 06.12.2026 11:19:49 CET, from GitHub `createdAt` 10:19:49Z). Branch `mkc-488-review-editable-key`, cut from `main` `b01c0d7`. The test agent's red tests are committed: `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7`, `cae4341` (red head; only test files). The development agent's build is done (sub-issues #501 and #502, see "the build" below; head after the lane-file commit that follows `4645a3b`). The test agent's mutation pass is done (section "Mutation pass (MKC-488)"; 24 tried, 21 killed, 3 survived, all equivalent after one gap test). The coordinator merged `main` at `baf2449`. The full gate on `e30a61b` passed (exit 0, `4225 passed, 5 skipped, 24 deselected, 7 warnings in 693.04s (0:11:33)`); the branch was pushed and PR #509 opened; #488, #501 and #502 are in Testing. Next: the review. Sources: PR #480 review comments 7426434797 (note 4) and 7427020886; the MKC-393 follow-ups 1 to 3 below.
+**State:** Testing (assigned to `qamran`; PR #509, opened 06.12.2026 11:19:49 CET, from GitHub `createdAt` 10:19:49Z). Branch `mkc-488-review-editable-key`, cut from `main` `b01c0d7`. The test agent's red tests are committed: `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7`, `cae4341` (red head; no production file). The development agent's build is done (sub-issues #501 and #502, see "the build" below; head after the lane-file commit that follows `4645a3b`). The test agent's mutation pass is done (section "Mutation pass (MKC-488)"; 24 tried, 21 killed, 3 survived, all equivalent after one gap test). The coordinator merged `main` at `baf2449`. The full gate on `e30a61b` passed (exit 0, `4225 passed, 5 skipped, 24 deselected, 7 warnings in 693.04s (0:11:33)`); the branch was pushed and PR #509 opened; #488, #501 and #502 are in Testing. Next: the review. Sources: PR #480 review comments 7426434797 (note 4) and 7427020886; the MKC-393 follow-ups 1 to 3 below.
 
 #### Coordinator rulings (lane brief MKC-488, 06.12.2026)
 
@@ -949,6 +949,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **06.12.2026, 11:25** Development agent: the coordinator's docs-drift pass (FOUND, two wording fixes): the runbook's "Enter its key" sub-bullet no longer reads as a precedence among the document's, the stored body's and the item's operator (`_operators` accepts any of them together); the State line says the red head changed no production file. Next: the docs-only gate, the push, the body update, the review.
 - **06.12.2026, 11:20** Development agent: full gate on `e30a61b` exit 0 (`gate summary: head e30a61b, pytest 4225 passed, 5 skipped, 24 deselected, 7 warnings`); `pr_docs_report.py --body` exit 0; pushed; PR #509 opened 06.12.2026 11:19:49 CET (GitHub `createdAt` 10:19:49Z), assigned to `qamran`, `Closes #488`; #488, #501 and #502 moved to Testing. Next: the docs-only gate on this commit, the body update, the review.
 - **06.12.2026, 11:06** Development agent: the coordinator granted the gate slot and merged `main` at `baf2449` (06.12.2026 11:05). Docs-fresh pass: the build notes name the allow-list in decision 208 and the merge; the questions for the coordinator are marked answered (B10); the backlog's MKC-488 entry names the mutation result and the registered operators. Next: the full gate, the push, the PR, Testing.
 - **06.12.2026, 09:20** Test agent: MKC-488 mutation pass on `5e128a6` (section "Mutation pass (MKC-488)"): 24 tried, 21 killed, 3 survived (B02, B04, B11, equivalent); B01 (`_page` without its `bool` guard) killed by the gap test `test_revise_key_mutation_gaps.py` (2 tests, `2 passed in 3.35s`); no real bug. B10 (the coordinator's confirmations) added to the rulings.
