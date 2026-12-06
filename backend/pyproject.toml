@@ -14,6 +14,7 @@ dependencies = [
     "langchain-openrouter==0.3.0",
     "langchain-typesafe==0.1.0",
     "langfuse==5.2.0",
+    "mcp==2.3.0",
     "pdfplumber>=0.11",
     "psycopg[binary]>=3.2",
     "pydantic-settings>=2.6",

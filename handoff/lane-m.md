@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 15:25
+**Last updated:** 06.12.2026, 15:28
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -40,11 +40,22 @@ Lane M rulings:
 - **M7.** Grants: the new package, the `mcp` sub-app in `cli.py`, `pyproject.toml`/`uv.lock` for `mcp`, the README section, new tests, one config block, the runbook (append), design rows from 222, the backlog's MKC-54 entry, a new lane row in the backlog's lane table (lane M), the lane file `handoff/lane-m.md`.
 - **M8.** Mutation pass: about 20 mutants.
 
+Coordinator answers to the test agent's questions (06.12.2026):
+
+- **M9.** The stdio test uses the repo's throwaway `mkc_test_*` database and passes its URL to the subprocess: correct (CI has no lane DB).
+- **M10.** `list_operators` lists only operators with at least one committed record, the same as `/api/catalogue` (MKC-41), so the server exposes nothing the public catalogue doesn't. The test agent's test changes for this, with this ruling as the reason in the PR body.
+- **M11.** Confirmed: refused calls count toward the per-session limit, and unknown arguments are tool errors.
+- **M12.** `get_concept` when one operator has the same concept number in several documents: return the record of the newest committed document (by commit time), and add `other_versions` (a count). A red test first.
+- **M13.** A committed record whose stored body is invalid (decision 141): left out of `list_operators` counts and `compare_by_lbs`; `get_concept` returns a structured tool error saying the record is invalid (no body sent). A red test first.
+- **M14.** The `data_notice` field is accepted.
+
 ## In progress
 
 ### MKC-54 (`#54`, `In progress`)
 
 - **Scope:** feature 76. Success criteria: the tools `list_operators`, `get_concept`, `compare_by_lbs`, read-only; security notes (confused deputy, rate limits) in the README; tested with an MCP client.
+- **Sub-issues:** none (development agent). The three criteria are one item: the MCP client test calls the three tools, and the README notes describe the same server, so no part can be built, reviewed or merged apart.
+- **Dependency:** `mcp==2.3.0` (latest stable on PyPI on 06.12.2026, ruling M2), added with `uv add` in `backend`.
 #### Red tests (MKC-54, test agent)
 
 - **Red head:** `cf1dfa7` (red commits `e6a9673`, `e0afd73`, `51b9622`, `cf1dfa7`). `e6a9673` has 452 insertions (over 200 lines: disclose in the PR body).
@@ -74,6 +85,7 @@ Lane M rulings:
 
 ## Recent log
 
+- **06.12.2026 15:28** Development agent started: rulings M9–M14 copied in; no sub-issues (one item); `mcp==2.3.0` added with `uv add` (ruling M2).
 - **06.12.2026 15:25** Red head `cf1dfa7`: `49 failed, 1 passed in 4.73s` on `tests/mcp_server`; SDK and read-only probe findings recorded (test agent); the development agent is next.
 - **06.12.2026 15:24** Red tests fixed for `mcp` 2.3.0 (the latest stable; snake-case fields with a 1.x fallback) after a trial run with `uv run --with mcp` (no dependency added); the tables test asserts that SELECTs were captured (test agent).
 - **06.12.2026 15:19** Red head `51b9622`: `49 failed, 1 passed in 5.26s` on `tests/mcp_server` (test agent); the development agent is next.
