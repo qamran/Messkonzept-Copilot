@@ -59,23 +59,37 @@ _STOP_WORDS = frozenset({
     "zu", "zum", "zur",
 })  # fmt: skip
 _END = re.compile(r"[.!?](?=\s+[A-ZÄÖÜ(§„\"])")
-_LAST_WORD = re.compile(r"(\S+)$")
 _NEXT_WORD = re.compile(r"\s+(\S+)")
 _LIST_NUMBER = re.compile(r"(?:^|[,;:]|\b(?:ist|sind|oder|und))\s+\d+[a-z]?$")
+_LIST_LEAD = 4
+"""How far before the whitespace in front of a number `_LIST_NUMBER` can start: its longest
+lead-in ("sind", "oder")."""
 _WORD = re.compile(r"[^\W_]+")
 
 
+def _skip_back(body: str, at: int, *, space: bool) -> int:
+    """The start of the run of whitespace (`space`) or non-whitespace characters ending at
+    `at`."""
+    while at > 0 and body[at - 1].isspace() == space:
+        at -= 1
+    return at
+
+
 def _is_end(body: str, at: int) -> bool:
-    """Whether the mark at `at` ends a sentence (see the module docstring)."""
+    """Whether the mark at `at` ends a sentence (see the module docstring).
+
+    Only the text back to the whitespace before the previous word is read, never the whole
+    text before the mark: every mark `_END` finds is followed by whitespace, so the runs read
+    for two marks do not overlap and `sentences` stays linear (MKC-490, decision 212)."""
     if body[at] != ".":
         return True
-    before = body[:at]
-    last = _LAST_WORD.search(before)
-    word = last.group(1).lstrip('([„"') if last else ""
+    word_start = _skip_back(body, at, space=False)
+    word = body[word_start:at].lstrip('([„"')
     if word.casefold() in _ABBREVIATIONS or (len(word) == 1 and word.isalpha()):
         return False
     if word[:1].isdigit():
-        if _LIST_NUMBER.search(before):
+        gap = _skip_back(body, word_start, space=True)
+        if _LIST_NUMBER.search(body, max(0, gap - _LIST_LEAD), at):
             return False
         following = _NEXT_WORD.match(body, at + 1)
         if following and following.group(1).casefold().strip(",.") in _MONTHS:
