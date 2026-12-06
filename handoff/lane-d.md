@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 23:27
+**Last updated:** 06.12.2026, 23:28
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -64,6 +64,8 @@ No sub-issues: the ticket has one success criterion ("Items 1–3 done"), and it
 - Item 1, product path: `rerank` catches every `Exception` of the call (not only a `ModelError`) and logs one warning naming the class only, as `screen()` and `find_legal_reasons` do. The prompt is read before the `try`, so a missing `rerank.v1` still raises (it is no call error). Fewer than two chunks: no call, no prompt read, as before.
 - Item 1, E7: `FALLBACK_REASONS == ("transient", "bad_reply", "unclassified")`. `_Rerank` counts any exception of the reranker that is not a `ModelError` as `unclassified` and keeps that question's hybrid order; a replay miss or a setup error still stops the run, and the pool search stays outside the `try` (a database error still stops it). The note lists the three reasons in that order.
 - Item 3 (D-7, listed only when a rerank call happened): `CallMeter` records the role of every traced call, a failed one too (the client traces a failed call with no usage; the prompt was still sent). `e7_report` adds `rerank.v1` to `prompt_versions` when the meter saw the role `rerank` (so also "ask why" under `--judge` with the switch on), sorted and once. In `run_e7` the reranked arm lists `rerank.v1` only when a pool of two or more chunks reached the product's reranker (`_Rerank.called`; fewer than two chunks make no call).
+- Item 2 and the docs: the runbook's E7 line says `--rerank` embeds each scored question once more; its reranker section names `unclassified` (the failed-rerank bullet and the `rerank_fallbacks` line) and when `rerank.v1` is listed. Design section 18: decision 240 (amends 225 (5) and 226 (2) and (3)), back-pointers "amended by 240 (MKC-521)" in rows 225 and 226; 241 and 242 "not used". ADR 004's MKC-59 bullet says any error of the rerank call keeps the hybrid order (rule 11: the matching ADR). The backlog's MKC-521 entry carries "as built" and "no sub-issues".
+- Out of the grant, not edited (questions for the coordinator): the `e7` command's docstring in `cli.py` (its `--help` text) still says only "a transient rerank error or a bad rerank reply" is counted; the reranker paragraph of `mkc.rag.answer`'s module docstring says "A failed rerank keeps the hybrid order", still true.
 
 ### Red tests (MKC-521)
 
