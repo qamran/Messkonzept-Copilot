@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 23:37
+**Last updated:** 06.12.2026, 23:39
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -102,7 +102,7 @@ Files (no live call, no network; the image tests need Docker and a built image):
 - `backend/tests/reference/lbs_file.py`: helpers. `write_lbs(tmp_path, codes)` writes the repo file's structures with those codes (all when `None`) and the edition `MKC-523 test edition`, so a reader's output shows which file it read; `repo_reads(monkeypatch)` records every open of the repo file through `pathlib.Path.open` (a reader that follows the setting never opens it; recorded, not raised, so a tool's error handling can't blur the reason).
 - `backend/tests/reference/test_lbs_path_523.py` (criterion 1, ruling A-1): the resolver `mkc.reference.lbs.lbs_path()` (the repo file without the setting, the named file with it); `mkc.advisor.rules.lbs_path()` resolves the same file; none of the four reader modules names `DEFAULT_PATH` or reads `lbs_file` itself; `load_lbs()` and `load_lbs_source()` with no argument read the named file (a 2-structure subset, the marked edition) and never open the repo file; a missing named file is `FileNotFoundError` (no silent fallback); with no setting `load_lbs()` still gives the repo's 15 (guard); `mkc-load-lbs` (`sync.main`, test database, `lbs_structure` emptied before and after) prints `lbs_structure: 2 rows from MKC-523 test edition` and writes only the subset's codes, never opening the repo file; E2's `fitting` (`model_infer` on a draft that fits 133) finds no candidate and makes no model call when the named file holds no fitting structure, and with a full copy finds 133 without opening the repo file; the advisor's `codeliste()` follows the setting (guard).
 - `backend/tests/extraction/test_validate_draft_lbs_file_523.py` (criterion 1): `validate_draft` on concept 3's draft (stated and printed 133): with a named file without 133, rule (c) reports `lbs_invalid` for 133; with a named full copy, no errors, no warnings, and the repo file is never opened.
-- `backend/tests/reference/test_lbs_in_image.py` (criterion 1, ruling A-2; skipped unless `MKC_TEST_IMAGE` names a built image and Docker is there): in the image, `lbs_path()` is `/app/data/lbs_structures.yaml`, `load_lbs()` with no argument gives 15 and `load_lbs_source().version` is `1.0`; `mkc.reference.sync.main` (with `get_session` and `sync_lbs` stubbed in the container, which has no database) prints `lbs_structure: 15 rows from `.
+- `backend/tests/reference/test_lbs_in_image.py` (criterion 1, ruling A-2; skipped unless `MKC_TEST_IMAGE` names a built image and Docker is there): in the image, `lbs_path()` is `/app/data/lbs_structures.yaml`, `load_lbs()` with no argument gives 15 and `load_lbs_source().version` is `1.0`; `mkc.reference.sync.main` (with `get_session` and `sync_lbs` stubbed in the container, which has no database) prints `lbs_structure: 15 rows from` and the edition.
 - `backend/tests/reference/test_lbs_523_docs.py` (criteria 1–3, rulings A-2, A-3): CI's `image` job has a step that sets `MKC_TEST_IMAGE` and runs pytest on `test_lbs_in_image`; decision 50's row names MKC-523, `lbs_structure` and "empty"; a runbook paragraph names `lbs_structure`, `mkc-load-lbs` and "empty"; `scripts/restore_minimums.txt` keeps `lbs_structure|0` (guard); rows 237–239 each name MKC-523 or say "not used", at least one MKC-523.
 
 Pinned interface (for the development agent):
@@ -832,9 +832,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 28. Done: MKC-523 red acceptance tests (test agent, 06.12.2026; section "Red tests (MKC-523)").
 29. Done: the MKC-523 development agent's build, CI step and docs (head `2e342a9`; section "Development (MKC-523)").
 30. Done: the test agent's mutation pass (14 tried, 9 killed, 5 survived; with the existing suite and 3 gap tests 13 killed, 1 equivalent; section "Mutation pass (MKC-523)").
-31. Next: the gate slot from the coordinator; then docs-fresh pass, one gate, push, PR.
+31. Done: the gate slot granted by the coordinator (`main` moved only by PR #527, other lanes' files: no merge of `main`); ruling A-9 built (`2e342a9`); docs-fresh pass against `7926b58` (the backlog's MKC-523 entry now names the gap-test file).
+32. Next: one full gate, the lane-file commit recording it, the docs-only gate, push, the PR, #523 to `Testing`.
 
 ## Recent log
+
+- **06.12.2026 23:38** Development agent (MKC-523): ruling A-9 copied and built (`2e342a9`, both docstrings, text only); gate slot granted; docs-fresh pass of every doc line the branch touched (design rows 50, 237–239, the runbook section, the backlog's MKC-523 entry, this file) against `7926b58`: the backlog entry now names `test_lbs_523_mutation_gaps.py`; the rest matches the head.
 
 - **06.12.2026 23:37** Test agent (MKC-523): mutation pass on `2e342a9`: 14 tried, 9 killed, 5 survived; M6 killed by the existing `test_lbs.py`, M11 equivalent; gap tests `test_lbs_523_mutation_gaps.py` (3) kill the CI-step survivors M12–M14. No real bug. Ready for gate.
 
