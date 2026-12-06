@@ -27,11 +27,31 @@ class OneDocument:
         raise AssertionError("the item tools never write")
 
 
+class NoDocuments:
+    """Stands in for `DocumentOps`' sessions: no fetched document has the hash, so
+    `extract_text` uses the default reader (MKC-56: the reader is chosen by the operator)."""
+
+    def __call__(self) -> "NoDocuments":
+        return self
+
+    def __enter__(self) -> "NoDocuments":
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        return None
+
+    def scalars(self, statement: object) -> "NoDocuments":
+        return self
+
+    def first(self) -> None:
+        return None
+
+
 def _registry() -> Any:
     from mkc.extraction.operations import DocumentOps
     from mkc.harness.registry import default_registry
 
-    return default_registry(documents=DocumentOps(None, OneDocument()))  # type: ignore[arg-type]
+    return default_registry(documents=DocumentOps(NoDocuments(), OneDocument()))  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(

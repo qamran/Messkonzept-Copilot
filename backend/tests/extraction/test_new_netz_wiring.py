@@ -111,3 +111,14 @@ def test_a_sachsennetze_document_keeps_the_default_reader(
     assert result.ok, result.error
     assert set(result.data) == FOUR_KEYS
     assert result.data["title"] == read_page(pdf, 1).title
+
+
+def test_a_formula_wrapped_after_a_printed_minus_sign_is_one_formula() -> None:
+    # The synthetic catalogue writes `-` (Latin-1); the real PDF may print an en dash or the
+    # minus sign U+2212 at a line's end. Either keeps the formula open.
+    from mkc.extraction.new_netz import _formulas
+
+    for minus in ("-", "\u2013", "\u2212"):
+        lines = [f"Einspeisung 1 = Einspeisung Z1 {minus}", "Einspeisung Z2", "Bezug = Z1"]
+        assert _formulas(lines) == [f"Einspeisung 1 = Einspeisung Z1 {minus} Einspeisung Z2",
+                                    "Bezug = Z1"]  # fmt: skip
