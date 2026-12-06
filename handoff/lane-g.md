@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-497 upgrade rule gaps; MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 06.12.2026, 08:35
+**Last updated:** 06.12.2026, 08:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -63,6 +63,7 @@ Lane G rulings:
 - **No sub-issues:** one check script and one runbook bullet; the three items are small and share `check_containers.py` and its tests (the PR body says so).
 - **Item 1 (G1, G6):** `check_containers._is_upgrade` reads `apt-get`'s sub-command through the new `_apt_options`/`_apt_subcommand` (the first word that is not an option or the value of `-o`, `--option`, `-c`, `--config-file`, `-t`, `--target-release`, `--default-release`, `-a`, `--host-architecture`); it must be `upgrade`, `dist-upgrade` or `full-upgrade`, with `-y`. Refused: `--no-act`, `--recon`, `-d`, `--download-only`, `--print-uris` added to the simulate flags, and any `-o` setting (`-o X`, `-oX`, `--option X`, `--option=X`) of `APT::Get::Simulate` or `APT::Get::Download-Only`, case-insensitive, whatever its value. The development agent's own cases (G6's unpinned spellings, other `-o` options before the sub-command): `backend/tests/test_check_containers_497_dev.py`, red first: `13 failed, 6 passed in 0.25s`.
 - **Item 2 (G2):** `_stage_after_runtime` finds a `FROM` line after `FROM ... AS runtime` (comments stripped first, as before); `backend_problems` then gives `backend/Dockerfile: the runtime stage must be the last stage (the built image); a FROM follows 'AS runtime'`. No `target` is set in the build steps, so the last stage is the built image. The docstring names both MKC-497 rules.
+- **Item 3 (G3):** the runbook bullet "When the scan fails on a package with a fix" (section "Image scan and security updates", now naming MKC-497) keeps "never lower `--fail-on`" and lists the steps: read the package and fixed version; a fix in trixie-security: rerun the `image` job (the runtime stage's upgrade picks it up); a newer base digest with the fix: bump both stages' `@sha256:` digest in a ticket PR; neither: wait, the PR stays red. `python scripts/check_runbook.py` exits 0.
 
 #### Pinned interfaces (MKC-497)
 
