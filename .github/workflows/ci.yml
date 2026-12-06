@@ -250,6 +250,13 @@ jobs:
       - name: Restore test script with Docker (pytest -m docker)
         working-directory: backend
         run: uv sync --locked && uv run pytest -v -m docker tests/test_restore_test_60.py
+      # MKC-523 (ruling A-2): every reader finds the Codeliste (and the operator list) in the
+      # image the Compose smoke test built (the tests skip only without MKC_TEST_IMAGE).
+      - name: Image tests (Codeliste and operator list in mkc-backend:smoke)
+        working-directory: backend
+        env:
+          MKC_TEST_IMAGE: mkc-backend:smoke
+        run: uv run pytest -v tests/reference/test_lbs_in_image.py tests/extraction/test_image_operators.py
 
   # MKC-9.4: lint the Helm chart, then install it on a throwaway kind cluster and check
   # /health, /api/version (this commit), the worker probe and a clean SIGTERM stop.
