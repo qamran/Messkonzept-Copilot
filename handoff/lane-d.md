@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 08:37
+**Last updated:** 06.12.2026, 08:41
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-490` (`#490`), legal-reasons excerpt edge cases (wave 13 coordinator issue MKC-495; PR #489 review comment 7428661827 notes 1, 3 and 5). Test agent: red tests committed (see "Red tests (MKC-490)"). Next: the development agent builds items 1–3 until they are green.
+- `MKC-490` (`#490`), legal-reasons excerpt edge cases (wave 13 coordinator issue MKC-495; PR #489 review comment 7428661827 notes 1, 3 and 5). Test agent: red tests committed (see "Red tests (MKC-490)"). Development agent: building items 1–3 test-first (see "Built (MKC-490, development agent)").
 
 ### Coordinator rulings (lane brief MKC-490, 06.12.2026)
 
@@ -39,6 +39,12 @@ Lane D rulings:
 - D4. Grants: `backend/src/mkc/rag/excerpt.py` (and its caller only if a signature must change), new test files under `backend/tests/`, design section 18 rows from 210, the backlog's MKC-490 entry, this file. Note 4 of the review stays with MKC-365 (no change here).
 - D5. Mutation pass: about 15 mutants.
 
+Coordinator answers to the development agent (06.12.2026, after red head `5e1e809`):
+
+- D6. Short blank text gives `""` too; this narrows MKC-394's "a text that fits is returned unchanged" rule. Recorded in the docstring and the decision row (from 210), naming the decision it amends (191).
+- D7. Keep the two extra slow shapes (`" 5."`, `" Nr."`): "linear" means every input shape; fix `_LIST_NUMBER` as well if needed.
+- The red commit `2798ecf` (214 lines by the gate's count) is disclosed in the PR body.
+
 ### Red tests (MKC-490)
 
 Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest tests/rag/test_excerpt_edge_cases.py -q -p no:cacheprovider`. Output before the red commit: `13 failed, 5 passed in 24.36s`; at the red head `13 failed, 5 passed in 24.38s`. Red tests in `2798ecf` (207 insertions, 7 deletions by `git show --stat`: over 200 lines, to be disclosed in the PR body); the follow-up commit after it corrects two counts (the no-break text, the body's length) and is the red head. `ruff check`, `ruff format --check` and `mypy` on the file are clean.
@@ -58,6 +64,11 @@ Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_
 
 - The three slow shapes all go through `_is_end`: `_LAST_WORD` (`(\S+)$`) is searched over the whole text before each period, and so is `_LIST_NUMBER` (also anchored at `$`). Searching a long run of non-space characters that way is quadratic.
 - The existing tests of `mkc.rag.excerpt` (`test_legal_excerpt.py`, `test_excerpt_more.py`, `test_legal_specific_mutation_gaps.py`) must stay green.
+
+### Built (MKC-490, development agent)
+
+- **No sub-issues:** the three items are edge cases of one function in one file (`mkc/rag/excerpt.py`), tested in one test file; they are not separable work.
+- **Item 1 (D1, D6; decision 210):** `excerpt` returns `""` for blank text (`not text.strip()`: any length, no-break spaces included) before the length check.
 
 ### MKC-394 (wave 12, merged as `feab982`, PR #489, 05.12.2026 02:11)
 
@@ -467,6 +478,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **06.12.2026 08:41** Development agent: MKC-490 (`#490`): no sub-issues (one function's edge cases, one file). Item 1: blank text gives `""` (D1, D6, decision 210); its 8 red tests: `8 passed, 10 deselected in 0.09s`. Answers D6 and D7 recorded.
 - **06.12.2026 08:37** Test agent: MKC-490 (`#490`): red tests committed in `2798ecf` (207 insertions, 7 deletions; over 200 lines, disclosed in the PR body). Two counts corrected from a clean run: the no-break blank text comes back whole (`assert 401 == 0`), and the test's body is 479 characters (the comment said 6 x 80). `tests/rag/test_excerpt_edge_cases.py`: `13 failed, 5 passed in 24.38s`. The commit with this entry is the red head.
 - **06.12.2026 08:33** Test agent: MKC-490 (`#490`): header switched to MKC-490 (branch `mkc-490-excerpt-edge-cases`, cut from `main` `b01c0d7`), the lane brief's rules and rulings D1–D5 recorded; MKC-394 recorded as merged (PR #489, merge commit `feab982`, 05.12.2026 02:11 from git). Red test `backend/tests/rag/test_excerpt_edge_cases.py` (items 1–3, 18 tests): `13 failed, 5 passed in 24.36s`.
 - **05.12.2026 01:52** Test agent: MKC-394 (`#394`): review round 1 (Fable, comment 7428661827) FAIL on F1 (tests only): no test made the concept load fail. New test `backend/tests/rag/test_legal_concept_load_never_fails.py` (2): with `recommended_concepts` moved out of the `try` `1 failed, 1 passed in 2.18s`, at the head `2 passed in 1.88s`. Answer 15 recorded (note 6); the runbook's and ADR 004's excerpt lines name the window case (note 2); notes 1, 3, 4, 5 under "Follow-ups". After it the one full gate, one push, `#394` and `#481`–`#484` back in Testing; next: the re-review.

@@ -4,7 +4,9 @@ A law Absatz can run to thousands of characters (MsbG § 2 is one sentence of so
 terms), so the page shows a bounded excerpt and keeps the full Absatz (`quote`) behind a
 "Show all" toggle.
 
-- A text of at most `MAX_EXCERPT_CHARS` is its own excerpt, unchanged.
+- Blank text (empty or whitespace only, of any length) gives `""` (MKC-490, decision 210;
+  it narrows decision 191's "a text that fits is returned unchanged").
+- Any other text of at most `MAX_EXCERPT_CHARS` is its own excerpt, unchanged.
 - Otherwise the Absatz (the text after the chunk's heading line) is split into sentences. A
   period ends a sentence only when whitespace and a capital letter, "(", "§" or a quote mark
   follow, and the word before it is no abbreviation ("Abs.", "Nr.", "z. B.", a single letter)
@@ -139,7 +141,9 @@ def _window(sentence: str, terms: Sequence[str], limit: int) -> str:
 
 def excerpt(text: str, query: str, limit: int = MAX_EXCERPT_CHARS) -> str:
     """The sentences of `text` that best match `query`, within `limit` characters."""
-    if len(text) <= limit or not text.strip():
+    if not text.strip():
+        return ""
+    if len(text) <= limit:
         return text
     _heading, newline, rest = text.partition("\n")
     parts = sentences(rest if newline and rest.strip() else text)
