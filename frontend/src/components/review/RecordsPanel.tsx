@@ -424,8 +424,11 @@ export function RecordsPanel() {
   if (records.length === 0 || selected === null) return <p className="text-muted-foreground">No committed records yet.</p>
   const record = details[selected]
   if (!record && !failed[selected] && Object.keys(details).length === 0) return <p className="text-muted-foreground">Loading the record…</p>
-  const count = records.filter((r) => !r.invalid).length
-  const invalidCount = records.length - count
+  // MKC-488 item 3 (decision 209): a record counts as invalid only while the page holds it as
+  // invalid; a revised record's detail is valid, so the count follows without a reload.
+  const isInvalid = (listed: Listed) => details[String(listed.record_id)]?.invalid ?? listed.invalid
+  const invalidCount = records.filter(isInvalid).length
+  const count = records.length - invalidCount
 
   return (
     <MasterDetail
@@ -433,7 +436,7 @@ export function RecordsPanel() {
       items={records.map((listed) => {
         const key = String(listed.record_id)
         const detail = details[key]
-        const invalid = detail ? detail.invalid : listed.invalid
+        const invalid = isInvalid(listed)
         const operator = listed.operator || (detail && isFields(detail.body) ? shown(detail.body.operator) : '')
         return {
           key,
