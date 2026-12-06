@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 06.12.2026, 13:55
+**Last updated:** 06.12.2026, 14:11
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -991,6 +991,6 @@ User choices:
   - the server checks the entered key with the existing key check (no API change); a committed record's page must be its item's page or its stored page, else 422 `record_key_mismatch` (decision 207)
   - when no operator can be read, the allowed operators are the document's other records' operators, then any registered operator (the `operator` table or `operators.yaml`); the runbook says to check the operator in that case (decision 208)
   - `marker()` (catalogue, comparison and demo pages) reads "(provenance missing)" for anything but `stated` or `inferred`; `/review`'s invalid count follows a revision without a reload (decision 209)
-- **Mutation pass (decision 162):** 24 tried, 20 killed, 4 survived; after one gap test 21 killed, 3 equivalent; no bug. On the round 1 fix: 6 tried, 6 killed.
+- **Mutation pass (decision 162):** 24 tried; after one gap test 21 killed, 3 equivalent; no bug. On the round 1 fix: 6 tried, 6 killed.
 - **Review notes (non-blocking, round 2):** row 207 (1)'s wording (fixed in this wave's coordinator PR); by design (decisions 207 and 208): a valid committed record with a wrong stored page keeps it, and the last-resort operator rule accepts any registered operator.
 - **LLM spend (MKC-488):** EUR 0 (no model call). No migration, no new dependency.
