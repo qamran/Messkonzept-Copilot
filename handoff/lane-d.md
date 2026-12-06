@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 08:48
+**Last updated:** 06.12.2026, 08:54
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -71,10 +71,16 @@ Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_
 - **Item 1 (D1, D6; decision 210):** `excerpt` returns `""` for blank text (`not text.strip()`: any length, no-break spaces included) before the length check.
 - **Item 2 (D2; decision 211):** the first line is left out only when `_is_heading` says it has a chunk heading's shape, read from `mkc.rag.chunking`'s `_PARAGRAPH`, `_SECTION` and `_SECTION_MAX_LINE` (imported, not copied; `chunking.py` unchanged). Known limit (in the decision): a preamble first line with a heading's shape ("1. Januar 2025 …") is still left out.
 - **Item 3, own red test (D7):** `backend/tests/rag/test_excerpt_linear_marks.py` (5 tests): the test agent's three shapes have 200 marks each, so a fix still quadratic in the number of marks would pass them. Five texts with 8,000 to 30,000 marks (`"Ok. "`, `"ist 5. Der "`, `"Nr. Der "`, `"am 1. Januar. "`, `"Der Stromspeicher. "`), each in a child process killed after 8 s, bound 2 s. On the code before the fix: `5 failed in 40.43s` (each killed after 8 s).
-- **Item 3 (D3, D7; decision 212):** `_is_end` scans back from the mark over the word before it (`_skip_back`), and for a number over the whitespace before that word, then runs `_LIST_NUMBER` from at most `_LIST_LEAD` (4) characters before that whitespace to the mark (`search(body, pos, at)`); `_LAST_WORD` and the `body[:at]` slice are gone. Which periods end a sentence is unchanged: `sentences` gave the old code's result on 200,000 random texts of the abbreviation, list-number and date shapes (a throwaway check in the scratchpad, not committed). The review's shape now takes 0.008 s in-process (number 0.002 s, abbreviation 0.002 s).
+- **Item 3 (D3, D7; decision 212):** `_is_end` scans back from the mark over the word before it (`_skip_back`), and for a number over the whitespace before that word, then runs `_LIST_NUMBER` from at most `_LIST_LEAD` (4) characters before that whitespace to the mark (`search(body, pos, at)`); `_LAST_WORD` and the `body[:at]` slice are gone. Which periods end a sentence is unchanged with one exception: a period right after a line break (`"Nr\n. Der"`) now ends a sentence (the old `(\S+)$` also matched before one trailing newline and read "Nr" across it; the scan back stops at the whitespace, as for `"Nr . Der"`); kept, not copied (decision 212 (3)). Otherwise `sentences` gave the old code's result on 200,000 random texts of the abbreviation, list-number and date shapes (a throwaway check in the scratchpad, not committed). Six more tests in the same file pin the list number's lead-in (as before: `"Es sind 5. Netz"`, `"Es xoder 5. Der"`, `"Es gilt, 5. Der"`, `" 5. Der"`, `"5. Der"`) and the line-break case: 11 tests in the file. The review's shape now takes 0.008 s in-process (number 0.002 s, abbreviation 0.002 s).
 - **Docs:** design section 18 rows 210, 211 and 212 (the whole block used); the backlog's new `### MKC-490` entry. The runbook's and ADR 004's excerpt lines stay true (they describe neither blank text, the heading line nor the split's speed): not changed. Row 191 is not edited (outside the grant); rows 210 and 211 name what they narrow and correct in it.
 - **The test agent's red tests are unchanged:** `git diff 5e1e809 -- backend/tests/rag/test_excerpt_edge_cases.py` is empty.
-- **Checks at this commit** (from `backend/`, lane DB): `tests/rag` (below, "Recent log"); `ruff check`, `ruff format --check` and `mypy` on `src/mkc/rag/excerpt.py` and `tests/rag/test_excerpt_linear_marks.py` clean.
+- **Checks at this commit** (from `backend/`, lane DB): `tests/rag` (below, "Recent log"); `ruff check`, `ruff format --check` and `mypy` on `src/mkc/rag/excerpt.py` and `tests/rag/test_excerpt_linear_marks.py` clean. No test outside `tests/rag` names the excerpt (`grep -rl excerpt backend/tests`: only `tests/rag` files).
+- **For the mutation pass:** files to run per mutant: `tests/rag/test_excerpt_edge_cases.py`, `test_excerpt_linear_marks.py`, `test_legal_excerpt.py`, `test_excerpt_more.py`, `test_legal_specific_mutation_gaps.py`. New logic: the blank check in `excerpt`, `_is_heading` and its use, `_skip_back`, the new `_is_end` and `_LIST_LEAD`.
+
+### For the status doc (MKC-490)
+
+- MKC-490 (lane D, decisions 210–212): the legal-reasons excerpt's edge cases. Blank text gives an empty excerpt; only a heading line is left out of the sentences, so a preamble chunk keeps its first line; the sentence split is linear (the review's 91,200-character text: 15.54 s before, 0.008 s now).
+- No live call, no spend; checked on fixtures. No migration, no new setting, no new dependency.
 
 ### MKC-394 (wave 12, merged as `feab982`, PR #489, 05.12.2026 02:11)
 
@@ -484,6 +490,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **06.12.2026 08:54** Development agent: MKC-490 (`#490`): one change in which periods end a sentence found and kept (a period right after a line break, decision 212 (3)); six pins added to `test_excerpt_linear_marks.py` (11 tests); "For the status doc (MKC-490)" written. `tests/rag`: `391 passed, 2 deselected, 4 warnings in 50.41s`. Ready for the test agent's mutation pass.
 - **06.12.2026 08:48** Development agent: MKC-490 (`#490`): item 3: `_is_end` reads only the word before a mark and the lead-in before it (D3, D7, decision 212); decisions 210–212 and the backlog's MKC-490 entry written. `tests/rag`: `385 passed, 2 deselected, 4 warnings in 49.07s`. Ready for the test agent's mutation pass.
 - **06.12.2026 08:45** Development agent: MKC-490 (`#490`): item 3's own red test `backend/tests/rag/test_excerpt_linear_marks.py` (5 texts with many sentence marks, D7): `5 failed in 40.43s`.
 - **06.12.2026 08:43** Development agent: MKC-490 (`#490`): item 2: only a heading line is left out (D2, decision 211). `tests/rag/test_excerpt_edge_cases.py -k "not fast"`: `15 passed, 3 deselected in 0.07s`; with `test_legal_excerpt.py`, `test_excerpt_more.py` and `test_legal_specific_mutation_gaps.py`: `35 passed, 3 deselected in 2.06s`.
