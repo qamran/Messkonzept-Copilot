@@ -132,7 +132,7 @@ def test_a_run_stopped_by_a_limit_is_never_scored_as_finished(
     engine: Engine, sessions: sessionmaker[Session]
 ) -> None:
     """Standing rule 13: three steps for a run of six; every arm's run is `stopped`, its
-    reason reported, and no case passes."""
+    reason reported, no case passes, each says why, and no overhead is computed."""
     plans = load_fault_plans(E4_FILE)
     limits = Limits(max_steps_run=3, max_steps_item=6, backoff_base_s=0.001,
                     backoff_max_s=0.001)  # fmt: skip
@@ -143,6 +143,9 @@ def test_a_run_stopped_by_a_limit_is_never_scored_as_finished(
         assert a["completed"] < N_ITEMS, loop
     cases = {c["key"]: c for c in report["cases"]}
     assert not any(c["passed"] for c in cases.values()), cases
+    for case in cases.values():
+        assert "run_step_limit" in case.get("note", ""), case
+    assert report["overhead"] == {"time_s": None, "cost_eur": None, "steps": None}
 
 
 def test_the_report_is_plain_json(report: dict[str, Any]) -> None:

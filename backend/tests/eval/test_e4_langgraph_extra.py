@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from typer.testing import CliRunner
 
 from mkc.db.models import Run
+from mkc.harness.limits import Limits
 from tests.eval.langgraph_arm import EXTRA, INSTALL
 from tests.models.guards import PROVIDER_MODULES, default_install, forbidden_locked_packages
 
@@ -202,6 +203,32 @@ def test_the_product_path_never_imports_the_arm() -> None:
             continue
         hits = [m for m in _imports(path) if _under(m, ("mkc.eval.e4_langgraph",))]
         assert hits == [], name
+
+
+def test_a_run_stopped_by_a_limit_is_never_scored_as_finished(
+    engine: Engine, sessions: sessionmaker[Session]
+) -> None:
+    """Standing rule 13 (PR #522 F1), on the default two arms so it runs in CI: three steps
+    for a run of six. Each arm's run is `stopped`; its case fails and says why (the stop
+    reason in its note), and no overhead is computed from stopped no-fault runs."""
+    from mkc.eval.e4 import run_e4
+    from mkc.harness.faults import load_fault_plans
+    from tests.eval.test_e4_runner import E4_FILE, items, make_client_factory
+
+    _, make_client = make_client_factory()
+    limits = Limits(max_steps_run=3, max_steps_item=6, backoff_base_s=0.001,
+                    backoff_max_s=0.001)  # fmt: skip
+    report = run_e4(sessions=sessions, make_client=make_client, items=items(),
+                    plans={"no_faults": load_fault_plans(E4_FILE)["no_faults"]},
+                    limits=limits)  # fmt: skip
+    for mode in ("full", "baseline"):
+        a = report["arms"]["no_faults"][mode]
+        assert (a["run_state"], a["stop_reason"]) == ("stopped", "run_step_limit"), mode
+    cases = {c["key"]: c for c in report["cases"]}
+    for key in ("no_faults:full", "no_faults:baseline"):
+        assert cases[key]["passed"] is False, key
+        assert "run_step_limit" in cases[key].get("note", ""), cases[key]
+    assert report["overhead"] == {"time_s": None, "cost_eur": None, "steps": None}
 
 
 def test_without_the_flag_e4_reports_two_arms(
