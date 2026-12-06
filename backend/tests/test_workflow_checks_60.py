@@ -75,6 +75,14 @@ def _jobs(data: dict[Any, Any]) -> dict[str, dict[str, Any]]:
     return jobs
 
 
+def _bare(condition: object) -> str:
+    """An `if:` value without its optional `${{ }}` wrapper."""
+    text = str(condition or "").strip()
+    if text.startswith("${{") and text.endswith("}}"):
+        text = text[3:-2].strip()
+    return text
+
+
 def _copy_root(tmp_path: Path) -> Path:
     shutil.copytree(ROOT / ".github", tmp_path / ".github")
     return tmp_path
@@ -124,9 +132,25 @@ def test_top_level_permissions_are_read_only() -> None:
 
 def test_every_job_runs_only_in_the_home_repo() -> None:
     for name, job in _jobs(_restore_yaml()).items():
-        assert check_workflows.HOME_GUARD in str(job.get("if", "")), (
-            f"job '{name}' needs 'if: {check_workflows.HOME_GUARD}' (the mirror has no secret)"
+        assert _bare(job.get("if")) == check_workflows.HOME_GUARD, (
+            f"job '{name}' needs exactly 'if: {check_workflows.HOME_GUARD}' (the mirror has no "
+            "secret; any other condition could skip the run silently, so nothing alerts)"
         )
+
+
+def test_a_failed_restore_fails_the_job() -> None:
+    """G4: the alert is the failed run; nothing may mask the script's failure."""
+    assert "continue-on-error" not in _restore_text(), "continue-on-error hides a failed restore"
+    steps = [
+        step
+        for job in _jobs(_restore_yaml()).values()
+        for step in job.get("steps", [])
+        if SCRIPT in str(step.get("run", ""))
+    ]
+    assert len(steps) == 1, f"exactly one step runs {SCRIPT}: {steps}"
+    assert "if" not in steps[0], f"the restore step runs every time, no 'if:': {steps[0]}"
+    after = str(steps[0]["run"]).split(SCRIPT, 1)[1]
+    assert "||" not in after and "; true" not in after, f"the script's exit code is masked: {after}"
 
 
 def test_it_reads_only_the_one_read_secret() -> None:
@@ -178,7 +202,7 @@ def test_the_download_is_removed_in_an_always_step() -> None:
         if not any(SCRIPT in str(s.get("run", "")) for s in job.get("steps", [])):
             continue
         last = job["steps"][-1]
-        assert str(last.get("if", "")).replace(" ", "") == "always()", (
+        assert _bare(last.get("if")).replace(" ", "") == "always()", (
             f"job '{name}': the last step must remove the download with 'if: always()' (G3)"
         )
         assert re.search(r"\brm\b", str(last.get("run", ""))), (
@@ -219,7 +243,7 @@ def test_the_check_refuses_a_missing_restore_workflow(tmp_path: Path) -> None:
 def test_the_check_refuses_another_secret_in_the_restore_workflow(tmp_path: Path) -> None:
     text = _restore_text()
     assert f"secrets.{SECRET}" in text
-    root = _with_restore(tmp_path, text.replace(f"secrets.{SECRET}", "secrets.MKC_OTHER", 1))
+    root = _with_restore(tmp_path, text.replace(f"secrets.{SECRET}", "secrets.MKC_OTHER"))
     assert _restore_problems(root), "a second secret in the restore workflow must be refused"
 
 
@@ -301,6 +325,16 @@ def test_the_check_refuses_an_artifact_or_cache(tmp_path: Path, action: str) -> 
     step = f"      - uses: {action}\n        with:\n          path: dump\n"
     assert _restore_problems(_with_restore(tmp_path, text + step)), (
         f"{action.split('@')[0]}: no dump leaves the runner (G3)"
+    )
+
+
+def test_the_check_refuses_continue_on_error(tmp_path: Path) -> None:
+    text = _restore_text()
+    guard = re.search(r"^    if:.*qamran/Messkonzept-Copilot.*\n", text, re.MULTILINE)
+    assert guard, "the job has a job-level home-repo 'if:'"
+    mutated = text[: guard.end()] + "    continue-on-error: true\n" + text[guard.end() :]
+    assert _restore_problems(_with_restore(tmp_path, mutated)), (
+        "a restore job that may fail silently never alerts (G4)"
     )
 
 

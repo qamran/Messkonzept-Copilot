@@ -145,6 +145,7 @@ class Bucket:
     listing_status: int = 200
     listed: list[str] = field(default_factory=list)
     fetched: list[str] = field(default_factory=list)
+    missed: list[str] = field(default_factory=list)
 
 
 class _Handler(http.server.BaseHTTPRequestHandler):
@@ -166,6 +167,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             self.bucket.fetched.append(name)
             self._send(200, self.bucket.objects[name], "application/octet-stream")
             return
+        self.bucket.missed.append(name or path)
         self._send(404, b'{"code": "ObjectNotFound"}')
 
     def _send(self, status: int, body: bytes, kind: str = "application/json") -> None:
@@ -206,10 +208,14 @@ class Run:
     output: str
     workdir: Path
     docker_calls: list[str]
+    bucket: Bucket | None = None
 
 
 STUB_DOCKER = """#!/bin/sh
 echo "docker $*" >> "$STUB_LOG"
+if [ -n "${MKC_RESTORE_DIR:-}" ] && [ -d "$MKC_RESTORE_DIR" ]; then
+  ls -A "$MKC_RESTORE_DIR" | sed 's/^/in-restore-dir: /' >> "$STUB_LOG"
+fi
 exit 1
 """
 
@@ -364,10 +370,11 @@ def test_an_empty_listing_fails_clearly(tmp_path: Path, serve: Serve) -> None:
 
 @needs_bash
 def test_a_failed_listing_fails_without_the_link(tmp_path: Path, serve: Serve) -> None:
-    link = serve(Bucket(objects={LATEST: _dump({"messkonzept": 1})}, listing_status=500))
-    run = _run(tmp_path, {SECRET: link}, stub_docker=True)
+    bucket = Bucket(objects={LATEST: _dump({"messkonzept": 1})}, listing_status=500)
+    run = _run(tmp_path, {SECRET: serve(bucket)}, stub_docker=True)
     assert run.code != 0, run.output
     assert TOKEN not in run.output, "the read link is a secret: never in the output"
+    assert bucket.listed, "the script never asked for the listing"
     assert not _left_files(run.workdir)
 
 
@@ -385,7 +392,25 @@ def test_a_failed_download_fails_without_the_link(tmp_path: Path, serve: Serve) 
     assert run.code != 0, run.output
     assert TOKEN not in run.output, "the read link is a secret: never in the output"
     assert not _left_files(run.workdir)
-    assert not bucket.fetched
+    assert bucket.listed, "the script never asked for the listing"
+    assert LATEST in bucket.missed, "the script never tried to download the listed dump"
+
+
+@needs_bash
+def test_the_dump_is_downloaded_to_the_restore_dir_and_removed(
+    tmp_path: Path, serve: Serve
+) -> None:
+    """The docker stub fails the restore and logs MKC_RESTORE_DIR's files when it is called."""
+    bucket = Bucket(objects={LATEST: _dump({"messkonzept": 1})})
+    run = _run(tmp_path, {SECRET: serve(bucket)}, stub_docker=True)
+    assert run.code != 0, run.output
+    assert bucket.fetched == [LATEST]
+    seen = [c for c in run.docker_calls if c.startswith("in-restore-dir: ")]
+    assert any(c.endswith(".sql.gz") for c in seen), (
+        f"the dump was not in MKC_RESTORE_DIR while docker ran: {run.docker_calls}"
+    )
+    assert not _left_files(run.workdir), "the download is removed after a failed restore"
+    assert TOKEN not in run.output
 
 
 # --- restore_test.sh end to end (docker) -------------------------------------------------
@@ -410,6 +435,7 @@ def good_run(tmp_path_factory: pytest.TempPathFactory, serve: Serve) -> Iterator
     container = _container()
     run = _run(tmp_path_factory.mktemp("good"), {SECRET: link, "MKC_RESTORE_CONTAINER": container})
     run.docker_calls = [container]
+    run.bucket = bucket
     yield run
     subprocess.run(["docker", "rm", "-f", container], capture_output=True, timeout=60)
 
@@ -418,6 +444,8 @@ def good_run(tmp_path_factory: pytest.TempPathFactory, serve: Serve) -> Iterator
 @needs_docker
 def test_the_latest_dump_restores_and_passes(good_run: Run) -> None:
     assert good_run.code == 0, good_run.output
+    assert good_run.bucket is not None
+    assert good_run.bucket.fetched == [LATEST], "only the latest dump is downloaded"
 
 
 @needs_bash
