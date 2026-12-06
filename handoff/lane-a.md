@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 16:29
+**Last updated:** 06.12.2026, 18:16
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -50,7 +50,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-34 (`#34`, E6 model-comparison runner)
 
-Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: build and docs done (section "Development (MKC-34)"). Test agent, 06.12.2026: mutation pass done (section "Mutation pass (MKC-34)": 51 tried, 49 killed with the gap tests, 2 survived); next the development agent, once the coordinator grants the gate slot.
+Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: build and docs done (section "Development (MKC-34)"). Test agent, 06.12.2026: mutation pass done (section "Mutation pass (MKC-34)": 51 tried, 49 killed with the gap tests, 2 survived). Development agent, 06.12.2026: ruling A16 built (`09d8147`, survivor E4); docs-fresh pass done and the PR body drafted; waiting for the gate slot (after PRs #518 and #519 merge; the coordinator merges `main` in first).
 
 #### Coordinator rulings (lane brief MKC-34, 06.12.2026)
 
@@ -64,7 +64,7 @@ Rules (all lanes; `AGENTS.md` wins on anything not said here):
 6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`); if a commit fails on the hook, stop and tell the coordinator; never `--no-verify`.
 7. Tests: from `<worktree>\backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest <paths> -q -p no:cacheprovider`. Only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1` (it makes `tests/test_pre_pr.py` fail).
 8. The gate queues: never run `bash scripts/pre_pr.sh` until the coordinator says the lane holds the gate slot (a docs-only gate needs no slot).
-9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran` (the coordinator's `board.sh <issue> "<Status>"` helper adds an issue to the board and sets its Status).
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran` (the coordinator's board helper (scratchpad `board.sh`) adds an issue to the board and sets its Status).
 10. Questions go to the coordinator in the final report; never ask the user.
 11. Docs: plain English, short sentences. A changed decision updates design section 18 (block 216–218), the matching ADR if any, the runbook if the behaviour it describes changes, and the backlog's MKC-34 entry (its criteria synced with the amended issue).
 12. Shared files this wave (append-only, one block per lane with a comment naming the ticket): `backend/src/mkc/config.py` and `.env.example` (one block each); `backend/src/mkc/cli.py` (lane A appends `e6` to the eval sub-app at the end of the file or right after the last eval command, never sharing a last line with another command); `models.yaml` and the `Role` literal in `mkc/models/types.py` are lane D's only this wave. The coordinator resolves the expected text conflicts at merge time (decision 200 (4)).
@@ -686,9 +686,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 17. Done: MKC-34 red acceptance tests (test agent, 06.12.2026; section "Red tests (MKC-34)").
 18. Done: the MKC-34 development agent's build and docs (sub-issues #514, #515; section "Development (MKC-34)").
 19. Done: the test agent's mutation pass (51 tried, 30 killed, 21 survived; with the gap tests 49 killed, 2 survived; section "Mutation pass (MKC-34)"; one question for the coordinator, E4).
-20. Next: the development agent, once the coordinator grants the gate slot: docs-fresh pass, one gate, the push, the PR.
+20. Done: ruling A16 built (`09d8147`); docs-fresh pass against `09d8147` (row 218's Jev Router sentence moved into its point (3)); the PR body drafted.
+21. Next: after PRs #518 and #519 merge, the coordinator merges `main` in and grants the gate slot; then one gate, the push, the PR.
 
 ## Recent log
+
+- **06.12.2026 18:16** Development agent (MKC-34): docs-fresh pass of every doc line the branch touched (runbook E6 section, design rows 216–218, the backlog's MKC-34 entry, the candidate file, this file) against `09d8147`: row 218's Jev Router sentence (A15) moved from point (4) into point (3), where "it" names the router; the rest matches the code. Rule 9 names the board helper without a local path. PR body drafted; waiting for the gate slot.
 
 - **06.12.2026 16:29** Development agent (MKC-34): ruling A16 copied and built: a model error the arm swallowed now marks the candidate `model_error` (no accuracy, in `not_run`, the note naming the failed-call count and the last error class); red test `test_a_swallowed_model_error_marks_the_candidate_model_error` (`1 failed, 8 passed in 3.24s` before the fix); row 216 (6), the docstring and the runbook updated. All nine E6 files `80 passed in 20.88s`. Gate not run (queue).
 
