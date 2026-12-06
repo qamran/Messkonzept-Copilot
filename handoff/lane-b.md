@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 06.12.2026, 08:37
+**Last updated:** 06.12.2026, 08:41
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -16,7 +16,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-488 (`#488`, review page: editable key for invalid records, exact labels; wave 13)
 
-**State:** In progress (assigned to `qamran`). Branch `mkc-488-review-editable-key`, cut from `main` `b01c0d7`. The test agent's red tests are committed: `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7` (red head `28cb8d7`; only test files, no production file changed). Next: the development agent builds until they are green. Sources: PR #480 review comments 7426434797 (note 4) and 7427020886; the MKC-393 follow-ups 1 to 3 below.
+**State:** In progress (assigned to `qamran`). Branch `mkc-488-review-editable-key`, cut from `main` `b01c0d7`. The test agent's red tests are committed: `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7`, and the commit after `c43287b` (`retype` pastes instead of typing; red head: that commit; only test files, no production file changed). Next: the development agent builds until they are green. Sources: PR #480 review comments 7426434797 (note 4) and 7427020886; the MKC-393 follow-ups 1 to 3 below.
 
 #### Coordinator rulings (lane brief MKC-488, 06.12.2026)
 
@@ -54,10 +54,9 @@ Five new test files; no existing test and no production file changed. `5a3da87` 
 - `frontend/src/pages/ReviewPage.records.liveCount.test.tsx` (3, item 3; `28cb8d7`): with readable-key invalid records (revisable today), "1 committed record, 1 invalid" becomes "2 committed records" after the revise; "1 committed record, 2 invalid" becomes "2 committed records, 1 invalid"; a refused revise (422) keeps "1 committed record, 1 invalid" (guard).
 - `backend/tests/catalogue/test_review_key_docs.py` (2; `56a91a9`): design section 18 rows 207–209 each name MKC-488 or "not used" (at least one MKC-488); the backlog has one `### MKC-488:` entry naming 207.
 
-Red run (06.12.2026, 08:35):
+Red run (06.12.2026, 08:40, on the committed files):
 
-- From `backend/`: `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b uv run pytest tests/catalogue/test_revise_entered_key.py -q -p no:cacheprovider`: `5 failed, 30 passed in 10.23s`. Reason: `assert 200 == 422` (the committed record stored page 1).
-- `uv run pytest tests/catalogue/test_review_key_docs.py -q -p no:cacheprovider`: `2 failed in 0.25s` (no rows 207–209, no `### MKC-488:` entry).
+- From `backend/`: `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b uv run pytest tests/catalogue/test_revise_entered_key.py tests/catalogue/test_review_key_docs.py -q -p no:cacheprovider`: `7 failed, 30 passed in 8.86s`. Reasons: `assert 200 == 422` (the committed record stored page 1; 5 tests); no rows 207–209 and no `### MKC-488:` entry (2 tests).
 - From `frontend/`: `npx vitest run src/lib/catalogue.marker.provenance.test.tsx src/pages/ReviewPage.records.liveCount.test.tsx src/pages/ReviewPage.records.editableKey.test.tsx`: `Test Files  3 failed (3)`, `Tests  33 failed | 5 passed (38)`. Reasons: `expected '(inferred)' to match /provenance missing/i`; the progress line still reads `1 committed record, 1 invalid`; the card reads "can only be repaired by script" and has no "Revise" button.
 - `npx vitest run src/pages/ReviewPage src/pages/CataloguePage src/lib/catalogue src/components`: `Test Files  3 failed | 47 passed (50)`, `Tests  33 failed | 267 passed (300)` (only the new files fail).
 - `npm run typecheck` and `npx eslint` on the three new files pass; `ruff check` and `ruff format --check` on the two Python files pass.
@@ -77,13 +76,15 @@ Red run (06.12.2026, 08:35):
   - `CataloguePage.test.tsx` asserts `(inferred)` only for real `inferred` codes; it should stay green. `recordBody.test.ts` tests `keyReadable`; it stays if the function stays.
 - **Item 1 backend:** the page check fits `document_check` in `mkc/harness/revise.py` (the committed branch reads the item's task, which holds the page). That is lane A's catalogue code, but it is where the revision key check lives (ruling B4).
 - **Item 1 frontend:** `RecordsPanel`'s `revisable` and `BY_SCRIPT` go; the list's `invalid` entry already carries `concept_key` and `document` (the hash), which can fill the form. The operator is not in the list entry or the 409. `checkForm` checks no key field today.
+- **Item 1 tests, unrun half:** in `ReviewPage.records.editableKey.test.tsx` everything after the click on "Revise" has never run (it fails there today). `retype` clears each field and pastes the value (a typed 64-character hash risks vitest's default 5 s timeout). If a test fails there for a test-mechanics reason (a label, the meter helper), tell the test agent rather than changing it silently.
 - **Item 3:** `RecordsPanel`'s count uses the list's `invalid` flag (`records`), which a revision does not update; `details[key].invalid` does.
 
 #### MKC-488: open questions for the coordinator (test agent)
 
-1. **The page check (red, beyond the key check):** the key includes the page (B1), but the server compares the body's page only for an imported record. For a committed record a mistyped page would be stored (probe: 200 with page 1 instead of 3). The red tests ask for a 422. If the coordinator rules that out, the development agent drops `test_a_committed_record_refuses_a_page_other_than_its_items` with the reason.
+1. **The page check (red, beyond the key check):** the key includes the page (B1), but the server compares the body's page only for an imported record. For a committed record a mistyped page would be stored (probe: 200 with page 1 instead of 3; the item's task holds `page`, as `mkc run start` queues it). The red tests ask for a 422. Caveat: a committed record whose stored page is readable but differs from its item's page would then be refused while the form shows that page read-only, so it would need a script again (a valid one too). Two ways out: (a) allow the item's page or the stored body's readable page, like `_check_key` does for the other fields; (b) make the key editable for every invalid record and for such pages. The red tests fit both (their stored pages are 3 or unreadable; they send page 1). If the coordinator rules the page check out, the development agent drops `test_a_committed_record_refuses_a_page_other_than_its_items` with the reason. No existing `test_revise*.py` revises a committed record with another readable page.
 2. **No operator to check against:** `_check_key` allows the document's operator (`source_document.operator_id`) or the stored body's. `mkc catalogue import` writes no `source_document` row, so an imported record whose document has no such row and whose stored operator can't be read has no allowed operator: every revision is refused, and it still needs a script. Not pinned by a test (needs a ruling: e.g. accept the operator only when a document row exists, or take it from another record of the same document).
 3. **B2 wording:** "nothing extra for `stated`" is read as "`stated` stays `(stated)`". The tests pin that.
+4. **Runbook:** `docs/251120261645-runbook.md` line 1217 ("Repair it by script", MKC-393 section) says unreadable-key records are repaired by script; item 1 makes that stale, and ruling B4 does not grant the runbook (brief rule 11 says the runbook follows changed behaviour). The development agent needs the grant for that bullet.
 
 ## Done earlier
 
@@ -871,6 +872,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **06.12.2026, 08:41** Test agent: `retype` in `ReviewPage.records.editableKey.test.tsx` pastes instead of typing (vitest's 5 s timeout); vitest over the three new files still `Tests  33 failed | 5 passed (38)`. Fresh pytest on the committed files: `7 failed, 30 passed in 8.86s`. Open question 1 names the stored-page caveat; question 4 the runbook bullet. `python scripts/commit_report.py b01c0d7`: only `5a3da87` (235 lines) is over 200.
 - **06.12.2026, 08:37** Test agent: MKC-488 started (wave 13, branch `mkc-488-review-editable-key` from `b01c0d7`); header, rules and rulings B1–B5 copied in; MKC-393 moved to "Done earlier" (PR #480 merged 05.12.2026 00:23, `7c25b82`, from GitHub). Red tests `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7` (section above): pytest `test_revise_entered_key.py` `5 failed, 30 passed in 10.23s`, `test_review_key_docs.py` `2 failed in 0.25s`; vitest over the three new files `Tests  33 failed | 5 passed (38)`. Open questions 1 to 3 for the coordinator.
 - **05.12.2026 00:12** Test agent: the "State" line and "Next steps" no longer say the push follows one particular commit (two lane-file commits came after the full gate). Next: the docs-only gate on this head, the PR body, the push, #393 and #477–#479 back to Testing, then the round 2 review.
 - **05.12.2026 00:12** Test agent: docs-fresh pass on this file before the push: the "Own tests" bullet now gives `returnTarget.test.ts` 23 tests (`npx vitest run src/lib/returnTarget.test.ts` `Tests  23 passed (23)`) and names `App.signInReturn.dots.test.tsx` (3). The full gate on `b709a20` exited 0 (`gate summary: head b709a20, pytest 3914 passed, 5 skipped, 24 deselected, 7 warnings`); next: the docs-only gate on this head, the PR body, the push, #393 and #477–#479 back to Testing, then the round 2 review.

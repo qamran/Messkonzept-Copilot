@@ -111,9 +111,13 @@ async function openCard(key: '11' | '21' = '21') {
   return { nav, card }
 }
 
+/** Clear the field and paste `text` (pasted, not typed key by key: a 64-character hash typed into
+ * a form that re-renders on every key would run into vitest's 5 s test timeout). */
 async function retype(field: HTMLElement, text: string) {
   await userEvent.clear(field)
-  if (text) await userEvent.type(field, text)
+  if (!text) return
+  await userEvent.click(field)
+  await userEvent.paste(text)
 }
 
 /** Enter the key and the smallest label `checkForm` accepts (a title and one meter). */
