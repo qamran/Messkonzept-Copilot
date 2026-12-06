@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 06.12.2026, 23:42
+**Last updated:** 06.12.2026, 23:59
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -15,7 +15,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-58` (`#58`), embedding-model comparison (feature 80; wave 15 scope): a local multilingual embedding model through `EmbeddingClient` from an optional extra the image and CI do not install, and E7's comparison with one arm per embedding model, tested with fakes. The test agent's red tests are committed, red head `9028cba` (see "Red tests (MKC-58)"); the development agent's build is done (see "Development (MKC-58)"); next: the test agent's mutation pass, then the gate when the coordinator grants the slot. No live call, no migration; the extra entered `pyproject.toml` and `uv.lock` on the coordinator's go (C-8).
+- `MKC-58` (`#58`), embedding-model comparison (feature 80; wave 15 scope): a local multilingual embedding model through `EmbeddingClient` from an optional extra the image and CI do not install, and E7's comparison with one arm per embedding model, tested with fakes. The test agent's red tests are committed, red head `9028cba` (see "Red tests (MKC-58)"); the development agent's build is done (see "Development (MKC-58)"); the test agent's mutation pass is done (see "Mutation pass (MKC-58)": 27 mutants, all killed); next: the gate when the coordinator grants the slot. No live call, no migration; the extra entered `pyproject.toml` and `uv.lock` on the coordinator's go (C-8).
 
 ### Coordinator rulings (lane brief MKC-58, 06.12.2026)
 
@@ -111,6 +111,15 @@ Three new files; no existing test changed (the E7 fixtures of `tests/eval/e7_fix
 - **Test agent's red tests:** unchanged (`git diff 9028cba -- backend/tests/models/test_local_embeddings.py backend/tests/models/test_local_embeddings_extra.py backend/tests/eval/test_e7_embed.py` is empty). One deviation from the red-test notes: `LOCAL_MODEL` is an `ArmModel`, not an `EmbeddingModel` (see MKC-58.2 above); the tests read only its fields.
 - **Checks at the build's end:** the three red files and the new CLI file: "23 passed in 20.95s"; `tests/eval tests/models tests/rag`: "1390 passed, 14 deselected, 4 warnings in 188.79s (0:03:08)"; the doc-related selection (`-k "docs or runbook or backlog or decision or adr or design or handoff or lane"`): "375 passed, 4368 deselected in 242.02s (0:04:02)"; `ruff check .`: "All checks passed!"; `ruff format --check .`: "738 files already formatted"; `mypy`: "Success: no issues found in 142 source files"; `scripts/check_*.py` all exit 0; markdownlint on the changed docs: "0 error(s)".
 - **Commits over 200 lines (for the PR body):** the extra and the lock (`uv.lock` +626, generated); the comparison module (`e7_embed.py` 281 lines, one new module).
+
+### Mutation pass (MKC-58, test agent, on head `282c385c`)
+
+27 hand mutants on the new production logic (`mkc/models/providers.py`, `mkc/models/client.py`, `mkc/eval/e7_embed.py`, the `--compare-embeddings` part of `cli.py`), each applied alone, run, and reverted with `git checkout -- <file>` (no mutant committed; `git diff --stat 282c385c -- backend/src` is empty). Test set: the three red files, `tests/eval/test_e7_embed_cli.py`, `tests/models/test_client.py`, `tests/models/test_providers.py`, `tests/rag/test_embeddings_unit.py`, `tests/rag/test_embedding_trace_unit.py`, `tests/eval/test_e7_cli.py` (baseline "82 passed, 4 warnings in 18.47s").
+
+- **Run 1:** 16 killed, 11 survived. Killed: M1 install hint text, M2 hint dropped, M3 cache process-wide, M8 local priced, M9 every model free, M11 `query:` without space, M12 `passage: ` dropped, M13 ranking ascending, M15 top cut one short, M19 arm error swallowed to None metrics, M20 suite `e7`, M21 `models` empty, M22 CLI arm order product first, M23 refusal only for `--judge`, M24 refusal exit 1, M25 CLI setup error printed as class only.
+- **Survivors (all mattered):** M4 no cache (the model loaded on every call), M5 local vector count check off, M6 length check only for shorter vectors, M7 a failed model load not a `ModelConfigError`, M10 local allowed outside live mode (C-7), M14 ties ranked by reverse chunk id, M16 corpus vectors not normalised (ranking by length, not cosine), M17 unscored questions embedded (spend without a metric), M18 an arm's short corpus reply scored (standing rule 13), M26 an arm's `ModelError` exit 2 instead of 1, M27 an unknown arm model not refused.
+- **Gap tests:** new `backend/tests/eval/test_e7_embed_mutation_gaps.py` (13 tests, green on the real code: "13 passed in 8.14s"), one or more per survivor. Run 2 of the 11 survivors with it: 11 killed.
+- **Total:** 27 tried, 27 killed, 0 survived. No production code changed; no real bug found. Whole test set with the gap file: "95 passed, 4 warnings in 16.95s".
 
 ### MKC-452 (merged, PR #464, merge commit `26469cd`)
 
@@ -703,7 +712,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. MKC-58: the development agent builds the local provider and `mkc.eval.e7_embed` against the red tests, after the coordinator's answers to the test agent's questions (the extra in `pyproject.toml` needs the coordinator's go).
+1. MKC-58: the gate, when the coordinator grants the slot (the development agent); built and mutation-tested.
 1. Done (MKC-452 merged as `26469cd`, PR #464), kept for the record: MKC-452: the review agent (Fable) on the open PR. MKC-440 merged on 04.12.2026 as `7a78596` (PR #451). MKC-355 merged on 03.12.2026 as `df72f06` (PR #429); MKC-440 is its follow-up for the duplicate `verified` key.
 2. Done (MKC-48 merged as `004a612`), kept for the record: MKC-48: PR #359; review round 1 FAIL (two stale doc lines, note N1), fixes in this round; then the re-check. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. MKC-317's two facts have their `stated` items (`6baaabe`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
@@ -716,6 +725,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **06.12.2026 23:59** Test agent (MKC-58): mutation pass on head `282c385c`: 27 hand mutants; run 1 killed 16, survived 11; with the new `backend/tests/eval/test_e7_embed_mutation_gaps.py` ("13 passed in 8.14s") all 27 killed. No production code changed. Test set with the gap file: "95 passed, 4 warnings in 16.95s". Not pushed.
 
 - **06.12.2026 23:19** Test agent (MKC-58): red head `9028cba` recorded. Fresh run of the same command on it: "15 failed, 3 passed in 15.59s". Not pushed.
 
