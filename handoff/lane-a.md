@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 19:21
+**Last updated:** 06.12.2026, 19:40
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -50,7 +50,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-34 (`#34`, E6 model-comparison runner)
 
-Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: build and docs done (section "Development (MKC-34)"). Test agent, 06.12.2026: mutation pass done (section "Mutation pass (MKC-34)": 51 tried, 49 killed with the gap tests, 2 survived). Development agent, 06.12.2026: ruling A16 built (`09d8147`, survivor E4); docs-fresh pass done and the PR body drafted; `main` (`5ad8bfd`, PRs #516–#519) merged in by the coordinator (`401a7dd`, 06.12.2026 19:05 CET; conflicts in `cli.py` and design section 18 resolved: the `e6` command kept before main's `gate` and `mcp` blocks, rows 216–230 in number order); the gate slot granted. One full gate on `7cdb5b9`: exit 0, `4669 passed, 5 skipped, 31 deselected, 7 warnings in 782.78s (0:13:02)`. Docs-only gate on `19c4ff6` (exit 0), pushed; the PR opened 06.12.2026 19:21 CET (GitHub `createdAt` 2026-12-06T18:21:05Z), assigned to `qamran`, `Closes #34`; #34, #514 and #515 `Testing` on project 1. Next: the coordinator's drift check and the Fable review.
+Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: build and docs done (section "Development (MKC-34)"). Test agent, 06.12.2026: mutation pass done (section "Mutation pass (MKC-34)": 51 tried, 49 killed with the gap tests, 2 survived). Development agent, 06.12.2026: ruling A16 built (`09d8147`, survivor E4); docs-fresh pass done and the PR body drafted; `main` (`5ad8bfd`, PRs #516–#519) merged in by the coordinator (`401a7dd`, 06.12.2026 19:05 CET; conflicts in `cli.py` and design section 18 resolved: the `e6` command kept before main's `gate` and `mcp` blocks, rows 216–230 in number order); the gate slot granted. One full gate on `7cdb5b9`: exit 0, `4669 passed, 5 skipped, 31 deselected, 7 warnings in 782.78s (0:13:02)`. Docs-only gate on `19c4ff6` (exit 0), pushed; the PR opened 06.12.2026 19:21 CET (GitHub `createdAt` 2026-12-06T18:21:05Z), assigned to `qamran`, `Closes #34`; #34, #514 and #515 `Testing` on project 1. Review round 1 FAIL (comment 7462643271): #34, #514, #515 back to `In progress`; rulings A17–A20; fixing test-first.
 
 #### Coordinator rulings (lane brief MKC-34, 06.12.2026)
 
@@ -96,6 +96,11 @@ Coordinator rulings on the development agent's questions (06.12.2026):
 - A15 (Q3): keep Jev Router as a candidate; the candidate file notes it is not on the ZDR list, and MKC-365 decides (it may be refused live).
 - The deviations (A7 scope, A10 row keys with status, `model_error`, the pinned cap tests not reaching a model) are accepted; the PR body lists them.
 - A16 (mutation survivor E4): the code must match the docs. A candidate whose model calls raised any model error the guard saw (other than a replay miss, which keeps its own status, and a setup error, which ends the run) is marked `model_error` even when the harness swallowed the error and the arm still produced an accuracy: a lower score caused by failed calls is not a fair comparison. That row gets `accuracy: None`, its key goes into `not_run`, and the note gives the number of failed calls and the error class only. Red test first (through the harness-swallowing path), then the fix; decision 216 (6) and the docstring kept in line. No gate yet: lanes M, G, H and D are ahead in the queue.
+- A17 (review round 1 of PR #522, comment 7462643271, finding 1): `harness_extract` reads how each candidate's run ended. A run that stopped on any limit (`run_step_limit`, the cost limit, the wall limit) or on `model_unavailable` marks the candidate `run_stopped`: `accuracy: None`, its key in `not_run`, the note gives the stop reason only, and the command exits 1 (like A16). Red test in the review's shape (`MKC_RUN_MAX_STEPS=2` on the extraction CLI test).
+- A18 (finding 2): a call that raises without usage after the provider answered (an unparsable structured reply, no token usage) is charged its projected bound in the guard's spend and in `spend_eur`, so the cap cannot be passed through failed calls.
+- A19 (finding 3): a call abandoned at the turn deadline: if A18's charge already covers it, say so with a test; if the guard cannot see it, reserve each call's bound until it returns, or else state the limit in row 217 with the reason.
+- A20 (note 2): `--max-eur` is required when `MKC_MODEL_MODE` is not `replay` (exit 2 without it). Note 1 (a retried transient error marking `model_error`) goes to MKC-365; row 216 says so.
+- Each red test first; rows 216/217, the runbook and this file updated; the test agent runs a short mutation pass (about 10 mutants) on the fix before the push (decision 162); then the gate slot (free), the full gate, the push, the body (head, commits, gate output, a "Review round 1" section) and `--pr 522`.
 
 #### Red tests (MKC-34; test agent, 06.12.2026)
 
@@ -689,9 +694,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 20. Done: ruling A16 built (`09d8147`); docs-fresh pass against `09d8147` (row 218's Jev Router sentence moved into its point (3)); the PR body drafted.
 21. Done: `main` merged in by the coordinator (`401a7dd`); one full gate on `7cdb5b9` (exit 0, `4669 passed, 5 skipped, 31 deselected, 7 warnings in 782.78s (0:13:02)`).
 22. Done: the docs-only gate on `19c4ff6` (exit 0), the push, the PR opened 19:21 CET (GitHub `createdAt` 2026-12-06T18:21:05Z, assignee `qamran`, `Closes #34`); #34, #514 and #515 `Testing`.
-23. Next: the coordinator's drift check and the Fable review.
+23. Done: PR #522 review round 1: FAIL (findings 1–3, notes 1–2); #34, #514, #515 back to `In progress`.
+24. In progress: rulings A17–A20, test-first; then the test agent's short mutation pass, the gate, the push.
 
 ## Recent log
+
+- **06.12.2026 19:40** Development agent (MKC-34): review round 1 FAIL recorded; rulings A17–A20 copied; red tests `test_e6_review1.py` (A17 runner path, A18 charge of a failed call, A19 hold of a call in flight) and in `test_e6_dev_cli.py` (A17 with `MKC_RUN_MAX_STEPS=2`, A20 `--max-eur` required): `4 failed, 1 passed` and `2 failed, 15 passed`. Test-agent test changed: `test_e6_cli.py`'s `e6()` helper passes `--max-eur 1000` before a test's own options (reason: ruling A20; the bench runs in `record` mode).
 
 - **06.12.2026 19:21** Development agent (MKC-34): docs-only gate on `19c4ff6` exit 0 (pytest carried from `7cdb5b9`); pushed; the PR opened 19:21 CET (GitHub `createdAt` 2026-12-06T18:21:05Z), assigned to `qamran`; #34, #514, #515 set to `Testing`. Next: the coordinator's drift check and the Fable review.
 

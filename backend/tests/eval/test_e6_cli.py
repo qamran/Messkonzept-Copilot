@@ -70,8 +70,10 @@ def bench(
 
 
 def e6(bench: dict[str, Any], *extra: str, candidates: Path | None = None) -> Result:
+    # MKC_MODEL_MODE is `record` here, so `--max-eur` is needed (ruling A20); a test's own
+    # `--max-eur` comes later and wins.
     args = ["eval", "e6", "--candidates", str(candidates or bench["candidates"]),
-            "--out", str(bench["out"]), *extra]  # fmt: skip
+            "--out", str(bench["out"]), "--max-eur", "1000", *extra]  # fmt: skip
     return runner.invoke(app, args)
 
 

@@ -100,7 +100,7 @@ def e6(bench: dict[str, Any], *extra: str, items: bool = True) -> Result:
     args = ["eval", "e6", "--candidates", str(bench["candidates"]), "--out", str(bench["out"])]
     if items:
         args += ["--items", str(bench["items"])]
-    return runner.invoke(app, [*args, *extra])
+    return runner.invoke(app, [*args, "--max-eur", "1000", *extra])  # live mode: A20
 
 
 def runs(bench: dict[str, Any]) -> int:
@@ -182,3 +182,34 @@ def test_a_setup_error_exits_1_without_a_report(
     assert result.exit_code == 1, result.output
     assert "ModelAuthError" in result.output or "key refused" in result.output
     assert not bench["out"].exists() or not list(bench["out"].glob("*"))
+
+
+def test_a_run_stopped_by_a_limit_marks_the_candidate_run_stopped(
+    bench: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ruling A17 (review round 1 of PR #522, finding 1): with `MKC_RUN_MAX_STEPS=2` each
+    candidate's run stops after its first item; the second item is never reached. Its row
+    must not read as a score: `run_stopped`, no accuracy, in `not_run`, the stop reason in
+    the note, exit 1."""
+    monkeypatch.setenv("MKC_RUN_MAX_STEPS", "2")
+    result = e6(bench)
+    assert result.exit_code == 1, result.output
+    (path,) = bench["out"].glob("*-e6.json")
+    report = json.loads(path.read_text(encoding="utf-8"))
+    found = {c["model"]: c for c in report["cases"]}
+    for model_id in (GOOD, BAD):
+        assert found[model_id]["status"] == "run_stopped", model_id
+        assert found[model_id]["accuracy"] is None, model_id
+    assert set(report["not_run"]) == {found[GOOD]["key"], found[BAD]["key"]}
+    assert any(found[GOOD]["key"] in n and "run_step_limit" in n for n in report["notes"])
+
+
+def test_a_paid_mode_needs_max_eur(bench: dict[str, Any]) -> None:
+    """Ruling A20: with `MKC_MODEL_MODE` other than `replay`, `--max-eur` is required."""
+    args = ["eval", "e6", "--candidates", str(bench["candidates"]), "--out", str(bench["out"]),
+            "--items", str(bench["items"])]  # fmt: skip
+    result = runner.invoke(app, args)
+    assert result.exit_code == 2, result.output
+    assert "--max-eur" in result.output
+    nothing_written(bench)
+    assert runs(bench) == 0
