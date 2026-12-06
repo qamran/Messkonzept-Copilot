@@ -57,15 +57,15 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 | Lane | Tickets, in order | Owns (new code) | Waits on another lane |
 |---|---|---|---|
-| A. Extraction | MKC-21 → MKC-22 → MKC-23 → MKC-25 → MKC-26 → MKC-28 → MKC-29 → MKC-30 → MKC-31 → MKC-288 (wave 10) → MKC-32 (wave 11) → MKC-436 → MKC-457 (wave 12) → MKC-487 (wave 13) | `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`, the review queue and commit (MKC-29, MKC-30), `mkc/eval/e4.py` (MKC-32) | none |
+| A. Extraction | MKC-21 → MKC-22 → MKC-23 → MKC-25 → MKC-26 → MKC-28 → MKC-29 → MKC-30 → MKC-31 → MKC-288 (wave 10) → MKC-32 (wave 11) → MKC-436 → MKC-457 (wave 12) → MKC-487 (wave 13) → MKC-34 (wave 14) | `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`, the review queue and commit (MKC-29, MKC-30), `mkc/eval/e4.py` (MKC-32), `mkc/eval/e6.py` and `eval/e6/` (MKC-34) | none |
 | A2. SachsenNetze and gold | MKC-27 → MKC-24 | `mkc/extraction/sachsen*.py`, the gold tooling | MKC-27 on A (MKC-21); MKC-24 on A (MKC-23) |
 | B. Advisor | MKC-36 → MKC-37 → MKC-38 → MKC-317 → MKC-311 (wave 10) → MKC-39 (wave 11) → MKC-393 (wave 12, for lanes A and B) → MKC-488 (wave 13) | `mkc/advisor/`, advisor API routes, advisor UI pages, `mkc/eval/e3*.py` and `eval/e3/` (MKC-39) | MKC-37 waits on A (MKC-30) |
 | C. Decision layer | MKC-46 → MKC-47 → MKC-48 → MKC-355 (wave 11) → MKC-440 → MKC-452 (wave 12) | `mkc/decision/` (`DecisionClient`), `mkc/api/eval_sets.py` and the eval sets page (MKC-355) | MKC-47 waits on B (MKC-36) and A (MKC-26); MKC-48 on MKC-31 (eval runner, built in lane A, wave 8) |
-| D. RAG | MKC-49 → MKC-50 → MKC-51 → MKC-367 (wave 10) → MKC-52 (wave 11) → MKC-392 → MKC-394 (wave 12) → MKC-490 (wave 13) | `mkc/rag/`, corpus loader, retriever, `mkc/eval/e7*.py` and `eval/e7/` (MKC-52) | MKC-51 waits on B (MKC-38) |
+| D. RAG | MKC-49 → MKC-50 → MKC-51 → MKC-367 (wave 10) → MKC-52 (wave 11) → MKC-392 → MKC-394 (wave 12) → MKC-490 (wave 13) → MKC-59 (wave 14) | `mkc/rag/`, corpus loader, retriever, `mkc/eval/e7*.py` and `eval/e7/` (MKC-52) | MKC-51 waits on B (MKC-38) |
 | E. Runs page (wave 9) | MKC-40 | the runs routes in `mkc/api/runs.py` and the runs-page router, `mkc/harness/start.py`, the runs UI pages | none (MKC-30, MKC-19, MKC-11 done) |
 | F. Catalogue view and public demo (waves 9, 11 to 13) | MKC-41 → MKC-43 (wave 11) → MKC-438 (wave 12) → MKC-485 (wave 13) | `mkc/api/catalogue.py`, the catalogue UI page, `mkc/api/public.py` and the demo page (MKC-43) | none (MKC-30 done) |
-| G. Process (waves 9 to 13) | MKC-334 → MKC-305 → MKC-360 → MKC-310 → MKC-391 → MKC-431 (wave 11) → MKC-439 → MKC-402 → MKC-448 (wave 12) → MKC-492 → MKC-494 → MKC-497 (wave 13) | `scripts/pr_docs_report.py`, `scripts/check_workflows.py`, `scripts/check_vercel.py` and `frontend/vercel.json` (MKC-431), the CI and CD workflow steps its tickets name | none |
-| H. Safeguards (waves 11 to 13) | MKC-33 (wave 11) → MKC-437 (wave 12) → MKC-486 (wave 13) | `mkc/eval/e5*.py`, `backend/tests/safeguards/`; in lane A's harness only the cap on one reply's tool calls (`loop.py`, decision 158) | none |
+| G. Process (waves 9 to 14) | MKC-334 → MKC-305 → MKC-360 → MKC-310 → MKC-391 → MKC-431 (wave 11) → MKC-439 → MKC-402 → MKC-448 (wave 12) → MKC-492 → MKC-494 → MKC-497 (wave 13) → MKC-60 (wave 14) | `scripts/pr_docs_report.py`, `scripts/check_workflows.py`, `scripts/check_vercel.py` and `frontend/vercel.json` (MKC-431), the CI and CD workflow steps its tickets name | none |
+| H. Safeguards (waves 11 to 14) | MKC-33 (wave 11) → MKC-437 (wave 12) → MKC-486 (wave 13) → MKC-35 (wave 14) | `mkc/eval/e5*.py`, `backend/tests/safeguards/`; in lane A's harness only the cap on one reply's tool calls (`loop.py`, decision 158); the CI eval gate `mkc/eval/gate*.py`, `eval/gate/` and the `ci` job `eval-gate` (MKC-35) | none |
 | M. MCP server (wave 14) | MKC-54 | `mkc/mcp_server/`, the `mcp` sub-app at the end of `cli.py`, `backend/tests/mcp_server/` | none (MKC-30 done) |
 
 **Wave 1 (from 27.11.2026):** MKC-21 (lane A), MKC-36 (lane B), MKC-46 (lane C), MKC-49 (lane D); MKC-46 and MKC-49 are Phase 7 tickets built early.
@@ -78,11 +78,13 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **Wave 13 (05.–06.12.2026, coordinator issue MKC-495):** MKC-492 (lane G, the hotfix found by PR #491, no decision), MKC-494 (lane G, 194–196) and MKC-485 (lane F, 197–199) one ticket at a time; then, from 06.12.2026, five lanes at once (decision 200, the coordinator): MKC-486 (lane H, 201–203), MKC-487 (lane A, 204–206), MKC-488 (lane B, 207–209), MKC-490 (lane D, 210–212) and MKC-497 (lane G, 213–215); 202, 203, 206 and 215 not used. Done 06.12.2026.
 
+**Wave 14 (06.12.2026, coordinator issue MKC-511):** five lanes at once (decision 200): MKC-34 (lane A, 216–218), MKC-35 (lane H, 219–221), MKC-54 (new lane M, 222–224), MKC-59 (lane D, 225–227) and MKC-60 (lane G, 228–230); 227 not used. Done 06.12.2026.
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
 ## Roadmap by wave
 
-Added 03.12.2026 (MKC-369, the user asked for a plan to the end). Past waves (to 13) are as built; waves 14 to 18 are the plan (the user, 05.12.2026: development first, nothing dropped; 19:33 the same day: full throttle, up to five lanes, the eval runners built in wave 14 and every live run in wave 17), built from each open ticket's "Depends on" line. The coordinator checks each new wave against this table and updates it when the plan changes. Follow-ups found in reviews join the nearest wave.
+Added 03.12.2026 (MKC-369, the user asked for a plan to the end). Past waves (to 14) are as built; waves 15 to 18 are the plan (the user, 05.12.2026: development first, nothing dropped; 19:33 the same day: full throttle, up to five lanes, the eval runners built in wave 14 and every live run in wave 17), built from each open ticket's "Depends on" line. The coordinator checks each new wave against this table and updates it when the plan changes. Follow-ups found in reviews join the nearest wave.
 
 | Wave | Tickets | State |
 |---|---|---|
@@ -100,8 +102,8 @@ Added 03.12.2026 (MKC-369, the user asked for a plan to the end). Past waves (to
 | 11 | MKC-396 (faster merge loop, the coordinator, first), then MKC-391 (G), MKC-39 (E3, B), MKC-52 (E7, D), MKC-355 (E8 form, C), MKC-43 (public demo, F), MKC-32 (E4, A), MKC-431 (Vercel production only, G), MKC-33 (E5, H) | done 04.12.2026; runners built and tested on replay, fakes and scripted models, no live calls; follow-ups MKC-402 and MKC-436 to MKC-440 |
 | 12 | MKC-439 (G, first), MKC-402 (G), MKC-448 (G), MKC-440 (C), MKC-436 (A), MKC-457 (A), MKC-452 (C), MKC-437 (H), MKC-438 (F), MKC-392 (D), MKC-393 (B, for A and B), MKC-394 (D); one ticket at a time (coordinator issue MKC-442); MKC-34 and MKC-35 moved to wave 17 (the user, 05.12.2026; their runners moved back to wave 14 at 19:33, the live runs stay in wave 17) | done 05.12.2026; no live calls; follow-ups MKC-485 to MKC-488 and MKC-490 |
 | 13 | hardening (coordinator issue MKC-495): MKC-492 (backend image security updates, G; the hotfix found by wave 12's coordinator PR #491), MKC-494 (image scan follow-ups from PR #493, G), MKC-485 (public demo per-visitor rate limit, F), then five lanes at once (decision 200): MKC-486 (E9 counts `reply_call_cap`, H), MKC-487 (resume and report-writer hardening, A), MKC-488 (review page editable key, B), MKC-490 (excerpt edge cases, D), MKC-497 (upgrade rule gaps from PR #496, G) | done 06.12.2026: all eight merged and deployed; no live calls; follow-ups MKC-507 and MKC-508 |
-| 14 | up to five lanes at once (decision 200; the user, 05.12.2026 19:33): MKC-34 (E6 runner on replay, A), MKC-35 (CI eval gate, no `paths` filter: the job checks the changed files itself, H), MKC-54 (read-only MCP server, new lane M), MKC-59 (reranker, D), MKC-60 (monthly restore test, G), MKC-56 code part (third operator, A2; no live calls; the coordinator proposes the operator, the user confirms); the follow-ups MKC-507 (G) and MKC-508 (A and D) join their lanes' chains | planned |
-| 15 | MKC-42 (eval report page on the reports of 34 and 35, F), MKC-55 (LangGraph arm for E4, A), MKC-57 (broader RAG corpus, after 59, D), MKC-58 (embedding comparison runner, C) | planned |
+| 14 | five lanes at once (decision 200; the user, 05.12.2026 19:33; coordinator issue MKC-511): MKC-34 (E6 runner on replay, A), MKC-35 (CI eval gate, no `paths` filter: the job checks the changed files itself, H), MKC-54 (read-only MCP server, new lane M), MKC-59 (reranker, D), MKC-60 (monthly restore test, G); MKC-56's code part, MKC-507 and MKC-508 moved to wave 15 | done 06.12.2026: all five merged and deployed; no live calls, EUR 0; `eval-gate` a required check on `main`; the restore test's read link set up and its first run green; follow-ups MKC-520 (G) and MKC-521 (D) |
+| 15 | at most five lanes at once (decision 200): MKC-56 code part (third operator NEW Netz, A2; no live calls), MKC-42 (eval report page on the reports of 34 and 35, F), MKC-526 first (a lane-only PR by the coordinator), MKC-523 then MKC-55 then MKC-508 (the LBS file path in the image, found by this wave's coordinator PR; LangGraph arm for E4; report writer and excerpt follow-ups, A), MKC-521 then MKC-57 (reranker fallback; broader RAG corpus, D), MKC-58 (embedding comparison runner, C); MKC-507 and MKC-520 (G) when a lane frees | planned |
 | 16 | MKC-44 (README, security notes, runbook, demo script, presentation) | planned |
 | 17 | live, the user's go and budget: MKC-56's live extraction, MKC-365 (final live evaluation run, E1–E9; the user checks only disagreements), MKC-53 (re-run E3/E5, update the release) | planned; the one live run, after the product is built |
 | 18 | MKC-45 (showcase upload, the user's task) | planned |
@@ -1097,6 +1099,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 ### MKC-56: Third operator
 
 - **Scope:** feature 78.
+- **Operator (the user, 06.12.2026; replaces the earlier SWKN Karlsruhe choice, see issue #56):** NEW Netz (Mönchengladbach), "Zulässige Messkonzepte", Stand 10.09.2025 (11 pages: a cover and 10 concepts, one per page; full text layer). It prints no LBS codes, so every code is inferred and shown as inferred. Code part in wave 15 (lane A2, no live call); the live extraction in wave 17.
 - **Success criteria:**
   - [ ] A third catalogue (e.g. VBEW-based) loaded at runtime, extracted, approved and evaluated
   - [ ] Licence handling documented
@@ -1106,7 +1109,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **MKC-57: Broader RAG corpus** (feature 79). Success: EEG passages, BDEW guides and edi@energy documents fetched at runtime, never committed; E7 re-run.
 - **MKC-58: Embedding-model comparison** (feature 80). Success: local multilingual model vs Gemini embeddings compared in E7; choice recorded in ADR 004.
 - **MKC-59: Reranker** (feature 81; built in wave 14, lane D; amends decision 23; no live call). Success (the issue, amended 06.12.2026): a reranker in the retrieval pipeline behind a switch (off by default), its model call through `ModelClient`, no local model in the image; E7 computes and reports the delta (hybrid against hybrid with the reranker) on the seeded corpus with fakes. Moved to MKC-365 (wave 17): the live E7 delta and the decision whether to switch the reranker on. As built (decisions 225 and 226; sub-issues MKC-59.1 and MKC-59.2): `MKC_RAG_RERANK` and `MKC_RAG_RERANK_POOL` (default 20); "ask why" reranks the pool with one call (role `rerank`, prompt `rerank.v1`), cuts to five, then applies the floor; any model error keeps the hybrid order; `mkc eval e7 --rerank` reports `reranked.*`, `rerank_delta.*` and `rerank_fallbacks`.
-- **MKC-60: Automated monthly restore test** (feature 82; built in wave 14, lane G, decisions 228 to 230; amends decision 24). Success (the issue, amended 06.12.2026): a scheduled CI job restores the latest dump and checks row counts; failure alerts; the job prints only counts: no row, no dump and no artifact leaves the runner (the repo is public). User task: the upload link is write-only (decision 49), so the job needs a read-and-list link for `nightly/` as a GitHub secret; until it exists the job is built and tested against a fixture dump. *As built:* `.github/workflows/restore-test.yml` (monthly and by hand, home repo only, environment `restore-test`, secret `MKC_BACKUP_READ_URL`) runs `scripts/restore_test.sh`: `scripts/fetch_latest_dump.py` downloads the latest `nightly/mkc-<UTC>.sql.gz`, `scripts/restore_backup.sh` restores it, `scripts/check_restore_counts.py` checks `scripts/restore_minimums.txt` (`messkonzept` 19). `scripts/check_workflows.py` allows that one secret there only (decision 229). The end-to-end tests carry the `docker` marker and run in CI's `image` job (decision 230). No sub-issues (one workflow, its script and its check, tested together).
+- **MKC-60: Automated monthly restore test** (feature 82; built in wave 14, lane G, decisions 228 to 230; amends decision 24). Success (the issue, amended 06.12.2026): a scheduled CI job restores the latest dump and checks row counts; failure alerts; the job prints only counts: no row, no dump and no artifact leaves the runner (the repo is public). User task: the upload link is write-only (decision 49), so the job needs a read-and-list link for `nightly/` as a GitHub secret; until it exists the job is built and tested against a fixture dump. *As built:* `.github/workflows/restore-test.yml` (monthly and by hand, home repo only, environment `restore-test`, secret `MKC_BACKUP_READ_URL`) runs `scripts/restore_test.sh`: `scripts/fetch_latest_dump.py` downloads the latest `nightly/mkc-<UTC>.sql.gz`, `scripts/restore_backup.sh` restores it, `scripts/check_restore_counts.py` checks `scripts/restore_minimums.txt` (`messkonzept` 19). `scripts/check_workflows.py` allows that one secret there only (decision 229). The end-to-end tests carry the `docker` marker and run in CI's `image` job (decision 230). No sub-issues (one workflow, its script and its check, tested together). *Set up 06.12.2026:* the user created the read link; the secret `MKC_BACKUP_READ_URL` is in the environment `restore-test`; the first manual run (47693468156) passed (`messkonzept` 19, the other tables 0).
 
 ---
 
@@ -1437,6 +1440,52 @@ Coordinator tickets that change how the agents work, not the product.
 - **Test:** red first for each item handled in code; doc items need none.
 - **Success criteria:**
   - [ ] Each item done or closed with a reason.
+
+### MKC-520: Workflow check gaps and the scheduled-run alert (PRs #517, #518 follow-ups)
+
+- **Goal:** the workflow checks for the restore test and the eval gate have no known false pass left, and a silent stop of the monthly alert is documented.
+- **Scope (non-blocking review notes):** (1) PR #517 note 1: `check_workflows.py` passes a restore `run:` that ends in `exit 0`/`true` after the script, `restore_test.sh | cat`, a second command in the same `run:` that uses the secret, and a cron that never fires; require the `run:` to be exactly the script, or list the limits in row 229; (2) PR #517 note 2: the secret is accepted in a job-level `env:`; allow only the step `env:`; (3) PR #517 note 5: GitHub disables scheduled workflows in a public repo after a long time without repository activity, so the monthly alert can stop silently; check GitHub's documentation and say in the runbook what to watch and how to re-enable; (4) PR #518 note 3: `eval_gate_problems` does not refuse `|| true` on the gate's `run:` line, a `needs:` on the job, or a `shell:` override; (5) PR #517 note 3: the log prints the dump's byte size; runbook and row 228 say only the restore time. Lane G, `Backlog`.
+- **Depends on:** MKC-60, MKC-35 (done).
+- **Interfaces:** `scripts/check_workflows.py`, the runbook, design rows 221, 228, 229.
+- **Test:** red first for each item handled in code.
+- **Success criteria:**
+  - [ ] Items 1–5 done, or each listed with a reason.
+
+### MKC-521: Reranker fallback and E7 notes (PR #519 follow-ups)
+
+- **Goal:** the reranker's fallback matches its docs before MKC-365 switches it on.
+- **Scope (PR #519 review comment 7462142385, non-blocking notes 1, 3, 5):** (1) `rerank` falls back only on `ModelError`; an unclassified provider error (a 400/403/404, a bug) propagates, so with the switch on `/api/why` fails where switch-off answers, and `mkc eval e7 --rerank` ends with a traceback; catch every exception with a class-only warning (as `screen()` and `find_legal_reasons` do), red test first; E7 counts it as a fallback reason; (2) the runbook's "embedded once per retrieval mode" line: `--rerank` embeds each scored question once more; say so; (3) `prompt_versions`: with `--judge` and the switch on but no `--rerank`, `rerank.v1` is not listed though its calls are metered. Lane D, `Backlog`.
+- **Depends on:** MKC-59 (done).
+- **Interfaces:** `mkc.rag.rerank`, `mkc.eval.e7`, the runbook, design rows 225 and 226.
+- **Test:** red first for items 1 and 3.
+- **Success criteria:**
+  - [ ] Items 1–3 done.
+
+### MKC-523: LBS reference data path in the image; load or retire `lbs_structure`
+
+- **Goal:** every reader of the BDEW Codeliste finds the file in the image, and the table `lbs_structure` is either loaded on deploy or recorded as unused.
+- **Scope:**
+  1. `mkc.reference.lbs.DEFAULT_PATH` is `Path(__file__).parents[3] / "data" / "lbs_structures.yaml"`. In the image the package is installed non-editable (`uv sync --no-editable`) into `/app/.venv/lib/python3.12/site-packages/mkc/`, so it resolves to `/app/.venv/lib/python3.12/data/lbs_structures.yaml`, which does not exist. The image ships the file at `/app/data/lbs_structures.yaml` and sets `MKC_LBS_FILE` to it, but three callers ignore the setting: `mkc.reference.sync.main` (`mkc-load-lbs`), `load_lbs()` in `mkc.extraction.operations` (`validate_draft`, line 216) and `load_lbs()` in `mkc.eval.e2` (line 162). Only `mkc.advisor.rules.lbs_path()` reads `MKC_LBS_FILE`. Make every caller use one resolver (`MKC_LBS_FILE`, else the repo path), as `lbs_path()` does.
+  2. Decision 50: "running `mkc-load-lbs` on deploy is wired by the first ticket that reads the table". No code reads the table today (only `sync.py` writes it; every reader uses the YAML file), the Helm hook runs only `alembic upgrade head`, and the runbook never names `mkc-load-lbs`. So production's `lbs_structure` is empty (the restore test of 06.12.2026 counted 0). Decide one: (a) run `mkc-load-lbs` after `alembic upgrade head` in the Helm migrate hook (an idempotent upsert of 15 rows) and raise `lbs_structure` in `scripts/restore_minimums.txt` to 15; or (b) record in decision 50's row and the runbook that the table stays empty until a ticket reads it, and keep the minimum 0.
+- **Evidence and what is not verified (06.12.2026):** read from the code and the Dockerfile (`uv sync --locked --no-dev --no-editable`), and reproduced with a local non-editable install (`DEFAULT_PATH` points to `<venv>/Lib/data/lbs_structures.yaml`, which does not exist). Not yet run in the published image (the pull timed out). Check first, as admin on the VM: `sudo k3s kubectl -n mkc exec deploy/mkc-api -- python -c "from mkc.reference.lbs import DEFAULT_PATH, load_lbs; print(DEFAULT_PATH, DEFAULT_PATH.exists()); print(len(load_lbs()))"`. If it prints 15, item 1 is void. The 19 Berlin records were extracted in a run on the local Compose setup (status doc, MKC-30); how they reached production is not stated in the docs read (likely `mkc catalogue import`), so no production extraction is known to have passed `validate_draft`.
+- **Depends on:** MKC-12, MKC-60 (done).
+- **Interfaces:** `mkc.reference.lbs` (a resolver, e.g. `lbs_path()` moved there), `mkc.reference.sync`, `mkc.extraction.operations`, `mkc.eval.e2`, `mkc.advisor.rules`; for (a) `deploy/helm/mkc/templates/migrate-job.yaml`, `scripts/check_helm.py`, `scripts/restore_minimums.txt`; design row 50, the runbook.
+- **Test:**
+  - red first: with `MKC_LBS_FILE` set and the repo file not at `DEFAULT_PATH` (a test that moves or monkeypatches it), `mkc-load-lbs`, `validate_draft`'s LBS checks and E2's `fitting` read the file the setting names
+  - an image test (as `tests/extraction/test_image_operators.py`, run with `MKC_TEST_IMAGE`): `load_lbs()` with no argument and `mkc.reference.sync.main` find the file in the built image
+  - for (a): `check_helm.py` refuses a migrate hook without `mkc-load-lbs`; the kind smoke test shows `lbs_structure: 15 rows`
+- **Success criteria:**
+  - [ ] Every reader of the Codeliste resolves `MKC_LBS_FILE`; the image test passes
+  - [ ] `lbs_structure` is loaded on deploy with the restore minimum raised, or decision 50 and the runbook say why it stays empty
+  - [ ] Decision 50's row, the runbook and the restore minimums agree
+- **Coordinator ruling (06.12.2026):** item 2 takes option (b): decision 50's row and the runbook say the table stays empty until a ticket reads it; the restore minimum stays 0 (no change to the Helm migrate hook overnight without the user). The VM check needs the user's admin access; the lane builds the resolver and the image test regardless (the image test runs in CI's `image` job).
+
+### MKC-526: No local path in two lane files
+
+- **Goal:** no committed file names a local Windows path.
+- **Scope:** `handoff/lane-b.md` and `handoff/lane-m.md` name the board helper by a local scratchpad path; a lane-only PR replaces it (a coordinator branch can't change a lane file; PR #524 review).
+- **Success criteria:**
+  - [ ] Neither lane file names a local path.
 
 ## Coverage check (spec → tickets)
 
