@@ -176,14 +176,7 @@ def test_compare_by_lbs_lists_each_concept_with_its_own_provenance_and_citation(
 
     assert result["code"] == CODE_A
     assert result["concepts"] == [
-        {
-            "operator_id": BERLIN,
-            "number": "4.4",
-            "title": B44.title,
-            "provenance": "stated",
-            "condition": None,
-            "citation": {"document": HASH[BERLIN], "page": B44.page},
-        },
+        # Sorted by operator id: "sachsennetze" < "stromnetz-berlin".
         {
             "operator_id": SACHSEN,
             "number": "3-5",
@@ -191,6 +184,14 @@ def test_compare_by_lbs_lists_each_concept_with_its_own_provenance_and_citation(
             "provenance": "inferred",
             "condition": None,
             "citation": {"document": HASH[SACHSEN], "page": S35.page},
+        },
+        {
+            "operator_id": BERLIN,
+            "number": "4.4",
+            "title": B44.title,
+            "provenance": "stated",
+            "condition": None,
+            "citation": {"document": HASH[BERLIN], "page": B44.page},
         },
     ]
     assert_notice(result)

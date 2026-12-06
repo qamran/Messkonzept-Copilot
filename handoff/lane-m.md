@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 15:29
+**Last updated:** 06.12.2026, 15:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -82,6 +82,7 @@ Coordinator answers to the test agent's questions (06.12.2026):
 #### Test changes by the development agent (reasons for the PR body)
 
 - `conftest.py`, `test_catalogue_tools.py::test_list_operators_lists_every_operator_with_a_committed_record_and_its_count` (renamed from `..._every_operator_row_with_its_committed_count`), `test_stdio_server.py::test_the_three_tools_answer_with_citations_over_stdio`: `list_operators` lists only operators with a committed record (ruling M10), so the operator row without one (`QUIET`) is not listed; a new `LISTED` constant names the listed operators.
+- `test_catalogue_tools.py::test_compare_by_lbs_lists_each_concept_with_its_own_provenance_and_citation`, `test_stdio_server.py::test_the_three_tools_answer_with_citations_over_stdio` (and the development agent's own M13 test): the expected order of `CODE_A`'s two concepts (Berlin first) contradicted the order the tests and this file state ("sorted by operator id, then number"): `sachsennetze` < `stromnetz-berlin`, so SachsenNetze 3-5 comes first. The assertions follow the stated rule; no ruling covers this, so the coordinator is asked to confirm.
 - New red tests `test_versions_and_invalid.py` (development agent): rulings M10 (an operator without an `operator` row is listed with no details), M12 (newest document by commit time, `other_versions`) and M13 (an invalid stored body is left out and `get_concept` raises `InvalidRecord`).
 
 ## Next steps
@@ -90,6 +91,7 @@ Coordinator answers to the test agent's questions (06.12.2026):
 
 ## Recent log
 
+- **06.12.2026 15:33** `compare_by_lbs` order: the assertions follow the stated sort (operator id, then number); SachsenNetze 3-5 before Berlin 4.4 (development agent).
 - **06.12.2026 15:29** Tests changed for ruling M10 and new red tests for M10, M12 and M13 (`test_versions_and_invalid.py`): `58 failed, 1 passed in 16.38s` on `tests/mcp_server` (development agent).
 - **06.12.2026 15:28** Development agent started: rulings M9–M14 copied in; no sub-issues (one item); `mcp==2.3.0` added with `uv add` (ruling M2).
 - **06.12.2026 15:25** Red head `cf1dfa7`: `49 failed, 1 passed in 4.73s` on `tests/mcp_server`; SDK and read-only probe findings recorded (test agent); the development agent is next.

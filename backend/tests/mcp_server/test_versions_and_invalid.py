@@ -168,7 +168,7 @@ def test_an_invalid_record_is_not_counted(engine: Engine, invalid: int) -> None:
 def test_an_invalid_record_is_not_compared(engine: Engine, invalid: int) -> None:
     result = tools().compare_by_lbs(engine, CODE_A)
 
-    assert [c["number"] for c in result["concepts"]] == ["4.4", "3-5"]
+    assert [c["number"] for c in result["concepts"]] == ["3-5", "4.4"]  # by operator id
     assert INVALID_TITLE not in str(result)
 
 

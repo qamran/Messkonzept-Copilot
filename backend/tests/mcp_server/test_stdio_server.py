@@ -138,10 +138,10 @@ def test_the_three_tools_answer_with_citations_over_stdio(
     ]
     assert "data" in concept["data_notice"].lower()
     assert [(c["operator_id"], c["provenance"]) for c in compared["concepts"]] == [
+        (SACHSEN, "inferred"),  # sorted by operator id
         (BERLIN, "stated"),
-        (SACHSEN, "inferred"),
     ]
-    assert compared["concepts"][1]["citation"] == {"document": HASH[SACHSEN], "page": S35.page}
+    assert compared["concepts"][0]["citation"] == {"document": HASH[SACHSEN], "page": S35.page}
     wire = json.dumps([operators, concept, compared])
     for hidden in (DRAFT_TITLE, REVISED_TITLE, "user_synthetic_approver"):
         assert hidden not in wire
