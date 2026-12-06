@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 23:20
+**Last updated:** 06.12.2026, 23:27
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -51,7 +51,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-523 (`#523`, the LBS reference file path in the image)
 
-Test agent, 06.12.2026: red acceptance tests committed (section "Red tests (MKC-523)"). Next: the development agent.
+Test agent, 06.12.2026: red acceptance tests committed (`7e4a390`, section "Red tests (MKC-523)"). Development agent, 06.12.2026: building (section "Development (MKC-523)").
 
 #### Coordinator rulings (lane brief MKC-523, 06.12.2026)
 
@@ -116,6 +116,19 @@ Pinned interface (for the development agent):
 Red run (from `backend`): `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest tests/reference/test_lbs_path_523.py tests/extraction/test_validate_draft_lbs_file_523.py tests/reference/test_lbs_in_image.py tests/reference/test_lbs_523_docs.py -q -p no:cacheprovider` on `main` `4046b9c`'s code: `15 failed, 5 passed, 2 skipped`. The failures: `lbs_path` missing in `mkc.reference.lbs` (2); `mkc.reference.sync` and `mkc.advisor.rules` name `DEFAULT_PATH` (2); `load_lbs()` returns the repo's 15, not the subset (1); a missing named file does not raise (1); `mkc-load-lbs` prints `lbs_structure: 15 rows from Konsolidierte Lesefassung mit Fehlerkorrekturen, Stand 13.12.2024` (1); E2 finds candidates in the repo file, and opens it (2); `validate_draft` reports no `lbs_invalid` (`valid: True`) and opens the repo file (2); no `MKC_TEST_IMAGE` step in the `image` job (1); row 50 does not name MKC-523 (1); no runbook paragraph (1); no row 237 (1). The 5 passing are guards: `operations` and `e2` name no `DEFAULT_PATH` (they call `load_lbs()` with no argument; their behaviour tests fail), the repo default without the setting, the advisor's `codeliste()`, `lbs_structure|0`. The 2 skipped are the image tests (no `MKC_TEST_IMAGE`).
 
 Image red run: an image built locally from this branch's base (`docker build -t mkc-backend:lane-a-523-red backend`, `main` `4046b9c`), `MKC_TEST_IMAGE=mkc-backend:lane-a-523-red uv run pytest tests/reference/test_lbs_in_image.py -q -p no:cacheprovider`: `2 failed`. `load_lbs()` test: `ImportError: cannot import name 'lbs_path'`; `sync.main` test: `FileNotFoundError: ... '/app/.venv/lib/python3.12/data/lbs_structures.yaml'`. In the same image `DEFAULT_PATH` is `/app/.venv/lib/python3.12/data/lbs_structures.yaml` and does not exist, and `load_lbs()` raises `FileNotFoundError`: the ticket's item 1 holds in an image of `main` `4046b9c` (the production image itself is not checked). The older local `mkc-backend:smoke` (26.11.2026) has no `mkc.reference` and is no evidence either way.
+
+#### Coordinator answers (MKC-523, 06.12.2026)
+
+- A-6. A file named by `MKC_LBS_FILE` that is missing is an error (`FileNotFoundError`), no fallback to the repo file (confirmed).
+- A-7. The source-text check of the one resolver (no reader names `DEFAULT_PATH` or reads `lbs_file`) is accepted.
+- A-8. The docs-check wording is accepted: row 50 names MKC-523, `lbs_structure` and "empty"; one runbook paragraph names `lbs_structure`, `mkc-load-lbs` and "empty".
+
+#### Development (MKC-523; development agent, 06.12.2026)
+
+- **No sub-issues:** the ticket has one code item (the resolver); item 2 takes option (b) under the coordinator's ruling and is docs only (row 50, the runbook), so nothing separable is left to track.
+- **The resolver:** `mkc.reference.lbs.lbs_path()` (`MKC_LBS_FILE`, else `DEFAULT_PATH`); `load_lbs()` and `load_lbs_source()` take `path: Path | None = None` and resolve `lbs_path()` at call time. `mkc.reference.sync.main` resolves once and reads both from that path. `mkc.advisor.rules` re-exports `lbs_path` (`from mkc.reference.lbs import lbs_path as lbs_path`, so mypy strict sees the export) and drops its own copy. `mkc.extraction.operations` and `mkc.eval.e2` already call `load_lbs()` with no argument, so they follow the setting with no change.
+- **Test-agent tests:** none changed.
+- Test run after the code (from `backend`, the four red files): `4 failed, 16 passed, 2 skipped in 7.49s`; the 4 are the docs and CI checks, done next. Related suites (`tests/reference tests/advisor tests/db/test_lbs_structure.py tests/eval tests/extraction`, the docs file deselected): `1803 passed, 3 skipped, 12 deselected, 2 warnings in 190.22s (0:03:10)`. ruff, format and mypy clean.
 
 ### MKC-34 (`#34`, E6 model-comparison runner; merged, kept for reference)
 

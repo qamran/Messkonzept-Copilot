@@ -19,7 +19,11 @@ from typing import Any
 
 import yaml
 
+from mkc.config import get_settings
+
 DEFAULT_PATH = Path(__file__).resolve().parents[3] / "data" / "lbs_structures.yaml"
+"""The repo file. In the image the package sits in the venv, so this path points to nothing
+there; the image sets `MKC_LBS_FILE` instead (MKC-523). Readers call `lbs_path()`."""
 
 OBJEKTE = ("MeLo", "MaLo", "TR", "NeLo")
 # The MeLo's function (Funktion der Messlokation); other objects have none.
@@ -173,8 +177,19 @@ def _structure(raw: Any, where: str) -> LbsStructure:
     )
 
 
-def load_lbs(path: Path = DEFAULT_PATH) -> list[LbsStructure]:
-    """Load and validate the structures; raises LbsDataError on any broken rule."""
+def lbs_path() -> Path:
+    """The Codeliste file: `MKC_LBS_FILE`, else the repo file (MKC-523, decision 237).
+
+    The one resolver every reader uses. A file named by the setting that is not there is an
+    error when it is read (`FileNotFoundError`), never a fallback to the repo file."""
+    return Path(get_settings().lbs_file or DEFAULT_PATH)
+
+
+def load_lbs(path: Path | None = None) -> list[LbsStructure]:
+    """Load and validate the structures; raises LbsDataError on any broken rule.
+
+    With no path, the file comes from `lbs_path()` at call time."""
+    path = lbs_path() if path is None else path
     raw = _read(path).get("structures")
     if not isinstance(raw, list) or not raw:
         raise LbsDataError(f"{path}: structures must be a non-empty list")
@@ -236,8 +251,9 @@ def fits(
     return not storage or any("Speicher" in d for d in directions)
 
 
-def load_lbs_source(path: Path = DEFAULT_PATH) -> LbsSource:
-    """Load the source block that names the Codeliste edition."""
+def load_lbs_source(path: Path | None = None) -> LbsSource:
+    """Load the source block that names the Codeliste edition (no path: `lbs_path()`)."""
+    path = lbs_path() if path is None else path
     raw = _read(path).get("source")
     if not isinstance(raw, dict):
         raise LbsDataError(f"{path}: source must be a mapping")
