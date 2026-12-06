@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 06.12.2026, 14:11
+**Last updated:** 06.12.2026, 22:03
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -145,6 +145,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **Wave 12 done (05.12.2026; coordinator issue MKC-442 #442):** MKC-439, MKC-402, MKC-448, MKC-440, MKC-436, MKC-457, MKC-452, MKC-437, MKC-438, MKC-392, MKC-393 and MKC-394, one ticket at a time, each merged after a docs-drift pass and a Fable review PASS and deployed; decisions 164–193 used, 166, 167, 168, 170, 177, 178 and 187 not used. No live model call in the wave; spend EUR 0. The user (05.12.2026): development first, nothing dropped, all evals at the end, so MKC-34 (E6) and MKC-35 (CI eval gate) moved to the eval wave. Follow-ups MKC-485 to MKC-488 and MKC-490. Details: section "Wave 12 (coordinator issue MKC-442)" and the ticket sections after it. **Next:** wave 13 (hardening: MKC-494, MKC-485, MKC-486, MKC-487, MKC-488, MKC-490), then waves 14–18 per the backlog's "Roadmap by wave".
 - **Wave 13 done (06.12.2026; coordinator issue MKC-495 #495):** hardening. MKC-492 (a hotfix found by PR #491's image scan, PR #493), MKC-494 (PR #496, decisions 194–196) and MKC-485 (PR #498, 197–199) were built one ticket at a time; from 06.12.2026 five lanes ran at once (decision 200): MKC-486 (PR #503, 201), MKC-490 (PR #505, 210–212), MKC-497 (PR #504, 213–214, the follow-up of MKC-494), MKC-487 (PR #506, 204–205) and MKC-488 (PR #509, 207–209), each merged after a docs-drift pass and a Fable review PASS, and deployed. Decisions 194–215 used, 202, 203, 206 and 215 not used. Follow-ups MKC-507 (from MKC-497) and MKC-508 (from MKC-487 and MKC-490). No live model call in the wave; spend EUR 0. Details: section "Wave 13 (coordinator issue MKC-495)" and the ticket sections after it. **Next:** wave 14 per the backlog's "Roadmap by wave".
 - **Decision 200** (coordinator, wave 13; the user's choice of 05.12.2026 19:33): full throttle. Up to five parallel lanes again, replacing the one-ticket-at-a-time rule of 03.12.2026; local gates queue one at a time; reviews and merges stay one at a time, each deployed. At each merge turn the coordinator merges `main` into the next PR (the lanes' rows in design section 18 and the backlog conflict), keeps both sides in number order, reruns the full gate there and updates the body. In ADR 005; AGENTS.md never stated one ticket at a time, so it is unchanged.
+- **Wave 14 done (06.12.2026; coordinator issue MKC-511 #511):** five lanes at once (decision 200): MKC-60 (lane G, PR #517, decisions 228–230), MKC-54 (new lane M, PR #516, 222–224), MKC-35 (lane H, PR #518, 219–221), MKC-59 (lane D, PR #519, 225–226) and MKC-34 (lane A, PR #522, 216–218), each merged after a docs-drift pass and a Fable review PASS. Decisions 216–230 used, 227 not used. `eval-gate` is a required check on `main` since 06.12.2026 18:32:50. The restore test's read link and secret are in place; its first run passed. Follow-ups MKC-520 (from PRs #517 and #518) and MKC-521 (from PR #519); review notes for the live run added to MKC-365. No live model call in the wave; spend EUR 0. Details: section "Wave 14 (coordinator issue MKC-511)" and the ticket sections after it. **Next:** wave 15 per the backlog's "Roadmap by wave".
 
 ## Key documents
 
@@ -164,7 +165,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of decision numbers 1–215, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206 and 215 not used, is in design doc section 18)
+## Decisions so far (summary; the full log of decision numbers 1–230, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215 and 227 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -222,12 +223,18 @@ This is the living status document. It is updated whenever a decision is made or
   - the inline lease and the report writer (204–205): `resume_run` flushes before its claim and refuses an owner without a lease length; `_process` names the lease holder; an error after the inline lease's commit releases it (amends 174); report files linked into place from a temporary with `os.link`, the `.json` last (amends 175 (1))
   - review page (207–209): every invalid record is revised in `/review` with its key as four fields, checked by the server, a committed record's page too (amends 188 and 140 (2)); when no operator can be read, the document's other records, then any registered operator; "(provenance missing)" for anything but `stated` or `inferred`, and the invalid count follows a revision
   - legal-reasons excerpt (210–212): blank text gives an empty excerpt; only a heading line is left out; a linear sentence split (narrows and corrects 191 (1))
+- **Wave 14 decisions (216–230; 227 not used):**
+  - E6, model comparison (216–218): `mkc eval e6` scores each candidate per role on a fixed dev subset and chooses nothing; a stopped run or a failed call voids a candidate's accuracy; the `--max-eur` cap foresees each call with an upper bound and holds it while the call runs; the prices travel with the candidates
+  - CI eval gate (219–221): one always-running job that reads the changed files itself; E1 on replay over 13 Berlin test keys; "not armed" until MKC-365 records the baseline; no live run in CI; `eval-gate` a required check
+  - MCP server (222–224): a read-only stdio server (`mcp` 2.3.0) with three tools over approved records only, in read-only transactions; strict inputs and a per-session call limit; the newest version and invalid records
+  - reranker (225–226, amends 23): behind `MKC_RAG_RERANK` (off by default), a pool of 20 reranked by one call, cut to five, then the floor; any model error keeps the hybrid order; E7's reranked arm and its delta
+  - restore test (228–230, amends 24): a monthly CI workflow restores the latest dump and checks row counts, printing counts only; one more secret, narrowly; Docker tests behind a deselected marker
 - **Budgets:** LLM €20–30; user verification 10–12 h.
 - **Feature list:** 82 features across Phases 0–8, plus a deferred list. **Phase 6 is the submittable release;** RAG and the decision layer follow in Phase 7.
 
 ## Decision numbers per lane
 
-Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24; wave 5: none; wave 6: none; wave 7: none; wave 8: 113; wave 9: 117, 120 and 130; wave 10: none; wave 11: none; wave 12: 166, 167, 168, 170, 177, 178 and 187; wave 13: 202, 203, 206 and 215).
+Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24; wave 5: none; wave 6: none; wave 7: none; wave 8: 113; wave 9: 117, 120 and 130; wave 10: none; wave 11: none; wave 12: 166, 167, 168, 170, 177, 178 and 187; wave 13: 202, 203, 206 and 215; wave 14: 227).
 
 | Numbers | Owner | Wave |
 |---|---|---|
@@ -294,7 +301,12 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 207–209 | lane B, review page: editable key for invalid records, exact labels (MKC-488) | 13 |
 | 210–212 | lane D, legal-reasons excerpt edge cases (MKC-490) | 13 |
 | 213–215 | lane G, upgrade rule gaps (MKC-497); 215 not used | 13 |
-| 216– | later tickets: the coordinator assigns a block when a ticket starts | 14 |
+| 216–218 | lane A, E6 model comparison (MKC-34) | 14 |
+| 219–221 | lane H, CI eval gate (MKC-35) | 14 |
+| 222–224 | lane M, read-only MCP server (MKC-54) | 14 |
+| 225–227 | lane D, reranker (MKC-59); 227 not used | 14 |
+| 228–230 | lane G, monthly restore test (MKC-60) | 14 |
+| 231– | later tickets: the coordinator assigns a block when a ticket starts | 15 |
 
 ## Open items
 
@@ -994,3 +1006,79 @@ User choices:
 - **Mutation pass (decision 162):** 24 tried; after one gap test 21 killed, 3 equivalent; no bug. On the round 1 fix: 6 tried, 6 killed.
 - **Review notes (non-blocking, round 2):** row 207 (1)'s wording (fixed in this wave's coordinator PR); by design (decisions 207 and 208): a valid committed record with a wrong stored page keeps it, and the last-resort operator rule accepts any registered operator.
 - **LLM spend (MKC-488):** EUR 0 (no model call). No migration, no new dependency.
+
+## Wave 14 (coordinator issue MKC-511)
+
+- **State (06.12.2026):** done. Five lanes at once (decision 200), all cut from `main` `6fa24d6` at 15:11: MKC-34 (A), MKC-35 (H), MKC-54 (new lane M), MKC-59 (D) and MKC-60 (G). Five tickets merged, each after a docs-drift pass and a Fable review PASS: MKC-60 (PR #517), MKC-54 (PR #516), MKC-35 (PR #518), MKC-59 (PR #519) and MKC-34 (PR #522); their sections follow. Decisions 216–230 (227 not used). Two review rounds for MKC-34 (one FAIL); the others passed in round 1. No live model call, no spend.
+- **Plan for the live run (the user, 05.12.2026):** the eval runners are built now on replay and fakes; every live part moved to MKC-365 (wave 17). The issues #34, #35, #59, #60 and #365 were amended on 06.12.2026 before the lanes started.
+- **Merge turn (decision 200 (4)):** the coordinator merged `main` into the next PR at its turn: PR #516 at `15a1b20`, PR #518 at `fffadfb` and `666fac5`, PR #519 at `efc38e1`, PR #522 at `401a7dd`. The conflicts were append-only (design section 18, the runbook, `config.py`, `.env.example`, `cli.py`); both sides kept, in number order.
+- **Required check:** `eval-gate` was added to `main`'s required checks at 18:32:50, after MKC-35's merge (decision 221 (4)).
+- **MKC-56's operator (the user, 06.12.2026):** NEW Netz (Mönchengladbach), "Zulässige Messkonzepte", Stand 10.09.2025; it replaces the earlier SWKN Karlsruhe choice (issue #56). Its code part is in wave 15 (lane A2).
+- **Follow-ups opened:** MKC-520 (#520, lane G: PR #517 notes 1, 2, 3 and 5, PR #518 note 3) and MKC-521 (#521, lane D: PR #519 notes 1, 3 and 5), both `Backlog`. Review notes for the live run (PRs #518, #519 and #522) added to MKC-365 (#365).
+- **Next:** wave 15 per the backlog's "Roadmap by wave".
+
+## Monthly restore test (MKC-60)
+
+- **State (06.12.2026):** done (lane G, wave 14): PR #517 merged 17:03 as `77b7d25` and deployed (`ci` run 47670635657 on `main`: `success`; `cd` run 47670635538: `backend` gate approved 17:13:12, `frontend` 17:14:39, all jobs `success`; production `/api/version` reports `77b7d25`, `/health` 200); branch `mkc-60-restore-test`, no sub-issues (the workflow, its script, the count check and the check rule are one feature tested together); decisions 228–230, none unused. Review PASS in round 1 (Fable).
+- **What changed:**
+  - a monthly CI workflow, `restore-test` (the 3rd at 05:17 UTC, and by hand), downloads the latest nightly dump with a read-and-list link, restores it into a throwaway Postgres and checks the row counts against `scripts/restore_minimums.txt` (`messkonzept` 19; `messkonzept_revision`, `gold_item` and `lbs_structure` 0); a failed run is the alert (decision 228, amends 24; the restore drill stays)
+  - the log shows only the object name and the checked counts: no row, no link, no artifact leaves the runner (the repo is public)
+  - `check_workflows.py` lets only `restore-test.yml` read one secret, `MKC_BACKUP_READ_URL`, in a step `env:` in the environment `restore-test` (decision 229)
+  - the end-to-end tests carry the pytest marker `docker`, deselected by default; CI's `image` job runs them (decision 230)
+- **Gate:** `4303 passed, 5 skipped, 31 deselected, 7 warnings` (full gate on `67314fd`).
+- **Mutation pass (decision 162):** 17 tried, 15 killed, 2 survived; M1 equivalent; M9 killed by a gap test (three gap tests); no bug.
+- **Setup (06.12.2026, the user and the coordinator):** the user created the read link; the secret `MKC_BACKUP_READ_URL` is in the environment `restore-test`. The first manual run, 47693468156: `success`; it restored the dump of 06.12.2026 and printed `messkonzept` 19, `messkonzept_revision` 0, `gold_item` 0, `lbs_structure` 0, all ok.
+- **Follow-up:** MKC-520 (review notes 1, 2, 3 and 5: the check's known false passes, a job-level `env:`, a silently disabled schedule, the dump's size in the log).
+- **LLM spend (MKC-60):** EUR 0 (no model call). No migration, no new dependency.
+
+## Read-only MCP server (MKC-54)
+
+- **State (06.12.2026):** done (new lane M, wave 14): PR #516 merged 17:53 as `f644253` and deployed (`ci` run 47675766192 on `main`: `success`; `cd` run 47675766144: `backend` gate approved 18:04:00, `frontend` 18:05:10, all jobs `success`; production `/api/version` reports `f644253`, `/health` 200); branch `mkc-54-mcp-server`, no sub-issues (the three criteria are one item); decisions 222–224, none unused. The coordinator merged `main` (PR #517) into the branch at `15a1b20`. Review PASS in round 1 (Fable).
+- **What changed:**
+  - `mkc mcp serve` (stdio only, not deployed) offers three read-only tools: `list_operators`, `get_concept` and `compare_by_lbs`; `get_concept` and `compare_by_lbs` cite document and page; every answer carries `data_notice` (record text is data) (decision 222)
+  - every tool reads in a read-only transaction and reads only `messkonzept` and `operator`, so only approved records leave the server (confused deputy, decision 222 (4))
+  - strict, bounded inputs and a per-session call limit, `MKC_MCP_MAX_CALLS_PER_SESSION` (default 200), stand for a rate limit (decision 223); the newest version and invalid records (decision 224)
+  - new dependency `mcp==2.3.0` (the official MCP Python SDK); the README ends with the section "MCP server" (security notes)
+- **Gate:** `4381 passed, 5 skipped, 31 deselected, 7 warnings` (full gate on `53ae774`).
+- **Mutation pass (decision 162):** 27 tried, 15 killed, 12 survived; all 12 killed by 17 gap tests; no bug.
+- **Review notes (non-blocking):** the output is bounded only by the catalogue (a remote transport would need a cap); a local path in the lane files (removed in this wave's coordinator PR).
+- **LLM spend (MKC-54):** EUR 0 (no model call). No migration.
+
+## CI eval gate (MKC-35)
+
+- **State (06.12.2026):** done (lane H, wave 14): PR #518 merged 18:31 as `053c821` and deployed (`ci` run 47679680240 on `main`: `success`; `cd` run 47679680231: `backend` gate approved 18:42:08, `frontend` 18:43:40, all jobs `success`; production `/api/version` reports `053c821`, `/health` 200); branch `mkc-35-ci-eval-gate`, no sub-issues (the module, its command and its job work only together); decisions 219–221, none unused. The coordinator merged `main` into the branch at `fffadfb` (PR #517) and `666fac5` (PR #516). Review PASS in round 1 (Fable). `eval-gate` is a required check on `main` since 18:32:50.
+- **What changed:**
+  - a new `ci` job, `eval-gate`, always runs `mkc eval gate` (no `paths` filter, so it can be required); the command reads the PR's changed files itself and skips at EUR 0 unless prompts, models, extraction, rules, retrieval or the gate's own files changed (decision 219)
+  - its suite is E1 on replay over 13 Berlin keys of the test split (`eval/gate/subset.yaml`) against `eval/gate/baseline.json`: a metric drop beyond its tolerance fails, and so does a case that passed in the baseline and fails now, unless the PR body lists it under "Accepted changes" (decision 55)
+  - until MKC-365 records the baseline it says "not armed" and passes; a change to prompts or models (or a replay miss) says "needs the live gate (MKC-365)" and passes; the live path has a cost cap (`--max-eur`, `MKC_EVAL_GATE_MAX_EUR`, default 0.5) and is tested with fakes only (decision 220)
+  - `check_workflows.py` requires the job and refuses an `if:`, `continue-on-error` or `--live` in it; `scripts/pre_pr.sh` does not run the gate (decision 221)
+- **Gate:** `4516 passed, 5 skipped, 31 deselected, 7 warnings` (full gate on `29593ce`).
+- **Mutation pass (decision 162):** 39 tried, 27 killed, 12 survived; after the gap tests 36 killed, 3 survived (two equivalent; M33 became the real rule by ruling H16: no `if:` on any step); no bug.
+- **Review notes (non-blocking, for MKC-365):** a swallowed replay miss lets the whole run pass (decision 220 (3)); the gate runs the PR head's own code and baseline; replay spend counts toward the cap; inputs of the E1 suite outside the five areas are not watched. Note 3 (check-script gaps) is MKC-520's; note 7 (design section 11.5) is fixed in this wave's coordinator PR.
+- **LLM spend (MKC-35):** EUR 0 (no model call). No migration, no new dependency.
+
+## Reranker (MKC-59)
+
+- **State (06.12.2026):** done (lane D, wave 14): PR #519 merged 19:03 as `5ad8bfd` and deployed (`ci` run 47682875473 on `main`: `success`; `cd` run 47682875590: `backend` gate approved 19:13:03, `frontend` 19:14:12, all jobs `success`; production `/api/version` reports `5ad8bfd`, `/health` 200); branch `mkc-59-reranker`, sub-issues MKC-59.1 (#512, the reranker in "ask why") and MKC-59.2 (#513, E7's reranked arm); decisions 225 and 226, 227 not used. The coordinator merged `main` (PRs #516, #517, #518) into the branch at `efc38e1`. Review PASS in round 1 (Fable).
+- **What changed:**
+  - `mkc.rag.rerank` orders the hybrid candidates with one `chat_structured` call through `ModelClient`, new role `rerank` (OpenRouter `google/gemini-3.5-flash-lite`), prompt `rerank.v1`; the query and the passages go in as data; any reply is made a permutation of the candidates (decision 225, amends 23)
+  - the switch `MKC_RAG_RERANK` (default off; off is today's pipeline) and `MKC_RAG_RERANK_POOL` (default 20): "ask why" reranks a pool of 20, cuts it to five, and only then applies the relevance floor; any model error keeps the hybrid order; the legal reasons are not reranked
+  - `mkc eval e7 --rerank` adds the reranked arm, `rerank_delta.*` and `rerank_fallbacks` by reason, on fakes (decision 226)
+- **Gate:** `4589 passed, 5 skipped, 31 deselected, 7 warnings` (full gate on `99b7655`, after the merge of `main`).
+- **Mutation pass (decision 162):** 31 tried, 27 killed, 3 survived, 1 equivalent; the 3 killed by 8 gap tests; no bug.
+- **Review notes (non-blocking):** the fallback covers `ModelError` only, so an unclassified provider error still fails the answer (note 1); two injection residuals in the ordering and the cost with the switch on are for MKC-365.
+- **Follow-up:** MKC-521 (notes 1, 3 and 5). The live E7 delta and the switch's default are MKC-365's.
+- **LLM spend (MKC-59):** EUR 0 (no model call). No migration, no new dependency.
+
+## E6, model comparison (MKC-34)
+
+- **State (06.12.2026):** done (lane A, wave 14): PR #522 merged 21:54 as `e24df22`; branch `mkc-34-e6-runner`, sub-issues MKC-34.1 (#514, the runner, the candidate list and the CLI) and MKC-34.2 (#515, the cost cap); decisions 216–218, none unused. The coordinator merged `main` (PRs #516 to #519) into the branch at `401a7dd`. Review round 1 FAIL (comment 7462643271: F1 an extraction run stopped by a limit was reported `ran`; F2 a failed billed call added nothing to the cap's spend; F3 a call abandoned at the turn deadline was not counted), fixed red first (rulings A17–A20); round 2 PASS (Fable, comment 7464755157).
+- **What changed:**
+  - `mkc eval e6` runs a fixed dev subset (five Berlin keys, `eval/e6/candidates.yaml`) once per candidate model and role (`extract_vision`, scored by E1; `infer_lbs`, scored by E2) and reports accuracy, cost and latency per model and role through `write_report`; it chooses nothing (decision 216)
+  - a candidate whose model calls failed gets `model_error`, and one whose extraction run did not settle gets `run_stopped`: no accuracy, exit 1 (rulings A16, A17); `--max-eur` is required outside `replay` (A20)
+  - the `--max-eur` cap foresees each call with an upper bound (text by bytes, images by pixels) and stops before the call that could pass it; a failed call is charged its bound, and each call holds its bound until it returns (decision 217, rulings A18, A19)
+  - each candidate carries its price with its source (decision 218)
+- **Gate:** `4684 passed, 5 skipped, 31 deselected, 7 warnings` (full gate on `66d04ed`).
+- **Mutation pass (decision 162):** 51 tried, 30 killed, 21 survived; after the gap tests 49 killed, 2 survived (P16 equivalent; E4 fixed by ruling A16). On the round 1 fix: 15 tried, 9 killed; 8 gap tests kill the other 6.
+- **Review notes (non-blocking):** row 216's wording (round 2 note 1; fixed in this wave's coordinator PR). For MKC-365: a retried transient error still marks a candidate `model_error` (round 1 note 1); A18 charges a retried 429, so a rate-limited candidate can reach the cap early and cut the candidates after it (round 2 note 2); a call that returns after its row was written counts in `spend_eur` only (round 2 note 3). The live run, the choice per role and the spend are MKC-365's.
+- **LLM spend (MKC-34):** EUR 0 (no model call). No migration, no new dependency.
