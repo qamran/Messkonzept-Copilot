@@ -1479,6 +1479,10 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] `lbs_structure` is loaded on deploy with the restore minimum raised, or decision 50 and the runbook say why it stays empty
   - [ ] Decision 50's row, the runbook and the restore minimums agree
 - **Coordinator ruling (06.12.2026):** item 2 takes option (b): decision 50's row and the runbook say the table stays empty until a ticket reads it; the restore minimum stays 0 (no change to the Helm migrate hook overnight without the user). The VM check needs the user's admin access; the lane builds the resolver and the image test regardless (the image test runs in CI's `image` job).
+- **As built (decisions 237 and 238; no sub-issues: one code item, item 2 is docs only under the ruling):**
+  - `mkc.reference.lbs.lbs_path()` is the one resolver; `load_lbs()` and `load_lbs_source()` with no argument use it; `mkc-load-lbs` and `mkc.advisor.rules` (which re-exports `lbs_path`) too. A missing file named by `MKC_LBS_FILE` is an error, never a fallback. The tests are `backend/tests/reference/test_lbs_path_523.py`, `backend/tests/extraction/test_validate_draft_lbs_file_523.py`, `backend/tests/reference/test_lbs_in_image.py` and `backend/tests/reference/test_lbs_523_docs.py`.
+  - CI's `image` job runs the image tests on `mkc-backend:smoke`. Decision 50's row and the runbook say `lbs_structure` stays empty until a ticket reads it; the restore minimum stays 0.
+  - Not verified: the production image itself (the VM check above needs the user's admin access).
 
 ### MKC-526: No local path in two lane files
 

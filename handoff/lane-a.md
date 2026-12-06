@@ -51,7 +51,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-523 (`#523`, the LBS reference file path in the image)
 
-Test agent, 06.12.2026: red acceptance tests committed (`7e4a390`, section "Red tests (MKC-523)"). Development agent, 06.12.2026: building (section "Development (MKC-523)").
+Test agent, 06.12.2026: red acceptance tests committed (`7e4a390`, section "Red tests (MKC-523)"). Development agent, 06.12.2026: build, CI step and docs done (section "Development (MKC-523)"); ready for the mutation pass (about 10 mutants, ruling A-5). No push, no gate yet.
 
 #### Coordinator rulings (lane brief MKC-523, 06.12.2026)
 
@@ -128,6 +128,10 @@ Image red run: an image built locally from this branch's base (`docker build -t 
 - **No sub-issues:** the ticket has one code item (the resolver); item 2 takes option (b) under the coordinator's ruling and is docs only (row 50, the runbook), so nothing separable is left to track.
 - **The resolver:** `mkc.reference.lbs.lbs_path()` (`MKC_LBS_FILE`, else `DEFAULT_PATH`); `load_lbs()` and `load_lbs_source()` take `path: Path | None = None` and resolve `lbs_path()` at call time. `mkc.reference.sync.main` resolves once and reads both from that path. `mkc.advisor.rules` re-exports `lbs_path` (`from mkc.reference.lbs import lbs_path as lbs_path`, so mypy strict sees the export) and drops its own copy. `mkc.extraction.operations` and `mkc.eval.e2` already call `load_lbs()` with no argument, so they follow the setting with no change.
 - **Test-agent tests:** none changed.
+- **Docs:** decision 50's row amended (MKC-523: `lbs_structure` stays empty until a ticket reads it, restore minimum 0); rows 237 (the resolver) and 238 (the table stays empty, option (b)) added, 239 "not used"; a runbook section "The Codeliste file and `lbs_structure` (MKC-523)" at the end; the backlog's MKC-523 entry has an "As built" list. No ADR names the Codeliste path. Docs checks (`check_runbook`, `check_text_files`, `check_handoff`, `check_lanes`, `check_workflows`, `check_codeliste_note`, `check_restore_counts`, `check_agents`, `check_templates`, `check_secret_hygiene`) exit 0.
+- **Final runs (from `backend`):** the four red files, no image: `20 passed, 2 skipped in 2.99s`. The same with `MKC_TEST_IMAGE` naming a local image built from this branch's code (`docker build -t mkc-backend:lane-a-523 backend`): `22 passed in 4.86s`. The image tests alone with the operator and advisor image tests (`tests/reference/test_lbs_in_image.py tests/extraction/test_image_operators.py tests/advisor/test_rules_in_image.py`): `6 passed in 3.37s`. The scratch image was removed afterwards.
+- **Note for the PR body (production impact):** in the deployed image, extraction's `validate_draft` could not load the Codeliste (`FileNotFoundError` on the venv path), and `mkc-load-lbs` could not either; the advisor was not affected (it read `MKC_LBS_FILE`). No production extraction is known to have run (the 19 Berlin records were extracted on the local Compose setup). The production image itself was not checked.
+- **Commits over 200 lines:** none (the code commit has 45 insertions and 18 deletions with this file).
 - **CI:** the `image` job has a new step after the restore test's docker tests: `MKC_TEST_IMAGE: mkc-backend:smoke`, `uv run pytest -v tests/reference/test_lbs_in_image.py tests/extraction/test_image_operators.py` in `backend` (the operator image test ran nowhere in CI before). `scripts/check_workflows.py` exit 0.
 - Test run after the code (from `backend`, the four red files): `4 failed, 16 passed, 2 skipped in 7.49s`; the 4 are the docs and CI checks, done next. Related suites (`tests/reference tests/advisor tests/db/test_lbs_structure.py tests/eval tests/extraction`, the docs file deselected): `1803 passed, 3 skipped, 12 deselected, 2 warnings in 190.22s (0:03:10)`. ruff, format and mypy clean.
 
