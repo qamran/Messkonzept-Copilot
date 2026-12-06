@@ -852,6 +852,126 @@ def eval_e5(
         raise typer.Exit(1)
 
 
+# --- MKC-34: `mkc eval e6` (lane A) -------------------------------------------------------
+
+
+@eval_app.command("e6")
+def eval_e6(
+    candidates: Annotated[
+        Path | None, typer.Option("--candidates", help="Default: eval/e6/candidates.yaml.")
+    ] = None,
+    items: Annotated[
+        Path | None, typer.Option("--items", help="YAML list of items (as `run start`).")
+    ] = None,
+    out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+    max_eur: Annotated[
+        float | None, typer.Option("--max-eur", help="Make no call that could pass this.")
+    ] = None,
+    allow_existing_runs: Annotated[
+        bool, typer.Option("--allow-existing-runs", help="Run on a database that holds runs.")
+    ] = False,
+) -> None:
+    """E6, model comparison (MKC-34): each candidate of the file runs its role on the file's
+    dev keys (extract_vision: a harness run on the --items items of those keys, scored by E1;
+    infer_lbs: E2), and the report gives accuracy, cost and latency per model and role. The
+    model client follows MKC_MODEL_MODE; models.yaml is not changed. Extraction candidates
+    create runs, so the database must hold none unless --allow-existing-runs. Exit 1 on a
+    setup error (no report) or when a candidate did not run (the report is written)."""
+    from mkc.eval import e6
+    from mkc.eval.runner import side_keys, verified_gold
+    from mkc.harness.limits import Limits
+    from mkc.harness.runner import execute_run
+    from mkc.harness.start import start_run
+    from mkc.models import providers
+    from mkc.models.config import DEFAULT_MODELS_FILE, load_models_config
+    from mkc.models.replay import ReplayStore
+    from mkc.models.types import ModelConfigError
+    from mkc.observability.trace import Tracer
+
+    if max_eur is not None and max_eur <= 0:
+        raise _fail("--max-eur must be above 0", 2)
+    path = candidates or e6.CANDIDATES_FILE
+    try:
+        found = e6.load_candidates(path)
+    except (OSError, ValueError) as error:
+        raise _fail(f"candidate file {path}: {error}", 2) from error
+    outside = [k for k in found.keys if k not in set(side_keys("dev"))]
+    if outside:
+        raise _fail(f"keys outside the dev split: {', '.join(outside)}", 2)
+    settings = get_settings()
+    if settings.model_mode != "replay" and max_eur is None:  # ruling A20
+        raise _fail(f"MKC_MODEL_MODE={settings.model_mode} makes paid calls: give --max-eur", 2)
+    try:
+        config = load_models_config(Path(settings.models_file or DEFAULT_MODELS_FILE))
+        e6.check_prices(found, config)
+    except ModelConfigError as error:
+        raise _fail(f"models: {error}", 2) from error
+    sessions = _sessions()
+    specs: list[ItemSpec] = []
+    if "extract_vision" in found.roles:
+        if items is None:
+            raise _fail("extract_vision candidates need --items (the items of the keys)", 2)
+        specs = [s for s in _read_items(items) if e6.item_key(s) in set(found.keys)]
+        missing = sorted(set(found.keys) - {e6.item_key(s) for s in specs})
+        if missing:
+            raise _fail(f"items file {items} has no item for {', '.join(missing)}", 2)
+        with sessions() as session:
+            held = session.scalar(select(func.count()).select_from(Run)) or 0
+        if held and not allow_existing_runs:
+            raise _fail(
+                f"the database holds {held} run{'s' if held != 1 else ''}: E6 creates a run "
+                "per extraction candidate and needs a database of its own (or pass "
+                "--allow-existing-runs)", 2,
+            )  # fmt: skip
+    with sessions() as session:
+        gold = {k: v for k, v in verified_gold(session, "dev").items() if k in found.keys}
+    no_gold = [k for k in found.keys if k not in gold]
+    if no_gold:
+        raise _fail(f"no verified gold for {', '.join(no_gold)}", 2)
+    tracer = Tracer(sessions)
+    limits = Limits.from_settings(settings)
+
+    def build(own: Any, tracers: Sequence[Any]) -> ModelClient:
+        store = None
+        if settings.model_mode != "live":
+            if not settings.model_replay_dir:
+                raise ModelConfigError(f"mode {settings.model_mode!r} needs MKC_MODEL_REPLAY_DIR")
+            store = ReplayStore(Path(settings.model_replay_dir))
+        return ModelClient(
+            own, providers.make_factory(settings), mode=settings.model_mode, store=store,
+            tracers=[*tracers, tracer.span_model], classify=providers.classify_error,
+        )  # fmt: skip
+
+    def process(chosen: Sequence[ItemSpec], client: ModelClient) -> int:
+        owner = _cli_owner()
+        run_id = start_run(
+            settings, sessions, mode=HarnessMode.FULL, make_documents=make_documents,
+            specs=list(chosen), lease_owner=owner, lease_seconds=limits.max_wall_s + 600,
+        ).run_id  # fmt: skip
+        try:
+            with sessions() as session:
+                execute_run(
+                    run_id, session=session, sessions=sessions, client=client, limits=limits,
+                    tool_tracers=(tracer.span_tool,), documents=make_documents(settings, sessions),
+                )  # fmt: skip
+        finally:
+            _release(sessions, run_id, owner)
+        return run_id
+
+    try:
+        report = e6.run_e6(
+            gold, found, config=config, make_client=build,
+            extract=e6.harness_extract(sessions, specs, process), max_eur=max_eur,
+        )  # fmt: skip
+    except ModelConfigError as error:
+        raise _fail(f"setup error, no report: {type(error).__name__}: {error}", 1) from error
+    json_path, md_path = write_report(report, out, now=datetime.now())
+    typer.echo(f"e6 ({report['model_mode']}): {json_path} and {md_path}")
+    if report["not_run"]:
+        typer.echo("not run: " + ", ".join(report["not_run"]), err=True)
+        raise typer.Exit(1)
+
+
 # --- MKC-35: `mkc eval gate` (lane H) -----------------------------------------------------
 
 from mkc.eval import gate as eval_gate  # noqa: E402  (kept with its command for parallel lanes)
