@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 16:13
+**Last updated:** 06.12.2026, 17:03
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-35` (`#35`), the CI eval gate (feature 50, decision 55). `#35` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-35)" below); the development agent's build is complete; the test agent's mutation pass is done ("Mutation pass (MKC-35)" below: 39 tried, 36 killed, 3 survived, none that matters). Next: the development agent's gate when the coordinator grants the slot. Not pushed; no PR yet.
+- `MKC-35` (`#35`), the CI eval gate (feature 50, decision 55). `#35` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-35)" below); the development agent's build is complete; the test agent's mutation pass is done ("Mutation pass (MKC-35)" below: 39 tried, 36 killed, 3 survived, none that matters). Ruling H16 (a step-level `if:` is refused) is built at `053572b`. The coordinator granted the gate slot; the development agent runs the gate, pushes and opens the PR.
 - `MKC-486` (`#486`) is done: PR #503 was merged on 06.12.2026 at 09:10 (merge commit `64a81bb`, GitHub `mergedAt` 08:10:26Z). Its record is under "Done: MKC-486 (PR #503)" below.
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
 - `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`). Its record is under "Done: MKC-33" below.
@@ -126,6 +126,7 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
   - Counts re-taken at `e2e85ec`: "82 passed in 3.56s" and "31 passed in 3.17s"; ruff, format and mypy clean.
   - Ruling H16, red: `backend/tests/test_workflow_checks_eval_gate_h16.py` (4 tests: an `if:` on a step of the job, three spellings, is refused; a commented `if:` is not). "3 failed, 1 passed in 0.49s" (no problem reported).
   - Ruling H16, green: `eval_gate_problems` refuses an `if:` on any step of the job (`- if:` or `if:` among the step's keys); decision 221 (2) names it. The 13 gate test files: "135 passed in 6.02s"; the workflow-check files: "178 passed in 10.06s"; `check_workflows.py` exit 0. Gate not run (the coordinator grants the slot after lane G).
+  - Docs-fresh pass before the gate (gate slot granted): the runbook section, design rows 219 to 221, the backlog entry and this file checked against `053572b`; the mutation section notes H16 closes M33.
 
 ## Done: MKC-486 (PR #503)
 
@@ -201,7 +202,7 @@ Test agent, before the first push (decision 162, ruling H7: about 20 mutants). 3
 - **Gap tests** (green on the real code): `backend/tests/eval/test_gate_mutation_gaps.py` (a metric without a tolerance fails on any drop; numbered "Accepted changes" items; a data file matches by its exact name; a replay miss raised by `evaluate` itself; each of the four call methods is capped and remembers a miss), `test_an_error_inside_the_run_still_releases_its_lease` in `backend/tests/eval/test_gate_cli_default.py` (a development file; the six red files are unchanged), and `backend/tests/test_workflow_checks_eval_gate_gaps.py` (a job without `fetch-depth: 0`, without the event file, or running another command is refused).
 - **After the gap tests:** 39 tried, 36 killed, 3 survived (M26 and M27 equivalent; M33 stricter). Re-runs: M2 "1 failed, 130 passed"; M7 "1 failed, 130 passed"; M11 "2 failed, 129 passed"; M20 "1 failed, 130 passed"; M30 "1 failed, 130 passed"; M31 "1 failed, 130 passed"; M35 "2 failed, 129 passed"; M37 "1 failed, 130 passed"; M38 "1 failed, 130 passed"; M26, M27 and M33 "131 passed". All twelve files on the real code: "131 passed in 5.56s" (at `4872905`: "131 passed in 6.45s"); `ruff check` "All checks passed!", `ruff format --check` "3 files already formatted", `mypy` "Success: no issues found in 135 source files".
 - **No real bug found; no production code changed.** `CappedClient.METHODS` matches `ModelClient`'s four call methods; `backend/src/mkc/models/models.yaml` is the only `models.yaml` and classifies as `models` (live).
-- **For the coordinator:** a step-level `if:` on the gate's step is not refused (ruling H1 names only the job level); a step skipped by it would pass the check. Not pinned either way.
+- **For the coordinator:** a step-level `if:` on the gate's step is not refused (ruling H1 names only the job level); a step skipped by it would pass the check. Not pinned either way. Closed by ruling H16 (`2795e6f` red, `053572b` the rule): M33's rule is now the real one.
 
 ### Mutation pass (MKC-486)
 
