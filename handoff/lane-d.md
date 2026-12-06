@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 00:16
+**Last updated:** 07.12.2026, 00:31
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-521` (`#521`), reranker fallback and E7 notes (wave 15 coordinator issue MKC-525; PR #519 review comment 7462142385, non-blocking notes 1, 3 and 5). Test agent: red acceptance tests committed (`4700a70`, `039fd75` and the red head `70079a8`; see "Red tests (MKC-521)"). Development agent: built, the red tests green, no test changed (see "Built (MKC-521, development agent)"). Test agent: mutation pass done at `9feca9e` (15 mutants: 9 killed by the existing tests, 6 killed only by the new gap tests, no equivalent survivor; see "Mutation pass (MKC-521)"). Development agent: the docs-fresh pass done (row 240 names rulings D-6 to D-11; the backlog's changed line names MKC-521). Next: the gate (the coordinator granted the slot; `main` moved only by PR #527, lane-file text, so no merge of `main`).
+- `MKC-521` (`#521`), reranker fallback and E7 notes (wave 15 coordinator issue MKC-525; PR #519 review comment 7462142385, non-blocking notes 1, 3 and 5). Test agent: red acceptance tests committed (`4700a70`, `039fd75` and the red head `70079a8`; see "Red tests (MKC-521)"). Development agent: built, the red tests green, no test changed (see "Built (MKC-521, development agent)"). Test agent: mutation pass done at `9feca9e` (15 mutants: 9 killed by the existing tests, 6 killed only by the new gap tests, no equivalent survivor; see "Mutation pass (MKC-521)"). Development agent: the docs-fresh pass done (row 240 names rulings D-6 to D-11; the backlog's changed line names MKC-521). The coordinator granted the gate slot (`main` moved only by PR #527, lane-file text, so no merge of `main`). The full gate `bash scripts/pre_pr.sh` passed on `e1edd26` (exit 0): `4711 passed, 5 skipped, 31 deselected, 7 warnings in 820.85s (0:13:40)`; commits over 200 lines: `039fd75` (234 lines, the test agent's red tests). Next: the docs-only gate on this commit, the push, the PR (`Closes #521`, assignee `qamran`), `#521` to `Testing`, and `pr_docs_report.py --pr`.
 
 ### Coordinator rulings (lane brief MKC-521, 06.12.2026)
 
