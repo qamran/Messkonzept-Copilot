@@ -9,6 +9,8 @@ The input price is 0 here unless a test says otherwise, so only the output side 
 Every candidate is priced at USD 100 per million output tokens (1 EUR = 1 USD).
 """
 
+import struct
+import zlib
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -70,7 +72,7 @@ class Args(BaseModel):
 
 def run(
     tmp_path: Path, model: Steps, gold: dict[str, Any], cap: float | None, method: str = "chat",
-    input_price: float = 0.0, content: str = "read",
+    input_price: float = 0.0, content: str = "read", image: bytes = b"p",
 ) -> dict[str, Any]:  # fmt: skip
     e6 = module("e6")
 
@@ -83,7 +85,7 @@ def run(
             if method == "chat":
                 client.chat("extract_vision", sent)
             elif method == "vision":
-                client.vision("extract_vision", sent, [Image(media_type="image/png", data=b"p")])
+                client.vision("extract_vision", sent, [Image(media_type="image/png", data=image)])
             elif method == "chat_with_tools":
                 client.chat_with_tools("extract_vision", sent, [ToolSpec("t", "a tool", Args)])
             else:
@@ -140,3 +142,65 @@ def test_without_a_cap_every_call_is_made(tmp_path: Path) -> None:
     assert len(model.seen) == 3
     assert float(report["spend_eur"]) == pytest.approx(11 * UNIT)
     assert report["not_run"] == []
+
+
+# --- ruling A12: an image is bounded by its pixels, not its bytes -------------------------
+
+
+def png(width: int, height: int, size: int) -> bytes:
+    """A PNG's signature and IHDR (width, height), padded to `size` bytes."""
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    chunk = struct.pack(">I", len(ihdr)) + b"IHDR" + ihdr
+    chunk += struct.pack(">I", zlib.crc32(b"IHDR" + ihdr))
+    head = b"\x89PNG\r\n\x1a\n" + chunk
+    return head + bytes(size - len(head))
+
+
+def jpeg(width: int, height: int, size: int) -> bytes:
+    """A JPEG's SOI, an APP0 segment and a SOF0 segment (height, width), padded."""
+    app0 = b"\xff\xe0" + struct.pack(">H", 16) + b"JFIF" + bytes(1) + bytes(9)
+    sof = b"\xff\xc0" + struct.pack(">HBHHB", 17, 8, height, width, 3) + bytes(9)
+    head = b"\xff\xd8" + app0 + sof
+    return head + bytes(size - len(head))
+
+
+def test_a_realistic_render_does_not_trip_the_cap_at_the_first_call(tmp_path: Path) -> None:
+    """A 3000x4000 render of 4 MB at USD 2 per million input tokens: by its bytes it would
+    project over USD 8 and pass a EUR 1 cap; by its pixels (16,000 tokens, ceil(12,000,000 /
+    750)) it projects about USD 0.03, so every call is made."""
+    model = Steps([1])
+    image = png(3000, 4000, 4_000_000)
+    report = run(tmp_path, model, payloads(3), cap=1.0, method="vision", input_price=2.0,
+                 image=image)  # fmt: skip
+    assert len(model.seen) == 3
+    assert report["not_run"] == []
+
+
+def test_a_jpeg_is_bounded_by_its_pixels_too(tmp_path: Path) -> None:
+    model = Steps([1])
+    image = jpeg(3000, 4000, 4_000_000)
+    report = run(tmp_path, model, payloads(1), cap=1.0, method="vision", input_price=2.0,
+                 image=image)  # fmt: skip
+    assert len(model.seen) == 1
+    assert report["not_run"] == []
+
+
+def test_the_pixel_bound_still_stops_a_call_that_could_pass(tmp_path: Path) -> None:
+    """The same render at USD 100 per million: 16,000 tokens project EUR 1.6, over a EUR 1
+    cap, so nothing is called."""
+    model = Steps([1])
+    image = png(3000, 4000, 4_000_000)
+    report = run(tmp_path, model, payloads(1), cap=1.0, method="vision", input_price=100.0,
+                 image=image)  # fmt: skip
+    assert model.seen == []
+    assert report["not_run"] == [report["cases"][0]["key"]]
+
+
+def test_an_image_whose_size_cannot_be_read_counts_as_its_bytes(tmp_path: Path) -> None:
+    """Not a PNG or JPEG header: 200,000 bytes at USD 100 per million project EUR 20, over
+    a EUR 1 cap (its pixels are not known), so nothing is called."""
+    model = Steps([1])
+    report = run(tmp_path, model, payloads(1), cap=1.0, method="vision", input_price=100.0,
+                 image=b"x" * 200_000)  # fmt: skip
+    assert model.seen == []
+    assert report["not_run"] == [report["cases"][0]["key"]]

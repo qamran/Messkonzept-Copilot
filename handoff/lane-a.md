@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 15:52
+**Last updated:** 06.12.2026, 15:54
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -87,6 +87,14 @@ Coordinator answers to the test agent's questions (06.12.2026):
 - A9. The cap's projection of the next call: an upper bound, the request's input tokens times the input price plus the call's output-token limit times the output price; without a known limit, the most expensive call so far for that candidate and role. Every model method counts (`chat`, `chat_with_tools`, `vision`, `chat_structured`), not only `chat`. Add a red test for an unequal-cost sequence and one for a non-`chat` method.
 - A10. A replay miss for one candidate marks that candidate not run (reason `replay_miss` in `not_run`) and the run goes on; a setup error (`ModelConfigError`) ends the run with exit 1 and no report. Red test first.
 - A11. Confirmed: a candidate-file key outside the dev split is refused.
+
+Coordinator rulings on the development agent's questions (06.12.2026):
+
+- A12 (Q4, fix now, before the mutation pass): counting an image's bytes as tokens over-projects by orders of magnitude and would stop a real run at its first `read_diagram`. Bound an image's input tokens by its pixel count instead: read width and height from the image header (PNG/JPEG; no new dependency) and use ceil(width*height/750) tokens per image (Anthropic's published estimate, an upper bound for the other candidates' tiling), with the byte rule only as the fallback when the size can't be read. Red test first with a realistic render (a 3000x4000 PNG header) showing the cap no longer trips at the first call, and one showing the fallback. Update row 217.
+- A13 (Q1): provider-reported cost stays out of this ticket; the report says price-table cost. The coordinator adds "use the provider's reported cost if needed" to #365.
+- A14 (Q2): the first call's missing output bound is accepted as a stated limit in row 217.
+- A15 (Q3): keep Jev Router as a candidate; the candidate file notes it is not on the ZDR list, and MKC-365 decides (it may be refused live).
+- The deviations (A7 scope, A10 row keys with status, `model_error`, the pinned cap tests not reaching a model) are accepted; the PR body lists them.
 
 #### Red tests (MKC-34; test agent, 06.12.2026)
 
@@ -613,6 +621,8 @@ Open questions (MKC-34, development agent, for the coordinator):
 19. Next: the test agent's mutation pass (about 20 mutants, ruling A6).
 
 ## Recent log
+
+- **06.12.2026 15:54** Development agent (MKC-34): rulings A12–A15 copied; red tests for A12 in `test_e6_dev_cap.py` (a 3000x4000 PNG and JPEG of 4 MB at USD 2 per million no longer trip a EUR 1 cap; the pixel bound still stops a dear call; an unreadable image counts as its bytes): `2 failed, 8 passed in 1.57s`.
 
 - **06.12.2026 15:52** Development agent (MKC-34): ruff's SIM105 on the new error test fixed (`contextlib.suppress`); on the head the pinned four files `35 passed in 14.67s`, the development agent's three `20 passed in 10.42s`; ruff, format, mypy and the check scripts clean. Ready for mutation.
 
