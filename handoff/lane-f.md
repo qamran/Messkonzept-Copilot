@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view, public demo and eval report page
 
-**Last updated:** 06.12.2026, 23:16
+**Last updated:** 06.12.2026, 23:19
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-42 (`#42`, eval report page)
 
-- **State:** `In progress`, assigned to `qamran`. The test agent writes the red tests; then the development agent builds; then the test agent's mutation pass (about 20 mutants, ruling F5).
+- **State:** `In progress`, assigned to `qamran`. Red tests committed (`ad29cc3` to `6158c5d`; red head `6158c5d`, 33 failing). Next: the development agent builds on them; then the test agent's mutation pass (about 20 mutants, ruling F5).
 - **Scope:** the issue's success criterion (E1 to E6 with set sizes, split, model ids, spend and date) and its "Wave 15 scope" line (the coordinator, 06.12.2026): the page is built from the committed `eval/reports/*.json`, read at frontend build time; behind the same sign-in as the review pages; each suite's latest report, and a line when a suite has no report yet (E6 and the gate have none until MKC-365); vitest on report fixtures.
 
 #### Coordinator rulings (lane brief MKC-42, 06.12.2026)
@@ -51,6 +51,45 @@ Lane F rulings:
 - **F3.** vitest renders report fixtures (one per report shape the runners write; read `mkc.eval.report` and the committed reports), and a missing-report case; the build fails clearly if a committed report does not parse.
 - **F4.** Grants: `frontend/src/` (a new page, its route and nav link, components, `src/lib/` helpers), frontend tests, design rows from 234, the runbook (append), the backlog's MKC-42 entry, this file.
 - **F5.** Mutation pass: about 20 mutants (frontend).
+
+#### Red tests (MKC-42)
+
+Test agent, 06.12.2026. Every test file loads its module through `import.meta.glob`, so a missing module fails each test (not the whole file) and `npm run typecheck` stays green.
+
+- `frontend/src/test/evalReportFixtures.ts` (`ad29cc3`), ruling F3: one fixture per report shape: E1, E4 and E9 as committed; E2 (`e2_report`, a 14-digit stamp), E3 (`e3_report`, spend null, set sizes per operator, a `-2-` name), E5 (no model, spend `"0"`), E7, E8 (spend null, two models). No E6 or gate fixture: neither has a report until MKC-365, and the gate writes no report file (`gate.py` keeps `eval/gate/baseline.json`).
+- `frontend/src/lib/evalReports.test.ts` (18, `3c940a0`), rulings F1 and F3: `parseReport` takes the date from a 12-digit stamp, a 14-digit stamp and a `-2-` name, takes text or parsed JSON, parses every fixture; it fails naming the file on text that is not JSON, a value that is not an object (`[]`, `null`), no `suite`, no `split`, a name without a stamp. `loadReports` parses every file and fails naming the one bad file. `latestBySuite`: dates, not stamp text (`30112026` against `01122026`), years first, the `-10-` suffix after `-9-`, one report per suite. `committedReports` reads as many reports as the test's own glob finds in `eval/reports/*.json` (containment only: E1, E4 and E9 present, each with a date), so MKC-365's new reports keep it green.
+- `frontend/src/pages/EvalReportsPage.test.tsx` (10, `f21e64e`), ruling F2: the heading; E1's split, model, spend (`EUR 0.765968`), set sizes and date; E4's number spend (`EUR 0`) and split `n/a`; E3's null spend (`EUR n/a`, no "null") and operator set sizes; E5's "none" for no model; every named shape without "undefined", "[object Object]" or "NaN"; E6 and the gate say "No report yet"; E1 to E6 and the gate always listed, E9 only with a report; only the latest report of a suite.
+- `frontend/src/pages/EvalReportsPage.route.test.tsx` (5, `6158c5d`), ruling F2: an admin sees the page with no `/api/eval` call; the committed E1 report shows through the route; a non-admin gets "Admin role required"; a signed-out visitor lands on the sign-in page; the nav link "Eval reports" points at `/eval/reports`.
+
+Red run (06.12.2026, on `6158c5d`, from `frontend`):
+
+- `npx vitest run src/lib/evalReports.test.ts src/pages/EvalReportsPage.test.tsx src/pages/EvalReportsPage.route.test.tsx`: `Test Files  3 failed (3)`, `Tests  33 failed (33)`. The reasons: `src/lib/evalReports.ts exists: expected undefined to be defined` (18), `src/pages/EvalReportsPage.tsx exists: expected undefined to be defined` (10), and on the route no "Eval reports" heading, no E1 region, no "Admin role required" heading, no sign-in page, no "Eval reports" link (5: no route, no link).
+- `npx vitest run`: `Test Files  3 failed | 115 passed (118)`, `Tests  33 failed | 655 passed (688)`: no other test fails.
+- `npm run lint` and `npm run typecheck` exit 0. `python scripts/commit_report.py origin/main`: no commit over 200 lines.
+
+#### Pinned interfaces (MKC-42)
+
+- `@/lib/evalReports` (`frontend/src/lib/evalReports.ts`):
+  - `parseReport(path, content)`: `path` a path or a bare name (only the base name counts); `content` the file's text or its parsed JSON. Returns a report with at least `file` (the base name), `suite` and `date` (`dd.MM.yyyy HH:mm` from the name's stamp `<ddMMyyyyHHmm[ss]>[-<n>]-<suite>.json`; the JSON has no date). Throws an `Error` whose message names the file when the text is not JSON, the value is not an object, `suite` or `split` is missing (the two fields `mkc.eval.report.markdown` indexes), or the name has no stamp. The other fields are the development agent's.
+  - `loadReports(files)`: `{path: content}` to reports; fails as `parseReport` on the first bad file.
+  - `latestBySuite(reports)`: `{suite: report}`, the newest by date and time, then by the `-<n>-` suffix as a number (no suffix is 1).
+  - `committedReports()`: the reports of `eval/reports/*.json`, read at build time.
+- `@/pages/EvalReportsPage` (`frontend/src/pages/EvalReportsPage.tsx`): `EvalReportsPage({ reports })`; without `reports` it shows `committedReports()`. A level-1 heading "Eval reports". Each suite is a region (a `<section>` named by its heading) whose name starts with its label: "E1" to "E6", "E9", "Gate". E1 to E6 and the gate always; E9 only with a report. A region with a report shows the split after "Split", each model id ("none" for no model), the spend as `EUR <value as written>` ("n/a" for null), each set size as `<name> <n>` and the date; a region without one says "No report yet" and no "EUR".
+- Route `/eval/reports` inside `RequireAdmin` in `App.tsx`; a nav link "Eval reports" in `AppShell`. No backend route.
+
+#### For the development agent (MKC-42)
+
+- An eager JSON glob (`import.meta.glob('../../../eval/reports/*.json', { import: 'default', eager: true })` from `src/lib`) works in vitest (checked with a throwaway test, removed). A `?raw` glob of the same folder is refused in vitest ("Denied ID", the folder is outside the frontend root) unless `vite.config.ts` allows it, and that file is outside the F4 grant. With the JSON glob, Vite itself fails on a file that is not JSON, naming it; `parseReport` covers the shape. Whether `npm run build` fails on a bad shape is a question for the coordinator (below).
+- The date is the file name's: the report text has none. `ddMMyyyy` does not sort as text.
+- `spend_eur` is a string, a number or null across the runners; show it as written, not rounded.
+- The route test reads the real `eval/reports`: keep the committed E1 report parseable.
+
+#### Questions for the coordinator (MKC-42)
+
+1. **F3, "the build fails clearly":** a check at build time needs `vite.config.ts` (a plugin or `server.fs.allow`) or a `package.json` script, both outside the F4 grant. The red tests pin a loader that fails naming the file, and CI's `npm test` runs `committedReports()` on the real folder. Is that enough, or may the lane change `vite.config.ts` or `package.json`?
+2. **E7 and E8** write reports too, but F2 names E1 to E6, E9 and the gate. Should the page list E7 and E8 when they have a report? No test pins it either way.
+3. **Compose:** `compose.yaml` builds the frontend with `context: frontend`, so `eval/reports` is not in the image's build and the page there shows "No report yet" for every suite. Vercel's build (`cd.yml`) checks out the whole repo. Is the empty page in Compose acceptable?
+4. **Standing rule 13:** should the page show when a report's run was stopped by a limit (E9's `step_limit` cases, E4's and E6's `not_run`, E6's `max_eur`)? Not pinned.
 
 ## MKC-485 history (merged, PR #498)
 
@@ -370,10 +409,11 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. MKC-42: the test agent's red tests, then the development agent's build.
+1. MKC-42: the development agent builds on the red tests (red head `6158c5d`); the coordinator's answers to the four questions above first where they change the build.
 
 ## Recent log
 
+- **06.12.2026 23:19** Test agent (MKC-42): red tests committed (`ad29cc3` to `6158c5d`): `Tests  33 failed (33)` in 3 files (no `src/lib/evalReports.ts`, no `src/pages/EvalReportsPage.tsx`, no route or link); full `npx vitest run`: `Tests  33 failed | 655 passed (688)`. Four questions for the coordinator.
 - **06.12.2026 23:16** Test agent (MKC-42): lane file switched to MKC-42 (branch `mkc-42-eval-report-page` from `main` `4046b9c`, decisions 234 to 236); the brief's rules and rulings F1 to F5 copied; MKC-485 moved to its history (merged with PR #498, 05.12.2026 16:30).
 - **05.12.2026 16:18** Development agent (MKC-485): the coordinator's docs-drift pass on `defd7c1` found two things, fixed here: the review note numbers (notes 1, 3, 7 and 8) in the backlog and this file, and four MKC-485 lines moved from the MKC-438 history to the MKC-485 "Built" list (with item 5 and the docs commits).
 - **05.12.2026 16:15** Development agent (MKC-485): `bash scripts/pre_pr.sh` on `defd7c1`: "pre-PR gate: all steps passed" (`4021 passed, 5 skipped, 24 deselected, 7 warnings`); `defd7c1` pushed; PR #498 opened (GitHub `createdAt` 15:15:35Z, 16:15:35 CET); `python scripts/pr_docs_report.py --body` and `--pr 498` exit 0; `#485` to `Testing`.
