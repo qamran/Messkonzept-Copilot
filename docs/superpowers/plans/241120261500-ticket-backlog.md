@@ -1373,6 +1373,17 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Items 1–3 done.
 - **As built (decisions 210 to 212):** blank text of any length gives `""` (narrows decision 191's "a text that fits is unchanged"). The first line is left out only when it has a chunk heading's shape, read from the chunker's own patterns. `_is_end` reads only the word before a mark and the whitespace and lead-in before it, never the whole text before the mark, so the split is linear in every shape tried (the review's shape now takes 0.008 s). A period right after a line break now ends a sentence (decision 212 (3)). Mutation pass by the test agent before the first push (decision 162): 16 mutants, 12 killed at first, all 16 after the gap tests in `backend/tests/rag/test_excerpt_edge_mutation_gaps.py`.
 
+### MKC-497: Upgrade rule gaps from PR #496
+
+- **Goal:** the backend image's upgrade rule and runtime-stage reading have no known false pass left.
+- **Scope (PR #496 review comment 7439369183, non-blocking notes 1, 3 and 5):** (1) `scripts/check_containers.py` passed `--no-act`, `--recon`, `-o APT::Get::Simulate=true` and `apt-get install -y upgrade` (any word `upgrade` counted): refuse them, or list them in the known limits; (2) require `runtime` to be the backend Dockerfile's last stage; (3) the runbook bullet "When the scan fails on a package with a fix" says what to do. Lane G, wave 13, decisions 213 to 215; no sub-issues (one check script and one runbook bullet).
+- **Depends on:** MKC-494 (done).
+- **Interfaces:** `scripts/check_containers.py` (`backend_problems`, `_is_upgrade`, `_apt_subcommand`, `_stage_after_runtime`), the runbook, design row 195.
+- **Test:** red first: `backend/tests/test_check_containers_497.py` (test agent) and `backend/tests/test_check_containers_497_dev.py` (the development agent's spellings).
+- **Success criteria:**
+  - [ ] Items 1–3 done.
+- **As built (decisions 213 and 214; 215 not used):** the upgrade's words are shell-unquoted and long options matched in any case; the upgrade is `apt-get` whose sub-command is `upgrade`, `dist-upgrade` or `full-upgrade`, with `-y`, no simulate, download-only, stop, help or version flag (also with `=value`), no cluster of short flags and no `-o` setting (`-o X`, `-oX`, `-o=X`, `--option`) of `APT::Get::Simulate` and its kin (any value); a `FROM` after the runtime stage fails, indented or not; the runbook lists rerun (a fix in trixie-security), a base digest bump (a newer digest with the fix) or wait. Known limits in decision 213 (4). No mutation pass (one check script, decision 162).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
