@@ -1362,6 +1362,17 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] A test pins the refusal trace in `run_log`.
 - **As built (decision 201):** `e9.py` imports the harness's refusal set and keeps no copy, so a new refusal code is counted without a second edit; item 2 needed no production change. Mutation pass by the test agent before the first push (decision 162).
 
+### MKC-490: Legal-reasons excerpt edge cases
+
+- **Goal:** the legal-reasons excerpt has no edge cases left.
+- **Scope (PR #489 review comment 7428661827, notes 1, 3 and 5):** (1) `excerpt("")` is `""` but whitespace-only text over the bound comes back whole: guard it; (2) a chunk without a heading line (the preamble block) loses its first line: keep it when it is not a heading; (3) the sentence split is slow on unnatural text (`("x"*450 + ". Der ") * 200`, 91,200 characters: 15.54 s): make it linear. Note 4 stays with MKC-365. Lane D, wave 13, decisions 210 to 212; no sub-issues (one function's edge cases in one file).
+- **Depends on:** MKC-394 (done).
+- **Interfaces:** `mkc.rag.excerpt.excerpt(text, query, limit=MAX_EXCERPT_CHARS)` unchanged.
+- **Test:** red first for 1–3 (`backend/tests/rag/test_excerpt_edge_cases.py`, `backend/tests/rag/test_excerpt_linear_marks.py`; 3 with a 2 s bound per call in a child process killed after 8 s).
+- **Success criteria:**
+  - [ ] Items 1–3 done.
+- **As built (decisions 210 to 212):** blank text of any length gives `""` (narrows decision 191's "a text that fits is unchanged"). The first line is left out only when it has a chunk heading's shape, read from the chunker's own patterns. `_is_end` reads only the word before a mark and the whitespace and lead-in before it, never the whole text before the mark, so the split is linear in every shape tried (the review's shape now takes 0.008 s). A period right after a line break now ends a sentence (decision 212 (3)). Mutation pass by the test agent before the first push (decision 162): 16 mutants, 12 killed at first, all 16 after the gap tests in `backend/tests/rag/test_excerpt_edge_mutation_gaps.py`.
+
 ### MKC-497: Upgrade rule gaps from PR #496
 
 - **Goal:** the backend image's upgrade rule and runtime-stage reading have no known false pass left.
