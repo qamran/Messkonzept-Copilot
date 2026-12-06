@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 23:39
+**Last updated:** 06.12.2026, 23:55
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -833,9 +833,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 29. Done: the MKC-523 development agent's build, CI step and docs (head `2e342a9`; section "Development (MKC-523)").
 30. Done: the test agent's mutation pass (14 tried, 9 killed, 5 survived; with the existing suite and 3 gap tests 13 killed, 1 equivalent; section "Mutation pass (MKC-523)").
 31. Done: the gate slot granted by the coordinator (`main` moved only by PR #527, other lanes' files: no merge of `main`); ruling A-9 built (`2e342a9`); docs-fresh pass against `7926b58` (the backlog's MKC-523 entry now names the gap-test file).
-32. Next: one full gate, the lane-file commit recording it, the docs-only gate, push, the PR, #523 to `Testing`.
+32. Done: one full gate on `e2f985a`: exit 0, `4707 passed, 7 skipped, 31 deselected, 7 warnings in 942.47s (0:15:42)`; commits over 200 lines as the gate lists them: `7e4a390` 539 lines.
+33. Next: the docs-only gate on this commit, the push, the PR (`Closes #523`, assignee `qamran`), #523 to `Testing`.
 
 ## Recent log
+
+- **06.12.2026 23:55** Development agent (MKC-523): one full gate on `e2f985a`: exit 0, `4707 passed, 7 skipped, 31 deselected, 7 warnings in 942.47s (0:15:42)`; `7e4a390` 539 lines is the one commit over 200. Next: the docs-only gate, the push and the PR.
 
 - **06.12.2026 23:38** Development agent (MKC-523): ruling A-9 copied and built (`2e342a9`, both docstrings, text only); gate slot granted; docs-fresh pass of every doc line the branch touched (design rows 50, 237–239, the runbook section, the backlog's MKC-523 entry, this file) against `7926b58`: the backlog entry now names `test_lbs_523_mutation_gaps.py`; the rest matches the head.
 
