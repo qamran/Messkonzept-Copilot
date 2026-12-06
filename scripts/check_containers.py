@@ -206,8 +206,8 @@ def backend_problems(root: Path) -> list[str]:
     # MKC-494: update, upgrade and install in one RUN, in that order, before the lists go.
     if runtime is not None and not any(_apt_run_ok(cmds) for cmds in _run_commands(runtime)):
         found.append(f"{rel}: the runtime stage needs one RUN with 'apt-get update', then "
-                     "'apt-get upgrade -y' (a real run: no simulate or download-only flag), then the "
-                     "postgresql-client-17 install, then 'rm -rf /var/lib/apt/lists/*' "
+                     "'apt-get upgrade -y' (a real run: no simulate or download-only flag), "
+                     "then the postgresql-client-17 install, then 'rm -rf /var/lib/apt/lists/*' "
                      "(Debian's security updates, before the image is scanned)")
     found += _ignore_problems(
         BACKEND_DOCKERIGNORE.as_posix(),
