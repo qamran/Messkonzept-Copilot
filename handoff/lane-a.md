@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 15:27
+**Last updated:** 06.12.2026, 15:39
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -50,7 +50,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-34 (`#34`, E6 model-comparison runner)
 
-Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix in the commit after `6afed40`; section "Red tests (MKC-34)"). Next: the development agent.
+Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: building (section "Development (MKC-34)").
 
 #### Coordinator rulings (lane brief MKC-34, 06.12.2026)
 
@@ -79,6 +79,14 @@ Lane A rulings:
 - A4. The live run, the choice per role in config and the spend are MKC-365's (the issue says so); the report has a note naming that the choice is not made here.
 - A5. Grants: a new `backend/src/mkc/eval/e6.py` (and a set module if needed), the `e6` command in the eval sub-app of `cli.py`, `eval/e6/`, new tests under `backend/tests/`, one config block, the runbook's eval section (append), design rows from 216, the backlog's MKC-34 entry, the lane file. Lane A owns the extraction package; it may add a model-override seam in `mkc/models/client.py` only if no existing seam fits (say so in the PR body).
 - A6. Mutation pass: about 20 mutants.
+
+Coordinator answers to the test agent's questions (06.12.2026):
+
+- A7. Items: `mkc eval e6` takes the subset's items the way E4 does (`--items`, E4's item file layout and loader, reused not copied; the candidate file's keys select the items), and refuses a database that already holds runs unless `--allow-existing-runs`, as E4 and E5 do. Write the red CLI test for the `extract_vision` path first (a harness run per candidate on fakes), then build it.
+- A8. Prices: a candidate may carry its own price in the candidate file. `openrouter:typesafe/jev-router` gets an upper bound: the highest price among the models it may route to if OpenRouter lists them, else the highest candidate price in the file; the file's comment says which and why (like `models.yaml`'s "highest price" rule). Where the provider reports the real cost of a call, the report uses that.
+- A9. The cap's projection of the next call: an upper bound, the request's input tokens times the input price plus the call's output-token limit times the output price; without a known limit, the most expensive call so far for that candidate and role. Every model method counts (`chat`, `chat_with_tools`, `vision`, `chat_structured`), not only `chat`. Add a red test for an unequal-cost sequence and one for a non-`chat` method.
+- A10. A replay miss for one candidate marks that candidate not run (reason `replay_miss` in `not_run`) and the run goes on; a setup error (`ModelConfigError`) ends the run with exit 1 and no report. Red test first.
+- A11. Confirmed: a candidate-file key outside the dev split is refused.
 
 #### Red tests (MKC-34; test agent, 06.12.2026)
 
@@ -539,6 +547,18 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
   - NE (3): V30 (a duplicate meter label: the last one's upstream wins instead of the first's); I9 (the correction not escaped: parse errors name codes and JSON messages, no `<`); D2 (the device check dropped but the flag kept: differs only for a component labelled with a meter's label plus digits).
 - New tests (35, all green on the code as built, so no real bug found): `test_validate_mutants.py` (20, `8223ddd`) and `test_infer_mutants.py` (15, database, `0401333`). Re-run of the 51 survivors with them: **36 killed, 15 survived**. After the pass: **105 tried, 90 killed, 15 survived** (12 E, 3 NE).
 
+#### Development (MKC-34; development agent, 06.12.2026)
+
+Sub-issues (two separable criteria): MKC-34.1 (#514: the runner, the candidate list and `mkc eval e6`, criterion 1, rulings A1–A3, A7, A8, A10, A11) and MKC-34.2 (#515: the `--max-eur` cap, criterion 2, rulings A2, A9). Both created 06.12.2026 15:34 CET (GitHub `createdAt` 2026-12-06T14:34:10Z), linked to #34, assigned to `qamran`, `In progress` on project 1.
+
+Red tests of the development agent (rulings A7, A9, A10; the test agent's four files are unchanged):
+
+- `test_e6_dev_cap.py` (A9): an unequal-cost sequence (output tokens 5, 1, 5 under a cap of 10 units: two calls, then stop; a projection from the last call would spend 11), every non-`chat` method counts (`vision`, `chat_with_tools`, `chat_structured`), the first call is bounded by its input, and no cap makes every call.
+- `test_e6_dev_errors.py` (A10): a replay miss marks that candidate `replay_miss` and the run goes on; a setup error (`ModelAuthError`, a `ModelConfigError`) ends `run_e6`; both also when the extraction arm swallows the error as the harness does; a plain model error marks only that candidate `model_error`, its note naming the error class only.
+- `test_e6_dev_cli.py` (A7, A10; test database): each `extract_vision` candidate gets a harness run of its own on the `--items` items its keys select, scored by E1 (exact 1.0 against 0.0); `--items` is needed for extraction candidates; a key without an item, and a database that holds runs (unless `--allow-existing-runs`), exit 2 with nothing written; an `infer_lbs`-only file needs neither; a setup error exits 1 with no report.
+
+Red run (from `backend`, the three files): `19 failed in 8.34s` (the missing `mkc.eval.e6` and the missing `e6` command).
+
 ## Next steps
 
 1. Done: MKC-436 red acceptance tests (test agent, 04.12.2026).
@@ -558,9 +578,11 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 15. Done: docs-fresh pass; one full gate on `63bc747` (exit 0, `4095 passed, 5 skipped, 24 deselected, 7 warnings in 674.92s (0:11:14)`); the push; the PR opened 06.12.2026 10:48 CET (GitHub `createdAt` 2026-12-06T09:48:17Z), assigned to `qamran`, `Closes #487`; #487, #499 and #500 set to `Testing` on project 1.
 16. Done: PR #506 reviewed and merged (merge commit `c31ff4c`, 11:04 CET).
 17. Done: MKC-34 red acceptance tests (test agent, 06.12.2026; section "Red tests (MKC-34)").
-18. Next: the MKC-34 development agent (build to the pinned interface; sub-issues or "no sub-issues").
+18. In progress: the MKC-34 development agent (sub-issues #514, #515; red tests for rulings A7, A9, A10 committed; next the build).
 
 ## Recent log
+
+- **06.12.2026 15:39** Development agent (MKC-34): rulings A7–A11 copied; sub-issues #514 (MKC-34.1) and #515 (MKC-34.2) created, linked to #34, `In progress`; red tests for A7, A9 and A10 (`test_e6_dev_cap.py`, `test_e6_dev_errors.py`, `test_e6_dev_cli.py`): `19 failed in 8.34s`.
 
 - **06.12.2026 15:27** Test agent (MKC-34): E2 premise checked on `main`: each key makes one `infer_lbs` call, recall 2/3 (not 1.0); the inference accuracy test now compares with E2 run directly, plus a second guard. Red run `33 failed, 2 passed in 8.56s`. Commits over 200 lines noted; the CLI extraction arm recorded as a coverage gap (question 1); the MKC-487 status line says merged.
 
