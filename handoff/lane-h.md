@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 15:21
+**Last updated:** 06.12.2026, 15:22
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -386,6 +386,7 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Recent log
 
+- **06.12.2026 15:22** Test agent (MKC-35): red tests `test_gate_compare.py` (baseline file, tolerance, per-case regression, "Accepted changes", the event file): "19 failed in 0.48s".
 - **06.12.2026 15:21** Test agent (MKC-35): header switched to MKC-35, the lane brief's rules and rulings H1–H7 copied in, MKC-486 moved under "Done" (PR #503, merged 09:10). Red tests in five new files, run together: "78 failed in 3.65s"; a throwaway prototype (deleted, not committed) passed the three pure files: "57 passed in 1.71s". Not pushed.
 
 - **06.12.2026 08:57** Development agent (MKC-486): docs-fresh pass (no change needed); `bash scripts/pre_pr.sh` on `95b7deb` (full gate, `mkc_lane_h`): "4031 passed, 5 skipped, 24 deselected, 7 warnings in 718.41s (0:11:58)", "pre-PR gate: all steps passed"; `python scripts/pr_docs_report.py --body` exit 0; pushed, PR opened at 08:57 (`createdAt` 07:57:28Z), assignee `qamran`; `#486` set to Testing.
