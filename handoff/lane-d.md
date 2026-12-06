@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 23:36
+**Last updated:** 06.12.2026, 23:38
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -55,6 +55,12 @@ Coordinator answers to the test agent's questions (06.12.2026, after red head `7
 - D-7. `rerank.v1` is listed in `prompt_versions` only when a rerank call happened (the ticket's wording).
 - D-8. Standing rule 13 has no case here: this ticket adds no new way for a run to end; E7's existing stops (a replay miss, a setup error) are unchanged.
 
+Coordinator answers to the development agent's questions (06.12.2026, after head `bca8257e`):
+
+- D-9. The ADR 004 sentence is accepted (rule 11).
+- D-10. Granted: the `e7` command's docstring in `cli.py` names all three fallback reasons; text only, one small commit.
+- D-11. Confirmed: `rerank.v1` is listed only when a pool of 2 or more chunks reached the reranker.
+
 ### Sub-issues (MKC-521, development agent)
 
 No sub-issues: the ticket has one success criterion ("Items 1–3 done"), and its three items are small notes that share the same two modules (`mkc.rag.rerank`, `mkc.eval.e7`) and one runbook section; the red tests are already split by item.
@@ -68,7 +74,7 @@ No sub-issues: the ticket has one success criterion ("Items 1–3 done"), and it
 - Checks at `18393406`: the three red-test files `35 passed in 6.00s`; the neighbours (`tests/rag/test_rerank.py tests/rag/test_rerank_why.py tests/rag/test_rerank_pool.py tests/rag/test_rerank_mutation_gaps.py tests/eval/test_e7_rerank.py tests/eval/test_e7_product_path.py`) `70 passed in 9.63s` before and `70 passed in 9.03s` now; `tests/eval tests/rag` plus every other backend test that reads the runbook, the design doc, the backlog or ADR 004 (15 files), on the docs commit's tree with the new test: `1427 passed, 3 deselected, 4 warnings in 266.16s (0:04:26)`. `ruff check .` and `ruff format --check .` clean (`735 files already formatted`); `mypy`: `Success: no issues found in 141 source files`. The `scripts/check_*.py` all pass; markdownlint `0 error(s)` on the touched docs.
 - Development agent's own test: `backend/tests/eval/test_e7_rerank_called.py` (3 cases) pins `_Rerank.called` (D-7 on the reranked arm). Seen red against two hand mutations (the condition dropped: `2 failed, 1 passed`; `>= 2` made `>= 1`: `1 failed, 2 passed`), green with the code: `3 passed in 2.43s`.
 - Changes to the test agent's tests by the development agent: none. The test agent's own change to MKC-59's tests (`test_e7_rerank_pool.py`, the `rerank_fallbacks` dicts and note counts now carry `unclassified`; reason: ruling D-1 adds the third reason) goes in the PR body.
-- Out of the grant, not edited (questions for the coordinator): the `e7` command's docstring in `cli.py` (its `--help` text) still says only "a transient rerank error or a bad rerank reply" is counted; the reranker paragraph of `mkc.rag.answer`'s module docstring says "A failed rerank keeps the hybrid order", still true.
+- The `e7` command's docstring in `cli.py` (its `--help` text) names all three fallback reasons (ruling D-10, text only). Not edited: the reranker paragraph of `mkc.rag.answer`'s module docstring says "A failed rerank keeps the hybrid order", still true.
 
 ### Red tests (MKC-521)
 

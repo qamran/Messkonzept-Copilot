@@ -640,8 +640,8 @@ def eval_e7(
     by the `rerank` role, cut to the largest k, and its delta to hybrid. The query embedder
     runs only with MKC_MODEL_MODE=live, so the whole command does. Exit 2 for a bad set, 1 when
     a prompt is missing or a model, embedding or database call fails (nothing is written); a
-    transient rerank error or a bad rerank reply keeps that question's hybrid order and is
-    counted by reason."""
+    transient rerank error, a bad rerank reply or any other rerank error keeps that question's
+    hybrid order and is counted by reason (transient, bad_reply, unclassified)."""
     from sqlalchemy.exc import SQLAlchemyError
 
     from mkc.eval import e7, e7_set
