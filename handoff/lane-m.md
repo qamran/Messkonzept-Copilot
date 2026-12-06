@@ -91,6 +91,7 @@ Coordinator answers to the test agent's questions (06.12.2026):
 
 ## Recent log
 
+- **06.12.2026 15:33** `CallLimit` and the setting `mcp_max_calls_per_session` (default 200) with its `.env.example` block: `32 passed`, 2 failed (the CLI, next) on `test_limits_and_cli.py` and `tests/test_config.py` (development agent).
 - **06.12.2026 15:33** `mkc.mcp_server.catalogue` built: `43 passed in 4.57s` on `test_catalogue_tools.py` and `test_versions_and_invalid.py`; mypy and ruff clean (development agent).
 - **06.12.2026 15:33** `compare_by_lbs` order: the assertions follow the stated sort (operator id, then number); SachsenNetze 3-5 before Berlin 4.4 (development agent).
 - **06.12.2026 15:29** Tests changed for ruling M10 and new red tests for M10, M12 and M13 (`test_versions_and_invalid.py`): `58 failed, 1 passed in 16.38s` on `tests/mcp_server` (development agent).
