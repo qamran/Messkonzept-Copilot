@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 14: MKC-60 monthly restore test; MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 06.12.2026, 15:25
+**Last updated:** 06.12.2026, 15:42
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -40,9 +40,17 @@ Lane G rulings:
 - **G7.** Grants: the new workflow file, `scripts/check_workflows.py` and its tests, the restore scripts (`scripts/restore_backup.sh`, `scripts/row_counts.sql`) if needed, a minimums file, new tests, the runbook, design rows from 228, the backlog's MKC-60 entry, the lane file.
 - **G8.** Mutation pass: about 10 mutants (a workflow and a check script; mostly shell). The workflow's shell is tested by running its script locally against the fixture dump.
 
+The coordinator's answers to the test agent's questions (06.12.2026):
+
+- **G9.** Docker in pytest: the tests that start containers must not run in CI's `backend` job or in a local gate by default (no image pulls there). Give them a pytest marker (e.g. `docker`), deselect it by default the way the repo already deselects its marked tests, and run them opt-in (an env switch locally). In CI, run them once in the `image` job (which already has Docker and runs the Compose smoke test with `restore_backup.sh`), as one added step; touch only that step in `ci.yml` (lane H also edits `ci.yml`; the coordinator resolves the merge). Change the test agent's skip condition for this, with this ruling as the reason. Run them locally once with the switch on (Docker Desktop is running).
+- **G10.** Oracle's listing format: check it against Oracle's documentation for pre-authenticated requests that allow object listing, and adjust the script and the fake bucket if it differs; cite the doc page in the design row.
+- **G11.** Minimums: `messkonzept` 19 (production holds the 19 approved Berlin records imported on 02.12.2026); every other table 0 unless the repo records a production count; the runbook says the user raises them as the catalogue grows.
+- **G12.** The object name's UTC stamp is the date; no separate line.
+- **G13.** Confirmed: the home-repo guard, the artifact/cache/`continue-on-error` refusals, and any environment name except `production`. Name the environment `restore-test` in the workflow and the runbook, and the secret `MKC_BACKUP_READ_URL`.
+
 ## In progress
 
-### MKC-60 (`#60`, `In progress`; red head `9e14f522`, the development agent next)
+### MKC-60 (`#60`, `In progress`; red head `9e14f522`; the development agent building)
 
 #### Red tests (MKC-60, test agent)
 
@@ -65,6 +73,11 @@ Lane G rulings:
 - `bash scripts/restore_test.sh` (no arguments, from the repo root), env: `MKC_BACKUP_READ_URL` (ends in `/o/`), `MKC_RESTORE_DIR` (the download folder, empty afterwards), `MKC_RESTORE_CONTAINER` (passed to `restore_backup.sh`).
 - Listing: `GET <link>` (query parameters allowed) returns `{"objects": [{"name": ...}]}`; a download is `GET <link><name>`; the latest is the greatest `nightly/mkc-<YYYYMMDD>T<HHMMSS>Z.sql.gz`, other names are ignored. This is an assumption about Oracle's pre-authenticated requests with object listing: check it against Oracle's docs and change the fake bucket if it differs.
 - Output: the object name and one line per checked table with its count; never a row value or the link.
+
+#### Built (MKC-60, development agent)
+
+- **No sub-issues:** the workflow, its script, the count check and the `check_workflows.py` rule are one feature tested together (the workflow runs the script; the check guards the workflow); none can ship or be reviewed alone. The PR body says so.
+- **Counts (G1, G11):** `scripts/restore_minimums.txt` (`messkonzept` 19; `messkonzept_revision`, `gold_item`, `lbs_structure` 0: no production count recorded) and `scripts/check_restore_counts.py` (stdlib only; prints `<table>: <count> rows (minimum <m>) ok|LOW|MISSING` for the listed tables only, never an input line; exit 1 below or missing, 2 malformed; without an argument it checks only the repo's minimums file and reads no stdin, because CI's `docs` job runs every `scripts/check_*.py` that way).
 
 ## Next steps
 
