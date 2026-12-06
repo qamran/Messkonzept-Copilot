@@ -35,9 +35,10 @@ the answered questions; the report counts the others by reason (`answers`).
 and scored like a mode (`reranked.*`); the report adds the delta to hybrid (`rerank_delta.*`,
 reranked minus hybrid). The other arms are unchanged. A `TransientModelError` of the reranker
 keeps that question's hybrid order and is counted (`rerank_fallbacks`); any other `ModelError`
-stops the run. `model_reranker` is the product's reranker (`mkc.rag.rerank.rerank_strict`,
-role `rerank`) as such a callable. The live delta and whether the switch is turned on are
-MKC-365's.
+stops the run. A question without gold is not reranked (it is not scored, so the call would
+be spend without a metric). `model_reranker` is the product's reranker
+(`mkc.rag.rerank.rerank_strict`, role `rerank`) as such a callable. The live delta and whether
+the switch is turned on are MKC-365's.
 
 No live call is needed to test this: the embedder and the model client are passed in.
 """
@@ -411,7 +412,8 @@ class E7Result:
     prompt_versions: list[str] = field(default_factory=list)
     spend_eur: Decimal = Decimal(0)
     reranked: bool = False
-    """MKC-59: the run has the reranked arm (`reranked.*` in each question's metrics)."""
+    """MKC-59: the run has the reranked arm (`reranked.*` in each scored question's metrics;
+    a question without gold is not reranked, so it costs no call)."""
     rerank_fallbacks: int = 0
     """Questions whose reranker call failed transiently and kept the hybrid order."""
 
@@ -432,7 +434,7 @@ def _retrieval(
         for mode in MODES
     }
     arms: dict[str, list[RetrievedChunk]] = dict(found)
-    if rerank is not None:
+    if rerank is not None and item.gold_keys:  # an unscored question is not reranked
         arms[RERANKED] = rerank(session, item.question, embedder)
     ids = sorted({chunk.chunk_id for chunks in arms.values() for chunk in chunks})
     sources: dict[int, str] = {}

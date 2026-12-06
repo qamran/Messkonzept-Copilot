@@ -578,13 +578,17 @@ def _reranked(
 ) -> list[RetrievedChunk]:
     """MKC-59 (decision 225): a pool of hybrid candidates (`MKC_RAG_RERANK_POOL`, at least
     `WHY_K`), reranked, cut to `WHY_K`, then the relevance floor. A failed rerank keeps the
-    hybrid order, so the passages are then the ones the switch off gives."""
+    hybrid order, so the passages are then the ones the switch off gives. A pool with no
+    relevant chunk needs no call: nothing could be sent."""
     from mkc.rag.rerank import rerank
 
+    floor = _min_cosine(min_cosine)
     size = max(get_settings().rag_rerank_pool, WHY_K)
     pool = retrieve(question, size, session=session, embedder=embedder)
+    if not any(is_relevant(c, floor) for c in pool):
+        return []
     ordered = rerank(question, pool, client=client, prompt=prompt)[:WHY_K]
-    return [c for c in ordered if is_relevant(c, _min_cosine(min_cosine))]
+    return [c for c in ordered if is_relevant(c, floor)]
 
 
 def answer_why_sourced(
