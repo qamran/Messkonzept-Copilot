@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 19:42
+**Last updated:** 06.12.2026, 19:54
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -50,7 +50,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-34 (`#34`, E6 model-comparison runner)
 
-Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: build and docs done (section "Development (MKC-34)"). Test agent, 06.12.2026: mutation pass done (section "Mutation pass (MKC-34)": 51 tried, 49 killed with the gap tests, 2 survived). Development agent, 06.12.2026: ruling A16 built (`09d8147`, survivor E4); docs-fresh pass done and the PR body drafted; `main` (`5ad8bfd`, PRs #516–#519) merged in by the coordinator (`401a7dd`, 06.12.2026 19:05 CET; conflicts in `cli.py` and design section 18 resolved: the `e6` command kept before main's `gate` and `mcp` blocks, rows 216–230 in number order); the gate slot granted. One full gate on `7cdb5b9`: exit 0, `4669 passed, 5 skipped, 31 deselected, 7 warnings in 782.78s (0:13:02)`. Docs-only gate on `19c4ff6` (exit 0), pushed; the PR opened 06.12.2026 19:21 CET (GitHub `createdAt` 2026-12-06T18:21:05Z), assigned to `qamran`, `Closes #34`; #34, #514 and #515 `Testing` on project 1. Review round 1 FAIL (comment 7462643271): #34, #514, #515 back to `In progress`; rulings A17–A20; fixing test-first.
+Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: build and docs done (section "Development (MKC-34)"). Test agent, 06.12.2026: mutation pass done (section "Mutation pass (MKC-34)": 51 tried, 49 killed with the gap tests, 2 survived). Development agent, 06.12.2026: ruling A16 built (`09d8147`, survivor E4); docs-fresh pass done and the PR body drafted; `main` (`5ad8bfd`, PRs #516–#519) merged in by the coordinator (`401a7dd`, 06.12.2026 19:05 CET; conflicts in `cli.py` and design section 18 resolved: the `e6` command kept before main's `gate` and `mcp` blocks, rows 216–230 in number order); the gate slot granted. One full gate on `7cdb5b9`: exit 0, `4669 passed, 5 skipped, 31 deselected, 7 warnings in 782.78s (0:13:02)`. Docs-only gate on `19c4ff6` (exit 0), pushed; the PR opened 06.12.2026 19:21 CET (GitHub `createdAt` 2026-12-06T18:21:05Z), assigned to `qamran`, `Closes #34`; #34, #514 and #515 `Testing` on project 1. Review round 1 FAIL (comment 7462643271): #34, #514, #515 back to `In progress`; rulings A17–A20; fixing test-first. Development agent: A17–A20 built (`9ec33b2`). Test agent: short mutation pass on the fix done (section "Mutation pass, review round 1 (MKC-34)": 15 tried, 15 killed with the gap tests).
 
 #### Coordinator rulings (lane brief MKC-34, 06.12.2026)
 
@@ -670,6 +670,30 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 - No real bug found. The client's other attributes were checked too: the harness, the extraction code and `e2.model_infer` use only `chat`, `chat_with_tools`, `vision`, `chat_structured` and `config`, all of which the guard has.
 - One doc and code mismatch (E4), for the coordinator: the module docstring and design row 216 (6) say any other error of a model call marks the candidate `model_error`, and that "the guard sees each error even when the harness swallows it". The code marks `model_error` only when the arm ended without an accuracy (`and accuracy is None`). Through `mkc eval e6` the harness swallows a model error as a failed item and finishes, and E1 scores that item as a miss, so such a candidate is reported `ran`, with a lower accuracy and no note. The "sees each error" sentence holds for `replay_miss` and setup errors only. Either the docs say so (a swallowed model error lowers the accuracy; only an arm that ends on the error gives `model_error`), or the code marks it. No gap test pins either until it is ruled.
 
+#### Mutation pass, review round 1 (MKC-34; test agent, 06.12.2026, head `9ec33b2`)
+
+- Scope: the new logic of rulings A17–A20 only (decision 162). In `mkc/eval/e6.py`: the hold, release and charge in `_Guarded._call`, `_Meter.charge`, the `RunStopped` branch and the status order in `run_e6`, and the run-state check in `harness_extract` (`_SETTLED`, open items). In `cli.py`: the A20 check. The lock is not mutated: a race can't be shown in a deterministic test, and the tests are single-threaded apart from A19's in-flight call.
+- Method as in the first pass: exact string replacement (checked to occur once), `__pycache__` removed, restored byte for byte, `git status` clean under `src` after the run. Tests with `-x` on the lane DB: the ten E6 files. Base run on the unmutated head: `87 passed in 18.89s`. No mutant committed; no production code changed; no model call.
+- First run: **15 tried, 9 killed, 6 survived**. With the gap tests: **15 tried, 15 killed, 0 survived**.
+- Per mutant (K killed by the existing tests, G killed by a gap test; the first failing test in brackets):
+  - N1 a call's bound not held: K (`test_e6_dev_cap::test_a_cheap_call_after_a_dear_one_does_not_lower_the_projection`).
+  - N2 the hold never released: K (`test_e6_mutation_gaps::test_the_projection_is_never_below_the_dearest_call_so_far`).
+  - N3 a failed call not charged: K (`test_e6_review1::test_a_call_that_fails_without_usage_is_charged_its_bound`).
+  - N4 the charge left out of the row's cost (only the spend): K (same).
+  - N5 the projection without the held bounds: K (`test_a_call_in_flight_holds_its_bound_until_it_returns`).
+  - N6 a replay miss charged its bound: G (`test_a_replay_miss_is_not_charged`). In `replay` no provider is asked; the charge would raise `cost_eur` and `spend_eur` and could trip a cap.
+  - N7 `except RunStopped` removed: K (`test_e6_dev_cli::test_a_setup_error_exits_1_without_a_report`; the `RunStopped` is then raised as a bug).
+  - N8 the `run_stopped` note dropped: K (`test_a_run_stopped_by_a_limit_marks_the_candidate_run_stopped`).
+  - N9 `model_error` before `run_stopped` when both hold: G (`test_a_run_that_stopped_after_failed_calls_is_run_stopped`). A `model_unavailable` stop always follows failed calls, so this order would report it as `model_error`, against A17.
+  - N10 `stopped` counted as settled: G (`test_a_stopped_run_names_its_stop_reason`). The CLI's A17 test also leaves items queued, so the open-item check caught it there.
+  - N11 the open-item check dropped: G (`test_a_settled_run_with_an_open_item_is_run_stopped[done-...]`).
+  - N12 only `queued` counted as open, not `running`: G (`[awaiting_approval-...]`).
+  - N13 the stop reason replaced by the run's state: K (`test_a_run_stopped_by_a_limit_marks_the_candidate_run_stopped`).
+  - N14 A20 only for `live`, not `record`: G (`test_record_mode_needs_max_eur`). The development test runs in `live`; `record` makes the same paid calls.
+  - N15 the A20 check dropped: K (`test_a_paid_mode_needs_max_eur`).
+- Gap tests (green on the real code; ruff and format clean): `backend/tests/eval/test_e6_review1_mutation_gaps.py` (8 tests, 5 of them on the test database). All eleven E6 files on the head with them: `95 passed in 19.48s`.
+- No real bug found.
+
 ## Next steps
 
 1. Done: MKC-436 red acceptance tests (test agent, 04.12.2026).
@@ -696,9 +720,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 22. Done: the docs-only gate on `19c4ff6` (exit 0), the push, the PR opened 19:21 CET (GitHub `createdAt` 2026-12-06T18:21:05Z, assignee `qamran`, `Closes #34`); #34, #514 and #515 `Testing`.
 23. Done: PR #522 review round 1: FAIL (findings 1–3, notes 1–2); #34, #514, #515 back to `In progress`.
 24. Done: rulings A17–A20 built (`run_stopped`, the charge of a failed call, the hold of a call in flight, `--max-eur` required outside `replay`); rows 216, 217, the runbook and the docstring updated.
-25. Next: the test agent's short mutation pass (about 10 mutants) on the fix; then the gate, the push, the body ("Review round 1") and `--pr 522`.
+25. Done: the test agent's short mutation pass on the fix (15 tried, 9 killed, 6 survived; with the gap tests 15 killed; section "Mutation pass, review round 1 (MKC-34)").
+26. Next: the gate, the push, the body ("Review round 1") and `--pr 522`.
 
 ## Recent log
+
+- **06.12.2026 19:54** Test agent (MKC-34): short mutation pass on `9ec33b2` (rulings A17–A20): 15 tried, 9 killed, 6 survived; gap tests `test_e6_review1_mutation_gaps.py` (8) kill all 6 (a replay miss charged, `model_error` before `run_stopped`, `stopped` as settled, the open-item check, `running` items, A20 only in `live`). No real bug. All eleven E6 files `95 passed in 19.48s`. Ready for gate.
 
 - **06.12.2026 19:42** Development agent (MKC-34): rulings A17–A20 built in `mkc.eval.e6` (`RunStopped` read from the run's state and items in `harness_extract`; the guard holds each call's bound until it returns and charges a failed call's bound; a lock guards the spend) and `cli.py` (`--max-eur` required outside `replay`); rows 216 (A17, A20, note 1 for MKC-365) and 217 (A18, A19), the runbook and the docstring updated. All ten E6 files `87 passed in 19.12s`. Ready for mutation.
 
