@@ -490,6 +490,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Recent log
 
+- **06.12.2026 10:34** Development agent (MKC-487): docs-fresh pass against the head: the backlog's as-built line gives the mutation result; the other touched doc lines (design rows 174, 175, 204–206, runbook resume and "Reading reports" lines) match the code.
+
 - **06.12.2026 10:34** Development agent (MKC-487): gate slot granted; `main` merge `eb50f79` recorded; ruling A8 copied; back-pointers on design rows 174 and 175 naming 204 and 205.
 
 - **06.12.2026 09:09** Test agent (MKC-487): mutation pass on `a642a25`: 27 tried, 23 killed, 4 survived (S6, C2, C8, R8); gap test `test_resume_hardening_487_mutation_gaps.py` (Ctrl-C after the commit releases the lease) kills C2; the other 3 equivalent or near-equivalent; no real bug. Ready for gate.

@@ -1255,7 +1255,7 @@ Coordinator tickets that change how the agents work, not the product.
 - **Test:** red first for 1–5 (`backend/tests/test_resume_hardening_487.py`, `backend/tests/eval/test_report_atomic_487.py`); no live call.
 - **Success criteria:**
   - [ ] Items 1–5 done or each closed with a reason.
-- **As built (decisions 204 and 205):** item 2 refuses rather than defaults (`resume_run` gets no settings); item 5 moves each file in with `os.link` (no overwrite, decision 175), and only the `.json` is never seen and then removed, so readers look only for `*.json` (runbook). Mutation pass by the test agent before the first push (decision 162).
+- **As built (decisions 204 and 205):** item 2 refuses rather than defaults (`resume_run` gets no settings); item 5 moves each file in with `os.link` (no overwrite, decision 175), and only the `.json` is never seen and then removed, so readers look only for `*.json` (runbook). Mutation pass by the test agent before the first push (decision 162): 27 mutants, 24 killed with one gap test (a Ctrl-C right after the inline lease's commit), 3 equivalent or near-equivalent.
 
 ### MKC-452: E8 form 422 instead of 500 for anchors
 
