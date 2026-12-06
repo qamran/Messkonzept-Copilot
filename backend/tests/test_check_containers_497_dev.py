@@ -28,6 +28,12 @@ import check_containers  # noqa: E402
         "apt-get upgrade -y -d",
         "apt-get upgrade -y --download-only",
         "apt-get upgrade -y --print-uris",
+        "apt-get upgrade -y --assume-no",
+        "apt-get upgrade -y --no-download",
+        "apt-get upgrade -y --trivial-only",
+        "apt-get -o APT::Get::Assume-No=true upgrade -y",
+        "apt-get -o APT::Get::Trivial-Only=true upgrade -y",
+        "apt-get -o APT::Get::Download=false upgrade -y",
         "apt-get -y",
     ],
 )

@@ -11,7 +11,8 @@
   `apt-get` whose sub-command (the first word that is not an option or an option's value) is
   `upgrade`, `dist-upgrade` or `full-upgrade`, with the word `-y`, none of `--dry-run`, `-s`,
   `--simulate`, `--just-print`, `--no-act`, `--recon`, `-d`, `--download-only`, `--print-uris`,
-  and no `-o`/`--option` setting `APT::Get::Simulate` or `APT::Get::Download-Only` (any value).
+  `--assume-no`, `--no-download`, `--trivial-only`, and no `-o`/`--option` setting of
+  `APT::Get::` `Simulate`, `Download-Only`, `Assume-No`, `Trivial-Only` or `Download` (any value).
   An `echo` of the text, an upgrade in a `RUN` of its own, an upgrade in the builder only,
   `apt-get install -y upgrade`, or a Dockerfile without the `AS runtime` marker fails.
 - MKC-497: the runtime stage is the Dockerfile's last stage (no `FROM` after it): the last stage
@@ -45,14 +46,16 @@ COPY_FROM_IMAGE = re.compile(r"^COPY\s+--from=(\S+)", re.I | re.M)
 USER = re.compile(r"^USER\s+(\S+)\s*$", re.I | re.M)
 SHELL_FORM = re.compile(r"^(CMD|ENTRYPOINT)\s+[^\[\s]", re.I | re.M)
 RUNTIME_FROM = re.compile(r"^FROM\s+.*\s+AS\s+runtime\s*$", re.I | re.M)
-# MKC-497: apt-get's flags that make an upgrade only simulate, download or print (no install).
+# MKC-497: apt-get's flags that make an upgrade simulate, download or print only, or stop it.
 SIMULATE_FLAGS = {"--dry-run", "-s", "--simulate", "--just-print", "--no-act", "--recon",
-                  "-d", "--download-only", "--print-uris"}
+                  "-d", "--download-only", "--print-uris", "--assume-no", "--no-download",
+                  "--trivial-only"}
 # apt-get options that take the next word as their value (`-o X`, `--option X`).
 VALUE_OPTIONS = {"-o", "--option", "-c", "--config-file", "-t", "--target-release",
                  "--default-release", "-a", "--host-architecture"}
-# A `-o` setting that makes the run simulate or only download, whatever its value.
-NO_INSTALL_SETTINGS = {"apt::get::simulate", "apt::get::download-only"}
+# A `-o` setting that can make the run install nothing, refused whatever its value.
+NO_INSTALL_SETTINGS = {"apt::get::simulate", "apt::get::download-only", "apt::get::assume-no",
+                       "apt::get::trivial-only", "apt::get::download"}
 UPGRADES = {"upgrade", "dist-upgrade", "full-upgrade"}
 
 
