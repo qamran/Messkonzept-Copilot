@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 06.12.2026, 23:26
+**Last updated:** 06.12.2026, 23:28
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -103,6 +103,7 @@ Three new files; no existing test changed (the E7 fixtures of `tests/eval/e7_fix
 
 - **Sub-issues:** MKC-58.1 (`#528`, the local provider and the extra) and MKC-58.2 (`#529`, E7's comparison and its CLI option); both assigned `qamran`, on the board `In progress`, linked to #58.
 - **MKC-58.1, the local provider (`mkc/models/`):** `client.py` gains `LOCAL` and `EmbedProvider` (`Provider | Literal["local"]`, so `PROVIDERS` is unchanged, C-6); `EmbeddingClient` takes an `EmbedProvider` and prices a `LOCAL` model at EUR 0 (`_cost_eur`), still live only (C-7). `providers.py`: `make_embed_factory` loads a local model on its first call and keeps it in the factory (never process-wide); `local_model_class` imports `sentence_transformers` with `importlib` only then (`ModelConfigError` with `uv sync --extra local-embeddings` without the extra); a failed load is a `ModelConfigError` naming the error class; `local_embed_call` encodes the texts as given, normalised, and checks count and length (`ModelError`).
+- **MKC-58.1, the extra (C-8):** `[project.optional-dependencies] local-embeddings = ["sentence-transformers==6.3.0"]` in `backend/pyproject.toml` (the version `uv lock` resolved, then pinned); `uv lock`: "Resolved 158 packages", `uv.lock` +626 lines, no line removed (no existing package moved; the new ones include `torch` 2.15.0, `transformers` 5.26.0, `numpy` 2.5.5 and the `nvidia-*` CUDA wheels of torch's Linux build). Checks: `uv sync --locked --dry-run` passes (only the project itself reinstalls); `uv export --frozen --no-dev --no-emit-project` (the image's set) and CI's `uv export --frozen --all-groups --no-emit-project` hold no `torch`, `transformers`, `sentence-transformers` or `nvidia-*` line, so the image and CI's `backend` and `dependency-scan` jobs never see the extra; CI's `uvx pip-audit@2.10.1 --strict --require-hashes --disable-pip` on that export: "No known vulnerabilities found"; the same with `--extra local-embeddings` added (for information; CI does not scan the extra): "No known vulnerabilities found". `tests/models/test_local_embeddings_extra.py`: "3 passed".
 
 ### MKC-452 (merged, PR #464, merge commit `26469cd`)
 
