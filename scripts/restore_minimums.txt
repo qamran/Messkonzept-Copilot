@@ -1,0 +1,14 @@
+# Row minimums for the monthly restore test (MKC-60, decision 228; runbook "Restore test").
+# One "table|minimum" line per table; `#` comments and blank lines are ignored.
+# scripts/check_restore_counts.py fails the restored dump when a table is missing or below
+# its minimum. A minimum of 0 still checks that the table was restored.
+# Raise a minimum when the production catalogue grows (a ticket PR; never lower one to
+# make a failed restore test pass).
+
+# The catalogue: production holds the 19 approved Berlin records (imported 02.12.2026).
+messkonzept|19
+messkonzept_revision|0
+
+# The gold set and the BDEW reference data: no production count is recorded yet.
+gold_item|0
+lbs_structure|0

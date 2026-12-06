@@ -242,6 +242,14 @@ jobs:
           cache-to: type=gha,scope=backend,mode=max
           # MKC-494: the runtime stage (its apt upgrade) is never taken from the cache.
           no-cache-filters: runtime
+      # MKC-60 (ruling G9): the restore test's docker tests (a throwaway Postgres, a fixture
+      # dump, a fake bucket); deselected in the backend job, which pulls no image.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.12.18"
+      - name: Restore test script with Docker (pytest -m docker)
+        working-directory: backend
+        run: uv sync --locked && uv run pytest -v -m docker tests/test_restore_test_60.py
 
   # MKC-9.4: lint the Helm chart, then install it on a throwaway kind cluster and check
   # /health, /api/version (this commit), the worker probe and a clean SIGTERM stop.
