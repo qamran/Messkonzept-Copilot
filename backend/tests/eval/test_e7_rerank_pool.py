@@ -156,7 +156,7 @@ def test_a_transient_rerank_error_falls_back_and_is_counted(
             key = f"{name}@{k}"
             assert report["metrics"][f"reranked.{key}"] == report["metrics"][f"hybrid.{key}"]
             assert report["metrics"][f"rerank_delta.{key}"] == 0
-    assert any("1 transient" in n and "rerank" in n.lower() for n in report["notes"])
+    assert any("rerank errors that kept the hybrid order: 1." in n for n in report["notes"])
 
 
 def test_no_fallback_is_counted_as_zero(

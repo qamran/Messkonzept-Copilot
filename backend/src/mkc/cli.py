@@ -628,17 +628,24 @@ def eval_e7(
     judge: Annotated[
         bool, typer.Option("--judge", help="Add faithfulness, relevancy, context precision.")
     ] = False,
+    rerank: Annotated[
+        bool, typer.Option("--rerank", help="Add the reranked arm and its delta to hybrid.")
+    ] = False,
 ) -> None:
     """E7, the RAG evaluation (MKC-52): precision@k and recall@k for hybrid, vector and
     keyword retrieval on the corpus of DATABASE_URL. `--judge` adds faithfulness, answer
     relevancy and context precision for the questions that name a record: the product's "ask
-    why" answers them and the `e7_judge` role judges, both through the model client. The query
-    embedder runs only with MKC_MODEL_MODE=live, so the whole command does. Exit 2 for a bad
-    set, 1 when a model, embedding or database call fails (nothing is written)."""
+    why" answers them and the `e7_judge` role judges, both through the model client. `--rerank`
+    (MKC-59) adds the reranked arm: each question's hybrid pool (MKC_RAG_RERANK_POOL) reranked
+    by the `rerank` role, cut to the largest k, and its delta to hybrid. The query embedder
+    runs only with MKC_MODEL_MODE=live, so the whole command does. Exit 2 for a bad set, 1 when
+    a prompt is missing or a model, embedding or database call fails (nothing is written); a
+    transient rerank error keeps that question's hybrid order and is counted."""
     from sqlalchemy.exc import SQLAlchemyError
 
     from mkc.eval import e7, e7_set
     from mkc.models.types import ModelConfigError, ModelError
+    from mkc.rag.answer import PromptUnavailableError
     from mkc.rag.embeddings import ProviderEmbedder
 
     path = questions or e7_set.SET_FILE
@@ -650,13 +657,15 @@ def eval_e7(
     if problems:
         raise _fail("set: " + "; ".join(problems), 2)
     settings = get_settings()
-    meter = e7.CallMeter() if judge else None
+    meter = e7.CallMeter() if judge or rerank else None
     try:
+        client = make_client(settings, [meter]) if meter is not None else None
+        # Before any spend: the rerank prompt is read here (MKC-59, ruling D12).
+        reranker = e7.model_reranker(client) if rerank and client is not None else None
         embedder = e7.make_embedder(settings)
         with _sessions()() as session:
-            client, answer = None, None
-            if meter is not None:
-                client = make_client(settings, [meter])
+            answer = None
+            if judge and client is not None:
                 answer = e7.why_answerer(
                     session,
                     loaded,
@@ -665,8 +674,17 @@ def eval_e7(
                     min_cosine=settings.rag_min_cosine,
                 )
             result = e7.run_e7(
-                session, loaded, split=split.value, embedder=embedder, client=client, answer=answer
+                session,
+                loaded,
+                split=split.value,
+                embedder=embedder,
+                client=client,
+                answer=answer,
+                reranker=reranker,
+                rerank_pool=settings.rag_rerank_pool,
             )
+    except PromptUnavailableError as error:  # names the prompt version, never a question
+        raise _fail(f"e7 not run, nothing written: {error}", 1) from error
     except ModelConfigError as error:  # a setup error: its message names the setting
         raise _fail(f"e7 not run, nothing written: {error}", 1) from error
     except (ModelError, SQLAlchemyError) as error:

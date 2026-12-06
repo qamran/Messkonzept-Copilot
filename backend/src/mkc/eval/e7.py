@@ -29,6 +29,16 @@ its own `record_key`, and a question without one is `no_record_key` before any o
 even when nothing was retrieved (MKC-436 item 6, decision 173). The judged metrics are means over
 the answered questions; the report counts the others by reason (`answers`).
 
+**The reranked arm** (MKC-59, decisions 225 and 226; only with a reranker, `mkc eval e7
+--rerank`): each question's hybrid pool (`retrieve` with `k` = `MKC_RAG_RERANK_POOL`, at least
+`max(K_VALUES)`) goes to `reranker(question, chunks)`, whose order is cut to `max(K_VALUES)`
+and scored like a mode (`reranked.*`); the report adds the delta to hybrid (`rerank_delta.*`,
+reranked minus hybrid). The other arms are unchanged. A `TransientModelError` of the reranker
+keeps that question's hybrid order and is counted (`rerank_fallbacks`); any other `ModelError`
+stops the run. `model_reranker` is the product's reranker (`mkc.rag.rerank.rerank_strict`,
+role `rerank`) as such a callable. The live delta and whether the switch is turned on are
+MKC-365's.
+
 No live call is needed to test this: the embedder and the model client are passed in.
 """
 
@@ -46,13 +56,20 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Session
 from sqlalchemy.types import BigInteger
 
-from mkc.config import Settings
+from mkc.config import Settings, get_settings
 from mkc.eval.e7_set import GoldKey, Question, QuestionSet
 from mkc.models.client import ModelClient
 from mkc.models.types import Message, Role, TransientModelError
 from mkc.rag import retriever
-from mkc.rag.answer import PROMPT_VERSION, UnknownRecordError, answer_why_sourced, load_prompt
+from mkc.rag.answer import (
+    PROMPT_VERSION,
+    Prompt,
+    UnknownRecordError,
+    answer_why_sourced,
+    load_prompt,
+)
 from mkc.rag.embeddings import ProviderEmbedder, QueryEmbedder
+from mkc.rag.rerank import RERANK_PROMPT, rerank_strict
 from mkc.rag.retriever import RetrievedChunk, retrieve
 
 K_VALUES = (1, 3, 5)
@@ -68,6 +85,11 @@ CONTEXT_PROMPT = "e7_context_precision.v1"
 JUDGE_PROMPTS = (FAITHFULNESS_PROMPT, RELEVANCY_PROMPT, CONTEXT_PROMPT)
 
 JUDGED_METRICS = ("faithfulness", "answer_relevancy", "context_precision")
+
+RERANKED = "reranked"
+"""The reranked arm's metric prefix (MKC-59)."""
+RERANK_DELTA = "rerank_delta"
+"""The prefix of reranked minus hybrid."""
 
 ANSWERED = "answered"
 NOT_RUN = "not_run"
@@ -317,6 +339,54 @@ class _Judge:
         return context_precision(verdicts)
 
 
+# --- the reranker (MKC-59) ------------------------------------------------------------------
+
+
+Reranker = Callable[[str, list[RetrievedChunk]], list[RetrievedChunk]]
+"""`reranker(question, pool) -> the pool in a new order` (the reranked arm)."""
+
+
+@dataclass(frozen=True)
+class ModelReranker:
+    """The product's reranker as a `Reranker`: `rerank_strict` with the loaded prompt, so a
+    `ModelError` reaches `run_e7` (a transient one falls back there, any other stops)."""
+
+    client: ModelClient
+    prompt: Prompt
+    prompt_version: str = RERANK_PROMPT
+
+    def __call__(self, question: str, chunks: list[RetrievedChunk]) -> list[RetrievedChunk]:
+        return rerank_strict(question, chunks, client=self.client, prompt=self.prompt)
+
+
+def model_reranker(client: ModelClient) -> ModelReranker:
+    """The reranked arm through `client` (role `rerank`). Reads the `rerank.v1` prompt now,
+    before any spend: `PromptUnavailableError` when it cannot (decision 226, ruling D12)."""
+    return ModelReranker(client, load_prompt(RERANK_PROMPT))
+
+
+@dataclass
+class _Rerank:
+    """The reranked arm of one run: the reranker, the pool size, the fallbacks so far."""
+
+    reranker: Reranker
+    pool: int
+    fallbacks: int = 0
+
+    def __call__(
+        self, session: Session, question: str, embedder: QueryEmbedder
+    ) -> list[RetrievedChunk]:
+        """The question's hybrid pool, reranked and cut to `max(K_VALUES)`; on a transient
+        error, the hybrid order (counted)."""
+        pool = retrieve(question, self.pool, session=session, embedder=embedder)
+        try:
+            ordered = self.reranker(question, pool)
+        except TransientModelError:
+            self.fallbacks += 1
+            ordered = pool
+        return ordered[: max(K_VALUES)]
+
+
 # --- the run --------------------------------------------------------------------------------
 
 
@@ -340,6 +410,10 @@ class E7Result:
     models: list[str] = field(default_factory=list)
     prompt_versions: list[str] = field(default_factory=list)
     spend_eur: Decimal = Decimal(0)
+    reranked: bool = False
+    """MKC-59: the run has the reranked arm (`reranked.*` in each question's metrics)."""
+    rerank_fallbacks: int = 0
+    """Questions whose reranker call failed transiently and kept the hybrid order."""
 
 
 _SOURCE_IDS = text(
@@ -349,24 +423,28 @@ _SOURCE_IDS = text(
 
 
 def _retrieval(
-    session: Session, item: Question, embedder: QueryEmbedder
+    session: Session, item: Question, embedder: QueryEmbedder, rerank: _Rerank | None = None
 ) -> tuple[dict[str, float | None], list[RetrievedChunk]]:
-    """The question's metrics per mode and its hybrid chunks."""
+    """The question's metrics per mode (and for the reranked arm, with `rerank`) and its
+    hybrid chunks."""
     found = {
         mode: retrieve(item.question, max(K_VALUES), session=session, embedder=embedder, mode=mode)
         for mode in MODES
     }
-    ids = sorted({chunk.chunk_id for chunks in found.values() for chunk in chunks})
+    arms: dict[str, list[RetrievedChunk]] = dict(found)
+    if rerank is not None:
+        arms[RERANKED] = rerank(session, item.question, embedder)
+    ids = sorted({chunk.chunk_id for chunks in arms.values() for chunk in chunks})
     sources: dict[int, str] = {}
     if ids:
         sources = {row.id: row.source_id for row in session.execute(_SOURCE_IDS, {"ids": ids})}
     gold = item.gold_keys
     metrics: dict[str, float | None] = {}
-    for mode in MODES:
-        keys = [(sources[chunk.chunk_id], chunk.source_ref) for chunk in found[mode]]
+    for arm, chunks in arms.items():
+        keys = [(sources[chunk.chunk_id], chunk.source_ref) for chunk in chunks]
         for k in K_VALUES:
-            metrics[f"{mode}.precision@{k}"] = precision_at_k(keys, gold, k)
-            metrics[f"{mode}.recall@{k}"] = recall_at_k(keys, gold, k)
+            metrics[f"{arm}.precision@{k}"] = precision_at_k(keys, gold, k)
+            metrics[f"{arm}.recall@{k}"] = recall_at_k(keys, gold, k)
     return metrics, found["hybrid"]
 
 
@@ -407,17 +485,25 @@ def run_e7(
     embedder: QueryEmbedder,
     client: ModelClient | None = None,
     answer: Answerer | None = None,
+    reranker: Reranker | None = None,
+    rerank_pool: int | None = None,
 ) -> E7Result:
     """E7 on the questions of `split`. The judged metrics run only with both `client` and
     `answer`. A transient model error in one question's answer or judge calls marks that
     question `error` (not retried); any other `ModelError` (a setup error, a replay miss)
-    stops the run."""
+    stops the run. With `reranker`, the reranked arm (MKC-59) on a pool of `rerank_pool`
+    (None: `MKC_RAG_RERANK_POOL`; at least `max(K_VALUES)`): its transient errors keep the
+    hybrid order and are counted, any other `ModelError` stops the run too."""
     items = [item for item in questions.items if item.split == split]
     judge = _Judge(client, embedder) if client is not None and answer is not None else None
+    rerank = None
+    if reranker is not None:
+        size = get_settings().rag_rerank_pool if rerank_pool is None else rerank_pool
+        rerank = _Rerank(reranker, max(size, max(K_VALUES)))
     results: list[QuestionResult] = []
     versions: set[str] = set()
     for item in items:
-        metrics, hybrid = _retrieval(session, item, embedder)
+        metrics, hybrid = _retrieval(session, item, embedder, rerank)
         state: str = NOT_RUN
         judged: dict[str, float | None] = {}
         if judge is not None and answer is not None:
@@ -432,14 +518,20 @@ def run_e7(
                 judged=judged,
             )
         )
+    if judge is not None:
+        versions |= set(JUDGE_PROMPTS)
+    if isinstance(reranker, ModelReranker):
+        versions.add(reranker.prompt_version)
     return E7Result(
         split=split,
         questions=results,
         gold_unverified=sum(slot.verified is None for item in items for slot in item.gold),
         judged=judge is not None,
         models=sorted(judge.models) if judge else [],
-        prompt_versions=sorted(versions | set(JUDGE_PROMPTS)) if judge else [],
+        prompt_versions=sorted(versions),
         spend_eur=judge.spend_eur if judge else Decimal(0),
+        reranked=rerank is not None,
+        rerank_fallbacks=rerank.fallbacks if rerank is not None else 0,
     )
 
 
@@ -475,6 +567,16 @@ def e7_report(
         for k in K_VALUES
         for name in ("precision", "recall")
     }
+    if result.reranked:
+        for k in K_VALUES:
+            for name in ("precision", "recall"):
+                key = f"{name}@{k}"
+                reranked = _mean([q.retrieval[f"{RERANKED}.{key}"] for q in scored])
+                hybrid = metrics[f"hybrid.{key}"]
+                metrics[f"{RERANKED}.{key}"] = reranked
+                metrics[f"{RERANK_DELTA}.{key}"] = (
+                    None if reranked is None or hybrid is None else reranked - hybrid
+                )
     for name in JUDGED_METRICS:
         metrics[name] = _mean([q.judged.get(name) for q in answered])
     top = max(K_VALUES)
@@ -483,6 +585,7 @@ def e7_report(
         spend += Decimal(str(embedding_eur))
     models = sorted(calls.models) if calls is not None else list(result.models)
     answers = dict(Counter(q.answer for q in questions)) if result.judged else {}
+    rerank = {"rerank_fallbacks": result.rerank_fallbacks} if result.reranked else {}
     return {
         "suite": "e7",
         "split": result.split,
@@ -494,6 +597,7 @@ def e7_report(
         "set_sizes": {"questions": len(questions), "scored": len(scored)},
         "gold_unverified": result.gold_unverified,
         "answers": answers,
+        **rerank,
         "notes": _notes(result, len(scored), answers, embedding_eur),
         "metrics": metrics,
         "cases": [
@@ -544,6 +648,13 @@ def _notes(
             'Under `mkc eval e7 --judge` the answers are the product\'s "ask why", run '
             "without a decision client: the injection guard is not run, so its effect on "
             "the answers is not measured."
+        )
+    if result.reranked:
+        notes.append(
+            "Reranked: each question's hybrid pool reordered by the reranker (MKC-59) and cut "
+            f"to {top}, scored like a mode; rerank_delta is reranked minus hybrid. "
+            f"Transient rerank errors that kept the hybrid order: {result.rerank_fallbacks}. "
+            "The live delta and whether MKC_RAG_RERANK is switched on are MKC-365's."
         )
     if embedding_eur is None:
         notes.append("Spend: the query embeddings are not counted.")
