@@ -94,7 +94,7 @@ describe('loadReports (MKC-42)', () => {
   it('parses every file', async () => {
     const files = Object.fromEntries(ALL.map((f) => [REPORTS + f.file, text(f)]))
     const suites = (await lib()).loadReports(files).map((r) => r.suite)
-    expect(suites.sort()).toEqual(['e1', 'e2', 'e3', 'e4', 'e5', 'e7', 'e8', 'e9'])
+    expect(suites.sort()).toEqual(['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9'])
   })
 
   it('fails naming the one file that does not parse', async () => {

@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import type { ComponentType } from 'react'
 import { describe, expect, it } from 'vitest'
 
-import { E1, E2, E3, E4, E5, E9, text, type ReportFixture } from '@/test/evalReportFixtures'
+import { E1, E2, E3, E4, E5, E6, E9, text, type ReportFixture } from '@/test/evalReportFixtures'
 
 // MKC-42 red tests (test agent), ruling F2. Pinned (handoff/lane-f.md, "Pinned interfaces
 // (MKC-42)"): `EvalReportsPage` from `@/pages/EvalReportsPage` takes `reports` (the parsed
@@ -90,6 +90,20 @@ describe('EvalReportsPage (MKC-42)', () => {
     expect(e5).toHaveTextContent(/models?:?\s*none/i)
     expect(e5).toHaveTextContent(/split:?\s*synthetic/i)
     expect(e5).toHaveTextContent(/EUR\s*0(?![.\d])/)
+  })
+
+  it('shows an E6 report (from MKC-365) with both model ids, while the gate has none', async () => {
+    await show(E6)
+    const e6 = region('E6')
+    expect(e6).toHaveTextContent('openrouter:vendor/model-cheap')
+    expect(e6).toHaveTextContent('openrouter:vendor/model-strong')
+    expect(e6).toHaveTextContent(/EUR\s*0\.004321/)
+    expect(e6).toHaveTextContent(/keys\s*13/)
+    expect(e6).toHaveTextContent(/e2_cases\s*11/)
+    expect(e6).toHaveTextContent(/candidates\s*4/)
+    expect(e6).toHaveTextContent(/06\.12\.2026\s*18:45/)
+    expect(e6).not.toHaveTextContent(/no report yet/i)
+    expect(region('Gate')).toHaveTextContent(/no report yet/i)
   })
 
   it('renders every report shape without "undefined" or "[object Object]"', async () => {

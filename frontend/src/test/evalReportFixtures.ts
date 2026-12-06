@@ -92,6 +92,27 @@ export const E5: ReportFixture = {
   },
 }
 
+/** E6 (e6.py; none committed until MKC-365): two models, a six-decimal spend, `not_run`. */
+export const E6: ReportFixture = {
+  file: '061220261845-e6.json',
+  report: {
+    suite: 'e6',
+    split: 'dev',
+    models: ['openrouter:vendor/model-cheap', 'openrouter:vendor/model-strong'],
+    prompt_versions: ['infer_lbs.v1'],
+    model_mode: 'replay',
+    spend_eur: '0.004321',
+    set_sizes: { keys: 13, e2_cases: 11, candidates: 4 },
+    max_eur: 0.5,
+    not_run: ['infer_lbs:strong'],
+    notes: [],
+    cases: [
+      { key: 'infer_lbs:cheap', role: 'infer_lbs', model: 'cheap', status: 'ran', accuracy: 0.8, calls: 11, cost_eur: '0.001100', latency_ms: 900 },
+      { key: 'infer_lbs:strong', role: 'infer_lbs', model: 'strong', status: 'max_eur', accuracy: null, calls: 0, cost_eur: '0.000000', latency_ms: 0 },
+    ],
+  },
+}
+
 /** E7 (`e7_report`): spend a string from a Decimal. */
 export const E7: ReportFixture = {
   file: '051220261200-e7.json',
@@ -144,8 +165,8 @@ export const E9: ReportFixture = {
   },
 }
 
-/** No E6 fixture: E6 and the gate have no report until MKC-365 (ruling F2). */
-export const ALL: ReportFixture[] = [E1, E2, E3, E4, E5, E7, E8, E9]
+/** No gate fixture: the gate writes no report file (`gate.py` keeps eval/gate/baseline.json). */
+export const ALL: ReportFixture[] = [E1, E2, E3, E4, E5, E6, E7, E8, E9]
 
 /** The file text a runner writes: indented JSON and a final newline. */
 export function text(fixture: ReportFixture): string {
