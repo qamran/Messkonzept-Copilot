@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 15:24
+**Last updated:** 06.12.2026, 15:25
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -47,12 +47,14 @@ Lane M rulings:
 - **Scope:** feature 76. Success criteria: the tools `list_operators`, `get_concept`, `compare_by_lbs`, read-only; security notes (confused deputy, rate limits) in the README; tested with an MCP client.
 #### Red tests (MKC-54, test agent)
 
-- **Red head:** `51b9622` (red commits `e6a9673`, `e0afd73`, `51b9622`). `e6a9673` has 452 insertions (over 200 lines: disclose in the PR body).
-- **Command:** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_m uv run pytest tests/mcp_server -q -p no:cacheprovider`: `49 failed, 1 passed in 5.26s`. `uv run ruff check` and `ruff format --check` on `tests/mcp_server` pass.
+- **Red head:** `cf1dfa7` (red commits `e6a9673`, `e0afd73`, `51b9622`, `cf1dfa7`). `e6a9673` has 452 insertions (over 200 lines: disclose in the PR body).
+- **Command:** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_m uv run pytest tests/mcp_server -q -p no:cacheprovider`: `49 failed, 1 passed in 4.73s` at `cf1dfa7`. `uv run ruff check` (`All checks passed!`) and `ruff format --check` (`6 files already formatted`) on `tests/mcp_server`.
 - **Database:** "against `mkc_lane_m`" (M6) is read as "against the Postgres server in `DATABASE_URL`": the root `db_url` fixture makes a throwaway `mkc_test_<random>` database there, `engine` migrates and empties it, and the stdio test passes its URL to the server subprocess. The lane database itself is never seeded or emptied (CI has no `mkc_lane_m`).
 - **Red on `mkc.mcp_server` missing (36):** `test_catalogue_tools.py` (34: outputs, citations, data notice, only committed records, strict inputs, read-only sessions, tables read) and `test_limits_and_cli.py`'s two `CallLimit` tests.
-- **Red on the `mcp` SDK missing (4):** `test_stdio_server.py` (`ModuleNotFoundError: No module named 'mcp'`); once `mcp` is a dependency they fail on the missing `mcp serve` command.
-- **Red on the setting missing (4):** `mcp_max_calls_per_session` (default, environment, positive: `extra_forbidden` or no attribute).
+- **Red on the `mcp` SDK missing (4):** `test_stdio_server.py` (`ModuleNotFoundError: No module named 'mcp'`). A trial with `uv run --with mcp` (mcp 2.3.0, nothing added to `pyproject.toml` or `uv.lock`): the first test fails fast with `mcp.shared.exceptions.MCPError: Connection closed` (`1 failed in 7.62s`), as the server process exits on the missing `mcp` command.
+- **SDK checked (scratch toy server, mcp 2.3.0):** `FastMCP` is now `mcp.server.mcpserver.MCPServer`; the fields are snake case (`is_error`, `structured_content`, `input_schema`; the tests fall back to 1.x camel case); `Field(min_length=13, max_length=13, pattern=...)` puts `maxLength` in the schema; an int code and a missing argument are tool errors; an unknown argument is **ignored** by default (the tests want an error: forbid extras); an unexpected exception reaches the client only as `Error executing tool <name>` without its message (the limit error must name "limit": raise the SDK's `ToolError`); a call refused on its arguments never reaches the tool function, so counting it toward the limit needs a count outside the function.
+- **Read-only probe checked (scratch, `mkc_lane_m`, reads only):** the `statements` fixture records `off` for a plain session and `on` after `SET TRANSACTION READ ONLY` and with `execution_options(postgresql_readonly=True)`; the outer result stays readable.
+- **Red on the setting missing (4):** `mcp_max_calls_per_session`: 2 `AttributeError` (default, environment), 2 `ValidationError` `extra_forbidden` (positive, 0 and -1).
 - **Red on the CLI (2):** `No such command 'mcp'`.
 - **Red on the README (3):** its last `## ` heading is "Where to find things", not "MCP server".
 - **Green guard (1):** `test_readme_section.py::test_check_readme_still_passes`.
@@ -64,7 +66,7 @@ Lane M rulings:
 - `mkc.mcp_server.limits`: `CallLimit(max_calls).spend()` raises `CallLimitExceeded` from call `max_calls + 1` on.
 - Setting `mcp_max_calls_per_session` (env `MKC_MCP_MAX_CALLS_PER_SESSION`), a positive int; `.env.example` gets the line (`test_config.py` reads the file as it is).
 - CLI: `mkc mcp serve`, no `--transport`, `--host` or `--port`. The stdio test starts `python -c "from mkc.cli import app; app()" mcp serve` with `cwd=backend/`.
-- Over MCP: exactly the three tools; every string input has `maxLength` in its schema (`code`: 13); an int code, an unknown argument and a missing one are tool errors (FastMCP ignores extra arguments by default: forbid them); every call counts toward the limit, a refused one too; the error past the limit names "limit".
+- Over MCP: exactly the three tools; every string input has `maxLength` in its schema (`code`: 13); an int code, an unknown argument and a missing one are tool errors (the SDK ignores them by default: forbid them); every call counts toward the limit, a refused one too; the error past the limit names "limit".
 
 ## Next steps
 
@@ -72,6 +74,7 @@ Lane M rulings:
 
 ## Recent log
 
+- **06.12.2026 15:25** Red head `cf1dfa7`: `49 failed, 1 passed in 4.73s` on `tests/mcp_server`; SDK and read-only probe findings recorded (test agent); the development agent is next.
 - **06.12.2026 15:24** Red tests fixed for `mcp` 2.3.0 (the latest stable; snake-case fields with a 1.x fallback) after a trial run with `uv run --with mcp` (no dependency added); the tables test asserts that SELECTs were captured (test agent).
 - **06.12.2026 15:19** Red head `51b9622`: `49 failed, 1 passed in 5.26s` on `tests/mcp_server` (test agent); the development agent is next.
 - **06.12.2026 15:18** Red tests 3 of 3 committed: `test_stdio_server.py` (the server over stdio with the SDK client; test agent).
