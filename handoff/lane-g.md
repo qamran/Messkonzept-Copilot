@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-497 upgrade rule gaps; MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 06.12.2026, 09:10
+**Last updated:** 06.12.2026, 09:49
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -36,10 +36,11 @@ Lane G rulings:
 - **G4.** Grants: `scripts/check_containers.py` and its tests, `docs/251120261645-runbook.md` (that bullet), design section 18 (row 195's limits or rows from 213), the backlog's MKC-497 entry, this file.
 - **G5.** No mutation pass (one check script, decision 162). After the build the development agent reports "ready for gate".
 - **G6.** (The coordinator's answer to the test agent, 06.12.2026.) The reading is right: `dist-upgrade` and `full-upgrade` are real upgrade runs and must pass (G1); keep `test_dist_and_full_upgrade_pass`. The unpinned spellings (`-oAPT::Get::Simulate=true`, `--option ...`, `Simulate=1`/`yes`) are refused if the parser handles them cleanly; otherwise listed in the known limits with the reason. The red commit `767770a` (265 lines by the gate's count) is disclosed in the PR body.
+- **G7.** (The coordinator, after PR review round 1 FAIL, comment 7454628236, 06.12.2026.) Fix red first: F1 `-o=<setting>` is read as `-o <setting>`; F2 the words are shell-unquoted before they are judged (quoted or escaped flags and `-o "KEY=VAL"` are judged like plain ones; a quoted value with spaces is no longer a limit); F3 long options match case-insensitively (also `--OPTION=` and the `-o` keys); F4 `$VAR` expansion and `; true` and other shell control forms beside `|| true` listed in row 213 (4); note 1 leading whitespace stripped when reading Dockerfile lines (an indented `FROM` counts); note 2 row 213 (4) says `-o` settings outside the listed keys are not judged; note 4 the coordinator's merge of `main` at `4fc9599` recorded. Row 213, the docstring, the backlog's "As built" line and "Known limits" in step. No mutation pass. No gate or push until the coordinator grants the slot; no new merge of `main`.
 
 ## In progress
 
-### MKC-497 (`#497`, `Testing`; PR open, the review next)
+### MKC-497 (`#497`, `In progress`; review round 1 FAIL, the fix built)
 
 - **Scope:** PR #496 review comment 7439369183, non-blocking notes 1, 3 and 5 (items 1–3 of the ticket).
 
@@ -64,9 +65,10 @@ Lane G rulings:
 - **Item 1 (G1, G6):** `check_containers._is_upgrade` reads `apt-get`'s sub-command through the new `_apt_options`/`_apt_subcommand` (the first word that is not an option or the value of `-o`, `--option`, `-c`, `--config-file`, `-t`, `--target-release`, `--default-release`, `-a`, `--host-architecture`); it must be `upgrade`, `dist-upgrade` or `full-upgrade`, with `-y`. Refused: `--no-act`, `--recon`, `-d`, `--download-only`, `--print-uris` added to the simulate flags, and any `-o` setting (`-o X`, `-oX`, `--option X`, `--option=X`) of `APT::Get::Simulate` or `APT::Get::Download-Only`, case-insensitive, whatever its value. The development agent's own cases (G6's unpinned spellings, other `-o` options before the sub-command): `backend/tests/test_check_containers_497_dev.py`, red first: `13 failed, 6 passed in 0.25s`. Then `--assume-no`, `--no-download`, `--trivial-only` and the `-o` settings `APT::Get::Assume-No`, `Trivial-Only` and `Download` (any value) are refused too, as runs that can install nothing: red first, `6 failed, 19 passed in 0.21s`. After the advisor's review: a cluster of short flags beside a separate `-y` (`-y -qs`, `-qd`, `-sq`) passed; now any single-dash word of more than one letter other than an attached `-o` is refused (`_refused_flag`); flags are matched by the name before `=` (`--simulate=true`, `--dry-run=yes`, `-s=1`); `-h`, `--help`, `-v`, `--version` and the `-o` setting `APT::Get::Print-URIs` are refused; red first, `11 failed, 25 passed in 0.27s`.
 - **Item 2 (G2):** `_stage_after_runtime` finds a `FROM` line after `FROM ... AS runtime` (comments stripped first, as before); `backend_problems` then gives `backend/Dockerfile: the runtime stage must be the last stage (the built image); a FROM follows 'AS runtime'`. No `target` is set in the build steps, so the last stage is the built image. The docstring names both MKC-497 rules.
 - **Item 3 (G3):** the runbook bullet "When the scan fails on a package with a fix" (section "Image scan and security updates") keeps "never lower `--fail-on`" and lists the steps: read the package and fixed version; a fix in trixie-security: rerun the `image` job (the runtime stage's upgrade picks it up); a newer base digest with the fix: bump both stages' `@sha256:` digest in a ticket PR; neither: wait, the PR stays red. `python scripts/check_runbook.py` exits 0.
+- **Review round 1 fix (G7):** `_is_upgrade` shell-unquotes the words first (`shlex.split`; an unbalanced quote fails), so `'-s'`, `"--simulate"`, `\-s` and `-o "APT::Get::Simulate=true"` are judged like plain words (F2); `_apt_options` reads `-o=X` as the setting `X` (F1) and lower-cases long options before matching (`--SIMULATE`, `--No-Act`, `--OPTION=`, F3); `_lines` strips leading whitespace, so an indented `FROM runtime AS later` fails (note 1). Red first on the old code: `18 failed, 41 passed in 0.52s` (two of the new refused cases, `"upgrade" -y "--no-act"` and `--OPTION APT::Get::Simulate=true`, were already refused for another reason: the sub-command was not `upgrade`).
 - **Docs:** design section 18 rows 213 (item 1, amends 195 (2), with the known limits in (4)) and 214 (item 2, amends 195 (1)); 215 not used; row 195 points to both. The backlog's new `### MKC-497` entry before "Coverage check". The runbook bullet (item 3).
 - **No test agent test changed.**
-- **Checks, from `backend/`:** `uv run pytest tests/test_check_containers*.py tests/test_mutation_gaps_494.py -q -p no:cacheprovider`: `93 passed in 0.47s`; `tests/test_check_go_no_go.py tests/test_vercel_production_only.py` (read the backlog or runbook): `55 passed in 1.42s`; `uv run ruff check ../scripts/check_containers.py tests/test_check_containers_497_dev.py`: `All checks passed!`; `ruff format --check` on the two 497 test files: `2 files already formatted`. From the worktree root, `python scripts/check_containers.py` exits 0, and every `python scripts/check_*.py` exits 0.
+- **Checks, from `backend/`:** `uv run pytest tests/test_check_containers*.py tests/test_mutation_gaps_494.py -q -p no:cacheprovider`: `116 passed in 0.76s`; `tests/test_check_go_no_go.py tests/test_vercel_production_only.py` (read the backlog or runbook): `55 passed in 1.42s`; `uv run ruff check ../scripts/check_containers.py tests/test_check_containers_497_dev.py`: `All checks passed!`; `ruff format --check` on the two 497 test files: `2 files already formatted`. From the worktree root, `python scripts/check_containers.py` exits 0, and every `python scripts/check_*.py` exits 0.
 
 #### Known limits (MKC-497, decision 213 (4))
 
@@ -92,7 +94,7 @@ Lane G rulings:
 
 ## Next steps
 
-1. MKC-497: the review agent's (Fable) verdict on the PR, once its checks are green.
+1. MKC-497: the review round 1 fix (G7) is built; when the coordinator grants the gate slot: docs-fresh pass, the gate, push, PR body update (which forms are refused, which are limits), `#497` to `Testing`.
 
 ## MKC-494 history (wave 13; PR #496 merged 05.12.2026 15:11 as `268e351`)
 
@@ -609,6 +611,8 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **06.12.2026 09:49** Development agent (MKC-497): the review round 1 fix (G7) built red first: F1 `-o=X`, F2 shell-unquoting, F3 case-insensitive long options, note 1 indented `FROM`; `116 passed`. Docs next; no gate, no push until the slot is granted.
+- **06.12.2026 09:15** Coordinator (MKC-497): merged `main` (PR #503) into the branch as `4fc9599` (09:15:04). Review round 1 on `4fc9599`: FAIL (comment 7454628236: F1–F4 on item 1; items 2 and 3 met); `#497` back to `In progress`.
 - **06.12.2026 09:10** Development agent (MKC-497): docs-fresh pass over every touched doc line, this file and the PR body draft against `5a5c095`: nothing drifted. The full gate on `5a5c095` passed (`=== 4079 passed, 5 skipped, 24 deselected, 7 warnings in 737.54s (0:12:17) ====`; `pre-PR gate: all steps passed`); `pr_docs_report.py --body` exit 0; `5a5c095` pushed; the PR opened (GitHub `createdAt` 08:10:16Z, 09:10:16 CET), assigned to `qamran`; `#497` set to `Testing`.
 - **06.12.2026 08:42** Development agent (MKC-497): the advisor's review found a false pass left (`apt-get -y -qs upgrade`); clusters of short flags, `=value` flags, help/version and `Print-URIs` now refused (red first); decision 213 and the backlog's entry updated; the runbook's section heading restored (ruling G4 grants only the bullet). Note for the PR body: `a647e94` (a docs commit) also carries a one-line E501 wrap of a message in `scripts/check_containers.py`. `93 passed` across the check_containers test files.
 - **06.12.2026 08:39** Development agent (MKC-497): built test-first: the upgrade rule reads `apt-get`'s sub-command and refuses the simulate, download-only and stop forms (decision 213), the runtime stage must be the last stage (decision 214), the runbook bullet says what to do; design rows 213 and 214 (215 not used), the backlog's entry. `82 passed` across the check_containers test files. Ready for the gate; no gate run, no push.

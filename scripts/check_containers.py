@@ -29,6 +29,7 @@ Usage: python scripts/check_containers.py  (exit code 0 = ok, 1 = problems)
 """
 
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -94,16 +95,19 @@ def _apt_options(words: list[str]) -> tuple[str | None, list[str], list[str]]:
     flags: list[str] = []
     rest = iter(words[1:])
     for word in rest:
-        if word in VALUE_OPTIONS:
+        # apt matches long options without regard to case (PR #504 review, F3).
+        name = word.lower() if word.startswith("--") else word
+        if name in VALUE_OPTIONS:
             value = next(rest, "")
-            if word in ("-o", "--option"):
+            if name in ("-o", "--option"):
                 settings.append(value)
-        elif word.startswith("--option="):
-            settings.append(word.removeprefix("--option="))
-        elif word.startswith("-o") and not word.startswith("--"):
-            settings.append(word[2:])
-        elif word.startswith("-"):
-            flags.append(word)
+        elif name.startswith("--option="):
+            settings.append(word[len("--option="):])
+        elif name.startswith("-o"):
+            # `-oX` and apt-get's own synopsis spelling `-o=X` (F1).
+            settings.append(word[2:].removeprefix("="))
+        elif name.startswith("-"):
+            flags.append(name)
         elif command is None:
             command = word
     return command, settings, flags
@@ -128,8 +132,14 @@ def _is_upgrade(words: list[str]) -> bool:
     """A real `apt-get upgrade`/`dist-upgrade`/`full-upgrade -y` run (MKC-497).
 
     The sub-command counts, not any word `upgrade` (`apt-get install -y upgrade` fails); a
-    flag or `-o` setting that only simulates or downloads fails.
+    flag or `-o` setting that only simulates or downloads fails. The words are shell-unquoted
+    first, as apt gets them (`'-s'`, `"--simulate"`, `\\-s` are `-s`; F2); an unbalanced quote
+    fails.
     """
+    try:
+        words = shlex.split(" ".join(words))
+    except ValueError:
+        return False
     if words[:1] != ["apt-get"] or "-y" not in words:
         return False
     command, settings, flags = _apt_options(words)
@@ -160,7 +170,10 @@ def _apt_run_ok(commands: list[list[str]]) -> bool:
 
 
 def _lines(text: str) -> str:
-    return "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    """The non-comment lines, leading whitespace stripped: Docker ignores it before an
+    instruction, so an indented `FROM` is still a stage (MKC-497, PR #504 review note 1)."""
+    return "\n".join(line.lstrip() for line in text.splitlines()
+                     if not line.lstrip().startswith("#"))
 
 
 def _base_problems(rel: str, text: str, min_stages: int) -> list[str]:
