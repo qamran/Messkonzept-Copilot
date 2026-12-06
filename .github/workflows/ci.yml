@@ -284,11 +284,33 @@ jobs:
           MKC_COMMIT: ${{ github.sha }}
         run: bash scripts/kind_smoke.sh
 
+  # MKC-35: the CI eval gate (decisions 55, 219 to 221). Always runs (a required check):
+  # `mkc eval gate` reads the PR's changed files and skips at EUR 0 unless a watched path
+  # changed (the list lives in the gate module); the PR body comes from the event file.
+  # Until MKC-365 records the baseline it says "not armed" and passes; no live call here.
+  eval-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # the diff needs the PR's base
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.12.18"
+      - run: uv sync --locked
+      - name: Eval gate
+        run: uv run mkc eval gate --base origin/main --event "$GITHUB_EVENT_PATH"
+
   # MKC-8.4: push the backend image to GHCR. Only on a push to main in the home repo
   # (Actions also run on the Turing mirror, which must not push). The only job with a
   # write permission (packages: write); it logs in with github.token, not a stored secret.
   publish:
-    needs: [backend, frontend, gitleaks, dependency-scan, docs, image, kind]
+    needs: [backend, frontend, gitleaks, dependency-scan, docs, image, kind, eval-gate]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'qamran/Messkonzept-Copilot'
     runs-on: ubuntu-24.04
     timeout-minutes: 30

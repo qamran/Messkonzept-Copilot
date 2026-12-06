@@ -50,6 +50,11 @@
   so the runtime stage, with its `apt-get upgrade -y` (MKC-492), is built fresh as the
   scanned image is, while the builder stage keeps the cache. A commented-out line or a
   `no-cache-filters` text in another step does not count.
+- MKC-35 (decision 221): the `eval-gate` job is required and always runs (no job-level
+  `if:`, no `continue-on-error`), so it can be a required check. It runs `mkc eval gate`
+  with the event file (`GITHUB_EVENT_PATH`) and `fetch-depth: 0`, never `--live` (the live
+  path stays off until MKC-365). No line of `ci.yml` reads
+  `github.event.pull_request.body` (untrusted text; the gate reads the event file).
 
 Usage: python scripts/check_workflows.py  (exit code 0 = ok, 1 = problems)
 """
@@ -65,7 +70,10 @@ CD = WORKFLOWS / "cd.yml"
 CD_TRIGGER = "on:\n  push:\n    branches: [main]\n"
 HOME_GUARD = "github.repository == 'qamran/Messkonzept-Copilot'"
 DEPLOY_TESTS = ["scripts/test_mkc_deploy.sh", "scripts/test_cd_deploy.sh"]
-REQUIRED_JOBS = ["backend", "frontend", "gitleaks", "dependency-scan", "docs", "image", "kind"]
+REQUIRED_JOBS = [
+    "backend", "frontend", "gitleaks", "dependency-scan", "docs", "image", "kind", "eval-gate",
+]
+EVAL_GATE = "eval-gate"
 IMAGE_STEPS = {
     "scripts/compose_smoke.sh": "run the Compose smoke test",
     "grype": "scan the image with Grype",
@@ -202,6 +210,7 @@ def problems(root: Path = ROOT) -> list[str]:
     if "gitleaks" in jobs:
         found += gitleaks_problems(ci.read_text(encoding="utf-8"))
     found += _publish_needs_problems(ci.read_text(encoding="utf-8"))
+    found += eval_gate_problems(ci.read_text(encoding="utf-8"))
     found += build_cache_problems(ci.read_text(encoding="utf-8"))
     ci_text = _strip_comments(ci.read_text(encoding="utf-8"))
     found += [f"{CI.as_posix()}: must run {test}" for test in DEPLOY_TESTS if test not in ci_text]
@@ -454,6 +463,32 @@ def build_cache_problems(text: str) -> list[str]:
                 found.append(f"{CI.as_posix()}: job '{job}': the backend build-push step with "
                              "cache-from needs 'no-cache-filters: runtime' (the apt upgrade "
                              "is never taken from the cache)")
+    return found
+
+
+def eval_gate_problems(text: str) -> list[str]:
+    """The eval gate (MKC-35) always runs, reads the event file and stays off the live path."""
+    code = _strip_comments(text)
+    found: list[str] = []
+    if "github.event.pull_request.body" in code:
+        found.append(f"{CI.as_posix()}: reads github.event.pull_request.body; the job "
+                     f"'{EVAL_GATE}' reads the PR body from the event file")
+    job = _strip_comments(job_text(text, EVAL_GATE))
+    if EVAL_GATE not in ci_jobs(text):
+        return found
+    where = f"{CI.as_posix()}: job '{EVAL_GATE}'"
+    if re.search(r"^    if:", job, re.MULTILINE):
+        found.append(f"{where}: must always run (no job-level 'if:'), it is a required check")
+    if "continue-on-error" in job:
+        found.append(f"{where}: must not set continue-on-error (a failed gate must fail)")
+    if not re.search(r"\bmkc eval gate\b", job):
+        found.append(f"{where}: must run 'mkc eval gate'")
+    if "GITHUB_EVENT_PATH" not in job:
+        found.append(f"{where}: must pass the event file ('--event \"$GITHUB_EVENT_PATH\"')")
+    if not re.search(r"^\s*fetch-depth:\s*0\b", job, re.MULTILINE):
+        found.append(f"{where}: needs 'fetch-depth: 0' to diff against the PR's base")
+    if re.search(r"--live\b", job):
+        found.append(f"{where}: must not run the live path ('--live') until MKC-365 arms it")
     return found
 
 
