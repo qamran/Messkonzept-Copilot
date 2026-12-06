@@ -24,8 +24,11 @@ cost and latency per model and role. The candidates and the subset are kept in t
   not known in advance: no provider call sets an output-token limit (decision 217).
 - **Errors:** a replay miss marks that candidate `replay_miss` and the run goes on; a setup
   error (`ModelConfigError`, a refused key among them) ends the run; any other error of a
-  model call marks that candidate `model_error` (its class only in the note) and the run goes
-  on. The guard sees each error even when the extraction arm swallows it, as the harness does.
+  model call marks that candidate `model_error` and the run goes on: no accuracy, even when
+  the arm swallowed the error and still scored (a lower score from failed calls is no fair
+  comparison; ruling A16), and the note gives the number of failed calls and the last error's
+  class only. The guard sees each error even when the extraction arm swallows it, as the
+  harness does.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -286,6 +289,7 @@ class _Guarded:
         self.replay_miss = False
         self.setup_error: ModelConfigError | None = None
         self.call_error: str | None = None
+        self.failed_calls = 0
         self.raised: BaseException | None = None
         """The last error a call raised, so `run_e6` takes only that one for a model's."""
 
@@ -351,6 +355,7 @@ class _Guarded:
             raise
         except Exception as error:
             self.call_error, self.raised = type(error).__name__, error
+            self.failed_calls += 1
             raise
 
 
@@ -425,9 +430,13 @@ def run_e6(
                     status, accuracy = "max_eur", None
                 elif guarded.replay_miss:
                     status, accuracy = "replay_miss", None
-                elif guarded.call_error is not None and accuracy is None:
-                    status = "model_error"
-                    notes.append(f"{row_key}: model_error ({guarded.call_error}); not run.")
+                elif guarded.call_error is not None:  # even when the arm swallowed it
+                    status, accuracy = "model_error", None
+                    calls = guarded.failed_calls
+                    notes.append(
+                        f"{row_key}: model_error ({calls} failed call{'s' if calls != 1 else ''}, "
+                        f"last {guarded.call_error}); not run."
+                    )
             modes |= meter.modes
             models += [m for m in meter.models if m not in models]
             if status == "replay_miss":

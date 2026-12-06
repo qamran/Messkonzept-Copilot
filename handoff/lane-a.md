@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 16:27
+**Last updated:** 06.12.2026, 16:29
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -95,6 +95,7 @@ Coordinator rulings on the development agent's questions (06.12.2026):
 - A14 (Q2): the first call's missing output bound is accepted as a stated limit in row 217.
 - A15 (Q3): keep Jev Router as a candidate; the candidate file notes it is not on the ZDR list, and MKC-365 decides (it may be refused live).
 - The deviations (A7 scope, A10 row keys with status, `model_error`, the pinned cap tests not reaching a model) are accepted; the PR body lists them.
+- A16 (mutation survivor E4): the code must match the docs. A candidate whose model calls raised any model error the guard saw (other than a replay miss, which keeps its own status, and a setup error, which ends the run) is marked `model_error` even when the harness swallowed the error and the arm still produced an accuracy: a lower score caused by failed calls is not a fair comparison. That row gets `accuracy: None`, its key goes into `not_run`, and the note gives the number of failed calls and the error class only. Red test first (through the harness-swallowing path), then the fix; decision 216 (6) and the docstring kept in line. No gate yet: lanes M, G, H and D are ahead in the queue.
 
 #### Red tests (MKC-34; test agent, 06.12.2026)
 
@@ -688,6 +689,8 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 20. Next: the development agent, once the coordinator grants the gate slot: docs-fresh pass, one gate, the push, the PR.
 
 ## Recent log
+
+- **06.12.2026 16:29** Development agent (MKC-34): ruling A16 copied and built: a model error the arm swallowed now marks the candidate `model_error` (no accuracy, in `not_run`, the note naming the failed-call count and the last error class); red test `test_a_swallowed_model_error_marks_the_candidate_model_error` (`1 failed, 8 passed in 3.24s` before the fix); row 216 (6), the docstring and the runbook updated. All nine E6 files `80 passed in 20.88s`. Gate not run (queue).
 
 - **06.12.2026 16:27** Test agent (MKC-34): mutation pass on `258d358`: 51 tried, 30 killed, 21 survived; gap tests `test_e6_mutation_gaps.py` (19) and `test_e6_cli_mutation_gaps.py` (1) kill 19 of the 21; 2 survive (P16 equivalent; E4 a doc and code mismatch on `model_error`, a question for the coordinator). No real bug. All nine E6 files `79 passed in 19.32s`. Ready for gate.
 

@@ -172,3 +172,40 @@ def test_an_error_that_is_not_a_model_calls_is_raised_after_a_caught_model_error
             payloads, e6.load_candidates(write_candidates(tmp_path / "c.yaml", text)),
             config=base_config(), make_client=Failing().make_client(), extract=extract,
         )  # fmt: skip
+
+
+def test_a_swallowed_model_error_marks_the_candidate_model_error(tmp_path: Path) -> None:
+    """Ruling A16: the arm catches each failed call per key, as the harness fails an item and
+    goes on, and still yields an accuracy (every key a miss). A lower score from failed calls
+    is no fair comparison: the row is `model_error`, without accuracy, in `not_run`, and the
+    note gives the number of failed calls and the error class only."""
+    payloads = gold()
+
+    def per_key(client: Any, keys: Sequence[str]) -> dict[str, Any]:
+        drafts: dict[str, Any] = {}
+        for k in keys:
+            with contextlib.suppress(ModelError):
+                drafts.update(fake_extract(payloads)(client, [k]))
+        return drafts
+
+    class Failing(Fleet):
+        def factory(self, provider: Any, model: str, timeout: float) -> Any:
+            fake = super().factory(provider, model, timeout)
+            if f"{provider}:{model}" == BAD:
+                fake.error = ModelError("echo of the prompt")
+            return fake
+
+    e6 = module("e6")
+    text = candidates_yaml(roles={"extract_vision": [GOOD, BAD]})
+    report = e6.run_e6(
+        payloads, e6.load_candidates(write_candidates(tmp_path / "c.yaml", text)),
+        config=base_config(), make_client=Failing().make_client(), extract=per_key,
+    )  # fmt: skip
+    found = rows(report)
+    assert found[BAD]["status"] == "model_error"
+    assert found[BAD]["accuracy"] is None
+    assert found[GOOD]["status"] == "ran"
+    assert report["not_run"] == [found[BAD]["key"]]
+    (note,) = [n for n in report["notes"] if found[BAD]["key"] in n]
+    assert "3 failed calls" in note and "ModelError" in note
+    assert "echo of the prompt" not in str(report)
