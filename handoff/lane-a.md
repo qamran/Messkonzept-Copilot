@@ -1,16 +1,16 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 10:52
+**Last updated:** 06.12.2026, 15:22
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436` → `MKC-457` → `MKC-487`
-- **Branch and worktree:** `mkc-487-resume-report-hardening` (worktree `mkc-lanes/lane-a`, cut from `main` `b01c0d7`; `main` merged in by the coordinator at `eb50f79`, PRs #503 and #505); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
-- **MKC-487 (wave 13):** resume and report-writer hardening from the PR #462 review (comment 7419155006, notes 1–5). Wave 13 coordinator issue: MKC-495. No live model call, no migration (head `0021`), no new dependency. The coordinator rulings are copied in "MKC-487" under "In progress".
-- **Owns (MKC-487 grants, ruling A3):** `backend/src/mkc/harness/start.py`, the `run start`/`run resume`/`_process` code in `backend/src/mkc/cli.py`, `backend/src/mkc/eval/report.py`, new test files under `backend/tests/` (existing tests changed only with a reason), the runbook's run/resume and report lines, design section 18 rows from 204, the backlog's MKC-487 entry, this file.
-- **Decision numbers:** 204–206 (wave 13, MKC-487; unused ones are marked "not used"; 174–176 used by MKC-457, 171–173 by MKC-436, 143–145 by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
+- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436` → `MKC-457` → `MKC-487` → `MKC-34`
+- **Branch and worktree:** `mkc-34-e6-runner` (worktree `mkc-lanes/lane-a`, cut from `main` `6fa24d6`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
+- **MKC-34 (wave 14):** E6, the model-comparison runner, on replay and fakes (the live run, the choice per role and the spend are MKC-365's, wave 17). Wave 14 coordinator issue: MKC-511. No live model call, no migration (head `0021`), no new dependency. The coordinator rulings are copied in "MKC-34" under "In progress".
+- **Owns (MKC-34 grants, ruling A5):** a new `backend/src/mkc/eval/e6.py` (and a set module if needed), the `e6` command in the eval sub-app of `backend/src/mkc/cli.py`, `eval/e6/`, new tests under `backend/tests/`, one config block, the runbook's eval section (append), design section 18 rows from 216, the backlog's MKC-34 entry, this file. A model-override seam in `mkc/models/client.py` only if no existing seam fits (said in the PR body).
+- **Decision numbers:** 216–218 (wave 14, MKC-34; unused ones are marked "not used"; 204–206 used by MKC-487, 174–176 used by MKC-457, 171–173 by MKC-436, 143–145 by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
 - **Status doc:** never edited by a lane (decision 142); the facts for the coordinator's status-doc section go in this file.
-- **Earlier waves:** MKC-457 (wave 12) decisions 174–176, no live call; MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
+- **Earlier waves:** MKC-487 (wave 13) decisions 204–206, no live call; MKC-457 (wave 12) decisions 174–176, no live call; MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
 
 ## Done
 
@@ -27,6 +27,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `MKC-32` (`#32`): merged with PR #430 (merge commit `e5d2fa0`, mergedAt 2026-12-03T23:46:52Z, 04.12.2026 00:46 CET). Its red tests, development notes and mutation pass are below.
 - `MKC-436` (`#436`): merged with PR #456 (merge commit `30dddee`, mergedAt 2026-12-04T14:41:52Z, 15:41 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-436" for reference.
 - `MKC-457` (`#457`): merged with PR #462 (merge commit `fd4a66d`, mergedAt 2026-12-04T17:35:08Z, 18:35 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-457" for reference.
+- `MKC-487` (`#487`): merged with PR #506 (merge commit `c31ff4c`, mergedAt 2026-12-06T10:04:46Z, 11:04 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-487" for reference.
 
 ### Mutation pass (MKC-25; test agent, 30.11.2026, head `58df98f`)
 
@@ -47,7 +48,65 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-### MKC-487 (`#487`, resume and report-writer hardening from PR #462)
+### MKC-34 (`#34`, E6 model-comparison runner)
+
+Test agent, 06.12.2026: red acceptance tests (section "Red tests (MKC-34)"). Next: the development agent.
+
+#### Coordinator rulings (lane brief MKC-34, 06.12.2026)
+
+Rules (all lanes; `AGENTS.md` wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket (`gh issue view 34 -R qamran/Messkonzept-Copilot`, amended 06.12.2026: its criteria, not the backlog entry's) and the design rows it names.
+2. This file is the only restart file the lane writes. Header switched to MKC-34 in the first commit; rules and rulings copied here; updated in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc, another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted; another one goes to the coordinator first.
+5. Commits: `MKC-34: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them); the `Refs:` owner is `qamran/`. Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`); if a commit fails on the hook, stop and tell the coordinator; never `--no-verify`.
+7. Tests: from `<worktree>\backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest <paths> -q -p no:cacheprovider`. Only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1` (it makes `tests/test_pre_pr.py` fail).
+8. The gate queues: never run `bash scripts/pre_pr.sh` until the coordinator says the lane holds the gate slot (a docs-only gate needs no slot).
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran` (the coordinator's `board.sh <issue> "<Status>"` helper adds an issue to the board and sets its Status).
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (block 216–218), the matching ADR if any, the runbook if the behaviour it describes changes, and the backlog's MKC-34 entry (its criteria synced with the amended issue).
+12. Shared files this wave (append-only, one block per lane with a comment naming the ticket): `backend/src/mkc/config.py` and `.env.example` (one block each); `backend/src/mkc/cli.py` (lane A appends `e6` to the eval sub-app at the end of the file or right after the last eval command, never sharing a last line with another command); `models.yaml` and the `Role` literal in `mkc/models/types.py` are lane D's only this wave. The coordinator resolves the expected text conflicts at merge time (decision 200 (4)).
+
+Roles and order (decision 162): the test agent's red tests; the development agent (sub-issues only if the ticket has more than one separable item, else "no sub-issues" with the reason here and in the PR body), test-first until the red tests are green, a test-agent test changed only with a reason, docs, then "ready for mutation"; the test agent's mutation pass (about 20 mutants); the development agent, once the coordinator grants the gate slot: docs-fresh pass, one `bash scripts/pre_pr.sh`, the PR body from the template into a draft, `python scripts/pr_docs_report.py --body <file>`, push, `gh pr create` (assignee `qamran`), the ticket to `Testing`; then one lane-file commit recording the push, the PR's `createdAt` and `Testing`, a docs-only gate, push, the body updated and `python scripts/pr_docs_report.py --pr <n>`.
+
+Lane A rulings:
+
+- A1. `mkc eval e6` runs a fixed E1/E2 subset (about 5 concepts of the Berlin dev split; the list in a repo file, e.g. `eval/e6/candidates.yaml` with the subset and the candidate models per role) once per candidate model and role, and reports per model and role: accuracy (the E1/E2 metrics of MKC-31, reused, not copied), cost (from the model client's call traces) and latency. The candidates name OpenRouter models (incl. open-weight Llama 4), Gemini, Anthropic, Meta and Jev Router (`typesafe/jev-router`); never a `-contributor` model. The roles compared: at least `extract_vision` and `infer_lbs`; reasoning effort per role may be a candidate dimension (design feature 2 "reasoning models").
+- A2. A candidate overrides the role's model for that run only (no edit of `models.yaml`); the report names each model id. `--max-eur` cost cap: the run stops before a call would pass it and the report says so.
+- A3. Built and tested on replay and fakes (a fake model client whose answers differ per model id); no live call. The report goes through `mkc.eval.report.write_report` (MKC-31/487).
+- A4. The live run, the choice per role in config and the spend are MKC-365's (the issue says so); the report has a note naming that the choice is not made here.
+- A5. Grants: a new `backend/src/mkc/eval/e6.py` (and a set module if needed), the `e6` command in the eval sub-app of `cli.py`, `eval/e6/`, new tests under `backend/tests/`, one config block, the runbook's eval section (append), design rows from 216, the backlog's MKC-34 entry, the lane file. Lane A owns the extraction package; it may add a model-override seam in `mkc/models/client.py` only if no existing seam fits (say so in the PR body).
+- A6. Mutation pass: about 20 mutants.
+
+#### Red tests (MKC-34; test agent, 06.12.2026)
+
+Files (all under `backend/tests/eval/`; fakes and replay only, no live call, no network):
+
+- `e6_fixtures.py`: the pinned interface (its docstring), a `Fleet` chat-model factory with one `FakeChatModel` per model id (each with its own token counts; `live=False` raises if a model is built), the candidate-file writer, a base `ModelsConfig` whose roles all name `openrouter:a/base` (a call there means the override did not apply), and a fake extraction arm (one `extract_vision` `chat` call per key: reply `good` gives the gold as extracted, else a draft without the generator).
+- `test_e6_candidates.py`: the committed `eval/e6/candidates.yaml` (4 to 6 `stromnetz-berlin:` keys, all `dev` in `backend/data/gold_split.yaml`; roles include `extract_vision` and `infer_lbs`, at least 2 candidates each; an OpenRouter `llama-4` model, a `gemini` provider, Anthropic (provider or `anthropic/` model), the `meta` provider and `openrouter:typesafe/jev-router`; each priced in the file or in `models.yaml`; no `-contributor`), and the loader (reads the layout, refuses a `-contributor` model and an unknown role with `ValueError`).
+- `test_e6_runner.py`: `run_e6` per role and model (the base model never built; each extraction candidate called once per key; the inference candidates see the `<draft>` prompt); E1 accuracy per extraction model (exact 1.0 against 0.0), E2 accuracy per inference model (`top1`, `top2`, `recall`, `mean_set_size`); `mkc.eval.e1.score_e1` and `mkc.eval.e2.run_e2` called once per candidate of their role (reuse, not copy); cost per row = calls x the candidate's price, `spend_eur` their sum; `latency_ms` a number >= 0 (no wall-clock value pinned); the base config unchanged; an unpriced candidate refused (`ValueError` or `ModelConfigError` naming it) before any model is built; a note naming MKC-365, no `chosen` field, `max_eur` None; record then replay gives the same accuracy and cost and builds no model; a candidate without recordings builds no model (a `ModelError` or a row without accuracy both pass). One green guard (the fakes and E1 scoring, no `e6`).
+- `test_e6_cap.py`: every call costs EUR 0.00012; a cap of EUR 0.0003 lets two calls fit and a third pass it, so an E4-style "start nothing once the cap is reached" check fails. Pinned: calls x cost <= cap, `spend_eur` <= cap, `max_eur` in the report, a note naming the cap, every candidate keeps its row, a candidate cut short or never started has `accuracy` None and its row `key` in `not_run`, the cap spans roles, and a cap of 0 or less is refused (`ValueError` naming `max_eur`) before any model is built.
+- `test_e6_cli.py` (test database): `mkc eval e6 --candidates FILE --out DIR [--max-eur EUR]` with `MKC_MODEL_MODE=record`, the fleet swapped in at `mkc.models.providers.make_factory`, verified gold seeded for the keys and one test-side key: a versioned `\d{14}-e6.json` and `.md` (`write_report`), rows per role and model, every model id and "MKC-365" in the Markdown, no test-side key, the JSON path printed; the default `models.yaml` and the `MKC_MODELS_FILE` copy byte for byte unchanged; a second run with `MKC_MODEL_MODE=replay` and a fleet that refuses to build gives the same accuracy; `--max-eur` keeps the spend at or under the cap and names it in the Markdown, `not_run` not empty; `--max-eur 0` or below exits 2; a key outside the dev split and an unpriced candidate each exit non-zero with nothing written and no model built (the unpriced model named in the output). Only `infer_lbs` candidates here: the extraction arm's harness runs through the CLI are the development agent's to test.
+
+Pinned interface (for the development agent):
+
+- `mkc.eval.e6.CANDIDATES_FILE` = `<repo>/eval/e6/candidates.yaml` (anchored like `e7_set.SET_FILE`).
+- `mkc.eval.e6.load_candidates(path)` -> an object with `.split` (`"dev"`), `.keys` (list of gold keys), `.roles` (role -> list of candidates, file order). A candidate has `.provider`, `.model`, `.id` (`"<provider>:<model>"`), `.price` (None, or `.input`/`.output` in USD per million tokens). YAML layout: `split`, `keys`, `roles: {<role>: [{provider, model, price: {input, output}}]}` (`price` optional when `models.yaml` prices the model). `ValueError` for a `-contributor` model or an unknown role.
+- `mkc.eval.e6.run_e6(gold, candidates, *, config, make_client, extract, max_eur=None)` -> the report dict. `gold`: key -> verified payload of the subset; `config`: the base `ModelsConfig` (not changed); `make_client(config, tracers) -> ModelClient` builds each candidate's client from the overridden config; `extract(client, keys) -> {key: draft body}` is the extraction arm. `ValueError` naming `max_eur` for a cap of 0 or less.
+- The report: `suite` `"e6"`, `split`, `models` (every candidate id), `spend_eur`, `notes` (one names MKC-365; with a cap, one names its value), `max_eur`, `not_run` (row keys), `cases`: one row per role and model with `key`, `role`, `model`, `accuracy` (E1: `exact_match`, E2: `top1`, `top2`, `recall`, `mean_set_size`; None when the candidate did not run to the end), `cost_eur`, `latency_ms`. No `chosen` field.
+- `mkc eval e6 --candidates FILE --out DIR --max-eur EUR`: the gold from the test database (verified concept gold of the file's keys, dev side of `MKC_GOLD_SPLIT_FILE`), the provider models from `mkc.models.providers.make_factory` looked up when the client is built (as `ModelClient.from_settings` does), the report through `write_report`.
+
+Assumptions (the test agent's; the development agent may change a test only with a reason for the PR body):
+
+- E2's accuracy does not depend on the model (decision 106: code computes the candidates, the model writes rationales), so only the extraction rows can differ in accuracy; the inference rows differ in cost and latency.
+- Prices travel with the candidate (`models.yaml` is lane D's this wave, and the candidates are not all priced there).
+- A row's `passed` (for `markdown()` and `regressions`) is not pinned.
+
+Open questions for the coordinator: see the test agent's final report (copied here once answered).
+
+### MKC-487 (`#487`, resume and report-writer hardening from PR #462; merged, kept for reference)
 
 Test agent, 06.12.2026: red acceptance tests for items 1–5 committed (`ba8905b`, `dfa8dc3`, red head `d434f5d`; below). Development agent, 06.12.2026: items 1–5 built, docs done (section "Development (MKC-487)"). Test agent: mutation pass done (`45dc4fa`; section "Mutation pass (MKC-487)"). Development agent: full gate on `63bc747` passed, pushed; the PR opened 06.12.2026 10:48 CET (GitHub `createdAt` 2026-12-06T09:48:17Z), assigned to `qamran`; #487, #499 and #500 `Testing` on project 1. Next: the review.
 
@@ -487,9 +546,13 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 13. Done: the test agent's mutation pass (27 tried, 23 killed, 4 survived; with 1 gap test 24 killed, 3 equivalent survivors; section "Mutation pass (MKC-487)").
 14. Done: `main` merged in by the coordinator (`eb50f79`); the gate slot granted (06.12.2026); back-pointers on rows 174 and 175 (A8).
 15. Done: docs-fresh pass; one full gate on `63bc747` (exit 0, `4095 passed, 5 skipped, 24 deselected, 7 warnings in 674.92s (0:11:14)`); the push; the PR opened 06.12.2026 10:48 CET (GitHub `createdAt` 2026-12-06T09:48:17Z), assigned to `qamran`, `Closes #487`; #487, #499 and #500 set to `Testing` on project 1.
-16. Next: the coordinator's docs-drift pass and the review.
+16. Done: PR #506 reviewed and merged (merge commit `c31ff4c`, 11:04 CET).
+17. Done: MKC-34 red acceptance tests (test agent, 06.12.2026; section "Red tests (MKC-34)").
+18. Next: the MKC-34 development agent (build to the pinned interface; sub-issues or "no sub-issues").
 
 ## Recent log
+
+- **06.12.2026 15:22** Test agent (MKC-34): header switched to MKC-34 (branch `mkc-34-e6-runner`, grants A5, decisions 216–218); MKC-487 moved to Done (PR #506, `c31ff4c`); brief rules and rulings A1–A6 copied; red tests for the candidate list and the loader (`test_e6_candidates.py`) and the fakes (`e6_fixtures.py`).
 
 - **06.12.2026 10:52** Development agent (MKC-487): docs-drift fixes: the MKC-487 status line gives the current state (mutation pass, gate, push, the PR, `Testing`); `ba8905b` counted as 464 lines (455 insertions, 9 deletions).
 
