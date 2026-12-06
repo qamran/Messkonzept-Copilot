@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 08:42
+**Last updated:** 06.12.2026, 08:57
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-486` (`#486`), E9 counts the per-reply cap's refusals, and a test pins the refusal's trace in `run_log` (PR #468 review comment 7421919826, notes 1 and 2). `#486` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-486)" below). The development agent built item 1 ("As built (MKC-486)" below); no sub-issues (reason there). The test agent's mutation pass is done ("Mutation pass (MKC-486)" below: 10 tried, 10 killed after one gap test).
+- `MKC-486` (`#486`), E9 counts the per-reply cap's refusals, and a test pins the refusal's trace in `run_log` (PR #468 review comment 7421919826, notes 1 and 2). `#486` is in Testing and assigned to `qamran`; the branch is pushed and the PR opened on 06.12.2026 at 08:57 (GitHub `createdAt` 07:57:28Z), assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-486)" below). The development agent built item 1 ("As built (MKC-486)" below); no sub-issues (reason there). The test agent's mutation pass is done ("Mutation pass (MKC-486)" below: 10 tried, 10 killed after one gap test).
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
 - `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`). Its record is under "Done: MKC-33" below.
 
@@ -313,10 +313,11 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Next steps
 
-1. MKC-486: the gate when the coordinator grants the slot (development agent), then push, PR and `Testing`.
+1. MKC-486: CI on the PR, then the coordinator's docs-drift pass and the review agent.
 
 ## Recent log
 
+- **06.12.2026 08:57** Development agent (MKC-486): docs-fresh pass (no change needed); `bash scripts/pre_pr.sh` on `95b7deb` (full gate, `mkc_lane_h`): "4031 passed, 5 skipped, 24 deselected, 7 warnings in 718.41s (0:11:58)", "pre-PR gate: all steps passed"; `python scripts/pr_docs_report.py --body` exit 0; pushed, PR opened at 08:57 (`createdAt` 07:57:28Z), assignee `qamran`; `#486` set to Testing.
 - **06.12.2026 08:42** Test agent (MKC-486): mutation pass on `c0ef636`, 10 tried; 9 killed, 1 survived (M5, a refusal on the first call) before the gap test; 10 killed after it (`test_e9_counts_a_refusal_on_the_first_and_the_last_call`). The three files: "20 passed in 3.18s".
 - **06.12.2026 08:38** Development agent (MKC-486): docs: design row 201 (202, 203 not used), amendment notes on rows 107 (3) and 179 (5), the backlog's MKC-486 entry. `markdownlint-cli2@0.18.1` on the three Markdown files: "Summary: 0 error(s)"; `uv run pytest tests/safeguards/test_mkc437_docs.py tests/eval/test_e3_docs.py tests/eval/test_e4_report.py tests/test_check_go_no_go.py -q`: "44 passed in 3.71s"; `python scripts/check_handoff.py` exit 0. Ready for the test agent's mutation pass.
 - **06.12.2026 08:36** Development agent (MKC-486): no sub-issues (reason under "As built (MKC-486)"); ruling H5 added; item 1 built: `mkc.eval.e9` imports the harness's `REFUSALS`. `uv run pytest tests/safeguards/test_mkc486_reply_cap_refusals.py tests/eval/test_e9.py -q`: "13 passed in 1.37s"; `uv run pytest tests/safeguards tests/eval -q`: "628 passed, 1 warning in 128.00s (0:02:08)"; ruff check "All checks passed!", ruff format "2 files already formatted", mypy "Success: no issues found in 133 source files".
