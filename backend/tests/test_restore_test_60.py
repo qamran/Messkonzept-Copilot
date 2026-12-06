@@ -36,8 +36,9 @@ Pinned interfaces (the development agent may change them with a reason in the PR
   - Output (stdout and stderr): the object name and one line per checked table with its
     count; never a row value and never the link.
 
-The docker tests run the real `restore_backup.sh` (pgvector/pgvector:pg17). They are skipped
-only when no Docker daemon answers and `CI` is unset; on CI they run.
+The docker tests run the real `restore_backup.sh` (pgvector/pgvector:pg17). They carry the
+`docker` marker, deselected by default (ruling G9); `-m docker` runs them (CI's `image` job).
+Selected, they are skipped only when no Docker daemon answers and `CI` is unset.
 """
 
 import gzip
@@ -96,10 +97,18 @@ def _docker_up() -> bool:
     return done.returncode == 0
 
 
-needs_docker = pytest.mark.skipif(
+# Ruling G9 (coordinator, 06.12.2026): the docker tests pull an image, so they never run in
+# CI's `backend` job or a local gate. The `docker` marker is deselected by default
+# (pyproject `addopts`); CI's `image` job runs them with `-m docker`, as can a PC with Docker.
+# Selected without a Docker daemon they skip, except on CI, where they must run.
+_docker_skip = pytest.mark.skipif(
     not os.environ.get("CI") and not _docker_up(),
     reason="no Docker daemon (runs on CI, where it must)",
 )
+
+
+def needs_docker(test: Callable[..., None]) -> Callable[..., None]:
+    return pytest.mark.docker(_docker_skip(test))
 
 
 # --- fixtures: the dump, the bucket, the run ----------------------------------------------
