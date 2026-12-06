@@ -67,7 +67,12 @@ plugins = ["pydantic.mypy"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # Live tests call paid provider APIs: run them on purpose with `-m live` (MKC-13.6).
-addopts = "-ra -m 'not live'"
-markers = ["live: calls a real provider API with a key; costs money; deselected by default"]
+# MKC-60: docker tests start containers (image pulls); CI's `image` job runs them with
+# `-m docker`, and so can a PC with Docker running.
+addopts = "-ra -m 'not live and not docker'"
+markers = [
+    "live: calls a real provider API with a key; costs money; deselected by default",
+    "docker: starts Docker containers (MKC-60); deselected by default, run with -m docker",
+]
 # Starlette deprecations (e.g. httpx for the TestClient) fail the tests instead of warning (MKC-6.1).
 filterwarnings = ["error::starlette.exceptions.StarletteDeprecationWarning"]

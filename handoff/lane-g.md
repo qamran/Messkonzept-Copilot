@@ -1,8 +1,130 @@
-# Lane G: process tickets (wave 13: MKC-497 upgrade rule gaps; MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
+# Lane G: process tickets (wave 14: MKC-60 monthly restore test; MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 06.12.2026, 10:34
+**Last updated:** 06.12.2026, 16:48
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
+
+- **Tickets, in order:** `MKC-60` (#60, automated monthly restore test; wave 14, coordinator issue MKC-511 #511)
+- **Branch and worktree:** `mkc-60-restore-test` in `mkc-lanes/lane-g`, cut from `main` `6fa24d6`; lane DB `mkc_lane_g`
+- **Owns (ruling G7):** the new workflow file (`.github/workflows/restore-test.yml`), `scripts/check_workflows.py` and its tests, the restore scripts (`scripts/restore_backup.sh`, `scripts/row_counts.sql`) if needed, a minimums file, new tests, the runbook (backup and restore-drill sections), design section 18 rows from 228, the backlog's MKC-60 entry, this file. Built: `scripts/fetch_latest_dump.py`, `scripts/restore_test.sh`, `scripts/check_restore_counts.py`, `scripts/restore_minimums.txt`; outside G7, for ruling G9: `backend/pyproject.toml` (`addopts`, `markers`), `backend/tests/models/test_guards.py` (one assertion), `ci.yml`'s `image` job (two steps); also ADR 003 (one line) and the design lines that point to 228 (row 24, section 16's backup bullet, section 20 item 82)
+- **Decision numbers:** 228–230 (design section 18); unused ones are marked "not used"
+- **Status doc:** never edited by a lane (decision 142); facts for the coordinator go in a section "For the status doc (MKC-60)" under MKC-60 (the development agent adds it)
+
+## Coordinator rulings (lane brief MKC-60, 06.12.2026)
+
+Rules for all lanes (`AGENTS.md` wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket (`gh issue view 60 -R qamran/Messkonzept-Copilot`) and the design rows it names.
+2. This file is the lane's only restart file. Switch its header to the new ticket in the first commit; copy the brief's rules and the lane's rulings here. Update it in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted; another one goes to the coordinator first.
+5. Commits: `MKC-<n>: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them). Check the owner is `qamran/` (not `qamra/`). Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: from `<worktree>\backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest <paths> -q -p no:cacheprovider`. Run only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1`.
+8. The gate queues (PC memory): never run `bash scripts/pre_pr.sh` until the coordinator says this lane holds the gate slot. A docs-only gate needs no slot.
+9. Board: each agent moves only its own ticket and sub-issues; assign everything to `qamran`. Board helper: the coordinator's `board.sh <issue> "<Status>"` (scratchpad).
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (this lane's block), the matching ADR if any, the runbook if behaviour it describes changes, and the backlog's entry for the ticket (sync its criteria with the amended issue).
+12. Shared files this wave (append-only, one block per lane with a comment naming the ticket): `backend/src/mkc/config.py` and `.env.example` (lane G may append one block). `cli.py`, `models.yaml` and the `Role` literal are other lanes'.
+
+Role order (decision 162): test agent (red tests), then the development agent (sub-issues only if the ticket has more than one separable item, build until green, docs, "ready for mutation"), then the test agent's mutation pass (about 10 mutants, G8), then the development agent with the gate slot (docs-fresh pass, gate, PR body, push, PR, `Testing`).
+
+Lane G rulings:
+
+- **G1.** A scheduled workflow (monthly cron, plus `workflow_dispatch`) in its own file (e.g. `.github/workflows/restore-test.yml`; never triggered by a PR or a push) downloads the latest `nightly/` dump, restores it into a throwaway Postgres (reuse `scripts/restore_backup.sh` and `scripts/row_counts.sql`) and checks the row counts of the catalogue and gold tables against minimums kept in the repo.
+- **G2.** The backup upload link is write-only (decision 49). The job reads with a new read-and-list credential for `nightly/` as a GitHub secret (name it, e.g. `MKC_BACKUP_READ_URL`); creating it is the user's task, which the coordinator asks for. Until it exists, the job fails with a clear message (a restore test that cannot run must alert). Build and test against a fixture dump (a synthetic `pg_dump` made in the test); no real dump is read in development.
+- **G3.** The repo is public: the job prints only counts and the dump's object name and date; no row, no dump and no artifact leaves the runner; the downloaded file is deleted at the end (`if: always()`).
+- **G4.** Alert: a failed scheduled run fails the job, and GitHub notifies the workflow's owner. No write permission (`issues: write` and the like) unless shown to be needed; then ask the coordinator first.
+- **G5.** `scripts/check_workflows.py` today allows secrets in `cd.yml` only (production environment). Add a narrow, tested exception: the restore workflow may read only that one secret (an environment of its own, e.g. `restore-test`, if that fits the check's model); `ci.yml` stays secret-free. Keep every action pinned to a SHA and `permissions: contents: read`.
+- **G6.** Amends decision 24 (one drill instead of an automated test); the runbook's restore-drill section gains the job and the user's credential step (create the read link, its expiry, renew by hand like the upload link).
+- **G7.** Grants: the new workflow file, `scripts/check_workflows.py` and its tests, the restore scripts (`scripts/restore_backup.sh`, `scripts/row_counts.sql`) if needed, a minimums file, new tests, the runbook, design rows from 228, the backlog's MKC-60 entry, the lane file.
+- **G8.** Mutation pass: about 10 mutants (a workflow and a check script; mostly shell). The workflow's shell is tested by running its script locally against the fixture dump.
+
+The coordinator's answers to the test agent's questions (06.12.2026):
+
+- **G9.** Docker in pytest: the tests that start containers must not run in CI's `backend` job or in a local gate by default (no image pulls there). Give them a pytest marker (e.g. `docker`), deselect it by default the way the repo already deselects its marked tests, and run them opt-in (an env switch locally). In CI, run them once in the `image` job (which already has Docker and runs the Compose smoke test with `restore_backup.sh`), as one added step; touch only that step in `ci.yml` (lane H also edits `ci.yml`; the coordinator resolves the merge). Change the test agent's skip condition for this, with this ruling as the reason. Run them locally once with the switch on (Docker Desktop is running).
+- **G10.** Oracle's listing format: check it against Oracle's documentation for pre-authenticated requests that allow object listing, and adjust the script and the fake bucket if it differs; cite the doc page in the design row.
+- **G11.** Minimums: `messkonzept` 19 (production holds the 19 approved Berlin records imported on 02.12.2026); every other table 0 unless the repo records a production count; the runbook says the user raises them as the catalogue grows.
+- **G12.** The object name's UTC stamp is the date; no separate line.
+- **G13.** Confirmed: the home-repo guard, the artifact/cache/`continue-on-error` refusals, and any environment name except `production`. Name the environment `restore-test` in the workflow and the runbook, and the secret `MKC_BACKUP_READ_URL`.
+
+The coordinator's rulings after the build (06.12.2026):
+
+- **G14.** The two added `image`-job steps (`astral-sh/setup-uv`, pinned as in `backend`, then the `-m docker` pytest run) are accepted.
+- **G15.** The `-m docker` marker instead of an env switch is accepted.
+- **G16.** The edits outside G7 are confirmed: `backend/pyproject.toml` (`addopts`, `markers`), the `test_guards.py` assertion, ADR 003's line, design row 24 and the pointers to 228, `scripts/fetch_latest_dump.py`.
+
+## In progress
+
+### MKC-60 (`#60`, `Testing`; red head `9e14f522`; built; mutation pass done on `aaa52209`; PR open)
+
+#### Red tests (MKC-60, test agent)
+
+- `backend/tests/test_workflow_checks_60.py` (G1, G3 to G5). The head's `restore-test.yml`: it exists; its triggers are exactly `schedule` and `workflow_dispatch`; one monthly cron (day 1 to 28, month and weekday `*`); top-level `contents: read` and no job write; every job's `if:` is exactly `check_workflows.HOME_GUARD` (with or without `${{ }}`: any other condition could skip the run silently); it reads only `secrets.MKC_BACKUP_READ_URL`, handed over only in an `env:` key (never in `run:` or `with:` text); the job that reads it has an `environment:` other than `production`; a step runs `scripts/restore_test.sh`; that job's last step has `if: always()` (or `${{ always() }}`) and runs `rm`; a failed restore fails the job (G4: no `continue-on-error` anywhere, exactly one script step, with no `if:` and no `||` or `; true` after the script); no `actions/upload-artifact`, `actions/cache` or `actions/upload-pages-artifact`.
+- Same file, `check_workflows.problems` on a copy of `.github/` with the head's restore workflow mutated: it passes the file unchanged; it refuses, with a line naming `restore-test.yml`, a missing file, another secret, the upload secret, `toJSON(secrets)`, a `push`, `pull_request` or bare `push` trigger, no environment, `environment: production`, no home guard, `continue-on-error: true` on the job, an `upload-artifact` or `cache` step, `contents: write` and an unpinned checkout; it refuses the restore workflow copied under another name. Guards (green today, must stay green): the head passes the check; the read secret in `ci.yml` and in a new workflow is refused.
+- `backend/tests/test_restore_test_60.py` (G1 to G3). `scripts/restore_minimums.txt` names `messkonzept` and `gold_item`, each a table of `Base.metadata`. `scripts/check_restore_counts.py`: equal and above pass (other tables ignored); below a minimum or a missing table exits 1 naming the table; no counts, a malformed or negative minimum, or an empty minimums file fail.
+- Same file, `scripts/restore_test.sh` without Docker (a `docker` stub first on `PATH`): an unset or empty `MKC_BACKUP_READ_URL` fails naming it and calls no `docker`; an empty listing fails naming `nightly/`; a listing HTTP 500 (the listing was asked for) or a download 404 (the listed dump was asked for) fails without the link's token in the output, and `MKC_RESTORE_DIR` holds no file; a restore that fails (the stub `docker` exits 1 and logs `MKC_RESTORE_DIR`'s files) had the `.sql.gz` in `MKC_RESTORE_DIR` while `docker` ran, and none after.
+- Same file, with Docker (the real `restore_backup.sh`, a fake bucket on 127.0.0.1): the latest `nightly/mkc-<UTC>.sql.gz` is picked and is the only download (older and junk names serve a non-dump), restored and passes; the output names the object and each table's count, never the row sentinel or the token; the download and the container are gone; a dump without a minimums table fails naming it; a dump with a bad `COPY` row fails without the row's value. psql's error context quotes that value: checked by hand, `restore_backup.sh` on that dump prints the sentinel twice today.
+- **Fixture dump:** a synthetic plain-SQL file in pg_dump's shape (`CREATE SCHEMA public;`, `CREATE TABLE`, `COPY ... FROM stdin`), gzipped in the test. Not made with `pg_dump`: it is not on this PC's `PATH`, and the CI runner's client may not match the pg17 server. Checked by hand: `restore_backup.sh` restores it (`gold_item|2`, `messkonzept|3`, exit 0).
+- **Docker tests** (as the test agent wrote them; changed by ruling G9, decision 230: now marked `docker`, deselected by default, run in CI's `image` job) are skipped only when no Docker daemon answers and `CI` is unset. (The test agent's note, before G9: CI's `backend` job has no `container:`, so they would run there and pull `pgvector/pgvector:pg17`. Since G9 they are deselected there.)
+- **Red commits:** `1195e35` (the two test files and this file; 909 insertions, 10 deletions, over 200 lines: disclose in the PR body); `9e14f522`, the gap commit after the advisor's review (G4's alert, the restore folder, the requests asked for; 76 insertions, 13 deletions). **Red run** on `1195e35`: `48 failed, 3 passed, 5 errors in 1.84s`; after the gap tests: `51 failed, 3 passed, 5 errors in 1.70s`. Every failure is a missing file: `restore-test.yml missing` (31), `check_workflows.py must name a missing restore-test.yml` (1), `scripts/check_restore_counts.py missing` (9), `scripts/restore_minimums.txt missing` (9), `scripts/restore_test.sh missing` (6). The 5 errors are the five happy-path tests: their module fixture runs the missing script. Passing (3): the guards `test_the_head_passes_the_workflow_check`, `test_the_read_secret_in_ci_is_refused` and `test_the_read_secret_in_a_new_workflow_is_refused`.
+- **Command:** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_workflow_checks_60.py tests/test_restore_test_60.py -q -p no:cacheprovider`. `uv run ruff check` and `ruff format --check` on both files pass.
+
+#### Pinned interfaces (MKC-60; the development agent may change one with a reason in the PR body)
+
+- `.github/workflows/restore-test.yml`; the secret `MKC_BACKUP_READ_URL`, only via `env:`; every job's `if:` with `HOME_GUARD` (the Turing mirror runs Actions and never has the secret); the reading job's own `environment:` (not `production`; `restore-test` fits); a step runs `scripts/restore_test.sh`; the last step has `if: always()` and runs `rm`.
+- `check_workflows.problems(root)`: every refusal of the restore workflow names `restore-test.yml`; the file's absence is refused.
+- `scripts/restore_minimums.txt`: one `table|minimum` per line; `#` comments and blank lines ignored.
+- `python scripts/check_restore_counts.py <minimums file>`: `table|count` lines on stdin; exit 0, or 1 naming the table; non-zero on a malformed line, a negative minimum, an empty minimums file or no counts.
+- `bash scripts/restore_test.sh` (no arguments, from the repo root), env: `MKC_BACKUP_READ_URL` (ends in `/o/`), `MKC_RESTORE_DIR` (the download folder, empty afterwards), `MKC_RESTORE_CONTAINER` (passed to `restore_backup.sh`).
+- Listing: `GET <link>` (query parameters allowed) returns `{"objects": [{"name": ...}]}`; a download is `GET <link><name>`; the latest is the greatest `nightly/mkc-<YYYYMMDD>T<HHMMSS>Z.sql.gz`, other names are ignored. This is an assumption about Oracle's pre-authenticated requests with object listing: check it against Oracle's docs and change the fake bucket if it differs. Checked (G10): it matches Oracle's docs; the fake is unchanged.
+- Output: the object name and one line per checked table with its count; never a row value or the link.
+
+#### Built (MKC-60, development agent)
+
+- **No sub-issues:** the workflow, its script, the count check and the `check_workflows.py` rule are one feature tested together (the workflow runs the script; the check guards the workflow); none can ship or be reviewed alone. The PR body says so.
+- **Counts (G1, G11):** `scripts/restore_minimums.txt` (`messkonzept` 19; `messkonzept_revision`, `gold_item`, `lbs_structure` 0: no production count recorded) and `scripts/check_restore_counts.py` (stdlib only; prints `<table>: <count> rows (minimum <m>) ok|LOW|MISSING` for the listed tables only, never an input line; exit 1 below or missing, 2 malformed; without an argument it checks only the repo's minimums file and reads no stdin, because CI's `docs` job runs every `scripts/check_*.py` that way).
+- **Script (G1 to G3, G10, G12):** `scripts/restore_test.sh` checks `MKC_BACKUP_READ_URL` before anything else (no `docker` call without it), runs `scripts/fetch_latest_dump.py` (new, stdlib; reads the link only from the environment; lists `?prefix=nightly/&limit=1000` and follows `nextStartWith`; takes the greatest `nightly/mkc-<YYYYMMDD>T<HHMMSS>Z.sql.gz`, ignores and never prints any other name; errors name only the HTTP status or the error's type; a partial download is removed), then `restore_backup.sh` with its stderr in a temp file outside `MKC_RESTORE_DIR`: on failure only `psql ERROR (message hidden ...)`, `psql stopped in COPY <table>, line <n>` and the script's own notes are shown, never psql's message or context (they quote the row). The counts go to `check_restore_counts.py`. An `EXIT` trap removes every file in `MKC_RESTORE_DIR`. The python is probed as in `scripts/pre_pr.sh` (`python3`, else `$PYTHON` or `python`).
+- **G10 (Oracle's docs):** "Pre-Authenticated Request Object URLs" (docs.oracle.com, `usingpreauthenticatedrequests_topic-Working_with_PreAuthenticated_Requests.htm`): `GET <PAR URL ending /o/>` returns `{"objects":[{"name":...}]}`; PARs take ListObjects' query parameters and pagination; an object is `GET <PAR URL><name>`. ListObjects: `nextStartWith`, passed as `start`; at most 1000 objects a page (the script asks `limit=1000`). The prefix page ("Creating a Pre-Authenticated Request for Objects with a Specific Prefix") gives the console labels for the runbook. The fake bucket matches; no change to it.
+- **Workflow (G1, G3, G4, G13):** `.github/workflows/restore-test.yml`: `schedule` (`17 5 3 * *`, the 3rd at 05:17 UTC) and `workflow_dispatch`; top-level `contents: read`; `concurrency` without cancelling; one job `restore` with `if:` exactly the home guard, `environment: restore-test`, `timeout-minutes: 20`; pinned checkout (`persist-credentials: false`); the script step gets `${{ secrets.MKC_BACKUP_READ_URL }}` and `MKC_RESTORE_DIR` (`runner.temp`) in its own `env:`; the last step `if: always()` runs `rm -rf "$MKC_RESTORE_DIR"`. No write permission (G4): the failed run is the alert.
+- **Check (G5, decision 229):** `check_workflows.restore_problems`: the file must exist; triggers exactly `schedule` (one cron line) and `workflow_dispatch`; every job's `if:` exactly the guard (bare or `${{ }}`); every line naming `secrets` must be `<KEY>: ${{ secrets.MKC_BACKUP_READ_URL }}` inside an `env:` block; a job that reads it has `environment: restore-test`; no `continue-on-error`; no upload-artifact, cache or upload-pages-artifact action; exactly one step runs the script, with no `if:` and no `||` or `; true` after it; that job's last step `if: always()` with `rm`. The general secret rule now exempts `cd.yml` and `restore-test.yml` by path only. Every `check_workflows` test file (12) passes.
+- **Docker marker (G9, decision 230):** `backend/pyproject.toml` registers `docker` and deselects it next to `live` (`addopts = "-ra -m 'not live and not docker'"`); `-m docker` runs them (the local switch: a pytest flag, not an env variable, so a gate never selects them by accident). CI's `image` job gains, after its build, `astral-sh/setup-uv` (pinned as in `backend`) and `uv sync --locked && uv run pytest -v -m docker tests/test_restore_test_60.py`: two steps, not one, because the job had no uv (accepted, G14; the pytest flag instead of an env switch accepted, G15).
+- **Test agent test changes (reasons for the PR body):** (1) `backend/tests/test_restore_test_60.py`: `needs_docker` now adds the `docker` marker to the old skip condition (kept: selected without a daemon they skip, except on CI), and the docstring says so; reason: ruling G9. (2) `backend/tests/models/test_guards.py::test_live_marker_is_registered_and_deselected_by_default` (not a test agent test of this ticket; MKC-13.6) asserted the substring `-m 'not live'`, which the combined expression no longer contains; it now asserts `not live` is a conjunct of the `-m` expression; reason: ruling G9 (pytest keeps only the last `-m`, so both markers need one expression).
+- **Docs (G6, G11):** runbook: new section "Restore test (monthly, MKC-60)" after "Restore drill" (what runs, what the log shows, the alert, the minimums, the user's one-time read link: Oracle PAR `mkc-backup-read`, objects with prefix `nightly/`, object reads, object listing on, expiry one year; saved to a local file; the agent creates the environment `restore-test` (no reviewer, protected branches only) and runs `gh secret set MKC_BACKUP_READ_URL --env restore-test` from the file; renew by hand like the upload link); the inventory gains the read link (Oracle) and the environment and secret (GitHub). Design section 18 rows 228 (the test; amends 24; Oracle doc pages cited; known limit (7): a future-dated junk name is restored instead until the lifecycle rule deletes it), 229 (the check) and 230 (the marker); row 24, section 16's backup bullet and section 20 item 82 point to 228. ADR 003 gains an "Amended in MKC-60" line. The backlog's MKC-60 entry carries the amended issue's criteria and an "As built" line.
+- **Checks, from `backend/`:** `uv run pytest tests/test_workflow_checks_60.py tests/test_restore_test_60.py -q -p no:cacheprovider`: `52 passed, 7 deselected in 9.61s`; with `-m docker` (Docker Desktop running): `7 passed, 52 deselected in 20.16s`; every `check_workflows` test file plus `tests/models/test_guards.py`, `tests/test_check_go_no_go.py`, `tests/test_vercel_production_only.py`: `358 passed in 15.09s`; `uv run mypy`: `Success: no issues found in 133 source files`; `uv run ruff check .`: `All checks passed!`; `uv run ruff format --check .`: `682 files already formatted`; ruff on the two new Python scripts passes. From the worktree root every `python scripts/check_*.py` exits 0; markdownlint on the four touched docs: `0 error(s)`.
+- **Development agent's own tests (after the advisor's review; written after the code, so not test-first for the cases that were already green):** `backend/tests/test_restore_test_60_dev.py`: a malformed link (a space or a control character in the token, a bad host) never reaches the output and gives no traceback; a link without `/o/` is refused; the listing follows `nextStartWith` with `prefix=nightly/` on every page; the checker without an argument reads no stdin; a failed load (a docker stub playing psql's error) shows `psql ERROR` and `psql stopped in COPY messkonzept, line 3`, never the row; 12 `check_workflows` refusals the test agent's file does not reach (a secret in `run:`, in `with:` and in the workflow-level `env:`, a second cron, a second script step, `|| true`, `; true`, an `if:` on the script step, a last step without `always()` or without `rm`, `workflow_call`, an inline `on:`). Red run: `4 failed, 16 passed in 4.79s`: the three malformed links (tracebacks; the space and control-character ones quote the token in `http.client.InvalidURL`) and the secret in the workflow-level `env:` (passed: the environment rule read only job bodies).
+- **Fixes for the red dev tests:** `fetch_latest_dump.main` catches any other exception and prints only its type (`reading the bucket failed: InvalidURL`); `check_workflows.restore_problems` refuses a secret outside the job bodies (the workflow's top-level `env:`), so the environment rule can't be passed by. The docstring now names both secret exceptions. Green: `72 passed, 7 deselected in 11.88s` (the three MKC-60 files); `-m docker`: `7 passed, 72 deselected in 17.68s`; the 13 `check_workflows` test files plus `test_guards.py`, `test_check_go_no_go.py`, `test_vercel_production_only.py`: `378 passed in 18.34s`; `-m docker` with `DATABASE_URL` unset (as in CI's `image` job): `7 passed, 17 deselected in 18.16s`; mypy, ruff and every `scripts/check_*.py` clean.
+- **Docs after the review:** row 228 no longer claims ListObjects' default page size (it came from a search summary; the script asks `limit=1000`); row 229 names the top-level `env:` refusal; the runbook's inventory marks the read link, the environment `restore-test` and the secret as not created yet (06.12.2026).
+- **Commits over 200 lines (for the PR body):** `1195e35` (the test agent's red tests, 909 insertions, 10 deletions) and `296b3f3c` (`test_restore_test_60_dev.py`'s red commit, 277 insertions, 1 deletion); any other the gate lists.
+- **Gate, push, PR:** the docs-fresh pass (`67314fd`); the full gate `bash scripts/pre_pr.sh` on `67314fd`, exit 0: `=== 4303 passed, 5 skipped, 31 deselected, 7 warnings in 706.59s (0:11:46) ====`; commits over 200 lines `1195e35` (919 lines) and `296b3f3` (278 lines), disclosed in the PR body. The branch was pushed and the PR opened at 16:48 (GitHub `createdAt` 2026-12-06T15:48:01Z, head `67314fd`), assigned to `qamran`, `Closes #60`; #60 moved to `Testing`. This commit is the lane-file follow-up (a docs-only gate).
+
+#### For the status doc (MKC-60)
+
+- A monthly CI workflow, `restore-test`, restores the latest nightly dump into a throwaway Postgres and checks the row counts against `scripts/restore_minimums.txt` (`messkonzept` 19); a failed run is the alert (decision 228, amends 24). The log shows only the object name and the checked counts.
+- `check_workflows.py` lets only `restore-test.yml` read the one secret `MKC_BACKUP_READ_URL`, in the environment `restore-test` (decision 229). Docker tests carry the `docker` marker and run in CI's `image` job (decision 230).
+- **User task:** create the read-and-list link for `nightly/` (runbook "One-time setup: the read link"); until then every run fails, naming the secret.
+- Decisions 228, 229 and 230 used. No sub-issues. LLM spend (MKC-60): EUR 0 (no model call).
+
+#### Mutation pass (MKC-60, test agent, ruling G8)
+
+Hand mutants on the build head `aaa52209`, one at a time: apply, run the three MKC-60 test files (default and `-m docker`), revert with the original bytes; no mutant was committed (`git status` clean after each run).
+
+- **Tried 17, killed 15, survived 2** (before the gap tests). Two of the killed ones died only in the `docker` tests (CI's `image` job), not in the `backend` job or a local gate.
+- Killed: M2 `max` -> `min` for the latest dump (dev pagination test; docker happy path); M4 pagination stops after the first page (dev `nextStartWith` test); M5 `count < minimum - 1` (below-minimum test); M7 a negative minimum accepted (malformed `negative`); M8 the link in the HTTP error text (failed-listing test); M9b the psql `ERROR` line printed as it is, M9c raw `CONTEXT` lines printed before the rewrite, M9d `restore_backup.sh`'s stderr teed to the log (dev failed-load test; docker broken-dump test); M10 no cleanup trap (download-removed tests, stub and docker); M11 any `secrets.X` as the env value (another-secret test); M12 any `environment:` name, `production` too (production-environment test); M13 the secret exemption for any file with `restore` in its name (read secret in another workflow); M14 no top-level `env:` refusal (dev `secret-in-workflow-env`).
+- Killed in `docker` only: M3 a loose dump name pattern (`nightly/.*`: the junk `nightly/zz-junk.sql.gz` was taken); M6 a missing table counted as 0 rows (a missing table with minimum 0 passed).
+- Survived: M1 (no `exit 1` after the missing-secret message in `restore_test.sh`): equivalent; `fetch_latest_dump.py` refuses the missing secret too, so the run still fails naming `MKC_BACKUP_READ_URL` and calls no `docker`. No gap test. M9 (raw `CONTEXT` lines printed after the `COPY` rewrite): the tests only had `COPY` contexts; a `CONTEXT` of another shape (it can quote a row) would have leaked. Gap test added.
+- **Gap tests** (`backend/tests/test_restore_test_60_mutation.py`, green on the real code; each checked red on its mutant): the greatest dump name is downloaded and junk names are ignored and never printed (kills M3, also M2, without Docker); a missing table with minimum 0 fails `MISSING` (kills M6 without Docker); a psql `CONTEXT` line of another shape is hidden (kills M9).
+- **Runs on the real code** from `backend/`: the four MKC-60 files: `75 passed, 7 deselected in 15.43s`; with `-m docker`: `7 passed, 75 deselected in 18.23s`; the gap file alone: `3 passed in 3.65s`; ruff check and format pass on it.
+- **No bug found** in production code. No production file changed.
+
+## Next steps
+
+1. MKC-60: the PR is open (`Testing`); next: CI green, then the coordinator's docs-drift pass and the review (Fable).
+2. The coordinator asks the user for the read link (G2).
+
+## MKC-497 history (wave 13; PR #504 merged 06.12.2026 10:49 as `211cbe2`)
+
+The lane file's header while MKC-497 ran:
 
 - **Tickets, in order:** `MKC-497` (#497, upgrade rule gaps from PR #496's review; wave 13, coordinator issue MKC-495 #495)
 - **Branch and worktree:** `mkc-497-upgrade-rule-gaps` in `mkc-lanes/lane-g`, cut from `main` `b01c0d7`
@@ -10,7 +132,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - **Decision numbers:** 213–215 (design section 18); unused ones are marked "not used"
 - **Status doc:** never edited by a lane (decision 142); facts for the coordinator go in a section "For the status doc (MKC-497)" under MKC-497 (the development agent adds it)
 
-## Coordinator rulings (lane brief MKC-497, 06.12.2026)
+### Coordinator rulings for MKC-497 (lane brief MKC-497, 06.12.2026)
 
 Rules for all lanes (`AGENTS.md` wins on anything not said here):
 
@@ -38,9 +160,7 @@ Lane G rulings:
 - **G6.** (The coordinator's answer to the test agent, 06.12.2026.) The reading is right: `dist-upgrade` and `full-upgrade` are real upgrade runs and must pass (G1); keep `test_dist_and_full_upgrade_pass`. The unpinned spellings (`-oAPT::Get::Simulate=true`, `--option ...`, `Simulate=1`/`yes`) are refused if the parser handles them cleanly; otherwise listed in the known limits with the reason. The red commit `767770a` (265 lines by the gate's count) is disclosed in the PR body.
 - **G7.** (The coordinator, after PR review round 1 FAIL, comment 7454628236, 06.12.2026.) Fix red first: F1 `-o=<setting>` is read as `-o <setting>`; F2 the words are shell-unquoted before they are judged (quoted or escaped flags and `-o "KEY=VAL"` are judged like plain ones; a quoted value with spaces is no longer a limit); F3 long options match case-insensitively (also `--OPTION=` and the `-o` keys); F4 `$VAR` expansion and `; true` and other shell control forms beside `|| true` listed in row 213 (4); note 1 leading whitespace stripped when reading Dockerfile lines (an indented `FROM` counts); note 2 row 213 (4) says `-o` settings outside the listed keys are not judged; note 4 the coordinator's merge of `main` at `4fc9599` recorded. Row 213, the docstring, the backlog's "As built" line and "Known limits" in step. No mutation pass. No gate or push until the coordinator grants the slot; no new merge of `main`.
 
-## In progress
-
-### MKC-497 (`#497`, `Testing`; review round 1 fix pushed, the review's re-check next)
+### MKC-497 state at the merge (review PASS; PR #504 merged 06.12.2026 10:49 as `211cbe2`)
 
 - **Scope:** PR #496 review comment 7439369183, non-blocking notes 1, 3 and 5 (items 1–3 of the ticket).
 
@@ -93,10 +213,6 @@ Lane G rulings:
 - Item 2: a stage after `runtime` gives a line containing both `runtime` and `last`; no existing message has `last`.
 - Item 3: the bullet keeps `--fail-on` and names `digest` and `trixie-security`.
 - **Not pinned (G1 lets the development agent refuse them or list them in row 195's limits):** `-oAPT::Get::Simulate=true` (attached), `--option APT::Get::Simulate=true`, `APT::Get::Simulate=1`/`yes`, other `-o` options before the sub-command (`-o Dpkg::Options::=--force-confold upgrade`).
-
-## Next steps
-
-1. MKC-497: the review agent's (Fable) re-check of the round 1 fix on PR #504, once its checks are green.
 
 ## MKC-494 history (wave 13; PR #496 merged 05.12.2026 15:11 as `268e351`)
 
@@ -613,6 +729,10 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **06.12.2026 15:25** Test agent (MKC-60): red head `9e14f522` (15:24:55); the red run on it: `51 failed, 3 passed, 5 errors in 2.48s`. Not pushed.
+- **06.12.2026 15:24** Test agent (MKC-60): gap tests after the advisor's review: a failed restore fails the job (no `continue-on-error`, no `if:` or `||` on the script step, the job's `if:` exactly the home guard), `MKC_RESTORE_DIR` holds the dump while `docker` runs, the failed listing and download tests prove the requests, only the latest dump is downloaded; `${{ always() }}` accepted. Red run: `51 failed, 3 passed, 5 errors in 1.70s`. Not pushed.
+- **06.12.2026 15:21** Test agent (MKC-60): red commit `1195e35` (15:21:25); the red run on it: `48 failed, 3 passed, 5 errors in 1.84s`. Not pushed.
+- **06.12.2026 15:20** Test agent (MKC-60): red tests written: `backend/tests/test_workflow_checks_60.py` and `backend/tests/test_restore_test_60.py`, `48 failed, 3 passed, 5 errors in 5.30s`, every failure a missing file; this file's header switched to MKC-60 with the brief's rules and rulings G1–G8; MKC-497's state moved to its history section below.
 - **06.12.2026 10:34** Development agent (MKC-497): the full gate on `a714a23` passed (`=== 4148 passed, 5 skipped, 24 deselected, 7 warnings in 660.70s (0:11:00) ====`; `pre-PR gate: all steps passed`); `pr_docs_report.py --body` exit 0; `a714a23` pushed; the PR body updated (head, commits with both coordinator merges, "Review round 1 fixes" with the refused forms and the listed limits, the gate output); `pr_docs_report.py --pr 504` exit 0; `#497` set to `Testing`.
 - **06.12.2026 10:21** Development agent (MKC-497): the coordinator granted the gate slot; docs-fresh pass over the fix's doc lines (row 213, row 214, the docstring, the backlog's "As built" line, this file) against the head: nothing drifted. The full gate runs on this commit.
 - **06.12.2026 10:21** Coordinator (MKC-497): merged `main` (PR #505, MKC-490) into the branch on top of `1ac3571` as `dc5b0c4` (10:21:14); conflicts only in design section 18 (rows 210–212 before 213–215) and the backlog (MKC-490 before MKC-497).
