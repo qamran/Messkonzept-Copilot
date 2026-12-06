@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 15:27
+**Last updated:** 06.12.2026, 15:28
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -51,7 +51,7 @@ Lane rulings:
 Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_h uv run pytest tests/eval/test_gate_paths.py tests/eval/test_gate_compare.py tests/eval/test_gate_run.py tests/eval/test_gate_cli.py tests/eval/test_gate_cli_wiring.py tests/test_workflow_checks_eval_gate.py -q -p no:cacheprovider`
 
 - Run before the first commits (the first five files): "78 failed in 3.65s" (per file: paths "26 failed in 1.39s", compare "19 failed in 0.48s", run "12 failed in 0.66s", cli "9 failed in 1.70s", workflow "12 failed in 0.70s"). Committed one file per commit (log below); a first red head `ee8bb9d` ("78 failed in 3.87s"), then the sixth file `test_gate_cli_wiring.py` ("4 failed").
-- All six files before the sixth file's commit: "82 failed in 4.43s" (per file, from the `FAILED` lines: paths 26, compare 19, run 12, cli 9, cli wiring 4, workflow 12). The red head and its run are in the log below. Commit sizes (`git show --stat`): `7049185` 245 insertions and 7 deletions, `3add198` (`test_gate_compare.py`) 210 insertions and 1 deletion, `255815e` (`test_gate_run.py`) 251 insertions (each over 200; disclose in the PR body).
+- All six files before the sixth file's commit: "82 failed in 4.43s" (per file, from the `FAILED` lines: paths 26, compare 19, run 12, cli 9, cli wiring 4, workflow 12). Red head `ad1bddd`; at it, all six files: "82 failed in 3.75s". Commit sizes (`git show --stat`): `7049185` 245 insertions and 7 deletions, `3add198` (`test_gate_compare.py`) 210 insertions and 1 deletion, `255815e` (`test_gate_run.py`) 251 insertions (each over 200; disclose in the PR body).
 - Every test fails for the right reason: lines `E   ModuleNotFoundError: No module named 'mkc.eval.gate'`: 57 (the three pure files; the module is imported on first use, so no fixture or collection error); the CLI tests on the missing `gate` command (exit 2, "No such command"); the setting tests on the missing `eval_gate_max_eur` and `.env.example` line; the workflow tests on the missing `eval-gate` job and rules (`REQUIRED_JOBS`, no problem reported), and `test_the_job_repeats_none_of_the_gate_paths` on the import.
 - Self-check, not committed: a throwaway `gate.py` and `eval/gate/baseline.json` written from the pinned interfaces, run against the three pure files and then deleted: "57 passed in 1.71s". So the pure tests agree with each other; the development agent's design may differ where a test allows it.
 - `test_gate_paths.py` (ruling H1): the five areas of `GATE_PATHS`, every prefix exists in the repo, one real path per area runs the gate, unrelated changes and near misses (`backend/src/mkc/ragged.py`, `backend/prompts_old/`) do not, only prompts or models need the live path; `changed_files` on a throwaway git repo under `tmp_path` (three-dot diff; a rename counts both names).
@@ -390,6 +390,7 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Recent log
 
+- **06.12.2026 15:28** Test agent (MKC-35): red head `ad1bddd` recorded; at it, all six files: "82 failed in 3.75s". Not pushed.
 - **06.12.2026 15:27** Test agent (MKC-35): red tests `test_gate_cli_wiring.py` (spies on `gate.changed_files` and `gate.run_gate`: exit 1 on a failed gate, the inputs reach `run_gate`, `max_eur` from the setting): "4 failed"; all six files: "82 failed in 4.43s". Test agent choices the brief does not rule listed under "For the development agent (MKC-35)".
 - **06.12.2026 15:23** Test agent (MKC-35): red head `ee8bb9d` recorded; at it, all five files: "78 failed in 3.87s". Not pushed.
 - **06.12.2026 15:22** Test agent (MKC-35): red tests `test_workflow_checks_eval_gate.py` (the `eval-gate` job always runs, reads the event file, never `--live`, no gate path repeated; `check_workflows.py` reports a missing job, a job-level `if:`, `continue-on-error`, `--live` and the PR body in a `run:` line): "12 failed in 0.70s".
