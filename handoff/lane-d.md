@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 08:33
+**Last updated:** 06.12.2026, 08:37
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -41,12 +41,12 @@ Lane D rulings:
 
 ### Red tests (MKC-490)
 
-Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest tests/rag/test_excerpt_edge_cases.py -q -p no:cacheprovider`. Output before the red commit: `13 failed, 5 passed in 24.36s`. `ruff check`, `ruff format --check` and `mypy` on the file are clean.
+Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest tests/rag/test_excerpt_edge_cases.py -q -p no:cacheprovider`. Output before the red commit: `13 failed, 5 passed in 24.36s`; at the red head `13 failed, 5 passed in 24.38s`. Red tests in `2798ecf` (207 insertions, 7 deletions by `git show --stat`: over 200 lines, to be disclosed in the PR body); the follow-up commit after it corrects two counts (the no-break text, the body's length) and is the red head. `ruff check`, `ruff format --check` and `mypy` on the file are clean.
 
 - `backend/tests/rag/test_excerpt_edge_cases.py` (18 tests).
-- Item 1 (D1; 8 tests): seven blank texts (500 spaces, 450 newlines, 600 mixed whitespace characters, 401 no-break spaces, one space, one newline, three mixed characters) must give `""`. Red: each comes back whole (`assert 500 == 0`), except the no-break text, which comes back cut to the bound (`assert 400 == 0`). Guard, green: `excerpt("")` is `""`.
-- Item 2 (D2; 7 tests): a chunk without a heading line (first line "Dieses Gesetz regelt den Stromspeicher im Messstellenbetrieb.", then six non-matching sentences of 80 characters) keeps its matching first line; with no match the excerpt leads with the first line ("Eingangsformel des Gesetzes."); a first line that wraps a sentence onto the second line comes back as one sentence. Red: all three give the second line onward only. Guards, green: a heading line `§ 9 Stromspeicher`, `§ 14a Steuerung von Stromspeichern`, `§§ 7 bis 9 Stromspeicher` or `2.1 Stromspeicher` (the chunker's `law` and `sections` heading shapes) stays out, and the excerpt starts with the body.
-- Item 3 (D3; 3 tests): `excerpt((("x" * 450) + joint + " Der ") * 200, "Stromspeicher")` for `joint` = `"."` (the review's shape, 91,200 characters), `" 5."` (a number before the period) and `" Nr."` (an abbreviation) runs in a child process (`sys.executable -c`), killed after 8 s; the child's own `perf_counter` time must be under 2 s, and its excerpt not empty and within the bound. Red: each child is killed (`did not finish within 8.0s (killed after 8.0s): not linear`). Measured by hand on today's code: 15.97 s (number) and 15.54 s (abbreviation); the review measured 15.54 s for its shape.
+- Item 1 (D1; 8 tests): seven blank texts (500 spaces, 450 newlines, 600 mixed whitespace characters, 401 no-break spaces, one space, one newline, three mixed characters) must give `""`. Red: each comes back whole (`assert 500 == 0`; the no-break text `assert 401 == 0`). Guard, green: `excerpt("")` is `""`.
+- Item 2 (D2; 7 tests): a chunk without a heading line (first line "Dieses Gesetz regelt den Stromspeicher im Messstellenbetrieb.", then six non-matching sentences, 479 characters in all) keeps its matching first line; with no match the excerpt leads with the first line ("Eingangsformel des Gesetzes."); a first line that wraps a sentence onto the second line comes back as one sentence. Red: all three give the second line onward only. Guards, green: a heading line `§ 9 Stromspeicher`, `§ 14a Steuerung von Stromspeichern`, `§§ 7 bis 9 Stromspeicher` or `2.1 Stromspeicher` (the chunker's `law` and `sections` heading shapes) stays out, and the excerpt starts with the body.
+- Item 3 (D3; 3 tests): `excerpt((("x" * 450) + joint + " Der ") * 200, "Stromspeicher")` for `joint` = `"."` (the review's shape, 91,200 characters), `" 5."` (a number before the period) and `" Nr."` (an abbreviation) runs in a child process (`sys.executable -c`), killed after 8 s; the child's own `perf_counter` time must be under 2 s, and its excerpt not empty and within the bound. One child run by hand without the kill on today's code: exit 0, `TOOK 16.673 91200`, 17.32 s wall time with `uv run` (start-up well inside the 8 s kill). Red: each child is killed (`did not finish within 8.0s (killed after 8.0s): not linear`). Measured by hand on today's code: 15.97 s (number) and 15.54 s (abbreviation); the review measured 15.54 s for its shape.
 
 ### Pinned interfaces (MKC-490)
 
@@ -467,6 +467,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **06.12.2026 08:37** Test agent: MKC-490 (`#490`): red tests committed in `2798ecf` (207 insertions, 7 deletions; over 200 lines, disclosed in the PR body). Two counts corrected from a clean run: the no-break blank text comes back whole (`assert 401 == 0`), and the test's body is 479 characters (the comment said 6 x 80). `tests/rag/test_excerpt_edge_cases.py`: `13 failed, 5 passed in 24.38s`. The commit with this entry is the red head.
 - **06.12.2026 08:33** Test agent: MKC-490 (`#490`): header switched to MKC-490 (branch `mkc-490-excerpt-edge-cases`, cut from `main` `b01c0d7`), the lane brief's rules and rulings D1–D5 recorded; MKC-394 recorded as merged (PR #489, merge commit `feab982`, 05.12.2026 02:11 from git). Red test `backend/tests/rag/test_excerpt_edge_cases.py` (items 1–3, 18 tests): `13 failed, 5 passed in 24.36s`.
 - **05.12.2026 01:52** Test agent: MKC-394 (`#394`): review round 1 (Fable, comment 7428661827) FAIL on F1 (tests only): no test made the concept load fail. New test `backend/tests/rag/test_legal_concept_load_never_fails.py` (2): with `recommended_concepts` moved out of the `try` `1 failed, 1 passed in 2.18s`, at the head `2 passed in 1.88s`. Answer 15 recorded (note 6); the runbook's and ADR 004's excerpt lines name the window case (note 2); notes 1, 3, 4, 5 under "Follow-ups". After it the one full gate, one push, `#394` and `#481`–`#484` back in Testing; next: the re-review.
 - **05.12.2026 01:22** Test agent: MKC-394 (`#394`): the coordinator's drift pass on the PR found answer 14's copy giving `1c8b4bb` as 225 lines; the gate counts 233 (225 insertions, 8 deletions); corrected. Docs only: a docs-only gate, one push; next: the review.

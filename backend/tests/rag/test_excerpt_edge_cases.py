@@ -19,7 +19,7 @@ import pytest
 from mkc.rag.excerpt import MAX_EXCERPT_CHARS, excerpt
 
 FILLER = "Der Betreiber veröffentlicht die Bedingungen in einer leicht zugänglichen Form."
-BODY = " ".join([FILLER] * 6)  # 6 x 80 characters: over the bound, no query term
+BODY = " ".join([FILLER] * 6)  # 479 characters: over the bound, no query term
 
 BACKEND = Path(__file__).resolve().parents[2]
 
