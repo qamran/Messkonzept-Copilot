@@ -1,16 +1,16 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 18:18
+**Last updated:** 06.12.2026, 08:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436` → `MKC-457`
-- **Branch and worktree:** `mkc-457-eval-runner-followups` (worktree `mkc-lanes/lane-a`, cut from `main` `20d91c6`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
-- **MKC-457 (wave 12):** the evaluation runner follow-ups from the PR #456 review (comment 7414716560, notes 1–7). Before MKC-365. Wave 12 coordinator issue: MKC-442. No live model call. The coordinator rulings are copied in "MKC-457" under "In progress".
-- **Owns (MKC-457 grants):** item 1: the `mkc run` CLI block in `backend/src/mkc/cli.py`, `backend/src/mkc/harness/start.py` (`resume_run` may take the lease arguments), `backend/src/mkc/worker/lease.py` only for a small helper. Item 3: `backend/src/mkc/eval/report.py`, the chart-write lines of `write_e4` in `backend/src/mkc/eval/e4.py`. Item 4: the comment at `backend/src/mkc/db/models.py` line 207 (no migration). Tests in new files under `backend/tests/`. Docs: design section 18 rows 174–176, the backlog's MKC-457 entry, the runbook's E4/E7 and "Baseline, faults and the CLI" sections (in place), this file.
-- **Decision numbers:** 174–176 (wave 12, MKC-457; unused ones are marked "not used"; 171–173 used by MKC-436, 143–145 used by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
+- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436` → `MKC-457` → `MKC-487`
+- **Branch and worktree:** `mkc-487-resume-report-hardening` (worktree `mkc-lanes/lane-a`, cut from `main` `b01c0d7`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
+- **MKC-487 (wave 13):** resume and report-writer hardening from the PR #462 review (comment 7419155006, notes 1–5). Wave 13 coordinator issue: MKC-495. No live model call, no migration (head `0021`), no new dependency. The coordinator rulings are copied in "MKC-487" under "In progress".
+- **Owns (MKC-487 grants, ruling A3):** `backend/src/mkc/harness/start.py`, the `run start`/`run resume`/`_process` code in `backend/src/mkc/cli.py`, `backend/src/mkc/eval/report.py`, new test files under `backend/tests/` (existing tests changed only with a reason), the runbook's run/resume and report lines, design section 18 rows from 204, the backlog's MKC-487 entry, this file.
+- **Decision numbers:** 204–206 (wave 13, MKC-487; unused ones are marked "not used"; 174–176 used by MKC-457, 171–173 by MKC-436, 143–145 by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
 - **Status doc:** never edited by a lane (decision 142); the facts for the coordinator's status-doc section go in this file.
-- **Earlier waves:** MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
+- **Earlier waves:** MKC-457 (wave 12) decisions 174–176, no live call; MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
 
 ## Done
 
@@ -26,6 +26,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `MKC-288` (`#288`): merged with PR #386 (merge commit `0f06d65`, mergedAt 2026-12-03T12:02:15Z, 13:02 CET). Its red tests, development notes and mutation pass are below.
 - `MKC-32` (`#32`): merged with PR #430 (merge commit `e5d2fa0`, mergedAt 2026-12-03T23:46:52Z, 04.12.2026 00:46 CET). Its red tests, development notes and mutation pass are below.
 - `MKC-436` (`#436`): merged with PR #456 (merge commit `30dddee`, mergedAt 2026-12-04T14:41:52Z, 15:41 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-436" for reference.
+- `MKC-457` (`#457`): merged with PR #462 (merge commit `fd4a66d`, mergedAt 2026-12-04T17:35:08Z, 18:35 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-457" for reference.
 
 ### Mutation pass (MKC-25; test agent, 30.11.2026, head `58df98f`)
 
@@ -46,7 +47,51 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-### MKC-457 (`#457`, evaluation runner follow-ups from PR #456)
+### MKC-487 (`#487`, resume and report-writer hardening from PR #462)
+
+Test agent, 06.12.2026: red acceptance tests for items 1–5 committed (below). Next: the development agent.
+
+#### Coordinator rulings (lane brief MKC-487, 06.12.2026)
+
+Rules (all lanes; `AGENTS.md` wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket and the review comment it cites (7419155006).
+2. This file is the only restart file the lane writes. Header switched to MKC-487 in the first commit; rules and rulings copied here; updated in every commit. Times from `date` just before the commit; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc, another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency without asking the coordinator.
+5. Commits: `MKC-487: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines. Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install`; if a commit fails on the hook, stop and tell the coordinator; never `--no-verify`.
+7. Tests: from `<worktree>\backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest <paths> -q -p no:cacheprovider`.
+8. Never run `bash scripts/pre_pr.sh` until the coordinator grants the gate slot (a docs-only gate needs no slot).
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran`.
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (block 204–206), the matching ADR if any, the runbook if the behaviour it describes changes, and the backlog's MKC-487 entry.
+12. Role order (decision 162): test agent red tests, then the development agent, then the test agent's mutation pass (about 20 mutants, A4), then the development agent's gate, push and PR once the coordinator grants the slot.
+
+Lane A rulings:
+
+- A1. Items 1–4 in code with red tests: an explicit `flush()` before `claim_run`'s SELECT; `lease_owner` without `lease_seconds` either refused or defaulted from the setting (pick one, record it as a decision); `_process`'s exit-1 message names the lease holder as the runbook says (or the runbook is corrected; pick the code fix if small); an error between the resume's (and `start --inline`'s) commit and `_process`'s `try` releases the CLI's lease.
+- A2. Item 5: prefer the code fix: write the report files to a temporary name in the same folder and `os.replace` them into place, with a test that no reader sees a file that is later removed; the runbook line only if the code fix is not small.
+- A3. Grants: `backend/src/mkc/harness/start.py`, the `run start`/`run resume`/`_process` code in `backend/src/mkc/cli.py`, `backend/src/mkc/eval/report.py`, new test files under `backend/tests/` (existing tests changed only with a reason), the runbook's run/resume and report lines, design section 18 rows from 204, the backlog's MKC-487 entry, this file.
+- A4. Mutation pass: about 20 mutants.
+
+#### Red tests (MKC-487; test agent, 06.12.2026)
+
+- `backend/tests/test_resume_hardening_487.py` (items 1–4):
+  - Item 1: `test_resume_run_leases_a_stopped_run_with_autoflush_off` (a `Session(autoflush=False)`; today `LeasedElsewhere: run 1 is leased by None`). Guard `test_guard_resume_run_with_autoflush_on_still_leases` (green).
+  - Item 2: `test_resume_run_with_an_owner_but_no_lease_seconds_is_refused_or_defaulted` and the same for `start_run` (same `lease_seconds=0.0` default; added by the test agent, see question 2). Each accepts either documented behaviour: a refusal (`TypeError` or `ValueError`, not `CannotResume`; nothing changed, or no run made) or a lease with more than half of `MKC_WORKER_LEASE_SECONDS` left. Today the lease has already expired when it is read back.
+  - Item 3: `test_the_exit_1_of_process_names_the_holder[resume|start]`: a wrapped `build_executor` gives the run to `worker-holder-487` with a live lease while the executor is built. Pinned: exit 1, the holder in the output, the holder's lease untouched, no model call. Today the message is "leased by another worker or not claimable".
+  - Item 4: `test_an_error_before_process_try_releases_the_cli_lease[resume|start x echo|sessions]`: a one-shot `RuntimeError` from the command's `typer.echo` after the commit ("resuming" / "created"), or from the second `_sessions()` call (the first inside `_process`). Pinned: the fault fired once, before `build_executor`; a non-zero exit; `lease_owner` is `None`. Exit code and message are not pinned. The `sessions` seam assumes the CLI makes a session factory per call as today; if the fix makes the release itself the second `_sessions()` call, change the seam with a reason.
+- `backend/tests/eval/test_report_atomic_487.py` (item 5): `os.unlink`, `remove`, `rename`, `replace` and `open`, `io.open`, `os.open` are watched under the report folder (`test_the_watch_sees_pathlib_unlink_and_open` checks the seam, green). Pinned, with the first stem's `.md` (or E4's `-chart.csv`) taken after the check (the stale check of `test_report_exclusive.py`) and on a free stem: no final-named `.json` is ever removed or renamed away; none is opened for writing under its final name (it arrives from a temporary name in the same folder); the foreign file is intact; the folder ends with exactly the foreign files and ours (no temporary left). Only the `.json` is pinned: when the last name to be placed is taken, a file placed before it can only be removed, so the `.json` goes last and readers glob for it.
+- Guards that must stay green (decision 175, MKC-457): `tests/eval/test_report_exclusive.py`, `test_report_exclusive_more.py`, `test_report_exclusive_mutation_gaps.py`, `tests/test_cli_resume_lease.py`, `test_cli_resume_lease_more.py`, `test_cli_resume_lease_mutation_gaps.py`, `test_cli_inline_lease.py`: `30 passed in 5.20s`. `os.replace` overwrites silently, and another process's file must still never be overwritten (decision 175), so the move into place needs an exclusive step (for example `os.link`, then removing the temporary).
+- Red run (the two new files): `12 failed, 2 passed in 3.51s` (the 2 are the seam check and the autoflush-on guard).
+
+#### Open questions (MKC-487, for the coordinator)
+
+1. Ruling A2 says `os.replace`, which overwrites a file another process made after the check; decision 175 forbids that. May the move be an exclusive link (`os.link`, then unlink the temporary) instead? The red tests accept any move that keeps the guards green.
+2. Item 2 names `resume_run`; `start_run` has the same `lease_seconds=0.0` default with an owner. The test agent pinned both; the `start_run` test goes (with a reason) if the coordinator rules it out.
+
+### MKC-457 (`#457`, evaluation runner follow-ups from PR #456; merged, kept for reference)
 
 Test agent, 04.12.2026: the red tests for items 1 and 3 and the M13 gap test (item 6) are committed (below). Development agent, 04.12.2026: items 1 and 3 built, items 2, 4, 5 and 7 written, decisions 174 to 176, the backlog entry and the runbook done (section "Development (MKC-457)"). Test agent, 04.12.2026: mutation pass done (section "Mutation pass (MKC-457)": 12 tried, 12 killed with the gap tests), one gate on `be65933` (exit 0), the push; PR #462 opened 04.12.2026 18:13 CET (GitHub `createdAt` 2026-12-04T17:13:19Z), assigned to `qamran`; #457 and #459–#461 `Testing` on project 1. Next: the coordinator's review.
 
@@ -369,9 +414,13 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 7. Done: the MKC-457 development agent's build and docs (sub-issues #459, #460, #461; section "Development (MKC-457)").
 8. Done: the test agent's mutation pass (12 tried, 9 killed, 3 survived; with 3 gap tests 12 killed; section "Mutation pass (MKC-457)").
 9. Done: one gate on `be65933` (exit 0), the push, PR #462 (opened 18:13 CET); #457 and #459–#461 `Testing`.
-10. Next: the review of PR #462.
+10. Done: PR #462 reviewed (PASS) and merged (merge commit `fd4a66d`, 18:35 CET).
+11. Done: MKC-487 red acceptance tests (test agent, 06.12.2026).
+12. Next: the MKC-487 development agent.
 
 ## Recent log
+
+- **06.12.2026 08:36** Test agent (MKC-487): header switched to MKC-487; rules and rulings A1–A4 copied; red tests `test_resume_hardening_487.py` (items 1–4) and `eval/test_report_atomic_487.py` (item 5); red run `12 failed, 2 passed in 3.51s`; guards `30 passed in 5.20s`. Not pushed; next: the development agent.
 
 - **04.12.2026 18:18** Test agent (MKC-457): gate on `be65933` exit 0 (`3853 passed, 5 skipped, 24 deselected, 6 warnings`); pushed; PR #462 opened 18:13 CET (`createdAt` 2026-12-04T17:13:19Z), assigned to `qamran`; #457 and #459–#461 set to `Testing`. Docs-drift fix: the "Tests the development agent changed" line says the docstring was fixed in `bc580ff`.
 
