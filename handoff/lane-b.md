@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 06.12.2026, 09:06
+**Last updated:** 06.12.2026, 09:20
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -16,7 +16,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-488 (`#488`, review page: editable key for invalid records, exact labels; wave 13)
 
-**State:** In progress (assigned to `qamran`). Branch `mkc-488-review-editable-key`, cut from `main` `b01c0d7`. The test agent's red tests are committed: `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7`, `cae4341` (red head; only test files). The development agent's build is done (sub-issues #501 and #502, see "the build" below; head after the lane-file commit that follows `4645a3b`). Next: the test agent's mutation pass (about 20 mutants, B5), then the gate when the coordinator grants the slot. Sources: PR #480 review comments 7426434797 (note 4) and 7427020886; the MKC-393 follow-ups 1 to 3 below.
+**State:** In progress (assigned to `qamran`). Branch `mkc-488-review-editable-key`, cut from `main` `b01c0d7`. The test agent's red tests are committed: `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7`, `cae4341` (red head; only test files). The development agent's build is done (sub-issues #501 and #502, see "the build" below; head after the lane-file commit that follows `4645a3b`). The test agent's mutation pass is done (section "Mutation pass (MKC-488)"; 24 tried, 21 killed, 3 survived, all equivalent after one gap test). Next: the gate when the coordinator grants the slot. Sources: PR #480 review comments 7426434797 (note 4) and 7427020886; the MKC-393 follow-ups 1 to 3 below.
 
 #### Coordinator rulings (lane brief MKC-488, 06.12.2026)
 
@@ -50,6 +50,7 @@ Coordinator answers to the test agent's questions (06.12.2026, at the start of t
 - B7 (no `source_document` row, unreadable operator): such a record must still be revisable in the page (no invalid record needs a script). The entered operator is accepted when the key it forms with the other entered fields equals the record's `record_key` (if `record_key` carries the operator), or else when it matches the operator of the record's item/run; pick what the data model supports, record it as a decision (from 207) and add a red-first test.
 - B8: B2 confirmed: `stated` stays "(stated)", `inferred` "(inferred)", anything else "provenance missing".
 - B9: grant: the runbook bullet "Repair it by script" (`docs/251120261645-runbook.md`, around line 1217) and the lines next to it that item 1 makes stale.
+- B10 (06.12.2026, with the mutation-pass order): decision 208's last resort (any registered operator when nothing else can be read) is accepted with its stated limit; the runbook "Refusals" bullet and the row 188 pointer edits are accepted.
 - The two older tests that pin the old behaviour (`ReviewPage.records.invalidScript.test.tsx`, `catalogue.marker.test.ts`) change with a reason for the PR body. The red commit `5a3da87` (235 lines) is disclosed in the PR body.
 
 #### MKC-488: the build (development agent, 06.12.2026)
@@ -68,6 +69,48 @@ Coordinator answers to the test agent's questions (06.12.2026, at the start of t
 - **Green run (06.12.2026, at `4645a3b`):** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b uv run pytest tests/catalogue -q -p no:cacheprovider`: `205 passed in 49.23s`; `ruff check .`: `All checks passed!`; `ruff format --check .`: `667 files already formatted`; `mypy`: `Success: no issues found in 133 source files`. From `frontend/`: `npx vitest run`: `Test Files  114 passed (114)`, `Tests  652 passed (652)`; `npm run typecheck` and `npm run lint` pass. Markdown lint on the four touched docs: `Summary: 0 error(s)`; every `scripts/check_*.py` passes (at `13363b5`). The five MKC-488 red files of the test agent are unchanged against `cae4341` (`git diff cae4341 HEAD` on them is empty).
 - **Next:** the test agent's mutation pass (about 20 mutants, B5), then the gate when the coordinator grants the slot.
 - **Changed older tests (reasons for the PR body):** `frontend/src/lib/catalogue.marker.test.ts` (MKC-41): `''`, `Stated`, `printed`, `derived` now read "(provenance missing)", not "(inferred)" (item 2 changes that); its safety point (never stated) still holds. `frontend/src/pages/ReviewPage.records.invalidScript.test.tsx` (MKC-393, the development agent's own): it pinned "can only be repaired by script" and no "Revise" for the five shapes, the state item 1 removes; it now pins the listing as invalid, no script text, "Revise", and the key fields filled from the list entry (concept number `3`, the document hash).
+
+#### Mutation pass (MKC-488) (test agent, 06.12.2026)
+
+24 hand mutants on `5e128a6` (ruling B5), one at a time, each applied and reverted with `git checkout` (never committed; the driver stays in the scratchpad). Killed means the run fails.
+
+- Backend run (from `backend/`, lane DB): `uv run pytest tests/catalogue/test_revise_key_mutation_gaps.py tests/catalogue/test_revise_entered_key.py tests/catalogue/test_revise_key_fallbacks.py tests/catalogue/test_revise_rulings.py tests/catalogue/test_revise_mutants.py tests/catalogue/test_revise_record.py tests/catalogue/test_revise_checks.py -q -p no:cacheprovider -x` (the gap file added after the first run). Baseline: `pytest tests/catalogue -q` `205 passed in 51.78s`.
+- Frontend run (from `frontend/`): `npx vitest run src/lib/messkonzept src/lib/catalogue src/components/review src/pages/ReviewPage.records src/pages/CataloguePage`. Baseline: `Test Files  21 passed (21)`, `Tests  155 passed (155)`.
+
+| Mutant | Where | What it changes | Result |
+|---|---|---|---|
+| B01 | `_page` | no `bool` guard (`true` counts as page 1) | survived (`90 passed`); killed by the gap test (`1 failed`) |
+| B02 | `_page` | page 0 accepted | survived (E) |
+| B03 | `_operators` | the record's own operators ignored | killed |
+| B04 | `_operators` | siblings include the record itself | survived (E) |
+| B05 | `_operators` | the allow-list left out of the last resort | killed |
+| B06 | `_operators` | the `operator` table left out of the last resort | killed |
+| B07 | `revise_record` | `_check_page` never called | killed |
+| B08 | `_check_page` | the stored page not allowed | killed |
+| B09 | `_check_page` | the item's page not allowed | killed |
+| B10 | `_operators` | the item's task operator left out | killed |
+| B11 | `_text` | an empty string accepted | survived (E) |
+| F01 | `marker()` | `INFERRED` (any case) reads "(inferred)" | killed |
+| F02 | `keyEntryOf` | no concept-key fallback for the number | killed |
+| F03 | `keyEntryOf` | no document-hash fallback | killed |
+| F04 | `keyEntryOf` | stored page 0 prefilled | killed |
+| F05 | `checkKey` | an empty operator passes | killed |
+| F06 | `checkKey` | page 0 passes | killed |
+| F07 | `checkKey` | the page pattern unanchored (`1.5` passes) | killed |
+| F08 | `withKey` | the page sent as a string | killed |
+| F09 | `withKey` | the operator sent untrimmed | killed |
+| F10 | `RecordsPanel` | key fields for every invalid record (readable key too) | killed |
+| F11 | `RecordsPanel` | the count from the list flag only (the old bug) | killed |
+| F12 | `LabelForm` | no `aria-invalid` on a key field | killed |
+| F13 | `RecordsPanel` | `checkKey` not run before Save | killed |
+
+Tried 24, killed 21, survived 3 (B02, B04, B11, all equivalent); B01 survived the first run and is killed by the gap test.
+
+- B02 (E): the revised body's page is a `StrictInt` with `ge=1` (`MesskonzeptDraft`), so a 0 in the allowed set can never match.
+- B04 (E): the siblings are read only when the record's own stored operator can't be read, so adding the record itself adds no operator.
+- B11 (E): `_operators` drops empty values itself (`if o`), so `""` never becomes an allowed operator.
+
+Gap tests: `backend/tests/catalogue/test_revise_key_mutation_gaps.py` (2): a stored page of JSON `true` is no page (a committed record still refuses page 1; kills B01); a stored `operator: ""` falls back to a registered operator (a guard for decision 208; B11 stays equivalent). On the real code: `2 passed in 3.35s`; `ruff check` and `ruff format --check` pass. No real bug found; no production file changed.
 
 #### MKC-488: for the status doc (the coordinator writes it)
 
@@ -902,12 +945,11 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. MKC-488: the test agent's mutation pass on the built branch (about 20 mutants, backend and frontend; B5).
-2. The coordinator confirms decision 208's last resort (MKC-488 "for the coordinator", 1).
-3. When the coordinator grants the gate slot: docs-fresh pass, `bash scripts/pre_pr.sh`, PR body (disclose `5a3da87` and `29eb7f3`; the two changed older tests with reasons), push, PR, #488, #501 and #502 to Testing.
+1. When the coordinator grants the gate slot: docs-fresh pass, `bash scripts/pre_pr.sh`, PR body (disclose `5a3da87` and `29eb7f3`; the two changed older tests with reasons), push, PR, #488, #501 and #502 to Testing.
 
 ## Recent log
 
+- **06.12.2026, 09:20** Test agent: MKC-488 mutation pass on `5e128a6` (section "Mutation pass (MKC-488)"): 24 tried, 21 killed, 3 survived (B02, B04, B11, equivalent); B01 (`_page` without its `bool` guard) killed by the gap test `test_revise_key_mutation_gaps.py` (2 tests, `2 passed in 3.35s`); no real bug. B10 (the coordinator's confirmations) added to the rulings.
 - **06.12.2026, 09:06** Development agent: after the advisor's review: decision 208's last resort adds the allow-list (red `0a2574d`, fix `ac4f898`); "Show JSON" shows the entered key (`4645a3b`); row 207's known limit. `pytest tests/catalogue`: `205 passed in 49.23s`; `npx vitest run`: `Tests  652 passed (652)`; typecheck, lint, ruff and mypy pass. Ready for mutation.
 - **06.12.2026, 08:55** Development agent: docs: decisions 207 to 209 (row 188 points to 207), the backlog's MKC-488 entry, the runbook (B9; the MKC-288 "Refusals" bullet names the page check).
 - **06.12.2026, 08:53** Development agent: #501 frontend: key entry helpers (`ecc8108`) and the editable key in the revise form (`0ba9413`); `ReviewPage.records.invalidScript.test.tsx` rewritten (reason above).
