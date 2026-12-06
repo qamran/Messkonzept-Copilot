@@ -294,14 +294,14 @@ def run_gate(
     if not baseline.armed:
         return GateResult(
             True, False, None, 0.0,
-            [f"eval gate: {areas} changed, but the gate is not armed: no recorded baseline "
+            [f"eval gate: changed areas: {areas}; the gate is not armed: no recorded baseline "
              "yet (MKC-365 records it); passed"],
         )  # fmt: skip
     mode = "live" if changes.needs_live else "replay"
     if changes.needs_live and not live:
         return GateResult(
             True, False, None, 0.0,
-            [f"eval gate: {areas} changed, so the replay keys miss: {NEEDS_LIVE}; passed"],
+            [f"eval gate: changed areas: {areas}; the replay keys miss: {NEEDS_LIVE}; passed"],
         )  # fmt: skip
     client = CappedClient(client_for(mode), max_eur=max_eur)
     report: Mapping[str, Any] | None = None
@@ -321,5 +321,7 @@ def run_gate(
         )  # fmt: skip
     verdict = compare(baseline, report, accepted=accepted_changes(pr_body))
     outcome = "passed" if verdict.passed else "failed"
-    head = f"eval gate: {areas} changed; {baseline.suite} on {mode}, EUR {spend:.4f}: {outcome}"
+    head = (
+        f"eval gate: changed areas: {areas}; {baseline.suite} on {mode}, EUR {spend:.4f}: {outcome}"
+    )
     return GateResult(verdict.passed, True, mode, spend, [head, *verdict.lines])
