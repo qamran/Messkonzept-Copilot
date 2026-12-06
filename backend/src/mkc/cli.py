@@ -930,3 +930,20 @@ def eval_gate_command(
         typer.echo(line)
     if not result.passed:
         raise typer.Exit(1)
+
+
+# --- MKC-54: `mkc mcp serve` (lane M, the read-only MCP server) ----------------------------
+
+mcp_app = typer.Typer(no_args_is_help=True, help="The read-only MCP server for the catalogue.")
+app.add_typer(mcp_app, name="mcp")
+
+
+@mcp_app.command("serve")
+def mcp_serve() -> None:
+    """Serve the catalogue to an MCP client over stdio (MKC-54): three read-only tools,
+    list_operators, get_concept and compare_by_lbs, on the committed records only. It reads
+    DATABASE_URL and MKC_MCP_MAX_CALLS_PER_SESSION. stdout carries the protocol; logs go to
+    stderr. No network transport (decision 222)."""
+    from mkc.mcp_server.server import serve
+
+    serve()

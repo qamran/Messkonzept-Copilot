@@ -287,6 +287,11 @@ class Settings(BaseSettings):
     """EUR the eval gate's live path may spend (`mkc eval gate --max-eur`); no call starts
     once the spend reached it, and a reached cap fails the gate. CI never runs it live."""
 
+    # MKC-54 (lane M, read-only MCP server): the per-session call limit (decision 223).
+    mcp_max_calls_per_session: int = Field(default=200, ge=1)
+    """Tool calls one MCP session (one `mkc mcp serve` process) may make, refused ones
+    included. Every call past it is refused with a "call limit" tool error."""
+
     @model_validator(mode="after")
     def _lease_outlives_renewals(self) -> "Settings":
         """A lease must survive two missed renewals, or a slow database loses it."""
