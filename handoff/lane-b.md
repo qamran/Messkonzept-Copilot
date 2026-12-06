@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 06.12.2026, 08:50
+**Last updated:** 06.12.2026, 08:53
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -59,7 +59,8 @@ Coordinator answers to the test agent's questions (06.12.2026, at the start of t
 - **Item 3 (#502):** `RecordsPanel` counts a record as invalid by its detail when the page has loaded it (`details[key].invalid`), else by the list's flag; the list item and the progress line use the same rule (decision 209).
 - **Own red tests (#501):** `backend/tests/catalogue/test_revise_key_fallbacks.py` (9; B6 and B7): seen red `5 failed, 4 passed in 9.35s` (the four green are guards: a committed record keeps its stored readable page or takes its item's page; another operator than the item's is refused; a document row wins over the fallbacks).
 - **Item 1 backend (#501), `mkc/harness/revise.py`:** `_check_page` (decision 207, B6): a committed record's `source.page` is its item's task page or the stored body's readable page, else 422 `record_key_mismatch` naming `source.page` and the allowed pages; an imported record keeps decision 140 (1). `_operators` (decision 208, B7): the document row's, the stored body's and the item's task `operator_id`; if none can be read, the readable operators of the other records of the same document; if none, every id of the `operator` table. `tests/catalogue`: `2 failed, 202 passed in 44.50s` (only the docs tests, rows 207–209 not written yet).
-- **Changed older tests (reasons for the PR body):** `frontend/src/lib/catalogue.marker.test.ts` (MKC-41): `''`, `Stated`, `printed`, `derived` now read "(provenance missing)", not "(inferred)" (item 2 changes that); its safety point (never stated) still holds.
+- **Item 1 frontend (#501):** `lib/messkonzept.ts`: `KeyEntry` (four texts), `keyEntryOf` (the stored body's readable parts, else the list entry's concept key and document hash; operator and page empty), `checkKey` (`key.*` paths; the page a whole number of at least 1), `withKey`; own test `frontend/src/lib/messkonzept.key.test.ts` (18). `LabelForm` gains the optional `keyEntry` prop: four labelled fields ("Operator", "Concept number", "Source document", "Source page") in place of the read-only `label-source` list; without it the queue, gold and blind pages are unchanged. `RecordsPanel`: `BY_SCRIPT` and `revisable` go; every record offers "Revise"; an invalid record whose key can't be read (`keyReadable` false) gets the key fields; save sends `withKey(toLabel(form), key)`.
+- **Changed older tests (reasons for the PR body):** `frontend/src/lib/catalogue.marker.test.ts` (MKC-41): `''`, `Stated`, `printed`, `derived` now read "(provenance missing)", not "(inferred)" (item 2 changes that); its safety point (never stated) still holds. `frontend/src/pages/ReviewPage.records.invalidScript.test.tsx` (MKC-393, the development agent's own): it pinned "can only be repaired by script" and no "Revise" for the five shapes, the state item 1 removes; it now pins the listing as invalid, no script text, "Revise", and the key fields filled from the list entry (concept number `3`, the document hash).
 
 #### MKC-488 red tests (test agent, 06.12.2026)
 
