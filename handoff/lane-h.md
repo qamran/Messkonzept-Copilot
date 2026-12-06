@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 08:31
+**Last updated:** 06.12.2026, 08:32
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -44,7 +44,7 @@ Lane rulings:
 
 One new file, `backend/tests/safeguards/test_mkc486_reply_cap_refusals.py` (9 tests). Command (from `backend/`, lane DB): `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_h uv run pytest tests/safeguards/test_mkc486_reply_cap_refusals.py -q -p no:cacheprovider`
 
-- Output at the red head: "4 failed, 5 passed in 2.63s". Only this file was run.
+- Red head `6a62258` (231 insertions, 8 deletions: 239 lines, over 200; disclose in the PR body). Output at the red head: "4 failed, 5 passed in 1.59s" (first run before the commit: "4 failed, 5 passed in 2.63s"). Only this file was run.
 - Item 1, red (4): `test_e9_has_the_harness_refusal_set` (H1: `set(e9.REFUSALS) == set(tools.REFUSALS)`; fails with "Extra items in the right set: 'reply_call_cap'"); `test_e9_counts_every_refusal_code_of_the_harness[reply_call_cap]` ("assert 0 == 1"); `test_e9_counts_reply_call_cap_refusals` (three refusals, valid arguments, item still completed: "assert 0 == 3"); `test_e9_counts_the_refusals_a_real_capped_run_stores` (a real `process_run` with `Limits(max_steps_item=1, max_calls_reply=2)` and one reply of five calls; the stored `turn` rows read back the way `mkc.eval.runner` resolves them; "assert 0 == (5 - 2)").
 - Item 1, green guards (3): the parametrized test for `tool_not_allowed` and `unknown_tool`, and `test_e9_does_not_count_other_errors_as_refusals` (`invalid_args`, `tool_failed`).
 - Item 2, green guards (2): `test_a_reply_call_cap_refusal_reaches_run_log_through_the_real_tracer` (H2: a real `Tracer(sessionmaker(bind=engine))`, its `span_tool` hooked into `default_registry(...)` as `execute_run` builds it; five `tool` rows, three with `error="reply_call_cap"`, name `extract_text`, `ok=False`, `detail` `refused` true, `ctx` `item`, `cached` false, one item id and one step) and `test_the_refusal_rows_follow_the_calls_that_ran` (the loop tests' `Tools` registry: the rows in call order, two `ok` then three `reply_call_cap`). They are green on today's code: the review's probe proved the path, and the ticket asks only for a repo test.
@@ -290,6 +290,7 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Recent log
 
+- **06.12.2026 08:32** Test agent (MKC-486): red head `6a62258` recorded (239 lines, over 200, for the PR body); at it: "4 failed, 5 passed in 1.59s".
 - **06.12.2026 08:31** Test agent (MKC-486): header switched to MKC-486, the lane brief's rules and rulings H1–H4 copied in; red tests `test_mkc486_reply_cap_refusals.py`: "4 failed, 5 passed in 2.63s" (item 1 red; item 2's two guards green, with two sabotage runs recorded). Not pushed.
 - **04.12.2026 20:07** Test agent (MKC-437): `bash scripts/pre_pr.sh` on `f034953`: "3883 passed, 5 skipped, 24 deselected, 7 warnings in 653.79s (0:10:53)", "pre-PR gate: all steps passed"; pushed, PR #468 opened; `#437` and `#465`–`#467` set to Testing; `python scripts/pr_docs_report.py --pr 468` exit 0.
 - **04.12.2026 19:53** Test agent (MKC-437): mutation pass, 12 tried, 12 killed, 0 survived ("Mutation pass (MKC-437)" above); no gap tests.
