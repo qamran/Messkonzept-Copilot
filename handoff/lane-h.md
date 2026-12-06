@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 16:12
+**Last updated:** 06.12.2026, 16:13
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -125,6 +125,7 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
   - Two guards through `cli.gate_extract` (lane DB, fake getter): an empty replay store and a tiny cost cap. The harness fails the items and returns (no error leaves it); the gate's client remembers the miss or the cap and the lease is released: "2 passed, 7 deselected in 5.18s" (green on arrival: they prove decision 220 (3)'s claim about the harness). `check_workflows.py`'s first docstring bullet names `eval-gate`.
   - Counts re-taken at `e2e85ec`: "82 passed in 3.56s" and "31 passed in 3.17s"; ruff, format and mypy clean.
   - Ruling H16, red: `backend/tests/test_workflow_checks_eval_gate_h16.py` (4 tests: an `if:` on a step of the job, three spellings, is refused; a commented `if:` is not). "3 failed, 1 passed in 0.49s" (no problem reported).
+  - Ruling H16, green: `eval_gate_problems` refuses an `if:` on any step of the job (`- if:` or `if:` among the step's keys); decision 221 (2) names it. The 13 gate test files: "135 passed in 6.02s"; the workflow-check files: "178 passed in 10.06s"; `check_workflows.py` exit 0. Gate not run (the coordinator grants the slot after lane G).
 
 ## Done: MKC-486 (PR #503)
 

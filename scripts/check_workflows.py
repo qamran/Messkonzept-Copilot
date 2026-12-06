@@ -51,7 +51,8 @@
   scanned image is, while the builder stage keeps the cache. A commented-out line or a
   `no-cache-filters` text in another step does not count.
 - MKC-35 (decision 221): the `eval-gate` job is required and always runs (no job-level
-  `if:`, no `continue-on-error`), so it can be a required check. It runs `mkc eval gate`
+  `if:`, no `if:` on any of its steps (ruling H16), no `continue-on-error`), so it can be a
+  required check. It runs `mkc eval gate`
   with the event file (`GITHUB_EVENT_PATH`) and `fetch-depth: 0`, never `--live` (the live
   path stays off until MKC-365). No line of `ci.yml` reads
   `github.event.pull_request.body` (untrusted text; the gate reads the event file).
@@ -479,6 +480,8 @@ def eval_gate_problems(text: str) -> list[str]:
     where = f"{CI.as_posix()}: job '{EVAL_GATE}'"
     if re.search(r"^    if:", job, re.MULTILINE):
         found.append(f"{where}: must always run (no job-level 'if:'), it is a required check")
+    if any(re.search(r"^      (?:- |  )if:", step, re.MULTILINE) for step in _steps(job)):
+        found.append(f"{where}: no step may have an 'if:' (a skipped step would pass the gate)")
     if "continue-on-error" in job:
         found.append(f"{where}: must not set continue-on-error (a failed gate must fail)")
     if not re.search(r"\bmkc eval gate\b", job):
