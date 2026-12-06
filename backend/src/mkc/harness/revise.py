@@ -13,7 +13,7 @@ second approver. In order:
    committed record's `source.page` must then be its item's page or the stored body's page
    (an imported record's page is checked against its document, below); the operator comes
    from the document row, the stored body or the item's task, else from another record of
-   the same document, else from the `operator` table (decision 208);
+   the same document, else from the `operator` table and the allow-list (decision 208);
 3. it is facts only (decision 104) and passes `validate_draft`'s code-only rules (the
    caller's `check`, `DocumentOps.check_draft`), else 422;
 4. under a row lock on the record, the hash is compared again (two revisers with one hash:
@@ -38,6 +38,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from mkc.db.models import Item, Messkonzept, MesskonzeptRevision, Operator
 from mkc.db.models import SourceDocument as SourceDocumentRow
 from mkc.extraction.operations import DocumentOps
+from mkc.extraction.operators import load_operators
 from mkc.extraction.render import page_size
 from mkc.gold.facts import facts_only_problems
 from mkc.harness.blobs import PREFIX, BlobStore
@@ -179,8 +180,10 @@ def _operators(session: Session, row: Messkonzept, task: Any) -> list[str]:
     """Decision 208: the operators a revision may name. The record key (document hash,
     concept key) names none, so: the document row's, the stored body's and the item's task
     `operator_id`; when none of them can be read, the readable operators of the other
-    records of the same document; when there is none either, every registered operator. So
-    a record is never left without an allowed operator (no invalid record needs a script)."""
+    records of the same document; when there is none either, every registered operator: the
+    `operator` table's and the allow-list's (`operators.yaml`; a restored database may have
+    no `operator` row). So a record is never left without an allowed operator while the
+    allow-list names one (no invalid record needs a script)."""
     own = {
         _text(_document_operator(session, row.document_hash)),
         _text(_stored_value(row.body, "operator")),
@@ -197,7 +200,8 @@ def _operators(session: Session, row: Messkonzept, task: Any) -> list[str]:
     found = sorted({o for o in (_text(_stored_value(b, "operator")) for b in siblings) if o})
     if found:
         return found
-    return list(session.scalars(select(Operator.id).order_by(Operator.id)).all())
+    registered = set(session.scalars(select(Operator.id)).all()) | set(load_operators())
+    return sorted(registered)
 
 
 def _refuse_key(errors: list[dict[str, str]]) -> None:
