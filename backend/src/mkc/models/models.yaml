@@ -41,6 +41,9 @@ roles:
   # (decision 154): another family than `explain`, whose answers it judges; never a
   # `-contributor` model.
   e7_judge: {provider: openrouter, model: anthropic/claude-haiku-5.5}
+  # MKC-59 (lane D): the reranker of the hybrid retrieval's candidates, behind MKC_RAG_RERANK
+  # (decision 225); one cheap structured call per question. Never a `-contributor` model.
+  rerank: {provider: openrouter, model: google/gemini-3.5-flash-lite}
 
 # One cheap model per provider for the live contract tests (MKC-13.6).
 contract_models:

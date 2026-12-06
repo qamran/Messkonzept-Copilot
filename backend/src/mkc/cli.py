@@ -628,17 +628,25 @@ def eval_e7(
     judge: Annotated[
         bool, typer.Option("--judge", help="Add faithfulness, relevancy, context precision.")
     ] = False,
+    rerank: Annotated[
+        bool, typer.Option("--rerank", help="Add the reranked arm and its delta to hybrid.")
+    ] = False,
 ) -> None:
     """E7, the RAG evaluation (MKC-52): precision@k and recall@k for hybrid, vector and
     keyword retrieval on the corpus of DATABASE_URL. `--judge` adds faithfulness, answer
     relevancy and context precision for the questions that name a record: the product's "ask
-    why" answers them and the `e7_judge` role judges, both through the model client. The query
-    embedder runs only with MKC_MODEL_MODE=live, so the whole command does. Exit 2 for a bad
-    set, 1 when a model, embedding or database call fails (nothing is written)."""
+    why" answers them and the `e7_judge` role judges, both through the model client. `--rerank`
+    (MKC-59) adds the reranked arm: each question's hybrid pool (MKC_RAG_RERANK_POOL) reranked
+    by the `rerank` role, cut to the largest k, and its delta to hybrid. The query embedder
+    runs only with MKC_MODEL_MODE=live, so the whole command does. Exit 2 for a bad set, 1 when
+    a prompt is missing or a model, embedding or database call fails (nothing is written); a
+    transient rerank error or a bad rerank reply keeps that question's hybrid order and is
+    counted by reason."""
     from sqlalchemy.exc import SQLAlchemyError
 
     from mkc.eval import e7, e7_set
     from mkc.models.types import ModelConfigError, ModelError
+    from mkc.rag.answer import PromptUnavailableError
     from mkc.rag.embeddings import ProviderEmbedder
 
     path = questions or e7_set.SET_FILE
@@ -650,13 +658,15 @@ def eval_e7(
     if problems:
         raise _fail("set: " + "; ".join(problems), 2)
     settings = get_settings()
-    meter = e7.CallMeter() if judge else None
+    meter = e7.CallMeter() if judge or rerank else None
     try:
+        client = make_client(settings, [meter]) if meter is not None else None
+        # Before any spend: the rerank prompt is read here (MKC-59, ruling D12).
+        reranker = e7.model_reranker(client) if rerank and client is not None else None
         embedder = e7.make_embedder(settings)
         with _sessions()() as session:
-            client, answer = None, None
-            if meter is not None:
-                client = make_client(settings, [meter])
+            answer = None
+            if judge and client is not None:
                 answer = e7.why_answerer(
                     session,
                     loaded,
@@ -665,8 +675,17 @@ def eval_e7(
                     min_cosine=settings.rag_min_cosine,
                 )
             result = e7.run_e7(
-                session, loaded, split=split.value, embedder=embedder, client=client, answer=answer
+                session,
+                loaded,
+                split=split.value,
+                embedder=embedder,
+                client=client,
+                answer=answer,
+                reranker=reranker,
+                rerank_pool=settings.rag_rerank_pool,
             )
+    except PromptUnavailableError as error:  # names the prompt version, never a question
+        raise _fail(f"e7 not run, nothing written: {error}", 1) from error
     except ModelConfigError as error:  # a setup error: its message names the setting
         raise _fail(f"e7 not run, nothing written: {error}", 1) from error
     except (ModelError, SQLAlchemyError) as error:
@@ -949,3 +968,119 @@ def eval_e6(
     if report["not_run"]:
         typer.echo("not run: " + ", ".join(report["not_run"]), err=True)
         raise typer.Exit(1)
+
+
+# --- MKC-35: `mkc eval gate` (lane H) -----------------------------------------------------
+
+from mkc.eval import gate as eval_gate  # noqa: E402  (kept with its command for parallel lanes)
+from mkc.eval import gate_e1  # noqa: E402
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def gate_gold() -> gate_e1.Gold:
+    """The verified, not blind test-split gold of the asked keys (the database)."""
+
+    def gold(keys: Sequence[str]) -> dict[str, dict[str, Any]]:
+        with _sessions()() as session:
+            found = eval_runner.verified_gold(session, "test")
+        return {k: found[k] for k in keys if k in found}
+
+    return gold
+
+
+def gate_extract(settings: Settings) -> gate_e1.Extract:
+    """Key -> draft for one operator: a run for the operator (its PDF fetched at runtime from
+    the allow-listed URL and segmented by the run-level operations), processed here with the
+    gate's client; the run's lease is released however it ends."""
+
+    def extract(client: Any, operator: str) -> dict[str, Any]:
+        sessions = _sessions()
+        owner = _cli_owner()
+        started = start_run(
+            settings, sessions, mode=settings.harness_mode, make_documents=make_documents,
+            operator=operator, lease_owner=owner, lease_seconds=settings.worker_lease_seconds,
+        )  # fmt: skip
+        quiet = settings.model_copy(update={"worker_heartbeat_file": ""})  # not the worker's
+        try:
+            executor = build_executor(
+                quiet, sessions, make_client=lambda _s, _t: client, owner=owner
+            )
+            with executor:
+                executor.run_once(started.run_id)
+        finally:
+            _release(sessions, started.run_id, owner)
+        with sessions() as session:
+            return gate_e1.run_drafts(session, started.run_id)
+
+    return extract
+
+
+@eval_app.command("gate")
+def eval_gate_command(
+    base: Annotated[
+        str, typer.Option("--base", help="The PR's base ref (diffed with three dots).")
+    ] = "origin/main",
+    event: Annotated[
+        Path | None, typer.Option("--event", help="The GitHub event file ($GITHUB_EVENT_PATH).")
+    ] = None,
+    baseline: Annotated[
+        Path, typer.Option("--baseline", help="The baseline file.")
+    ] = eval_gate.BASELINE_FILE,
+    max_eur: Annotated[
+        float | None,
+        typer.Option("--max-eur", help="The live path's cost cap. Default: MKC_EVAL_GATE_MAX_EUR."),
+    ] = None,
+    live: Annotated[
+        bool, typer.Option("--live", help="Run prompt or model changes live (never in CI).")
+    ] = False,
+) -> None:
+    """The CI eval gate (MKC-35): skip at EUR 0 unless prompts, models, extraction, rules,
+    retrieval or the gate itself changed; "not armed" until MKC-365 records the baseline;
+    prompts or models need the live gate (MKC-365); else E1 on the subset on replay against
+    the baseline. Exit 1 when the gate fails. A push event has no PR to gate: it passes."""
+    if max_eur is not None and max_eur <= 0:
+        raise _fail("--max-eur must be above 0", 2)
+    if event is not None and not eval_gate.is_pull_request(event):
+        typer.echo("eval gate: not a pull request (a push event): nothing to gate; passed")
+        return
+    settings = get_settings()
+    cap = settings.eval_gate_max_eur if max_eur is None else max_eur
+    changed = eval_gate.changed_files(base, cwd=REPO_ROOT)
+    evaluate = gate_e1.e1_evaluate(
+        gate_e1.load_subset(), gold=gate_gold(), extract=gate_extract(settings)
+    )
+
+    def client_for(mode: str) -> Any:
+        return make_client(settings.model_copy(update={"model_mode": mode}), ())
+
+    from mkc.models.types import ModelError
+
+    try:
+        result = eval_gate.run_gate(
+            changed, baseline=eval_gate.load_baseline(baseline), evaluate=evaluate,
+            client_for=client_for, live=live, max_eur=cap, pr_body=eval_gate.pr_body(event),
+        )  # fmt: skip
+    except ModelError as error:
+        raise _fail(f"eval gate: the model client failed: {error}; failed", 1) from error
+    for line in result.lines:
+        typer.echo(line)
+    if not result.passed:
+        raise typer.Exit(1)
+
+
+# --- MKC-54: `mkc mcp serve` (lane M, the read-only MCP server) ----------------------------
+
+mcp_app = typer.Typer(no_args_is_help=True, help="The read-only MCP server for the catalogue.")
+app.add_typer(mcp_app, name="mcp")
+
+
+@mcp_app.command("serve")
+def mcp_serve() -> None:
+    """Serve the catalogue to an MCP client over stdio (MKC-54): three read-only tools,
+    list_operators, get_concept and compare_by_lbs, on the committed records only. It reads
+    DATABASE_URL and MKC_MCP_MAX_CALLS_PER_SESSION. stdout carries the protocol; logs go to
+    stderr. No network transport (decision 222)."""
+    from mkc.mcp_server.server import serve
+
+    serve()

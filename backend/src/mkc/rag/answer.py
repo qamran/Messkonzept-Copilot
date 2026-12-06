@@ -17,6 +17,13 @@ were in its prompt and only the record asked about are cited, a link in the text
 cited passage's URL is replaced by `LINK_REMOVED`, and an answer left without a citation is
 `not_covered`.
 
+The reranker (MKC-59, decision 225): with `MKC_RAG_RERANK` on, "ask why" also reads the
+`rerank.v1` prompt before any spend, fetches a pool of `MKC_RAG_RERANK_POOL` candidates (at
+least `WHY_K`), lets `mkc.rag.rerank.rerank` order them in one model call (role `rerank`),
+cuts the result to `WHY_K` and then applies the relevance floor. A failed rerank keeps the
+hybrid order, so the passages are those of the switch off. The legal reasons are not
+reranked.
+
 The injection guard (decision 129): each relevant passage is screened once. A flagged passage
 still goes to the model, inside its wrapper, with `FLAGGED_NOTE` before it; it is shown marked
 `flagged`, never dropped. No decision client, or a guard that raises: `not_checked`.
@@ -553,6 +560,37 @@ class SourcedAnswer:
     """The approved record as the prompt carried it (`record_data`)."""
 
 
+def _rerank_prompt() -> Prompt | None:
+    """The reranker's prompt when `MKC_RAG_RERANK` is on (read at call time), else None.
+    Raises `PromptUnavailableError` like `load_prompt`."""
+    from mkc.rag.rerank import RERANK_PROMPT  # mkc.rag.rerank imports this module
+
+    return load_prompt(RERANK_PROMPT) if get_settings().rag_rerank else None
+
+
+def _reranked(
+    session: Session,
+    question: str,
+    embedder: QueryEmbedder,
+    client: ModelClient,
+    prompt: Prompt,
+    min_cosine: float | None,
+) -> list[RetrievedChunk]:
+    """MKC-59 (decision 225): a pool of hybrid candidates (`MKC_RAG_RERANK_POOL`, at least
+    `WHY_K`), reranked, cut to `WHY_K`, then the relevance floor. A failed rerank keeps the
+    hybrid order, so the passages are then the ones the switch off gives. A pool with no
+    relevant chunk needs no call: nothing could be sent."""
+    from mkc.rag.rerank import rerank
+
+    floor = _min_cosine(min_cosine)
+    size = max(get_settings().rag_rerank_pool, WHY_K)
+    pool = retrieve(question, size, session=session, embedder=embedder)
+    if not any(is_relevant(c, floor) for c in pool):
+        return []
+    ordered = rerank(question, pool, client=client, prompt=prompt)[:WHY_K]
+    return [c for c in ordered if is_relevant(c, floor)]
+
+
 def answer_why_sourced(
     session: Session,
     record_key: str,
@@ -566,10 +604,14 @@ def answer_why_sourced(
     """`answer_why`, with the passages and the record sent to the model (MKC-52)."""
     concept = load_record(session, record_key)
     prompt = load_prompt()  # before any spend (decision 185)
+    reranking = _rerank_prompt()  # also before any spend (MKC-59, ruling D12)
     if embedder is None:
         raise EmbedderUnavailableError("no query embedder is configured")
     record = record_data(concept)
-    relevant = _relevant(session, question, WHY_K, embedder, _min_cosine(min_cosine))
+    if reranking is None:
+        relevant = _relevant(session, question, WHY_K, embedder, _min_cosine(min_cosine))
+    else:
+        relevant = _reranked(session, question, embedder, client, reranking, min_cosine)
     if not relevant:
         return SourcedAnswer(not_covered(), (), record)
     found = _quote(session, relevant, _screen(relevant, decisions), question)
