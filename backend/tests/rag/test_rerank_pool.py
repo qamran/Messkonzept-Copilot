@@ -257,3 +257,25 @@ def test_off_needs_no_rerank_prompt(why: WhyApp, without_rerank_prompt: Path) ->
     result = _sourced(why, fake)
     assert result.answer.status == "answered"
     assert [t.role for t in fake.traces] == ["explain"]
+
+
+# --- nothing relevant: no rerank call -------------------------------------------------------
+
+
+def test_on_a_pool_with_nothing_relevant_makes_no_call(
+    why: WhyApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every candidate below the floor: nothing can be sent, so nothing is spent, as with the
+    switch off ("not covered" with no model call)."""
+    from mkc.rag.answer import answer_why_sourced
+    from tests.rag.why_fixtures import UNRELATED, AxisEmbedder
+
+    monkeypatch.setenv(SWITCH, "true")
+    fake = Fake(lambda ids: ids)
+    with Session(why.engine) as session:
+        result = answer_why_sourced(
+            session, RECORD, UNRELATED, client=fake.client, embedder=AxisEmbedder(why.dim),
+            decisions=None,
+        )  # fmt: skip
+    assert result.answer.status == "not_covered"
+    assert fake.traces == [] and fake.model.seen == []

@@ -117,6 +117,15 @@ def test_a_pool_of_five_leaves_chunk_six_out(
     assert report["metrics"]["reranked.precision@1"] == pytest.approx(1.0)
 
 
+def test_a_question_without_gold_is_not_reranked(
+    e7_session: Session, questions_file: Path, dim: int
+) -> None:
+    """d3 has no gold passage, so its reranked metrics are not scored: no call, no spend."""
+    reranker = SixFirst()
+    _run(e7_session, questions_file, dim, reranker)
+    assert set(reranker.seen) == {D1, D2}
+
+
 def test_a_pool_below_the_largest_k_fetches_that_k(
     e7_session: Session, questions_file: Path, dim: int
 ) -> None:

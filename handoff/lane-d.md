@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 15:49
+**Last updated:** 06.12.2026, 15:52
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -588,6 +588,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **06.12.2026 15:52** Development agent: MKC-59 (`#59`): found on self-review: with the switch on, a pool with nothing above the floor still made the rerank call, and E7 reranked d3, which has no gold. Own red tests `test_on_a_pool_with_nothing_relevant_makes_no_call` (`tests/rag/test_rerank_pool.py`) and `test_a_question_without_gold_is_not_reranked` (`tests/eval/test_e7_rerank_pool.py`): both files `2 failed, 27 passed in 7.23s`.
 - **06.12.2026 15:49** Development agent: MKC-59 (`#59`): docs: decisions 225 and 226 in design section 18 (227 not used; 225 amends decision 23), ADR 004 (the "Deferred" line and an MKC-59 bullet), the runbook (`--rerank` in the E7 options, a new section "Reranker (MKC-59)"), the backlog's MKC-59 entry synced with the amended issue; this file's "Built" and "For the status doc" (MKC-59). The backend `Dockerfile` already ships `prompts`. Checks: `tests/rag tests/eval tests/models tests/test_config.py tests/advisor`: `1625 passed, 14 deselected, 4 warnings in 184.99s (0:03:04)`; every `scripts/check_*.py` exits 0; `markdownlint-cli2@0.18.1` on the five changed docs: `Summary: 0 error(s)`. Built; ready for the test agent's mutation pass.
 - **06.12.2026 15:43** Development agent: MKC-59.2 (`#513`): E7's reranked arm: `run_e7(..., reranker=None, rerank_pool=None)` reranks each question's hybrid pool and cuts it to 5 (D7), a transient error keeps the hybrid order and is counted (`rerank_fallbacks`, a note), any other `ModelError` stops the run (D10); `e7_report` adds `reranked.*`, `rerank_delta.*` and a note naming MKC-365; `model_reranker(client)` reads `rerank.v1` first (D12). `mkc eval e7 --rerank` (opt-in, D9): the client and the reranker before the embedder; a missing prompt exits 1. My own note-wording assert adjusted. `tests/eval tests/rag/test_rerank.py tests/rag/test_rerank_why.py tests/rag/test_rerank_pool.py tests/models/test_config.py`: `612 passed in 121.37s (0:02:01)`; `ruff`, `uv run mypy` (`Success: no issues found in 134 source files`) clean.
 - **06.12.2026 15:39** Development agent: MKC-59.2 (`#513`): own red test `backend/tests/eval/test_e7_rerank_pool.py` (rulings D7, D10, D12 in E7 and `mkc eval e7 --rerank`; 14 tests) and the test agent's pin in `test_e7_rerank.py` changed by ruling D7 (the reranker gets the hybrid pool, not the hybrid top 5; the docstring says so). Both files: `20 failed, 3 passed in 4.54s` (`run_e7() got an unexpected keyword argument 'reranker'` (14), no `--rerank` option (6); the 3 green guards of `test_e7_rerank.py` stay green).
