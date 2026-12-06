@@ -1,0 +1,40 @@
+"""MKC-488 docs (AGENTS.md "Docs stay current"; lane brief: decisions 207-209).
+
+- The design doc's decision log (section 18) has rows 207, 208 and 209, each naming MKC-488
+  or marked "not used"; at least one records an MKC-488 decision.
+- The backlog has an entry `### MKC-488:` (like MKC-393's) that names its decisions.
+"""
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+DESIGN = ROOT / "docs" / "superpowers" / "specs" / "241120261330-messkonzept-copilot-design.md"
+BACKLOG = ROOT / "docs" / "superpowers" / "plans" / "241120261500-ticket-backlog.md"
+NUMBERS = (207, 208, 209)
+
+
+def _rows(text: str, number: int) -> list[str]:
+    return re.findall(rf"^\| {number} \|.*$", text, re.M)
+
+
+def test_the_decision_log_has_rows_207_to_209() -> None:
+    text = DESIGN.read_text(encoding="utf-8")
+    used = []
+    for number in NUMBERS:
+        rows = _rows(text, number)
+        assert len(rows) == 1, number
+        assert "MKC-488" in rows[0] or "not used" in rows[0].lower(), number
+        used += [number] if "MKC-488" in rows[0] else []
+    assert used, "at least one of 207-209 records an MKC-488 decision"
+
+
+def test_the_backlog_has_an_mkc_488_entry() -> None:
+    text = BACKLOG.read_text(encoding="utf-8")
+    headings = re.findall(r"^### MKC-488:.*$", text, re.M)
+    assert len(headings) == 1, headings
+    start = text.index(headings[0])
+    end = text.find("\n## ", start)
+    end = min(e for e in (end, text.find("\n### ", start + 1)) if e != -1)
+    entry = text[start:end]
+    assert "207" in entry, "the entry names its decisions"

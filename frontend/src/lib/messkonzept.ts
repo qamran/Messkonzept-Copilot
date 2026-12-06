@@ -226,6 +226,59 @@ export function checkForm(form: LabelFormState): FieldErrors {
   return errors
 }
 
+// --- MKC-488 item 1 (decision 207): a key entered in the revise form ------------------------
+
+/** The record key as the reviewer types it, for an invalid stored body (its key unreadable or wrong): texts,
+ * so an empty or half-typed page can be held and marked before anything is sent. */
+export interface KeyEntry {
+  operator: string
+  number: string
+  document: string
+  page: string
+}
+
+/** The key entry's error paths, by field. */
+export const KEY_PATHS = { operator: 'key.operator', number: 'key.number', document: 'key.document', page: 'key.page' } as const
+
+const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
+
+/** The key entry to start from: the stored body's readable parts, else the record's own concept
+ * key and document hash (from the catalogue list); the operator and page start empty when the
+ * body has none. */
+export function keyEntryOf(body: unknown, conceptKey: string, document: string): KeyEntry {
+  const label = record(body)
+  const source = record(label.source)
+  const page = source.page
+  return {
+    operator: textOf(label.operator),
+    number: textOf(label.number) || conceptKey,
+    document: textOf(source.document) || document,
+    page: typeof page === 'number' && Number.isInteger(page) && page >= 1 ? String(page) : '',
+  }
+}
+
+/** The key entry's problems before sending (the server checks the key itself). */
+export function checkKey(entry: KeyEntry): FieldErrors {
+  const errors: FieldErrors = {}
+  if (!entry.operator.trim()) errors[KEY_PATHS.operator] = REQUIRED
+  if (!entry.number.trim()) errors[KEY_PATHS.number] = REQUIRED
+  if (!entry.document.trim()) errors[KEY_PATHS.document] = REQUIRED
+  if (!/^\d+$/.test(entry.page.trim()) || Number(entry.page) < 1) {
+    errors[KEY_PATHS.page] = 'A page is a whole number of at least 1.'
+  }
+  return errors
+}
+
+/** The label with the entered key in place of the form's own (empty) key. */
+export function withKey(label: Record<string, unknown>, entry: KeyEntry): Record<string, unknown> {
+  return {
+    ...label,
+    operator: entry.operator.trim(),
+    number: entry.number.trim(),
+    source: { document: entry.document.trim(), page: Number(entry.page.trim()) },
+  }
+}
+
 /** The API refused a label: its status and its `detail`. */
 export class LabelRefused extends Error {
   readonly status: number

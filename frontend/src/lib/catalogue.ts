@@ -103,11 +103,14 @@ export function fetchComparison(): Promise<Comparison> {
 }
 
 /**
- * The marker of one code. Only a code the operator printed reads "(stated)"; anything else
- * reads "(inferred)", so an inferred code is never shown as stated (AGENTS.md safety rule).
+ * The marker of one code. Only a code the operator printed reads "(stated)", so an inferred
+ * code is never shown as stated (AGENTS.md safety rule); only `inferred` reads "(inferred)".
+ * Anything else (missing, empty, mis-cased, unknown) reads "(provenance missing)", like
+ * `LbsCodes` on the review page (MKC-488 item 2, decision 209).
  */
-export function marker(provenance: string): '(stated)' | '(inferred)' {
-  return provenance === 'stated' ? '(stated)' : '(inferred)'
+export function marker(provenance: unknown): '(stated)' | '(inferred)' | '(provenance missing)' {
+  if (provenance === 'stated') return '(stated)'
+  return provenance === 'inferred' ? '(inferred)' : '(provenance missing)'
 }
 
 // --- MKC-288: one record and its revision (admin only, decisions 139 to 141) -------------------
