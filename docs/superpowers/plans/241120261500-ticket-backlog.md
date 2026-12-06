@@ -1405,7 +1405,7 @@ Coordinator tickets that change how the agents work, not the product.
 - **Success criteria:**
   - [ ] No invalid record needs a script to be revised.
   - [ ] Items 2 and 3 done.
-- **As built (decisions 207 to 209):** the key fields replace the read-only source list only for an invalid record whose key can't be read; the server's existing key check serves the entered key, plus a page check for a committed record (its item's page or its stored page). When no operator can be read, the operator comes from the item's task, else another record of the same document, else the `operator` table (decision 208). Mutation pass by the test agent before the first push (decision 162).
+- **As built (decisions 207 to 209):** the key fields replace the read-only source list only for an invalid record whose key can't be read; the server's existing key check serves the entered key, plus a page check for a committed record (its item's page or its stored page). When no operator can be read, the operator comes from the item's task, else another record of the same document, else a registered operator (the `operator` table or `operators.yaml`; decision 208). Mutation pass by the test agent before the first push (decision 162): 24 mutants, 21 killed, 3 equivalent; one survivor killed by the gap test in `backend/tests/catalogue/test_revise_key_mutation_gaps.py`.
 
 ## Coverage check (spec → tickets)
 
