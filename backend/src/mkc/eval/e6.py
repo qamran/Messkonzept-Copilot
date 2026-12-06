@@ -1,0 +1,452 @@
+"""E6, model comparison (MKC-34, feature 49, design 11.4, decisions 216 to 218).
+
+`run_e6` runs a fixed E1/E2 subset once per candidate model and role, and reports accuracy,
+cost and latency per model and role. The candidates and the subset are kept in the repo
+(`eval/e6/candidates.yaml`). The choice of a model per role is MKC-365's, not this runner's.
+
+- **Roles:** `extract_vision` (the extraction arm, scored by E1) and `infer_lbs` (E2's
+  `model_infer`, scored by E2). These are the roles the MKC-31 metrics score.
+- **Override:** a candidate replaces its role's model in a copy of the base config for its
+  own pass only; `models.yaml` and the base config are never changed. A candidate's price in
+  the file is used for that model; without one, `models.yaml` must price it. An unpriced
+  candidate is refused before any model is built.
+- **Cost and latency** come from the model client's call traces: `cost_eur` is the sum of
+  every call of the candidate's pass (an extraction pass may also call other roles, such as
+  `validate_draft`'s `infer_lbs`, on the base config's model), `latency_ms` the mean per
+  call (0 on replay: no call is made).
+- **Cap (`max_eur`):** before each call, the spend so far plus an upper bound of that call
+  must stay within the cap, or the call is not made and no candidate starts after it. The
+  bound: the request's size in bytes (a token is at least one byte) at the input price, plus
+  the largest output of a call so far for that candidate and role at the output price, and
+  never less than that candidate and role's dearest call so far. A first call's output is
+  not known in advance: no provider call sets an output-token limit (decision 217).
+- **Errors:** a replay miss marks that candidate `replay_miss` and the run goes on; a setup
+  error (`ModelConfigError`, a refused key among them) ends the run; any other error of a
+  model call marks that candidate `model_error` (its class only in the note) and the run goes
+  on. The guard sees each error even when the extraction arm swallows it, as the harness does.
+"""
+
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Literal, cast
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+
+from mkc.db.models import Draft, Item
+from mkc.eval import e1, e2
+from mkc.extraction import infer
+from mkc.gold.split import concept_key
+from mkc.harness.start import ItemSpec
+from mkc.harness.states import ItemState
+from mkc.models.client import CallTrace, ModelClient, Tracer, TraceScope
+from mkc.models.config import ModelsConfig, Price
+from mkc.models.types import (
+    Image,
+    Message,
+    ModelConfigError,
+    ModelReply,
+    Provider,
+    ReplayMiss,
+    Role,
+    ToolSpec,
+)
+
+CANDIDATES_FILE = Path(__file__).resolve().parents[4] / "eval" / "e6" / "candidates.yaml"
+
+E6_ROLES: tuple[Role, ...] = ("extract_vision", "infer_lbs")
+"""The roles E6 compares: the ones the MKC-31 metrics (E1, E2) score."""
+
+Status = Literal["ran", "max_eur", "replay_miss", "model_error"]
+
+MakeClient = Callable[[ModelsConfig, Sequence[Tracer]], ModelClient]
+Extract = Callable[[ModelClient, Sequence[str]], Mapping[str, Any]]
+
+
+# --- the candidate file -------------------------------------------------------------------
+
+
+class Candidate(BaseModel):
+    """One model for one role; `price` in USD per million tokens, as in `models.yaml`."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    provider: Provider
+    model: str = Field(min_length=1)
+    price: Price | None = None
+
+    @field_validator("model")
+    @classmethod
+    def _no_contributor(cls, model: str) -> str:
+        if "-contributor" in model:
+            raise ValueError(f"{model}: a -contributor model may train on prompts; never used")
+        return model
+
+    @property
+    def id(self) -> str:
+        return f"{self.provider}:{self.model}"
+
+
+class Candidates(BaseModel):
+    """The subset (`split`, `keys`) and the candidates per role, in file order."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    split: Literal["dev"]
+    keys: list[str] = Field(min_length=1)
+    roles: dict[str, list[Candidate]] = Field(min_length=1)
+
+    @field_validator("keys")
+    @classmethod
+    def _unique_keys(cls, keys: list[str]) -> list[str]:
+        if len(set(keys)) != len(keys):
+            raise ValueError("a key is named twice")
+        return keys
+
+    @field_validator("roles")
+    @classmethod
+    def _known_roles(cls, roles: dict[str, list[Candidate]]) -> dict[str, list[Candidate]]:
+        for role, candidates in roles.items():
+            if role not in E6_ROLES:
+                raise ValueError(f"role {role!r}: E6 compares {', '.join(E6_ROLES)}")
+            if not candidates:
+                raise ValueError(f"role {role!r} has no candidate")
+            ids = [c.id for c in candidates]
+            if len(set(ids)) != len(ids):
+                raise ValueError(f"role {role!r} names a model twice")
+        return roles
+
+
+def load_candidates(path: Path) -> Candidates:
+    """Read and check a candidate file; every problem is a `ValueError` (or `OSError`)."""
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as error:
+        raise ValueError(f"{path} is not valid YAML: {error}") from error
+    try:
+        return Candidates.model_validate(data)
+    except ValidationError as error:
+        raise ValueError(f"{path}: {error}") from error
+
+
+def candidate_config(config: ModelsConfig, role: str, candidate: Candidate) -> ModelsConfig:
+    """A copy of `config` with `role` on the candidate (and its price, when it has one)."""
+    data = config.model_dump()
+    data["roles"][role] = {"provider": candidate.provider, "model": candidate.model}
+    if candidate.price is not None:
+        data["prices"].setdefault(candidate.provider, {})[candidate.model] = (
+            candidate.price.model_dump()
+        )
+    return ModelsConfig.model_validate(data)
+
+
+def check_prices(candidates: Candidates, config: ModelsConfig) -> None:
+    """Refuse a candidate without a price (in the file or in `config`): its cost would be
+    unknown, never 0."""
+    unpriced = [
+        c.id
+        for cands in candidates.roles.values()
+        for c in cands
+        if c.price is None and c.model not in config.prices.get(c.provider, {})
+    ]
+    if unpriced:
+        raise ModelConfigError(
+            f"no price for {', '.join(unpriced)}: give one in the candidate file"
+        )
+
+
+# --- the guard: the cap, and what each call cost -------------------------------------------
+
+
+class CapReached(Exception):
+    """The next call could pass `max_eur`; it was not made."""
+
+
+@dataclass
+class _Budget:
+    max_eur: float | None
+    spent: float = 0.0
+    stopped: bool = False
+
+
+@dataclass
+class _Meter:
+    """The candidate's call traces: calls, cost, latency, and the dearest call per role."""
+
+    config: ModelsConfig
+    budget: _Budget
+    calls: int = 0
+    cost: float = 0.0
+    latency_ms: int = 0
+    modes: set[str] = field(default_factory=set)
+    models: list[str] = field(default_factory=list)
+    dearest: dict[str, float] = field(default_factory=dict)
+    widest_output: dict[str, float] = field(default_factory=dict)
+
+    def __call__(self, trace: CallTrace) -> None:
+        self.modes.add(trace.mode)
+        if trace.model_id not in self.models:
+            self.models.append(trace.model_id)
+        if trace.usage is None:
+            return  # a failed call: no usage, no cost known
+        cost = trace.usage.cost_eur
+        target = self.config.roles[trace.role]
+        output = self.config.cost_eur(target.provider, target.model, 0, trace.usage.output_tokens)
+        self.calls += 1
+        self.cost += cost
+        self.latency_ms += trace.latency_ms
+        self.budget.spent += cost
+        self.dearest[trace.role] = max(self.dearest.get(trace.role, 0.0), cost)
+        self.widest_output[trace.role] = max(self.widest_output.get(trace.role, 0.0), output)
+
+    def projection(self, role: Role, size: int) -> float:
+        """An upper bound of the next call of `role` whose request is `size` bytes."""
+        target = self.config.roles[role]
+        bound = self.config.cost_eur(target.provider, target.model, size, 0)
+        bound += self.widest_output.get(role, 0.0)
+        return max(bound, self.dearest.get(role, 0.0))
+
+
+def _size(messages: Sequence[Message], extra: str = "") -> int:
+    """The request's size in bytes: every message as JSON (its images as their bytes) and
+    the tools or schema sent with it."""
+    size = len(extra.encode("utf-8"))
+    for message in messages:
+        size += len(message.model_dump_json(exclude={"images"}).encode("utf-8"))
+        size += sum(len(i.data) for i in message.images)
+    return size
+
+
+class _Guarded:
+    """The candidate's client as its arm sees it: each method checks the cap first, and the
+    errors of each call are noted (the harness swallows them)."""
+
+    def __init__(self, client: ModelClient, meter: _Meter) -> None:
+        self._client = client
+        self._meter = meter
+        self.refused = False
+        self.replay_miss = False
+        self.setup_error: ModelConfigError | None = None
+        self.call_error: str | None = None
+
+    @property
+    def config(self) -> ModelsConfig:
+        return self._client.config
+
+    def chat(
+        self, role: Role, messages: Sequence[Message], *, scope: TraceScope | None = None
+    ) -> ModelReply:
+        return self._call(
+            role, _size(messages), lambda: self._client.chat(role, messages, scope=scope)
+        )
+
+    def chat_with_tools(
+        self, role: Role, messages: Sequence[Message], tools: Sequence[ToolSpec],
+        *, scope: TraceScope | None = None,
+    ) -> ModelReply:  # fmt: skip
+        schemas = "".join(str(t.args.model_json_schema()) + t.name + t.description for t in tools)
+        return self._call(
+            role, _size(messages, schemas),
+            lambda: self._client.chat_with_tools(role, messages, tools, scope=scope),
+        )  # fmt: skip
+
+    def vision(
+        self, role: Role, messages: Sequence[Message], images: Sequence[Image],
+        *, scope: TraceScope | None = None,
+    ) -> ModelReply:  # fmt: skip
+        size = _size(messages) + sum(len(i.data) for i in images)
+        return self._call(role, size, lambda: self._client.vision(role, messages, images,
+                                                                  scope=scope))  # fmt: skip
+
+    def chat_structured(
+        self, role: Role, messages: Sequence[Message], schema: type[BaseModel],
+        *, scope: TraceScope | None = None, method: str | None = None,
+    ) -> ModelReply:  # fmt: skip
+        return self._call(
+            role, _size(messages, str(schema.model_json_schema())),
+            lambda: self._client.chat_structured(role, messages, schema, scope=scope,
+                                                 method=method),
+        )  # fmt: skip
+
+    def _call(self, role: Role, size: int, call: Callable[[], ModelReply]) -> ModelReply:
+        budget = self._meter.budget
+        if budget.stopped:
+            self.refused = True
+            raise CapReached("the cost cap was reached before this call")
+        if budget.max_eur is not None:
+            projected = budget.spent + self._meter.projection(role, size)
+            if projected > budget.max_eur:
+                budget.stopped = self.refused = True
+                raise CapReached(
+                    f"the next {role} call could reach EUR {projected:.6f}, over max_eur "
+                    f"{budget.max_eur}"
+                )
+        try:
+            return call()
+        except ReplayMiss:
+            self.replay_miss = True
+            raise
+        except ModelConfigError as error:
+            self.setup_error = error
+            raise
+        except Exception as error:
+            self.call_error = type(error).__name__
+            raise
+
+
+# --- the run ------------------------------------------------------------------------------
+
+
+NOTES = (
+    "E6 compares candidate models per role on a fixed dev subset; the choice of a model per "
+    "role, the live run and its spend are MKC-365's, not made here.",
+    "extract_vision: E1 exact match of the candidate's drafts against the verified gold. "
+    "infer_lbs: E2 on the gold with its printed codes masked (code computes the candidates, "
+    "the model writes rationales: decision 106).",
+    "cost_eur: every call of the candidate's pass at the candidate's price (the provider's "
+    "own cost is not reported by the model client); latency_ms: the mean per call, 0 on "
+    "replay.",
+)
+
+
+def _accuracy(role: str, client: ModelClient, gold: Mapping[str, Any], extract: Extract) -> Any:
+    if role == "extract_vision":
+        drafts = extract(client, list(gold))
+        return {"exact_match": e1.score_e1(gold, drafts).summary.exact_match}
+    result = e2.run_e2(e2.e2_cases(gold), e2.model_infer(client))
+    return {"top1": result.top1, "top2": result.top2, "recall": result.recall,
+            "mean_set_size": result.mean_set_size}  # fmt: skip
+
+
+def run_e6(
+    gold: Mapping[str, Mapping[str, Any]],
+    candidates: Candidates,
+    *,
+    config: ModelsConfig,
+    make_client: MakeClient,
+    extract: Extract,
+    max_eur: float | None = None,
+) -> dict[str, Any]:
+    """Each candidate's pass over `gold` in its role, and the report (plain JSON values).
+
+    `make_client(config, tracers)` builds the client of one candidate from its config;
+    `extract(client, keys)` is the extraction arm (key -> draft body). A setup error
+    (`ModelConfigError`) ends the run and is raised."""
+    if max_eur is not None and max_eur <= 0:
+        raise ValueError("max_eur must be above 0")
+    check_prices(candidates, config)
+    budget = _Budget(max_eur)
+    cases: list[dict[str, Any]] = []
+    notes: list[str] = []
+    modes: set[str] = set()
+    models = [c.id for cands in candidates.roles.values() for c in cands]
+    for role, cands in candidates.roles.items():
+        for candidate in cands:
+            own = candidate_config(config, role, candidate)
+            meter = _Meter(own, budget)
+            row_key = f"{role}:{candidate.id}"
+            status: Status = "ran"
+            accuracy: Any = None
+            if budget.stopped:
+                status = "max_eur"
+            else:
+                guarded = _Guarded(make_client(own, [meter]), meter)
+                client = cast(ModelClient, guarded)
+                try:
+                    accuracy = _accuracy(role, client, gold, extract)
+                except CapReached:
+                    pass
+                except Exception:
+                    if (
+                        guarded.setup_error is None
+                        and not guarded.replay_miss
+                        and (guarded.call_error is None)
+                    ):
+                        raise  # not a model call's error: a bug, never hidden
+                if guarded.setup_error is not None:
+                    raise guarded.setup_error
+                if guarded.refused:
+                    status, accuracy = "max_eur", None
+                elif guarded.replay_miss:
+                    status, accuracy = "replay_miss", None
+                elif guarded.call_error is not None and accuracy is None:
+                    status = "model_error"
+                    notes.append(f"{row_key}: model_error ({guarded.call_error}); not run.")
+            modes |= meter.modes
+            models += [m for m in meter.models if m not in models]
+            if status == "replay_miss":
+                notes.append(f"{row_key}: replay_miss (no recorded reply); not run.")
+            cases.append({
+                "key": row_key, "role": role, "model": candidate.id, "status": status,
+                "accuracy": accuracy, "calls": meter.calls, "cost_eur": f"{meter.cost:.6f}",
+                "latency_ms": round(meter.latency_ms / meter.calls) if meter.calls else 0,
+            })  # fmt: skip
+    not_run = [c["key"] for c in cases if c["status"] != "ran"]
+    if max_eur is not None:
+        cut = [c["key"] for c in cases if c["status"] == "max_eur"]
+        notes.append(
+            f"max_eur {max_eur}: spent EUR {budget.spent:.6f}"
+            + (f"; stopped before a call could pass it; not run: {', '.join(cut)}." if cut
+               else "; every candidate ran.")
+        )  # fmt: skip
+    versions = [infer.PROMPT_VERSION] if "infer_lbs" in candidates.roles else []
+    return {
+        "suite": "e6",
+        "split": candidates.split,
+        "models": models,
+        "prompt_versions": versions,
+        "model_mode": "+".join(sorted(modes)) or "none",
+        "spend_eur": f"{budget.spent:.6f}",
+        "set_sizes": {
+            "keys": len(gold),
+            "e2_cases": len(e2.e2_cases(gold)),
+            "candidates": len(cases),
+        },
+        "max_eur": max_eur,
+        "not_run": not_run,
+        "notes": [*NOTES, *notes],
+        "cases": cases,
+    }
+
+
+# --- the CLI's extraction arm: a harness run per candidate ----------------------------------
+
+_DRAFTED = frozenset(s.value for s in (ItemState.DRAFT_SAVED, ItemState.PENDING_APPROVAL,
+                                       ItemState.APPROVED, ItemState.COMMITTED))  # fmt: skip
+
+
+def item_key(spec: ItemSpec) -> str:
+    """An item's gold key: `<task.operator_id>:<concept_key>` (as `mkc eval run` reads it)."""
+    return concept_key(str(spec.task.get("operator_id")), spec.concept_key)
+
+
+def harness_extract(
+    sessions: sessionmaker[Session],
+    items: Sequence[ItemSpec],
+    process: Callable[[Sequence[ItemSpec], ModelClient], int],
+) -> Extract:
+    """The extraction arm of `mkc eval e6`: `process(specs, client)` runs the items of the
+    keys asked for in a run of their own and returns its id; the drafts are those of its
+    items that reached a draft (`draft_saved` or later). A key whose item failed has none
+    (E1 scores it as a miss)."""
+
+    def extract(client: ModelClient, keys: Sequence[str]) -> dict[str, Any]:
+        wanted = set(keys)
+        run_id = process([s for s in items if item_key(s) in wanted], client)
+        found: dict[str, Any] = {}
+        with sessions() as session:
+            rows = session.scalars(select(Item).where(Item.run_id == run_id).order_by(Item.id))
+            for row in rows:
+                if row.state not in _DRAFTED:
+                    continue
+                body = session.scalars(
+                    select(Draft.body).where(Draft.item_id == row.id).order_by(Draft.id.desc())
+                ).first()
+                if body is not None:
+                    found[concept_key(str(row.task.get("operator_id")), row.concept_key)] = body
+        return found
+
+    return extract

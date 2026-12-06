@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 15:39
+**Last updated:** 06.12.2026, 15:41
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -559,6 +559,10 @@ Red tests of the development agent (rulings A7, A9, A10; the test agent's four f
 
 Red run (from `backend`, the three files): `19 failed in 8.34s` (the missing `mkc.eval.e6` and the missing `e6` command).
 
+Build (newest last):
+
+- `mkc.eval.e6` (`load_candidates`, `candidate_config`, `check_prices`, `run_e6` with its cost guard, `harness_extract` for the CLI): the runner, cap and A9/A10 tests green: `4 failed, 36 passed in 10.55s` over `test_e6_candidates.py`, `test_e6_runner.py`, `test_e6_cap.py`, `test_e6_dev_cap.py`, `test_e6_dev_errors.py` (the 4 wait for `eval/e6/candidates.yaml`).
+
 ## Next steps
 
 1. Done: MKC-436 red acceptance tests (test agent, 04.12.2026).
@@ -581,6 +585,8 @@ Red run (from `backend`, the three files): `19 failed in 8.34s` (the missing `mk
 18. In progress: the MKC-34 development agent (sub-issues #514, #515; red tests for rulings A7, A9, A10 committed; next the build).
 
 ## Recent log
+
+- **06.12.2026 15:41** Development agent (MKC-34): `mkc.eval.e6` built (loader, per-candidate config, cost guard, `run_e6`, the harness extraction arm); `4 failed, 36 passed in 10.55s` (the 4 wait for the candidate file).
 
 - **06.12.2026 15:39** Development agent (MKC-34): rulings A7–A11 copied; sub-issues #514 (MKC-34.1) and #515 (MKC-34.2) created, linked to #34, `In progress`; red tests for A7, A9 and A10 (`test_e6_dev_cap.py`, `test_e6_dev_errors.py`, `test_e6_dev_cli.py`): `19 failed in 8.34s`.
 
