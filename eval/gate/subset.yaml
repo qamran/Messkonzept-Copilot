@@ -1,0 +1,19 @@
+# MKC-35 (decision 219): the eval gate's subset. Keys only (no PDF, no gold text).
+# E1 over the Berlin keys of the test split (backend/data/gold_split.yaml): one operator
+# catalogue, so one extraction run. MKC-365 records their replies and the baseline.
+suite: e1-berlin-test
+split: test
+keys:
+- stromnetz-berlin:1
+- stromnetz-berlin:1.1
+- stromnetz-berlin:2
+- stromnetz-berlin:2.2
+- stromnetz-berlin:4.1
+- stromnetz-berlin:4.4
+- stromnetz-berlin:5.1
+- stromnetz-berlin:5.2
+- stromnetz-berlin:6.1
+- stromnetz-berlin:6.2
+- stromnetz-berlin:6.3
+- stromnetz-berlin:7.1
+- stromnetz-berlin:8

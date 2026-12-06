@@ -737,15 +737,19 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 ### MKC-35: CI eval gate
 
 - **Goal:** PRs that touch prompts, models, extraction, rules or retrieval cannot lower quality unnoticed.
-- **Scope:** feature 50.
+- **Scope:** feature 50; decision 55 (per-case regression). Wave 14 builds the gate; no live call (the user, 05.12.2026 19:33). Built by lane H: decisions 219 to 221.
 - **Depends on:** MKC-31, MKC-13 (replay).
 - **Test:**
-  - a PR with a deliberately degraded prompt fails the gate
-  - an unrelated PR runs on replay at €0
+  - a PR with a deliberately degraded prompt fails the gate (on fakes)
+  - an unrelated PR runs at €0
 - **Success criteria:**
-  - [ ] The gate runs on a path filter; uses replay unless prompts or models changed; has a cost cap
-  - [ ] Baseline and tolerance stored in the repo; the gate is a required check
+  - [ ] The gate is one `ci` job that always runs (no `paths` filter, so it can be a required check); it reads the PR's changed files itself and runs the eval only when prompts, models, extraction, rules or retrieval changed
+  - [ ] It uses replay unless prompts or models changed; the live path has a cost cap, is tested with fakes and stays off in CI until MKC-365 arms it
+  - [ ] Baseline and tolerance stored in the repo; a drop beyond the tolerance fails the gate
   - [ ] The gate also fails on any case of its subset that passed in the baseline and fails now, unless the PR names it as an accepted change (decision 55)
+  - [ ] Until a recorded baseline exists, the gate says "not armed" in its output and passes
+- **The coordinator, after the merge:** the job is made a required check on `main`.
+- **Moved to MKC-365 (wave 17):** recording the subset's replies (no replay recordings are committed today) and the real baseline, which arms the gate.
 
 ---
 

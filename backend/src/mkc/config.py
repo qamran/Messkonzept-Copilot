@@ -282,6 +282,11 @@ class Settings(BaseSettings):
     """Tool calls one model reply may run. A call beyond the cap is answered with a refusal
     and never runs; the refusals count as failed calls of their tool (`mkc.harness.loop`)."""
 
+    # MKC-35 (lane H, CI eval gate): the gate's cost cap (decision 220).
+    eval_gate_max_eur: float = Field(default=0.5, gt=0)
+    """EUR the eval gate's live path may spend (`mkc eval gate --max-eur`); no call starts
+    once the spend reached it, and a reached cap fails the gate. CI never runs it live."""
+
     # MKC-54 (lane M, read-only MCP server): the per-session call limit (decision 223).
     mcp_max_calls_per_session: int = Field(default=200, ge=1)
     """Tool calls one MCP session (one `mkc mcp serve` process) may make, refused ones

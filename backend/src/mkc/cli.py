@@ -833,6 +833,105 @@ def eval_e5(
         raise typer.Exit(1)
 
 
+# --- MKC-35: `mkc eval gate` (lane H) -----------------------------------------------------
+
+from mkc.eval import gate as eval_gate  # noqa: E402  (kept with its command for parallel lanes)
+from mkc.eval import gate_e1  # noqa: E402
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def gate_gold() -> gate_e1.Gold:
+    """The verified, not blind test-split gold of the asked keys (the database)."""
+
+    def gold(keys: Sequence[str]) -> dict[str, dict[str, Any]]:
+        with _sessions()() as session:
+            found = eval_runner.verified_gold(session, "test")
+        return {k: found[k] for k in keys if k in found}
+
+    return gold
+
+
+def gate_extract(settings: Settings) -> gate_e1.Extract:
+    """Key -> draft for one operator: a run for the operator (its PDF fetched at runtime from
+    the allow-listed URL and segmented by the run-level operations), processed here with the
+    gate's client; the run's lease is released however it ends."""
+
+    def extract(client: Any, operator: str) -> dict[str, Any]:
+        sessions = _sessions()
+        owner = _cli_owner()
+        started = start_run(
+            settings, sessions, mode=settings.harness_mode, make_documents=make_documents,
+            operator=operator, lease_owner=owner, lease_seconds=settings.worker_lease_seconds,
+        )  # fmt: skip
+        quiet = settings.model_copy(update={"worker_heartbeat_file": ""})  # not the worker's
+        try:
+            executor = build_executor(
+                quiet, sessions, make_client=lambda _s, _t: client, owner=owner
+            )
+            with executor:
+                executor.run_once(started.run_id)
+        finally:
+            _release(sessions, started.run_id, owner)
+        with sessions() as session:
+            return gate_e1.run_drafts(session, started.run_id)
+
+    return extract
+
+
+@eval_app.command("gate")
+def eval_gate_command(
+    base: Annotated[
+        str, typer.Option("--base", help="The PR's base ref (diffed with three dots).")
+    ] = "origin/main",
+    event: Annotated[
+        Path | None, typer.Option("--event", help="The GitHub event file ($GITHUB_EVENT_PATH).")
+    ] = None,
+    baseline: Annotated[
+        Path, typer.Option("--baseline", help="The baseline file.")
+    ] = eval_gate.BASELINE_FILE,
+    max_eur: Annotated[
+        float | None,
+        typer.Option("--max-eur", help="The live path's cost cap. Default: MKC_EVAL_GATE_MAX_EUR."),
+    ] = None,
+    live: Annotated[
+        bool, typer.Option("--live", help="Run prompt or model changes live (never in CI).")
+    ] = False,
+) -> None:
+    """The CI eval gate (MKC-35): skip at EUR 0 unless prompts, models, extraction, rules,
+    retrieval or the gate itself changed; "not armed" until MKC-365 records the baseline;
+    prompts or models need the live gate (MKC-365); else E1 on the subset on replay against
+    the baseline. Exit 1 when the gate fails. A push event has no PR to gate: it passes."""
+    if max_eur is not None and max_eur <= 0:
+        raise _fail("--max-eur must be above 0", 2)
+    if event is not None and not eval_gate.is_pull_request(event):
+        typer.echo("eval gate: not a pull request (a push event): nothing to gate; passed")
+        return
+    settings = get_settings()
+    cap = settings.eval_gate_max_eur if max_eur is None else max_eur
+    changed = eval_gate.changed_files(base, cwd=REPO_ROOT)
+    evaluate = gate_e1.e1_evaluate(
+        gate_e1.load_subset(), gold=gate_gold(), extract=gate_extract(settings)
+    )
+
+    def client_for(mode: str) -> Any:
+        return make_client(settings.model_copy(update={"model_mode": mode}), ())
+
+    from mkc.models.types import ModelError
+
+    try:
+        result = eval_gate.run_gate(
+            changed, baseline=eval_gate.load_baseline(baseline), evaluate=evaluate,
+            client_for=client_for, live=live, max_eur=cap, pr_body=eval_gate.pr_body(event),
+        )  # fmt: skip
+    except ModelError as error:
+        raise _fail(f"eval gate: the model client failed: {error}; failed", 1) from error
+    for line in result.lines:
+        typer.echo(line)
+    if not result.passed:
+        raise typer.Exit(1)
+
+
 # --- MKC-54: `mkc mcp serve` (lane M, the read-only MCP server) ----------------------------
 
 mcp_app = typer.Typer(no_args_is_help=True, help="The read-only MCP server for the catalogue.")
