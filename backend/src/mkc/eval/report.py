@@ -3,19 +3,25 @@
 A report is written twice: `<ddMMyyyyHHmmss>-<suite>.json` (the data) and `.md` (for people),
 local time, into `REPORTS_DIR` (the repo's `eval/reports/`) unless told otherwise. A `-2`,
 `-3` ... goes before the suite when that stem is taken, so two reports never overwrite each
-other (MKC-436, decision 171); reports written before keep their minute names. Every file
-is created exclusively (`open(..., "x")`): when one name of a stem is taken, even by a
-process that took it after the check, the files made for that stem are removed and the
-report moves to the next suffix (MKC-457, decision 175). It names
+other (MKC-436, decision 171); reports written before keep their minute names. No file is
+ever overwritten (MKC-457, decision 175): each file is written in full to a temporary name in
+the same folder (never a report name, never `*.json`), then linked into place with `os.link`,
+which fails when the name is taken, even by a process that took it after the check. The
+`.json` is placed last, so a reader that looks only for `*.json` never sees a report that is
+later removed: when a name of a stem is taken, the files placed there (never the `.json`)
+are removed and the report moves to the next suffix. The temporaries are removed in every
+case (MKC-487, decision 205). It names
 its model ids, prompt versions, spend in EUR and set sizes, and holds pass or fail per case,
 so `regressions` can list the cases that passed before and fail now.
 """
 
 import json
+import os
 from collections.abc import Iterator, Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 REPORTS_DIR = Path(__file__).resolve().parents[4] / "eval" / "reports"
 
@@ -41,28 +47,45 @@ def report_files(report: Mapping[str, Any], *, now: datetime) -> list[ReportFile
 def write_files(
     out_dir: Path, suite: str, files: Sequence[ReportFile], *, now: datetime
 ) -> list[Path]:
-    """Create every file of `files` on the first `<ddMMyyyyHHmmss>[-<n>]-<suite>` stem where
-    all of them can be made exclusively, and return their paths in order. A name taken on a
-    stem removes the files made there and moves on; any other error removes them and raises."""
+    """Place every file of `files` on the first `<ddMMyyyyHHmmss>[-<n>]-<suite>` stem where all
+    of their names are free, and return their paths in order. Each file is written to a
+    temporary name first and linked into place, the `.json` last; a name taken on a stem
+    removes the files placed there and moves on. The temporaries go in every case."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    for stem in _stems(suite, now=now):
-        paths = [out_dir / f"{stem}{ending}" for ending, _, _ in files]
-        if any(path.exists() for path in paths):  # a hint only: the exclusive open decides
-            continue
-        made: list[Path] = []
-        try:
-            for path, (_, text, newline) in zip(paths, files, strict=True):
-                with path.open("x", encoding="utf-8", newline=newline) as f:
-                    made.append(path)
-                    f.write(text)
-        except FileExistsError:  # another process took a name after the check
-            _remove(made)
-            continue
-        except BaseException:
-            _remove(made)
-            raise
-        return paths
+    order = sorted(range(len(files)), key=lambda i: files[i][0] == ".json")  # the .json last
+    temps: list[Path] = []
+    try:
+        for ending, text, newline in files:
+            temp = out_dir / f".{suite}{ending}.{uuid4().hex}.tmp"  # no report name, no *.json
+            with temp.open("x", encoding="utf-8", newline=newline) as f:
+                temps.append(temp)
+                f.write(text)
+        for stem in _stems(suite, now=now):
+            paths = [out_dir / f"{stem}{ending}" for ending, _, _ in files]
+            if any(path.exists() for path in paths):  # a hint only: the link decides
+                continue
+            if _place(temps, paths, order):
+                return paths
+    finally:
+        _remove(temps)
     raise AssertionError("unreachable")  # pragma: no cover
+
+
+def _place(temps: Sequence[Path], paths: Sequence[Path], order: Sequence[int]) -> bool:
+    """Link each temporary to its name in `order`; False (nothing left placed) when a name is
+    taken. `os.link` never overwrites: another process's file stays as it is."""
+    placed: list[Path] = []
+    try:
+        for i in order:
+            os.link(temps[i], paths[i])
+            placed.append(paths[i])
+    except FileExistsError:  # another process took a name after the check
+        _remove(placed)
+        return False
+    except BaseException:
+        _remove(placed)
+        raise
+    return True
 
 
 def _stems(suite: str, *, now: datetime) -> Iterator[str]:

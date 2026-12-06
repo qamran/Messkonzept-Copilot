@@ -1,16 +1,16 @@
 # Lane A: Extraction
 
-**Last updated:** 04.12.2026, 18:18
+**Last updated:** 06.12.2026, 10:52
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436` → `MKC-457`
-- **Branch and worktree:** `mkc-457-eval-runner-followups` (worktree `mkc-lanes/lane-a`, cut from `main` `20d91c6`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
-- **MKC-457 (wave 12):** the evaluation runner follow-ups from the PR #456 review (comment 7414716560, notes 1–7). Before MKC-365. Wave 12 coordinator issue: MKC-442. No live model call. The coordinator rulings are copied in "MKC-457" under "In progress".
-- **Owns (MKC-457 grants):** item 1: the `mkc run` CLI block in `backend/src/mkc/cli.py`, `backend/src/mkc/harness/start.py` (`resume_run` may take the lease arguments), `backend/src/mkc/worker/lease.py` only for a small helper. Item 3: `backend/src/mkc/eval/report.py`, the chart-write lines of `write_e4` in `backend/src/mkc/eval/e4.py`. Item 4: the comment at `backend/src/mkc/db/models.py` line 207 (no migration). Tests in new files under `backend/tests/`. Docs: design section 18 rows 174–176, the backlog's MKC-457 entry, the runbook's E4/E7 and "Baseline, faults and the CLI" sections (in place), this file.
-- **Decision numbers:** 174–176 (wave 12, MKC-457; unused ones are marked "not used"; 171–173 used by MKC-436, 143–145 used by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
+- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436` → `MKC-457` → `MKC-487`
+- **Branch and worktree:** `mkc-487-resume-report-hardening` (worktree `mkc-lanes/lane-a`, cut from `main` `b01c0d7`; `main` merged in by the coordinator at `eb50f79`, PRs #503 and #505); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
+- **MKC-487 (wave 13):** resume and report-writer hardening from the PR #462 review (comment 7419155006, notes 1–5). Wave 13 coordinator issue: MKC-495. No live model call, no migration (head `0021`), no new dependency. The coordinator rulings are copied in "MKC-487" under "In progress".
+- **Owns (MKC-487 grants, ruling A3):** `backend/src/mkc/harness/start.py`, the `run start`/`run resume`/`_process` code in `backend/src/mkc/cli.py`, `backend/src/mkc/eval/report.py`, new test files under `backend/tests/` (existing tests changed only with a reason), the runbook's run/resume and report lines, design section 18 rows from 204, the backlog's MKC-487 entry, this file.
+- **Decision numbers:** 204–206 (wave 13, MKC-487; unused ones are marked "not used"; 174–176 used by MKC-457, 171–173 by MKC-436, 143–145 by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
 - **Status doc:** never edited by a lane (decision 142); the facts for the coordinator's status-doc section go in this file.
-- **Earlier waves:** MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
+- **Earlier waves:** MKC-457 (wave 12) decisions 174–176, no live call; MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
 
 ## Done
 
@@ -26,6 +26,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `MKC-288` (`#288`): merged with PR #386 (merge commit `0f06d65`, mergedAt 2026-12-03T12:02:15Z, 13:02 CET). Its red tests, development notes and mutation pass are below.
 - `MKC-32` (`#32`): merged with PR #430 (merge commit `e5d2fa0`, mergedAt 2026-12-03T23:46:52Z, 04.12.2026 00:46 CET). Its red tests, development notes and mutation pass are below.
 - `MKC-436` (`#436`): merged with PR #456 (merge commit `30dddee`, mergedAt 2026-12-04T14:41:52Z, 15:41 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-436" for reference.
+- `MKC-457` (`#457`): merged with PR #462 (merge commit `fd4a66d`, mergedAt 2026-12-04T17:35:08Z, 18:35 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-457" for reference.
 
 ### Mutation pass (MKC-25; test agent, 30.11.2026, head `58df98f`)
 
@@ -46,7 +47,118 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-### MKC-457 (`#457`, evaluation runner follow-ups from PR #456)
+### MKC-487 (`#487`, resume and report-writer hardening from PR #462)
+
+Test agent, 06.12.2026: red acceptance tests for items 1–5 committed (`ba8905b`, `dfa8dc3`, red head `d434f5d`; below). Development agent, 06.12.2026: items 1–5 built, docs done (section "Development (MKC-487)"). Test agent: mutation pass done (`45dc4fa`; section "Mutation pass (MKC-487)"). Development agent: full gate on `63bc747` passed, pushed; the PR opened 06.12.2026 10:48 CET (GitHub `createdAt` 2026-12-06T09:48:17Z), assigned to `qamran`; #487, #499 and #500 `Testing` on project 1. Next: the review.
+
+#### Coordinator rulings (lane brief MKC-487, 06.12.2026)
+
+Rules (all lanes; `AGENTS.md` wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket and the review comment it cites (7419155006).
+2. This file is the only restart file the lane writes. Header switched to MKC-487 in the first commit; rules and rulings copied here; updated in every commit. Times from `date` just before the commit; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc, another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency without asking the coordinator.
+5. Commits: `MKC-487: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines. Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install`; if a commit fails on the hook, stop and tell the coordinator; never `--no-verify`.
+7. Tests: from `<worktree>\backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest <paths> -q -p no:cacheprovider`.
+8. Never run `bash scripts/pre_pr.sh` until the coordinator grants the gate slot (a docs-only gate needs no slot).
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran`.
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (block 204–206), the matching ADR if any, the runbook if the behaviour it describes changes, and the backlog's MKC-487 entry.
+12. Role order (decision 162): test agent red tests, then the development agent, then the test agent's mutation pass (about 20 mutants, A4), then the development agent's gate, push and PR once the coordinator grants the slot.
+
+Lane A rulings:
+
+- A1. Items 1–4 in code with red tests: an explicit `flush()` before `claim_run`'s SELECT; `lease_owner` without `lease_seconds` either refused or defaulted from the setting (pick one, record it as a decision); `_process`'s exit-1 message names the lease holder as the runbook says (or the runbook is corrected; pick the code fix if small); an error between the resume's (and `start --inline`'s) commit and `_process`'s `try` releases the CLI's lease.
+- A2. Item 5: prefer the code fix: write the report files to a temporary name in the same folder and `os.replace` them into place, with a test that no reader sees a file that is later removed; the runbook line only if the code fix is not small.
+- A3. Grants: `backend/src/mkc/harness/start.py`, the `run start`/`run resume`/`_process` code in `backend/src/mkc/cli.py`, `backend/src/mkc/eval/report.py`, new test files under `backend/tests/` (existing tests changed only with a reason), the runbook's run/resume and report lines, design section 18 rows from 204, the backlog's MKC-487 entry, this file.
+- A4. Mutation pass: about 20 mutants.
+
+Coordinator answers (06.12.2026, after red head `d434f5d`; open questions 1–3):
+
+- A5. The move into place is `os.link` (fails if the name exists, keeping decision 175's no-overwrite rule) then removing the temporary file, not `os.replace`. Temporary names must not match the stem's final names or `*.json`, and must be cleaned up on any failure.
+- A6. Item 2 covers `start_run` too (same default); keep both tests.
+- A7. Item 5 is narrowed: the `.json` is placed last; the `.md` and `-chart.csv` may still appear and then vanish when a later name of the stem is taken; readers look only for `*.json`, said in one runbook line. Recorded as a decision (from 204).
+- A8 (06.12.2026, after the development agent's report at `a642a25`): rows 174 and 175 get one-line back-pointers naming 204 and 205; the `write_e4` docstring stays; the status-doc line 808 is the coordinator's.
+- The red commit `ba8905b` (464 lines: 455 insertions, 9 deletions, as the gate counts) is disclosed in the PR body. A test-agent test that must change (for example `test_a_failed_write_leaves_no_file_of_its_stem`, or item 4's injection point) changes only with a reason recorded for the PR body.
+
+#### Red tests (MKC-487; test agent, 06.12.2026)
+
+- `backend/tests/test_resume_hardening_487.py` (items 1–4):
+  - Item 1: `test_resume_run_leases_a_stopped_run_with_autoflush_off` (a `Session(autoflush=False)`; today `LeasedElsewhere: run 1 is leased by None`). Guard `test_guard_resume_run_with_autoflush_on_still_leases` (green).
+  - Item 2: `test_resume_run_with_an_owner_but_no_lease_seconds_is_refused_or_defaulted` and the same for `start_run` (same `lease_seconds=0.0` default; added by the test agent, see question 2). Each accepts either documented behaviour: a refusal (`TypeError` or `ValueError`, not `CannotResume`; nothing changed, or no run made) or a lease with more than half of `MKC_WORKER_LEASE_SECONDS` left. Today the lease has already expired when it is read back.
+  - Item 3: `test_the_exit_1_of_process_names_the_holder[resume|start]`: a wrapped `build_executor` gives the run to `worker-holder-487` with a live lease while the executor is built. Pinned: exit 1, the holder in the output, the holder's lease untouched, no model call. Today the message is "leased by another worker or not claimable".
+  - Item 4: `test_an_error_before_process_try_releases_the_cli_lease[resume|start x echo|sessions]`: a one-shot `RuntimeError` from the command's `typer.echo` after the commit ("resuming" / "created"), or from the second `_sessions()` call (the first inside `_process`). Pinned: the fault fired once, before `build_executor`; a non-zero exit; `lease_owner` is `None`. Exit code and message are not pinned. The `sessions` seam assumes the CLI makes a session factory per call as today; if the fix makes the release itself the second `_sessions()` call, change the seam with a reason.
+- `backend/tests/eval/test_report_atomic_487.py` (item 5): `os.unlink`, `remove`, `rename`, `replace` and `open`, `io.open`, `os.open` are watched under the report folder (`test_the_watch_sees_pathlib_unlink_and_open` checks the seam, green). Pinned, with the first stem's `.md` (or E4's `-chart.csv`) taken after the check (the stale check of `test_report_exclusive.py`) and on a free stem: no file a `*.json` glob would see (a final `.json`, or a temporary name ending in `.json`) is ever removed or renamed away; none is opened for writing under its final name (it arrives from a temporary name in the same folder); the foreign file is intact; the folder ends with exactly the foreign files and ours (no temporary left). Only the `.json` is pinned: when the last name to be placed is taken, a file placed before it can only be removed, so the `.json` goes last and readers glob for it.
+- Guards that must stay green (decision 175, MKC-457): `tests/eval/test_report_exclusive.py`, `test_report_exclusive_more.py` (except one, below), `test_report_exclusive_mutation_gaps.py`, `tests/test_cli_resume_lease.py`, `test_cli_resume_lease_more.py`, `test_cli_resume_lease_mutation_gaps.py`, `test_cli_inline_lease.py`: `30 passed in 5.20s`. `os.replace` overwrites silently, and another process's file must still never be overwritten (decision 175), so the move into place needs an exclusive step (for example `os.link`, then removing the temporary).
+- Likely a reasoned change by the development agent, not a guard: `test_report_exclusive_more.py::test_a_failed_write_leaves_no_file_of_its_stem` makes `Path.open` refuse a path whose suffix is `.md` with mode `x`; with a temporary name the Markdown is no longer opened under a `.md` name, so the fault may not fire. Keep its intent (a failed write leaves no file of the stem and raises) with a fault on the temporary write. No other existing test pins the old exit-1 text (grep for `not claimable` / `another worker` in `backend/tests`: none) or calls `resume_run`/`start_run` with an owner and no `lease_seconds`.
+- Red run (the two new files): `12 failed, 2 passed in 3.51s` (the 2 are the seam check and the autoflush-on guard).
+- Red commits: `ba8905b` (464 lines, 455 insertions and 9 deletions: the two test files and this file; over 200 lines, to disclose in the PR body) and the follow-up that widens item 5's removal check to any `.json` name (a temporary ending in `.json` would also be seen by a glob). Red run at the red head (the commit that carries this line): `12 failed, 2 passed in 2.92s`.
+
+#### Open questions (MKC-487, test agent; answered, A5–A7)
+
+1. Ruling A2 says `os.replace`, which overwrites a file another process made after the check; decision 175 forbids that. May the move be an exclusive link (`os.link`, then unlink the temporary) instead? The red tests accept any move that keeps the guards green.
+2. Item 2 names `resume_run`; `start_run` has the same `lease_seconds=0.0` default with an owner. The test agent pinned both; the `start_run` test goes (with a reason) if the coordinator rules it out.
+3. Item 5 pins only the `.json`: with decision 175's exclusive placement, when the last name of a stem is taken, a file placed before it can only be removed. So the design is: the `.json` is placed last, the `.md` and `-chart.csv` can still appear and vanish, and readers glob for `*.json` (a runbook line). Is that narrowing of A2's "no reader sees a file that is later removed" acceptable?
+
+#### Development (MKC-487; development agent, 06.12.2026)
+
+Sub-issues (each assigned to `qamran`, on project 1, linked to #487, `In progress`): MKC-487.1 (#499, items 1–4: lease handling in `start.py` and the run CLI) and MKC-487.2 (#500, item 5: the report writer). Why two: items 1–4 and item 5 touch separate modules (`harness/start.py` and `cli.py` against `eval/report.py`), have separate tests and could merge on their own; items 1–4 share one lease path and are too small to split further.
+
+- **Items 1 and 2 (MKC-487.1), `start.py`:** `resume_run` flushes the `stopped -> running` change before `claim_run`'s SELECT. `resume_run` and `start_run` take `lease_seconds: float | None = None`; with `lease_owner` set and no `lease_seconds` > 0 they raise `ValueError` before any read or change (decision 204: a refusal, not a default from the setting, because `resume_run` gets no settings and every caller with an owner already passes `MKC_WORKER_LEASE_SECONDS`). Without an owner the length is ignored, as before.
+- **Items 3 and 4 (MKC-487.1), `cli.py`:** when the executor's claim gets nothing, `_process` reads the run and exits 1 with `run <id> is leased by <holder>; not processed here` (or `run <id> is <state>; not claimable here` when nobody holds it), after releasing only its own lease. `start` and `resume` wrap everything after the inline lease's commit (their echoes and the `_process` call) in `_released_on_error`, which releases the CLI owner's lease on any exception and re-raises; a second release after `_process`'s own is harmless (only the owner's lease is freed). `_process` still makes its own `_sessions()` call, so item 4's `sessions` seam is unchanged.
+- **Item 5 (MKC-487.2), `report.py`:** `write_files` writes each file in full to a temporary name in the same folder (`.<suite><ending>.<uuid hex>.tmp`: no report name, never `*.json`), then links each into place with `os.link` (fails on a taken name; never overwrites, decision 175), the `.json` last. A taken name removes the files placed on that stem (never the `.json`, which goes last) and moves to the next suffix; any other error removes them and raises; the temporaries are removed in a `finally` (decision 205, rulings A5 and A7). Names, signature and return order unchanged.
+- **Existing test changed (reason for the PR body):** `tests/eval/test_report_exclusive_more.py::test_a_failed_write_leaves_no_file_of_its_stem` (MKC-457's development agent's test, not the test agent's) refused `Path.open` for a path whose suffix is `.md`. The Markdown is now written under its temporary name (suffix `.tmp`), so the fault never fired and the test failed (`1 failed, 2 passed in 0.92s` with the old line). The fault now matches `".md" in self.name`, which hits the Markdown's temporary write; the intent (a failed write raises and leaves no file) is unchanged. No test-agent test changed.
+- **Docs:** design section 18 rows 204 (the inline lease, items 1–4) and 205 (report files linked into place, the `.json` last, item 5); 206 not used. The backlog's MKC-487 entry (new, after MKC-457). The runbook: `mkc run resume`'s line (an error after the lease's commit releases it; a run taken while the executor is built is refused naming the holder) and a "Reading reports" bullet after E3's "Report names" (look only for `*.json`). No ADR changed: 204 and 205 amend decisions 174 and 175 within decisions 171 and 172. Module docstrings of `mkc.harness.start`, `mkc.cli` and `mkc.eval.report` updated.
+- **The development agent's tests** (new files, decision 204 and 205): `backend/tests/test_resume_hardening_487_more.py` (8: an owner with `lease_seconds` 0 or -5 refused by `resume_run` and `start_run`, nothing changed; without an owner the length is ignored; `_holder_refusal` names the holder, the state when nobody holds it, and `no run <id>` for a missing run) and `backend/tests/eval/test_report_atomic_487_more.py` (4: a link refused with `EPERM` on the first, second or third link raises and leaves no file; the links go `.md`, `-chart.csv`, `.json` from temporaries that start with `.`, carry no report name and do not end in `.json`). Red: the missing-run test failed on `92118f2`'s `_holder_refusal` (`1 failed, 11 passed in 3.79s`: it printed `run 4870 is None; not claimable here`); fixed in the same commit as the tests.
+- **Runs at the code head** (from `backend/`, lane DB `mkc_lane_a`, `PYTHONDONTWRITEBYTECODE=1`): the two red files and the two new files (`tests/test_resume_hardening_487.py tests/eval/test_report_atomic_487.py tests/test_resume_hardening_487_more.py tests/eval/test_report_atomic_487_more.py`): `26 passed in 3.88s`; the guards (`tests/eval/test_report_exclusive.py tests/eval/test_report_exclusive_more.py tests/eval/test_report_exclusive_mutation_gaps.py tests/test_cli_resume_lease.py tests/test_cli_resume_lease_more.py tests/test_cli_resume_lease_mutation_gaps.py tests/test_cli_inline_lease.py`): `30 passed in 5.59s`; `tests/test_cli*.py tests/runs tests/harness tests/api tests/worker`: `552 passed, 1 skipped in 99.68s (0:01:39)`; `tests/eval -m "not live"`: `530 passed in 127.12s (0:02:07)` (earlier, after item 5, with `tests/safeguards`: `623 passed, 1 warning in 111.21s (0:01:51)`). CI's lint commands in `backend/`: `ruff check .` "All checks passed!", `ruff format --check .` "668 files already formatted", `mypy` "Success: no issues found in 133 source files". Every `scripts/check_*.py` exits 0; `markdownlint-cli2@0.18.1` on the four touched Markdown files: `Summary: 0 error(s)`. `scripts/pre_pr.sh` not run (gate slot).
+- **For the mutation pass:** the new logic is `_lease_length` and the flush in `harness/start.py`; `_release`, `_released_on_error`, `_holder_refusal` and the `start`/`resume` wrapping in `cli.py`; `write_files` and `_place` in `eval/report.py`.
+- **Open points for the coordinator (answered, A8):** (1) design rows 174 (`resume_run`'s `lease_seconds=0.0`) and 175 (1) (`open(..., "x")` under final names) are now amended by 204 and 205 but carry no back-pointer; A3 grants rows from 204 only, so they are left as they are. (2) Outside the grants and still saying "created exclusively": the `write_e4` docstring (`backend/src/mkc/eval/e4.py` line 467; still true in effect, as no name is overwritten) and the status doc line 808 (`open(..., "x")`, the coordinator's). The backlog's MKC-457 entry keeps its as-built interface line (a merged ticket). Done per A8: rows 174 and 175 now end with "Amended by decision 204 (MKC-487)" and "Amended by decision 205 (MKC-487)".
+- **Merge of `main` (coordinator, `eb50f79`, 06.12.2026 10:21):** PRs #503 (MKC-486) and #505 (MKC-490) merged into the branch after the mutation pass head `45dc4fa`; design rows kept in number order (201–203, 204–206, 210–212); the backlog merged cleanly.
+
+#### Mutation pass (MKC-487; test agent, 06.12.2026, head `a642a25`)
+
+- Method: one hand mutant at a time on the new logic (`_lease_length` and the flush in `harness/start.py`; `_release`, `_released_on_error`, `_holder_refusal` and the `start`/`resume` wrapping in `cli.py`; `write_files` and `_place` in `eval/report.py`), applied as an exact CRLF-aware string replacement (checked to occur once), `__pycache__` under `src` removed, then restored byte for byte (checked). Tests run with `-x` on the lane DB: the two red files, the development agent's two `_more` files and the guards (`tests/eval/test_report_exclusive.py`, `test_report_exclusive_more.py`, `test_report_exclusive_mutation_gaps.py`, `tests/test_cli_resume_lease.py`, `test_cli_resume_lease_more.py`, `test_cli_resume_lease_mutation_gaps.py`, `test_cli_inline_lease.py`). Base run on the unmutated head: `56 passed in 12.11s`. No mutant committed; no production code changed; no model call.
+- First run: **27 tried, 23 killed, 4 survived**, 0 not applied. With the gap test: **27 tried, 24 killed, 3 survived** (all equivalent or near-equivalent).
+- Per mutant (K killed, S survived; the first failing test in brackets):
+  - S1 `lease_seconds is None or not lease_seconds > 0` → `lease_seconds is None`: K (`_more::test_resume_run_refuses_an_owner_with_no_positive_lease[0.0]`).
+  - S2 `> 0` → `>= 0`: K (same test).
+  - S3 the flush before the claim removed: K (`test_resume_run_leases_a_stopped_run_with_autoflush_off`).
+  - S4 `start_run` without `_lease_length`: K (`test_start_run_with_an_owner_but_no_lease_seconds_is_refused_or_defaulted`).
+  - S5 `resume_run`'s `_lease_length` → `lease_seconds or 0.0`: K (`test_resume_run_with_an_owner_but_no_lease_seconds_is_refused_or_defaulted`).
+  - S6 no owner returns `lease_seconds or 0.0`, not `0.0`: **S, equivalent**: without an owner the length is never used (`start_run` and `resume_run` read it only under `lease_owner is not None`).
+  - C1 `_released_on_error` does not release: K (`test_an_error_before_process_try_releases_the_cli_lease[resume-echo]`).
+  - C2 `except BaseException` → `except Exception` in `_released_on_error`: **S, then killed by the gap test**: a Ctrl-C right after the commit, before `_process`'s `try`, left the lease held. `test_resume_hardening_487_mutation_gaps.py::test_a_ctrl_c_after_the_commit_releases_the_cli_lease[resume|start]` kills it (`1 failed, 56 passed in 8.13s` with C2; `2 passed` on the real code).
+  - C3 `owner is not None` → `owner is None`: K (`[resume-echo]`).
+  - C4 `start`'s wrapper gets `None` as owner: K (`[start-echo]`).
+  - C5 `resume`'s wrapper gets `None` as owner: K (`[resume-echo]`).
+  - C6 `holder is not None` → `holder is None`: K (`test_the_exit_1_of_process_names_the_holder[resume]`).
+  - C7 the holder not in the message: K (same).
+  - C8 `_process`'s `release()` before `_holder_refusal` removed: **S, near-equivalent**: the executor's claim got nothing, so the CLI holds no lease there, and `_released_on_error` releases the owner's lease on the `typer.Exit` anyway.
+  - C9 the no-holder refusal exits 2: K (`_more::test_the_refusal_without_a_holder_names_the_state`).
+  - C10 the missing-run branch removed: K (`_more::test_the_refusal_for_a_missing_run_says_so`).
+  - C11 the holder read as `None`: K (`test_the_exit_1_of_process_names_the_holder[resume]`).
+  - R1 the `.json` first, not last: K (`test_a_taken_markdown_name_never_shows_a_json_that_goes_away`).
+  - R2 no ordering (files in given order, `.json` first): K (same).
+  - R3 a taken name leaves the files placed on that stem: K (`test_a_taken_e4_chart_name_never_shows_a_json_that_goes_away`).
+  - R4 another link error leaves the placed files: K (`_more::test_a_link_error_raises_and_leaves_no_file[2]`).
+  - R5 temporaries not removed: K (`test_a_taken_markdown_name_never_shows_a_json_that_goes_away`).
+  - R6 the temporary name ends in the file's ending (`*.json`): K (same).
+  - R7 `os.link` → `os.replace`: K (same).
+  - R8 the `exists()` hint removed: **S, equivalent by design**: the hint only saves work; `os.link` decides, and a taken name moves to the next stem either way.
+  - R9 the temporary recorded only after a successful write: K (`test_report_exclusive_mutation_gaps.py::test_a_write_that_fails_after_the_open_leaves_no_file`).
+  - R10 a taken name returns `True` (paths not placed): K (`test_a_taken_markdown_name_never_shows_a_json_that_goes_away`).
+- Gap test: `backend/tests/test_resume_hardening_487_mutation_gaps.py` (2 tests, green on the real code). No real bug found.
+
+#### For the status doc (MKC-487, facts for the coordinator)
+
+- MKC-487: resume and report-writer hardening from PR #462 (notes 1–5); decisions 204 and 205 (206 not used); sub-issues #499, #500; no live call, spend EUR 0.
+- `resume_run` flushes before its claim; `resume_run` and `start_run` refuse a lease owner without `lease_seconds` > 0.
+- `mkc run start/resume --inline`: `_process`'s exit 1 names the lease holder; any error after the inline lease's commit releases it.
+- Eval reports are written to a temporary file and linked into place (`os.link`, no overwrite), the `.json` last; readers look only for `*.json` (runbook).
+
+### MKC-457 (`#457`, evaluation runner follow-ups from PR #456; merged, kept for reference)
 
 Test agent, 04.12.2026: the red tests for items 1 and 3 and the M13 gap test (item 6) are committed (below). Development agent, 04.12.2026: items 1 and 3 built, items 2, 4, 5 and 7 written, decisions 174 to 176, the backlog entry and the runbook done (section "Development (MKC-457)"). Test agent, 04.12.2026: mutation pass done (section "Mutation pass (MKC-457)": 12 tried, 12 killed with the gap tests), one gate on `be65933` (exit 0), the push; PR #462 opened 04.12.2026 18:13 CET (GitHub `createdAt` 2026-12-04T17:13:19Z), assigned to `qamran`; #457 and #459–#461 `Testing` on project 1. Next: the coordinator's review.
 
@@ -369,9 +481,41 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 7. Done: the MKC-457 development agent's build and docs (sub-issues #459, #460, #461; section "Development (MKC-457)").
 8. Done: the test agent's mutation pass (12 tried, 9 killed, 3 survived; with 3 gap tests 12 killed; section "Mutation pass (MKC-457)").
 9. Done: one gate on `be65933` (exit 0), the push, PR #462 (opened 18:13 CET); #457 and #459–#461 `Testing`.
-10. Next: the review of PR #462.
+10. Done: PR #462 reviewed (PASS) and merged (merge commit `fd4a66d`, 18:35 CET).
+11. Done: MKC-487 red acceptance tests (test agent, 06.12.2026).
+12. Done: the MKC-487 development agent's build and docs (sub-issues #499, #500; section "Development (MKC-487)").
+13. Done: the test agent's mutation pass (27 tried, 23 killed, 4 survived; with 1 gap test 24 killed, 3 equivalent survivors; section "Mutation pass (MKC-487)").
+14. Done: `main` merged in by the coordinator (`eb50f79`); the gate slot granted (06.12.2026); back-pointers on rows 174 and 175 (A8).
+15. Done: docs-fresh pass; one full gate on `63bc747` (exit 0, `4095 passed, 5 skipped, 24 deselected, 7 warnings in 674.92s (0:11:14)`); the push; the PR opened 06.12.2026 10:48 CET (GitHub `createdAt` 2026-12-06T09:48:17Z), assigned to `qamran`, `Closes #487`; #487, #499 and #500 set to `Testing` on project 1.
+16. Next: the coordinator's docs-drift pass and the review.
 
 ## Recent log
+
+- **06.12.2026 10:52** Development agent (MKC-487): docs-drift fixes: the MKC-487 status line gives the current state (mutation pass, gate, push, the PR, `Testing`); `ba8905b` counted as 464 lines (455 insertions, 9 deletions).
+
+- **06.12.2026 10:48** Development agent (MKC-487): full gate on `63bc747` exit 0 (`4095 passed, 5 skipped, 24 deselected, 7 warnings in 674.92s (0:11:14)`); pushed; the PR opened 10:48 CET (`createdAt` 2026-12-06T09:48:17Z), assigned to `qamran`; #487, #499, #500 set to `Testing`.
+
+- **06.12.2026 10:34** Development agent (MKC-487): docs-fresh pass against the head: the backlog's as-built line gives the mutation result; the other touched doc lines (design rows 174, 175, 204–206, runbook resume and "Reading reports" lines) match the code.
+
+- **06.12.2026 10:34** Development agent (MKC-487): gate slot granted; `main` merge `eb50f79` recorded; ruling A8 copied; back-pointers on design rows 174 and 175 naming 204 and 205.
+
+- **06.12.2026 09:09** Test agent (MKC-487): mutation pass on `a642a25`: 27 tried, 23 killed, 4 survived (S6, C2, C8, R8); gap test `test_resume_hardening_487_mutation_gaps.py` (Ctrl-C after the commit releases the lease) kills C2; the other 3 equivalent or near-equivalent; no real bug. Ready for gate.
+
+- **06.12.2026 09:03** Development agent (MKC-487): tests for the refusal of a zero lease, the refusal messages and a refused link; a missing run now prints `no run <id>`; design rows 205 and 206 worded as the others; status-doc facts and open points added. Ready for mutation.
+
+- **06.12.2026 08:53** Development agent (MKC-487): docs (design rows 204, 205, 206 not used; backlog entry; runbook resume and "Reading reports" lines); runs green; ready for mutation.
+
+- **06.12.2026 08:49** Development agent (MKC-487): item 5 built in `report.py` (temporary file, `os.link` into place, the `.json` last); one existing test's fault moved to the Markdown's temporary write (reason above).
+
+- **06.12.2026 08:46** Development agent (MKC-487): items 3 and 4 built in `cli.py` (the holder named in `_process`'s exit 1; the inline lease released on an error after its commit).
+
+- **06.12.2026 08:46** Development agent (MKC-487): rulings A5–A7 copied; sub-issues #499 (items 1–4) and #500 (item 5) created, linked, `In progress`; items 1 and 2 built in `start.py` (explicit flush; an owner without `lease_seconds` refused, decision 204).
+
+- **06.12.2026 08:39** Test agent (MKC-487): item 5's removal check widened to any `.json` name; the one existing report test that may need a reasoned change noted; question 3 added. Red run `12 failed, 2 passed in 2.92s`.
+
+- **06.12.2026 08:36** Test agent (MKC-487): red head `ba8905b`; red run there `12 failed, 2 passed in 2.75s`.
+
+- **06.12.2026 08:36** Test agent (MKC-487): header switched to MKC-487; rules and rulings A1–A4 copied; red tests `test_resume_hardening_487.py` (items 1–4) and `eval/test_report_atomic_487.py` (item 5); red run `12 failed, 2 passed in 3.51s`; guards `30 passed in 5.20s`. Not pushed; next: the development agent.
 
 - **04.12.2026 18:18** Test agent (MKC-457): gate on `be65933` exit 0 (`3853 passed, 5 skipped, 24 deselected, 6 warnings`); pushed; PR #462 opened 18:13 CET (`createdAt` 2026-12-04T17:13:19Z), assigned to `qamran`; #457 and #459–#461 set to `Testing`. Docs-drift fix: the "Tests the development agent changed" line says the docstring was fixed in `bc580ff`.
 
