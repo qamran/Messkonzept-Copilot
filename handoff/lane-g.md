@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-497 upgrade rule gaps; MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 06.12.2026, 10:21
+**Last updated:** 06.12.2026, 10:34
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -40,7 +40,7 @@ Lane G rulings:
 
 ## In progress
 
-### MKC-497 (`#497`, `In progress`; review round 1 fix built, the gate next)
+### MKC-497 (`#497`, `Testing`; review round 1 fix pushed, the review's re-check next)
 
 - **Scope:** PR #496 review comment 7439369183, non-blocking notes 1, 3 and 5 (items 1–3 of the ticket).
 
@@ -96,7 +96,7 @@ Lane G rulings:
 
 ## Next steps
 
-1. MKC-497: the review round 1 fix (G7) is built; when the coordinator grants the gate slot: docs-fresh pass, the gate, push, PR body update (which forms are refused, which are limits), `#497` to `Testing`.
+1. MKC-497: the review agent's (Fable) re-check of the round 1 fix on PR #504, once its checks are green.
 
 ## MKC-494 history (wave 13; PR #496 merged 05.12.2026 15:11 as `268e351`)
 
@@ -613,6 +613,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **06.12.2026 10:34** Development agent (MKC-497): the full gate on `a714a23` passed (`=== 4148 passed, 5 skipped, 24 deselected, 7 warnings in 660.70s (0:11:00) ====`; `pre-PR gate: all steps passed`); `pr_docs_report.py --body` exit 0; `a714a23` pushed; the PR body updated (head, commits with both coordinator merges, "Review round 1 fixes" with the refused forms and the listed limits, the gate output); `pr_docs_report.py --pr 504` exit 0; `#497` set to `Testing`.
 - **06.12.2026 10:21** Development agent (MKC-497): the coordinator granted the gate slot; docs-fresh pass over the fix's doc lines (row 213, row 214, the docstring, the backlog's "As built" line, this file) against the head: nothing drifted. The full gate runs on this commit.
 - **06.12.2026 10:21** Coordinator (MKC-497): merged `main` (PR #505, MKC-490) into the branch on top of `1ac3571` as `dc5b0c4` (10:21:14); conflicts only in design section 18 (rows 210–212 before 213–215) and the backlog (MKC-490 before MKC-497).
 - **06.12.2026 09:51** Development agent (MKC-497): G7's docs: row 213 ((0) unquoting and case, (3) `-o=X`, (4) `-o` settings outside the listed keys, `$VAR` and `; true` added; the quoted-value limit dropped), row 214 (indented `FROM`), the module docstring, the backlog's "As built" line and this file's "Known limits". Fix ready; no gate, no push.
