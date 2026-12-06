@@ -1,16 +1,16 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 00:15
+**Last updated:** 07.12.2026, 00:32
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436` → `MKC-457` → `MKC-487` → `MKC-34` → `MKC-523` → `MKC-55` → `MKC-508`
-- **Branch and worktree:** `mkc-523-lbs-path-in-image` (worktree `mkc-lanes/lane-a`, cut from `main` `4046b9c`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
-- **MKC-523 (wave 15):** every reader of the BDEW Codeliste resolves `MKC_LBS_FILE` through one resolver, so the image finds the file; `lbs_structure` stays empty until a ticket reads it (item 2, option (b)). Wave 15 coordinator issue: MKC-525. No live model call, no migration (head `0021`), no new dependency. The coordinator rulings are copied in "MKC-523" under "In progress". Then MKC-55 and MKC-508 (new blocks and rulings from the coordinator).
-- **Owns (MKC-523 grants, ruling A-4):** `backend/src/mkc/reference/`, the four readers (`mkc.reference.sync`, `mkc.extraction.operations`, `mkc.eval.e2`, `mkc.advisor.rules`), the image test, the `image` job step in `.github/workflows/ci.yml`, design section 18 rows from 237 and decision 50's row, the runbook, the backlog's MKC-523 entry, this file.
-- **Decision numbers:** 237–239 (wave 15, MKC-523; unused ones are marked "not used"; 216–218 used by MKC-34, 204–206 used by MKC-487, 174–176 used by MKC-457, 171–173 by MKC-436, 143–145 by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
+- **Branch and worktree:** `mkc-55-langgraph-arm` (worktree `mkc-lanes/lane-a`, cut from `main` `b5b047f`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
+- **MKC-55 (wave 15):** the extraction item loop ported to a LangGraph graph with LangGraph's own checkpointer, as E4's third arm next to the harness loop and the simple loop; built and tested on replay and fakes; the live E4 run of the arm is MKC-365's (the issue's "Wave 15 scope" line). `langgraph` comes from an optional extra that the image and CI's default sync do not install. Wave 15 coordinator issue: MKC-525. No live model call, no migration (head `0021`), no new dependency beyond `langgraph` in the extra. The coordinator rulings are copied in "MKC-55" under "In progress". Then MKC-508 (new block and rulings from the coordinator).
+- **Owns (MKC-55 grants, ruling A-55-6):** a new module for the arm (e.g. `mkc/eval/e4_langgraph.py`), E4's arm wiring, the `e4` command's option in `backend/src/mkc/cli.py` (append), the optional extra in `pyproject.toml` and `uv.lock`, tests, design section 18 rows from 246, ADR 001, the runbook (append), the backlog's MKC-55 entry, this file.
+- **Decision numbers:** 246–248 (wave 15, MKC-55; unused ones are marked "not used"; 237–239 used by MKC-523, 216–218 used by MKC-34, 204–206 used by MKC-487, 174–176 used by MKC-457, 171–173 by MKC-436, 143–145 by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
 - **Status doc:** never edited by a lane (decision 142); the facts for the coordinator's status-doc section go in this file.
-- **Earlier waves:** MKC-34 (wave 14) decisions 216–218, no live call; MKC-487 (wave 13) decisions 204–206, no live call; MKC-457 (wave 12) decisions 174–176, no live call; MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
+- **Earlier waves:** MKC-523 (wave 15) decisions 237–239, no live call; MKC-34 (wave 14) decisions 216–218, no live call; MKC-487 (wave 13) decisions 204–206, no live call; MKC-457 (wave 12) decisions 174–176, no live call; MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
 
 ## Done
 
@@ -29,6 +29,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `MKC-457` (`#457`): merged with PR #462 (merge commit `fd4a66d`, mergedAt 2026-12-04T17:35:08Z, 18:35 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-457" for reference.
 - `MKC-487` (`#487`): merged with PR #506 (merge commit `c31ff4c`, mergedAt 2026-12-06T10:04:46Z, 11:04 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-487" for reference.
 - `MKC-34` (`#34`): merged with PR #522 (merge commit `e24df22`, mergedAt 2026-12-06T20:54:06Z, 21:54 CET). Its rulings, red tests, development notes and mutation passes stay below under "MKC-34" for reference.
+- `MKC-523` (`#523`): merged with PR #530 (merge commit `b5b047f`, mergedAt 2026-12-06T23:23:28Z, 07.12.2026 00:23 CET) after review round 1 FAIL (comment 7466822464, ruling A-10) and round 2 PASS. Its rulings, red tests, development notes and mutation pass stay below under "MKC-523" for reference.
 
 ### Mutation pass (MKC-25; test agent, 30.11.2026, head `58df98f`)
 
@@ -49,7 +50,55 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-### MKC-523 (`#523`, the LBS reference file path in the image)
+### MKC-55 (`#55`, LangGraph comparison arm for E4)
+
+Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below. Next: the red acceptance tests.
+
+#### Coordinator rulings (lane brief MKC-55, 07.12.2026)
+
+Wave 15: five lanes at once (decision 200); coordinator issue MKC-525. The issues carry a "Wave 15 scope" line from the coordinator (06.12.2026): read the issue, not the backlog entry; every live run moves to MKC-365 (wave 17). Lane A: MKC-523 (merged), then MKC-55, then MKC-508; branch `mkc-55-langgraph-arm` cut from `main` `b5b047f`; lane DB `mkc_lane_a`; decision block 246–248 (unused numbers marked "not used" in design section 18). Run `uv sync` in `backend` first (`main` moved).
+
+Rules (all lanes; `AGENTS.md` wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket (`gh issue view 55 -R qamran/Messkonzept-Copilot`) and the design rows it names.
+2. This file is the only restart file the lane writes. Header switched to MKC-55 in the first commit (tickets line, branch and worktree, owns, decision numbers); the brief's rules and lane A's rulings copied here; updated in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted (here `langgraph` in the optional extra, ruling A-55-2); another one goes to the coordinator first.
+5. Commits: `MKC-55: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them); the `Refs:` owner is `qamran/` (not `qamra/`). Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`); if a commit fails on the hook, stop and tell the coordinator; never `--no-verify`.
+7. Tests: from `<worktree>\backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest <paths> -q -p no:cacheprovider`. Only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1` (it makes `tests/test_pre_pr.py` fail).
+8. The gate queues (PC memory): never run `bash scripts/pre_pr.sh` until the coordinator says the lane holds the gate slot (a docs-only gate, only `.md` outside `backend/` changed since the last fully passing gate, needs no slot).
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran` (the coordinator's board helper (scratchpad `board.sh`) adds an issue to the board and sets its Status).
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (block 246–248), the matching ADR if any (here ADR 001), the runbook if the behaviour it describes changes, and the backlog's MKC-55 entry (its criteria synced with the amended issue).
+12. Shared files this wave (append-only, one block per lane with a comment naming the ticket): `backend/src/mkc/config.py` and `.env.example` (A, H, M, D, G may each append one block); `backend/src/mkc/cli.py` (append at the end of the file or right after the last eval command, never sharing a last line with another command); `models.yaml` and the `Role` literal in `mkc/models/types.py` are lane D's only. The coordinator resolves the expected text conflicts at merge time (decision 200 (4)).
+
+Roles and order (decision 162):
+
+1. Test agent: red acceptance tests for every success criterion (and each scope item), run and seen failing for the right reason, committed (one red commit if it fits); the red head and the failing/passing counts recorded here. Never production code. Final report: red head, counts, the exact test command, any question.
+2. Development agent: sub-issues in the ticket format only if the ticket has more than one separable item (otherwise "no sub-issues" with the reason here and in the PR body), each added to the board, linked to the parent (`gh api` sub-issues endpoint), assigned to `qamran`, `In progress`. Builds test-first in atomic commits until the test agent's tests are green; changes a test agent's test only with a reason (kept for the PR body). Updates docs and this file. Then stops and reports "ready for mutation".
+3. Test agent, mutation pass: about 20 mutants on the new production logic (ruling A-55-7); gap tests for survivors that matter; tried/killed/survived recorded here; committed.
+4. Development agent, when the coordinator grants the gate slot: docs-fresh pass (every doc line the branch touched, this file and the PR body draft against the head); `bash scripts/pre_pr.sh` once; the PR body from `.github/pull_request_template.md` (Closes #55, the key, head commit, every commit, the criteria with evidence, the gate output as it is with the PC folder path replaced by `<repo>`, test-agent test changes with reasons, commits over 200 lines, any new dependency) into a draft file; `python scripts/pr_docs_report.py --body <file>`; both exit 0: push, `gh pr create` (assignee `qamran`), ticket and sub-issues to `Testing`. Then one more commit to this file recording the push, the PR opening time (GitHub `createdAt`) and `Testing` (no PR number needed in a commit), the docs-only gate on it, push, the body updated (head, commit list, gate output) and `python scripts/pr_docs_report.py --pr <n>`. Report the PR number, head and the gate's pytest line.
+
+Standing rules learned in wave 14 (all lanes):
+
+12. No local path in any committed file or PR body: never a Windows path (the user folder, the temp folder, the repo folder) in this file, a doc or a PR body. The board helper is named only as "the coordinator's board helper (scratchpad `board.sh`)". `uv sync` prints the repo folder URL-encoded: before saving a PR body run the coordinator's body scrub (scratchpad `scrub.py`) on it and make sure it prints `left: 0`.
+13. Code that scores or reports a run checks how the run ended: a run stopped by a step, cost or wall limit, or by `model_unavailable`, is never scored as if it finished; the test agent writes a red test where a limit stops the run (PR #522 F1).
+14. After every gate: one lane-file commit recording the gate's pytest line, the push and the next step; then the docs-only gate, push, body update and `--pr <n>`. The drift pass flags a lane file that lags its head.
+15. The coordinator merges `main` into the branch right before the gate when other PRs merged meanwhile (decision 200 (4)). Never merge `main` yourself; gate once after the merge.
+16. Mutation pass: about 20 mutants (10 for a small ticket), as before (decision 162). The test agent's red tests stay unchanged unless a reason goes in the PR body.
+
+Lane A rulings (MKC-55, decisions 246–248):
+
+- A-55-1. Branch `mkc-55-langgraph-arm` in the lane A worktree, cut from `main` `b5b047f`. Read the issue's "Wave 15 scope" line: the port and E4's third arm are built and tested on replay and fakes; the live E4 run of the arm is MKC-365's.
+- A-55-2. LangGraph is allowed only in this ticket (`AGENTS.md`). Add `langgraph` (pinned) as an optional extra (e.g. `langgraph-arm`) that the image and CI's default sync do not install, like lane C's `local-embeddings` extra; lazy import with a clear install hint. Ask the coordinator only if the extra would change what the image installs. Check `uv sync --locked`, the image export and CI's pip-audit as lane C did.
+- A-55-3. Port the extraction item loop (the same tools, prompts, limits and `ModelClient`; no direct provider call; no side-effect tool given to the model) to a LangGraph graph with LangGraph's own checkpointer (the in-memory saver is enough for the arm; a Postgres saver needs the coordinator's go: it adds tables). The harness's own loop stays the product path; the graph is an eval arm only.
+- A-55-4. E4 gains the third arm (harness loop, simple loop, LangGraph), run on replay/fakes; the report names the arm; a run stopped by a limit is never scored as finished (standing rule 13).
+- A-55-5. ADR 001 gets the findings from the build (structure, checkpointer, lines of code, what the graph needs extra code for); the measured comparison is added after MKC-365.
+- A-55-6. Grants: a new module (e.g. `mkc/eval/e4_langgraph.py` or `mkc/harness_langgraph/`), E4's arm wiring, the `e4` command's option in `cli.py` (append), the optional extra in `pyproject.toml`/`uv.lock`, tests, design rows from 246, ADR 001, the runbook (append), the backlog's MKC-55 entry, this file.
+- A-55-7. Mutation pass: about 20 mutants.
+
+### MKC-523 (`#523`, the LBS reference file path in the image; merged, kept for reference)
 
 Test agent, 06.12.2026: red acceptance tests committed (`7e4a390`, section "Red tests (MKC-523)"). Development agent, 06.12.2026: build, CI step and docs done (section "Development (MKC-523)"); ready for the mutation pass (about 10 mutants, ruling A-5). Test agent, 06.12.2026: mutation pass on `2e342a9` done (section "Mutation pass (MKC-523)": 14 tried, 9 killed, 5 survived; with the existing suite and the gap tests 13 killed, 1 equivalent). Development agent: one full gate on `e2f985a` (exit 0), pushed, the PR opened 23:56 CET, #523 `Testing`; next the drift check and the review.
 
@@ -838,9 +887,14 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 33. Done: the docs-only gate on `6fefe2f` (exit 0, pytest carried from `e2f985a`); pushed; the PR opened 23:56 CET (GitHub `createdAt` 2026-12-06T22:56:57Z), assignee `qamran`, `Closes #523`; #523 `Testing` on project 1.
 34. Done: PR #530 review round 1: FAIL (comment 7466822464, finding 1: the production-impact text); #523 back to `In progress`; ruling A-10.
 35. Done: A-10 built (text only: the PR body, this file's note, row 237).
-36. Next: the docs-only gate, push, the body update, `--pr 530`, #523 back to `Testing`; then the review's round 2.
+36. Done: the docs-only gate, push, the body update, `--pr 530`, #523 back to `Testing`; review round 2 PASS.
+37. Done: PR #530 merged (merge commit `b5b047f`, mergedAt 2026-12-06T23:23:28Z, 07.12.2026 00:23 CET).
+38. Now: MKC-55 red acceptance tests (test agent, 07.12.2026).
+39. Next: the MKC-55 development agent's build and docs.
 
 ## Recent log
+
+- **07.12.2026 00:32** Test agent (MKC-55): header switched to MKC-55 (wave 15; branch `mkc-55-langgraph-arm` from `main` `b5b047f`, decisions 246–248); MKC-523 recorded as merged (PR #530, `b5b047f`, review round 1 FAIL, round 2 PASS); the brief's rules and lane A's rulings A-55-1–A-55-7 copied. Next: the red acceptance tests.
 
 - **07.12.2026 00:15** Development agent (MKC-523): review round 1 of PR #530 FAIL (comment 7466822464, finding 1, text only); ruling A-10 copied and built: the production-impact text (PR body, this file's note, row 237) now names the review decision and the record revision (500 in the deployed image, read from the code) and the review-queue entry; production not checked. Next: the docs-only gate, push, body update, #523 back to `Testing`.
 
