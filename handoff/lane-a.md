@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 15:54
+**Last updated:** 06.12.2026, 15:55
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -591,7 +591,7 @@ Commits over 200 lines (for the PR body): `1fa5bce` 496 insertions, 3 deletions 
 
 Facts for the coordinator's status-doc section: MKC-34 builds `mkc eval e6` on replay and fakes (decisions 216–218, sub-issues #514, #515); no live call, EUR 0 spent; the live run, the choice per role and the spend are MKC-365's.
 
-Open questions (MKC-34, development agent, for the coordinator):
+Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.2026: 1 by A13, 2 by A14, 3 by A15, 4 by A12, fixed):
 
 1. A8's "where the provider reports the real cost of a call, the report uses that": the model client's `Usage` keeps only the price table's cost (`cost_eur`), so nothing reports OpenRouter's `usage.cost` today. The report and decision 218 (4) say so. Widening `Usage` and the providers is outside lane A's grants (`mkc/models/`); a ticket for MKC-365?
 2. The cap's first call per candidate and role has no output bound (no call sets an output-token limit; decision 217 (3)). Setting `max_tokens` per role would close it but changes `mkc/models/` (lane D holds `models.yaml` this wave). Accept the limit for now?
@@ -621,6 +621,8 @@ Open questions (MKC-34, development agent, for the coordinator):
 19. Next: the test agent's mutation pass (about 20 mutants, ruling A6).
 
 ## Recent log
+
+- **06.12.2026 15:55** Development agent (MKC-34): ruling A12 built: an image's input tokens are bounded by its pixels (ceil(width x height / 750), width and height from the PNG IHDR or the JPEG start-of-frame), its bytes only when the header can't be read; row 217 (A12, A14), row 218 (A13, A15), the runbook's cap bullet and the candidate file's Jev Router note updated. All seven E6 files `59 passed in 23.11s`. Ready for mutation.
 
 - **06.12.2026 15:54** Development agent (MKC-34): rulings A12–A15 copied; red tests for A12 in `test_e6_dev_cap.py` (a 3000x4000 PNG and JPEG of 4 MB at USD 2 per million no longer trip a EUR 1 cap; the pixel bound still stops a dear call; an unreadable image counts as its bytes): `2 failed, 8 passed in 1.57s`.
 

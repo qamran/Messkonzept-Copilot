@@ -16,7 +16,9 @@ cost and latency per model and role. The candidates and the subset are kept in t
   call (0 on replay: no call is made).
 - **Cap (`max_eur`):** before each call, the spend so far plus an upper bound of that call
   must stay within the cap, or the call is not made and no candidate starts after it. The
-  bound: the request's size in bytes (a token is at least one byte) at the input price, plus
+  bound: the request's input tokens at the input price (its text by its size in bytes, as a
+  token is at least one byte; each image by its pixels, ceil(width x height / 750), or by its
+  bytes when its header can't be read), plus
   the largest output of a call so far for that candidate and role at the output price, and
   never less than that candidate and role's dearest call so far. A first call's output is
   not known in advance: no provider call sets an output-token limit (decision 217).
@@ -210,13 +212,66 @@ class _Meter:
         return max(bound, self.dearest.get(role, 0.0))
 
 
+PIXELS_PER_TOKEN = 750
+"""An image's input tokens are at most ceil(width x height / 750): Anthropic's published
+estimate, an upper bound for the other candidates' tiling (ruling A12)."""
+
+_SOF = frozenset(range(0xC0, 0xD0)) - {0xC4, 0xC8, 0xCC}
+"""JPEG start-of-frame markers (not DHT, JPG or DAC)."""
+
+
+_PNG = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+_JPEG = bytes([0xFF, 0xD8])
+
+
+def image_size(data: bytes) -> tuple[int, int] | None:
+    """(width, height) from a PNG's IHDR or a JPEG's start-of-frame segment; None when the
+    header can't be read."""
+    if data[:8] == _PNG and data[12:16] == b"IHDR" and len(data) >= 24:
+        return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    if data[:2] != _JPEG:
+        return None
+    at = 2
+    while at + 4 <= len(data):
+        if data[at] != 0xFF:
+            return None
+        marker = data[at + 1]
+        if marker == 0xFF:  # fill byte
+            at += 1
+            continue
+        if marker in (0x01, *range(0xD0, 0xD8)):  # no length
+            at += 2
+            continue
+        length = int.from_bytes(data[at + 2 : at + 4], "big")
+        if marker in _SOF:
+            if at + 9 > len(data):
+                return None
+            height = int.from_bytes(data[at + 5 : at + 7], "big")
+            width = int.from_bytes(data[at + 7 : at + 9], "big")
+            return width, height
+        if length < 2:
+            return None
+        at += 2 + length
+    return None
+
+
+def image_tokens(image: Image) -> int:
+    """An upper bound of the image's input tokens: by its pixels when its header gives the
+    size, else its bytes (a token is at least one byte)."""
+    size = image_size(image.data)
+    if size is None:
+        return len(image.data)
+    width, height = size
+    return -(-width * height // PIXELS_PER_TOKEN)
+
+
 def _size(messages: Sequence[Message], extra: str = "") -> int:
-    """The request's size in bytes: every message as JSON (its images as their bytes) and
-    the tools or schema sent with it."""
+    """An upper bound of the request's input tokens: every message as JSON in bytes, each
+    of its images by `image_tokens`, and the tools or schema sent with it in bytes."""
     size = len(extra.encode("utf-8"))
     for message in messages:
         size += len(message.model_dump_json(exclude={"images"}).encode("utf-8"))
-        size += sum(len(i.data) for i in message.images)
+        size += sum(image_tokens(i) for i in message.images)
     return size
 
 
@@ -259,7 +314,7 @@ class _Guarded:
         self, role: Role, messages: Sequence[Message], images: Sequence[Image],
         *, scope: TraceScope | None = None,
     ) -> ModelReply:  # fmt: skip
-        size = _size(messages) + sum(len(i.data) for i in images)
+        size = _size(messages) + sum(image_tokens(i) for i in images)
         return self._call(role, size, lambda: self._client.vision(role, messages, images,
                                                                   scope=scope))  # fmt: skip
 

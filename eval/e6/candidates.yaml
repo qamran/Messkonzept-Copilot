@@ -17,7 +17,8 @@
 # - typesafe/jev-router: OpenRouter lists its price as -1 (set per request) and does not list
 #   the models it routes to, so it gets the highest input and the highest output price among
 #   the other candidates in this file (ruling A8): an upper bound only while the router stays
-#   within them. It has no zero-data-retention endpoint in that list (question for MKC-365).
+#   within them. It is not on that zero-data-retention list: MKC-365 decides, and a live call
+#   may be refused (ruling A15).
 #
 # Never a `-contributor` model (it may train on prompts and completions).
 
