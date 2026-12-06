@@ -79,7 +79,7 @@ from mkc.rag.answer import (
     load_prompt,
 )
 from mkc.rag.embeddings import ProviderEmbedder, QueryEmbedder
-from mkc.rag.rerank import RERANK_PROMPT, rerank_strict
+from mkc.rag.rerank import RERANK_PROMPT, RERANK_ROLE, rerank_strict
 from mkc.rag.retriever import RetrievedChunk, retrieve
 
 K_VALUES = (1, 3, 5)
@@ -391,6 +391,8 @@ class _Rerank:
     reranker: Reranker
     pool: int
     fallbacks: dict[str, int] = field(default_factory=lambda: dict.fromkeys(FALLBACK_REASONS, 0))
+    called: bool = False
+    """A pool of two or more chunks reached the reranker (the product's makes a call then)."""
 
     def __call__(
         self, session: Session, question: str, embedder: QueryEmbedder
@@ -399,6 +401,7 @@ class _Rerank:
         reply that does not fit or any other exception of the reranker keeps the hybrid order
         (counted by reason); a replay miss or a setup error is raised."""
         pool = retrieve(question, self.pool, session=session, embedder=embedder)
+        self.called |= len(pool) >= 2
         try:
             ordered = self.reranker(question, pool)
         except (ReplayMiss, ModelConfigError):
@@ -550,7 +553,7 @@ def run_e7(
         )
     if judge is not None:
         versions |= set(JUDGE_PROMPTS)
-    if isinstance(reranker, ModelReranker):
+    if isinstance(reranker, ModelReranker) and rerank is not None and rerank.called:
         versions.add(reranker.prompt_version)
     return E7Result(
         split=split,
@@ -570,13 +573,16 @@ def run_e7(
 
 class CallMeter:
     """A `ModelClient` trace hook: the EUR cost and the model ids of every call (the answer
-    step's and the judge's; on replay, the cost recorded with each reply)."""
+    step's and the judge's; on replay, the cost recorded with each reply), and the roles of
+    every call made, a failed one too (MKC-521: a `rerank` call lists `rerank.v1`)."""
 
     def __init__(self) -> None:
         self.spend_eur = Decimal(0)
         self.models: set[str] = set()
+        self.roles: set[str] = set()
 
     def __call__(self, trace: Any) -> None:
+        self.roles.add(trace.role)
         if trace.usage is not None:
             self.spend_eur += Decimal(str(trace.usage.cost_eur))
             self.models.add(trace.model_id)
@@ -586,8 +592,10 @@ def e7_report(
     result: E7Result, *, calls: CallMeter | None = None, embedding_eur: float | None = None
 ) -> dict[str, Any]:
     """The report for `mkc.eval.report.write_report`. With `calls` (the meter on the model
-    client), `models` and `spend_eur` cover the answer step's calls too; `embedding_eur` (the
-    query embeddings' cost, when the embedder counts it) is added to the spend."""
+    client), `models` and `spend_eur` cover the answer step's calls too, and `prompt_versions`
+    lists `rerank.v1` when a `rerank` call was made (also by "ask why" under `--judge` with
+    `MKC_RAG_RERANK` on; decision 240); `embedding_eur` (the query embeddings' cost, when the
+    embedder counts it) is added to the spend."""
     questions = result.questions
     scored = [q for q in questions if q.scored]
     answered = [q for q in questions if q.answer == ANSWERED]
@@ -616,13 +624,16 @@ def e7_report(
     models = sorted(calls.models) if calls is not None else list(result.models)
     answers = dict(Counter(q.answer for q in questions)) if result.judged else {}
     rerank = {"rerank_fallbacks": dict(result.rerank_fallbacks)} if result.reranked else {}
+    versions = set(result.prompt_versions)
+    if calls is not None and RERANK_ROLE in calls.roles:
+        versions.add(RERANK_PROMPT)
     return {
         "suite": "e7",
         "split": result.split,
         "k_values": list(K_VALUES),
         "modes": list(MODES),
         "models": models,
-        "prompt_versions": list(result.prompt_versions),
+        "prompt_versions": sorted(versions),
         "spend_eur": str(spend),
         "set_sizes": {"questions": len(questions), "scored": len(scored)},
         "gold_unverified": result.gold_unverified,
