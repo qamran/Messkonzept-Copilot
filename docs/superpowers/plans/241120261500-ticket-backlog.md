@@ -1246,6 +1246,17 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Items 1–7 done or each closed with a reason.
 - **As built (decisions 174 to 176):** a lease another owner holds is refused with exit 1 in every resumable state, `stopped` included; a taken E4 chart name moves all three files to the next stem. Mutation pass by the test agent before the first push (decision 162).
 
+### MKC-487: Resume and report-writer hardening
+
+- **Goal:** `mkc run resume --inline` and the report writer have no fragile edges left.
+- **Scope (PR #462 review comment 7419155006, notes 1–5):** (1) `resume_run` flushes before `claim_run`'s SELECT; (2) a lease owner without `lease_seconds` is refused (`resume_run` and `start_run`); (3) `_process`'s own exit 1 names the lease holder; (4) an error between the inline lease's commit and `_process`'s `try` releases it (`resume` and `start`); (5) report files are written to a temporary name and linked into place, the `.json` last. Lane A, wave 13, decisions 204 and 205 (206 not used); sub-issues MKC-487.1 (`#499`, items 1–4) and MKC-487.2 (`#500`, item 5).
+- **Depends on:** MKC-457 (done).
+- **Interfaces:** `resume_run(session, run_id, *, lease_owner=None, lease_seconds=None)` and `start_run(..., lease_owner=None, lease_seconds=None)` (an owner needs `lease_seconds` > 0, else `ValueError`); `mkc.cli` `start`, `resume`, `_process`; `mkc.eval.report.write_files(out_dir, suite, files, *, now)` unchanged in signature and names.
+- **Test:** red first for 1–5 (`backend/tests/test_resume_hardening_487.py`, `backend/tests/eval/test_report_atomic_487.py`); no live call.
+- **Success criteria:**
+  - [ ] Items 1–5 done or each closed with a reason.
+- **As built (decisions 204 and 205):** item 2 refuses rather than defaults (`resume_run` gets no settings); item 5 moves each file in with `os.link` (no overwrite, decision 175), and only the `.json` is never seen and then removed, so readers look only for `*.json` (runbook). Mutation pass by the test agent before the first push (decision 162): 27 mutants, 24 killed with one gap test (a Ctrl-C right after the inline lease's commit), 3 equivalent or near-equivalent.
+
 ### MKC-452: E8 form 422 instead of 500 for anchors
 
 - **Goal:** the E8 form answers 422, never 500, for every set file it can't safely change.
@@ -1349,6 +1360,40 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] The two-network check's step 2 answers 200 (or the fix chosen is recorded with its reason).
   - [ ] Items 2–5 done.
 - **As built (decisions 197 to 199):** `RateLimiter.allow` cleans the table through `_sweep` on a new window only when no cleanup ran in the last window, so the table holds at most two windows' clients (MKC-438's bound test now asserts two windows). `deploy/vm/traefik-config.yaml` is a k3s `HelmChartConfig` setting `service.spec.externalTrafficPolicy: Local`, held by `check_helm.py`; after the merge the user copies it to the VM by hand and the coordinator records the two-network check (runbook "Public demo"). The examples alert names only the examples' failure. Mutation pass by the test agent before the first push (decision 162).
+
+### MKC-486: E9 counts per-reply cap refusals; refusal trace test
+
+- **Goal:** the per-reply cap's refusals are counted everywhere and their trace path is tested.
+- **Scope (PR #468 review comment 7421919826, notes 1–2):** (1) `mkc.eval.e9.REFUSALS` was its own set and left out `reply_call_cap`: E9 imports `mkc.harness.tools.REFUSALS`; (2) a repo test that a `reply_call_cap` refusal's `ToolTrace` reaches `run_log` through the worker's real `Tracer.span_tool`. Lane H, wave 13, decision 201 (202 and 203 not used); no sub-issues (only item 1 needs code).
+- **Depends on:** MKC-437 (done).
+- **Interfaces:** `mkc.eval.e9.REFUSALS` is `mkc.harness.tools.REFUSALS`; `mkc.observability.Tracer`.
+- **Test:** `backend/tests/safeguards/test_mkc486_reply_cap_refusals.py`: item 1 red first; item 2's two guards were green on the code, so their red-first evidence is two recorded sabotage runs (lane H file).
+- **Success criteria:**
+  - [ ] E9 counts `reply_call_cap` refusals.
+  - [ ] A test pins the refusal trace in `run_log`.
+- **As built (decision 201):** `e9.py` imports the harness's refusal set and keeps no copy, so a new refusal code is counted without a second edit; item 2 needed no production change. Mutation pass by the test agent before the first push (decision 162).
+
+### MKC-490: Legal-reasons excerpt edge cases
+
+- **Goal:** the legal-reasons excerpt has no edge cases left.
+- **Scope (PR #489 review comment 7428661827, notes 1, 3 and 5):** (1) `excerpt("")` is `""` but whitespace-only text over the bound comes back whole: guard it; (2) a chunk without a heading line (the preamble block) loses its first line: keep it when it is not a heading; (3) the sentence split is slow on unnatural text (`("x"*450 + ". Der ") * 200`, 91,200 characters: 15.54 s): make it linear. Note 4 stays with MKC-365. Lane D, wave 13, decisions 210 to 212; no sub-issues (one function's edge cases in one file).
+- **Depends on:** MKC-394 (done).
+- **Interfaces:** `mkc.rag.excerpt.excerpt(text, query, limit=MAX_EXCERPT_CHARS)` unchanged.
+- **Test:** red first for 1–3 (`backend/tests/rag/test_excerpt_edge_cases.py`, `backend/tests/rag/test_excerpt_linear_marks.py`; 3 with a 2 s bound per call in a child process killed after 8 s).
+- **Success criteria:**
+  - [ ] Items 1–3 done.
+- **As built (decisions 210 to 212):** blank text of any length gives `""` (narrows decision 191's "a text that fits is unchanged"). The first line is left out only when it has a chunk heading's shape, read from the chunker's own patterns. `_is_end` reads only the word before a mark and the whitespace and lead-in before it, never the whole text before the mark, so the split is linear in every shape tried (the review's shape now takes 0.008 s). A period right after a line break now ends a sentence (decision 212 (3)). Mutation pass by the test agent before the first push (decision 162): 16 mutants, 12 killed at first, all 16 after the gap tests in `backend/tests/rag/test_excerpt_edge_mutation_gaps.py`.
+
+### MKC-497: Upgrade rule gaps from PR #496
+
+- **Goal:** the backend image's upgrade rule and runtime-stage reading have no known false pass left.
+- **Scope (PR #496 review comment 7439369183, non-blocking notes 1, 3 and 5):** (1) `scripts/check_containers.py` passed `--no-act`, `--recon`, `-o APT::Get::Simulate=true` and `apt-get install -y upgrade` (any word `upgrade` counted): refuse them, or list them in the known limits; (2) require `runtime` to be the backend Dockerfile's last stage; (3) the runbook bullet "When the scan fails on a package with a fix" says what to do. Lane G, wave 13, decisions 213 to 215; no sub-issues (one check script and one runbook bullet).
+- **Depends on:** MKC-494 (done).
+- **Interfaces:** `scripts/check_containers.py` (`backend_problems`, `_is_upgrade`, `_apt_subcommand`, `_stage_after_runtime`), the runbook, design row 195.
+- **Test:** red first: `backend/tests/test_check_containers_497.py` (test agent) and `backend/tests/test_check_containers_497_dev.py` (the development agent's spellings).
+- **Success criteria:**
+  - [ ] Items 1–3 done.
+- **As built (decisions 213 and 214; 215 not used):** the upgrade's words are shell-unquoted and long options matched in any case; the upgrade is `apt-get` whose sub-command is `upgrade`, `dist-upgrade` or `full-upgrade`, with `-y`, no simulate, download-only, stop, help or version flag (also with `=value`), no cluster of short flags and no `-o` setting (`-o X`, `-oX`, `-o=X`, `--option`) of `APT::Get::Simulate` and its kin (any value); a `FROM` after the runtime stage fails, indented or not; the runbook lists rerun (a fix in trixie-security), a base digest bump (a newer digest with the fix) or wait. Known limits in decision 213 (4). No mutation pass (one check script, decision 162).
 
 ### MKC-488: Review page: editable key for invalid records, exact labels
 

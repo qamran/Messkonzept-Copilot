@@ -7,12 +7,15 @@
   MKC-21); a failed operation raises `RunOperationError` and the new run rolls back. With
   `lease_owner` the run is created leased to that owner, so no worker can take it before
   `mkc run start --inline` claims it (PR #167 finding 5, MKC-436, decision 172).
+- With `lease_owner`, both need `lease_seconds` > 0: an owner alone is refused with
+  `ValueError` before anything changes, so no lease is born expired (MKC-487, decision 204).
 - `resume_run` brings a `stopped` run back to `running` (stop reason and `started_at`
   cleared); a `running` or `waiting_for_database` run stays as it is. With `lease_owner`
   (`mkc run resume --inline`) the run is leased to that owner in the same transaction, so no
   worker can take it before the CLI runs it; a lease another owner holds and has not expired
   is refused with `LeasedElsewhere` and nothing changes (PR #456 review note 1, MKC-457,
-  decision 174).
+  decision 174). The state change is flushed before the claim's SELECT, so the lease never
+  depends on the session's autoflush (MKC-487, decision 204).
 
 Neither builds a model client or runs the run: the worker does (or `mkc run start --inline`).
 """
@@ -67,6 +70,15 @@ class CannotResume(ValueError):
         self.run_state = state
 
 
+def _lease_length(lease_owner: str | None, lease_seconds: float | None) -> float:
+    """The lease length to use; an owner without `lease_seconds` > 0 is refused."""
+    if lease_owner is None:
+        return 0.0
+    if lease_seconds is None or not lease_seconds > 0:
+        raise ValueError(f"lease owner {lease_owner} needs lease_seconds > 0, not {lease_seconds}")
+    return lease_seconds
+
+
 class LeasedElsewhere(RuntimeError):
     def __init__(self, run_id: int, holder: str | None) -> None:
         super().__init__(f"run {run_id} is leased by {holder}; not resumed here")
@@ -102,12 +114,13 @@ def start_run(
     specs: list[ItemSpec] | None = None,
     operator: str | None = None,
     lease_owner: str | None = None,
-    lease_seconds: float = 0.0,
+    lease_seconds: float | None = None,
 ) -> StartedRun:
     """Create a run with one queued item per spec, or per concept of `operator`; with
-    `lease_owner`, leased to it for `lease_seconds`."""
+    `lease_owner`, leased to it for `lease_seconds` (needed, > 0)."""
     if (specs is None) == (operator is None):
         raise ValueError("give exactly one of specs and operator")
+    lease_seconds = _lease_length(lease_owner, lease_seconds)
     document = None
     with sessions.begin() as session:
         run = Run(state=RunState.RUNNING.value, mode=mode.value)
@@ -165,11 +178,17 @@ def _operator_items(
 
 
 def resume_run(
-    session: Session, run_id: int, *, lease_owner: str | None = None, lease_seconds: float = 0.0
+    session: Session,
+    run_id: int,
+    *,
+    lease_owner: str | None = None,
+    lease_seconds: float | None = None,
 ) -> tuple[str, str | None]:
     """Resume run `run_id` in the caller's transaction; with `lease_owner`, lease it to that
-    owner for `lease_seconds` in the same transaction. Returns its state before and its stop
-    reason. Raises `NoSuchRun`, `CannotResume` or `LeasedElsewhere` (the caller rolls back)."""
+    owner for `lease_seconds` (needed, > 0) in the same transaction. Returns its state before
+    and its stop reason. Raises `ValueError` (an owner without `lease_seconds`, before any
+    read), `NoSuchRun`, `CannotResume` or `LeasedElsewhere` (the caller rolls back)."""
+    lease_seconds = _lease_length(lease_owner, lease_seconds)
     run = session.scalars(select(Run).where(Run.id == run_id).with_for_update()).first()
     if run is None:
         raise NoSuchRun(run_id)
@@ -182,6 +201,7 @@ def resume_run(
         raise CannotResume(run_id, state.value)
     if lease_owner is not None:  # the row is locked: claim_run's lease rule, in this transaction
         holder = run.lease_owner
+        session.flush()  # the claim's SELECT filters on the new state: never rely on autoflush
         claimed = claim_run(session, owner=lease_owner, lease_seconds=lease_seconds, run_id=run_id)
         if claimed is None:
             raise LeasedElsewhere(run_id, holder)
