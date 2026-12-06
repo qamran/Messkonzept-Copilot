@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 19:40
+**Last updated:** 06.12.2026, 19:42
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -695,9 +695,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 21. Done: `main` merged in by the coordinator (`401a7dd`); one full gate on `7cdb5b9` (exit 0, `4669 passed, 5 skipped, 31 deselected, 7 warnings in 782.78s (0:13:02)`).
 22. Done: the docs-only gate on `19c4ff6` (exit 0), the push, the PR opened 19:21 CET (GitHub `createdAt` 2026-12-06T18:21:05Z, assignee `qamran`, `Closes #34`); #34, #514 and #515 `Testing`.
 23. Done: PR #522 review round 1: FAIL (findings 1–3, notes 1–2); #34, #514, #515 back to `In progress`.
-24. In progress: rulings A17–A20, test-first; then the test agent's short mutation pass, the gate, the push.
+24. Done: rulings A17–A20 built (`run_stopped`, the charge of a failed call, the hold of a call in flight, `--max-eur` required outside `replay`); rows 216, 217, the runbook and the docstring updated.
+25. Next: the test agent's short mutation pass (about 10 mutants) on the fix; then the gate, the push, the body ("Review round 1") and `--pr 522`.
 
 ## Recent log
+
+- **06.12.2026 19:42** Development agent (MKC-34): rulings A17–A20 built in `mkc.eval.e6` (`RunStopped` read from the run's state and items in `harness_extract`; the guard holds each call's bound until it returns and charges a failed call's bound; a lock guards the spend) and `cli.py` (`--max-eur` required outside `replay`); rows 216 (A17, A20, note 1 for MKC-365) and 217 (A18, A19), the runbook and the docstring updated. All ten E6 files `87 passed in 19.12s`. Ready for mutation.
 
 - **06.12.2026 19:40** Development agent (MKC-34): review round 1 FAIL recorded; rulings A17–A20 copied; red tests `test_e6_review1.py` (A17 runner path, A18 charge of a failed call, A19 hold of a call in flight) and in `test_e6_dev_cli.py` (A17 with `MKC_RUN_MAX_STEPS=2`, A20 `--max-eur` required): `4 failed, 1 passed` and `2 failed, 15 passed`. Test-agent test changed: `test_e6_cli.py`'s `e6()` helper passes `--max-eur 1000` before a test's own options (reason: ruling A20; the bench runs in `record` mode).
 

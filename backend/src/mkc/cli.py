@@ -899,6 +899,8 @@ def eval_e6(
     if outside:
         raise _fail(f"keys outside the dev split: {', '.join(outside)}", 2)
     settings = get_settings()
+    if settings.model_mode != "replay" and max_eur is None:  # ruling A20
+        raise _fail(f"MKC_MODEL_MODE={settings.model_mode} makes paid calls: give --max-eur", 2)
     try:
         config = load_models_config(Path(settings.models_file or DEFAULT_MODELS_FILE))
         e6.check_prices(found, config)

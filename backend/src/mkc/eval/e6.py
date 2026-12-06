@@ -20,17 +20,23 @@ cost and latency per model and role. The candidates and the subset are kept in t
   token is at least one byte; each image by its pixels, ceil(width x height / 750), or by its
   bytes when its header can't be read), plus
   the largest output of a call so far for that candidate and role at the output price, and
-  never less than that candidate and role's dearest call so far. A first call's output is
-  not known in advance: no provider call sets an output-token limit (decision 217).
+  never less than that candidate and role's dearest call so far. A call in flight holds its
+  bound until it returns (a call the harness abandoned at the turn deadline included), and a
+  call that fails without usage is charged its bound, as the provider may have billed it
+  (rulings A18, A19). A first call's output is not known in advance: no provider call sets
+  an output-token limit (decision 217).
 - **Errors:** a replay miss marks that candidate `replay_miss` and the run goes on; a setup
   error (`ModelConfigError`, a refused key among them) ends the run; any other error of a
   model call marks that candidate `model_error` and the run goes on: no accuracy, even when
   the arm swallowed the error and still scored (a lower score from failed calls is no fair
   comparison; ruling A16), and the note gives the number of failed calls and the last error's
   class only. The guard sees each error even when the extraction arm swallows it, as the
-  harness does.
+  harness does. An extraction run that did not settle (a run limit, `model_unavailable`,
+  items left queued or running) marks the candidate `run_stopped`, its note giving the stop
+  reason (ruling A17).
 """
 
+import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -41,12 +47,12 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from mkc.db.models import Draft, Item
+from mkc.db.models import Draft, Item, Run
 from mkc.eval import e1, e2
 from mkc.extraction import infer
 from mkc.gold.split import concept_key
 from mkc.harness.start import ItemSpec
-from mkc.harness.states import ItemState
+from mkc.harness.states import ItemState, RunState
 from mkc.models.client import CallTrace, ModelClient, Tracer, TraceScope
 from mkc.models.config import ModelsConfig, Price
 from mkc.models.types import (
@@ -65,7 +71,7 @@ CANDIDATES_FILE = Path(__file__).resolve().parents[4] / "eval" / "e6" / "candida
 E6_ROLES: tuple[Role, ...] = ("extract_vision", "infer_lbs")
 """The roles E6 compares: the ones the MKC-31 metrics (E1, E2) score."""
 
-Status = Literal["ran", "max_eur", "replay_miss", "model_error"]
+Status = Literal["ran", "max_eur", "replay_miss", "model_error", "run_stopped"]
 
 MakeClient = Callable[[ModelsConfig, Sequence[Tracer]], ModelClient]
 Extract = Callable[[ModelClient, Sequence[str]], Mapping[str, Any]]
@@ -170,11 +176,20 @@ class CapReached(Exception):
     """The next call could pass `max_eur`; it was not made."""
 
 
+class RunStopped(Exception):
+    """The extraction arm's run did not settle (a run limit, `model_unavailable`, items left
+    queued or running); the message is the stop reason (ruling A17)."""
+
+
 @dataclass
 class _Budget:
     max_eur: float | None
     spent: float = 0.0
+    held: float = 0.0
+    """The bounds of the calls in flight (ruling A19): a call the harness abandoned at the
+    turn deadline keeps its bound here until it returns."""
     stopped: bool = False
+    lock: threading.Lock = field(default_factory=threading.Lock)
 
 
 @dataclass
@@ -203,9 +218,16 @@ class _Meter:
         self.calls += 1
         self.cost += cost
         self.latency_ms += trace.latency_ms
-        self.budget.spent += cost
+        with self.budget.lock:
+            self.budget.spent += cost
         self.dearest[trace.role] = max(self.dearest.get(trace.role, 0.0), cost)
         self.widest_output[trace.role] = max(self.widest_output.get(trace.role, 0.0), output)
+
+    def charge(self, bound: float) -> None:
+        """A call that failed without usage may still be billed: charge its bound (A18)."""
+        self.cost += bound
+        with self.budget.lock:
+            self.budget.spent += bound
 
     def projection(self, role: Role, size: int) -> float:
         """An upper bound of the next call of `role` whose request is `size` bytes."""
@@ -334,17 +356,19 @@ class _Guarded:
 
     def _call(self, role: Role, size: int, call: Callable[[], ModelReply]) -> ModelReply:
         budget = self._meter.budget
-        if budget.stopped:
-            self.refused = True
-            raise CapReached("the cost cap was reached before this call")
-        if budget.max_eur is not None:
-            projected = budget.spent + self._meter.projection(role, size)
-            if projected > budget.max_eur:
+        bound = self._meter.projection(role, size)
+        with budget.lock:
+            if budget.stopped:
+                self.refused = True
+                raise CapReached("the cost cap was reached before this call")
+            projected = budget.spent + budget.held + bound
+            if budget.max_eur is not None and projected > budget.max_eur:
                 budget.stopped = self.refused = True
                 raise CapReached(
                     f"the next {role} call could reach EUR {projected:.6f}, over max_eur "
                     f"{budget.max_eur}"
                 )
+            budget.held += bound
         try:
             return call()
         except ReplayMiss as error:
@@ -356,7 +380,11 @@ class _Guarded:
         except Exception as error:
             self.call_error, self.raised = type(error).__name__, error
             self.failed_calls += 1
+            self._meter.charge(bound)
             raise
+        finally:
+            with budget.lock:
+                budget.held -= bound
 
 
 # --- the run ------------------------------------------------------------------------------
@@ -412,6 +440,7 @@ def run_e6(
             row_key = f"{role}:{candidate.id}"
             status: Status = "ran"
             accuracy: Any = None
+            stopped: str | None = None
             if budget.stopped:
                 status = "max_eur"
             else:
@@ -421,6 +450,8 @@ def run_e6(
                     accuracy = _accuracy(role, client, gold, extract)
                 except CapReached:
                     pass
+                except RunStopped as stop:
+                    stopped = str(stop)
                 except Exception as error:
                     if error is not guarded.raised:
                         raise  # not a model call's error: a bug, never hidden
@@ -430,6 +461,9 @@ def run_e6(
                     status, accuracy = "max_eur", None
                 elif guarded.replay_miss:
                     status, accuracy = "replay_miss", None
+                elif stopped is not None:
+                    status, accuracy = "run_stopped", None
+                    notes.append(f"{row_key}: run_stopped ({stopped}); not run.")
                 elif guarded.call_error is not None:  # even when the arm swallowed it
                     status, accuracy = "model_error", None
                     calls = guarded.failed_calls
@@ -480,6 +514,10 @@ _DRAFTED = frozenset(s.value for s in (ItemState.DRAFT_SAVED, ItemState.PENDING_
                                        ItemState.APPROVED, ItemState.COMMITTED))  # fmt: skip
 
 
+_SETTLED = frozenset({RunState.DONE.value, RunState.AWAITING_APPROVAL.value})
+"""A run that ended in one of these processed every item (A17)."""
+
+
 def item_key(spec: ItemSpec) -> str:
     """An item's gold key: `<task.operator_id>:<concept_key>` (as `mkc eval run` reads it)."""
     return concept_key(str(spec.task.get("operator_id")), spec.concept_key)
@@ -500,6 +538,11 @@ def harness_extract(
         run_id = process([s for s in items if item_key(s) in wanted], client)
         found: dict[str, Any] = {}
         with sessions() as session:
+            run = session.get_one(Run, run_id)
+            states = set(session.scalars(select(Item.state).where(Item.run_id == run_id)))
+            open_items = states & {ItemState.QUEUED.value, ItemState.RUNNING.value}
+            if run.state not in _SETTLED or open_items:
+                raise RunStopped(run.stop_reason or f"run {run.state}, items left unfinished")
             rows = session.scalars(select(Item).where(Item.run_id == run_id).order_by(Item.id))
             for row in rows:
                 if row.state not in _DRAFTED:
