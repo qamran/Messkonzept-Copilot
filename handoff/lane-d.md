@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 23:28
+**Last updated:** 06.12.2026, 23:29
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-521` (`#521`), reranker fallback and E7 notes (wave 15 coordinator issue MKC-525; PR #519 review comment 7462142385, non-blocking notes 1, 3 and 5). Test agent: red acceptance tests committed (`4700a70`, `039fd75` and the red head `70079a8`; see "Red tests (MKC-521)"). Development agent: building (see "Built (MKC-521, development agent)"). Next: the test agent's mutation pass.
+- `MKC-521` (`#521`), reranker fallback and E7 notes (wave 15 coordinator issue MKC-525; PR #519 review comment 7462142385, non-blocking notes 1, 3 and 5). Test agent: red acceptance tests committed (`4700a70`, `039fd75` and the red head `70079a8`; see "Red tests (MKC-521)"). Development agent: built, the red tests green, no test changed (see "Built (MKC-521, development agent)"). Next: the test agent's mutation pass (about 10 mutants, D-5).
 
 ### Coordinator rulings (lane brief MKC-521, 06.12.2026)
 
@@ -65,6 +65,8 @@ No sub-issues: the ticket has one success criterion ("Items 1–3 done"), and it
 - Item 1, E7: `FALLBACK_REASONS == ("transient", "bad_reply", "unclassified")`. `_Rerank` counts any exception of the reranker that is not a `ModelError` as `unclassified` and keeps that question's hybrid order; a replay miss or a setup error still stops the run, and the pool search stays outside the `try` (a database error still stops it). The note lists the three reasons in that order.
 - Item 3 (D-7, listed only when a rerank call happened): `CallMeter` records the role of every traced call, a failed one too (the client traces a failed call with no usage; the prompt was still sent). `e7_report` adds `rerank.v1` to `prompt_versions` when the meter saw the role `rerank` (so also "ask why" under `--judge` with the switch on), sorted and once. In `run_e7` the reranked arm lists `rerank.v1` only when a pool of two or more chunks reached the product's reranker (`_Rerank.called`; fewer than two chunks make no call).
 - Item 2 and the docs: the runbook's E7 line says `--rerank` embeds each scored question once more; its reranker section names `unclassified` (the failed-rerank bullet and the `rerank_fallbacks` line) and when `rerank.v1` is listed. Design section 18: decision 240 (amends 225 (5) and 226 (2) and (3)), back-pointers "amended by 240 (MKC-521)" in rows 225 and 226; 241 and 242 "not used". ADR 004's MKC-59 bullet says any error of the rerank call keeps the hybrid order (rule 11: the matching ADR). The backlog's MKC-521 entry carries "as built" and "no sub-issues".
+- Checks at `18393406`: the three red-test files `35 passed in 6.00s`; the neighbours (`tests/rag/test_rerank.py tests/rag/test_rerank_why.py tests/rag/test_rerank_pool.py tests/rag/test_rerank_mutation_gaps.py tests/eval/test_e7_rerank.py tests/eval/test_e7_product_path.py`) `70 passed in 9.63s` before and `70 passed in 9.03s` now; `tests/eval/ tests/rag/` at `80479681` (before the docs commit): `2 failed, 1228 passed, 2 deselected, 4 warnings in 183.08s (0:03:03)`, the two being the runbook tests the docs commit then turned green. `ruff check .` and `ruff format --check .` clean (`735 files already formatted`); `mypy`: `Success: no issues found in 141 source files`. The `scripts/check_*.py` all pass; markdownlint `0 error(s)` on the touched docs.
+- Test changes by the development agent: none. The test agent's own change to MKC-59's tests (`test_e7_rerank_pool.py`, the `rerank_fallbacks` dicts and note counts now carry `unclassified`; reason: ruling D-1 adds the third reason) goes in the PR body.
 - Out of the grant, not edited (questions for the coordinator): the `e7` command's docstring in `cli.py` (its `--help` text) still says only "a transient rerank error or a bad rerank reply" is counted; the reranker paragraph of `mkc.rag.answer`'s module docstring says "A failed rerank keeps the hybrid order", still true.
 
 ### Red tests (MKC-521)
