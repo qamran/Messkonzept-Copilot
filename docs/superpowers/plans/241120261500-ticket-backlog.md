@@ -1350,6 +1350,18 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Items 2–5 done.
 - **As built (decisions 197 to 199):** `RateLimiter.allow` cleans the table through `_sweep` on a new window only when no cleanup ran in the last window, so the table holds at most two windows' clients (MKC-438's bound test now asserts two windows). `deploy/vm/traefik-config.yaml` is a k3s `HelmChartConfig` setting `service.spec.externalTrafficPolicy: Local`, held by `check_helm.py`; after the merge the user copies it to the VM by hand and the coordinator records the two-network check (runbook "Public demo"). The examples alert names only the examples' failure. Mutation pass by the test agent before the first push (decision 162).
 
+### MKC-488: Review page: editable key for invalid records, exact labels
+
+- **Goal:** every invalid catalogue record can be fixed in `/review`, and the page's labels and counts are exact.
+- **Scope (MKC-393 follow-ups 1 to 3; PR #480 review comments 7426434797 and 7427020886):** (1) a record whose key fields can't be read gets an editable key (concept number, operator, source document, page) in the revise form, checked against the record key; (2) `marker()` shows "provenance missing" for anything but `stated` or `inferred`; (3) the progress line's invalid count updates after a revise. Lane B, wave 13, decisions 207 to 209; sub-issues MKC-488.1 (`#501`, item 1) and MKC-488.2 (`#502`, items 2 and 3).
+- **Depends on:** MKC-393 (done).
+- **Interfaces:** `LabelForm`'s optional `keyEntry` prop; `KeyEntry`, `keyEntryOf`, `checkKey`, `withKey` in `frontend/src/lib/messkonzept.ts`; `marker(provenance: unknown)`; the revision's 422 `record_key_mismatch` also for a committed record's `source.page`; no API shape change, no migration.
+- **Test:** red first (`backend/tests/catalogue/test_revise_entered_key.py`, `test_revise_key_fallbacks.py`, `test_review_key_docs.py`; `ReviewPage.records.editableKey`, `.liveCount`, `catalogue.marker.provenance`, `messkonzept.key`).
+- **Success criteria:**
+  - [ ] No invalid record needs a script to be revised.
+  - [ ] Items 2 and 3 done.
+- **As built (decisions 207 to 209):** the key fields replace the read-only source list only for an invalid record whose key can't be read; the server's existing key check serves the entered key, plus a page check for a committed record (its item's page or its stored page). When no operator can be read, the operator comes from the item's task, else another record of the same document, else the `operator` table (decision 208). Mutation pass by the test agent before the first push (decision 162).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
