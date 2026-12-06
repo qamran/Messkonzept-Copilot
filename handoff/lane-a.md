@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 08:36
+**Last updated:** 06.12.2026, 08:39
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -49,7 +49,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-487 (`#487`, resume and report-writer hardening from PR #462)
 
-Test agent, 06.12.2026: red acceptance tests for items 1–5 committed at `ba8905b` (below). Next: the development agent.
+Test agent, 06.12.2026: red acceptance tests for items 1–5 committed (`ba8905b` and a follow-up; below). Next: the development agent.
 
 #### Coordinator rulings (lane brief MKC-487, 06.12.2026)
 
@@ -82,15 +82,17 @@ Lane A rulings:
   - Item 2: `test_resume_run_with_an_owner_but_no_lease_seconds_is_refused_or_defaulted` and the same for `start_run` (same `lease_seconds=0.0` default; added by the test agent, see question 2). Each accepts either documented behaviour: a refusal (`TypeError` or `ValueError`, not `CannotResume`; nothing changed, or no run made) or a lease with more than half of `MKC_WORKER_LEASE_SECONDS` left. Today the lease has already expired when it is read back.
   - Item 3: `test_the_exit_1_of_process_names_the_holder[resume|start]`: a wrapped `build_executor` gives the run to `worker-holder-487` with a live lease while the executor is built. Pinned: exit 1, the holder in the output, the holder's lease untouched, no model call. Today the message is "leased by another worker or not claimable".
   - Item 4: `test_an_error_before_process_try_releases_the_cli_lease[resume|start x echo|sessions]`: a one-shot `RuntimeError` from the command's `typer.echo` after the commit ("resuming" / "created"), or from the second `_sessions()` call (the first inside `_process`). Pinned: the fault fired once, before `build_executor`; a non-zero exit; `lease_owner` is `None`. Exit code and message are not pinned. The `sessions` seam assumes the CLI makes a session factory per call as today; if the fix makes the release itself the second `_sessions()` call, change the seam with a reason.
-- `backend/tests/eval/test_report_atomic_487.py` (item 5): `os.unlink`, `remove`, `rename`, `replace` and `open`, `io.open`, `os.open` are watched under the report folder (`test_the_watch_sees_pathlib_unlink_and_open` checks the seam, green). Pinned, with the first stem's `.md` (or E4's `-chart.csv`) taken after the check (the stale check of `test_report_exclusive.py`) and on a free stem: no final-named `.json` is ever removed or renamed away; none is opened for writing under its final name (it arrives from a temporary name in the same folder); the foreign file is intact; the folder ends with exactly the foreign files and ours (no temporary left). Only the `.json` is pinned: when the last name to be placed is taken, a file placed before it can only be removed, so the `.json` goes last and readers glob for it.
-- Guards that must stay green (decision 175, MKC-457): `tests/eval/test_report_exclusive.py`, `test_report_exclusive_more.py`, `test_report_exclusive_mutation_gaps.py`, `tests/test_cli_resume_lease.py`, `test_cli_resume_lease_more.py`, `test_cli_resume_lease_mutation_gaps.py`, `test_cli_inline_lease.py`: `30 passed in 5.20s`. `os.replace` overwrites silently, and another process's file must still never be overwritten (decision 175), so the move into place needs an exclusive step (for example `os.link`, then removing the temporary).
+- `backend/tests/eval/test_report_atomic_487.py` (item 5): `os.unlink`, `remove`, `rename`, `replace` and `open`, `io.open`, `os.open` are watched under the report folder (`test_the_watch_sees_pathlib_unlink_and_open` checks the seam, green). Pinned, with the first stem's `.md` (or E4's `-chart.csv`) taken after the check (the stale check of `test_report_exclusive.py`) and on a free stem: no file a `*.json` glob would see (a final `.json`, or a temporary name ending in `.json`) is ever removed or renamed away; none is opened for writing under its final name (it arrives from a temporary name in the same folder); the foreign file is intact; the folder ends with exactly the foreign files and ours (no temporary left). Only the `.json` is pinned: when the last name to be placed is taken, a file placed before it can only be removed, so the `.json` goes last and readers glob for it.
+- Guards that must stay green (decision 175, MKC-457): `tests/eval/test_report_exclusive.py`, `test_report_exclusive_more.py` (except one, below), `test_report_exclusive_mutation_gaps.py`, `tests/test_cli_resume_lease.py`, `test_cli_resume_lease_more.py`, `test_cli_resume_lease_mutation_gaps.py`, `test_cli_inline_lease.py`: `30 passed in 5.20s`. `os.replace` overwrites silently, and another process's file must still never be overwritten (decision 175), so the move into place needs an exclusive step (for example `os.link`, then removing the temporary).
+- Likely a reasoned change by the development agent, not a guard: `test_report_exclusive_more.py::test_a_failed_write_leaves_no_file_of_its_stem` makes `Path.open` refuse a path whose suffix is `.md` with mode `x`; with a temporary name the Markdown is no longer opened under a `.md` name, so the fault may not fire. Keep its intent (a failed write leaves no file of the stem and raises) with a fault on the temporary write. No other existing test pins the old exit-1 text (grep for `not claimable` / `another worker` in `backend/tests`: none) or calls `resume_run`/`start_run` with an owner and no `lease_seconds`.
 - Red run (the two new files): `12 failed, 2 passed in 3.51s` (the 2 are the seam check and the autoflush-on guard).
-- Red head: `ba8905b` (one commit, 455 lines: the two test files and this file; over 200 lines, to disclose in the PR body). Red run at the red head: `12 failed, 2 passed in 2.75s`.
+- Red commits: `ba8905b` (455 lines: the two test files and this file; over 200 lines, to disclose in the PR body) and the follow-up that widens item 5's removal check to any `.json` name (a temporary ending in `.json` would also be seen by a glob). Red run at the red head (the commit that carries this line): `12 failed, 2 passed in 2.92s`.
 
 #### Open questions (MKC-487, for the coordinator)
 
 1. Ruling A2 says `os.replace`, which overwrites a file another process made after the check; decision 175 forbids that. May the move be an exclusive link (`os.link`, then unlink the temporary) instead? The red tests accept any move that keeps the guards green.
 2. Item 2 names `resume_run`; `start_run` has the same `lease_seconds=0.0` default with an owner. The test agent pinned both; the `start_run` test goes (with a reason) if the coordinator rules it out.
+3. Item 5 pins only the `.json`: with decision 175's exclusive placement, when the last name of a stem is taken, a file placed before it can only be removed. So the design is: the `.json` is placed last, the `.md` and `-chart.csv` can still appear and vanish, and readers glob for `*.json` (a runbook line). Is that narrowing of A2's "no reader sees a file that is later removed" acceptable?
 
 ### MKC-457 (`#457`, evaluation runner follow-ups from PR #456; merged, kept for reference)
 
@@ -420,6 +422,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 12. Next: the MKC-487 development agent.
 
 ## Recent log
+
+- **06.12.2026 08:39** Test agent (MKC-487): item 5's removal check widened to any `.json` name; the one existing report test that may need a reasoned change noted; question 3 added. Red run `12 failed, 2 passed in 2.92s`.
 
 - **06.12.2026 08:36** Test agent (MKC-487): red head `ba8905b`; red run there `12 failed, 2 passed in 2.75s`.
 

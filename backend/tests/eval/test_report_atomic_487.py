@@ -10,8 +10,9 @@ folder and move the files into place.
 Pinned (with decision 175's guarantees kept: another process's file is never overwritten,
 and `test_report_exclusive*.py` stay green):
 
-- a report's `.json` is never removed or renamed away once it has its final name, also when
-  a later name of the stem (`.md`, E4's `-chart.csv`) is taken after the check;
+- no file a `*.json` glob would see (a report's `.json`, or a temporary name ending in
+  `.json`) is ever removed or renamed away, also when a later name of the stem (`.md`, E4's
+  `-chart.csv`) is taken after the check;
 - the `.json` is never opened for writing under its final name (it arrives complete, from a
   temporary name in the same folder);
 - no temporary file is left behind; the folder holds exactly the foreign files and ours.
@@ -108,7 +109,7 @@ def test_the_watch_sees_pathlib_unlink_and_open(
 
 def _check(watch: _Watch, folder: Path, theirs: list[Path], ours: list[Path]) -> None:
     assert [p.read_bytes() for p in theirs] == [FOREIGN] * len(theirs), "overwritten"
-    removed = [n for n in watch.gone if FINAL_JSON.match(n)]
+    removed = [n for n in watch.gone if n.endswith(".json")]  # any name a `*.json` glob sees
     assert removed == [], f"a reader could see these .json files, later removed: {removed}"
     opened = [n for n in watch.written if FINAL_JSON.match(n)]
     assert opened == [], f"written in place, not moved in from a temporary name: {opened}"
