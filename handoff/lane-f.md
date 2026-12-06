@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view, public demo and eval report page
 
-**Last updated:** 06.12.2026, 23:34
+**Last updated:** 06.12.2026, 23:43
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-42 (`#42`, eval report page)
 
-- **State:** `In progress`, assigned to `qamran`. Red tests `ad29cc3` to `fbf5d42` (red head `fbf5d42`); built test-first in `39ccc2d` to `0775655` with the F7 and F9 red tests (`ba3ba3f`); no sub-issues (below). Ready for mutation: next the test agent's mutation pass (about 20 mutants, ruling F5).
+- **State:** `In progress`, assigned to `qamran`. Red tests `ad29cc3` to `fbf5d42` (red head `fbf5d42`); built test-first in `39ccc2d` to `0775655` with the F7 and F9 red tests (`ba3ba3f`); no sub-issues (below). Mutation pass done on `a023bfd`: 33 tried, 31 killed after one gap test, 2 survived (1 E, 1 NE). Next: the coordinator's gate slot.
 - **Scope:** the issue's success criterion (E1 to E6 with set sizes, split, model ids, spend and date) and its "Wave 15 scope" line (the coordinator, 06.12.2026): the page is built from the committed `eval/reports/*.json`, read at frontend build time; behind the same sign-in as the review pages; each suite's latest report, and a line when a suite has no report yet (E6 and the gate have none until MKC-365); vitest on report fixtures.
 
 #### Coordinator rulings (lane brief MKC-42, 06.12.2026)
@@ -55,6 +55,9 @@ Lane F rulings:
 - **F7** (question 2): list E7 and E8 too when they have a report (like E9); E1 to E6 and the gate are always listed. Red tests first.
 - **F8** (question 3): an empty page in Compose (its build context is `frontend` only) is accepted; the runbook says so.
 - **F9** (question 4, standing rule 13): a report that did not run everything says so: the count of not-run items (E4's and E6's `not_run`, E9's limit-stopped cases, E6's cap note) next to the metrics, so a partial report never looks complete. Red tests first.
+- **F10** (the coordinator's answer to the development agent): the old second criterion becomes a follow-up ticket that the coordinator opens at the wave's end. That criterion is regressions against the previous run plus the improvement-log link (decision 55).
+- **F11** (accepted): a report of an unknown suite is not shown.
+- **F12** (accepted): E3's `not_run` (operators not run) counts as "Not run".
 
 #### Red tests (MKC-42)
 
@@ -101,7 +104,7 @@ The coordinator answered the four questions with rulings F6 to F9 (above, 06.12.
 
 #### Red tests for rulings F7 and F9 (development agent, MKC-42)
 
-- `frontend/src/pages/EvalReportsPage.rulings.test.tsx` (11): F7: E7 and E8 shown with a report, left out without one, the order E1 to E6, E7, E8, E9, the gate. F9: scalar metrics (null as "n/a", nested values left out); "Not run <n>" from `not_run` (E4, E6); E6's cap note (`max_eur ...`) with and without a cut; "Stopped by a limit <n>" from E9's `failure` (the six limit reasons of `mkc.harness.limits.StopReason`: `step_limit`, `resume_limit`, `run_step_limit`, `wall_time`, `cost_limit`, `model_unavailable`, with or without detail, and a case with `failure` null and `passed` false, which a stopped run never finished; not a model or tool error or malformed output); neither line for a complete report or for E1's failed cases (no `failure` field). A new file: the test agent's files stay unchanged.
+- `frontend/src/pages/EvalReportsPage.rulings.test.tsx` (11): F7: E7 and E8 shown with a report, left out without one, the order E1 to E6, E7, E8, E9, the gate. F9: scalar metrics (null as "n/a", nested values left out); `Not run <n>` from `not_run` (E4, E6); E6's cap note (`max_eur ...`) with and without a cut; `Stopped by a limit <n>` from E9's `failure` (the six limit reasons of `mkc.harness.limits.StopReason`: `step_limit`, `resume_limit`, `run_step_limit`, `wall_time`, `cost_limit`, `model_unavailable`, with or without detail, and a case with `failure` null and `passed` false, which a stopped run never finished; not a model or tool error or malformed output); neither line for a complete report or for E1's failed cases (no `failure` field). A new file: the test agent's files stay unchanged.
 - Red run on the page without F7 and F9 (`npx vitest run src/pages/EvalReportsPage.rulings.test.tsx`): `Tests  8 failed | 3 passed (11)`; the 3 that pass are the guards (E7 and E8 left out, E1's failed cases, a complete report).
 
 #### Built (development agent, MKC-42)
@@ -109,10 +112,54 @@ The coordinator answered the four questions with rulings F6 to F9 (above, 06.12.
 - **No sub-issues:** the ticket is one page with its loader, route and link; the parts can't be reviewed or merged apart.
 - Loader `frontend/src/lib/evalReports.ts`: `parseReport`, `loadReports`, `latestBySuite`, `committedReports` as pinned; an eager JSON glob of `eval/reports/*.json`, parsed only when `committedReports()` runs (so one bad file never breaks the other routes through `App`'s import).
 - Page `frontend/src/pages/EvalReportsPage.tsx` (`EvalReportsPage({ reports })`), route `/eval/reports` inside `RequireAdmin` in `App.tsx`, nav link "Eval reports" in `AppShell`: per suite a `<section>` named by its heading ("E1 · Extraction accuracy" and so on, the design doc's suite names), with date, split, model ids ("none"), spend as `EUR <as written>` ("n/a" for null), set sizes and the file name; "No report yet." without a report.
-- Rulings F7 and F9: E7 and E8 listed like E9 (order E1 to E6, E7, E8, E9, the gate; a suite outside these is not shown). Each report shows its scalar metrics (rounded to three decimals; null as "n/a"; nested values left out) and, next to them, "Not run <n>" (`not_run`), "Stopped by a limit <n>" (`incomplete()` in the loader: cases whose `failure` is one of the six limit reasons, or null with `passed` false) and each note that starts with `max_eur ` or says "not run"; neither line when the count is 0.
+- Rulings F7 and F9: E7 and E8 listed like E9 (order E1 to E6, E7, E8, E9, the gate; a suite outside these is not shown). Each report shows its scalar metrics (rounded to three decimals; null as "n/a"; nested values left out) and, next to them, `Not run <n>` (`not_run`), `Stopped by a limit <n>` (`incomplete()` in the loader: cases whose `failure` is one of the six limit reasons, or null with `passed` false) and each note that starts with `max_eur` and a space or says "not run"; neither line when the count is 0.
 - Docs: decision rows 234 (build-time reports; rulings F1, F3, F6, F8), 235 (what the page shows; F2, F7) and 236 (a partial report says so; F9), all three used; feature 60 points at them; the runbook's new section "Eval report page (MKC-42)" (with F8's empty Compose page); the backlog's MKC-42 entry synced with the amended issue (one criterion; the earlier regressions criterion marked as not built here) and an "As built" line. No ADR names the eval report page, so none changes.
 - A non-JSON report fails `vite build` too: checked with a throwaway bad file in `eval/reports` (`[vite:json] ... Failed to parse JSON file`, exit 1), removed.
 - Checks: `npx vite build` with a placeholder Clerk key (the bundle drops the app without one) carries the three committed reports (`0.765968`, the three file names and "Eval reports" found in the bundle); `vite build`'s "chunks larger than 500 kB" warning was already there without F7 and F9.
+
+#### Mutation pass (MKC-42)
+
+Test agent, 06.12.2026, on `a023bfd` (ruling F5, decision 162). One hand mutant at a time, applied by a scratch script; after each one `npx vitest run` on the MKC-42 test files, then `git checkout -- <file>`. No mutant was committed. Baseline on the four files: `Tests  45 passed (45)`.
+
+- **Result:** 33 tried, 30 killed, 3 survived. P18 mattered: the gap test `frontend/src/pages/EvalReportsPage.mutation.test.tsx` (1) kills it, so the final count is 31 killed. The 2 left are L3 (E) and L12 (NE, cannot be tested from vitest). No real bug in production code.
+
+| # | Mutant | Result |
+| --- | --- | --- |
+| L1 | no `-<n>-` suffix in the stamp pattern | killed: `takes the -<n>- suffix of the same minute as later, by number` |
+| L2 | the error omits the file name | killed: 7 tests (`fails naming the file ...`) |
+| L3 | a JSON array passes the object check | survived, **E**: an array has no string `suite`, so the next check still fails it, naming the file |
+| L4 | `split` not required | killed: `fails naming the file on a report without split` |
+| L5 | day and month swapped in the date | killed: 10 tests |
+| L6 | order by the stamp's text order (day first) | killed: `compares dates, not the text of the stamp`, `compares years first`, `shows only the latest report of a suite` |
+| L7 | no suffix sorts after any `-<n>-` | killed: `takes the -<n>- suffix ...` |
+| L8 | the oldest report wins | killed: 4 tests |
+| L9 | the first report of a suite wins | killed: 2 tests |
+| L10 | the order compared as strings (`-10-` before `-9-`) | killed: `takes the -<n>- suffix ...` |
+| L11 | `file` keeps the whole path | killed: 11 tests |
+| L12 | the reports parsed at module load, not in `committedReports()` | survived, **NE**: it differs only when a committed report is bad, and the glob reads the real folder, so vitest cannot reach it without a bad committed file. CI's `npm test` fails on such a file either way (`committedReports` test) |
+| P1 | E6 not always listed | killed: 6 tests |
+| P2 | E7 to E9 always listed | killed: `leaves E9 out when it has no report`, `leaves E7 and E8 out without a report` |
+| P3 | no gate region | killed: 4 tests |
+| P4 | "No report yet." reworded | killed: 3 tests |
+| P5 | a number spend shows "n/a" | killed: `shows a spend written as a number (E4) ...` |
+| P6 | a null spend shows "null" | killed: 2 tests |
+| P7 | the spend rounded (`toFixed(2)`) | killed: 5 tests |
+| P8 | "Not run 0" shown | killed: 2 tests |
+| P9 | "Stopped by a limit 0" shown | killed: 2 tests |
+| P10 | `wall_time` not a limit | killed: `counts every limit reason, ...` |
+| P11 | `model_unavailable` not a limit | killed: `counts every limit reason, ...` |
+| P12 | a limit with detail (`step_limit: ...`) not counted | killed: `counts every limit reason, ...` |
+| P13 | a case with `failure` null and `passed` false not counted | killed: `counts every limit reason, ...` |
+| P14 | the cap note (`max_eur ...`) dropped | killed: `shows E6's cap note when every candidate ran, ...` |
+| P15 | any `failure` string counts as a limit | killed: `counts every limit reason, ...` |
+| P16 | no "none" for a report without a model | killed: `says "none" for a report without a model (E5)` |
+| P17 | the not-run count capped at 1 | killed: `counts the entries of not_run (E4)` |
+| P18 | a note that says "not run" (not the cap note) dropped | survived, **gap**: E6's `model_error`, `run_stopped` and `replay_miss` notes say why a candidate was not run (ruling F9). Killed by the gap test `shows E6's not-run notes that are not the cap note` |
+| R1 | the route without `RequireAdmin` | killed: the non-admin and signed-out route tests |
+| R2 | the nav link points at `/eval/sets` | killed: `has a navigation link to the eval report page` |
+| R3 | the route path `/eval/report` | killed: 4 route tests |
+
+- After the pass (on `a023bfd` plus the gap test): the five MKC-42 files give `Test Files  5 passed (5)`, `Tests  46 passed (46)`. The full `npx vitest run` gives `Test Files  120 passed (120)`, `Tests  701 passed (701)`. `npm run typecheck` and `eslint` on the gap test exit 0.
 
 ## MKC-485 history (merged, PR #498)
 
@@ -432,10 +479,11 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. MKC-42: the test agent's mutation pass on the build (`39ccc2d` to `0775655`; about 20 mutants, ruling F5); then, once the coordinator grants the gate slot, the docs-fresh pass, the gate, the push and the PR.
+1. MKC-42: once the coordinator grants the gate slot, the docs-fresh pass, the gate, the push and the PR (the gap test `EvalReportsPage.mutation.test.tsx` goes in the PR body's test list).
 
 ## Recent log
 
+- **06.12.2026 23:43** Test agent (MKC-42): mutation pass on `a023bfd`: 33 tried, 30 killed, 3 survived. The gap test for P18 (a "not run" note that is not the cap note) kills it; L3 is E, L12 is NE. Five MKC-42 files: `Tests  46 passed (46)`; full `npx vitest run`: `Tests  701 passed (701)`. Rulings F10 to F12 copied. markdownlint now passes on this file: two lines of the development agent's had `<n>` outside a code span and a code span `max_eur ` with a trailing space; the wording is unchanged.
 - **06.12.2026 23:34** Development agent (MKC-42): ready for mutation (build `39ccc2d` to `0775655`): the four MKC-42 test files `Tests  45 passed (45)`; full `npx vitest run`: `Test Files  119 passed (119)`, `Tests  700 passed (700)`; `npm run lint` and `npm run typecheck` exit 0; `python scripts/commit_report.py origin/main`: no commit over 200 lines. No test agent test changed.
 - **06.12.2026 23:34** Development agent (MKC-42): docs: decisions 234 to 236, feature 60, the runbook section "Eval report page (MKC-42)", the backlog entry.
 - **06.12.2026 23:32** Development agent (MKC-42): rulings F7 and F9 built; the four MKC-42 test files: `Tests  45 passed (45)`; full `npx vitest run`: `Tests  700 passed (700)`; `npm run lint` and `npm run typecheck` exit 0.
