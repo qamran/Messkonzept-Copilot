@@ -314,16 +314,31 @@ HINTS = ["0", "1", "2", "2a", "5", "6", "7", "8", "8a", "8b"]
 
 def with_labels(concept: Concept) -> Concept:
     """Diagram labels level with an explanation line and with a formula line (as on the real
-    pages: `optional` beside `Bezug = Bezug Z1`, `Z 2 Erzeugung` beside the `Hinweis`)."""
+    pages: `optional` beside `Bezug = Bezug Z1`, a meter label beside the `Hinweis`).
+
+    A label never overlaps another diagram text on its line (glyphs of two texts that share a
+    line and an x range interleave in pdfplumber's output, which no real page shows): the
+    strip from x = 470 to 545 pt, left of the right column, is free on every page."""
     labels: list[Text] = []
     for block in concept.blocks:
         lines = [x for x in block if x is not None]
         if lines and lines[0] == FORMULA_HEADER and len(lines) > 1:
             labels.append(Text(67.8, line_top(concept, lines[1]), "optional", 10.6))
-            labels.append(Text(242.9, line_top(concept, lines[0]), "Z 1 Z 2", 15.8))
+            labels.append(Text(480.0, line_top(concept, lines[0]), "Z 1 Z 2", 15.8))
         elif lines:
-            labels.append(Text(391.2, line_top(concept, lines[-1]), "Z 2 Erzeugung", 12.2))
+            labels.append(Text(500.0, line_top(concept, lines[-1]), "Z 2", 12.2))
+    texts = [t for t in (*diagram(), *concept.labels) if isinstance(t, Text)]
+    for label in labels:
+        for other in texts:
+            assert not _clash(label, other), (concept.number, label.text, other.text)
     return Concept(**{**concept.__dict__, "labels": [*concept.labels, *labels]})
+
+
+def _clash(a: Text, b: Text) -> bool:
+    """Two texts on one line (tops within 4 pt) whose x ranges overlap (Helvetica's glyphs
+    average about half the type size; 0.6 leaves a margin)."""
+    a1, b1 = a.x + 0.6 * a.size * len(a.text), b.x + 0.6 * b.size * len(b.text)
+    return abs(a.top - b.top) < 4 and a.x < b1 and b.x < a1
 
 
 def new_netz_pages() -> list[list[Any]]:

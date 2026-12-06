@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 06.12.2026, 23:19
+**Last updated:** 06.12.2026, 23:27
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -18,7 +18,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-56` (`#56`), code part: `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `4275a67` (commits `2dec9cd`, `00dc634`, `4275a67`); red run `36 failed, 1 deselected, 17 errors` (see "Red tests (MKC-56)" and the log). Next: the development agent.
+- `MKC-56` (`#56`), code part: `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red tests in commits `2dec9cd`, `00dc634`, `4275a67` and a fixture fix (its hash, the red head, follows in the next lane-file commit); red run `36 failed, 1 deselected, 17 errors` (see "Red tests (MKC-56)" and the log). Next: the development agent.
 
 ## Coordinator rulings (lane brief MKC-56, 06.12.2026)
 
@@ -69,8 +69,8 @@ The real PDF was fetched once (06.12.2026, HTTP 200, `application/pdf`, 118,630 
 
 Each test imports `mkc.extraction.new_netz` inside the test, so a missing module fails one test, not the collection. All files are in `backend/tests/extraction/`:
 
-- `new_netz_pdf.py`: the synthetic catalogue (cover plus the ten concept pages with the real positions, sizes and furniture), built with `sachsen_pdf.make_landscape_pdf` at 842 x 595 pt.
-- `test_new_netz.py`, module `mkc.extraction.new_netz`, `segment_new_netz(pdf: bytes) -> list[ConceptRegion]`: the cover gives no region; pages 2 to 11 give one region each with `number_hint` `0, 1, 2, 2a, 5, 6, 7, 8, 8a, 8b` (as printed; `0` not dropped); a page without the heading, a heading of another shape and a citation (`Messkonzept 2 kann nur ...`, a second heading further down) give no extra region; MK 6 without VBEW is a concept; the bbox starts at the heading, takes in the right column and the consumer labels, and leaves out the page background (not pinned: the bottom against the page number, as MK 6's last label is level with it); `SEGMENTERS["new-netz"] is segment_new_netz`, `segment_document` dispatches to it, Berlin and SachsenNetze unchanged, exactly three segmenters.
+- `new_netz_pdf.py`: the synthetic catalogue (cover plus the ten concept pages with the real positions, sizes and furniture), built with `sachsen_pdf.make_landscape_pdf` at 842 x 595 pt. Labels level with a right-column line sit where they overlap no other diagram text (`with_labels` asserts it), so pdfplumber merges whole words into one line, as on the real pages, and never interleaves glyphs.
+- `test_new_netz.py`, module `mkc.extraction.new_netz`, `segment_new_netz(pdf: bytes) -> list[ConceptRegion]`: the cover gives no region; pages 2 to 11 give one region each with `number_hint` `0, 1, 2, 2a, 5, 6, 7, 8, 8a, 8b` (as printed; `0` not dropped); a page without the heading, a heading of another shape and a citation (`Messkonzept 2 kann nur ...`, a second heading further down) give no extra region; MK 6 without VBEW is a concept; the bbox starts at the heading, takes in the right column (its widest word measured in the test; the logo reaches further right, so a hard-coded edge would force the logo in) and the consumer labels, and leaves out the page background (not pinned: the bottom against the page number, as MK 6's last label is level with it); `SEGMENTERS["new-netz"] is segment_new_netz`, `segment_document` dispatches to it, Berlin and SachsenNetze unchanged, exactly three segmenters.
 - `test_new_netz_text.py`, `read_new_netz(pdf: bytes, region: ConceptRegion) -> NewNetzText` with `.fields` a `mkc.extraction.text.TextFields` and `.formulas` a `list[mkc.extraction.draft.Formula]` (provenance `printed`): the title as printed with its VBEW reference (joined with one space when it is its own line; none for MK 6), without heading, note or page number; the applications are the right column's paragraphs without the formula block; a paragraph after the formulas without `=` is explanation again; formulas wrapped after `=`, after a trailing minus or before the `=` are one expression; blank lines between formulas (MK 7) do not end the block; `stated_lbs == []` and `footnotes == []`; diagram labels and the page number are in no field.
 - `test_new_netz_operator.py`: `operators.yaml` has `new-netz` (`NEW Netz GmbH`, `NS`, the exact URL, `allowed_hosts: [www.new-netz.de]`) after the other two; `load_operators()` reads it; `is_allowed_url` accepts it and refuses `new-netz.de` and a subdomain; `http_get` sends the raw path with `%20` encoded once; `fetch_document("new-netz", get=FakeGet(...))` asks for exactly that URL and the result segments into the ten keys (needs the lane DB).
 - `test_mkc56_docs.py`: design rows 231 to 233 (MKC-56 or "not used"; one MKC-56 row on the licence with "no licence clause", "page reference" and "never committed"); a runbook section whose heading names MKC-56 with `new-netz`, the URL, `operators.yaml`, "edition", "config change", the licence handling ("no licence clause", "page reference", "never committed", "runtime"); the runbook's "### The allow-list" names all three operators; the backlog's MKC-56 entry names `new-netz` and MKC-365.
@@ -85,6 +85,8 @@ Each test imports `mkc.extraction.new_netz` inside the test, so a missing module
 2. The title keeps the VBEW reference as printed; `Nur in Absprache mit dem Netzbetreiber` is not in the title (where it goes is not pinned).
 3. One application per paragraph (a blank line ends one); the diagram's own notes (MK 6 at x = 406 pt) are not pinned either way.
 4. Adding `new-netz` to `operators.yaml` turns `tests/gold/test_gold_split_file.py::test_split_file_is_committed_with_both_operators` red: it wants the gold split file to hold exactly the operators of `operators.yaml`. NEW Netz's gold keys come in MKC-365 (live). The development agent needs a ruling: change that test (lane A2's own MKC-24 test) to the operators that have gold keys, or add `new-netz` keys to `gold_split.yaml` now from the real catalogue's ten hints (no model call).
+5. Probe (no repo edit): with a scratch copy of `operators.yaml` plus the `new-netz` entry (`MKC_OPERATORS_FILE`), `test_new_netz_operator.py` gave `3 failed, 3 passed`: `load_operators`, the allow-list rules and the `%20` raw path pass; the two YAML tests read the repo file and the fetch test stops only at `NoSegmenter: new-netz`. `tests/catalogue tests/harness tests/rag/test_image_unit.py tests/eval/test_e3_sets.py tests/extraction/test_fetch.py tests/extraction/test_operators_file.py` with the copy: `606 passed in 92.30s (0:01:32)`. So the gold split test (4.) is the only known existing test a third operator turns red.
+6. A2-2 says "in Anlehnung an VBEW MK …" is on each page; the real MK 6 page has none. The tests follow the PDF (MK 6 is a concept, its title has no reference).
 
 ## Next steps
 
@@ -92,6 +94,7 @@ Each test imports `mkc.extraction.new_netz` inside the test, so a missing module
 
 ## Recent log
 
+- **06.12.2026 23:27** Test agent: fixture fix after a self-check: labels level with the right column overlapped other diagram texts on pages 7 to 11 and pdfplumber interleaved their glyphs (`Netz desZ N 2e ...`), which no real page shows; they now sit in a free strip and `with_labels` asserts no overlap. The bbox test measured the right column instead of a fixed `x1 >= 790`, which only the logo reached. Red run unchanged: `36 failed, 1 deselected, 17 errors in 7.32s`, same reasons. `markdownlint-cli2` on this file: `0 error(s)`; `check_handoff.py` exit 0.
 - **06.12.2026 23:19** Test agent: red head `4275a67` recorded with the test command and the commits over 200 lines. Stopped; the development agent is next. Nothing pushed.
 - **06.12.2026 23:19** Test agent: red tests for the text fields (`test_new_netz_text.py`) and the live check for MKC-365 (`test_live_new_netz.py`, deselected). Red run of the five new test files (lane DB `mkc_lane_a2`): `36 failed, 1 deselected, 17 errors in 3.91s`; reasons: `ModuleNotFoundError: No module named 'mkc.extraction.new_netz'` (segmenter and text tests; the 17 errors are the text tests' module fixture), `KeyError: 'new-netz'` and no `new-netz` entry (operator tests), no rows 231 to 233, no runbook section, no `new-netz` in the allow-list section or the backlog entry (docs tests); `SEGMENTERS` has two keys, not three. `tests/extraction tests/gold`: `36 failed, 665 passed, 1 skipped, 8 deselected, 2 warnings, 17 errors in 71.89s (0:01:11)` (only the new tests fail).
 - **06.12.2026 23:17** Test agent: red tests for the segmenter: the synthetic catalogue `new_netz_pdf.py` (cover plus ten concept pages in the real layout) and `test_new_netz.py`.

@@ -20,7 +20,7 @@ with `NewNetzText.fields` a `mkc.extraction.text.TextFields` and `NewNetzText.fo
   formulas (MK 7) does not end the block.
 - `fields.stated_lbs` is empty: NEW Netz prints no LBS code; every code is inferred later and
   never shown as stated. `fields.footnotes` is empty (none is printed).
-- Diagram labels level with a right-column line (`optional`, `Z 1 Z 2`, `Z 2 Erzeugung`) and
+- Diagram labels level with a right-column line (`optional`, `Z 1 Z 2`, `Z 2`) and
   the page number are in no field.
 """
 
@@ -212,7 +212,7 @@ def test_diagram_labels_and_the_page_number_are_in_no_field(texts: dict[str, Any
             for label in (
                 "optional",
                 "Z 1 Z 2",
-                "Z 2 Erzeugung",
+                "Z 2",
                 "Netzanschluss",
                 "Eigentumsgrenze",
             ):

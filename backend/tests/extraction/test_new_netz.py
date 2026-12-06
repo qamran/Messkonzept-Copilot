@@ -14,6 +14,7 @@ line that cites a concept (`Messkonzept 2 kann nur ...`) is not a heading. The r
 whole concept (heading, title, diagram and the right column), not the page background.
 """
 
+import io
 from datetime import UTC, datetime
 from typing import Any
 
@@ -100,13 +101,27 @@ def test_only_the_printed_heading_shape_opens_a_concept(heading: str) -> None:
     assert _segment(make_landscape_pdf([items], SIZE)) == []
 
 
+def _column_right_edges(pdf: bytes) -> list[float]:
+    """Per concept page, the right edge of its widest right-column word (x0 >= 550 pt, above
+    the logo band), measured, not assumed: the logo (to x = 818.9) is wider still."""
+    import pdfplumber
+
+    with pdfplumber.open(io.BytesIO(pdf)) as document:
+        return [
+            max(float(w["x1"]) for w in p.extract_words() if w["x0"] >= 550 and w["top"] < 495)
+            for p in document.pages[1:]
+        ]
+
+
 def test_a_region_covers_the_whole_concept_but_not_the_page_background() -> None:
-    for concept, region in zip(CONCEPTS, _segment(new_netz_pdf()), strict=True):
+    pdf = new_netz_pdf()
+    edges = _column_right_edges(pdf)
+    for concept, region, edge in zip(CONCEPTS, _segment(pdf), edges, strict=True):
         x0, top, x1, bottom = region.bbox
         assert 80 <= top <= 92, (concept.number, "starts at the heading (glyph top about 90 pt)")
         assert x0 <= concept.x + 0.5, (concept.number, "reaches left to the heading")
         assert x0 > 0.1, (concept.number, "the page background (from x = 0.1) is left out")
-        assert x1 >= 790, (concept.number, "takes in the right column (explanation, formulas)")
+        assert x1 >= edge - 0.5, (concept.number, "takes in the right column", edge)
         assert x1 < WIDTH - 0.5, (concept.number, "the page background (to x = 842) is left out")
         assert bottom >= 485, (concept.number, "reaches the consumer labels (y = 479.7 pt)")
         assert bottom < 534.4, (concept.number, "ends above the background's bottom edge")
