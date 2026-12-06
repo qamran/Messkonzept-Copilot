@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 15:22
+**Last updated:** 06.12.2026, 15:23
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -50,7 +50,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-34 (`#34`, E6 model-comparison runner)
 
-Test agent, 06.12.2026: red acceptance tests (section "Red tests (MKC-34)"). Next: the development agent.
+Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`; red head `42fd4d5`; section "Red tests (MKC-34)"). Next: the development agent.
 
 #### Coordinator rulings (lane brief MKC-34, 06.12.2026)
 
@@ -104,7 +104,15 @@ Assumptions (the test agent's; the development agent may change a test only with
 - Prices travel with the candidate (`models.yaml` is lane D's this wave, and the candidates are not all priced there).
 - A row's `passed` (for `markdown()` and `regressions`) is not pinned.
 
-Open questions for the coordinator: see the test agent's final report (copied here once answered).
+Red run on the red head `42fd4d5` (from `backend`): `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest tests/eval/test_e6_candidates.py tests/eval/test_e6_runner.py tests/eval/test_e6_cap.py tests/eval/test_e6_cli.py -q -p no:cacheprovider` gives `33 failed, 1 passed in 8.23s`. The 1 is the guard. The failures: 25 `ModuleNotFoundError: No module named 'mkc.eval.e6'`, the 8 CLI tests on the missing `e6` command (exit 2 "No such command"; the refusal tests check the command exists first).
+
+Open questions (MKC-34, test agent, for the coordinator):
+
+1. Prices: the tests let a candidate carry its price in the candidate file (`models.yaml` is lane D's this wave). What price does `openrouter:typesafe/jev-router` get (it routes to other models)?
+2. `--max-eur` "stops before a call would pass it": the tests pin the outcome on equal per-call costs only. How should the next call's cost be foreseen (the last call's cost, the most expensive call so far, a price x token bound)?
+3. A replay miss for one candidate: end the run, or mark that candidate not run and go on? The tests accept both.
+4. The extraction arm through the CLI needs a harness run per candidate (documents, items, a database of its own, as E4). Confirm that design (and whether E6 refuses a database that holds runs, as E4 and E5 do).
+5. Pinned by the test agent: a candidate-file key outside the dev split is refused (non-zero exit, nothing written). Confirm.
 
 ### MKC-487 (`#487`, resume and report-writer hardening from PR #462; merged, kept for reference)
 
@@ -551,6 +559,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 18. Next: the MKC-34 development agent (build to the pinned interface; sub-issues or "no sub-issues").
 
 ## Recent log
+
+- **06.12.2026 15:23** Test agent (MKC-34): red head `42fd4d5`; red run `33 failed, 1 passed in 8.23s` (25 on the missing `mkc.eval.e6`, 8 on the missing `e6` command; the 1 is the guard); open questions 1–5 recorded. Not pushed; next: the development agent.
 
 - **06.12.2026 15:22** Test agent (MKC-34): red tests for `mkc eval e6` (`test_e6_cli.py`, test database: the versioned report through `write_report`, `models.yaml` unchanged, record then replay, `--max-eur`, refusals of a cap of 0, a key outside the dev split and an unpriced candidate).
 
