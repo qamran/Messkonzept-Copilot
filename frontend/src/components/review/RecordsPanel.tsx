@@ -17,12 +17,16 @@ import {
 import { CurrentUser, verifierName } from '@/lib/currentUser'
 import {
   checkForm,
+  checkKey,
   type FieldErrors,
+  type KeyEntry,
+  keyEntryOf,
   LabelRefused,
   type LabelFormState,
   serverErrors,
   toForm,
   toLabel,
+  withKey,
 } from '@/lib/messkonzept'
 import { type Finding, type LbsEntry, refusalFindings } from '@/lib/review'
 import { isRecordBody, keyReadable } from '@/lib/recordBody'
@@ -208,6 +212,8 @@ function Findings({ findings }: { findings: Finding[] }) {
 interface Shown {
   record_id: number
   concept_key: string
+  /** The record's document hash ('' when unknown); fills an entered key (MKC-488 item 1). */
+  document: string
   body: unknown
   body_hash: string
   invalid: boolean
@@ -219,6 +225,7 @@ function fromRecord(record: RecordDetail): Shown {
   return {
     record_id: record.record_id,
     concept_key: record.concept_key,
+    document: record.document_hash,
     body: record.body,
     body_hash: record.body_hash,
     invalid: false,
@@ -227,16 +234,23 @@ function fromRecord(record: RecordDetail): Shown {
   }
 }
 
-function fromInvalid(recordId: number, conceptKey: string, invalid: InvalidBody): Shown {
-  return { record_id: recordId, concept_key: conceptKey, body: invalid.body, body_hash: invalid.body_hash, invalid: true, approval: null, history: [] }
+function fromInvalid(listed: Pick<Listed, 'record_id' | 'concept_key' | 'document'>, invalid: InvalidBody): Shown {
+  return {
+    record_id: listed.record_id,
+    concept_key: listed.concept_key,
+    document: listed.document,
+    body: invalid.body,
+    body_hash: invalid.body_hash,
+    invalid: true,
+    approval: null,
+    history: [],
+  }
 }
-
-const BY_SCRIPT =
-  'Its concept number, operator or source can’t be read, so it can only be repaired by script (runbook: "Revise a catalogue record (MKC-288)", "By script").'
 
 function RecordCard({ record, onRevised }: { record: Shown; onRevised: (record: RecordDetail) => void }) {
   const me = useContext(CurrentUser)
   const [form, setForm] = useState<LabelFormState | null>(null)
+  const [key, setKey] = useState<KeyEntry | null>(null)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [findings, setFindings] = useState<Finding[]>([])
   const [message, setMessage] = useState<string | null>(null)
@@ -244,12 +258,18 @@ function RecordCard({ record, onRevised }: { record: Shown; onRevised: (record: 
   const { body } = record
   const fields = isFields(body) ? body : {}
   const source = isFields(fields.source) ? fields.source : {}
-  // MKC-393 item 5 (coordinator answer 11): the form can't edit the key the revision checks.
-  const revisable = !record.invalid || keyReadable(body)
+  // MKC-488 item 1 (decision 207): a stored key that can't be read is entered in the form; the
+  // server checks it against the record's key. Every record is revisable in the page.
+  const keyed = record.invalid && !keyReadable(body)
+
+  function close() {
+    setForm(null)
+    setKey(null)
+  }
 
   async function onSave() {
     if (!form) return
-    const found = checkForm(form)
+    const found = { ...checkForm(form), ...(key ? checkKey(key) : {}) }
     setErrors(found)
     setFindings([])
     if (Object.keys(found).length > 0) {
@@ -259,8 +279,9 @@ function RecordCard({ record, onRevised }: { record: Shown; onRevised: (record: 
     setBusy(true)
     setMessage(null)
     try {
-      const saved = await reviseRecord(record.record_id, toLabel(form), record.body_hash)
-      setForm(null)
+      const label = key ? withKey(toLabel(form), key) : toLabel(form)
+      const saved = await reviseRecord(record.record_id, label, record.body_hash)
+      close()
       setErrors({})
       setMessage('Record revised.')
       onRevised(saved)
@@ -302,7 +323,7 @@ function RecordCard({ record, onRevised }: { record: Shown; onRevised: (record: 
       {form ? (
         <div className="space-y-4 rounded-lg border p-3">
           <h3 className="text-base font-semibold">Revise the record</h3>
-          <LabelForm value={form} onChange={setForm} errors={errors} />
+          <LabelForm value={form} onChange={setForm} errors={errors} keyEntry={key ? { value: key, onChange: setKey } : undefined} />
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
@@ -311,11 +332,11 @@ function RecordCard({ record, onRevised }: { record: Shown; onRevised: (record: 
             <Button type="button" onClick={() => void onSave()} disabled={busy}>
               Save revision
             </Button>
-            <Button type="button" variant="outline" onClick={() => setForm(null)} disabled={busy}>
+            <Button type="button" variant="outline" onClick={close} disabled={busy}>
               Cancel
             </Button>
           </>
-        ) : revisable ? (
+        ) : (
           <Button
             type="button"
             variant="outline"
@@ -324,12 +345,11 @@ function RecordCard({ record, onRevised }: { record: Shown; onRevised: (record: 
               setFindings([])
               setMessage(null)
               setForm(toForm(body))
+              setKey(keyed ? keyEntryOf(body, record.concept_key, record.document) : null)
             }}
           >
             Revise
           </Button>
-        ) : (
-          <p className="text-sm">{BY_SCRIPT}</p>
         )}
         {message ? (
           <p className="text-sm" role="status">
@@ -349,13 +369,15 @@ interface Listed {
   label: string
   title: string
   operator: string
+  /** The document hash of an invalid record (from the catalogue's `invalid`); '' otherwise. */
+  document: string
   /** MKC-393 item 5: named in the catalogue's `invalid`, so not in the lists. */
   invalid: boolean
 }
 
 function listedOf(catalogue: Catalogue): Listed[] {
   const valid = catalogue.operators.flatMap((o) =>
-    o.concepts.map((c) => ({ record_id: c.record_id, concept_key: c.concept_key, label: c.number, title: c.title, operator: o.operator_id, invalid: false })),
+    o.concepts.map((c) => ({ record_id: c.record_id, concept_key: c.concept_key, label: c.number, title: c.title, operator: o.operator_id, document: '', invalid: false })),
   )
   const invalid = (catalogue.invalid ?? []).map((r) => ({
     record_id: r.record_id,
@@ -363,6 +385,7 @@ function listedOf(catalogue: Catalogue): Listed[] {
     label: r.concept_key,
     title: 'Stored body not readable as a record',
     operator: '',
+    document: r.document,
     invalid: true,
   }))
   return [...valid, ...invalid]
@@ -398,14 +421,15 @@ export function RecordsPanel() {
   useEffect(() => {
     if (selected === null || requested.current.has(selected)) return
     requested.current.add(selected)
-    const conceptKey = records?.find((r) => String(r.record_id) === selected)?.concept_key ?? ''
+    const listed = records?.find((r) => String(r.record_id) === selected)
+    const known = { record_id: Number(selected), concept_key: listed?.concept_key ?? '', document: listed?.document ?? '' }
     fetchRecord(Number(selected))
       .then((detail) => setDetails((all) => ({ ...all, [selected]: fromRecord(detail) })))
       .catch((caught: unknown) => {
         // MKC-393 item 5: an invalid stored body is a known state, shown with its body.
         const invalid = invalidBodyOf(caught)
         if (invalid) {
-          setDetails((all) => ({ ...all, [selected]: fromInvalid(Number(selected), conceptKey, invalid) }))
+          setDetails((all) => ({ ...all, [selected]: fromInvalid(known, invalid) }))
           return
         }
         // Review N3: the error stands in place of this record only; the list stays.

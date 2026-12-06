@@ -11,6 +11,8 @@ import {
   emptyMeter,
   type FieldErrors,
   FORMULA_PROVENANCES,
+  KEY_PATHS,
+  type KeyEntry,
   type LabelFormState,
   LBS_PROVENANCES,
   PURPOSE_MEANINGS,
@@ -52,7 +54,7 @@ const ROW = {
 
 /** Field paths the form shows next to a field; any other error is listed at the end. */
 const SHOWN =
-  /^(title|meters|(applications|footnotes)\.\d+|meters\.\d+\.(label|purpose|directions|upstream|types\.\d+\.(band|type))|components\.\d+\.(kind|attached_to)|formulas\.\d+\.(expression|provenance)|lbs\.\d+\.(code|condition|provenance|rationale))$/
+  /^(key\.(operator|number|document|page)|title|meters|(applications|footnotes)\.\d+|meters\.\d+\.(label|purpose|directions|upstream|types\.\d+\.(band|type))|components\.\d+\.(kind|attached_to)|formulas\.\d+\.(expression|provenance)|lbs\.\d+\.(code|condition|provenance|rationale))$/
 
 /** MKC-30.14: the user's rulings (01.12.2026) on how to enter these fields; MKC-30.17: one
  * short line, the full rule in a disclosure. */
@@ -86,6 +88,56 @@ interface Props {
   ghosts?: Record<string, Ghost[]>
   /** MKC-30.17: the sections open when the form is shown (the others show a summary line). */
   initiallyOpen?: SectionName[]
+  /** MKC-488 item 1 (decision 207): the key as editable fields in place of the read-only
+   * source list, for a catalogue record whose stored key can't be read; errors at `key.*`.
+   * Without it (the queue, gold and blind pages) the key stays read-only. */
+  keyEntry?: { value: KeyEntry; onChange: (next: KeyEntry) => void }
+}
+
+const KEY_FIELDS: ReadonlyArray<{ field: keyof KeyEntry; name: string; numeric?: boolean }> = [
+  { field: 'operator', name: 'Operator' },
+  { field: 'number', name: 'Concept number' },
+  { field: 'document', name: 'Source document' },
+  { field: 'page', name: 'Source page', numeric: true },
+]
+
+/** The key as four labelled text fields (the page as typed; the caller checks it). */
+function KeyFields({
+  entry,
+  errors,
+  id,
+}: {
+  entry: NonNullable<Props['keyEntry']>
+  errors: FieldErrors
+  id: (path: string) => string
+}) {
+  return (
+    <fieldset data-testid="label-key" className="grid gap-2 sm:grid-cols-2">
+      <legend className="mb-1 text-sm text-muted-foreground">
+        The stored key can't be read: enter this record's key (the server checks it).
+      </legend>
+      {KEY_FIELDS.map(({ field, name, numeric }) => {
+        const path = KEY_PATHS[field]
+        return (
+          <div key={field} className="min-w-0 space-y-1">
+            <label htmlFor={id(path)} className="text-sm font-medium">
+              {name}
+            </label>
+            <input
+              id={id(path)}
+              className={FIELD}
+              inputMode={numeric ? 'numeric' : undefined}
+              value={entry.value[field]}
+              aria-invalid={errors[path] ? true : undefined}
+              aria-describedby={errors[path] ? `${id(path)}-error` : undefined}
+              onChange={(event) => entry.onChange({ ...entry.value, [field]: event.target.value })}
+            />
+            <ErrorText id={`${id(path)}-error`} error={errors[path]} />
+          </div>
+        )
+      })}
+    </fieldset>
+  )
 }
 
 type Change = (draft: LabelFormState) => void
@@ -452,7 +504,7 @@ function TextList({ field, noun }: { field: 'applications' | 'footnotes'; noun: 
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
-export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {}, initiallyOpen = SECTIONS }: Props) {
+export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {}, initiallyOpen = SECTIONS, keyEntry }: Props) {
   const base = useId()
   const [open, setOpen] = useState(() => new Set<SectionName>(initiallyOpen))
   const id = (path: string) => `${base}-${path.replace(/\./g, '-')}`
@@ -485,16 +537,20 @@ export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {}, in
   return (
     <FormContext.Provider value={{ value, errors, marks, ghosts, id, invalid, update, isOpen, toggle }}>
       <div className="space-y-4">
-        <dl data-testid="label-source" className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm">
-          <dt className="text-muted-foreground">Operator</dt>
-          <dd className="min-w-0 break-words">{value.operator}</dd>
-          <dt className="text-muted-foreground">Concept</dt>
-          <dd>{value.number}</dd>
-          <dt className="text-muted-foreground">Source</dt>
-          <dd className="min-w-0" title={value.source?.document}>
-            {value.source ? `${shortHash}…, page ${value.source.page}` : 'none'}
-          </dd>
-        </dl>
+        {keyEntry ? (
+          <KeyFields entry={keyEntry} errors={errors} id={id} />
+        ) : (
+          <dl data-testid="label-source" className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm">
+            <dt className="text-muted-foreground">Operator</dt>
+            <dd className="min-w-0 break-words">{value.operator}</dd>
+            <dt className="text-muted-foreground">Concept</dt>
+            <dd>{value.number}</dd>
+            <dt className="text-muted-foreground">Source</dt>
+            <dd className="min-w-0" title={value.source?.document}>
+              {value.source ? `${shortHash}…, page ${value.source.page}` : 'none'}
+            </dd>
+          </dl>
+        )}
 
         <Section name="title" title="Title" summary={value.title || 'none'}>
           <Text path="title" name="Title" text={value.title} multiline onText={(text) => update((d) => void (d.title = text))} />
