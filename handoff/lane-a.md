@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 23:33
+**Last updated:** 06.12.2026, 23:37
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -51,7 +51,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-523 (`#523`, the LBS reference file path in the image)
 
-Test agent, 06.12.2026: red acceptance tests committed (`7e4a390`, section "Red tests (MKC-523)"). Development agent, 06.12.2026: build, CI step and docs done (section "Development (MKC-523)"); ready for the mutation pass (about 10 mutants, ruling A-5). No push, no gate yet.
+Test agent, 06.12.2026: red acceptance tests committed (`7e4a390`, section "Red tests (MKC-523)"). Development agent, 06.12.2026: build, CI step and docs done (section "Development (MKC-523)"); ready for the mutation pass (about 10 mutants, ruling A-5). Test agent, 06.12.2026: mutation pass on `2e342a9` done (section "Mutation pass (MKC-523)": 14 tried, 9 killed, 5 survived; with the existing suite and the gap tests 13 killed, 1 equivalent). No push, no gate yet.
 
 #### Coordinator rulings (lane brief MKC-523, 06.12.2026)
 
@@ -138,6 +138,21 @@ Image red run: an image built locally from this branch's base (`docker build -t 
 - **Stale docstrings (ruling A-9):** fixed, text only: `config.py`'s `lbs_file` and `db/models.py`'s `LbsStructureRow`. `.env.example` was still right.
 - **CI:** the `image` job has a new step after the restore test's docker tests: `MKC_TEST_IMAGE: mkc-backend:smoke`, `uv run pytest -v tests/reference/test_lbs_in_image.py tests/extraction/test_image_operators.py` in `backend` (the operator image test ran nowhere in CI before). `scripts/check_workflows.py` exit 0.
 - Test run after the code (from `backend`, the four red files): `4 failed, 16 passed, 2 skipped in 7.49s`; the 4 are the docs and CI checks, done next. Related suites (`tests/reference tests/advisor tests/db/test_lbs_structure.py tests/eval tests/extraction`, the docs file deselected): `1803 passed, 3 skipped, 12 deselected, 2 warnings in 190.22s (0:03:10)`. ruff, format and mypy clean.
+
+#### Mutation pass (MKC-523; test agent, 06.12.2026, head `2e342a9`)
+
+- Method: one hand-written mutant at a time (exact string replacement, CRLF-aware, checked as applied once, restored with `git checkout -- <file>`; `PYTHONDONTWRITEBYTECODE=1`), then from `backend` `uv run pytest tests/reference/test_lbs_path_523.py tests/extraction/test_validate_draft_lbs_file_523.py tests/reference/test_lbs_in_image.py tests/reference/test_lbs_523_docs.py tests/db/test_lbs_structure.py -q -p no:cacheprovider -x` (test database `mkc_lane_a`). No mutant committed; no production code changed; no model call.
+- Base run on `2e342a9`: `24 passed, 2 skipped in 5.22s` (the 2 are the image tests, no `MKC_TEST_IMAGE`).
+- First run: 14 tried, 9 killed, 5 survived.
+- Killed: M1 `lbs_path()` ignores the setting; M2 `lbs_file if ... is not None else DEFAULT_PATH` (an empty setting gives `.`); M3 a missing named file falls back to the repo file; M4 `load_lbs()` binds `DEFAULT_PATH` for no argument; M5 the same in `load_lbs_source()`; M7 `lbs_path()` resolved once at import; M8 `sync.main` takes the repo path; M9 `sync.main` reads the source block from the repo file; M10 the advisor's own `lbs_path()` returning the repo file instead of the re-export.
+- Survivors, and what became of them:
+  1. M6 `load_lbs()` ignores an explicit path (always `lbs_path()`): killed by the existing `tests/reference/test_lbs.py` (`1 failed, 26 passed, 2 skipped` with it added). No gap test needed.
+  2. M11 `rules._codes(path)` calls `load_lbs()` without its path: equivalent. `codeliste()` passes `lbs_path()`, which is what `load_lbs()` resolves anyway; the cache key stays the path. Also survives `tests/advisor/` (`491 passed, 2 skipped`). Old code, not new logic.
+  3. M12 the step's `MKC_TEST_IMAGE: mkc-backend:latest` (an image nobody built): CI would fail loudly, but the docs test passed it. Gap test.
+  4. M13 the step names the image test only after `--deselect`: the docs test's text match passed it. Gap test.
+  5. M14 the step without `working-directory: backend` (the test path is relative to `backend`): gap test.
+- Gap tests `backend/tests/reference/test_lbs_523_mutation_gaps.py` (3; green on `2e342a9`: `3 passed in 0.14s`): the step runs the image test as a pytest argument, never after `--deselect`, `--ignore` or `-k`; it runs from `backend`; its `MKC_TEST_IMAGE` is an image `scripts/compose_smoke.sh` builds, and it comes after the Compose smoke step. Re-run of M12–M14 with them: all 3 killed.
+- With the existing suite and the gap tests: **14 tried, 13 killed, 1 survived** (M11, equivalent). No real bug found.
 
 ### MKC-34 (`#34`, E6 model-comparison runner; merged, kept for reference)
 
@@ -815,9 +830,13 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 26. Done: one full gate on `66d04ed` (exit 0, `4684 passed, 5 skipped, 31 deselected, 7 warnings in 764.53s (0:12:44)`); the gate lists `0450196` (248 lines) as a sixth commit over 200 lines.
 27. Done: PR #522 merged (merge commit `e24df22`, mergedAt 2026-12-06T20:54:06Z, 21:54 CET).
 28. Done: MKC-523 red acceptance tests (test agent, 06.12.2026; section "Red tests (MKC-523)").
-29. Next: the MKC-523 development agent (resolver, the four readers, the CI `image` step, row 50, rows 237–239, the runbook, the backlog entry), then the test agent's mutation pass (about 10 mutants).
+29. Done: the MKC-523 development agent's build, CI step and docs (head `2e342a9`; section "Development (MKC-523)").
+30. Done: the test agent's mutation pass (14 tried, 9 killed, 5 survived; with the existing suite and 3 gap tests 13 killed, 1 equivalent; section "Mutation pass (MKC-523)").
+31. Next: the gate slot from the coordinator; then docs-fresh pass, one gate, push, PR.
 
 ## Recent log
+
+- **06.12.2026 23:37** Test agent (MKC-523): mutation pass on `2e342a9`: 14 tried, 9 killed, 5 survived; M6 killed by the existing `test_lbs.py`, M11 equivalent; gap tests `test_lbs_523_mutation_gaps.py` (3) kill the CI-step survivors M12–M14. No real bug. Ready for gate.
 
 - **06.12.2026 23:20** Test agent (MKC-523): header switched to MKC-523 (wave 15; MKC-34 recorded as merged); the brief's rules and lane A's rulings A-1–A-5 copied; red tests in `tests/reference/` and `tests/extraction/test_validate_draft_lbs_file_523.py`: `15 failed, 5 passed, 2 skipped`; the image tests on an image built from `4046b9c`: `2 failed` (`FileNotFoundError` under `/app/.venv/lib/python3.12/data/`, so item 1 holds). Next: the development agent.
 
