@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 16:19
+**Last updated:** 06.12.2026, 16:32
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -58,7 +58,7 @@ Coordinator rulings after the build (06.12.2026):
 
 ## In progress
 
-### MKC-54 (`#54`, `In progress`)
+### MKC-54 (`#54`, `Testing`)
 
 - **Scope:** feature 76. Success criteria: the tools `list_operators`, `get_concept`, `compare_by_lbs`, read-only; security notes (confused deputy, rate limits) in the README; tested with an MCP client.
 - **Sub-issues:** none (development agent). The three criteria are one item: the MCP client test calls the three tools, and the README notes describe the same server, so no part can be built, reviewed or merged apart.
@@ -118,12 +118,15 @@ Coordinator rulings after the build (06.12.2026):
 - **Question for the coordinator (answered by ruling M18):** an invalid older version under a valid newest one counts in `other_versions`; now pinned by `test_other_versions_counts_an_invalid_older_record_too`.
 - **After the pass:** `76 passed in 24.63s` on `tests/mcp_server` (the lane command); `ruff check` `All checks passed!` and `ruff format --check` `8 files already formatted` on `tests/mcp_server`.
 
+- **Gate and PR (development agent):** gate on `ad3dce2`: `pre-PR gate: all steps passed`, pytest `4305 passed, 5 skipped, 24 deselected, 7 warnings in 713.80s` (the first gate on `9b5d80e` failed only on markdownlint in this file). Pushed; PR opened 06.12.2026 16:32 (GitHub `createdAt` 15:32:22Z), assignee `qamran`; #54 set to `Testing`.
+
 ## Next steps
 
-1. Development agent, when the coordinator grants the gate slot: docs-fresh pass, `bash scripts/pre_pr.sh`, PR body, push, PR.
+1. The coordinator: docs-drift pass, then the review agent once `gh pr checks` is green.
 
 ## Recent log
 
+- **06.12.2026 16:32** Gate on `ad3dce2` passed (pytest `4305 passed, 5 skipped, 24 deselected, 7 warnings in 713.80s`); pushed; PR opened 16:32 (`createdAt` 15:32:22Z); #54 to `Testing` (development agent).
 - **06.12.2026 16:19** Gate 1 on `9b5d80e` failed only on markdownlint (this file: MD032, MD022, MD038; pytest `4305 passed, 5 skipped, 24 deselected, 7 warnings`); fixed (development agent).
 - **06.12.2026 16:05** Gate slot granted: ruling M18 added and pinned (`test_other_versions_counts_an_invalid_older_record_too` passes; a sabotage counting only valid records turns it red); decisions 222 (M17: `mcp` a main dependency) and 224 (M18) updated; design section 19 "12. MCP" says the server is built; docs-fresh pass: README and row 222 say the public demo serves the approved records (development agent).
 - **06.12.2026 16:03** Mutation pass commit `5fc83eb` (250 lines) added to the list of commits over 200 lines (test agent).
