@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 10:34
+**Last updated:** 06.12.2026, 10:48
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -486,9 +486,12 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 12. Done: the MKC-487 development agent's build and docs (sub-issues #499, #500; section "Development (MKC-487)").
 13. Done: the test agent's mutation pass (27 tried, 23 killed, 4 survived; with 1 gap test 24 killed, 3 equivalent survivors; section "Mutation pass (MKC-487)").
 14. Done: `main` merged in by the coordinator (`eb50f79`); the gate slot granted (06.12.2026); back-pointers on rows 174 and 175 (A8).
-15. Next: docs-fresh pass, one full gate, PR body, push, PR, Testing.
+15. Done: docs-fresh pass; one full gate on `63bc747` (exit 0, `4095 passed, 5 skipped, 24 deselected, 7 warnings in 674.92s (0:11:14)`); the push; the PR opened 06.12.2026 10:48 CET (GitHub `createdAt` 2026-12-06T09:48:17Z), assigned to `qamran`, `Closes #487`; #487, #499 and #500 set to `Testing` on project 1.
+16. Next: the coordinator's docs-drift pass and the review.
 
 ## Recent log
+
+- **06.12.2026 10:48** Development agent (MKC-487): full gate on `63bc747` exit 0 (`4095 passed, 5 skipped, 24 deselected, 7 warnings in 674.92s (0:11:14)`); pushed; the PR opened 10:48 CET (`createdAt` 2026-12-06T09:48:17Z), assigned to `qamran`; #487, #499, #500 set to `Testing`.
 
 - **06.12.2026 10:34** Development agent (MKC-487): docs-fresh pass against the head: the backlog's as-built line gives the mutation result; the other touched doc lines (design rows 174, 175, 204–206, runbook resume and "Reading reports" lines) match the code.
 
