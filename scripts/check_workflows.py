@@ -3,7 +3,8 @@
 - `.github/workflows/ci.yml` exists and has the jobs backend, frontend, gitleaks,
   dependency-scan, docs, image and kind.
 - No workflow uses `pull_request_target` or secrets (`secrets.x`, `secrets['x']`,
-  `secrets: inherit`), so fork PRs get no secrets.
+  `secrets: inherit`), so fork PRs get no secrets; only `cd.yml` (in the production
+  environment) and `restore-test.yml` (one secret, MKC-60, below) may.
 - Every workflow sets top-level `permissions: contents: read` and grants no write
   permission anywhere (`write`, `write-all`), also not per job. One exception (MKC-8.4):
   the job `publish` in `ci.yml` may have `packages: write`, and only with the exact
@@ -31,7 +32,7 @@
   every job has the home-repo guard (the Turing mirror runs Actions too), every job that
   reads a secret runs in the `production` environment, the concurrency group never cancels
   a deploy, `backend` runs `scripts/cd_deploy.sh`, and `frontend` needs `backend` and deploys
-  the prebuilt site. Secrets are allowed in `cd.yml` only; never `secrets: inherit` or
+  the prebuilt site. Secrets are allowed in `cd.yml` (and the restore test's one); never `secrets: inherit` or
   `toJSON(secrets)`. `ci.yml` runs the deploy script tests.
 - The frontend job's `Vercel CLI` install step (MKC-310, decision 134) retries inside the
   step: exactly two attempts (a `for x in 1 2;` loop, or two installs), each
@@ -50,6 +51,16 @@
   so the runtime stage, with its `apt-get upgrade -y` (MKC-492), is built fresh as the
   scanned image is, while the builder stage keeps the cache. A commented-out line or a
   `no-cache-filters` text in another step does not count.
+- MKC-60 (decision 229): `.github/workflows/restore-test.yml`, the monthly restore test,
+  exists and is the one other workflow that may read a secret, and only
+  `MKC_BACKUP_READ_URL`, written `${{ secrets.MKC_BACKUP_READ_URL }}` as the value of an
+  `env:` key (never in `run:`, `with:` or the top-level `env:`), in a job with
+  `environment: restore-test`. It runs
+  only on `schedule` (one cron line) and `workflow_dispatch`; every job's `if:` is exactly
+  the home-repo guard (any other condition could skip the run, and nothing would alert); no
+  `continue-on-error`; no artifact, cache or pages upload (nothing leaves the runner); one
+  step runs `scripts/restore_test.sh`, and that job's last step removes the download with
+  `if: always()`. The general rules (read-only permissions, pinned actions) apply too.
 
 Usage: python scripts/check_workflows.py  (exit code 0 = ok, 1 = problems)
 """
@@ -126,6 +137,17 @@ PUBLISH_JOB = "publish"
 BUILD_PUSH = re.compile(r"^\s*(?:-\s+)?uses:\s*['\"]?docker/build-push-action@", re.MULTILINE)
 BACKEND_CONTEXT = re.compile(r"^\s*context:\s*['\"]?backend['\"]?\s*$", re.MULTILINE)
 NO_CACHE_FILTERS = re.compile(r"^\s*no-cache-filters:[ \t]*([^\n]*)$", re.MULTILINE)
+# MKC-60: the monthly restore test.
+RESTORE = WORKFLOWS / "restore-test.yml"
+RESTORE_SECRET = "MKC_BACKUP_READ_URL"
+RESTORE_ENVIRONMENT = "restore-test"
+RESTORE_SCRIPT = "scripts/restore_test.sh"
+RESTORE_TRIGGERS = {"schedule", "workflow_dispatch"}
+# The one allowed spelling: an `env:` key whose value is exactly the read secret.
+RESTORE_SECRET_LINE = re.compile(
+    rf"^(\s+)[A-Za-z_][A-Za-z0-9_]*:\s*\$\{{\{{\s*secrets\.{RESTORE_SECRET}\s*\}}\}}\s*$")
+# Uploads that would take a file off the runner (G3), by action name.
+RESTORE_UPLOADS = ("actions/upload-artifact", "actions/cache", "actions/upload-pages-artifact")
 PUBLISH_GUARD = (
     "github.event_name == 'push' && github.ref == 'refs/heads/main'"
     " && github.repository == 'qamran/Messkonzept-Copilot'"
@@ -144,8 +166,9 @@ def workflow_problems(path: Path, rel: str) -> list[str]:
         found.append(f"{rel}: uses pull_request_target")
     if ALL_SECRETS.search(text):
         found.append(f"{rel}: hands over all secrets (toJSON(secrets) / secrets: inherit)")
-    if SECRETS.search(text) and rel != CD.as_posix():
-        found.append(f"{rel}: uses secrets; only cd.yml may (in the production environment)")
+    if SECRETS.search(text) and rel not in (CD.as_posix(), RESTORE.as_posix()):
+        found.append(f"{rel}: uses secrets; only cd.yml may (in the production environment), "
+                     f"and restore-test.yml only {RESTORE_SECRET}")
     if WRITE_PERMISSION.search(_without_allowed_publish(text, rel)):
         found.append(f"{rel}: grants a write permission; CI is read-only")
     if re.search(r"^\s*paths(-ignore)?:", text, re.MULTILINE):
@@ -206,7 +229,102 @@ def problems(root: Path = ROOT) -> list[str]:
     ci_text = _strip_comments(ci.read_text(encoding="utf-8"))
     found += [f"{CI.as_posix()}: must run {test}" for test in DEPLOY_TESTS if test not in ci_text]
     found += cd_problems(root)
+    found += restore_problems(root)
     return found
+
+
+def restore_problems(root: Path = ROOT) -> list[str]:
+    """Rules for the monthly restore test (MKC-60, decision 229)."""
+    rel = RESTORE.as_posix()
+    path = root / RESTORE
+    if not path.is_file():
+        return [f"{rel}: file missing (the monthly restore test, MKC-60)"]
+    text = _strip_comments(path.read_text(encoding="utf-8"))
+    found = [f"{rel}: {p}" for p in _restore_trigger_problems(text)]
+    found += [f"{rel}: {p}" for p in _restore_secret_problems(text)]
+    in_jobs = sum(len(SECRETS.findall(job_text(text, job))) for job in ci_jobs(text))
+    if len(SECRETS.findall(text)) != in_jobs:
+        found.append(f"{rel}: the read link may only be read inside a job (in its environment), "
+                     "not in the workflow's top-level env")
+    if re.search(r"\bcontinue-on-error\b", text):
+        found.append(f"{rel}: no 'continue-on-error': a failed restore must fail the run")
+    for ref in USES.findall(text):
+        if ref.split("@", 1)[0].startswith(RESTORE_UPLOADS):
+            found.append(f"{rel}: '{ref}' would take a file off the runner (public repo)")
+    jobs = ci_jobs(text)
+    if not jobs:
+        found.append(f"{rel}: has no jobs")
+    script_steps = 0
+    for job in sorted(jobs):
+        body = job_text(text, job)
+        guard = re.search(r"^    if:\s*(.+?)\s*$", body, re.MULTILINE)
+        condition = guard.group(1) if guard else ""
+        if condition.startswith("${{") and condition.endswith("}}"):
+            condition = condition[3:-2].strip()
+        if condition != HOME_GUARD:
+            found.append(f"{rel}: job '{job}' needs exactly 'if: {HOME_GUARD}'")
+        if SECRETS.search(body) and not re.search(
+                rf"^    environment:\s*{re.escape(RESTORE_ENVIRONMENT)}\s*$", body, re.MULTILINE):
+            found.append(f"{rel}: job '{job}' reads the read link outside the "
+                         f"'{RESTORE_ENVIRONMENT}' environment")
+        steps = _steps(body)
+        runs = [s for s in steps if RESTORE_SCRIPT in s]
+        script_steps += len(runs)
+        for step in runs:
+            if re.search(r"^      - if:|^        if:", step, re.MULTILINE):
+                found.append(f"{rel}: the step that runs {RESTORE_SCRIPT} must have no 'if:'")
+            after = step.split(RESTORE_SCRIPT, 1)[1]
+            if re.search(r"\|\||;\s*true\b", after):
+                found.append(f"{rel}: the exit code of {RESTORE_SCRIPT} must not be masked")
+        if runs and not _removes_download(steps[-1]):
+            found.append(f"{rel}: job '{job}': the last step must remove the download "
+                         "('if: always()' and 'rm')")
+    if script_steps != 1:
+        found.append(f"{rel}: exactly one step must run {RESTORE_SCRIPT}, found {script_steps}")
+    return found
+
+
+def _restore_trigger_problems(text: str) -> list[str]:
+    """`on:` lists exactly `schedule` (one cron line) and `workflow_dispatch`."""
+    block = re.search(r"^on:[ \t]*(\S.*)?\n((?:[ \t]+\S.*\n|[ \t]*\n)*)", text + "\n",
+                      re.MULTILINE)
+    if not block or block.group(1):
+        return ["'on:' must be a block with 'schedule' and 'workflow_dispatch' only"]
+    events = set(re.findall(r"^  ([\w-]+):", block.group(2), re.MULTILINE))
+    found = []
+    if events != RESTORE_TRIGGERS:
+        found.append(f"must run only on {sorted(RESTORE_TRIGGERS)} (never on a PR or a push), "
+                     f"found {sorted(events)}")
+    if len(re.findall(r"^\s*-\s*cron:", block.group(2), re.MULTILINE)) != 1:
+        found.append("the schedule needs exactly one cron line (monthly)")
+    return found
+
+
+def _restore_secret_problems(text: str) -> list[str]:
+    """Only the read link, only as an `env:` value (never in `run:`, `with:` or argv)."""
+    found = []
+    lines = text.splitlines()
+    for number, line in enumerate(lines):
+        if not re.search(r"\bsecrets\b", line):
+            continue
+        match = RESTORE_SECRET_LINE.match(line)
+        if not match:
+            found.append(f"only '${{{{ secrets.{RESTORE_SECRET} }}}}' as an env value may name "
+                         f"secrets (line {number + 1})")
+            continue
+        indent = len(match.group(1))
+        parent = next((p for p in reversed(lines[:number])
+                       if p.strip() and len(p) - len(p.lstrip()) < indent), "")
+        if not re.fullmatch(r"\s*env:\s*", parent):
+            found.append(f"{RESTORE_SECRET} may only be handed over in an 'env:' block "
+                         f"(line {number + 1})")
+    return found
+
+
+def _removes_download(step: str) -> bool:
+    condition = re.search(r"^(?:      - |        )if:\s*(.+?)\s*$", step, re.MULTILINE)
+    value = condition.group(1).replace(" ", "") if condition else ""
+    return value in ("always()", "${{always()}}") and bool(re.search(r"\brm\b", step))
 
 
 def cd_problems(root: Path = ROOT) -> list[str]:

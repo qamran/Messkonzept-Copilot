@@ -9,6 +9,7 @@
 Each rule is tested against kept bad samples as well as against the repo.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -166,4 +167,5 @@ def test_live_marker_is_registered_and_deselected_by_default() -> None:
     options = tomllib.loads((BACKEND / "pyproject.toml").read_text(encoding="utf-8"))
     pytest_options = options["tool"]["pytest"]["ini_options"]
     assert any(m.startswith("live:") for m in pytest_options["markers"])
-    assert "-m 'not live'" in pytest_options["addopts"]
+    # MKC-60 added a second deselected marker to the same `-m` expression (`not docker`).
+    assert re.search(r"-m '(?:[^']* and )?not live(?: and [^']*)?'", pytest_options["addopts"])
