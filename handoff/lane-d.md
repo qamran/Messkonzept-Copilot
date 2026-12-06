@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 23:22
+**Last updated:** 06.12.2026, 23:23
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -62,6 +62,7 @@ No sub-issues: the ticket has one success criterion ("Items 1–3 done"), and it
 ### Built (MKC-521, development agent)
 
 - Item 1, product path: `rerank` catches every `Exception` of the call (not only a `ModelError`) and logs one warning naming the class only, as `screen()` and `find_legal_reasons` do. The prompt is read before the `try`, so a missing `rerank.v1` still raises (it is no call error). Fewer than two chunks: no call, no prompt read, as before.
+- Item 1, E7: `FALLBACK_REASONS == ("transient", "bad_reply", "unclassified")`. `_Rerank` counts any exception of the reranker that is not a `ModelError` as `unclassified` and keeps that question's hybrid order; a replay miss or a setup error still stops the run, and the pool search stays outside the `try` (a database error still stops it). The note lists the three reasons in that order.
 
 ### Red tests (MKC-521)
 
