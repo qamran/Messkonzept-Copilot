@@ -116,6 +116,9 @@ def main(argv: list[str]) -> int:
     except Failed as exc:
         print(exc, file=sys.stderr)
         return 1
+    except Exception as exc:  # any other error's text can quote the link
+        print(f"reading the bucket failed: {type(exc).__name__}", file=sys.stderr)
+        return 1
     print(path.as_posix())
     return 0
 

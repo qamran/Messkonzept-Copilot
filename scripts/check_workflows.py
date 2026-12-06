@@ -3,7 +3,8 @@
 - `.github/workflows/ci.yml` exists and has the jobs backend, frontend, gitleaks,
   dependency-scan, docs, image and kind.
 - No workflow uses `pull_request_target` or secrets (`secrets.x`, `secrets['x']`,
-  `secrets: inherit`), so fork PRs get no secrets.
+  `secrets: inherit`), so fork PRs get no secrets; only `cd.yml` (in the production
+  environment) and `restore-test.yml` (one secret, MKC-60, below) may.
 - Every workflow sets top-level `permissions: contents: read` and grants no write
   permission anywhere (`write`, `write-all`), also not per job. One exception (MKC-8.4):
   the job `publish` in `ci.yml` may have `packages: write`, and only with the exact
@@ -31,7 +32,7 @@
   every job has the home-repo guard (the Turing mirror runs Actions too), every job that
   reads a secret runs in the `production` environment, the concurrency group never cancels
   a deploy, `backend` runs `scripts/cd_deploy.sh`, and `frontend` needs `backend` and deploys
-  the prebuilt site. Secrets are allowed in `cd.yml` only; never `secrets: inherit` or
+  the prebuilt site. Secrets are allowed in `cd.yml` (and the restore test's one); never `secrets: inherit` or
   `toJSON(secrets)`. `ci.yml` runs the deploy script tests.
 - The frontend job's `Vercel CLI` install step (MKC-310, decision 134) retries inside the
   step: exactly two attempts (a `for x in 1 2;` loop, or two installs), each
@@ -53,7 +54,8 @@
 - MKC-60 (decision 229): `.github/workflows/restore-test.yml`, the monthly restore test,
   exists and is the one other workflow that may read a secret, and only
   `MKC_BACKUP_READ_URL`, written `${{ secrets.MKC_BACKUP_READ_URL }}` as the value of an
-  `env:` key (never in `run:` or `with:`), in a job with `environment: restore-test`. It runs
+  `env:` key (never in `run:`, `with:` or the top-level `env:`), in a job with
+  `environment: restore-test`. It runs
   only on `schedule` (one cron line) and `workflow_dispatch`; every job's `if:` is exactly
   the home-repo guard (any other condition could skip the run, and nothing would alert); no
   `continue-on-error`; no artifact, cache or pages upload (nothing leaves the runner); one
@@ -240,6 +242,10 @@ def restore_problems(root: Path = ROOT) -> list[str]:
     text = _strip_comments(path.read_text(encoding="utf-8"))
     found = [f"{rel}: {p}" for p in _restore_trigger_problems(text)]
     found += [f"{rel}: {p}" for p in _restore_secret_problems(text)]
+    in_jobs = sum(len(SECRETS.findall(job_text(text, job))) for job in ci_jobs(text))
+    if len(SECRETS.findall(text)) != in_jobs:
+        found.append(f"{rel}: the read link may only be read inside a job (in its environment), "
+                     "not in the workflow's top-level env")
     if re.search(r"\bcontinue-on-error\b", text):
         found.append(f"{rel}: no 'continue-on-error': a failed restore must fail the run")
     for ref in USES.findall(text):
