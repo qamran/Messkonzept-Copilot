@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 23:38
+**Last updated:** 06.12.2026, 23:46
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-521` (`#521`), reranker fallback and E7 notes (wave 15 coordinator issue MKC-525; PR #519 review comment 7462142385, non-blocking notes 1, 3 and 5). Test agent: red acceptance tests committed (`4700a70`, `039fd75` and the red head `70079a8`; see "Red tests (MKC-521)"). Development agent: built, the red tests green, no test changed (see "Built (MKC-521, development agent)"). Next: the test agent's mutation pass (about 10 mutants, D-5).
+- `MKC-521` (`#521`), reranker fallback and E7 notes (wave 15 coordinator issue MKC-525; PR #519 review comment 7462142385, non-blocking notes 1, 3 and 5). Test agent: red acceptance tests committed (`4700a70`, `039fd75` and the red head `70079a8`; see "Red tests (MKC-521)"). Development agent: built, the red tests green, no test changed (see "Built (MKC-521, development agent)"). Test agent: mutation pass done at `9feca9e` (15 mutants: 9 killed by the existing tests, 6 killed only by the new gap tests, no equivalent survivor; see "Mutation pass (MKC-521)"). Next: the gate slot from the coordinator.
 
 ### Coordinator rulings (lane brief MKC-521, 06.12.2026)
 
@@ -92,6 +92,16 @@ Three commits: `4700a70` (`test_rerank_any_error.py` and this file's switch to M
 - `mkc.eval.e7.FALLBACK_REASONS == ("transient", "bad_reply", "unclassified")`; a reranker exception that is not a `ModelError` counts as `unclassified`; `ReplayMiss` and `ModelConfigError` still stop the run. The note lists the reasons in that order.
 - `prompt_versions` holds `rerank.v1` when the run made a rerank call on the product path (switch on, `--judge`), and not when the switch is off; how E7 knows (the switch, or the meter seeing the role `rerank`) is free.
 - Not pinned by the test agent (answered by ruling D-7: listed only when a rerank call happened): the switch on but no rerank call made (no question reached two relevant passages). Pinned by the development agent in `tests/eval/test_e7_rerank_called.py` for the reranked arm: pools of 0 or 1 chunks make no call and list no `rerank.v1`; a pool of 2 makes a call and lists it.
+
+### Mutation pass (MKC-521)
+
+Fifteen hand mutants at `9feca9e` (ruling D-5: about 10) on the new logic in `backend/src/mkc/rag/rerank.py` and `backend/src/mkc/eval/e7.py`. One at a time, each applied by a throwaway script in the scratchpad, run with `-x`, and reverted (`git checkout -- <file>`); none committed. Files run per mutant: the three red files, `tests/eval/test_e7_rerank_called.py`, `tests/rag/test_rerank.py`, `test_rerank_why.py`, `test_rerank_pool.py`, `test_rerank_mutation_gaps.py`, `tests/eval/test_e7_rerank.py`, `test_e7_product_path.py`, `test_e7_runner.py`, `test_e7_cli.py`, `test_e7_report_notes.py`. Baseline: `132 passed in 23.67s`.
+
+- Killed (9 by the existing tests): M1 `rerank` catches `ModelError` only; M2 the warning quotes the error, not its class; M5 an unclassified error counted as `bad_reply`; M6 a replay miss or setup error not re-raised; M8 `called` with `>= 1`; M11 the report ignores the meter's `rerank` role; M12 `run_e7` ignores `rerank.called`; M13 `FALLBACK_REASONS` in another order; M15 the report lists `rerank.v1` for any metered role.
+- Survived, then killed by the gap tests (6): M3 `rerank`'s prompt read moved into the `try` (a missing `rerank.v1` would be swallowed as a failed call; the docstring says it raises); M4 `rerank` catches `BaseException`; M7 `_Rerank` catches `BaseException` (both would swallow Ctrl-C in a live run); M9 `called` overwritten per question (only the last question's pool would count); M10 the meter records a role only when the call has usage (a failed `rerank` call under `--judge` would not list `rerank.v1`); M14 `prompt_versions` not sorted.
+- Gap tests: `backend/tests/eval/test_rerank_521_mutation_gaps.py` (6 tests, green on the built code: `6 passed in 11.31s`). With each of M3, M4, M7, M9, M10 and M14 applied, the gap file fails (`1 failed` each with `-x`). `ruff check` and `ruff format --check` clean; `mypy` reports nothing in the gap file.
+- All fourteen files together with the gap file: `138 passed in 18.47s`. The test agent's red files are unchanged since the red head `70079a8` (`git diff 70079a8 HEAD` on them is empty).
+- No bug found in the production code.
 
 ### MKC-59 (wave 14, merged as `5ad8bfd`, PR #519, 06.12.2026 19:03)
 
