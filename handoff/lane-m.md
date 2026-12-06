@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 15:37
+**Last updated:** 06.12.2026, 15:44
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -96,6 +96,9 @@ Coordinator answers to the test agent's questions (06.12.2026):
 
 - MKC-54 (lane M, wave 14): read-only MCP server `mkc mcp serve` (stdio only, not deployed) with `list_operators`, `get_concept`, `compare_by_lbs`; read-only transactions; per-session call limit `MKC_MCP_MAX_CALLS_PER_SESSION` (200); new dependency `mcp==2.3.0`; decisions 222–224; no live call, no spend, no migration.
 
+- **Ready for mutation** (development agent): `59 passed in 22.50s` on `tests/mcp_server` (the lane command); `1037 passed in 387.95s` on `tests/*.py tests/catalogue tests/mcp_server tests/eval/test_eval_cli.py tests/advisor/test_rules_cli.py`; `uv run mypy` `Success: no issues found in 137 source files`; ruff and `ruff format --check` clean; `check_readme`, `check_runbook`, `check_lanes`, `check_agents` exit 0.
+- **Gaps for the mutation pass:** no test pins the schemas' `additionalProperties: false`, or that a call to an unknown tool name counts toward the limit (decision 223 states both).
+
 ## Next steps
 
 1. Test agent: mutation pass (M8, about 20 mutants) on `backend/src/mkc/mcp_server/`.
@@ -103,6 +106,7 @@ Coordinator answers to the test agent's questions (06.12.2026):
 
 ## Recent log
 
+- **06.12.2026 15:44** Ready for mutation: `59 passed in 22.50s` on `tests/mcp_server`; neighbouring suites `1037 passed in 387.95s`; README and design row 222 say exactly which operator facts are sent (development agent).
 - **06.12.2026 15:37** Docs written: README section "MCP server", runbook "MCP server (MKC-54)", design rows 222–224, the backlog's lane M row; `check_readme`, `check_runbook`, `check_lanes`, `check_handoff` and `check_agents` exit 0 (development agent).
 - **06.12.2026 15:35** `mkc.mcp_server.server` and `mkc mcp serve` built: `3 failed, 56 passed in 23.02s` on `tests/mcp_server` (the 3: the README section, next); `mkc mcp serve` with empty stdin exits 0 and writes 0 bytes to stdout (development agent).
 - **06.12.2026 15:33** `CallLimit` and the setting `mcp_max_calls_per_session` (default 200) with its `.env.example` block: `32 passed`, 2 failed (the CLI, next) on `test_limits_and_cli.py` and `tests/test_config.py` (development agent).
