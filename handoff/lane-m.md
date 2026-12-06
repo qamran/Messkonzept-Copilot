@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 15:19
+**Last updated:** 06.12.2026, 15:24
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -72,6 +72,7 @@ Lane M rulings:
 
 ## Recent log
 
+- **06.12.2026 15:24** Red tests fixed for `mcp` 2.3.0 (the latest stable; snake-case fields with a 1.x fallback) after a trial run with `uv run --with mcp` (no dependency added); the tables test asserts that SELECTs were captured (test agent).
 - **06.12.2026 15:19** Red head `51b9622`: `49 failed, 1 passed in 5.26s` on `tests/mcp_server` (test agent); the development agent is next.
 - **06.12.2026 15:18** Red tests 3 of 3 committed: `test_stdio_server.py` (the server over stdio with the SDK client; test agent).
 - **06.12.2026 15:18** Red tests 2 of 3 committed: `test_limits_and_cli.py` (call limit, its setting, `mkc mcp serve`) and `test_readme_section.py` (the README's last section; test agent).

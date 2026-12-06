@@ -7,8 +7,10 @@ passes only a few variables to the child by default, so the test hands it the da
 and the call limit itself.
 
 Red until the `mcp` package is a dependency and `mkc.mcp_server` and the `mcp` CLI sub-app
-exist. The tests are sync and drive the async client with `anyio.run`; each session has a
-hard timeout, so a hung server fails the test instead of hanging the gate.
+exist. The SDK's model fields are read in snake case (`mcp` 2.x: `is_error`,
+`structured_content`, `input_schema`) with a camel-case fallback (1.x). The tests are
+sync and drive the async client with `anyio.run`; each session has a hard timeout, so a
+hung server fails the test instead of hanging the gate.
 """
 
 import json
@@ -61,16 +63,30 @@ def session_run(db: URL, max_calls: int, script: Any) -> Any:
     return anyio.run(main)
 
 
+def field(obj: Any, snake: str, camel: str) -> Any:
+    """An SDK model field: `mcp` 2.x names it in snake case, 1.x in camel case."""
+    return getattr(obj, snake) if hasattr(obj, snake) else getattr(obj, camel)
+
+
+def is_error(result: Any) -> bool:
+    return bool(field(result, "is_error", "isError"))
+
+
+def schema(tool: Any) -> Any:
+    return field(tool, "input_schema", "inputSchema")
+
+
 def payload(result: Any) -> Any:
     """A successful tool result as JSON data (structured content, or the text block)."""
-    assert not result.isError, result.content
-    if getattr(result, "structuredContent", None) is not None:
-        return result.structuredContent
+    assert not is_error(result), result.content
+    structured = field(result, "structured_content", "structuredContent")
+    if structured is not None:
+        return structured
     return json.loads(result.content[0].text)
 
 
 def error_text(result: Any) -> str:
-    assert result.isError, result
+    assert is_error(result), result
     return " ".join(getattr(block, "text", "") for block in result.content)
 
 
@@ -83,13 +99,13 @@ def test_the_server_offers_exactly_the_three_tools_with_bounded_inputs(
     tools = {tool.name: tool for tool in session_run(database_env, 100, script)}
 
     assert set(tools) == TOOLS  # read-only: no other tool
-    assert set(tools["get_concept"].inputSchema["properties"]) == {"operator_id", "number"}
-    assert set(tools["compare_by_lbs"].inputSchema["properties"]) == {"code"}
+    assert set(schema(tools["get_concept"])["properties"]) == {"operator_id", "number"}
+    assert set(schema(tools["compare_by_lbs"])["properties"]) == {"code"}
     for tool in tools.values():
-        for name, prop in tool.inputSchema.get("properties", {}).items():
+        for name, prop in schema(tool).get("properties", {}).items():
             if prop.get("type") == "string":
                 assert "maxLength" in prop, (tool.name, name, prop)
-    assert tools["compare_by_lbs"].inputSchema["properties"]["code"]["maxLength"] == 13
+    assert schema(tools["compare_by_lbs"])["properties"]["code"]["maxLength"] == 13
 
 
 def test_the_three_tools_answer_with_citations_over_stdio(
@@ -155,7 +171,7 @@ def test_bad_input_is_a_tool_error_and_the_session_goes_on(
     results, after = session_run(database_env, 100, script)
 
     for (name, args), result in zip(bad_calls, results, strict=True):
-        assert result.isError, (name, str(args)[:80], result.content)
+        assert is_error(result), (name, str(args)[:80], result.content)
         assert DRAFT_TITLE not in error_text(result)
     assert len(payload(after)["concepts"]) == 2
 
@@ -176,7 +192,7 @@ def test_the_call_limit_refuses_calls_past_it_and_a_new_session_starts_fresh(
 
     refused_bad, allowed, over, over_again = session_run(database_env, 2, script)
 
-    assert refused_bad.isError
+    assert is_error(refused_bad)
     payload(allowed)
     assert "limit" in error_text(over).lower()
     assert "limit" in error_text(over_again).lower()

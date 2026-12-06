@@ -334,6 +334,7 @@ def test_the_tools_read_only_the_catalogue_and_the_operator_table(
     approved records and the operator rows and no other table."""
     _call_every_tool(engine)
 
+    assert statements, "the tools sent no SELECT"
     others = _tables() - {"messkonzept", "operator"}
     for sql, _mode in statements:
         named = {t for t in others if re.search(rf"\b{re.escape(t)}\b", sql)}
