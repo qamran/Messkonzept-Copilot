@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 08:39
+**Last updated:** 06.12.2026, 08:46
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -49,7 +49,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-487 (`#487`, resume and report-writer hardening from PR #462)
 
-Test agent, 06.12.2026: red acceptance tests for items 1–5 committed (`ba8905b` and a follow-up; below). Next: the development agent.
+Test agent, 06.12.2026: red acceptance tests for items 1–5 committed (`ba8905b`, `dfa8dc3`, red head `d434f5d`; below). Development agent, 06.12.2026: building (section "Development (MKC-487)").
 
 #### Coordinator rulings (lane brief MKC-487, 06.12.2026)
 
@@ -75,6 +75,13 @@ Lane A rulings:
 - A3. Grants: `backend/src/mkc/harness/start.py`, the `run start`/`run resume`/`_process` code in `backend/src/mkc/cli.py`, `backend/src/mkc/eval/report.py`, new test files under `backend/tests/` (existing tests changed only with a reason), the runbook's run/resume and report lines, design section 18 rows from 204, the backlog's MKC-487 entry, this file.
 - A4. Mutation pass: about 20 mutants.
 
+Coordinator answers (06.12.2026, after red head `d434f5d`; open questions 1–3):
+
+- A5. The move into place is `os.link` (fails if the name exists, keeping decision 175's no-overwrite rule) then removing the temporary file, not `os.replace`. Temporary names must not match the stem's final names or `*.json`, and must be cleaned up on any failure.
+- A6. Item 2 covers `start_run` too (same default); keep both tests.
+- A7. Item 5 is narrowed: the `.json` is placed last; the `.md` and `-chart.csv` may still appear and then vanish when a later name of the stem is taken; readers look only for `*.json`, said in one runbook line. Recorded as a decision (from 204).
+- The red commit `ba8905b` (455 lines) is disclosed in the PR body. A test-agent test that must change (for example `test_a_failed_write_leaves_no_file_of_its_stem`, or item 4's injection point) changes only with a reason recorded for the PR body.
+
 #### Red tests (MKC-487; test agent, 06.12.2026)
 
 - `backend/tests/test_resume_hardening_487.py` (items 1–4):
@@ -88,11 +95,17 @@ Lane A rulings:
 - Red run (the two new files): `12 failed, 2 passed in 3.51s` (the 2 are the seam check and the autoflush-on guard).
 - Red commits: `ba8905b` (455 lines: the two test files and this file; over 200 lines, to disclose in the PR body) and the follow-up that widens item 5's removal check to any `.json` name (a temporary ending in `.json` would also be seen by a glob). Red run at the red head (the commit that carries this line): `12 failed, 2 passed in 2.92s`.
 
-#### Open questions (MKC-487, for the coordinator)
+#### Open questions (MKC-487, test agent; answered, A5–A7)
 
 1. Ruling A2 says `os.replace`, which overwrites a file another process made after the check; decision 175 forbids that. May the move be an exclusive link (`os.link`, then unlink the temporary) instead? The red tests accept any move that keeps the guards green.
 2. Item 2 names `resume_run`; `start_run` has the same `lease_seconds=0.0` default with an owner. The test agent pinned both; the `start_run` test goes (with a reason) if the coordinator rules it out.
 3. Item 5 pins only the `.json`: with decision 175's exclusive placement, when the last name of a stem is taken, a file placed before it can only be removed. So the design is: the `.json` is placed last, the `.md` and `-chart.csv` can still appear and vanish, and readers glob for `*.json` (a runbook line). Is that narrowing of A2's "no reader sees a file that is later removed" acceptable?
+
+#### Development (MKC-487; development agent, 06.12.2026)
+
+Sub-issues (each assigned to `qamran`, on project 1, linked to #487, `In progress`): MKC-487.1 (#499, items 1–4: lease handling in `start.py` and the run CLI) and MKC-487.2 (#500, item 5: the report writer). Why two: items 1–4 and item 5 touch separate modules (`harness/start.py` and `cli.py` against `eval/report.py`), have separate tests and could merge on their own; items 1–4 share one lease path and are too small to split further.
+
+- **Items 1 and 2 (MKC-487.1), `start.py`:** `resume_run` flushes the `stopped -> running` change before `claim_run`'s SELECT. `resume_run` and `start_run` take `lease_seconds: float | None = None`; with `lease_owner` set and no `lease_seconds` > 0 they raise `ValueError` before any read or change (decision 204: a refusal, not a default from the setting, because `resume_run` gets no settings and every caller with an owner already passes `MKC_WORKER_LEASE_SECONDS`). Without an owner the length is ignored, as before.
 
 ### MKC-457 (`#457`, evaluation runner follow-ups from PR #456; merged, kept for reference)
 
@@ -419,9 +432,11 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 9. Done: one gate on `be65933` (exit 0), the push, PR #462 (opened 18:13 CET); #457 and #459–#461 `Testing`.
 10. Done: PR #462 reviewed (PASS) and merged (merge commit `fd4a66d`, 18:35 CET).
 11. Done: MKC-487 red acceptance tests (test agent, 06.12.2026).
-12. Next: the MKC-487 development agent.
+12. In progress: the MKC-487 development agent (sub-issues #499, #500).
 
 ## Recent log
+
+- **06.12.2026 08:46** Development agent (MKC-487): rulings A5–A7 copied; sub-issues #499 (items 1–4) and #500 (item 5) created, linked, `In progress`; items 1 and 2 built in `start.py` (explicit flush; an owner without `lease_seconds` refused, decision 204).
 
 - **06.12.2026 08:39** Test agent (MKC-487): item 5's removal check widened to any `.json` name; the one existing report test that may need a reasoned change noted; question 3 added. Red run `12 failed, 2 passed in 2.92s`.
 
