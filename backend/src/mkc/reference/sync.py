@@ -1,8 +1,9 @@
 """Load the LBS reference data into the table `lbs_structure` (MKC-12, decision 50).
 
-`mkc-load-lbs` reads backend/data/lbs_structures.yaml and upserts one row per structure,
-so running it again changes nothing. It runs by hand for now; the first ticket that
-reads the table runs it on deploy.
+`mkc-load-lbs` reads the Codeliste file (`lbs_path()`: `MKC_LBS_FILE`, else
+backend/data/lbs_structures.yaml) and upserts one row per structure, so running it again
+changes nothing. No code reads the table yet, so nothing runs it on deploy and the table
+stays empty until a ticket reads it (MKC-523, decision 50).
 """
 
 import sys
@@ -14,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from mkc.db.models import LbsStructureRow
 from mkc.db.session import get_session
-from mkc.reference.lbs import DEFAULT_PATH, LbsSource, LbsStructure, load_lbs, load_lbs_source
+from mkc.reference.lbs import LbsSource, LbsStructure, lbs_path, load_lbs, load_lbs_source
 
 
 def _objects(structure: LbsStructure) -> list[dict[str, Any]]:
@@ -55,8 +56,9 @@ def sync_lbs(session: Session, structures: list[LbsStructure], source: LbsSource
 
 
 def main() -> int:
-    structures = load_lbs(DEFAULT_PATH)
-    source = load_lbs_source(DEFAULT_PATH)
+    path = lbs_path()
+    structures = load_lbs(path)
+    source = load_lbs_source(path)
     with get_session() as session:
         written = sync_lbs(session, structures, source)
     print(f"lbs_structure: {written} rows from {source.edition}")
