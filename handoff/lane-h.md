@@ -1,20 +1,88 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 08:57
+**Last updated:** 06.12.2026, 15:21
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-33` (done) → `MKC-437` (done) → `MKC-486` (in progress)
-- **Branch and worktree:** `mkc-486-e9-reply-cap-refusals` in `mkc-lanes/lane-h`, cut from `main` `b01c0d7`
-- **Owns (MKC-486, ruling H3 below):** `backend/src/mkc/eval/e9.py` (and `backend/src/mkc/harness/tools.py` only if the refusal set must move); new test files under `backend/tests/`; design section 18 rows from 201; the backlog's MKC-486 entry; this file.
-- **Decision numbers:** 201–203 (MKC-486; unused ones marked "not used"); MKC-437 used 179–181, MKC-33 used 158–160
+- **Tickets, in order:** `MKC-33` (done) → `MKC-437` (done) → `MKC-486` (done) → `MKC-35` (in progress)
+- **Branch and worktree:** `mkc-35-ci-eval-gate` in `mkc-lanes/lane-h`, cut from `main` `6fa24d6`
+- **Owns (MKC-35, ruling H6 below):** `.github/workflows/ci.yml` (the new `eval-gate` job only); `scripts/check_workflows.py` and its tests (only for the new job); a new gate module `backend/src/mkc/eval/gate.py` and its `gate` command in the eval sub-app of `backend/src/mkc/cli.py`; `eval/gate/`; new test files under `backend/tests/`; one block in `backend/src/mkc/config.py` and `.env.example`; the runbook (append); design section 18 rows from 219; the backlog's MKC-35 entry; this file.
+- **Decision numbers:** 219–221 (MKC-35; unused ones marked "not used"); MKC-486 used 201, MKC-437 used 179–181, MKC-33 used 158–160
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 
-- `MKC-486` (`#486`), E9 counts the per-reply cap's refusals, and a test pins the refusal's trace in `run_log` (PR #468 review comment 7421919826, notes 1 and 2). `#486` is in Testing and assigned to `qamran`; the branch is pushed and the PR opened on 06.12.2026 at 08:57 (GitHub `createdAt` 07:57:28Z), assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-486)" below). The development agent built item 1 ("As built (MKC-486)" below); no sub-issues (reason there). The test agent's mutation pass is done ("Mutation pass (MKC-486)" below: 10 tried, 10 killed after one gap test).
+- `MKC-35` (`#35`), the CI eval gate (feature 50, decision 55). `#35` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-35)" below); the development agent builds next.
+- `MKC-486` (`#486`) is done: PR #503 was merged on 06.12.2026 at 09:10 (merge commit `64a81bb`, GitHub `mergedAt` 08:10:26Z). Its record is under "Done: MKC-486 (PR #503)" below.
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
 - `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`). Its record is under "Done: MKC-33" below.
+
+### Coordinator rulings (lane brief MKC-35, 06.12.2026)
+
+Rules (all lanes; AGENTS.md wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket (`gh issue view 35 -R qamran/Messkonzept-Copilot`) and the design rows it names.
+2. This file is the only restart file lane H writes. Its header names the current ticket (tickets line, branch and worktree, owns, decision numbers); it is updated in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted; another one goes to the coordinator first.
+5. Commits: `MKC-<n>: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them). Check the `Refs:` owner is `qamran/` (not `qamra/`). Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_h uv run pytest <paths> -q -p no:cacheprovider`. Run only the tests you need; the full suite runs in the gate. Never set `PRE_PR_FULL=1`.
+8. Never run `bash scripts/pre_pr.sh` until the coordinator says lane H holds the gate slot. A docs-only gate (only `.md` outside `backend/` changed since the last fully passing gate) needs no slot.
+9. Board: each agent moves only its own ticket and sub-issues; assign everything to `qamran`. Board helper: `bash C:/Users/qamra/AppData/Local/Temp/claude/s/847076706189/scratchpad/board.sh <issue> "<Status>"`.
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (block 219–221), the matching ADR if any, the runbook if behaviour it describes changes, and the backlog's entry for MKC-35 (sync its criteria with the amended issue).
+12. Shared files this wave (append-only, one block per lane with a comment naming the ticket): `backend/src/mkc/config.py` and `.env.example` (one block each); `backend/src/mkc/cli.py` (H appends its gate command at the end of the file or right after the last eval command, and never shares a last line with another command). The coordinator resolves the expected text conflicts at merge time (decision 200 (4)).
+
+Roles and order (decision 162): the test agent (red tests, counts and red head in this file), then the development agent (sub-issues only if the ticket has more than one separable item, otherwise "no sub-issues" with the reason; build until green; docs; this file; "ready for mutation"), then the test agent (mutation pass, about 20 mutants), then the development agent (when granted the gate slot: docs-fresh pass, `bash scripts/pre_pr.sh` once, PR body draft checked with `python scripts/pr_docs_report.py --body <file>`, push, `gh pr create` assigned to `qamran`, `Testing`; then one lane-file commit recording the push and the PR's `createdAt`, the docs-only gate, push, body update and `python scripts/pr_docs_report.py --pr <n>`).
+
+Lane rulings:
+
+- H1. One new `ci.yml` job (e.g. `eval-gate`) that always runs (no `paths:` filter, no job-level `if:` that skips it; `check_workflows.py` forbids `paths:`). The job reads the PR's changed files itself (`git diff` against the base, `fetch-depth` as needed) and runs the eval only when prompts (`backend/prompts/`), models (`models.yaml`, `mkc/models/`), extraction (`mkc/extraction/`, `mkc/harness/`), rules (`mkc/advisor/`, the rule data) or retrieval (`mkc/rag/`) changed; otherwise it says why it skipped and passes at EUR 0. The path list lives in one place in the repo, with a test.
+- H2. The eval: a fixed test-split subset on replay; baseline and tolerance in the repo (e.g. `eval/gate/baseline.json`); a metric drop beyond the tolerance fails; per-case regression (decision 55): a case that passed in the baseline and fails now fails the gate unless the PR body names it under an "Accepted changes" heading (the job reads the body from the event payload, no secret needed).
+- H3. "Replay unless prompts or models changed": when prompts or models changed the replay keys miss, so the gate needs the live path. The live path is built with a cost cap (`--max-eur`, a setting for the default) and tested with fakes; in CI it stays off (no secret enters `ci.yml`; `check_workflows.py` forbids secrets in it): such a PR gets a clear "needs the live gate (MKC-365)" line. Rule which outcome it gets until armed (pass with the note is the default) and record it as a decision.
+- H4. No replay recordings are committed today, so no real baseline exists. Until a recorded baseline exists, the gate prints "not armed" and passes. The tests prove the mechanism on a synthetic baseline and fake replies: a deliberately degraded prompt (fake replies that get worse when the prompt changes) fails it; an unrelated change runs at EUR 0. Recording the subset and the real baseline is MKC-365's.
+- H5. Required check: after the merge, the coordinator adds the job to `main`'s required checks and merges `main` into every open PR (they lack the job until then). Add the job name to `check_workflows.py`'s required jobs and to `check_pre_pr.py` only if the gate must run it locally (decide; a skip-at-EUR-0 job need not).
+- H6. Grants: `.github/workflows/ci.yml` (the new job only), `scripts/check_workflows.py` and its tests (only for the new job), a new gate module (e.g. `backend/src/mkc/eval/gate.py`) and its CLI command in the eval sub-app, `eval/gate/`, new tests, one config block, the runbook (append), design rows from 219, the backlog's MKC-35 entry, the lane file. Lane G owns the other CI checks; touch nothing else in them.
+- H7. Mutation pass: about 20 mutants.
+
+### Red tests (MKC-35, test agent)
+
+Five new files (78 tests). Command (from `backend/`, lane DB): `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_h uv run pytest tests/eval/test_gate_paths.py tests/eval/test_gate_compare.py tests/eval/test_gate_run.py tests/eval/test_gate_cli.py tests/test_workflow_checks_eval_gate.py -q -p no:cacheprovider`
+
+- Run before the commits (all five files): "78 failed in 3.65s" (per file: paths "26 failed in 1.39s", compare "19 failed in 0.48s", run "12 failed in 0.66s", cli "9 failed in 1.70s", workflow "12 failed in 0.70s"). Committed one file per commit (log below). Every test fails for the right reason: 56 on `ModuleNotFoundError: No module named 'mkc.eval.gate'` (the module is imported on first use, so no fixture or collection error); the CLI tests on the missing `gate` command (exit 2, "No such command"); the setting tests on the missing `eval_gate_max_eur` and `.env.example` line; the workflow tests on the missing `eval-gate` job and rules (`REQUIRED_JOBS`, no problem reported).
+- Self-check, not committed: a throwaway `gate.py` and `eval/gate/baseline.json` written from the pinned interfaces, run against the three pure files and then deleted: "57 passed in 1.71s". So the pure tests agree with each other; the development agent's design may differ where a test allows it.
+- `test_gate_paths.py` (ruling H1): the five areas of `GATE_PATHS`, every prefix exists in the repo, one real path per area runs the gate, unrelated changes and near misses (`backend/src/mkc/ragged.py`, `backend/prompts_old/`) do not, only prompts or models need the live path; `changed_files` on a throwaway git repo under `tmp_path` (three-dot diff; a rename counts both names).
+- `test_gate_compare.py` (rulings H2, H4): the repo's `eval/gate/baseline.json` exists, has a tolerance and is not armed; a drop beyond the tolerance fails (equal passes; exact floats); only the dropped metric is named; a case that passed and fails now fails even when the aggregate is within tolerance; it passes only when named under "Accepted changes"; a case that failed before is no regression; the PR body from the event file; a push event has none.
+- `test_gate_run.py` (rulings H1 to H4, on fakes): an unrelated change skips at EUR 0 without building a client; an unarmed baseline prints "not armed" and passes; prompts or models with the live path off print "needs the live gate (MKC-365)" and pass; a real `ReplayStore` miss gives the same line, not a crash; an extraction change runs on replay; a regressed case fails unless accepted (a key named elsewhere in the body does not count); a degraded prompt fails the live gate and the unchanged one passes; the cost cap stops the live run (no call starts once the spend has reached `max_eur`) and fails it.
+- `test_gate_cli.py`: `mkc eval gate` options; `--max-eur` at or below 0 exits 2; skip, "not armed", "needs the live gate (MKC-365)" and a push event (passes, says "pull request", reads no changed files) through the CLI with no database; the setting `MKC_EVAL_GATE_MAX_EUR` (default above 0) and its `.env.example` line.
+- `test_workflow_checks_eval_gate.py` (rulings H1, H3, H5): the head's `eval-gate` job is required, always runs (no job-level `if:`, no `continue-on-error`), runs `mkc eval gate` with `GITHUB_EVENT_PATH` and `fetch-depth: 0`, never `--live`, never `github.event.pull_request.body`, repeats no gate path; on a tmp copy of `.github/`: a missing job, a job-level `if:`, `continue-on-error`, `--live` and the PR body in a `run:` line are each reported.
+
+### Pinned interfaces (MKC-35)
+
+- `mkc.eval.gate.GATE_PATHS: Mapping[str, tuple[str, ...]]`, areas exactly `prompts`, `models`, `extraction`, `rules`, `retrieval`; repo-relative posix prefixes that exist.
+- `gate.classify(changed) -> Changes` (`areas`, `run`, `needs_live`); `gate.changed_files(base, *, cwd) -> list[str]` (three dots, a rename counts both names).
+- `eval/gate/baseline.json`: `{"suite", "recorded": str | null, "metrics": {name: float}, "tolerance": {name: float}, "cases": [{"key", "passed"}]}`; `recorded` null = not armed. `gate.load_baseline(path) -> Baseline` (`armed`, `metrics`, `tolerance`, `cases`).
+- `gate.compare(baseline, current, *, accepted) -> Verdict` (`passed`, `dropped`, `regressed`, `accepted`, `lines`); a drop equal to the tolerance is within it.
+- `gate.accepted_changes(body) -> set[str]` (list items under a heading "Accepted changes", first word, backticks optional); `gate.pr_body(event_path) -> str | None`.
+- `gate.run_gate(changed, *, baseline, evaluate, client_for, live, max_eur, pr_body) -> GateResult` (`passed`, `ran`, `mode`, `spend_eur`, `lines`). `client_for("replay" | "live")`; `evaluate(client)` returns a report-shaped dict; the gate hands it a client that stops at `max_eur`.
+- CLI `mkc eval gate --base --event --baseline --max-eur --live`; it calls `gate.changed_files` through the module. Setting `Settings.eval_gate_max_eur` (`MKC_EVAL_GATE_MAX_EUR`).
+- `ci.yml` job `eval-gate`; `check_workflows.REQUIRED_JOBS` names it; a problem about the job names `'eval-gate'`.
+
+### For the development agent (MKC-35)
+
+- Adding `eval-gate` to `REQUIRED_JOBS` makes `_publish_needs_problems` require it in `publish`'s `needs:` (outside ruling H6's "the new job only"; question 1 below). No older workflow test hardcodes the seven jobs (grep of `backend/tests` for `REQUIRED_JOBS`: none; the other tests filter `problems()` by their own topic).
+- The real `evaluate` (the subset scorer) is not pinned: the tests inject their own. E2's score does not depend on the model (`e2.py`: "The model call adds rationales and spend; it changes no score"), so E2 alone would never see a degraded prompt (question 2 below).
+- A replay miss passes with the "needs the live gate (MKC-365)" line, like the live path off (the brief's default until MKC-365 arms the gate; question 3 below).
+
+### Open questions (MKC-35, test agent, for the coordinator)
+
+1. `REQUIRED_JOBS` feeds `publish`'s `needs:` check: may the development agent add `eval-gate` to `publish`'s `needs:` line in `ci.yml` (outside "the new job only"), or should the check exempt it?
+2. Which suite does the gate's subset score? E2's metrics do not move with the prompt (the candidates come from code); E1 needs operator PDFs, which are not in the repo and not in CI. The tests leave the scorer open (injected `evaluate`).
+3. The tests pin a replay miss (an extraction change that changes the request) as a pass with the "needs the live gate (MKC-365)" line, the same default as prompts or models changed. Confirm, or rule a fail.
+4. Not pinned, for a ruling: whether `backend/data/lbs_structures.yaml`, `eval/gate/` and `backend/src/mkc/eval/` (the gate's own code and baseline) count as watched paths.
+
+## Done: MKC-486 (PR #503)
 
 ### Coordinator rulings (lane brief MKC-486, 06.12.2026)
 
@@ -313,9 +381,12 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Next steps
 
-1. MKC-486: CI on the PR, then the coordinator's docs-drift pass and the review agent.
+1. MKC-35: the development agent builds `mkc.eval.gate`, the `mkc eval gate` command, the setting, `eval/gate/baseline.json`, the `eval-gate` job and the `check_workflows.py` rules until the red tests are green ("Pinned interfaces (MKC-35)" above), after the coordinator's answers to the open questions.
+2. MKC-35: then the test agent's mutation pass (about 20 mutants, ruling H7).
 
 ## Recent log
+
+- **06.12.2026 15:21** Test agent (MKC-35): header switched to MKC-35, the lane brief's rules and rulings H1–H7 copied in, MKC-486 moved under "Done" (PR #503, merged 09:10). Red tests in five new files, run together: "78 failed in 3.65s"; a throwaway prototype (deleted, not committed) passed the three pure files: "57 passed in 1.71s". Not pushed.
 
 - **06.12.2026 08:57** Development agent (MKC-486): docs-fresh pass (no change needed); `bash scripts/pre_pr.sh` on `95b7deb` (full gate, `mkc_lane_h`): "4031 passed, 5 skipped, 24 deselected, 7 warnings in 718.41s (0:11:58)", "pre-PR gate: all steps passed"; `python scripts/pr_docs_report.py --body` exit 0; pushed, PR opened at 08:57 (`createdAt` 07:57:28Z), assignee `qamran`; `#486` set to Testing.
 - **06.12.2026 08:42** Test agent (MKC-486): mutation pass on `c0ef636`, 10 tried; 9 killed, 1 survived (M5, a refusal on the first call) before the gap test; 10 killed after it (`test_e9_counts_a_refusal_on_the_first_and_the_last_call`). The three files: "20 passed in 3.18s".
