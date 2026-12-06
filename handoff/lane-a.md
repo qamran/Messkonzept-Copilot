@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 09:03
+**Last updated:** 06.12.2026, 09:09
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -114,6 +114,40 @@ Sub-issues (each assigned to `qamran`, on project 1, linked to #487, `In progres
 - **Runs at the code head** (from `backend/`, lane DB `mkc_lane_a`, `PYTHONDONTWRITEBYTECODE=1`): the two red files and the two new files (`tests/test_resume_hardening_487.py tests/eval/test_report_atomic_487.py tests/test_resume_hardening_487_more.py tests/eval/test_report_atomic_487_more.py`): `26 passed in 3.88s`; the guards (`tests/eval/test_report_exclusive.py tests/eval/test_report_exclusive_more.py tests/eval/test_report_exclusive_mutation_gaps.py tests/test_cli_resume_lease.py tests/test_cli_resume_lease_more.py tests/test_cli_resume_lease_mutation_gaps.py tests/test_cli_inline_lease.py`): `30 passed in 5.59s`; `tests/test_cli*.py tests/runs tests/harness tests/api tests/worker`: `552 passed, 1 skipped in 99.68s (0:01:39)`; `tests/eval -m "not live"`: `530 passed in 127.12s (0:02:07)` (earlier, after item 5, with `tests/safeguards`: `623 passed, 1 warning in 111.21s (0:01:51)`). CI's lint commands in `backend/`: `ruff check .` "All checks passed!", `ruff format --check .` "668 files already formatted", `mypy` "Success: no issues found in 133 source files". Every `scripts/check_*.py` exits 0; `markdownlint-cli2@0.18.1` on the four touched Markdown files: `Summary: 0 error(s)`. `scripts/pre_pr.sh` not run (gate slot).
 - **For the mutation pass:** the new logic is `_lease_length` and the flush in `harness/start.py`; `_release`, `_released_on_error`, `_holder_refusal` and the `start`/`resume` wrapping in `cli.py`; `write_files` and `_place` in `eval/report.py`.
 - **Open points for the coordinator:** (1) design rows 174 (`resume_run`'s `lease_seconds=0.0`) and 175 (1) (`open(..., "x")` under final names) are now amended by 204 and 205 but carry no back-pointer; A3 grants rows from 204 only, so they are left as they are. (2) Outside the grants and still saying "created exclusively": the `write_e4` docstring (`backend/src/mkc/eval/e4.py` line 467; still true in effect, as no name is overwritten) and the status doc line 808 (`open(..., "x")`, the coordinator's). The backlog's MKC-457 entry keeps its as-built interface line (a merged ticket).
+
+#### Mutation pass (MKC-487; test agent, 06.12.2026, head `a642a25`)
+
+- Method: one hand mutant at a time on the new logic (`_lease_length` and the flush in `harness/start.py`; `_release`, `_released_on_error`, `_holder_refusal` and the `start`/`resume` wrapping in `cli.py`; `write_files` and `_place` in `eval/report.py`), applied as an exact CRLF-aware string replacement (checked to occur once), `__pycache__` under `src` removed, then restored byte for byte (checked). Tests run with `-x` on the lane DB: the two red files, the development agent's two `_more` files and the guards (`tests/eval/test_report_exclusive.py`, `test_report_exclusive_more.py`, `test_report_exclusive_mutation_gaps.py`, `tests/test_cli_resume_lease.py`, `test_cli_resume_lease_more.py`, `test_cli_resume_lease_mutation_gaps.py`, `test_cli_inline_lease.py`). Base run on the unmutated head: `56 passed in 12.11s`. No mutant committed; no production code changed; no model call.
+- First run: **27 tried, 23 killed, 4 survived**, 0 not applied. With the gap test: **27 tried, 24 killed, 3 survived** (all equivalent or near-equivalent).
+- Per mutant (K killed, S survived; the first failing test in brackets):
+  - S1 `lease_seconds is None or not lease_seconds > 0` → `lease_seconds is None`: K (`_more::test_resume_run_refuses_an_owner_with_no_positive_lease[0.0]`).
+  - S2 `> 0` → `>= 0`: K (same test).
+  - S3 the flush before the claim removed: K (`test_resume_run_leases_a_stopped_run_with_autoflush_off`).
+  - S4 `start_run` without `_lease_length`: K (`test_start_run_with_an_owner_but_no_lease_seconds_is_refused_or_defaulted`).
+  - S5 `resume_run`'s `_lease_length` → `lease_seconds or 0.0`: K (`test_resume_run_with_an_owner_but_no_lease_seconds_is_refused_or_defaulted`).
+  - S6 no owner returns `lease_seconds or 0.0`, not `0.0`: **S, equivalent**: without an owner the length is never used (`start_run` and `resume_run` read it only under `lease_owner is not None`).
+  - C1 `_released_on_error` does not release: K (`test_an_error_before_process_try_releases_the_cli_lease[resume-echo]`).
+  - C2 `except BaseException` → `except Exception` in `_released_on_error`: **S, then killed by the gap test**: a Ctrl-C right after the commit, before `_process`'s `try`, left the lease held. `test_resume_hardening_487_mutation_gaps.py::test_a_ctrl_c_after_the_commit_releases_the_cli_lease[resume|start]` kills it (`1 failed, 56 passed in 8.13s` with C2; `2 passed` on the real code).
+  - C3 `owner is not None` → `owner is None`: K (`[resume-echo]`).
+  - C4 `start`'s wrapper gets `None` as owner: K (`[start-echo]`).
+  - C5 `resume`'s wrapper gets `None` as owner: K (`[resume-echo]`).
+  - C6 `holder is not None` → `holder is None`: K (`test_the_exit_1_of_process_names_the_holder[resume]`).
+  - C7 the holder not in the message: K (same).
+  - C8 `_process`'s `release()` before `_holder_refusal` removed: **S, near-equivalent**: the executor's claim got nothing, so the CLI holds no lease there, and `_released_on_error` releases the owner's lease on the `typer.Exit` anyway.
+  - C9 the no-holder refusal exits 2: K (`_more::test_the_refusal_without_a_holder_names_the_state`).
+  - C10 the missing-run branch removed: K (`_more::test_the_refusal_for_a_missing_run_says_so`).
+  - C11 the holder read as `None`: K (`test_the_exit_1_of_process_names_the_holder[resume]`).
+  - R1 the `.json` first, not last: K (`test_a_taken_markdown_name_never_shows_a_json_that_goes_away`).
+  - R2 no ordering (files in given order, `.json` first): K (same).
+  - R3 a taken name leaves the files placed on that stem: K (`test_a_taken_e4_chart_name_never_shows_a_json_that_goes_away`).
+  - R4 another link error leaves the placed files: K (`_more::test_a_link_error_raises_and_leaves_no_file[2]`).
+  - R5 temporaries not removed: K (`test_a_taken_markdown_name_never_shows_a_json_that_goes_away`).
+  - R6 the temporary name ends in the file's ending (`*.json`): K (same).
+  - R7 `os.link` → `os.replace`: K (same).
+  - R8 the `exists()` hint removed: **S, equivalent by design**: the hint only saves work; `os.link` decides, and a taken name moves to the next stem either way.
+  - R9 the temporary recorded only after a successful write: K (`test_report_exclusive_mutation_gaps.py::test_a_write_that_fails_after_the_open_leaves_no_file`).
+  - R10 a taken name returns `True` (paths not placed): K (`test_a_taken_markdown_name_never_shows_a_json_that_goes_away`).
+- Gap test: `backend/tests/test_resume_hardening_487_mutation_gaps.py` (2 tests, green on the real code). No real bug found.
 
 #### For the status doc (MKC-487, facts for the coordinator)
 
@@ -448,9 +482,12 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 10. Done: PR #462 reviewed (PASS) and merged (merge commit `fd4a66d`, 18:35 CET).
 11. Done: MKC-487 red acceptance tests (test agent, 06.12.2026).
 12. Done: the MKC-487 development agent's build and docs (sub-issues #499, #500; section "Development (MKC-487)").
-13. Next: the test agent's mutation pass (about 20 mutants, A4), then the gate when the coordinator grants the slot.
+13. Done: the test agent's mutation pass (27 tried, 23 killed, 4 survived; with 1 gap test 24 killed, 3 equivalent survivors; section "Mutation pass (MKC-487)").
+14. Next: the gate when the coordinator grants the slot.
 
 ## Recent log
+
+- **06.12.2026 09:09** Test agent (MKC-487): mutation pass on `a642a25`: 27 tried, 23 killed, 4 survived (S6, C2, C8, R8); gap test `test_resume_hardening_487_mutation_gaps.py` (Ctrl-C after the commit releases the lease) kills C2; the other 3 equivalent or near-equivalent; no real bug. Ready for gate.
 
 - **06.12.2026 09:03** Development agent (MKC-487): tests for the refusal of a zero lease, the refusal messages and a refused link; a missing run now prints `no run <id>`; design rows 205 and 206 worded as the others; status-doc facts and open points added. Ready for mutation.
 
