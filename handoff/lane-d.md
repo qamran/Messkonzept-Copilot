@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 08:43
+**Last updated:** 06.12.2026, 08:45
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -70,6 +70,7 @@ Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_
 - **No sub-issues:** the three items are edge cases of one function in one file (`mkc/rag/excerpt.py`), tested in one test file; they are not separable work.
 - **Item 1 (D1, D6; decision 210):** `excerpt` returns `""` for blank text (`not text.strip()`: any length, no-break spaces included) before the length check.
 - **Item 2 (D2; decision 211):** the first line is left out only when `_is_heading` says it has a chunk heading's shape, read from `mkc.rag.chunking`'s `_PARAGRAPH`, `_SECTION` and `_SECTION_MAX_LINE` (imported, not copied; `chunking.py` unchanged). Known limit (in the decision): a preamble first line with a heading's shape ("1. Januar 2025 …") is still left out.
+- **Item 3, own red test (D7):** `backend/tests/rag/test_excerpt_linear_marks.py` (5 tests): the test agent's three shapes have 200 marks each, so a fix still quadratic in the number of marks would pass them. Five texts with 8,000 to 30,000 marks (`"Ok. "`, `"ist 5. Der "`, `"Nr. Der "`, `"am 1. Januar. "`, `"Der Stromspeicher. "`), each in a child process killed after 8 s, bound 2 s. On the code before the fix: `5 failed in 40.43s` (each killed after 8 s).
 
 ### MKC-394 (wave 12, merged as `feab982`, PR #489, 05.12.2026 02:11)
 
@@ -479,6 +480,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **06.12.2026 08:45** Development agent: MKC-490 (`#490`): item 3's own red test `backend/tests/rag/test_excerpt_linear_marks.py` (5 texts with many sentence marks, D7): `5 failed in 40.43s`.
 - **06.12.2026 08:43** Development agent: MKC-490 (`#490`): item 2: only a heading line is left out (D2, decision 211). `tests/rag/test_excerpt_edge_cases.py -k "not fast"`: `15 passed, 3 deselected in 0.07s`; with `test_legal_excerpt.py`, `test_excerpt_more.py` and `test_legal_specific_mutation_gaps.py`: `35 passed, 3 deselected in 2.06s`.
 - **06.12.2026 08:41** Development agent: MKC-490 (`#490`): no sub-issues (one function's edge cases, one file). Item 1: blank text gives `""` (D1, D6, decision 210); its 8 red tests: `8 passed, 10 deselected in 0.09s`. Answers D6 and D7 recorded.
 - **06.12.2026 08:37** Test agent: MKC-490 (`#490`): red tests committed in `2798ecf` (207 insertions, 7 deletions; over 200 lines, disclosed in the PR body). Two counts corrected from a clean run: the no-break blank text comes back whole (`assert 401 == 0`), and the test's body is 479 characters (the comment said 6 x 80). `tests/rag/test_excerpt_edge_cases.py`: `13 failed, 5 passed in 24.38s`. The commit with this entry is the red head.
