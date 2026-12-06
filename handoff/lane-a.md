@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 15:42
+**Last updated:** 06.12.2026, 15:44
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -563,6 +563,7 @@ Build (newest last):
 
 - `mkc.eval.e6` (`load_candidates`, `candidate_config`, `check_prices`, `run_e6` with its cost guard, `harness_extract` for the CLI): the runner, cap and A9/A10 tests green: `4 failed, 36 passed in 10.55s` over `test_e6_candidates.py`, `test_e6_runner.py`, `test_e6_cap.py`, `test_e6_dev_cap.py`, `test_e6_dev_errors.py` (the 4 wait for `eval/e6/candidates.yaml`).
 - `eval/e6/candidates.yaml`: the five pinned Berlin dev concepts; `extract_vision` 6 candidates, `infer_lbs` 5 (OpenRouter incl. Llama 4 Maverick and Scout, Gemini direct, Anthropic, Meta, Jev Router); prices from OpenRouter's ZDR endpoint list read 06.12.2026 (highest endpoint price), Jev Router at the highest candidate price in the file (OpenRouter lists -1 and names no routed models; no ZDR endpoint). `test_e6_candidates.py`: `8 passed in 0.86s`.
+- `mkc eval e6` appended to the eval sub-app of `cli.py` (after `e5`): `--candidates`, `--items`, `--out`, `--max-eur`, `--allow-existing-runs`; each client built from the candidate's config with `providers.make_factory` looked up at build time; extraction candidates get a full-mode run each (`start_run` leased to the CLI, `execute_run`, the lease released). All seven E6 test files: `54 passed in 21.22s`; ruff, format and mypy clean.
 
 ## Next steps
 
@@ -586,6 +587,8 @@ Build (newest last):
 18. In progress: the MKC-34 development agent (sub-issues #514, #515; red tests for rulings A7, A9, A10 committed; next the build).
 
 ## Recent log
+
+- **06.12.2026 15:44** Development agent (MKC-34): `mkc eval e6` built; all E6 tests `54 passed in 21.22s`; ruff, format, mypy clean.
 
 - **06.12.2026 15:42** Development agent (MKC-34): `eval/e6/candidates.yaml` committed (5 Berlin dev keys, 11 candidates, prices with sources); `8 passed in 0.86s`.
 
