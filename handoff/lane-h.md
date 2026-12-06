@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 08:32
+**Last updated:** 06.12.2026, 08:36
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-486` (`#486`), E9 counts the per-reply cap's refusals, and a test pins the refusal's trace in `run_log` (PR #468 review comment 7421919826, notes 1 and 2). `#486` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-486)" below); next: the development agent.
+- `MKC-486` (`#486`), E9 counts the per-reply cap's refusals, and a test pins the refusal's trace in `run_log` (PR #468 review comment 7421919826, notes 1 and 2). `#486` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-486)" below). The development agent built item 1 ("As built (MKC-486)" below); no sub-issues (reason there).
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
 - `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`). Its record is under "Done: MKC-33" below.
 
@@ -39,6 +39,7 @@ Lane rulings:
 - H2. Item 2: a repo test drives a `reply_call_cap` refusal through the worker's real `Tracer.span_tool` (no fake tracer) on the lane DB and reads the `run_log` row back (kind, tool name, error code).
 - H3. Grants: `backend/src/mkc/eval/e9.py` (and `tools.py` only if the set must move), new test files under `backend/tests/`, design section 18 rows from 201, the backlog's MKC-486 entry, the lane file.
 - H4. Mutation pass: at most 10 mutants (item 1 is small).
+- H5. (Coordinator answer to the test agent, 06.12.2026.) Item 2's tests are green on today's code; their red-first evidence is the two recorded sabotage runs (as MKC-437 item 4). The PR body says so. The red commit `6a62258` (239 lines by the gate's count) is disclosed in the PR body.
 
 ### Red tests (MKC-486, test agent)
 
@@ -61,6 +62,13 @@ Each sabotage was a temporary edit, reverted with `git checkout`; none committed
 - Item 1 needs only `e9.py`: import `REFUSALS` from `mkc.harness.tools` (or derive E9's set from it). `tools.py` need not change. `e9.py`'s module docstring says "`refused`: calls refused as `unknown_tool` or `tool_not_allowed`"; update it (and any doc line naming E9's two codes) in the same change.
 - Item 2 has no production change: the tests are green on today's code.
 - With `default_registry` and no documents, the two calls under the cap fail (the item ends on `tool_retries`); the test asserts only that they are not refusals.
+
+### As built (MKC-486, development agent)
+
+- **No sub-issues.** Only item 1 needs production code (a few lines in `e9.py`); item 2's tests are the test agent's and are green on today's code (ruling H5). Nothing separable is left to track. The PR body says so.
+- **Item 1** (ruling H1): `mkc.eval.e9` imports `REFUSALS` from `mkc.harness.tools` and keeps no copy (`__all__` names it, so `e9.REFUSALS` stays its public name). `trajectory(...).refused` now counts `reply_call_cap` too. The module docstring names the harness set. `tools.py` is unchanged.
+- **Item 2** (ruling H2): no production change; the test agent's two guards and their sabotage runs (above).
+- No migration, no new dependency, no live call. Test agent tests unchanged.
 
 ## Done: MKC-437 (PR #468)
 
@@ -286,10 +294,11 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Next steps
 
-1. MKC-486: the development agent builds item 1 until the red tests are green, updates the docs and this file, then reports "ready for mutation".
+1. MKC-486: the development agent updates the docs (design rows 201–203, the backlog's MKC-486 entry), then reports "ready for mutation".
 
 ## Recent log
 
+- **06.12.2026 08:36** Development agent (MKC-486): no sub-issues (reason under "As built (MKC-486)"); ruling H5 added; item 1 built: `mkc.eval.e9` imports the harness's `REFUSALS`. `uv run pytest tests/safeguards/test_mkc486_reply_cap_refusals.py tests/eval/test_e9.py -q`: "13 passed in 1.37s"; `uv run pytest tests/safeguards tests/eval -q`: "628 passed, 1 warning in 128.00s (0:02:08)"; ruff check "All checks passed!", ruff format "2 files already formatted", mypy "Success: no issues found in 133 source files".
 - **06.12.2026 08:32** Test agent (MKC-486): red head `6a62258` recorded (239 lines, over 200, for the PR body); at it: "4 failed, 5 passed in 1.59s".
 - **06.12.2026 08:31** Test agent (MKC-486): header switched to MKC-486, the lane brief's rules and rulings H1–H4 copied in; red tests `test_mkc486_reply_cap_refusals.py`: "4 failed, 5 passed in 2.63s" (item 1 red; item 2's two guards green, with two sabotage runs recorded). Not pushed.
 - **04.12.2026 20:07** Test agent (MKC-437): `bash scripts/pre_pr.sh` on `f034953`: "3883 passed, 5 skipped, 24 deselected, 7 warnings in 653.79s (0:10:53)", "pre-PR gate: all steps passed"; pushed, PR #468 opened; `#437` and `#465`–`#467` set to Testing; `python scripts/pr_docs_report.py --pr 468` exit 0.
