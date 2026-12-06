@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 23:32
+**Last updated:** 06.12.2026, 23:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -122,6 +122,7 @@ Image red run: an image built locally from this branch's base (`docker build -t 
 - A-6. A file named by `MKC_LBS_FILE` that is missing is an error (`FileNotFoundError`), no fallback to the repo file (confirmed).
 - A-7. The source-text check of the one resolver (no reader names `DEFAULT_PATH` or reads `lbs_file`) is accepted.
 - A-8. The docs-check wording is accepted: row 50 names MKC-523, `lbs_structure` and "empty"; one runbook paragraph names `lbs_structure`, `mkc-load-lbs` and "empty".
+- A-9. Granted: the development agent fixes both stale docstrings itself in one small commit, text only: `config.py`'s `lbs_file` (every reader of the Codeliste uses it, through `mkc.reference.lbs.lbs_path()`) and `models.py`'s `LbsStructureRow` (`mkc-load-lbs` loads through `lbs_path()`; the table stays empty in production, decision 50). Merge conflicts are the coordinator's.
 
 #### Development (MKC-523; development agent, 06.12.2026)
 
@@ -134,7 +135,7 @@ Image red run: an image built locally from this branch's base (`docker build -t 
 - **Commits over 200 lines:** the test agent's red commit `7e4a390` (530 insertions, 9 deletions); the development commits are small (`cc28bbc` 45/18, `f20d4d6` 9/1, `a563199` 19/2).
 - **Other readers checked (grep of `backend/src`, `scripts`, `deploy` for `load_lbs(`, `load_lbs_source(` and `lbs_structures.yaml`):** the advisor's API, CLI and drafting call `load_lbs(lbs_path())`; `mkc.eval.gate` names the file only as a path prefix that selects the eval area; `scripts/build_lbs_yaml.py` writes the file. No other reader builds its own path.
 - **Doc-parsing tests** (`tests/test_workflow_checks_*.py`, `tests/test_check_*.py`, `tests/test_mutation_gaps_494.py`, `tests/test_late_stamps_wiring.py`, `tests/db/test_lbs_structure.py` and the four red files): `406 passed, 2 skipped in 28.93s`; `scripts/check_pre_pr.py` and `scripts/check_helm.py` exit 0.
-- **Open for the coordinator (outside the grant):** the `lbs_file` docstring in `backend/src/mkc/config.py` still says it is the Codeliste "the advisor checks rule rows against" (now every reader uses it); `backend/src/mkc/db/models.py`'s `LbsStructureRow` docstring says `mkc-load-lbs` loads from `backend/data/lbs_structures.yaml` (now `lbs_path()`). `.env.example` is still right.
+- **Stale docstrings (ruling A-9):** fixed, text only: `config.py`'s `lbs_file` and `db/models.py`'s `LbsStructureRow`. `.env.example` was still right.
 - **CI:** the `image` job has a new step after the restore test's docker tests: `MKC_TEST_IMAGE: mkc-backend:smoke`, `uv run pytest -v tests/reference/test_lbs_in_image.py tests/extraction/test_image_operators.py` in `backend` (the operator image test ran nowhere in CI before). `scripts/check_workflows.py` exit 0.
 - Test run after the code (from `backend`, the four red files): `4 failed, 16 passed, 2 skipped in 7.49s`; the 4 are the docs and CI checks, done next. Related suites (`tests/reference tests/advisor tests/db/test_lbs_structure.py tests/eval tests/extraction`, the docs file deselected): `1803 passed, 3 skipped, 12 deselected, 2 warnings in 190.22s (0:03:10)`. ruff, format and mypy clean.
 

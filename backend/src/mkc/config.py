@@ -223,8 +223,9 @@ class Settings(BaseSettings):
     """The drafted rule rows. Empty = `backend/data/rules.yaml` next to the source; the image
     sets `/app/data/rules.yaml`."""
     lbs_file: str = ""
-    """The Codeliste the advisor checks rule rows against. Empty = `backend/data/
-    lbs_structures.yaml` next to the source; the image sets `/app/data/lbs_structures.yaml`."""
+    """The Codeliste file every reader uses, through `mkc.reference.lbs.lbs_path()` (MKC-523).
+    Empty = `backend/data/lbs_structures.yaml` next to the source; the image sets
+    `/app/data/lbs_structures.yaml`."""
 
     # MKC-48 (lane C): the decision bands pinned per model id (decision 125).
     decision_bands_file: str = ""
