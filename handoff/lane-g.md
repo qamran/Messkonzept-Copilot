@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-497 upgrade rule gaps; MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 06.12.2026, 08:42
+**Last updated:** 06.12.2026, 09:10
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -39,7 +39,7 @@ Lane G rulings:
 
 ## In progress
 
-### MKC-497 (`#497`, `In progress`; built, ready for the gate)
+### MKC-497 (`#497`, `Testing`; PR open, the review next)
 
 - **Scope:** PR #496 review comment 7439369183, non-blocking notes 1, 3 and 5 (items 1–3 of the ticket).
 
@@ -92,7 +92,7 @@ Lane G rulings:
 
 ## Next steps
 
-1. MKC-497: ready for the gate (no mutation pass, G5). When the coordinator grants the gate slot, the development agent does the docs-fresh pass, runs `bash scripts/pre_pr.sh` once, writes the PR body (disclose the red commit `767770a`, 265 lines by the gate's count; no sub-issues; no test agent test changed), checks it, pushes, opens the PR and sets `#497` to `Testing`.
+1. MKC-497: the review agent's (Fable) verdict on the PR, once its checks are green.
 
 ## MKC-494 history (wave 13; PR #496 merged 05.12.2026 15:11 as `268e351`)
 
@@ -609,6 +609,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **06.12.2026 09:10** Development agent (MKC-497): docs-fresh pass over every touched doc line, this file and the PR body draft against `5a5c095`: nothing drifted. The full gate on `5a5c095` passed (`=== 4079 passed, 5 skipped, 24 deselected, 7 warnings in 737.54s (0:12:17) ====`; `pre-PR gate: all steps passed`); `pr_docs_report.py --body` exit 0; `5a5c095` pushed; the PR opened (GitHub `createdAt` 08:10:16Z, 09:10:16 CET), assigned to `qamran`; `#497` set to `Testing`.
 - **06.12.2026 08:42** Development agent (MKC-497): the advisor's review found a false pass left (`apt-get -y -qs upgrade`); clusters of short flags, `=value` flags, help/version and `Print-URIs` now refused (red first); decision 213 and the backlog's entry updated; the runbook's section heading restored (ruling G4 grants only the bullet). Note for the PR body: `a647e94` (a docs commit) also carries a one-line E501 wrap of a message in `scripts/check_containers.py`. `93 passed` across the check_containers test files.
 - **06.12.2026 08:39** Development agent (MKC-497): built test-first: the upgrade rule reads `apt-get`'s sub-command and refuses the simulate, download-only and stop forms (decision 213), the runtime stage must be the last stage (decision 214), the runbook bullet says what to do; design rows 213 and 214 (215 not used), the backlog's entry. `82 passed` across the check_containers test files. Ready for the gate; no gate run, no push.
 - **05.12.2026 14:59** Development agent (MKC-494): the full gate on `e31ef8b` passed (`=== 4005 passed, 5 skipped, 24 deselected, 7 warnings in 681.31s (0:11:21) ====`; `pre-PR gate: all steps passed`); `e31ef8b` pushed; PR #496 opened (GitHub `createdAt` 13:56:07Z, 14:56:07 CET); `pr_docs_report.py --body` and `--pr 496` exit 0; `#494` set to `Testing`. The coordinator's docs-drift pass found the 14:43 entry calling that gate "docs only"; it was a full gate, fixed in this commit.
