@@ -13,7 +13,9 @@
 - `start --inline` creates the run leased to this process, so no worker takes it first;
   `resume --inline` leases it in the resume's own transaction and refuses (exit 1, naming
   the holder) a run whose lease another owner holds and has not expired (MKC-457, decision
-  174).
+  174). An error after that lease's commit, before or while the run is processed, releases
+  it; a run another owner took while the executor was built is refused naming the holder
+  (MKC-487, decision 204).
 
 Exit codes: 0 done (or `awaiting_approval`), 1 refused (no such run, wrong state, leased
 elsewhere), 2 bad input, 3 an inline run ended `stopped`, 4 an inline run was left `running`
@@ -22,7 +24,8 @@ elsewhere), 2 bad input, 3 an inline run ended `stopped`, 4 an inline run was le
 """
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any
@@ -132,6 +135,36 @@ def _no_faults_without_inline(injector: FaultInjector | None, inline: bool) -> N
         raise _fail("--faults and --plan need --inline: the worker never injects faults", 2)
 
 
+def _release(sessions: sessionmaker[Session], run_id: int, owner: str) -> None:
+    with sessions.begin() as session:
+        release_lease(session, run_id, owner=owner)
+
+
+@contextmanager
+def _released_on_error(run_id: int, owner: str | None) -> Iterator[None]:
+    """After an inline lease's commit: any error until the command ends releases `owner`'s
+    lease, also one before `_process`'s own `try` (MKC-487, decision 204). Releasing twice is
+    harmless: only the owner's lease is freed."""
+    try:
+        yield
+    except BaseException:
+        if owner is not None:
+            _release(_sessions(), run_id, owner)
+        raise
+
+
+def _holder_refusal(sessions: sessionmaker[Session], run_id: int) -> typer.Exit:
+    """Exit 1 for a run the executor could not claim, naming who holds its lease."""
+    with sessions() as session:
+        run = session.get(Run, run_id)
+        if run is None:
+            return _fail(f"no run {run_id}", 1)
+        holder, state = run.lease_owner, run.state
+    if holder is not None:
+        return _fail(f"run {run_id} is leased by {holder}; not processed here", 1)
+    return _fail(f"run {run_id} is {state}; not claimable here", 1)
+
+
 def _process(
     settings: Settings, run_id: int, faults: FaultInjector | None, owner: str | None = None
 ) -> None:
@@ -142,8 +175,7 @@ def _process(
     owner = owner or _cli_owner()
 
     def release() -> None:
-        with sessions.begin() as session:
-            release_lease(session, run_id, owner=owner)
+        _release(sessions, run_id, owner)
 
     resume = f"resume with `mkc run resume {run_id}`"
     try:
@@ -163,7 +195,7 @@ def _process(
         raise
     if not claimed:
         release()
-        raise _fail(f"run {run_id} is leased by another worker or not claimable", 1)
+        raise _holder_refusal(sessions, run_id)
     with sessions() as session:
         run = session.get_one(Run, run_id)
         state, stop_reason = RunState(run.state), run.stop_reason
@@ -201,15 +233,18 @@ def start(
         )  # fmt: skip
     except RunOperationError as error:  # the new run rolled back
         raise _fail(str(error), 1) from error
-    if (doc := started.document) is not None:
-        new = ", a new edition" if doc.new_edition else ""
+    with _released_on_error(started.run_id, owner):
+        if (doc := started.document) is not None:
+            new = ", a new edition" if doc.new_edition else ""
+            typer.echo(
+                f"{doc.operator}: edition {doc.edition}{new}, sha256 {doc.sha256}, "
+                f"{doc.page_count} pages, {doc.concepts} concepts"
+            )
         typer.echo(
-            f"{doc.operator}: edition {doc.edition}{new}, sha256 {doc.sha256}, "
-            f"{doc.page_count} pages, {doc.concepts} concepts"
+            f"run {started.run_id} created (mode {started.mode.value}): {started.items} items"
         )
-    typer.echo(f"run {started.run_id} created (mode {started.mode.value}): {started.items} items")
-    if inline:
-        _process(settings, started.run_id, injector, owner)
+        if inline:
+            _process(settings, started.run_id, injector, owner)
 
 
 @run_app.command()
@@ -222,7 +257,7 @@ def resume(
     _no_faults_without_inline(injector, inline)
     settings = get_settings() if inline else None
     owner = _cli_owner() if inline else None
-    lease_seconds = settings.worker_lease_seconds if settings is not None else 0.0
+    lease_seconds = settings.worker_lease_seconds if settings is not None else None
     try:
         with _sessions().begin() as session:
             before, reason = resume_run(
@@ -230,10 +265,11 @@ def resume(
             )
     except (NoSuchRun, CannotResume, LeasedElsewhere) as error:  # rolled back: nothing changed
         raise _fail(str(error), 1) from error
-    if before == RunState.STOPPED.value:
-        typer.echo(f"run {run_id} was stopped ({reason}); resuming")
-    if settings is not None:
-        _process(settings, run_id, injector, owner)
+    with _released_on_error(run_id, owner):
+        if before == RunState.STOPPED.value:
+            typer.echo(f"run {run_id} was stopped ({reason}); resuming")
+        if settings is not None:
+            _process(settings, run_id, injector, owner)
 
 
 @run_app.command()
