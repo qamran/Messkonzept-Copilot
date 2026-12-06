@@ -33,12 +33,13 @@ the answered questions; the report counts the others by reason (`answers`).
 --rerank`): each question's hybrid pool (`retrieve` with `k` = `MKC_RAG_RERANK_POOL`, at least
 `max(K_VALUES)`) goes to `reranker(question, chunks)`, whose order is cut to `max(K_VALUES)`
 and scored like a mode (`reranked.*`); the report adds the delta to hybrid (`rerank_delta.*`,
-reranked minus hybrid). The other arms are unchanged. A `TransientModelError` of the reranker
-keeps that question's hybrid order and is counted (`rerank_fallbacks`); any other `ModelError`
-stops the run. A question without gold is not reranked (it is not scored, so the call would
-be spend without a metric). `model_reranker` is the product's reranker
-(`mkc.rag.rerank.rerank_strict`, role `rerank`) as such a callable. The live delta and whether
-the switch is turned on are MKC-365's.
+reranked minus hybrid). The other arms are unchanged. A `TransientModelError` of the reranker,
+or a reply that does not fit its schema (any other `ModelError`), keeps that question's hybrid
+order and is counted by reason (`rerank_fallbacks`: `transient`, `bad_reply`); only a replay
+miss or a setup error (`ModelConfigError`) stops the run (ruling D13). A question without
+gold is not reranked (it is not scored, so the call would be spend without a metric).
+`model_reranker` is the product's reranker (`mkc.rag.rerank.rerank_strict`, role `rerank`) as
+such a callable. The live delta and whether the switch is turned on are MKC-365's.
 
 No live call is needed to test this: the embedder and the model client are passed in.
 """
@@ -60,7 +61,14 @@ from sqlalchemy.types import BigInteger
 from mkc.config import Settings, get_settings
 from mkc.eval.e7_set import GoldKey, Question, QuestionSet
 from mkc.models.client import ModelClient
-from mkc.models.types import Message, Role, TransientModelError
+from mkc.models.types import (
+    Message,
+    ModelConfigError,
+    ModelError,
+    ReplayMiss,
+    Role,
+    TransientModelError,
+)
 from mkc.rag import retriever
 from mkc.rag.answer import (
     PROMPT_VERSION,
@@ -350,7 +358,8 @@ Reranker = Callable[[str, list[RetrievedChunk]], list[RetrievedChunk]]
 @dataclass(frozen=True)
 class ModelReranker:
     """The product's reranker as a `Reranker`: `rerank_strict` with the loaded prompt, so a
-    `ModelError` reaches `run_e7` (a transient one falls back there, any other stops)."""
+    `ModelError` reaches `run_e7` (a transient one or a bad reply falls back there and is
+    counted; a replay miss or a setup error stops the run)."""
 
     client: ModelClient
     prompt: Prompt
@@ -366,24 +375,36 @@ def model_reranker(client: ModelClient) -> ModelReranker:
     return ModelReranker(client, load_prompt(RERANK_PROMPT))
 
 
+TRANSIENT = "transient"
+BAD_REPLY = "bad_reply"
+FALLBACK_REASONS = (TRANSIENT, BAD_REPLY)
+"""Why a question's rerank kept the hybrid order (MKC-59, ruling D13)."""
+
+
 @dataclass
 class _Rerank:
     """The reranked arm of one run: the reranker, the pool size, the fallbacks so far."""
 
     reranker: Reranker
     pool: int
-    fallbacks: int = 0
+    fallbacks: dict[str, int] = field(default_factory=lambda: dict.fromkeys(FALLBACK_REASONS, 0))
 
     def __call__(
         self, session: Session, question: str, embedder: QueryEmbedder
     ) -> list[RetrievedChunk]:
-        """The question's hybrid pool, reranked and cut to `max(K_VALUES)`; on a transient
-        error, the hybrid order (counted)."""
+        """The question's hybrid pool, reranked and cut to `max(K_VALUES)`. A transient error or
+        a reply that does not fit keeps the hybrid order (counted by reason); a replay miss or a
+        setup error is raised."""
         pool = retrieve(question, self.pool, session=session, embedder=embedder)
         try:
             ordered = self.reranker(question, pool)
+        except (ReplayMiss, ModelConfigError):
+            raise
         except TransientModelError:
-            self.fallbacks += 1
+            self.fallbacks[TRANSIENT] += 1
+            ordered = pool
+        except ModelError:
+            self.fallbacks[BAD_REPLY] += 1
             ordered = pool
         return ordered[: max(K_VALUES)]
 
@@ -414,8 +435,8 @@ class E7Result:
     reranked: bool = False
     """MKC-59: the run has the reranked arm (`reranked.*` in each scored question's metrics;
     a question without gold is not reranked, so it costs no call)."""
-    rerank_fallbacks: int = 0
-    """Questions whose reranker call failed transiently and kept the hybrid order."""
+    rerank_fallbacks: Mapping[str, int] = field(default_factory=dict)
+    """Questions whose rerank kept the hybrid order, by reason (`FALLBACK_REASONS`)."""
 
 
 _SOURCE_IDS = text(
@@ -533,7 +554,7 @@ def run_e7(
         prompt_versions=sorted(versions),
         spend_eur=judge.spend_eur if judge else Decimal(0),
         reranked=rerank is not None,
-        rerank_fallbacks=rerank.fallbacks if rerank is not None else 0,
+        rerank_fallbacks=dict(rerank.fallbacks) if rerank is not None else {},
     )
 
 
@@ -587,7 +608,7 @@ def e7_report(
         spend += Decimal(str(embedding_eur))
     models = sorted(calls.models) if calls is not None else list(result.models)
     answers = dict(Counter(q.answer for q in questions)) if result.judged else {}
-    rerank = {"rerank_fallbacks": result.rerank_fallbacks} if result.reranked else {}
+    rerank = {"rerank_fallbacks": dict(result.rerank_fallbacks)} if result.reranked else {}
     return {
         "suite": "e7",
         "split": result.split,
@@ -652,10 +673,11 @@ def _notes(
             "the answers is not measured."
         )
     if result.reranked:
+        fallbacks = ", ".join(f"{r} {result.rerank_fallbacks.get(r, 0)}" for r in FALLBACK_REASONS)
         notes.append(
             "Reranked: each question's hybrid pool reordered by the reranker (MKC-59) and cut "
             f"to {top}, scored like a mode; rerank_delta is reranked minus hybrid. "
-            f"Transient rerank errors that kept the hybrid order: {result.rerank_fallbacks}. "
+            f"Rerank fallbacks that kept the hybrid order: {fallbacks}. "
             "The live delta and whether MKC_RAG_RERANK is switched on are MKC-365's."
         )
     if embedding_eur is None:

@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 15:58
+**Last updated:** 06.12.2026, 15:59
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -598,6 +598,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **06.12.2026 15:59** Development agent: MKC-59.2 (`#513`): ruling D13 built: E7's `_Rerank` counts fallbacks by reason (`FALLBACK_REASONS`: `transient`, `bad_reply`); a reply that does not fit (any other `ModelError`) keeps the hybrid order; only `ReplayMiss` or `ModelConfigError` is raised; `rerank_fallbacks` is a dict and the note names both counts. The four files of the task command: `55 passed in 5.81s`; `tests/rag/test_rerank_pool.py tests/eval/test_e7_rerank_pool.py`: `31 passed in 7.74s`; `ruff`, `uv run mypy` (`Success: no issues found in 134 source files`) clean.
 - **06.12.2026 15:58** Development agent: MKC-59.2 (`#513`): the coordinator's rulings D13–D16 recorded. D13 red: `backend/tests/eval/test_e7_rerank_pool.py` now pins `rerank_fallbacks` by reason (`transient`, `bad_reply`), a reply that does not fit the schema falls back and is counted, only a replay miss or a `ModelConfigError` stops the run and the command (my own tests, no test agent file): `5 failed, 12 passed in 4.88s`.
 - **06.12.2026 15:53** Development agent: MKC-59 (`#59`): decision 225 (no call when nothing passes the floor) and 226 (a question without gold is not reranked), the runbook's reranker section, and this file's "Pinned interfaces (MKC-59)" brought up to the head (marked by ruling and "(dev)": `rerank_strict`, `prompt=None`, `rag_rerank_pool`, the pool in E7, `model_reranker`). `markdownlint-cli2@0.18.1` on the three changed docs: `Summary: 0 error(s)`. Built; ready for the test agent's mutation pass.
 - **06.12.2026 15:53** Development agent: MKC-59 (`#59`): `_reranked` returns nothing before the call when no pool chunk passes the floor (the answer is `not_covered` with no model call, as with the switch off); E7 reranks only questions with gold. The four files of the task command: `55 passed in 5.01s`; `tests/rag/test_rerank_pool.py tests/eval/test_e7_rerank_pool.py`: `29 passed in 5.90s`; `ruff`, `uv run mypy` (`Success: no issues found in 134 source files`) clean.

@@ -13,7 +13,8 @@ order. Fewer than two candidates need no call.
 Two layers (decision 226):
 
 - `rerank_strict` raises the call's `ModelError` (a reply that does not fit the schema is one
-  too). E7 uses it: a transient error falls back and is counted, any other stops the run.
+  too). E7 uses it: a transient error or a bad reply falls back and is counted by reason, a
+  replay miss or a setup error stops the run (ruling D13).
 - `rerank` never raises a `ModelError`: it logs one warning naming the error's class (never
   the query, which a message could quote) and gives the hybrid order back. The product path
   uses it, so a failed rerank never fails the answer.
