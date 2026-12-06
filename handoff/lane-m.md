@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 16:32
+**Last updated:** 06.12.2026, 16:38
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -126,6 +126,7 @@ Coordinator rulings after the build (06.12.2026):
 
 ## Recent log
 
+- **06.12.2026 16:38** Docs-drift pass on PR #516 (coordinator): red test `test_server_instructions.py` (the server instructions claim every answer cites; `list_operators` cites nothing): `1 failed` (development agent).
 - **06.12.2026 16:32** Gate on `ad3dce2` passed (pytest `4305 passed, 5 skipped, 24 deselected, 7 warnings in 713.80s`); pushed; PR opened 16:32 (`createdAt` 15:32:22Z); #54 to `Testing` (development agent).
 - **06.12.2026 16:19** Gate 1 on `9b5d80e` failed only on markdownlint (this file: MD032, MD022, MD038; pytest `4305 passed, 5 skipped, 24 deselected, 7 warnings`); fixed (development agent).
 - **06.12.2026 16:05** Gate slot granted: ruling M18 added and pinned (`test_other_versions_counts_an_invalid_older_record_too` passes; a sabotage counting only valid records turns it red); decisions 222 (M17: `mcp` a main dependency) and 224 (M18) updated; design section 19 "12. MCP" says the server is built; docs-fresh pass: README and row 222 say the public demo serves the approved records (development agent).
