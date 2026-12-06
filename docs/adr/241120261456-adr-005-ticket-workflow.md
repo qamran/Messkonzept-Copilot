@@ -101,6 +101,7 @@ Issue numbers in the two repos would diverge if both held issues.
   - *Added 25.11.2026 in MKC-8 (decision 41):* the `ci` job `image` (Compose smoke test, image scan, multi-arch build) is a required check too. The job `publish` is not: it is skipped on PRs.
   - *Added 25.11.2026 in MKC-9 (decision 42):* the `ci` job `kind` (`helm lint --strict` and the kind smoke test) is a required check too.
   - *Changed 03.12.2026 in MKC-396 (decision 142):* "branch must be up to date before merging" is off (`required_status_checks.strict = false`, set by the user; the seven required checks are unchanged). A PR is updated from `main` only on a conflict, or after another PR with a migration or a `uv.lock` change merged when it carries one too. The `ci` run on `main` after each merge is the safety net: the coordinator approves the `production` gates only once it is green.
+  - *Added 06.12.2026 in MKC-35 (decision 221 (4)):* the `ci` job `eval-gate` (the CI eval gate; it always runs and reads the changed files itself) is a required check too, since 18:32:50.
 
 ## Consequences
 
