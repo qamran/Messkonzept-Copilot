@@ -8,7 +8,9 @@
   Debian's security updates. One `RUN` (backslash continuations joined) holds, among its
   `&&`-separated commands and in this order: `apt-get update`, an upgrade, the
   `postgresql-client-17` install, and `rm -rf /var/lib/apt/lists/*`. MKC-497: the upgrade is
-  `apt-get` whose sub-command (the first word that is not an option or an option's value) is
+  `apt-get` (its words shell-unquoted first; long options in any case; `-o X`, `-oX`, `-o=X`,
+  `--option X`, `--option=X` are settings) whose sub-command (the first word that is not an
+  option or an option's value) is
   `upgrade`, `dist-upgrade` or `full-upgrade`, with the word `-y`, none of `--dry-run`, `-s`,
   `--simulate`, `--just-print`, `--no-act`, `--recon`, `-d`, `--download-only`, `--print-uris`,
   `--assume-no`, `--no-download`, `--trivial-only`, `-h`, `--help`, `-v`, `--version` (also with
@@ -16,8 +18,8 @@
   `Simulate`, `Download-Only`, `Assume-No`, `Trivial-Only`, `Download` or `Print-URIs` (any value).
   An `echo` of the text, an upgrade in a `RUN` of its own, an upgrade in the builder only,
   `apt-get install -y upgrade`, or a Dockerfile without the `AS runtime` marker fails.
-- MKC-497: the runtime stage is the Dockerfile's last stage (no `FROM` after it): the last stage
-  is the image that is built, scanned and pushed.
+- MKC-497: the runtime stage is the Dockerfile's last stage (no `FROM` after it, indented or not):
+  the last stage is the image that is built, scanned and pushed.
 - `backend/.dockerignore` keeps `.env*`, `.venv`, caches and tests out of the build context.
 - `compose.yaml` has the services db, api, worker and frontend, and is the only Compose file.
 - `frontend/Dockerfile` pins its base images by digest and runs as non-root;
