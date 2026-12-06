@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 15:55
+**Last updated:** 06.12.2026, 16:27
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -50,7 +50,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-34 (`#34`, E6 model-comparison runner)
 
-Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: build and docs done (section "Development (MKC-34)"); next the test agent's mutation pass.
+Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: build and docs done (section "Development (MKC-34)"). Test agent, 06.12.2026: mutation pass done (section "Mutation pass (MKC-34)": 51 tried, 49 killed with the gap tests, 2 survived); next the development agent, once the coordinator grants the gate slot.
 
 #### Coordinator rulings (lane brief MKC-34, 06.12.2026)
 
@@ -598,6 +598,72 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 3. `typesafe/jev-router` has no zero-data-retention endpoint in OpenRouter's ZDR list, and its own endpoint listing (`/api/v1/models/typesafe/jev-router/endpoints`, 06.12.2026) is empty. With our ZDR routing a live call may find no endpoint. Keep it in the candidate list (the ticket names it) and let MKC-365 decide?
 4. Images in the cap's bound: an image counts as its bytes (decision 217 (2)). A region rendered up to `render_max_pixels` (default 12,000,000) can be a PNG of several MB; at USD 2 per million input tokens each MB projects about USD 2, so with a cap of EUR 3–4 the first `read_diagram` call may trip the stop and end the run with little done. Options for MKC-365: a per-image token bound from the pixel count and each provider's image-token rule (not read yet), or a cap set with that margin. My tests use a 1-byte image at input price 0, so they don't show it.
 
+#### Mutation pass (MKC-34; test agent, 06.12.2026, head `258d358`)
+
+- Method: one hand mutant at a time on `backend/src/mkc/eval/e6.py` and the `e6` command in `backend/src/mkc/cli.py`, applied as an exact string replacement (checked to occur once; LF files), `__pycache__` under `src` removed and `PYTHONDONTWRITEBYTECODE=1`, then restored byte for byte (checked; `git status` clean under `src` after the run). Tests with `-x` on the lane DB: the seven E6 files (the test agent's four, the development agent's three). Base run on the unmutated head: `59 passed in 22.29s`. No mutant committed; no production code changed; no model call.
+- First run: **51 tried, 30 killed, 21 survived**, 0 not applied. With the gap tests: **51 tried, 49 killed, 2 survived**.
+- Per mutant (K killed by the existing tests, G killed by a gap test, S survived; the first failing test in brackets):
+  - Cap projection and guard:
+    - P1 `projected > max_eur` → `>=`: K (`test_e6_dev_cap::test_a_cheap_call_after_a_dear_one_does_not_lower_the_projection`; its 5 + 5 = 10 units is an exact equality).
+    - P2 the largest output so far dropped from the bound: G (`test_the_projection_adds_the_largest_output_so_far_to_the_input_bound`).
+    - P3 `max(bound, dearest)` → `bound`: G (`test_the_projection_is_never_below_the_dearest_call_so_far`).
+    - P4 dearest = the last call, not the dearest: G (same).
+    - P5 the largest output priced at the input price: G (`..._adds_the_largest_output_...`). The development tests run at input price 0, so P2–P5 could not differ there.
+    - P6 `budget.spent` never grows: K (`test_e6_runner::test_cost_per_model_and_role_comes_from_the_calls_at_the_candidates_price`).
+    - P7 no refusal once the cap was reached (the `stopped` check removed): G (`test_no_call_is_made_after_a_refusal_the_arm_swallowed`: the harness swallows a refusal and goes on to a smaller item).
+    - P8 `chat` bypasses the guard: K (`test_e6_cap::test_the_run_stops_before_a_call_would_pass_the_cap`).
+    - P9, P10, P11 `chat_with_tools`, `vision`, `chat_structured` bypass the guard (a guard wrapping only `chat`): K (`test_e6_dev_cap::test_every_model_method_counts_against_the_cap[<method>]`).
+    - P12 `vision`'s images not in the bound: K (`test_the_pixel_bound_still_stops_a_call_that_could_pass`).
+    - P13 a message's own images not in the bound: G (`test_the_input_bound_counts_every_part_of_the_request[message-image]`).
+    - P14 the tools not in `chat_with_tools`' bound: G (`[tool-description]`).
+    - P15 the schema not in `chat_structured`'s bound: G (`[structured-schema]`).
+    - P16 `run_e6` starts a candidate after the cap was reached: **S, equivalent**: its first call is refused by the guard's `stopped` check, so its row is `max_eur` with no call either way; only a client object is built (the fakes build no model until a call).
+  - `image_size` / `image_tokens`:
+    - I1 ceil → floor: G (`test_an_images_tokens_are_the_ceiling_of_its_pixels_over_750[png 1x1]`; 12,000,000 / 750 is exact, so the development tests could not tell).
+    - I2 the PNG length check dropped: G (`test_a_truncated_png_header_falls_back_to_the_bytes`).
+    - I3 DHT (0xC4) taken as a start-of-frame: G (`test_a_jpeg_huffman_table_before_the_frame_is_skipped`).
+    - I4 the JPEG height read from the wrong offset: G (`[jpeg 3000x4000]`; the development test checks only that the cap does not trip).
+    - I5 a segment skipped by its length without the marker: K (`test_a_jpeg_is_bounded_by_its_pixels_too`).
+    - I6 the byte fallback → 0: K (`test_an_image_whose_size_cannot_be_read_counts_as_its_bytes`).
+    - I7 750 → 7500 pixels per token: K (`test_the_pixel_bound_still_stops_a_call_that_could_pass`).
+    - I8 fill bytes not skipped: G (`test_fill_bytes_before_a_jpeg_marker_are_skipped`).
+    - I9 the truncated start-of-frame check dropped: G (`test_a_truncated_jpeg_frame_header_falls_back_to_the_bytes`).
+  - Candidate loader and refusals:
+    - L1 `-contributor` not refused: K (`test_the_loader_refuses_a_contributor_model[muse-spark-1.3-contributor]`).
+    - L2 an unknown role accepted: K (`test_the_loader_refuses_an_unknown_role`).
+    - L3 `check_prices` refuses nothing: K (`test_an_unpriced_candidate_is_refused_before_any_call`).
+    - L4 the CLI's dev-split check removed: G (`test_e6_cli_mutation_gaps.py::test_a_test_side_key_is_refused_as_outside_the_dev_split`; without the check the key was still refused, later, as one without verified dev gold, so the red test passed).
+    - L5 a model named twice in a role accepted: G (`test_the_loader_refuses_a_model_named_twice_in_a_role`).
+  - Per-candidate config:
+    - C1 each candidate's config built on the previous one (`own = config = ...`): G (`test_a_candidate_overrides_only_its_own_pass`: `infer_lbs` listed first, the extraction pass's own `infer_lbs` call must reach the base model).
+    - C2 the file's price not put into the candidate's config: K (`test_each_candidate_runs_its_role_and_the_report_names_each_model`).
+  - Errors:
+    - E1 a replay miss not noted by the guard: K (`test_a_replay_miss_marks_the_candidate_not_run_and_the_run_goes_on[False]`).
+    - E2 a setup error not raised: K (`test_a_setup_error_ends_the_run[False]`).
+    - E3 a non-model error hidden: K (`test_an_error_that_is_not_a_model_calls_is_raised_after_a_caught_model_error`).
+    - E4 `model_error` also when an accuracy was computed (`and accuracy is None` dropped): **S, a question for the coordinator** (below).
+    - E5 the note keeps the error message, not its class: K (`test_the_note_of_a_failed_candidate_names_the_error_class_only`).
+    - E6 a replay miss not taken as `replay_miss`: K (`test_a_replay_miss_...[False]`).
+  - Report:
+    - A1 `top2` ← `top1`: G (`test_each_e2_number_goes_to_its_own_field`; on the fixture gold E2's top-1 and top-2 are equal).
+    - A2 `mean_set_size` ← `recall`: K (`test_inference_accuracy_is_e2_per_model`).
+    - A3 latency the sum, not the mean per call: G (`test_latency_is_the_mean_per_call_not_the_sum`, calls of at least 50 ms).
+    - A4 a row's cost = the whole spend: K (`test_cost_per_model_and_role_...`).
+    - R1 the MKC-365 note dropped: K (`test_the_report_says_the_choice_is_mkc_365s`).
+    - R2 the cap note dropped: K (`test_e6_cap::test_the_run_stops_before_a_call_would_pass_the_cap`).
+    - R3 `not_run` only the `max_eur` rows: K (`test_a_replay_miss_...[False]`).
+    - R4 the replay-miss note dropped: K (same).
+  - CLI:
+    - K1 `--max-eur 0` let through by the CLI: K (`test_e6_refuses_a_cap_of_zero_or_less[0]`: `run_e6` then refuses it, but not with exit 2).
+    - K2 one held run accepted (`held > 1`): K (`test_a_database_that_holds_runs_is_refused_unless_allowed`).
+    - K3 `--max-eur` not passed to `run_e6`: K (`test_e6_stops_before_the_cap_and_says_so`).
+    - K4 the existing-runs check inverted: K (`test_a_database_that_holds_runs_is_refused_unless_allowed`).
+    - K5 `run_e6` accepts a cap of 0: K (`test_e6_cap::test_a_cap_of_zero_or_less_is_refused[0.0]`).
+- Gap tests (green on the real code; ruff and format clean): `backend/tests/eval/test_e6_mutation_gaps.py` (19 tests) and `backend/tests/eval/test_e6_cli_mutation_gaps.py` (1, test database). All nine E6 files on the head with them: `79 passed in 19.32s`.
+- Commit over 200 lines (for the PR body): the mutation-pass commit, 425 insertions and 3 deletions by `git diff --cached --stat` before it (the two gap-test files and this file).
+- No real bug found. The client's other attributes were checked too: the harness, the extraction code and `e2.model_infer` use only `chat`, `chat_with_tools`, `vision`, `chat_structured` and `config`, all of which the guard has.
+- One doc and code mismatch (E4), for the coordinator: the module docstring and design row 216 (6) say any other error of a model call marks the candidate `model_error`, and that "the guard sees each error even when the harness swallows it". The code marks `model_error` only when the arm ended without an accuracy (`and accuracy is None`). Through `mkc eval e6` the harness swallows a model error as a failed item and finishes, and E1 scores that item as a miss, so such a candidate is reported `ran`, with a lower accuracy and no note. The "sees each error" sentence holds for `replay_miss` and setup errors only. Either the docs say so (a swallowed model error lowers the accuracy; only an arm that ends on the error gives `model_error`), or the code marks it. No gap test pins either until it is ruled.
+
 ## Next steps
 
 1. Done: MKC-436 red acceptance tests (test agent, 04.12.2026).
@@ -618,9 +684,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 16. Done: PR #506 reviewed and merged (merge commit `c31ff4c`, 11:04 CET).
 17. Done: MKC-34 red acceptance tests (test agent, 06.12.2026; section "Red tests (MKC-34)").
 18. Done: the MKC-34 development agent's build and docs (sub-issues #514, #515; section "Development (MKC-34)").
-19. Next: the test agent's mutation pass (about 20 mutants, ruling A6).
+19. Done: the test agent's mutation pass (51 tried, 30 killed, 21 survived; with the gap tests 49 killed, 2 survived; section "Mutation pass (MKC-34)"; one question for the coordinator, E4).
+20. Next: the development agent, once the coordinator grants the gate slot: docs-fresh pass, one gate, the push, the PR.
 
 ## Recent log
+
+- **06.12.2026 16:27** Test agent (MKC-34): mutation pass on `258d358`: 51 tried, 30 killed, 21 survived; gap tests `test_e6_mutation_gaps.py` (19) and `test_e6_cli_mutation_gaps.py` (1) kill 19 of the 21; 2 survive (P16 equivalent; E4 a doc and code mismatch on `model_error`, a question for the coordinator). No real bug. All nine E6 files `79 passed in 19.32s`. Ready for gate.
 
 - **06.12.2026 15:55** Development agent (MKC-34): ruling A12 built: an image's input tokens are bounded by its pixels (ceil(width x height / 750), width and height from the PNG IHDR or the JPEG start-of-frame), its bytes only when the header can't be read; row 217 (A12, A14), row 218 (A13, A15), the runbook's cap bullet and the candidate file's Jev Router note updated. All seven E6 files `59 passed in 23.11s`. Ready for mutation.
 
