@@ -1326,6 +1326,64 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] `python scripts/check_containers.py` fails before the Dockerfile change and passes after.
   - [ ] The `image` job's grype step passes on the PR.
 
+### MKC-494: Image scan follow-ups from PR #493
+
+- **Goal:** the image that is published is the image that was scanned, and the MKC-492 rule cannot pass falsely.
+- **Scope (PR #493 review comments 7437797178 and 7437902923, non-blocking notes 1–5):** (1) the published backend image is built without a cached apt layer, or the pushed image is scanned; (2) `scripts/check_containers.py` needs update, upgrade and install in one `RUN`; (3) its docstring lists the rule; (4) ADR 002 names the reproducibility trade-off; (5) the frontend image is scanned, or why not is recorded. Lane G, wave 13, decisions 194 to 196; no sub-issues (ruling 9).
+- **Depends on:** MKC-492 (done).
+- **Interfaces:** `.github/workflows/ci.yml`'s backend build-push steps, `scripts/check_containers.py` (`backend_problems`), `scripts/check_workflows.py` (`build_cache_problems`), ADR 002, the runbook.
+- **Test:** red first: `backend/tests/test_check_containers_494.py`, `backend/tests/test_workflow_checks_494.py`; the development agent's `test_check_containers_494_dev.py`; the mutation pass's gap tests `test_mutation_gaps_494.py`.
+- **Success criteria:**
+  - [ ] The published backend image is scanned, or built without a cached apt layer.
+  - [ ] Items 2–5 done.
+- **As built (decisions 194 to 196):** both backend build-push steps set `no-cache-filters: runtime` and `check_workflows.py` holds it; `check_containers.py` reads the runtime stage's `RUN`s (continuations joined, `&&` split) and needs update, upgrade, the `postgresql-client-17` install and the lists' removal in order in one of them; the frontend image is not scanned (built only by Compose, never pushed or deployed; `npm audit` covers its packages). Mutation pass by the test agent before the first push (decision 162).
+
+### MKC-485: Public demo: per-visitor rate limit and limiter follow-ups
+
+- **Goal:** the public demo's rate limit counts each visitor apart and stays cheap under a flood.
+- **Scope (MKC-438's two-network check of 04.12.2026; PR #472 review comment 7423318350, notes 1, 3, 7 and 8):** (1) all visitors shared one bucket (k3s ServiceLB hid the visitor's address): `externalTrafficPolicy: Local` on k3s' Traefik service; (2) the limiter cleans at most once per window; (3) back-pointers on decision rows 155 and 157; (4) a test that the examples cache counts its expiry from before `compute`; (5) the examples alert no longer says the catalogue and the comparison "still show". Lane F, wave 13, decisions 197 to 199; no sub-issues.
+- **Depends on:** MKC-438 (done).
+- **Interfaces:** `mkc.api.public.RateLimiter._sweep(now)`, `ExamplesCache`; `deploy/vm/traefik-config.yaml`; `scripts/check_helm.py`; `DemoPage`.
+- **Test:** red first for 1's check, 2 and 5 (`backend/tests/public/test_public_limiter_sweep_485.py`, `backend/tests/test_check_helm_traefik_485.py`, `frontend/src/pages/demo/DemoPage.allfail.test.tsx`); 4 is `backend/tests/public/test_examples_cache_expiry_485.py` (green on the code, it kills MKC-438's mutation survivor 2); 1 live is the runbook's two-network check after the merge.
+- **Success criteria:**
+  - [ ] The two-network check's step 2 answers 200 (or the fix chosen is recorded with its reason).
+  - [ ] Items 2–5 done.
+- **As built (decisions 197 to 199):** `RateLimiter.allow` cleans the table through `_sweep` on a new window only when no cleanup ran in the last window, so the table holds at most two windows' clients (MKC-438's bound test now asserts two windows). `deploy/vm/traefik-config.yaml` is a k3s `HelmChartConfig` setting `service.spec.externalTrafficPolicy: Local`, held by `check_helm.py`; after the merge the user copies it to the VM by hand and the coordinator records the two-network check (runbook "Public demo"). The examples alert names only the examples' failure. Mutation pass by the test agent before the first push (decision 162).
+
+### MKC-486: E9 counts per-reply cap refusals; refusal trace test
+
+- **Goal:** the per-reply cap's refusals are counted everywhere and their trace path is tested.
+- **Scope (PR #468 review comment 7421919826, notes 1–2):** (1) `mkc.eval.e9.REFUSALS` was its own set and left out `reply_call_cap`: E9 imports `mkc.harness.tools.REFUSALS`; (2) a repo test that a `reply_call_cap` refusal's `ToolTrace` reaches `run_log` through the worker's real `Tracer.span_tool`. Lane H, wave 13, decision 201 (202 and 203 not used); no sub-issues (only item 1 needs code).
+- **Depends on:** MKC-437 (done).
+- **Interfaces:** `mkc.eval.e9.REFUSALS` is `mkc.harness.tools.REFUSALS`; `mkc.observability.Tracer`.
+- **Test:** `backend/tests/safeguards/test_mkc486_reply_cap_refusals.py`: item 1 red first; item 2's two guards were green on the code, so their red-first evidence is two recorded sabotage runs (lane H file).
+- **Success criteria:**
+  - [ ] E9 counts `reply_call_cap` refusals.
+  - [ ] A test pins the refusal trace in `run_log`.
+- **As built (decision 201):** `e9.py` imports the harness's refusal set and keeps no copy, so a new refusal code is counted without a second edit; item 2 needed no production change. Mutation pass by the test agent before the first push (decision 162).
+
+### MKC-490: Legal-reasons excerpt edge cases
+
+- **Goal:** the legal-reasons excerpt has no edge cases left.
+- **Scope (PR #489 review comment 7428661827, notes 1, 3 and 5):** (1) `excerpt("")` is `""` but whitespace-only text over the bound comes back whole: guard it; (2) a chunk without a heading line (the preamble block) loses its first line: keep it when it is not a heading; (3) the sentence split is slow on unnatural text (`("x"*450 + ". Der ") * 200`, 91,200 characters: 15.54 s): make it linear. Note 4 stays with MKC-365. Lane D, wave 13, decisions 210 to 212; no sub-issues (one function's edge cases in one file).
+- **Depends on:** MKC-394 (done).
+- **Interfaces:** `mkc.rag.excerpt.excerpt(text, query, limit=MAX_EXCERPT_CHARS)` unchanged.
+- **Test:** red first for 1–3 (`backend/tests/rag/test_excerpt_edge_cases.py`, `backend/tests/rag/test_excerpt_linear_marks.py`; 3 with a 2 s bound per call in a child process killed after 8 s).
+- **Success criteria:**
+  - [ ] Items 1–3 done.
+- **As built (decisions 210 to 212):** blank text of any length gives `""` (narrows decision 191's "a text that fits is unchanged"). The first line is left out only when it has a chunk heading's shape, read from the chunker's own patterns. `_is_end` reads only the word before a mark and the whitespace and lead-in before it, never the whole text before the mark, so the split is linear in every shape tried (the review's shape now takes 0.008 s). A period right after a line break now ends a sentence (decision 212 (3)). Mutation pass by the test agent before the first push (decision 162): 16 mutants, 12 killed at first, all 16 after the gap tests in `backend/tests/rag/test_excerpt_edge_mutation_gaps.py`.
+
+### MKC-497: Upgrade rule gaps from PR #496
+
+- **Goal:** the backend image's upgrade rule and runtime-stage reading have no known false pass left.
+- **Scope (PR #496 review comment 7439369183, non-blocking notes 1, 3 and 5):** (1) `scripts/check_containers.py` passed `--no-act`, `--recon`, `-o APT::Get::Simulate=true` and `apt-get install -y upgrade` (any word `upgrade` counted): refuse them, or list them in the known limits; (2) require `runtime` to be the backend Dockerfile's last stage; (3) the runbook bullet "When the scan fails on a package with a fix" says what to do. Lane G, wave 13, decisions 213 to 215; no sub-issues (one check script and one runbook bullet).
+- **Depends on:** MKC-494 (done).
+- **Interfaces:** `scripts/check_containers.py` (`backend_problems`, `_is_upgrade`, `_apt_subcommand`, `_stage_after_runtime`), the runbook, design row 195.
+- **Test:** red first: `backend/tests/test_check_containers_497.py` (test agent) and `backend/tests/test_check_containers_497_dev.py` (the development agent's spellings).
+- **Success criteria:**
+  - [ ] Items 1–3 done.
+- **As built (decisions 213 and 214; 215 not used):** the upgrade's words are shell-unquoted and long options matched in any case; the upgrade is `apt-get` whose sub-command is `upgrade`, `dist-upgrade` or `full-upgrade`, with `-y`, no simulate, download-only, stop, help or version flag (also with `=value`), no cluster of short flags and no `-o` setting (`-o X`, `-oX`, `-o=X`, `--option`) of `APT::Get::Simulate` and its kin (any value); a `FROM` after the runtime stage fails, indented or not; the runbook lists rerun (a fix in trixie-security), a base digest bump (a newer digest with the fix) or wait. Known limits in decision 213 (4). No mutation pass (one check script, decision 162).
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |

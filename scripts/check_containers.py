@@ -4,6 +4,22 @@
   numeric non-root user, takes the build argument `MKC_COMMIT` and sets it as env,
   and uses exec-form commands (so SIGTERM reaches the process).
 - MKC-11.2: the runtime stage installs `postgresql-client-17` (pg_dump for `mkc-backup`).
+- MKC-492/494: the runtime stage (the stage `FROM ... AS runtime`, up to the next `FROM`) takes
+  Debian's security updates. One `RUN` (backslash continuations joined) holds, among its
+  `&&`-separated commands and in this order: `apt-get update`, an upgrade, the
+  `postgresql-client-17` install, and `rm -rf /var/lib/apt/lists/*`. MKC-497: the upgrade is
+  `apt-get` (its words shell-unquoted first; long options in any case; `-o X`, `-oX`, `-o=X`,
+  `--option X`, `--option=X` are settings) whose sub-command (the first word that is not an
+  option or an option's value) is
+  `upgrade`, `dist-upgrade` or `full-upgrade`, with the word `-y`, none of `--dry-run`, `-s`,
+  `--simulate`, `--just-print`, `--no-act`, `--recon`, `-d`, `--download-only`, `--print-uris`,
+  `--assume-no`, `--no-download`, `--trivial-only`, `-h`, `--help`, `-v`, `--version` (also with
+  `=value`), no cluster of short flags (`-qs`), and no `-o`/`--option` setting of `APT::Get::`
+  `Simulate`, `Download-Only`, `Assume-No`, `Trivial-Only`, `Download` or `Print-URIs` (any value).
+  An `echo` of the text, an upgrade in a `RUN` of its own, an upgrade in the builder only,
+  `apt-get install -y upgrade`, or a Dockerfile without the `AS runtime` marker fails.
+- MKC-497: the runtime stage is the Dockerfile's last stage (no `FROM` after it, indented or not):
+  the last stage is the image that is built, scanned and pushed.
 - `backend/.dockerignore` keeps `.env*`, `.venv`, caches and tests out of the build context.
 - `compose.yaml` has the services db, api, worker and frontend, and is the only Compose file.
 - `frontend/Dockerfile` pins its base images by digest and runs as non-root;
@@ -15,6 +31,7 @@ Usage: python scripts/check_containers.py  (exit code 0 = ok, 1 = problems)
 """
 
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -32,10 +49,133 @@ PINNED = re.compile(r"@sha256:[0-9a-f]{64}$")
 COPY_FROM_IMAGE = re.compile(r"^COPY\s+--from=(\S+)", re.I | re.M)
 USER = re.compile(r"^USER\s+(\S+)\s*$", re.I | re.M)
 SHELL_FORM = re.compile(r"^(CMD|ENTRYPOINT)\s+[^\[\s]", re.I | re.M)
+RUNTIME_FROM = re.compile(r"^FROM\s+.*\s+AS\s+runtime\s*$", re.I | re.M)
+# MKC-497: apt-get's flags that make an upgrade simulate, download or print only, or stop it
+# (`--help` and `--version` print and exit). Matched by the name before any `=`.
+SIMULATE_FLAGS = {"--dry-run", "-s", "--simulate", "--just-print", "--no-act", "--recon",
+                  "-d", "--download-only", "--print-uris", "--assume-no", "--no-download",
+                  "--trivial-only", "-h", "--help", "-v", "--version"}
+# apt-get options that take the next word as their value (`-o X`, `--option X`).
+VALUE_OPTIONS = {"-o", "--option", "-c", "--config-file", "-t", "--target-release",
+                 "--default-release", "-a", "--host-architecture"}
+# A `-o` setting that can make the run install nothing, refused whatever its value.
+NO_INSTALL_SETTINGS = {"apt::get::simulate", "apt::get::download-only", "apt::get::assume-no",
+                       "apt::get::trivial-only", "apt::get::download", "apt::get::print-uris"}
+UPGRADES = {"upgrade", "dist-upgrade", "full-upgrade"}
+
+
+def _runtime_stage(text: str) -> str | None:
+    """The text of the stage `FROM ... AS runtime`, up to the next FROM (None if missing)."""
+    start = RUNTIME_FROM.search(text)
+    if not start:
+        return None
+    rest = text[start.end():]
+    following = re.search(r"^FROM\s", rest, re.I | re.M)
+    return rest[:following.start()] if following else rest
+
+
+def _stage_after_runtime(text: str) -> bool:
+    """True when a FROM line follows the `FROM ... AS runtime` line (MKC-497)."""
+    start = RUNTIME_FROM.search(text)
+    return bool(start and re.search(r"^FROM\s", text[start.end():], re.I | re.M))
+
+
+def _join_continuations(text: str) -> str:
+    return re.sub(r"\\[ \t]*\n", " ", text)
+
+
+def _run_commands(stage: str) -> list[list[list[str]]]:
+    """Each RUN of a stage as its `&&`-separated commands, each command as its words."""
+    runs = re.findall(r"^RUN\s+(.*)$", _join_continuations(stage), re.I | re.M)
+    return [[cmd.split() for cmd in run.split("&&")] for run in runs]
+
+
+def _apt_options(words: list[str]) -> tuple[str | None, list[str], list[str]]:
+    """apt-get's sub-command (None if there is none), its `-o` settings and its other flags."""
+    command: str | None = None
+    settings: list[str] = []
+    flags: list[str] = []
+    rest = iter(words[1:])
+    for word in rest:
+        # apt matches long options without regard to case (PR #504 review, F3).
+        name = word.lower() if word.startswith("--") else word
+        if name in VALUE_OPTIONS:
+            value = next(rest, "")
+            if name in ("-o", "--option"):
+                settings.append(value)
+        elif name.startswith("--option="):
+            settings.append(word[len("--option="):])
+        elif name.startswith("-o"):
+            # `-oX` and apt-get's own synopsis spelling `-o=X` (F1).
+            settings.append(word[2:].removeprefix("="))
+        elif name.startswith("-"):
+            flags.append(name)
+        elif command is None:
+            command = word
+    return command, settings, flags
+
+
+def _apt_subcommand(words: list[str]) -> str | None:
+    """The first word after `apt-get` that is neither an option nor an option's value."""
+    return _apt_options(words)[0]
+
+
+def _refused_flag(flag: str) -> bool:
+    """A no-install flag (`--simulate`, `--simulate=true`), or a cluster of short flags.
+
+    A cluster (`-qs`, `-yd`) may hide a simulate or download-only letter, so any single-dash
+    word of more than one letter is refused (also the harmless `-qq`, `-tstable`).
+    """
+    name = flag.split("=", 1)[0]
+    return name in SIMULATE_FLAGS or (not name.startswith("--") and len(name) > 2)
+
+
+def _is_upgrade(words: list[str]) -> bool:
+    """A real `apt-get upgrade`/`dist-upgrade`/`full-upgrade -y` run (MKC-497).
+
+    The sub-command counts, not any word `upgrade` (`apt-get install -y upgrade` fails); a
+    flag or `-o` setting that only simulates or downloads fails. The words are shell-unquoted
+    first, as apt gets them (`'-s'`, `"--simulate"`, `\\-s` are `-s`; F2); an unbalanced quote
+    fails.
+    """
+    try:
+        words = shlex.split(" ".join(words))
+    except ValueError:
+        return False
+    if words[:1] != ["apt-get"] or "-y" not in words:
+        return False
+    command, settings, flags = _apt_options(words)
+    keys = {setting.split("=", 1)[0].lower() for setting in settings}
+    return (command in UPGRADES and not keys & NO_INSTALL_SETTINGS
+            and not any(_refused_flag(flag) for flag in flags))
+
+
+def _apt_run_ok(commands: list[list[str]]) -> bool:
+    """update, upgrade, the postgresql-client-17 install and the lists' removal, in order.
+
+    A piece with a quote left open means the `&&` split cut through a quoted string
+    (`echo "x && apt-get upgrade -y"`), so that RUN is not read as the apt RUN.
+    """
+    if any(" ".join(words).count(q) % 2 for words in commands for q in "\"'"):
+        return False
+    steps = [
+        lambda w: w[:2] == ["apt-get", "update"],
+        _is_upgrade,
+        lambda w: w[:2] == ["apt-get", "install"] and "postgresql-client-17" in w,
+        lambda w: w == ["rm", "-rf", "/var/lib/apt/lists/*"],
+    ]
+    index = 0
+    for words in commands:
+        if index < len(steps) and steps[index](words):
+            index += 1
+    return index == len(steps)
 
 
 def _lines(text: str) -> str:
-    return "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    """The non-comment lines, leading whitespace stripped: Docker ignores it before an
+    instruction, so an indented `FROM` is still a stage (MKC-497, PR #504 review note 1)."""
+    return "\n".join(line.lstrip() for line in text.splitlines()
+                     if not line.lstrip().startswith("#"))
 
 
 def _base_problems(rel: str, text: str, min_stages: int) -> list[str]:
@@ -79,16 +219,27 @@ def backend_problems(root: Path) -> list[str]:
         found.append(f"{rel}: needs 'ENV MKC_COMMIT=${{MKC_COMMIT}}'")
     # MKC-11.2: mkc-backup runs pg_dump; it must match the server's major version
     # (Supabase runs Postgres 17), and only the client package, without recommends.
-    runtime = text.split("AS runtime", 1)[-1]
-    if not re.search(r"apt-get install\b[^\n]*--no-install-recommends[^\n]*\bpostgresql-client-17\b",
-                     runtime):
+    runtime = _runtime_stage(text)
+    if runtime is None:
+        found.append(f"{rel}: no stage 'AS runtime'; the runtime stage must install "
+                     "postgresql-client-17 and run the apt upgrade")
+    elif not re.search(r"apt-get install\b[^\n]*--no-install-recommends[^\n]*"
+                       r"\bpostgresql-client-17\b", _join_continuations(runtime)):
         found.append(f"{rel}: the runtime stage must install postgresql-client-17 "
                      "(apt-get install --no-install-recommends) for mkc-backup")
+    # MKC-497: no `target` is set, so the last stage is the image that is built and scanned;
+    # a stage after runtime would escape the rules below and the cache filter.
+    if runtime is not None and _stage_after_runtime(text):
+        found.append(f"{rel}: the runtime stage must be the last stage (the built image); "
+                     "a FROM follows 'AS runtime'")
     # MKC-492: the pinned base image lags Debian's security fixes (OpenSSL 3.5.9 with High
     # CVEs fixed in 3.5.10); the runtime stage takes them, so grype's scan can pass.
-    if not re.search(r"apt-get upgrade -y\b", runtime):
-        found.append(f"{rel}: the runtime stage must run 'apt-get upgrade -y' "
-                     "(Debian's security updates) before the image is scanned")
+    # MKC-494: update, upgrade and install in one RUN, in that order, before the lists go.
+    if runtime is not None and not any(_apt_run_ok(cmds) for cmds in _run_commands(runtime)):
+        found.append(f"{rel}: the runtime stage needs one RUN with 'apt-get update', then "
+                     "'apt-get upgrade -y' (a real run: no simulate or download-only flag), "
+                     "then the postgresql-client-17 install, then 'rm -rf /var/lib/apt/lists/*' "
+                     "(Debian's security updates, before the image is scanned)")
     found += _ignore_problems(
         BACKEND_DOCKERIGNORE.as_posix(),
         root / BACKEND_DOCKERIGNORE,

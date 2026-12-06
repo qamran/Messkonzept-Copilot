@@ -25,7 +25,9 @@ def test_a_new_address_drops_the_windows_that_are_over() -> None:
     assert set(limiter._windows) == {"newcomer"}
 
 
-def test_one_off_addresses_never_hold_more_than_one_window() -> None:
+def test_one_off_addresses_never_hold_more_than_two_windows() -> None:
+    """MKC-485 (ruling 3) cleans at most once per window, so the table may hold the windows
+    of up to two windows' worth of addresses (MKC-438 pinned one)."""
     limiter, now = clocked()
     largest = 0
     for second in range(600):  # one new address per second for ten minutes
@@ -33,7 +35,7 @@ def test_one_off_addresses_never_hold_more_than_one_window() -> None:
         assert limiter.allow(f"visitor-{second}") is True
         largest = max(largest, len(limiter._windows))
 
-    assert largest <= WINDOW_SECONDS + 1
+    assert largest <= 2 * WINDOW_SECONDS + 1
 
 
 def test_a_cleanup_keeps_a_refused_client_refused() -> None:

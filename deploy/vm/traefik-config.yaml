@@ -1,0 +1,15 @@
+# MKC-485 (decision 198): k3s' Traefik keeps the visitor's address, so the public demo's
+# rate limit counts each visitor apart. Copied by hand to
+# /var/lib/rancher/k3s/server/manifests/traefik-config.yaml on the VM (runbook "Public demo");
+# k3s merges valuesContent into its packaged Traefik chart and redeploys Traefik.
+# `service.spec` is the Traefik chart's map of extra Service spec entries (values.yaml).
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    service:
+      spec:
+        externalTrafficPolicy: Local

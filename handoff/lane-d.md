@@ -1,18 +1,105 @@
 # Lane D: RAG
 
-**Last updated:** 05.12.2026, 01:52
+**Last updated:** 06.12.2026, 10:02
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` (merged, PR #216) → `MKC-51` (merged, PR #358) → `MKC-367` (merged, PR #385) → `MKC-52` (merged, PR #427) → `MKC-392` (merged, PR #476) → `MKC-394` (wave 12, now)
-- **Branch and worktree:** `mkc-394-legal-reasons-specific` in `mkc-lanes\lane-d` (cut from `main` `7c25b82`); lane DB `mkc_lane_d`
-- **Owns (wave 12 grants, MKC-394):** `backend/src/mkc/rag/` (answer, retrieval ranking); the advisor route's lines that pass the recommended concept to the legal reasons; wherever the legal reasons render in the frontend (`frontend/src/components/advisor/WhyPanel.tsx`, `frontend/src/lib/why.ts`; `frontend/src/pages/advisor/**`); their tests (new files; changes to existing tests only with a reason in the PR body); ADR 004 if a decision changes it; the runbook's legal-reasons section (in place); design section 18 rows 191–193; the backlog's MKC-394 entry; this file
-- **Decision numbers:** 191–193 (wave 12, MKC-394; unused ones marked "not used"); 185–187 (wave 12, MKC-392); 152–154 (wave 11); 135–137 (wave 10); 127–129 (wave 9)
+- **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` (merged, PR #216) → `MKC-51` (merged, PR #358) → `MKC-367` (merged, PR #385) → `MKC-52` (merged, PR #427) → `MKC-392` (merged, PR #476) → `MKC-394` (merged, PR #489) → `MKC-490` (wave 13, now)
+- **Branch and worktree:** `mkc-490-excerpt-edge-cases` in `mkc-lanes\lane-d` (cut from `main` `b01c0d7`); lane DB `mkc_lane_d`
+- **Owns (wave 13 grants, MKC-490, ruling D4):** `backend/src/mkc/rag/excerpt.py` (and its caller only if a signature must change); new test files under `backend/tests/`; design section 18 rows 210–212 and a back-pointer on row 191 (D8); the backlog's MKC-490 entry; this file
+- **Decision numbers:** 210–212 (wave 13, MKC-490; unused ones marked "not used"); 191–193 (wave 12, MKC-394); 185–187 (wave 12, MKC-392); 152–154 (wave 11); 135–137 (wave 10); 127–129 (wave 9)
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 
-- `MKC-394` (`#394`), legal reasons short and specific to the concept (wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-394)"). Development agent: sub-issues `#481` (MKC-394.1, item 2), `#482` (MKC-394.2, item 3), `#483` (MKC-394.3, item 1), `#484` (MKC-394.4, docs); code and docs built (see "Built (MKC-394, development agent)"). Test agent: mutation pass done (see "Mutation pass (MKC-394)"). Pushed, PR open. Review round 1 (Fable, comment 7428661827): FAIL on F1 (tests only); fixed by the test agent (see "Review round 1 (MKC-394)"), gated, pushed once; `#394` and `#481`–`#484` back in Testing; next: the re-review.
+- `MKC-490` (`#490`), legal-reasons excerpt edge cases (wave 13 coordinator issue MKC-495; PR #489 review comment 7428661827 notes 1, 3 and 5). Test agent: red tests committed (see "Red tests (MKC-490)"). Development agent: items 1–3 built, every red test green (see "Built (MKC-490, development agent)"). Test agent: mutation pass done (see "Mutation pass (MKC-490)"). Development agent: full gate at `67c4d90` passed; pushed, PR opened (06.12.2026 09:24, GitHub `createdAt`), `#490` in `Testing`. The coordinator merged `main` (PR #503) into the branch at `1a70ee0` (conflicts only in design section 18 and the backlog, both sides kept); its full gate: `4067 passed, 5 skipped, 24 deselected, 7 warnings in 669.43s (0:11:09)`; CI green on the PR. Next: the review (Fable).
+
+### Coordinator rulings (lane brief MKC-490, 06.12.2026)
+
+Rules (all lanes; `AGENTS.md` wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket and the review comment it cites.
+2. This file is the only restart file the lane writes. Its header names the ticket; the rules and rulings are copied here. Update it in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc, another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency without asking the coordinator.
+5. Commits: `MKC-<n>: <summary>`, a short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines. Check the owner is `qamran/`. Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install`. If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest <paths> -q -p no:cacheprovider`. Only the tests needed; the full suite runs in the gate.
+8. Never run `bash scripts/pre_pr.sh` until the coordinator says this lane holds the gate slot (a docs-only gate needs no slot).
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran`.
+10. Questions go to the coordinator in the final report, never to the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (this lane's block), the matching ADR if any, the runbook if behaviour it describes changes, and the backlog's entry for the ticket.
+12. Role order (decision 162): the test agent's red tests, then the development agent (sub-issues only if the ticket has more than one separable item; otherwise "no sub-issues" with the reason here and in the PR body), then the test agent's mutation pass, then the gate (when granted), the PR and `Testing`.
+
+Lane D rulings:
+
+- D1. Item 1: `excerpt("")` and whitespace-only text never come back over the bound (pick: return `""` for blank text).
+- D2. Item 2: the first line is dropped only when it is a heading line (the chunker's heading shape); a preamble chunk keeps it.
+- D3. Item 3: linear time. The test uses `("x"*450 + ". Der ") * 200` with a time bound well above the fixed run's time (e.g. 2 s) and fails on today's code.
+- D4. Grants: `backend/src/mkc/rag/excerpt.py` (and its caller only if a signature must change), new test files under `backend/tests/`, design section 18 rows from 210, the backlog's MKC-490 entry, this file. Note 4 of the review stays with MKC-365 (no change here).
+- D5. Mutation pass: about 15 mutants.
+
+Coordinator answers to the development agent (06.12.2026, after red head `5e1e809`):
+
+- D6. Short blank text gives `""` too; this narrows MKC-394's "a text that fits is returned unchanged" rule. Recorded in the docstring and the decision row (from 210), naming the decision it amends (191).
+- D7. Keep the two extra slow shapes (`" 5."`, `" Nr."`): "linear" means every input shape; fix `_LIST_NUMBER` as well if needed.
+- The red commit `2798ecf` (214 lines by the gate's count) is disclosed in the PR body.
+
+Coordinator answer after the mutation pass (06.12.2026, head `e64110a`; gate slot granted to lane D):
+
+- D8. Yes to the development agent's question: design row 191 gets a one-line back-pointer naming decisions 210, 211 and 212.
+
+### Red tests (MKC-490)
+
+Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest tests/rag/test_excerpt_edge_cases.py -q -p no:cacheprovider`. Output before the red commit: `13 failed, 5 passed in 24.36s`; at the red head `13 failed, 5 passed in 24.38s`. Red tests in `2798ecf` (207 insertions, 7 deletions by `git show --stat`: over 200 lines, to be disclosed in the PR body); the follow-up commit after it corrects two counts (the no-break text, the body's length) and is the red head. `ruff check`, `ruff format --check` and `mypy` on the file are clean.
+
+- `backend/tests/rag/test_excerpt_edge_cases.py` (18 tests).
+- Item 1 (D1; 8 tests): seven blank texts (500 spaces, 450 newlines, 600 mixed whitespace characters, 401 no-break spaces, one space, one newline, three mixed characters) must give `""`. Red: each comes back whole (`assert 500 == 0`; the no-break text `assert 401 == 0`). Guard, green: `excerpt("")` is `""`.
+- Item 2 (D2; 7 tests): a chunk without a heading line (first line "Dieses Gesetz regelt den Stromspeicher im Messstellenbetrieb.", then six non-matching sentences, 479 characters in all) keeps its matching first line; with no match the excerpt leads with the first line ("Eingangsformel des Gesetzes."); a first line that wraps a sentence onto the second line comes back as one sentence. Red: all three give the second line onward only. Guards, green: a heading line `§ 9 Stromspeicher`, `§ 14a Steuerung von Stromspeichern`, `§§ 7 bis 9 Stromspeicher` or `2.1 Stromspeicher` (the chunker's `law` and `sections` heading shapes) stays out, and the excerpt starts with the body.
+- Item 3 (D3; 3 tests): `excerpt((("x" * 450) + joint + " Der ") * 200, "Stromspeicher")` for `joint` = `"."` (the review's shape, 91,200 characters), `" 5."` (a number before the period) and `" Nr."` (an abbreviation) runs in a child process (`sys.executable -c`), killed after 8 s; the child's own `perf_counter` time must be under 2 s, and its excerpt not empty and within the bound. One child run by hand without the kill on today's code: exit 0, `TOOK 16.673 91200`, 17.32 s wall time with `uv run` (start-up well inside the 8 s kill). Red: each child is killed (`did not finish within 8.0s (killed after 8.0s): not linear`). Measured by hand on today's code: 15.97 s (number) and 15.54 s (abbreviation); the review measured 15.54 s for its shape.
+
+### Pinned interfaces (MKC-490)
+
+- `mkc.rag.excerpt.excerpt(text, query, limit=MAX_EXCERPT_CHARS)` unchanged. Blank `text` (`not text.strip()`) gives `""`.
+- A first line is a heading when it has the chunker's heading shape (`mkc.rag.chunking`: `_PARAGRAPH` for `law`, `_SECTION` within `_SECTION_MAX_LINE` for `sections`); how the excerpt tells it is free. Otherwise the whole text is split into sentences.
+- Linear time is tested by behaviour only (the 2 s bound on 91,200 characters); how is free.
+
+### For the development agent (MKC-490)
+
+- The three slow shapes all go through `_is_end`: `_LAST_WORD` (`(\S+)$`) is searched over the whole text before each period, and so is `_LIST_NUMBER` (also anchored at `$`). Searching a long run of non-space characters that way is quadratic.
+- The existing tests of `mkc.rag.excerpt` (`test_legal_excerpt.py`, `test_excerpt_more.py`, `test_legal_specific_mutation_gaps.py`) must stay green.
+
+### Built (MKC-490, development agent)
+
+- **No sub-issues:** the three items are edge cases of one function in one file (`mkc/rag/excerpt.py`), tested in one test file; they are not separable work.
+- **Item 1 (D1, D6; decision 210):** `excerpt` returns `""` for blank text (`not text.strip()`: any length, no-break spaces included) before the length check.
+- **Item 2 (D2; decision 211):** the first line is left out only when `_is_heading` says it has a chunk heading's shape, read from `mkc.rag.chunking`'s `_PARAGRAPH`, `_SECTION` and `_SECTION_MAX_LINE` (imported, not copied; `chunking.py` unchanged). Known limit (in the decision): a preamble first line with a heading's shape ("1. Januar 2025 …") is still left out.
+- **Item 3, own red test (D7):** `backend/tests/rag/test_excerpt_linear_marks.py` (5 tests at first, 11 now): the test agent's three shapes have 200 marks each, so a fix still quadratic in the number of marks would pass them. Five texts with 8,000 to 30,000 marks (`"Ok. "`, `"ist 5. Der "`, `"Nr. Der "`, `"am 1. Januar. "`, `"Der Stromspeicher. "`), each in a child process killed after 8 s, bound 2 s. On the code before the fix: `5 failed in 40.43s` (each killed after 8 s).
+- **Item 3 (D3, D7; decision 212):** `_is_end` scans back from the mark over the word before it (`_skip_back`), and for a number over the whitespace before that word, then runs `_LIST_NUMBER` from at most `_LIST_LEAD` (4) characters before that whitespace to the mark (`search(body, pos, at)`); `_LAST_WORD` and the `body[:at]` slice are gone. Which periods end a sentence is unchanged with one exception: a period right after a line break (`"Nr\n. Der"`) now ends a sentence (the old `(\S+)$` also matched before one trailing newline and read "Nr" across it; the scan back stops at the whitespace, as for `"Nr . Der"`); kept, not copied (decision 212 (3)). Otherwise `sentences` gave the old code's result on 200,000 random texts of the abbreviation, list-number and date shapes (a throwaway check in the scratchpad, not committed). Six more tests in the same file pin the list number's lead-in (as before: `"Es sind 5. Netz"`, `"Es xoder 5. Der"`, `"Es gilt, 5. Der"`, `" 5. Der"`, `"5. Der"`) and the line-break case: 11 tests in the file. The review's shape now takes 0.008 s in-process (number 0.002 s, abbreviation 0.002 s).
+- **Docs:** design section 18 rows 210, 211 and 212 (the whole block used); the backlog's new `### MKC-490` entry. The runbook's and ADR 004's excerpt lines stay true (they describe neither blank text, the heading line nor the split's speed): not changed. Row 191 ends with a one-line back-pointer naming decisions 210, 211 and 212 (D8); rows 210 and 211 name what they narrow and correct in it.
+- **The test agent's red tests are unchanged:** `git diff 5e1e809 -- backend/tests/rag/test_excerpt_edge_cases.py` is empty.
+- **Checks at `c137316`** (from `backend/`, lane DB): `tests/rag` (below, "Recent log"); `ruff check`, `ruff format --check` and `mypy` on `src/mkc/rag/excerpt.py` and `tests/rag/test_excerpt_linear_marks.py` clean. No test outside `tests/rag` names the excerpt (`grep -rl excerpt backend/tests`: only `tests/rag` files).
+- **For the mutation pass:** files to run per mutant: `tests/rag/test_excerpt_edge_cases.py`, `test_excerpt_linear_marks.py`, `test_legal_excerpt.py`, `test_excerpt_more.py`, `test_legal_specific_mutation_gaps.py`. New logic: the blank check in `excerpt`, `_is_heading` and its use, `_skip_back`, the new `_is_end` and `_LIST_LEAD`.
+
+### Mutation pass (MKC-490)
+
+Sixteen hand mutants on `backend/src/mkc/rag/excerpt.py` at `c137316` (ruling D5: about 15), one at a time, each applied by a throwaway script in the scratchpad and reverted (`git checkout -- src/mkc/rag/excerpt.py`); none committed. Files run per mutant (`-x`): `tests/rag/test_excerpt_edge_cases.py`, `test_excerpt_linear_marks.py`, `test_legal_excerpt.py`, `test_excerpt_more.py`, `test_legal_specific_mutation_gaps.py` (and, after it existed, the gap file). Baseline: `49 passed in 3.41s`.
+
+- Before the gap tests: 16 tried, 12 killed, 4 survived. After: 16 tried, 16 killed, 0 survived.
+- Blank guard (item 1): B1 the check only for empty text (`not text`): killed. B2 the check after the length check: killed.
+- `_is_heading` and its use (item 2): H1 every first line a heading: killed. H2 no `law` paragraph heading: killed. H3 no section heading: killed. H4 no `_SECTION_MAX_LINE` bound: survived, killed by the gap test. H5 the bound `<` instead of `<=`: survived, killed by the gap test. H6 the heading checked on the whole text, not the first line: killed.
+- `_skip_back` and the new `_is_end` (item 3): E1 `_skip_back` stops one character short of the text start (`at > 1`): survived (no test had an abbreviation at the very start), killed by the gap test. E2 `_LIST_LEAD` = 3: killed. E3 `_LIST_LEAD` = 0: killed. E4 the window starts from the number, not from the whitespace before it: killed. E5 no whitespace skip before the number: killed. E6 the list-number search ends after the mark: killed. E7 the word before the mark loses its last letter: killed. E8 only one whitespace character skipped before the number: survived (every test had one space), killed by the gap test.
+- Gap tests: `backend/tests/rag/test_excerpt_edge_mutation_gaps.py` (7 tests, green on the built code: `7 passed in 0.08s`): a numbered first line of 120 characters is a heading and one of 121 is body text (H4, H5); "Abs." and "Vgl." at the start of the text end no sentence (E1); a list number after two spaces, `" \n "` or two tabs continues its sentence (E8). The six excerpt files together: `56 passed in 5.23s`. `ruff check`, `ruff format --check` and `mypy` on the gap file clean.
+- Real bugs: none (each gap test passes on the built code; the survivors were untested behaviour, not wrong behaviour).
+
+### For the status doc (MKC-490)
+
+- MKC-490 (lane D, decisions 210–212): the legal-reasons excerpt's edge cases. Blank text gives an empty excerpt; only a heading line is left out of the sentences, so a preamble chunk keeps its first line; the sentence split is linear (the review's 91,200-character text: 15.54 s before, 0.008 s now).
+- No live call, no spend; checked on fixtures. No migration, no new setting, no new dependency.
+
+### MKC-394 (wave 12, merged as `feab982`, PR #489, 05.12.2026 02:11)
+
+- The legal reasons are short and specific to the concept (decisions 191–193). Its sections follow.
 
 ### Coordinator rulings (MKC-394, 05.12.2026)
 
@@ -413,10 +500,21 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-394: the re-review of the PR (Fable) after the round 1 fix.
+1. MKC-490: the review (Fable); `main` is merged in (`1a70ee0`) and CI is green.
 
 ## Recent log
 
+- **06.12.2026 10:02** Development agent: MKC-490 (`#490`): the coordinator merged `main` (PR #503) into the branch at `1a70ee0` (design section 18 and the backlog, both sides kept) and ran the full gate there: `4067 passed, 5 skipped, 24 deselected, 7 warnings in 669.43s (0:11:09)`; CI green on the PR. This file brought up to it. Next: the review.
+- **06.12.2026 09:24** Development agent: MKC-490 (`#490`): `bash scripts/pre_pr.sh` at `67c4d90`: exit 0, `4057 passed, 5 skipped, 24 deselected, 7 warnings in 734.92s (0:12:14)`; the coordinator told the gate is done. PR body checked (`pr_docs_report.py --body`: exit 0); pushed; PR opened 06.12.2026 09:24 (GitHub `createdAt` 08:24:35Z), assignee `qamran`; `#490` to `Testing`. GitHub: `CONFLICTING` with `main` (design section 18 and the backlog), expected; the coordinator merges `main` in at the merge turn. Next: the review.
+- **06.12.2026 09:10** Development agent: MKC-490 (`#490`): the coordinator granted the gate slot and answered yes (D8): design row 191 ends with a back-pointer naming decisions 210, 211 and 212. Docs-fresh pass: this file's Built list and the backlog's As built (the line-break change, the mutation result) brought up to the head. Next: the gate, the PR and `Testing`.
+- **06.12.2026 09:00** Test agent: MKC-490 (`#490`): mutation pass on `c137316`: 16 tried, 12 killed before and 16 after the gap tests `backend/tests/rag/test_excerpt_edge_mutation_gaps.py` (7 tests: H4, H5, E1, E8); no survivor left; no real bug (see "Mutation pass (MKC-490)"). The six excerpt files: `56 passed in 5.23s`.
+- **06.12.2026 08:54** Development agent: MKC-490 (`#490`): one change in which periods end a sentence found and kept (a period right after a line break, decision 212 (3)); six pins added to `test_excerpt_linear_marks.py` (11 tests); "For the status doc (MKC-490)" written. `tests/rag`: `391 passed, 2 deselected, 4 warnings in 50.41s`. Ready for the test agent's mutation pass.
+- **06.12.2026 08:48** Development agent: MKC-490 (`#490`): item 3: `_is_end` reads only the word before a mark and the lead-in before it (D3, D7, decision 212); decisions 210–212 and the backlog's MKC-490 entry written. `tests/rag`: `385 passed, 2 deselected, 4 warnings in 49.07s`. Ready for the test agent's mutation pass.
+- **06.12.2026 08:45** Development agent: MKC-490 (`#490`): item 3's own red test `backend/tests/rag/test_excerpt_linear_marks.py` (5 texts with many sentence marks, D7): `5 failed in 40.43s`.
+- **06.12.2026 08:43** Development agent: MKC-490 (`#490`): item 2: only a heading line is left out (D2, decision 211). `tests/rag/test_excerpt_edge_cases.py -k "not fast"`: `15 passed, 3 deselected in 0.07s`; with `test_legal_excerpt.py`, `test_excerpt_more.py` and `test_legal_specific_mutation_gaps.py`: `35 passed, 3 deselected in 2.06s`.
+- **06.12.2026 08:41** Development agent: MKC-490 (`#490`): no sub-issues (one function's edge cases, one file). Item 1: blank text gives `""` (D1, D6, decision 210); its 8 red tests: `8 passed, 10 deselected in 0.09s`. Answers D6 and D7 recorded.
+- **06.12.2026 08:37** Test agent: MKC-490 (`#490`): red tests committed in `2798ecf` (207 insertions, 7 deletions; over 200 lines, disclosed in the PR body). Two counts corrected from a clean run: the no-break blank text comes back whole (`assert 401 == 0`), and the test's body is 479 characters (the comment said 6 x 80). `tests/rag/test_excerpt_edge_cases.py`: `13 failed, 5 passed in 24.38s`. The commit with this entry is the red head.
+- **06.12.2026 08:33** Test agent: MKC-490 (`#490`): header switched to MKC-490 (branch `mkc-490-excerpt-edge-cases`, cut from `main` `b01c0d7`), the lane brief's rules and rulings D1–D5 recorded; MKC-394 recorded as merged (PR #489, merge commit `feab982`, 05.12.2026 02:11 from git). Red test `backend/tests/rag/test_excerpt_edge_cases.py` (items 1–3, 18 tests): `13 failed, 5 passed in 24.36s`.
 - **05.12.2026 01:52** Test agent: MKC-394 (`#394`): review round 1 (Fable, comment 7428661827) FAIL on F1 (tests only): no test made the concept load fail. New test `backend/tests/rag/test_legal_concept_load_never_fails.py` (2): with `recommended_concepts` moved out of the `try` `1 failed, 1 passed in 2.18s`, at the head `2 passed in 1.88s`. Answer 15 recorded (note 6); the runbook's and ADR 004's excerpt lines name the window case (note 2); notes 1, 3, 4, 5 under "Follow-ups". After it the one full gate, one push, `#394` and `#481`–`#484` back in Testing; next: the re-review.
 - **05.12.2026 01:22** Test agent: MKC-394 (`#394`): the coordinator's drift pass on the PR found answer 14's copy giving `1c8b4bb` as 225 lines; the gate counts 233 (225 insertions, 8 deletions); corrected. Docs only: a docs-only gate, one push; next: the review.
 - **05.12.2026 01:07** Test agent: MKC-394 (`#394`): this file in its final state for the first push; after it the one gate, the PR body checked with `--body`, the one push, the PR, `#394` and `#481`–`#484` in Testing; next: the review.
