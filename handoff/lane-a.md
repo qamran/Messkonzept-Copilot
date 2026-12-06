@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 23:57
+**Last updated:** 07.12.2026, 00:15
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -123,6 +123,7 @@ Image red run: an image built locally from this branch's base (`docker build -t 
 - A-7. The source-text check of the one resolver (no reader names `DEFAULT_PATH` or reads `lbs_file`) is accepted.
 - A-8. The docs-check wording is accepted: row 50 names MKC-523, `lbs_structure` and "empty"; one runbook paragraph names `lbs_structure`, `mkc-load-lbs` and "empty".
 - A-9. Granted: the development agent fixes both stale docstrings itself in one small commit, text only: `config.py`'s `lbs_file` (every reader of the Codeliste uses it, through `mkc.reference.lbs.lbs_path()`) and `models.py`'s `LbsStructureRow` (`mkc-load-lbs` loads through `lbs_path()`; the table stays empty in production, decision 50). Merge conflicts are the coordinator's.
+- A-10 (review round 1 of PR #530, comment 7466822464, finding 1; text only): the production-impact statement was incomplete. The failing `load_lbs()` call (`operations.py:216`) sits in the shared `_validate`, which `DocumentOps.check_draft` also runs, so in the deployed image (read from the code, production not checked) every review approve or edit returned 500 (reject unaffected), every record revision returned 500 (incl. the 19 imported records), and the review-queue entry swallowed it and listed validation as not run; each path needs the source PDF in the document store first (else 503). This PR fixes all three. Rewrite the PR body's "Production impact", this file's note and row 237's "before this" clause; then the docs-only gate, push, body update (a "Review round 1" line), `--pr 530`, #523 back to `Testing`. No mutation pass (no production logic).
 
 #### Development (MKC-523; development agent, 06.12.2026)
 
@@ -131,7 +132,7 @@ Image red run: an image built locally from this branch's base (`docker build -t 
 - **Test-agent tests:** none changed.
 - **Docs:** decision 50's row amended (MKC-523: `lbs_structure` stays empty until a ticket reads it, restore minimum 0); rows 237 (the resolver) and 238 (the table stays empty, option (b)) added, 239 "not used"; a runbook section "The Codeliste file and `lbs_structure` (MKC-523)" at the end; the backlog's MKC-523 entry has an "As built" list. `docs/adr`, the README and the Codeliste research note name neither `lbs_structure`, `mkc-load-lbs` nor `MKC_LBS_FILE` (grep); the research note names only the file `lbs_structures.yaml`, still right. Docs checks (`check_runbook`, `check_text_files`, `check_handoff`, `check_lanes`, `check_workflows`, `check_codeliste_note`, `check_restore_counts`, `check_agents`, `check_templates`, `check_secret_hygiene`) exit 0.
 - **Final runs (from `backend`):** the four red files, no image: `20 passed, 2 skipped in 2.99s`. The same with `MKC_TEST_IMAGE` naming a local image (`docker build -t mkc-backend:lane-a-523 backend`, built from the working tree whose `backend/` matches `cc28bbc`): `22 passed in 4.86s`. The image tests alone with the operator and advisor image tests (`tests/reference/test_lbs_in_image.py tests/extraction/test_image_operators.py tests/advisor/test_rules_in_image.py`): `6 passed in 3.37s`. The scratch image was removed afterwards.
-- **Note for the PR body (production impact):** in the deployed image, extraction's `validate_draft` could not load the Codeliste (`FileNotFoundError` on the venv path), and `mkc-load-lbs` could not either; the advisor was not affected (it read `MKC_LBS_FILE`). No production extraction is known to have run (the 19 Berlin records were extracted on the local Compose setup). The production image itself was not checked.
+- **Note for the PR body (production impact; rewritten for ruling A-10):** in the deployed image the one failing call, `load_lbs()` in `DocumentOps._validate` (`mkc.extraction.operations`), raised `FileNotFoundError` on the venv path. Read from the code (production not checked), it broke every path that runs that check: extraction's `validate_draft`; the review decision (`api/review.py`, approve or edit, through `harness/drafts.py::_check_request` and `check_draft`): a 500, with or without an override (a reject returns earlier and was not affected); the record revision (`api/catalogue.py::revise` through `revise_record` and `document_check`, `check_draft`): a 500, also for the 19 imported Berlin records; the review queue entry (`api/review.py::_entry`) swallowed the error and listed validation as not run. Each API path needs the source PDF in the document store first (else a 503 comes first), so whether production hit it is not known. `mkc-load-lbs` could not load the file either. The advisor was not affected (it read `MKC_LBS_FILE`). No production extraction is known to have run (the 19 Berlin records were extracted on the local Compose setup). This PR fixes all of these: they share the one `load_lbs()` call. The production image itself was not checked.
 - **Commits over 200 lines:** the test agent's red commit `7e4a390` (530 insertions, 9 deletions); the development commits are small (`cc28bbc` 45/18, `f20d4d6` 9/1, `a563199` 19/2).
 - **Other readers checked (grep of `backend/src`, `scripts`, `deploy` for `load_lbs(`, `load_lbs_source(` and `lbs_structures.yaml`):** the advisor's API, CLI and drafting call `load_lbs(lbs_path())`; `mkc.eval.gate` names the file only as a path prefix that selects the eval area; `scripts/build_lbs_yaml.py` writes the file. No other reader builds its own path.
 - **Doc-parsing tests** (`tests/test_workflow_checks_*.py`, `tests/test_check_*.py`, `tests/test_mutation_gaps_494.py`, `tests/test_late_stamps_wiring.py`, `tests/db/test_lbs_structure.py` and the four red files): `406 passed, 2 skipped in 28.93s`; `scripts/check_pre_pr.py` and `scripts/check_helm.py` exit 0.
@@ -835,9 +836,13 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 31. Done: the gate slot granted by the coordinator (`main` moved only by PR #527, other lanes' files: no merge of `main`); ruling A-9 built (`2e342a9`); docs-fresh pass against `7926b58` (the backlog's MKC-523 entry now names the gap-test file).
 32. Done: one full gate on `e2f985a`: exit 0, `4707 passed, 7 skipped, 31 deselected, 7 warnings in 942.47s (0:15:42)`; commits over 200 lines as the gate lists them: `7e4a390` 539 lines.
 33. Done: the docs-only gate on `6fefe2f` (exit 0, pytest carried from `e2f985a`); pushed; the PR opened 23:56 CET (GitHub `createdAt` 2026-12-06T22:56:57Z), assignee `qamran`, `Closes #523`; #523 `Testing` on project 1.
-34. Next: the coordinator's drift check and the Fable review.
+34. Done: PR #530 review round 1: FAIL (comment 7466822464, finding 1: the production-impact text); #523 back to `In progress`; ruling A-10.
+35. Done: A-10 built (text only: the PR body, this file's note, row 237).
+36. Next: the docs-only gate, push, the body update, `--pr 530`, #523 back to `Testing`; then the review's round 2.
 
 ## Recent log
+
+- **07.12.2026 00:15** Development agent (MKC-523): review round 1 of PR #530 FAIL (comment 7466822464, finding 1, text only); ruling A-10 copied and built: the production-impact text (PR body, this file's note, row 237) now names the review decision and the record revision (500 in the deployed image, read from the code) and the review-queue entry; production not checked. Next: the docs-only gate, push, body update, #523 back to `Testing`.
 
 - **06.12.2026 23:57** Development agent (MKC-523): docs-only gate on `6fefe2f` exit 0 (pytest carried from `e2f985a`); pushed; the PR opened 23:56 CET (GitHub `createdAt` 2026-12-06T22:56:57Z), assigned to `qamran`; #523 `Testing`. Next: the drift check and the review.
 
