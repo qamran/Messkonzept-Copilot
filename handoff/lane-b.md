@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 06.12.2026, 08:46
+**Last updated:** 06.12.2026, 08:47
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -57,6 +57,7 @@ Coordinator answers to the test agent's questions (06.12.2026, at the start of t
 - **Sub-issues:** #501 (MKC-488.1, item 1: the editable key, the page check B6, the operator B7, the runbook B9) and #502 (MKC-488.2, items 2 and 3: the provenance marker and the live count). Two, because item 1 spans the backend check, the form and the runbook, while items 2 and 3 are small frontend-only label and count fixes that stand alone. Both assigned to `qamran`, on the board, linked to #488, In progress.
 - **Item 2 (#502):** `marker(provenance: unknown)` gives "(stated)", "(inferred)" or "(provenance missing)" (decision 209).
 - **Item 3 (#502):** `RecordsPanel` counts a record as invalid by its detail when the page has loaded it (`details[key].invalid`), else by the list's flag; the list item and the progress line use the same rule (decision 209).
+- **Own red tests (#501):** `backend/tests/catalogue/test_revise_key_fallbacks.py` (9; B6 and B7): seen red `5 failed, 4 passed in 9.35s` (the four green are guards: a committed record keeps its stored readable page or takes its item's page; another operator than the item's is refused; a document row wins over the fallbacks).
 - **Changed older tests (reasons for the PR body):** `frontend/src/lib/catalogue.marker.test.ts` (MKC-41): `''`, `Stated`, `printed`, `derived` now read "(provenance missing)", not "(inferred)" (item 2 changes that); its safety point (never stated) still holds.
 
 #### MKC-488 red tests (test agent, 06.12.2026)
