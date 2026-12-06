@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-497 upgrade rule gaps; MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 06.12.2026, 09:51
+**Last updated:** 06.12.2026, 10:21
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -40,7 +40,7 @@ Lane G rulings:
 
 ## In progress
 
-### MKC-497 (`#497`, `In progress`; review round 1 FAIL, the fix built)
+### MKC-497 (`#497`, `In progress`; review round 1 fix built, the gate next)
 
 - **Scope:** PR #496 review comment 7439369183, non-blocking notes 1, 3 and 5 (items 1–3 of the ticket).
 
@@ -613,6 +613,8 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **06.12.2026 10:21** Development agent (MKC-497): the coordinator granted the gate slot; docs-fresh pass over the fix's doc lines (row 213, row 214, the docstring, the backlog's "As built" line, this file) against the head: nothing drifted. The full gate runs on this commit.
+- **06.12.2026 10:21** Coordinator (MKC-497): merged `main` (PR #505, MKC-490) into the branch on top of `1ac3571` as `dc5b0c4` (10:21:14); conflicts only in design section 18 (rows 210–212 before 213–215) and the backlog (MKC-490 before MKC-497).
 - **06.12.2026 09:51** Development agent (MKC-497): G7's docs: row 213 ((0) unquoting and case, (3) `-o=X`, (4) `-o` settings outside the listed keys, `$VAR` and `; true` added; the quoted-value limit dropped), row 214 (indented `FROM`), the module docstring, the backlog's "As built" line and this file's "Known limits". Fix ready; no gate, no push.
 - **06.12.2026 09:49** Development agent (MKC-497): the review round 1 fix (G7) built red first: F1 `-o=X`, F2 shell-unquoting, F3 case-insensitive long options, note 1 indented `FROM`; `116 passed`. Docs next; no gate, no push until the slot is granted.
 - **06.12.2026 09:15** Coordinator (MKC-497): merged `main` (PR #503) into the branch as `4fc9599` (09:15:04). Review round 1 on `4fc9599`: FAIL (comment 7454628236: F1–F4 on item 1; items 2 and 3 met); `#497` back to `In progress`.
