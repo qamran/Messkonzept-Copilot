@@ -8,7 +8,12 @@ second approver. In order:
    reviser read (412);
 2. the revised body keeps the record's key and document (decision 140 (2)): its `number`,
    `operator` and `source.document` each equal the record's own value or the value of the
-   body it replaces, else 422; a revision never moves a record to another key;
+   body it replaces, else 422; a revision never moves a record to another key. The key may
+   be entered in `/review` when the stored body's can't be read (MKC-488, decision 207): a
+   committed record's `source.page` must then be its item's page or the stored body's page
+   (an imported record's page is checked against its document, below); the operator comes
+   from the document row, the stored body or the item's task, else from another record of
+   the same document, else from the `operator` table (decision 208);
 3. it is facts only (decision 104) and passes `validate_draft`'s code-only rules (the
    caller's `check`, `DocumentOps.check_draft`), else 422;
 4. under a row lock on the record, the hash is compared again (two revisers with one hash:
@@ -30,7 +35,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from mkc.db.models import Item, Messkonzept, MesskonzeptRevision
+from mkc.db.models import Item, Messkonzept, MesskonzeptRevision, Operator
 from mkc.db.models import SourceDocument as SourceDocumentRow
 from mkc.extraction.operations import DocumentOps
 from mkc.extraction.render import page_size
@@ -90,8 +95,11 @@ def revise_record(
             raise RevisionRefused(404, f"no catalogue record {revision.record_id}")
         _fresh(row, revision)
         stored = Stored(row.id, row.document_hash, row.concept_key, row.item_id, row.body)
-        operator = _document_operator(session, row.document_hash)
-    _check_key(revision.body, stored, operator)
+        task = _item_task(session, row.item_id)
+        operators = _operators(session, row, task)
+    _check_key(revision.body, stored, operators)
+    if stored.item_id is not None:
+        _check_page(revision.body, stored, task)
     problems = facts_only_problems(revision.body)
     if problems:
         message = "the body is not facts only (decision 104); remove the image or text block"
@@ -151,15 +159,73 @@ def _stored_value(body: Any, *path: str) -> Any:
     return body
 
 
-def _check_key(body: dict[str, Any], stored: Stored, operator: str | None) -> None:
+def _text(value: Any) -> str | None:
+    """A non-empty string, else None (decision 141: stored values are read leniently)."""
+    return value if isinstance(value, str) and value else None
+
+
+def _page(value: Any) -> int | None:
+    """A whole page of at least 1, else None (`True` is no page)."""
+    ok = isinstance(value, int) and not isinstance(value, bool) and value >= 1
+    return value if ok else None
+
+
+def _item_task(session: Session, item_id: int | None) -> Any:
+    item = session.get(Item, item_id) if item_id is not None else None
+    return item.task if item is not None else None
+
+
+def _operators(session: Session, row: Messkonzept, task: Any) -> list[str]:
+    """Decision 208: the operators a revision may name. The record key (document hash,
+    concept key) names none, so: the document row's, the stored body's and the item's task
+    `operator_id`; when none of them can be read, the readable operators of the other
+    records of the same document; when there is none either, every registered operator. So
+    a record is never left without an allowed operator (no invalid record needs a script)."""
+    own = {
+        _text(_document_operator(session, row.document_hash)),
+        _text(_stored_value(row.body, "operator")),
+        _text(_stored_value(task, "operator_id")),
+    }
+    found = sorted(o for o in own if o)
+    if found:
+        return found
+    siblings = session.scalars(
+        select(Messkonzept.body).where(
+            Messkonzept.document_hash == row.document_hash, Messkonzept.id != row.id
+        )
+    ).all()
+    found = sorted({o for o in (_text(_stored_value(b, "operator")) for b in siblings) if o})
+    if found:
+        return found
+    return list(session.scalars(select(Operator.id).order_by(Operator.id)).all())
+
+
+def _refuse_key(errors: list[dict[str, str]]) -> None:
+    if errors:
+        raise RevisionRefused(
+            422, {"message": "the revision does not match the record's key", "errors": errors}
+        )
+
+
+def _mismatch(name: str, value: Any, allowed: list[Any]) -> dict[str, str]:
+    return {
+        "code": "record_key_mismatch",
+        "message": f"{name} {value!r} is not this record's ({', '.join(map(str, allowed))}); a"
+        " revision never moves a record to another key or document",
+    }
+
+
+def _check_key(body: dict[str, Any], stored: Stored, operators: list[str]) -> None:
     """Decision 140 (2): the body keeps the record's key and document. Each field may hold
     the record's own value or the value of the body it replaces (a stored body names its
     document as the extractor wrote it, e.g. the operator id). Decision 141: the stored
     values are read leniently; only a non-empty string counts, so a list or an object in an
-    invalid stored body is no allowed value (never hashed, never a 500)."""
+    invalid stored body is no allowed value (never hashed, never a 500). `operators` holds
+    the allowed operators (decision 208, `_operators`). The same check serves a key entered
+    in `/review` for a stored body whose key can't be read (MKC-488, decision 207)."""
     fields = (
         ("number", body.get("number"), (stored.concept_key, _stored_value(stored.body, "number"))),
-        ("operator", body.get("operator"), (operator, _stored_value(stored.body, "operator"))),
+        ("operator", body.get("operator"), tuple(operators)),
         (
             "source.document",
             _stored_value(body, "source", "document"),
@@ -170,15 +236,22 @@ def _check_key(body: dict[str, Any], stored: Stored, operator: str | None) -> No
     for name, value, candidates in fields:
         allowed = sorted({a for a in candidates if isinstance(a, str) and a})
         if value not in allowed:
-            errors.append({
-                "code": "record_key_mismatch",
-                "message": f"{name} {value!r} is not this record's ({', '.join(allowed)}); a"
-                " revision never moves a record to another key or document",
-            })  # fmt: skip
-    if errors:
-        raise RevisionRefused(
-            422, {"message": "the revision does not match the record's key", "errors": errors}
-        )
+            errors.append(_mismatch(name, value, allowed))
+    _refuse_key(errors)
+
+
+def _check_page(body: dict[str, Any], stored: Stored, task: Any) -> None:
+    """Decision 207 (ruling B6): a committed record's `source.page` is its item's page (the
+    region `validate_draft` reads) or the stored body's readable page (the form shows that
+    page read-only when the key can be read); any other page is refused like a key field."""
+    candidates = (
+        _page(_stored_value(task, "page")),
+        _page(_stored_value(stored.body, "source", "page")),
+    )
+    allowed = sorted({p for p in candidates if p is not None})
+    value = _stored_value(body, "source", "page")
+    if _page(value) not in allowed:
+        _refuse_key([_mismatch("source.page", value, allowed)])
 
 
 # --- the check and the detail ------------------------------------------------------------
@@ -186,9 +259,10 @@ def _check_key(body: dict[str, Any], stored: Stored, operator: str | None) -> No
 
 def document_check(sessions: sessionmaker[Session], store: BlobStore) -> Checker:
     """`validate_draft`'s code-only rules on a revision, as on a queue edit. A committed
-    record is checked against its item's region; an imported record (no item) against the
-    whole page of the body's own `source.page` (decision 140 (1)). 503 without the PDF; 422
-    for a page the document does not have."""
+    record is checked against its item's region (its page was checked before, decision
+    207); an imported record (no item) against the whole page of the body's own
+    `source.page` (decision 140 (1)). 503 without the PDF; 422 for a page the document does
+    not have."""
 
     def check(body: dict[str, Any], stored: Stored) -> dict[str, Any]:
         try:
