@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 15:43
+**Last updated:** 06.12.2026, 15:49
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: red acceptance tests committed; red head `2cbb9a0` (see "Red tests (MKC-59)"). Development agent: building (sub-issues `#512`, `#513`; the coordinator's answers D7–D12 recorded).
+- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: red acceptance tests committed; red head `2cbb9a0` (see "Red tests (MKC-59)"). Development agent: built (sub-issues `#512`, `#513`; see "Built (MKC-59, development agent)"); ready for the test agent's mutation pass. Not pushed.
 
 ### Coordinator rulings (lane brief MKC-59, 06.12.2026)
 
@@ -79,6 +79,19 @@ Three commits, each over 200 lines (one test file each, to be disclosed in the P
 - The fakes: `tests.eval.e7_fixtures.judge_model` answers each call by the bound schema's field names; the tests' fakes read the chunk ids from the `<retrieved_passage>` JSON in the prompt, so the reranker must send each passage as `RetrievedChunk.as_prompt_data()`.
 - `tests.models.test_client.config()` maps every role of `ROLES` to `openrouter:a/cheap`, so the role must be in the `Role` literal before any rerank call works in a test.
 - The legal reasons have no model client today; the tests only pin that, called as today, they do not change with the switch on (see the questions in the final report).
+
+### Built (MKC-59, development agent)
+
+- **Sub-issues:** `MKC-59.1` (`#512`): `mkc.rag.rerank` (`rerank_strict` raises a `ModelError`, `rerank` falls back to the hybrid order with one warning naming the class; `permutation`; `Reranking`), `backend/prompts/rerank.v1.md`, the role `rerank` (OpenRouter `google/gemini-3.5-flash-lite`), `Settings.rag_rerank` and `Settings.rag_rerank_pool` (1 to 20, default 20), and `answer_why_sourced` with the switch on: `rerank.v1` read before any spend, the pool `max(MKC_RAG_RERANK_POOL, WHY_K)` fetched, reranked, cut to `WHY_K`, then the floor. `MKC-59.2` (`#513`): `run_e7(..., reranker=None, rerank_pool=None)`, `model_reranker(client)`, `e7_report`'s `reranked.*`, `rerank_delta.*`, `rerank_fallbacks` and note, `mkc eval e7 --rerank`.
+- **Where the reranker sits (D1):** before the floor's cut, as ruled: pool, rerank, cut to k, floor. So a failed rerank gives exactly the switch-off passages (the retriever's top k is a prefix of its pool), and the guard screens only what is sent. Cost: a passage below the floor that the reranker puts first takes a place and is dropped (`test_on_the_floor_applies_after_the_cut`).
+- **Own tests:** `backend/tests/rag/test_rerank_pool.py` (13: D7, D10, D12 on the product path, `WHY_K` set to 2) and `backend/tests/eval/test_e7_rerank_pool.py` (14: D7, D10, D12 in E7 and the command).
+- **Test agent's tests changed (for the PR body):** one pin in `backend/tests/eval/test_e7_rerank.py` (`test_the_reranker_gets_each_questions_hybrid_chunks_once`): the reranker now gets the hybrid pool (`retrieve(question, 20)`, here all six chunks), not the hybrid top 5; reason: coordinator ruling D7. The module docstring says the same; the hand table is unchanged (chunk 6 is last in both preferences). `git diff 2cbb9a0 --stat` on the four red files: only this file, 14 insertions and 4 deletions. "Pinned interfaces (MKC-59)" above keeps the test agent's original E7 line; D7 replaces its "the hybrid arm's own top `max(K_VALUES)`" with the pool.
+- **Commits over 200 lines (for the PR body):** `c2c60f25` (261 insertions, 1 deletion: one test file and this file) and `01d65859` (285 insertions, 5 deletions: one test file, the D7 pin, this file); the test agent's `ab794c5`, `1b09bf8` and `2cbb9a0` (above).
+- **Docs:** decisions 225 and 226 in design section 18 (227 not used); ADR 004 (the "Deferred" line points to MKC-59, an MKC-59 bullet); the runbook's E7 options and a new section "Reranker (MKC-59)"; the backlog's MKC-59 entry synced with the amended issue; `answer.py`'s and `e7.py`'s module docstrings. The backend `Dockerfile` already copies `prompts` (`COPY prompts ./prompts`, `MKC_PROMPTS_DIR=/app/prompts`), so `rerank.v1.md` ships with no change. No migration, no new dependency, no live call.
+
+### For the status doc (MKC-59)
+
+- MKC-59 (lane D, wave 14, decisions 225 and 226; amends decision 23): a reranker behind `MKC_RAG_RERANK` (off by default) in "ask why": a pool of `MKC_RAG_RERANK_POOL` (20) hybrid candidates, one `rerank` call through `ModelClient`, cut to five, then the floor; any model error keeps the hybrid order. `mkc eval e7 --rerank` reports the reranked arm and its delta on fakes. The live delta and the switch's default are MKC-365's. No live call, no spend.
 
 ### MKC-490 (wave 13, merged as `7e77bf2`, PR #505, 06.12.2026 10:20)
 
@@ -570,10 +583,12 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-59: the development agent builds against the red tests and rulings D7–D12 (sub-issues `#512`, `#513`); then the test agent's mutation pass.
+1. MKC-59: the test agent's mutation pass (about 20 mutants, D6) on `mkc.rag.rerank`, `answer_why_sourced`'s reranked path, `mkc.eval.e7`'s reranked arm and `mkc eval e7 --rerank`.
+2. Then, when the coordinator grants the gate slot: the development agent's docs-fresh pass, one gate, the PR body (the D7 test change and the commits over 200 lines from "Built"), the push, the PR and `Testing`.
 
 ## Recent log
 
+- **06.12.2026 15:49** Development agent: MKC-59 (`#59`): docs: decisions 225 and 226 in design section 18 (227 not used; 225 amends decision 23), ADR 004 (the "Deferred" line and an MKC-59 bullet), the runbook (`--rerank` in the E7 options, a new section "Reranker (MKC-59)"), the backlog's MKC-59 entry synced with the amended issue; this file's "Built" and "For the status doc" (MKC-59). The backend `Dockerfile` already ships `prompts`. Checks: `tests/rag tests/eval tests/models tests/test_config.py tests/advisor`: `1625 passed, 14 deselected, 4 warnings in 184.99s (0:03:04)`; every `scripts/check_*.py` exits 0; `markdownlint-cli2@0.18.1` on the five changed docs: `Summary: 0 error(s)`. Built; ready for the test agent's mutation pass.
 - **06.12.2026 15:43** Development agent: MKC-59.2 (`#513`): E7's reranked arm: `run_e7(..., reranker=None, rerank_pool=None)` reranks each question's hybrid pool and cuts it to 5 (D7), a transient error keeps the hybrid order and is counted (`rerank_fallbacks`, a note), any other `ModelError` stops the run (D10); `e7_report` adds `reranked.*`, `rerank_delta.*` and a note naming MKC-365; `model_reranker(client)` reads `rerank.v1` first (D12). `mkc eval e7 --rerank` (opt-in, D9): the client and the reranker before the embedder; a missing prompt exits 1. My own note-wording assert adjusted. `tests/eval tests/rag/test_rerank.py tests/rag/test_rerank_why.py tests/rag/test_rerank_pool.py tests/models/test_config.py`: `612 passed in 121.37s (0:02:01)`; `ruff`, `uv run mypy` (`Success: no issues found in 134 source files`) clean.
 - **06.12.2026 15:39** Development agent: MKC-59.2 (`#513`): own red test `backend/tests/eval/test_e7_rerank_pool.py` (rulings D7, D10, D12 in E7 and `mkc eval e7 --rerank`; 14 tests) and the test agent's pin in `test_e7_rerank.py` changed by ruling D7 (the reranker gets the hybrid pool, not the hybrid top 5; the docstring says so). Both files: `20 failed, 3 passed in 4.54s` (`run_e7() got an unexpected keyword argument 'reranker'` (14), no `--rerank` option (6); the 3 green guards of `test_e7_rerank.py` stay green).
 - **06.12.2026 15:37** Development agent: MKC-59.1 (`#512`): `answer_why_sourced` with `MKC_RAG_RERANK` on reads `rerank.v1` before any spend (D12), fetches the pool (`max(MKC_RAG_RERANK_POOL, WHY_K)`), reranks it, cuts to `WHY_K`, then the floor (D1, D7); off is unchanged. `tests/rag/test_rerank_pool.py tests/rag/test_rerank_why.py tests/rag/test_rerank.py`: `38 passed in 4.70s`; `tests/rag tests/api`: `502 passed, 2 deselected, 4 warnings in 53.26s`; `ruff`, `uv run mypy` (`Success: no issues found in 134 source files`) clean.

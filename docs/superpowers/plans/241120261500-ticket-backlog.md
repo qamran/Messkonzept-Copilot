@@ -1096,7 +1096,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 
 - **MKC-57: Broader RAG corpus** (feature 79). Success: EEG passages, BDEW guides and edi@energy documents fetched at runtime, never committed; E7 re-run.
 - **MKC-58: Embedding-model comparison** (feature 80). Success: local multilingual model vs Gemini embeddings compared in E7; choice recorded in ADR 004.
-- **MKC-59: Reranker** (feature 81). Success: the reranker added behind a switch; the E7 delta reported.
+- **MKC-59: Reranker** (feature 81; built in wave 14, lane D; amends decision 23; no live call). Success (the issue, amended 06.12.2026): a reranker in the retrieval pipeline behind a switch (off by default), its model call through `ModelClient`, no local model in the image; E7 computes and reports the delta (hybrid against hybrid with the reranker) on the seeded corpus with fakes. Moved to MKC-365 (wave 17): the live E7 delta and the decision whether to switch the reranker on. As built (decisions 225 and 226; sub-issues MKC-59.1 and MKC-59.2): `MKC_RAG_RERANK` and `MKC_RAG_RERANK_POOL` (default 20); "ask why" reranks the pool with one call (role `rerank`, prompt `rerank.v1`), cuts to five, then applies the floor; any model error keeps the hybrid order; `mkc eval e7 --rerank` reports `reranked.*`, `rerank_delta.*` and `rerank_fallbacks`.
 - **MKC-60: Automated monthly restore test** (feature 82). Success: a scheduled CI job restores the latest dump and checks row counts; failure alerts.
 
 ---
