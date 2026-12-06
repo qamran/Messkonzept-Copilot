@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 06.12.2026, 11:54
+**Last updated:** 06.12.2026, 11:57
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -71,6 +71,21 @@ Coordinator answers to the test agent's questions (06.12.2026, at the start of t
 - **Round 1 F1 fix (ruling B11):** `RecordsPanel` gives every invalid record the key fields (`keyed = record.invalid`), filled by `keyEntryOf` from the stored key where readable; the server's checks are unchanged and stay the guard. Red: `frontend/src/pages/ReviewPage.records.readableKeyPage.test.tsx` (3), `Tests  3 failed (3)`; backend guard `backend/tests/catalogue/test_revise_readable_key_page.py` (3, green before and after). Changed test agent test (reason for the PR body): `ReviewPage.records.editableKey.test.tsx`, the guard "an invalid record whose key is readable" pinned a read-only key; it now pins the four key fields filled from the stored key (F1: a readable key can hold a wrong page only the page field can fix). Docs: row 207 (1) for every invalid record, a line on a valid committed record's wrong page (note 2), the known limit's empty page set (note 1); row 140 points to 207 (note 3); the runbook's "Check or enter its key"; the backlog's "As built". Note 4 goes in the PR body.
 - **Coordinator merge of `main`:** `baf2449` (06.12.2026 11:05, from `git log -1`), PRs #503 to #506 merged into the branch by the coordinator (design rows 201–215 in number order; the backlog keeps MKC-486, 490, 497 before MKC-488; code without conflicts).
 - **Changed older tests (reasons for the PR body):** `frontend/src/lib/catalogue.marker.test.ts` (MKC-41): `''`, `Stated`, `printed`, `derived` now read "(provenance missing)", not "(inferred)" (item 2 changes that); its safety point (never stated) still holds. `frontend/src/pages/ReviewPage.records.invalidScript.test.tsx` (MKC-393, the development agent's own): it pinned "can only be repaired by script" and no "Revise" for the five shapes, the state item 1 removes; it now pins the listing as invalid, no script text, "Revise", and the key fields filled from the list entry (concept number `3`, the document hash).
+
+#### Mutation pass, round 1 fix (MKC-488) (test agent, 06.12.2026)
+
+6 hand mutants on `907d219` (decision 162, at most 6; the F1 fix `bf86c57`: the `keyed` condition and the key fields' prefill from a readable key), one at a time, each applied and reverted with `git checkout`, never committed (driver: the scratchpad's `mut488/r1.py`). Killed means `npx vitest run src/lib/messkonzept src/components/review src/pages/ReviewPage.records` (from `frontend/`) fails. Baseline: `Test Files  17 passed (17)`, `Tests  122 passed (122)`.
+
+| Mutant | What it changes | Result |
+|---|---|---|
+| R1 | `keyed = record.invalid && !keyReadable(body)` (the round 1 code) | killed, `Tests  4 failed \| 118 passed (122)` |
+| R2 | `keyed = true` (key fields for valid records too) | killed, `Tests  1 failed \| 121 passed (122)` |
+| R3 | `keyed = false` (no key fields) | killed, `Tests  25 failed \| 97 passed (122)` |
+| R4 | the prefill ignores the stored body (`keyEntryOf({}, ...)`) | killed, `Tests  8 failed \| 114 passed (122)` |
+| R5 | the stored operator not prefilled | killed, `Tests  9 failed \| 113 passed (122)` |
+| R6 | the stored page not prefilled | killed, `Tests  9 failed \| 113 passed (122)` |
+
+Tried 6, killed 6, survived 0; no gap tests needed. No real bug found; no production file changed.
 
 #### Mutation pass (MKC-488) (test agent, 06.12.2026)
 
@@ -947,10 +962,11 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. The test agent's small mutation pass on the F1 fix (at most 6, ruling B11), then the gate, the push, the body update, #488 and #501 to Testing, the round 2 review.
+1. The gate, the push, the body update, #488 and #501 to Testing, the round 2 review.
 
 ## Recent log
 
+- **06.12.2026, 11:57** Test agent: mutation pass on the round 1 fix (`907d219`; section "Mutation pass, round 1 fix"): 6 tried, 6 killed, 0 survived (the `keyed` condition and the prefill from a readable key); no gap tests; no real bug.
 - **06.12.2026, 11:54** Development agent: F1 fix: every invalid record's form has the key fields, filled from the stored key; the editableKey guard for a readable key changed (reason above); docs (rows 207 and 140, runbook, backlog). `pytest tests/catalogue`: `210 passed in 43.09s`; `npx vitest run`: `Test Files  115 passed (115)`, `Tests  655 passed (655)`; typecheck, lint, ruff, ruff format, mypy pass; markdownlint `Summary: 0 error(s)`; every `scripts/check_*.py` passes. Fix ready: next the test agent's small mutation pass (at most 6), then the gate.
 - **06.12.2026, 11:50** Development agent: PR #509 review round 1 FAIL (comment 7456121095, F1: an invalid imported record with a readable key and a wrong stored page still needs a script). Ruling B11 copied in. Red tests: `frontend/src/pages/ReviewPage.records.readableKeyPage.test.tsx` (3; stored page 99, 1, 2 set to 3 in the page): `Tests  3 failed (3)` (no "Operator" text box); `backend/tests/catalogue/test_revise_readable_key_page.py` (3, the same probes through the route): `3 passed in 2.40s` (a guard: the server already accepted page 3).
 - **06.12.2026, 11:25** Development agent: the coordinator's docs-drift pass (FOUND, two wording fixes): the runbook's "Enter its key" sub-bullet no longer reads as a precedence among the document's, the stored body's and the item's operator (`_operators` accepts any of them together); the State line says the red head changed no production file. Next: the docs-only gate, the push, the body update, the review.
