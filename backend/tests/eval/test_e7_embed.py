@@ -20,7 +20,8 @@ needs a reason in the PR body):
   `<model id>.precision@<k>` and `<model id>.recall@<k>` for every arm: the models side by
   side.
 - An arm whose embedding fails is never scored as if it finished (standing rule 13): the run
-  raises the `ModelError`, or that arm's metrics are all None and the report names it.
+  raises the `ModelError`, or that arm's metrics are all None and the report names it
+  outside `metrics`, `embedding_models` and `models` (as E4's `failed` does).
 - The run writes nothing to the database: no new table, column or chunk change.
 
 The fakes' rankings (each arm's cosine of chunk `#` to its query vector `e0`; every question
@@ -170,7 +171,8 @@ def test_a_failed_arm_is_never_scored_as_finished(
     failed = {k: v for k, v in report["metrics"].items() if k.startswith("fake/b.")}
     assert failed, "the failed arm's metrics are missing"
     assert all(v is None for v in failed.values()), failed
-    assert "fake/b" in str({k: v for k, v in report.items() if k != "metrics"})
+    named = {k: v for k, v in report.items() if k not in ("metrics", "embedding_models", "models")}
+    assert "fake/b" in str(named), "the report must say which arm failed"
     for name, value in EXPECTED["fake/a"].items():
         assert report["metrics"][f"fake/a.{name}"] == pytest.approx(value)
 

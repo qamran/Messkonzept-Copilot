@@ -17,7 +17,8 @@ Pinned interface (the test agent's assumptions; a change needs a reason in the P
 - The model choice (decision 243 or later): `mkc.eval.e7_embed.LOCAL_MODEL` is
   `intfloat/multilingual-e5-small`, 384 dimensions, provider `local`;
   `mkc.eval.e7_embed.arm_embedder(settings, model)` is that model's E7 arm (`embed`,
-  `embed_query`), sending e5's `passage: ` and `query: ` prefixes.
+  `embed_query`), sending e5's `passage: ` and `query: ` prefixes through `EmbeddingClient`.
+- Only `mkc/models/providers.py` imports `sentence_transformers` (a guard, green today).
 """
 
 import subprocess
@@ -144,16 +145,44 @@ def test_the_local_model_choice_is_recorded() -> None:
 
 
 def test_the_local_arm_sends_the_e5_formats_not_the_qwen_instruction(
-    fake_package: type[FakeSentenceTransformer],
+    fake_package: type[FakeSentenceTransformer], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """multilingual-e5 wants `passage: ` on documents and `query: ` on queries (its model
     card); Qwen's `Instruct: ... Query:` line (`ProviderEmbedder.embed_query`) must not reach
     it, and a fake that takes any text would hide that."""
     from mkc.eval.e7_embed import LOCAL_MODEL, arm_embedder
+    from mkc.models.client import EmbeddingClient
 
+    through_client: list[list[str]] = []
+    real_embed = EmbeddingClient.embed
+
+    def spy(self: EmbeddingClient, texts: Sequence[str], **kwargs: Any) -> Any:
+        through_client.append(list(texts))
+        return real_embed(self, texts, **kwargs)
+
+    monkeypatch.setattr(EmbeddingClient, "embed", spy)
     arm = arm_embedder(Settings(model_mode="live"), LOCAL_MODEL)
     assert len(arm.embed(["Ein Zähler misst den Bezug."])[0]) == E5_DIM
     assert len(arm.embed_query("Was misst ein Zähler?")) == E5_DIM
     sent = [t for batch in fake_package.encoded for t in batch]
     assert sent == ["passage: Ein Zähler misst den Bezug.", "query: Was misst ein Zähler?"]
     assert not any("Instruct:" in t for t in sent)
+    assert [t for batch in through_client for t in batch] == sent  # through EmbeddingClient
+
+
+def test_only_the_provider_factory_imports_the_local_package() -> None:
+    """AGENTS.md model rules: provider packages are imported in `mkc/models/providers.py`
+    only (`tests/models/guards.py`); the local model's package is one of them."""
+    import ast
+
+    from tests.models.guards import PROVIDER_FACTORY, _imported_modules, _in
+
+    src = BACKEND / "src"
+    found = [
+        f"{name}:{line}: imports {module}"
+        for path in sorted(src.rglob("*.py"))
+        if (name := path.relative_to(src).as_posix()) != PROVIDER_FACTORY
+        for line, module in _imported_modules(ast.parse(path.read_text(encoding="utf-8")))
+        if _in(module, (PACKAGE, "torch", "transformers"))
+    ]
+    assert found == []
