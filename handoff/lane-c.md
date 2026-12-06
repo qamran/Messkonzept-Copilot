@@ -15,7 +15,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-58` (`#58`), embedding-model comparison (feature 80; wave 15 scope): a local multilingual embedding model through `EmbeddingClient` from an optional extra the image and CI do not install, and E7's comparison with one arm per embedding model, tested with fakes. The test agent's red tests are committed (see "Red tests (MKC-58)"); next: the development agent. No live call, no migration; the extra needs the coordinator's go before it enters `pyproject.toml` and `uv.lock`.
+- `MKC-58` (`#58`), embedding-model comparison (feature 80; wave 15 scope): a local multilingual embedding model through `EmbeddingClient` from an optional extra the image and CI do not install, and E7's comparison with one arm per embedding model, tested with fakes. The test agent's red tests are committed, red head `9028cba` (see "Red tests (MKC-58)"); next: the development agent. No live call, no migration; the extra needs the coordinator's go before it enters `pyproject.toml` and `uv.lock`.
 
 ### Coordinator rulings (lane brief MKC-58, 06.12.2026)
 
@@ -60,6 +60,8 @@ Wave 15 shared lane brief, copied without local paths. Coordinator issue: MKC-52
 - C-5. Mutation pass: about 20 mutants.
 
 ### Red tests (MKC-58)
+
+**Red head: `9028cba`** (the last commit that touches the tests).
 
 Three new files; no existing test changed (the E7 fixtures of `tests/eval/e7_fixtures.py` are imported, not edited). Command, from `backend/`:
 
@@ -691,6 +693,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **06.12.2026 23:19** Test agent (MKC-58): red head `9028cba` recorded. Fresh run of the same command on it: "15 failed, 3 passed in 15.59s". Not pushed.
 
 - **06.12.2026 23:19** Test agent (MKC-58): second red commit after a self-check: the failed-arm test now needs the report to name the failed arm outside the model lists; the e5-format test checks the texts go through `EmbeddingClient.embed`; a new guard keeps `sentence_transformers`, `torch` and `transformers` imports inside `mkc/models/providers.py`. Same command: "15 failed, 3 passed in 24.93s". Questions 1, 6 and 7 for the coordinator added. Not pushed.
 
