@@ -12,9 +12,10 @@ order. Fewer than two candidates need no call.
 
 Two layers (decision 226):
 
-- `rerank_strict` raises the call's `ModelError` (a reply that does not fit the schema is one
-  too). E7 uses it: a transient error or a bad reply falls back and is counted by reason, a
-  replay miss or a setup error stops the run (ruling D13).
+- `rerank_strict` raises the call's error (a reply that does not fit the schema is a
+  `ModelError`). E7 uses it: a transient error, a bad reply or any other exception falls back
+  and is counted by reason (`transient`, `bad_reply`, `unclassified`; decision 240), a replay
+  miss or a setup error stops the run (ruling D13).
 - `rerank` never raises from the call: any exception (a `ModelError`, a provider error the
   client does not classify, a bug) logs one warning naming the error's class (never the query
   or the message, which could quote it) and gives the hybrid order back, as `screen()` and
