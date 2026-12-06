@@ -104,6 +104,7 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
 
 - **Build log** (development agent, newest last):
   - Paths, baseline, comparison and PR body in `mkc/eval/gate.py`; `eval/gate/baseline.json` not armed (`recorded: null`, a tolerance per E1 metric, no metrics or cases yet).
+  - `run_gate` and `CappedClient` in `mkc/eval/gate.py`: skip, "not armed", "needs the live gate (MKC-365)", the cost cap (a `ModelError`, not transient) and the comparison; a replay miss or a cap the scorer swallows still decides.
 
 ## Done: MKC-486 (PR #503)
 

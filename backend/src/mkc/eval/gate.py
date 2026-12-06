@@ -22,10 +22,13 @@ pure apart from `changed_files` (git): the scorer and the client come from the c
 import json
 import re
 import subprocess
-from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from contextlib import suppress
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+from mkc.models.types import ModelError, ModelReply, ReplayMiss
 
 GATE_PATHS: Mapping[str, tuple[str, ...]] = {
     "prompts": ("backend/prompts/",),
@@ -204,3 +207,119 @@ def pr_body(event_path: Path | None) -> str | None:
     pr = _event(event_path).get("pull_request")
     body = pr.get("body") if isinstance(pr, dict) else None
     return body if isinstance(body, str) else None
+
+
+# --- the cost cap --------------------------------------------------------------------
+
+
+class CostCapReached(ModelError):
+    """The gate's spend reached `--max-eur`: no further call starts. A `ModelError`, not a
+    transient one, so nothing retries it."""
+
+
+class CappedClient:
+    """The model client the gate hands to the scorer. No call starts once the spend has
+    reached `max_eur`. It remembers a replay miss and a reached cap, so the gate decides on
+    them even when the scorer (or the harness inside it) swallows the error."""
+
+    METHODS = ("chat", "chat_with_tools", "vision", "chat_structured")
+
+    def __init__(self, client: Any, *, max_eur: float) -> None:
+        self._client = client
+        self.max_eur = max_eur
+        self.spend_eur = 0.0
+        self.capped = False
+        self.missed = False
+
+    def __getattr__(self, name: str) -> Any:
+        target = getattr(self._client, name)
+        if name not in self.METHODS:
+            return target
+
+        def call(*args: Any, **kwargs: Any) -> ModelReply:
+            if self.spend_eur >= self.max_eur:
+                self.capped = True
+                raise CostCapReached(
+                    f"the gate's cost cap of EUR {self.max_eur} (--max-eur) is reached"
+                )
+            try:
+                reply: ModelReply = target(*args, **kwargs)
+            except ReplayMiss:
+                self.missed = True
+                raise
+            self.spend_eur += float(reply.usage.cost_eur)
+            return reply
+
+        return call
+
+
+# --- the gate ------------------------------------------------------------------------
+
+Evaluate = Callable[[Any], Mapping[str, Any]]
+ClientFor = Callable[[str], Any]
+
+
+@dataclass(frozen=True)
+class GateResult:
+    passed: bool
+    ran: bool
+    mode: str | None
+    spend_eur: float
+    lines: list[str] = field(default_factory=list)
+
+
+def _named(areas: Iterable[str]) -> str:
+    return ", ".join(sorted(areas))
+
+
+def run_gate(
+    changed: Sequence[str],
+    *,
+    baseline: Baseline,
+    evaluate: Evaluate,
+    client_for: ClientFor,
+    live: bool,
+    max_eur: float,
+    pr_body: str | None,
+) -> GateResult:
+    """Skip, "not armed", "needs the live gate (MKC-365)", or run the subset and compare."""
+    changes = classify(changed)
+    if not changes.run:
+        return GateResult(
+            True, False, None, 0.0,
+            ["eval gate: skipped: no prompt, model, extraction, rules, retrieval or gate file "
+             "changed (EUR 0)"],
+        )  # fmt: skip
+    areas = _named(changes.areas)
+    if not baseline.armed:
+        return GateResult(
+            True, False, None, 0.0,
+            [f"eval gate: {areas} changed, but the gate is not armed: no recorded baseline "
+             "yet (MKC-365 records it); passed"],
+        )  # fmt: skip
+    mode = "live" if changes.needs_live else "replay"
+    if changes.needs_live and not live:
+        return GateResult(
+            True, False, None, 0.0,
+            [f"eval gate: {areas} changed, so the replay keys miss: {NEEDS_LIVE}; passed"],
+        )  # fmt: skip
+    client = CappedClient(client_for(mode), max_eur=max_eur)
+    report: Mapping[str, Any] | None = None
+    with suppress(CostCapReached, ReplayMiss):  # the client remembers which
+        report = evaluate(client)
+    spend = client.spend_eur
+    if client.capped:
+        return GateResult(
+            False, True, mode, spend,
+            [f"eval gate: the cost cap of EUR {max_eur} (--max-eur) stopped the {mode} run "
+             f"after EUR {spend:.4f}; failed"],
+        )  # fmt: skip
+    if client.missed or report is None:
+        return GateResult(
+            True, True, mode, spend,
+            [f"eval gate: a recorded reply is missing on replay: {NEEDS_LIVE}; passed"],
+        )  # fmt: skip
+    verdict = compare(baseline, report, accepted=accepted_changes(pr_body))
+    outcome = "passed" if verdict.passed else "failed"
+    head = f"eval gate: {areas} changed; {baseline.suite} on {mode}, EUR {spend:.4f}: {outcome}"
+    return GateResult(verdict.passed, True, mode, spend, [head, *verdict.lines])
