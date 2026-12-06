@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 15:27
+**Last updated:** 06.12.2026, 15:32
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: red acceptance tests committed; red head `2cbb9a0` (see "Red tests (MKC-59)"). Next: the development agent.
+- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: red acceptance tests committed; red head `2cbb9a0` (see "Red tests (MKC-59)"). Development agent: building (sub-issues `#512`, `#513`; the coordinator's answers D7–D12 recorded).
 
 ### Coordinator rulings (lane brief MKC-59, 06.12.2026)
 
@@ -41,6 +41,19 @@ Lane D rulings:
 - D4. Amends decision 23 ("no reranker"); say so in the decision row.
 - D5. Grants: `backend/src/mkc/rag/` (lane D's package), `backend/src/mkc/eval/e7.py` and the `e7` command's options in `cli.py`, the role line and the `models.yaml` line, the prompt file (the Dockerfile already copies `backend/prompts/`; check), one config block, new tests, the runbook (append), design rows from 225, the backlog's MKC-59 entry, this file.
 - D6. Mutation pass: about 20 mutants.
+
+Coordinator answers to the test agent's questions (06.12.2026, after red head `2cbb9a0`):
+
+- D7. The reranker reorders a **wider pool** and then cuts to k, otherwise it can never change recall@k: the hybrid search fetches a pool of `MKC_RAG_RERANK_POOL` candidates (a setting, default 20, at least k) when the switch is on, the reranker orders them, the result is cut to k. With the switch off nothing changes (pool not fetched). In E7 the reranked arm does the same. Red tests first; the test agent's `ids == HYBRID[question]` pin changes with this ruling as the reason (PR body).
+- D8. Legal reasons are not reranked in this ticket (the pin that they are unchanged stays).
+- D9. `mkc eval e7 --rerank` stays opt-in.
+- D10. Fallbacks are counted: on the product path every `ModelError` falls back to the hybrid order (one warning). In E7, a transient error falls back and is counted in the report (`rerank_fallbacks`); any other `ModelError` (setup error, replay miss) stops `mkc eval e7` with exit 1 and no report, as decision 154 (4) does for the judge. Red tests first.
+- D11. The extra pins (no call below two chunks, one schema field, one warning, the "never instructions" wording, D1 tested as same order plus the same single `explain` call) are accepted.
+- D12. A missing `rerank.v1` prompt file with the switch on fails before any spend, as decision 185 does for ask-why. Red test first.
+
+### Sub-issues (MKC-59, development agent)
+
+Two separable items, one per success criterion: `MKC-59.1` (`#512`), the reranker in the "ask why" pipeline behind a switch; `MKC-59.2` (`#513`), E7's reranked arm and its delta. Both assigned to `qamran`, on the board `In progress`, linked to `#59`.
 
 ### Red tests (MKC-59)
 
@@ -557,10 +570,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-59: the development agent builds against the red tests (see "Pinned interfaces (MKC-59)"), after the coordinator's answers to the test agent's questions.
+1. MKC-59: the development agent builds against the red tests and rulings D7–D12 (sub-issues `#512`, `#513`); then the test agent's mutation pass.
 
 ## Recent log
 
+- **06.12.2026 15:32** Development agent: MKC-59 (`#59`): the coordinator's answers D7–D12 recorded under the rulings. Two sub-issues, one per success criterion: `MKC-59.1` (`#512`, the reranker in the pipeline) and `MKC-59.2` (`#513`, E7's reranked arm); assigned to `qamran`, on the board `In progress`, linked to `#59`.
 - **06.12.2026 15:27** Test agent: MKC-59 (`#59`): the red head named: `2cbb9a0` (299 insertions, 3 deletions by `git show --stat`); the four red files at it: `28 failed, 27 passed in 5.33s`. The fakes' rerank replies checked through a real `ModelClient` in a throwaway scratchpad script (not committed): a `chunk_ids` reply parses in the fake's order, a raised `TransientModelError` arrives as that class with a failed trace, a reply that does not parse raises `ModelError`. Not pushed.
 - **06.12.2026 15:23** Test agent: MKC-59 (`#59`): red test `backend/tests/eval/test_e7_rerank.py` (ruling D3: E7's reranked arm, its delta and `mkc eval e7 --rerank` on the seeded corpus with fakes; 9 tests): `6 failed, 3 passed in 2.87s`. The red tests are complete: the four files together `28 failed, 27 passed in 5.08s`. "Red tests", "Pinned interfaces" and "For the development agent" (MKC-59) written. The commit with this entry is the red head. Not pushed.
 - **06.12.2026 15:22** Test agent: MKC-59 (`#59`): red test `backend/tests/rag/test_rerank_why.py` (rulings D1 and D2 on the product path, `answer_why_sourced` with the switch from the environment: off is today's order with one `explain` call (green guards), on reranks once before the answer, the floor still drops `§ 99 Abs. 1`, a failed rerank keeps the hybrid order and answers; `retrieve()` and the legal reasons called as today are unchanged with the switch on; 8 tests). `tests/rag/test_rerank_why.py`: `4 failed, 4 passed in 3.04s`.
