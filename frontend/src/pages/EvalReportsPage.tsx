@@ -1,0 +1,103 @@
+import type { ReactNode } from 'react'
+
+import {
+  committedReports,
+  type EvalReport,
+  latestBySuite,
+  scalarEntries,
+  spendText,
+} from '@/lib/evalReports'
+
+/** The suites listed even without a report (ruling F2), with their design-doc names (section 13). */
+const ALWAYS: [string, string][] = [
+  ['e1', 'Extraction accuracy'],
+  ['e2', 'LBS inference'],
+  ['e3', 'Site advisor'],
+  ['e4', 'Harness vs simple loop'],
+  ['e5', 'Safeguards'],
+  ['e6', 'Model comparison'],
+]
+/** Listed only with a report (ruling F2). */
+const WHEN_PRESENT: [string, string][] = [
+  ['e9', 'Agent trajectory'],
+]
+const GATE: [string, string] = ['gate', 'Regression gate']
+
+function Pairs({ entries }: { entries: [string, string][] }) {
+  if (entries.length === 0) return <span>none</span>
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1">
+      {entries.map(([name, value]) => (
+        <li key={name}>
+          <span className="text-muted-foreground">{name}</span> {value}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[8rem_1fr] gap-2">
+      <dt className="font-medium">{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  )
+}
+
+/** One report's header facts. */
+function ReportFacts({ report }: { report: EvalReport }) {
+  const models = Array.isArray(report.models) ? report.models.filter((m) => typeof m === 'string') : []
+  return (
+    <dl className="space-y-1 text-sm">
+      <Row label="Date">{report.date}</Row>
+      <Row label="Split">{report.split}</Row>
+      <Row label={models.length === 1 ? 'Model' : 'Models'}>
+        {models.length === 0 ? 'none' : models.join(', ')}
+      </Row>
+      <Row label="Spend">EUR {spendText(report.spend_eur)}</Row>
+      <Row label="Set sizes">
+        <Pairs entries={scalarEntries(report.set_sizes)} />
+      </Row>
+      <Row label="File">
+        <code>{report.file}</code>
+      </Row>
+    </dl>
+  )
+}
+
+function Suite({ suite, name, report }: { suite: string; name: string; report?: EvalReport }) {
+  const label = suite === 'gate' ? 'Gate' : suite.toUpperCase()
+  const id = `eval-${suite}`
+  return (
+    <section aria-labelledby={id} className="space-y-2 rounded-lg border p-4">
+      <h2 id={id} className="font-heading text-lg font-semibold">
+        {label} · {name}
+      </h2>
+      {report ? <ReportFacts report={report} /> : <p className="text-sm text-muted-foreground">No report yet.</p>}
+    </section>
+  )
+}
+
+/**
+ * The eval report page (MKC-42, feature 60; admin only): each suite's latest committed report
+ * from `eval/reports/*.json`, read at build time (decisions 234 to 236).
+ */
+export function EvalReportsPage({ reports }: { reports?: EvalReport[] }) {
+  const latest = latestBySuite(reports ?? committedReports())
+  const present = WHEN_PRESENT.filter(([suite]) => latest[suite])
+  const suites = [...ALWAYS, ...present, GATE]
+  return (
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="font-heading text-2xl font-semibold">Eval reports</h1>
+        <p className="text-sm text-muted-foreground">
+          The latest committed report of each suite. Spend is as the runner wrote it.
+        </p>
+      </div>
+      {suites.map(([suite, name]) => (
+        <Suite key={suite} suite={suite} name={name} report={latest[suite]} />
+      ))}
+    </div>
+  )
+}

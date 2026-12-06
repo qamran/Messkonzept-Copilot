@@ -103,6 +103,7 @@ The coordinator answered the four questions with rulings F6 to F9 (above, 06.12.
 
 - **No sub-issues:** the ticket is one page with its loader, route and link; the parts can't be reviewed or merged apart.
 - Loader `frontend/src/lib/evalReports.ts`: `parseReport`, `loadReports`, `latestBySuite`, `committedReports` as pinned; an eager JSON glob of `eval/reports/*.json`, parsed only when `committedReports()` runs (so one bad file never breaks the other routes through `App`'s import).
+- Page `frontend/src/pages/EvalReportsPage.tsx` (`EvalReportsPage({ reports })`), route `/eval/reports` inside `RequireAdmin` in `App.tsx`, nav link "Eval reports" in `AppShell`: per suite a `<section>` named by its heading ("E1 · Extraction accuracy" and so on, the design doc's suite names), with date, split, model ids ("none"), spend as `EUR <as written>` ("n/a" for null), set sizes and the file name; "No report yet." without a report.
 
 ## MKC-485 history (merged, PR #498)
 
@@ -426,6 +427,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **06.12.2026 23:29** Development agent (MKC-42): the page, its route and the nav link; the 34 red tests green (`Tests  34 passed (34)`).
 - **06.12.2026 23:29** Development agent (MKC-42): rulings F6 to F9 copied; the report loader built (`src/lib/evalReports.ts`); `src/lib/evalReports.test.ts` green.
 - **06.12.2026 23:24** Test agent (MKC-42): an E6 fixture and a red page test for an E6 report (`fbf5d42`, the new red head): `Tests  34 failed (34)` in 3 files (18, 11, 5); full `npx vitest run`: `Tests  34 failed | 655 passed (689)`. Vite's `vite:json` failure on a bad file checked in vitest; standing rule 13's red-test clause restored.
 - **06.12.2026 23:19** Test agent (MKC-42): red tests committed (`ad29cc3` to `6158c5d`): `Tests  33 failed (33)` in 3 files (no `src/lib/evalReports.ts`, no `src/pages/EvalReportsPage.tsx`, no route or link); full `npx vitest run`: `Tests  33 failed | 655 passed (688)`. Four questions for the coordinator.
