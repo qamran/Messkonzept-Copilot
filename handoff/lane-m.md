@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 15:33
+**Last updated:** 06.12.2026, 15:35
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -91,6 +91,7 @@ Coordinator answers to the test agent's questions (06.12.2026):
 
 ## Recent log
 
+- **06.12.2026 15:35** `mkc.mcp_server.server` and `mkc mcp serve` built: `3 failed, 56 passed in 23.02s` on `tests/mcp_server` (the 3: the README section, next); `mkc mcp serve` with empty stdin exits 0 and writes 0 bytes to stdout (development agent).
 - **06.12.2026 15:33** `CallLimit` and the setting `mcp_max_calls_per_session` (default 200) with its `.env.example` block: `32 passed`, 2 failed (the CLI, next) on `test_limits_and_cli.py` and `tests/test_config.py` (development agent).
 - **06.12.2026 15:33** `mkc.mcp_server.catalogue` built: `43 passed in 4.57s` on `test_catalogue_tools.py` and `test_versions_and_invalid.py`; mypy and ruff clean (development agent).
 - **06.12.2026 15:33** `compare_by_lbs` order: the assertions follow the stated sort (operator id, then number); SachsenNetze 3-5 before Berlin 4.4 (development agent).
