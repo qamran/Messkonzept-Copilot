@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 06.12.2026, 22:03
+**Last updated:** 06.12.2026, 22:04
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -1041,7 +1041,7 @@ User choices:
   - new dependency `mcp==2.3.0` (the official MCP Python SDK); the README ends with the section "MCP server" (security notes)
 - **Gate:** `4381 passed, 5 skipped, 31 deselected, 7 warnings` (full gate on `53ae774`).
 - **Mutation pass (decision 162):** 27 tried, 15 killed, 12 survived; all 12 killed by 17 gap tests; no bug.
-- **Review notes (non-blocking):** the output is bounded only by the catalogue (a remote transport would need a cap); a local path in the lane files (removed in this wave's coordinator PR).
+- **Review notes (non-blocking):** the output is bounded only by the catalogue (a remote transport would need a cap); a local path in the lane files of lanes B and M.
 - **LLM spend (MKC-54):** EUR 0 (no model call). No migration.
 
 ## CI eval gate (MKC-35)
