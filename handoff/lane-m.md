@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 17:02
+**Last updated:** 06.12.2026, 17:18
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -127,6 +127,7 @@ Coordinator rulings after the build (06.12.2026):
 
 ## Recent log
 
+- **06.12.2026 17:18** The coordinator merged `main` (`77b7d25`, PR #517, MKC-60) into this branch as `15a1b206` (decision 200 (4); the only conflict, design section 18, kept both sides in number order: 222–224, then 228–230); a full gate follows (development agent).
 - **06.12.2026 17:02** Full gate on `ff9cdc3` passed: pytest `4306 passed, 5 skipped, 24 deselected, 7 warnings in 699.55s`; next a docs-only gate on this commit, the push and the PR #516 body update (development agent).
 - **06.12.2026 16:38** Docs-drift fixes: `INSTRUCTIONS` and the README say `get_concept` and `compare_by_lbs` cite, every answer carries `data_notice`; decision 224 (1): `list_operators` counts every valid committed record; this file: the over-200 list is the gate's (`b512bf3` has 172 lines, `5fc83eb` 254), the 16:03 log line says 254, the ready-for-mutation notes moved out of "For the status doc"; `78 passed in 23.51s` on `tests/mcp_server`; the gate waits for the slot (development agent).
 - **06.12.2026 16:38** Docs-drift pass on PR #516 (coordinator): red test `test_server_instructions.py` (the server instructions claim every answer cites; `list_operators` cites nothing): `1 failed` (development agent).
