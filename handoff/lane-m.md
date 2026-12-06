@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 16:03
+**Last updated:** 06.12.2026, 16:05
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -54,6 +54,7 @@ Coordinator rulings after the build (06.12.2026):
 - **M15.** The sort-order test fix (`compare_by_lbs` by operator id, then number) is confirmed.
 - **M16.** The development agent's choices are accepted: every version is listed in `compare_by_lbs` with its own citation; an invalid newest record is an error even if an older valid one exists; an operator without an `operator` row is listed with null details.
 - **M17.** `mcp` stays a main dependency (the image scan covers it; the server is not deployed); the development agent records it in the design row at gate time.
+- **M18.** `other_versions` counts every committed record of the same (operator, number), valid or not (it tells the client how many versions exist; the newest is served). Recorded in decision 224; pinned by `test_versions_and_invalid.py::test_other_versions_counts_an_invalid_older_record_too` (passes; a sabotage counting only valid records turns it red). Design section 19's line "12. MCP" now says the server is built (coordinator grant).
 
 ## In progress
 
@@ -88,7 +89,7 @@ Coordinator rulings after the build (06.12.2026):
 #### Test changes by the development agent (reasons for the PR body)
 
 - `conftest.py`, `test_catalogue_tools.py::test_list_operators_lists_every_operator_with_a_committed_record_and_its_count` (renamed from `..._every_operator_row_with_its_committed_count`), `test_stdio_server.py::test_the_three_tools_answer_with_citations_over_stdio`: `list_operators` lists only operators with a committed record (ruling M10), so the operator row without one (`QUIET`) is not listed; a new `LISTED` constant names the listed operators.
-- `test_catalogue_tools.py::test_compare_by_lbs_lists_each_concept_with_its_own_provenance_and_citation`, `test_stdio_server.py::test_the_three_tools_answer_with_citations_over_stdio` (and the development agent's own M13 test): the expected order of `CODE_A`'s two concepts (Berlin first) contradicted the order the tests and this file state ("sorted by operator id, then number"): `sachsennetze` < `stromnetz-berlin`, so SachsenNetze 3-5 comes first. The assertions follow the stated rule; no ruling covers this, so the coordinator is asked to confirm.
+- `test_catalogue_tools.py::test_compare_by_lbs_lists_each_concept_with_its_own_provenance_and_citation`, `test_stdio_server.py::test_the_three_tools_answer_with_citations_over_stdio` (and the development agent's own M13 test): the expected order of `CODE_A`'s two concepts (Berlin first) contradicted the order the tests and this file state ("sorted by operator id, then number"): `sachsennetze` < `stromnetz-berlin`, so SachsenNetze 3-5 comes first. The assertions follow the stated rule; confirmed by ruling M15.
 - New red tests `test_versions_and_invalid.py` (development agent): rulings M10 (an operator without an `operator` row is listed with no details), M12 (newest document by commit time, `other_versions`) and M13 (an invalid stored body is left out and `get_concept` raises `InvalidRecord`).
 
 #### Built (development agent)
@@ -113,7 +114,7 @@ Coordinator rulings after the build (06.12.2026):
 - **Survived, then killed by a gap test (12), all accepted as gaps that matter:** `_text` `>=` for `>` (bound off by one); newest among valid records only (ruling M16); `compare_by_lbs` sort number before operator; sort without the document; `CallLimit(0)` allowed; the `additionalProperties: false` loop removed; `spend()` only for known tools (unknown tool name not counted); `spend()` after the unknown-argument check; `InvalidRecord` not turned into a `ToolError` (the client gets the SDK's generic text, not the M13 message); `read_only_hint=False`; `operator_id` schema `maxLength` 10 000; the code's `pattern` removed from the schema.
 - **Gap tests (new file `backend/tests/mcp_server/test_mutation_gaps.py`, 17 tests, the server in process with the SDK's `mcp.Client`):** schemas (`additionalProperties: false`, min and max lengths, pattern), read-only annotations, a refused call (unknown tool, unknown argument, bad value) uses up a call at limit 1, the unknown argument is named, `list_operators` with no arguments sent, the catalogue's error messages over MCP, ruling M16, the 64/65 and 32/33 bounds, `CallLimit(0)` and `(-1)`, the two sort orders. Each re-applied survivor turns one of them red.
 - **Probe, no bug:** a call with no `arguments` reaches `call_tool` as `{}` (the SDK passes `params.arguments or {}`), so `set(arguments)` is safe; pinned by a gap test.
-- **Question for the coordinator:** an invalid older version under a valid newest one counts in `other_versions` (the count includes every matching committed record). No ruling covers it; the tests do not pin it either way.
+- **Question for the coordinator (answered by ruling M18):** an invalid older version under a valid newest one counts in `other_versions`; now pinned by `test_other_versions_counts_an_invalid_older_record_too`.
 - **After the pass:** `76 passed in 24.63s` on `tests/mcp_server` (the lane command); `ruff check` `All checks passed!` and `ruff format --check` `8 files already formatted` on `tests/mcp_server`.
 
 ## Next steps
@@ -122,6 +123,7 @@ Coordinator rulings after the build (06.12.2026):
 
 ## Recent log
 
+- **06.12.2026 16:05** Gate slot granted: ruling M18 added and pinned (`test_other_versions_counts_an_invalid_older_record_too` passes; a sabotage counting only valid records turns it red); decisions 222 (M17: `mcp` a main dependency) and 224 (M18) updated; design section 19 "12. MCP" says the server is built; docs-fresh pass: README and row 222 say the public demo serves the approved records (development agent).
 - **06.12.2026 16:03** Mutation pass commit `5fc83eb` (250 lines) added to the list of commits over 200 lines (test agent).
 - **06.12.2026 16:03** Mutation pass done: 27 mutants tried, 15 killed, 12 survived, all 12 killed by 17 gap tests in `test_mutation_gaps.py`; `76 passed in 24.63s` on `tests/mcp_server`; rulings M15–M17 copied in; no bug found (test agent).
 - **06.12.2026 15:44** Ready for mutation: `59 passed in 22.50s` on `tests/mcp_server`; neighbouring suites `1037 passed in 387.95s`; README and design row 222 say exactly which operator facts are sent (development agent).

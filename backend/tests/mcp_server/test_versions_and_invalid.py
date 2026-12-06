@@ -196,3 +196,20 @@ def test_a_body_that_is_not_an_object_is_invalid_too(
     rows = tools().list_operators(engine)["operators"]
     assert [(row["id"], row["concepts"]) for row in rows] == [(MUSTER, 1)]
     assert [c["number"] for c in tools().compare_by_lbs(engine, CODE_F)["concepts"]] == ["A-2"]
+
+
+def test_other_versions_counts_an_invalid_older_record_too(
+    engine: Engine, sessions: sessionmaker[Session]
+) -> None:
+    """Ruling M18: `other_versions` counts every committed record of the same operator and
+    number, valid or not; the newest (valid) one is served."""
+    add(sessions, {"operator": BERLIN, "number": "6.6"}, document=OLD_DOC, concept_key="6.6",
+        committed_at=EARLY)  # fmt: skip
+    newest = Rec(BERLIN, "6.6", "Synthetic valid newest of 6.6", 8)
+    add(sessions, newest.body(), document=NEW_DOC, concept_key="6.6",
+        committed_at=EARLY + timedelta(days=1))  # fmt: skip
+
+    result = tools().get_concept(engine, BERLIN, "6.6")
+
+    assert result["title"] == newest.title
+    assert result["other_versions"] == 1
