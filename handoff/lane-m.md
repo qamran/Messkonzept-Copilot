@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 17:18
+**Last updated:** 06.12.2026, 23:06
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -22,7 +22,7 @@ Rules for all lanes (`AGENTS.md` wins on anything not said here):
 6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
 7. Tests: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_m uv run pytest <paths> -q -p no:cacheprovider`. Only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1`.
 8. Never run `bash scripts/pre_pr.sh` until the coordinator grants the gate slot (a docs-only gate needs no slot).
-9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran`. Board helper: `bash C:/Users/qamra/AppData/Local/Temp/claude/s/847076706189/scratchpad/board.sh <issue> "<Status>"`.
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran`. Board helper: the coordinator's board helper (scratchpad `board.sh`).
 10. Questions go to the coordinator in the final report; never ask the user.
 11. Docs: plain English, short sentences. A changed decision updates design section 18 (this lane's block), the matching ADR if any, the runbook if the behaviour it describes changes, and the backlog's entry for the ticket (its criteria in step with the amended issue).
 12. Shared files this wave (append-only, one block per lane with a comment naming the ticket): `config.py` and `.env.example` (one block each); `cli.py` (lane M appends an `mcp` sub-app at the end of the file, never sharing a last line with another command). The coordinator resolves the expected text conflicts at merge time (decision 200 (4)).
@@ -127,6 +127,7 @@ Coordinator rulings after the build (06.12.2026):
 
 ## Recent log
 
+- **06.12.2026 23:06** MKC-526: rule 9 names the coordinator's board helper (scratchpad `board.sh`), no local path (lane agent).
 - **06.12.2026 17:18** The coordinator merged `main` (`77b7d25`, PR #517, MKC-60) into this branch as `15a1b206` (decision 200 (4); the only conflict, design section 18, kept both sides in number order: 222–224, then 228–230); a full gate follows (development agent).
 - **06.12.2026 17:02** Full gate on `ff9cdc3` passed: pytest `4306 passed, 5 skipped, 24 deselected, 7 warnings in 699.55s`; next a docs-only gate on this commit, the push and the PR #516 body update (development agent).
 - **06.12.2026 16:38** Docs-drift fixes: `INSTRUCTIONS` and the README say `get_concept` and `compare_by_lbs` cite, every answer carries `data_notice`; decision 224 (1): `list_operators` counts every valid committed record; this file: the over-200 list is the gate's (`b512bf3` has 172 lines, `5fc83eb` 254), the 16:03 log line says 254, the ready-for-mutation notes moved out of "For the status doc"; `78 passed in 23.51s` on `tests/mcp_server`; the gate waits for the slot (development agent).
