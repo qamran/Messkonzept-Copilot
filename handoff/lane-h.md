@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 15:39
+**Last updated:** 06.12.2026, 15:44
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -108,6 +108,7 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
   - Red tests for the default suite (ruling H10), `backend/tests/eval/test_gate_e1.py` (7 tests): the subset file, `e1_evaluate` on fakes, flat metrics, a degraded extraction fails an armed gate. Red: collection error, `ImportError` of `mkc.eval.gate_e1`.
   - `mkc/eval/gate_e1.py` and `eval/gate/subset.yaml` (the 13 Berlin keys of the test split, keys only): `e1_evaluate`, `flat_metrics`, `run_drafts`. `test_gate_e1.py`: "7 passed".
   - Red tests for the command's defaults, `backend/tests/eval/test_gate_cli_default.py` (7 tests): no `--event` gates the changes, the default `evaluate` is E1 on the subset, `client_for` builds the client in its mode, an unbuildable client fails the gate, `gate_extract` runs the operator inline (lane DB, fake getter, scripted model), `gate_gold`. Red: "7 failed".
+  - `mkc eval gate` appended to `cli.py` after `e5` (`gate_gold`, `gate_extract`, the command), the setting `eval_gate_max_eur` (default 0.5, above 0) and its `.env.example` line. `test_gate_cli_default.py`: a session left open blocked the next test's truncate; closed with a `with` block (own test, fixed with the code). Gate files without the workflow tests: "98 passed".
 
 ## Done: MKC-486 (PR #503)
 

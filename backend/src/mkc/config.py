@@ -282,6 +282,11 @@ class Settings(BaseSettings):
     """Tool calls one model reply may run. A call beyond the cap is answered with a refusal
     and never runs; the refusals count as failed calls of their tool (`mkc.harness.loop`)."""
 
+    # MKC-35 (lane H, CI eval gate): the gate's cost cap (decision 220).
+    eval_gate_max_eur: float = Field(default=0.5, gt=0)
+    """EUR the eval gate's live path may spend (`mkc eval gate --max-eur`); no call starts
+    once the spend reached it, and a reached cap fails the gate. CI never runs it live."""
+
     @model_validator(mode="after")
     def _lease_outlives_renewals(self) -> "Settings":
         """A lease must survive two missed renewals, or a slow database loses it."""

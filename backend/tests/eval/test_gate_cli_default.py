@@ -165,7 +165,8 @@ def test_gate_extract_runs_the_operator_inline(
     with Session(engine) as session:
         run = session.scalars(select(Run)).one()
         assert run.lease_owner is None
-    assert gate_e1.run_drafts(sessionmaker(engine)(), run.id) == found
+    with sessionmaker(engine)() as session:
+        assert gate_e1.run_drafts(session, run.id) == found
 
 
 def test_gate_gold_reads_the_verified_gold_of_the_keys(engine: Engine) -> None:
