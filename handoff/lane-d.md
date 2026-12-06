@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 17:46
+**Last updated:** 06.12.2026, 17:59
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: red acceptance tests committed; red head `2cbb9a0` (see "Red tests (MKC-59)"). Development agent: built, ruling D13 included (sub-issues `#512`, `#513`; see "Built (MKC-59, development agent)"). Test agent: mutation pass done (31 mutants: 27 killed by the existing tests, 3 killed only by the new gap tests, 1 equivalent survivor; see "Mutation pass (MKC-59)"); the coordinator granted the gate slot; the development agent's docs-fresh pass done. Next: the one gate, the PR and `Testing`.
+- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: red acceptance tests committed; red head `2cbb9a0` (see "Red tests (MKC-59)"). Development agent: built, ruling D13 included (sub-issues `#512`, `#513`; see "Built (MKC-59, development agent)"). Test agent: mutation pass done (31 mutants: 27 killed by the existing tests, 3 killed only by the new gap tests, 1 equivalent survivor; see "Mutation pass (MKC-59)"); the gate passed at `f51d04d`; pushed, the PR opened (06.12.2026 17:59), `#59`, `#512`, `#513` in `Testing`. Next: the review.
 
 ### Coordinator rulings (lane brief MKC-59, 06.12.2026)
 
@@ -605,11 +605,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-59: the one gate (`bash scripts/pre_pr.sh`), the PR body (the D7 test change and the commits over 200 lines from "Built"; sub-issues `#512`, `#513`; no new dependency; the new role `rerank`) checked with `--body`, the push, the PR (`Closes #59`) and `#59`, `#512`, `#513` to `Testing`.
-2. Then the review (Fable); the coordinator merges `main` in at the merge turn.
+1. MKC-59: the review (Fable) once CI is green; the coordinator merges `main` in at the merge turn.
 
 ## Recent log
 
+- **06.12.2026 17:59** Development agent: MKC-59 (`#59`): `bash scripts/pre_pr.sh` at `f51d04d`: exit 0, `4301 passed, 5 skipped, 24 deselected, 7 warnings in 711.59s (0:11:51)`. PR body checked (`pr_docs_report.py --body`: exit 0); pushed; PR opened 06.12.2026 17:59 (GitHub `createdAt` 16:59:14Z), assignee `qamran`, `Closes #59`; `#59`, `#512`, `#513` to `Testing`. Next: the review.
 - **06.12.2026 17:46** Development agent: MKC-59 (`#59`): the coordinator granted the gate slot. Docs-fresh pass at `3fc4bd4b`: every doc line the branch touched (design rows 23 and 225–227, ADR 004, the runbook's E7 options and "Reranker (MKC-59)", the backlog's MKC-59 entry, `.env.example`) re-read against the code; this file's "In progress" and "Next steps" brought up to the head. Next: the one gate, the PR and `Testing`.
 - **06.12.2026 16:02** Development agent: MKC-59 (`#59`): docs for D13 and D14: decision 226 (3) (fallbacks by reason; only a setup error or a replay miss stops), decision 23's row points to 225, the runbook's "Measure it" bullet, this file's "Built" and "Pinned interfaces". `tests/eval tests/rag/test_rerank.py tests/rag/test_rerank_why.py tests/rag/test_rerank_pool.py tests/rag/test_legal_reasons_docs.py tests/models/test_config.py`: `630 passed in 129.04s (0:02:09)`; `markdownlint-cli2@0.18.1` on the three changed docs: `Summary: 0 error(s)`. Built; ready for the test agent's mutation pass.
 - **06.12.2026 15:59** Development agent: MKC-59.2 (`#513`): ruling D13 built: E7's `_Rerank` counts fallbacks by reason (`FALLBACK_REASONS`: `transient`, `bad_reply`); a reply that does not fit (any other `ModelError`) keeps the hybrid order; only `ReplayMiss` or `ModelConfigError` is raised; `rerank_fallbacks` is a dict and the note names both counts. The four files of the task command: `55 passed in 5.81s`; `tests/rag/test_rerank_pool.py tests/eval/test_e7_rerank_pool.py`: `31 passed in 7.74s`; `ruff`, `uv run mypy` (`Success: no issues found in 134 source files`) clean.
