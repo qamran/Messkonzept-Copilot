@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 06.12.2026, 23:36
+**Last updated:** 06.12.2026, 23:41
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -98,7 +98,8 @@ Each test imports `mkc.extraction.new_netz` inside the test, so a missing module
 
 ## Recent log
 
-- **06.12.2026 23:36** Development agent: rulings A2-7 to A2-10 copied. Test changes (reasons for the PR body): `test_new_netz_text.py` puts `NOTE` first in MK 6's and MK 8a's expected applications and adds `test_the_note_is_the_first_application_where_it_is_printed` (ruling A2-10: the note is an application line, first, as it is printed under the title); the docstring says so. New red tests `test_new_netz_wiring.py` (ruling A2-8): `TextFields.formulas` defaults to empty, `extract_text` on a `new-netz` document returns the printed formulas (also without a bbox), Berlin and SachsenNetze documents keep exactly four keys. Red: `3 failed, 2 passed` (the two passing ones guard Berlin and SachsenNetze).
+- **06.12.2026 23:41** Development agent: `mkc/extraction/new_netz.py` (`segment_new_netz`, `read_new_netz`, `read_new_netz_page`), `SEGMENTERS["new-netz"]`, the `new-netz` entry in `operators.yaml`, the optional `TextFields.formulas` (ruling A2-8) and NEW Netz's ten keys in `gold_split.yaml` (ruling A2-7: written with `split_keys` and `dump_split` from the file's keys plus the ten, pins unchanged; the diff only adds `new-netz:` lines: dev `0`, `2a`, `5`, `6`, `8`, test `1`, `2`, `7`, `8a`, `8b`). The 23:36 stamp of the last commit was later than its commit time (23:33); corrected here.
+- **06.12.2026 23:33** Development agent: rulings A2-7 to A2-10 copied. Test changes (reasons for the PR body): `test_new_netz_text.py` puts `NOTE` first in MK 6's and MK 8a's expected applications and adds `test_the_note_is_the_first_application_where_it_is_printed` (ruling A2-10: the note is an application line, first, as it is printed under the title); the docstring says so. New red tests `test_new_netz_wiring.py` (ruling A2-8): `TextFields.formulas` defaults to empty, `extract_text` on a `new-netz` document returns the printed formulas (also without a bbox), Berlin and SachsenNetze documents keep exactly four keys. Red: `3 failed, 2 passed` (the two passing ones guard Berlin and SachsenNetze).
 - **06.12.2026 23:27** Test agent: red head `f262f22` recorded. Stopped; the development agent is next. Nothing pushed.
 - **06.12.2026 23:27** Test agent: fixture fix after a self-check: labels level with the right column overlapped other diagram texts on pages 7 to 11 and pdfplumber interleaved their glyphs (`Netz desZ N 2e ...`), which no real page shows; they now sit in a free strip and `with_labels` asserts no overlap. The bbox test measured the right column instead of a fixed `x1 >= 790`, which only the logo reached. Red run unchanged: `36 failed, 1 deselected, 17 errors in 7.32s`, same reasons. `markdownlint-cli2` on this file: `0 error(s)`; `check_handoff.py` exit 0.
 - **06.12.2026 23:19** Test agent: red head `4275a67` recorded with the test command and the commits over 200 lines. Stopped; the development agent is next. Nothing pushed.
