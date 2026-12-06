@@ -54,6 +54,7 @@ Lane M rulings:
 
 ## Recent log
 
+- **06.12.2026 15:18** Red tests 3 of 3 committed: `test_stdio_server.py` (the server over stdio with the SDK client; test agent).
 - **06.12.2026 15:18** Red tests 2 of 3 committed: `test_limits_and_cli.py` (call limit, its setting, `mkc mcp serve`) and `test_readme_section.py` (the README's last section; test agent).
 - **06.12.2026 15:18** Red tests 1 of 3 committed: `backend/tests/mcp_server/conftest.py` (seeding) and `test_catalogue_tools.py` (the three tools in process, inputs, read-only sessions; test agent).
 - **06.12.2026 15:18** Lane M started: this file made from `handoff/TEMPLATE.md` with the brief's rules and rulings M1–M8 (test agent).
