@@ -18,7 +18,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-56` (`#56`), code part: `In progress`, assigned to `qamran`. Test agent: red acceptance tests written (see "Red tests (MKC-56)"). Next: the development agent.
+- `MKC-56` (`#56`), code part: `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `4275a67` (commits `2dec9cd`, `00dc634`, `4275a67`); red run `36 failed, 1 deselected, 17 errors` (see "Red tests (MKC-56)" and the log). Next: the development agent.
 
 ## Coordinator rulings (lane brief MKC-56, 06.12.2026)
 
@@ -76,6 +76,9 @@ Each test imports `mkc.extraction.new_netz` inside the test, so a missing module
 - `test_mkc56_docs.py`: design rows 231 to 233 (MKC-56 or "not used"; one MKC-56 row on the licence with "no licence clause", "page reference" and "never committed"); a runbook section whose heading names MKC-56 with `new-netz`, the URL, `operators.yaml`, "edition", "config change", the licence handling ("no licence clause", "page reference", "never committed", "runtime"); the runbook's "### The allow-list" names all three operators; the backlog's MKC-56 entry names `new-netz` and MKC-365.
 - `test_live_new_netz.py` (`live`, deselected): the real catalogue gives the ten keys on pages 2 to 11, no stated LBS code, MK 0's title and MK 1's three formulas. For MKC-365 only, with the coordinator's go.
 
+- Test command (from the worktree's `backend`): `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a2 uv run pytest tests/extraction/test_new_netz.py tests/extraction/test_new_netz_text.py tests/extraction/test_new_netz_operator.py tests/extraction/test_mkc56_docs.py tests/extraction/test_live_new_netz.py -q -p no:cacheprovider`.
+- Commits over 200 changed lines (to disclose in the PR): `2dec9cd` (354, most of it the lane file), `00dc634` (495, the synthetic catalogue and the segmenter tests), `4275a67` (271, the text tests).
+
 ### Assumptions (for the coordinator to confirm)
 
 1. Module and names follow SachsenNetze: `mkc/extraction/new_netz.py` with `segment_new_netz` and `read_new_netz`. The text reader is lane A2's own function; wiring it into `DocumentOps.extract_text` (`operations.py`, lane A) and passing the formulas on is not pinned: `TextFields` (lane A's `text.py`, `extra="forbid"`) has no formula field, while `MesskonzeptDraft.formulas` (`Formula`, provenance `printed`) has.
@@ -89,6 +92,7 @@ Each test imports `mkc.extraction.new_netz` inside the test, so a missing module
 
 ## Recent log
 
+- **06.12.2026 23:19** Test agent: red head `4275a67` recorded with the test command and the commits over 200 lines. Stopped; the development agent is next. Nothing pushed.
 - **06.12.2026 23:19** Test agent: red tests for the text fields (`test_new_netz_text.py`) and the live check for MKC-365 (`test_live_new_netz.py`, deselected). Red run of the five new test files (lane DB `mkc_lane_a2`): `36 failed, 1 deselected, 17 errors in 3.91s`; reasons: `ModuleNotFoundError: No module named 'mkc.extraction.new_netz'` (segmenter and text tests; the 17 errors are the text tests' module fixture), `KeyError: 'new-netz'` and no `new-netz` entry (operator tests), no rows 231 to 233, no runbook section, no `new-netz` in the allow-list section or the backlog entry (docs tests); `SEGMENTERS` has two keys, not three. `tests/extraction tests/gold`: `36 failed, 665 passed, 1 skipped, 8 deselected, 2 warnings, 17 errors in 71.89s (0:01:11)` (only the new tests fail).
 - **06.12.2026 23:17** Test agent: red tests for the segmenter: the synthetic catalogue `new_netz_pdf.py` (cover plus ten concept pages in the real layout) and `test_new_netz.py`.
 - **06.12.2026 23:17** Test agent: header switched to MKC-56 (branch `mkc-56-new-netz` from `main` `4046b9c`), the lane brief's rules and rulings A2-1 to A2-6 copied, MKC-24 moved to Done (PR #236 merged as `28254c4`, 30.11.2026 10:45). Real PDF studied once in a scratch folder (no model call). Red tests: `test_new_netz_operator.py` and `test_mkc56_docs.py`.
