@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 16:10
+**Last updated:** 06.12.2026, 16:12
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -97,6 +97,8 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
 - H14. The armed gate's needs (a database with the verified gold, the recordings, the network), a fetch error turning into a traceback, the refusal on existing runs, and E8 as a second suite go to MKC-365 (the coordinator adds them to #365).
 - H15. The runbook's branch-protection row and `HANDOFF.md` get `eval-gate` from the coordinator when it becomes required.
 
+- H16. (After the mutation pass, head `a87fecf`.) Close the hole it found (M33): `check_workflows.py` also refuses an `if:` on any step of the `eval-gate` job (a step-level `if:` could skip the gate). Red test first, then the rule; update decision 221. Do not run the gate yet (lanes M and G hold the queue first); commit, run the gate test files green and report the new head.
+
 ### As built (MKC-35, development agent)
 
 - **No sub-issues.** The ticket is one gate: the module, its command and the job that runs it. None of them works or can be checked without the others, so nothing is separable to track.
@@ -122,6 +124,7 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
   - Docs: design rows 219 to 221, the runbook section "CI eval gate (MKC-35)", the backlog's MKC-35 entry; ready for mutation.
   - Two guards through `cli.gate_extract` (lane DB, fake getter): an empty replay store and a tiny cost cap. The harness fails the items and returns (no error leaves it); the gate's client remembers the miss or the cap and the lease is released: "2 passed, 7 deselected in 5.18s" (green on arrival: they prove decision 220 (3)'s claim about the harness). `check_workflows.py`'s first docstring bullet names `eval-gate`.
   - Counts re-taken at `e2e85ec`: "82 passed in 3.56s" and "31 passed in 3.17s"; ruff, format and mypy clean.
+  - Ruling H16, red: `backend/tests/test_workflow_checks_eval_gate_h16.py` (4 tests: an `if:` on a step of the job, three spellings, is refused; a commented `if:` is not). "3 failed, 1 passed in 0.49s" (no problem reported).
 
 ## Done: MKC-486 (PR #503)
 
