@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 06.12.2026, 23:59
+**Last updated:** 07.12.2026, 00:51
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -15,7 +15,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-58` (`#58`), embedding-model comparison (feature 80; wave 15 scope): a local multilingual embedding model through `EmbeddingClient` from an optional extra the image and CI do not install, and E7's comparison with one arm per embedding model, tested with fakes. The test agent's red tests are committed, red head `9028cba` (see "Red tests (MKC-58)"); the development agent's build is done (see "Development (MKC-58)"); the test agent's mutation pass is done (see "Mutation pass (MKC-58)": 27 mutants, all killed); next: the gate when the coordinator grants the slot. No live call, no migration; the extra entered `pyproject.toml` and `uv.lock` on the coordinator's go (C-8).
+- `MKC-58` (`#58`), embedding-model comparison (feature 80; wave 15 scope): a local multilingual embedding model through `EmbeddingClient` from an optional extra the image and CI do not install, and E7's comparison with one arm per embedding model, tested with fakes. The test agent's red tests are committed, red head `9028cba` (see "Red tests (MKC-58)"); the development agent's build is done (see "Development (MKC-58)"); the test agent's mutation pass is done (see "Mutation pass (MKC-58)": 27 mutants, all killed); the coordinator merged `main` and granted the gate slot (see "Gate and PR (MKC-58)"); next: the full gate, the push and the PR. No live call, no migration; the extra entered `pyproject.toml` and `uv.lock` on the coordinator's go (C-8).
 
 ### Coordinator rulings (lane brief MKC-58, 06.12.2026)
 
@@ -116,10 +116,15 @@ Three new files; no existing test changed (the E7 fixtures of `tests/eval/e7_fix
 
 27 hand mutants on the new production logic (`mkc/models/providers.py`, `mkc/models/client.py`, `mkc/eval/e7_embed.py`, the `--compare-embeddings` part of `cli.py`), each applied alone, run, and reverted with `git checkout -- <file>` (no mutant committed; `git diff --stat 282c385c -- backend/src` is empty). Test set: the three red files, `tests/eval/test_e7_embed_cli.py`, `tests/models/test_client.py`, `tests/models/test_providers.py`, `tests/rag/test_embeddings_unit.py`, `tests/rag/test_embedding_trace_unit.py`, `tests/eval/test_e7_cli.py` (baseline "82 passed, 4 warnings in 18.47s").
 
-- **Run 1:** 16 killed, 11 survived. Killed: M1 install hint text, M2 hint dropped, M3 cache process-wide, M8 local priced, M9 every model free, M11 `query:` without space, M12 `passage: ` dropped, M13 ranking ascending, M15 top cut one short, M19 arm error swallowed to None metrics, M20 suite `e7`, M21 `models` empty, M22 CLI arm order product first, M23 refusal only for `--judge`, M24 refusal exit 1, M25 CLI setup error printed as class only.
+- **Run 1:** 16 killed, 11 survived. Killed: M1 install hint text, M2 hint dropped, M3 cache process-wide, M8 local priced, M9 every model free, M11 `query:` without space, M12 the `passage:` prefix dropped, M13 ranking ascending, M15 top cut one short, M19 arm error swallowed to None metrics, M20 suite `e7`, M21 `models` empty, M22 CLI arm order product first, M23 refusal only for `--judge`, M24 refusal exit 1, M25 CLI setup error printed as class only.
 - **Survivors (all mattered):** M4 no cache (the model loaded on every call), M5 local vector count check off, M6 length check only for shorter vectors, M7 a failed model load not a `ModelConfigError`, M10 local allowed outside live mode (C-7), M14 ties ranked by reverse chunk id, M16 corpus vectors not normalised (ranking by length, not cosine), M17 unscored questions embedded (spend without a metric), M18 an arm's short corpus reply scored (standing rule 13), M26 an arm's `ModelError` exit 2 instead of 1, M27 an unknown arm model not refused.
 - **Gap tests:** new `backend/tests/eval/test_e7_embed_mutation_gaps.py` (13 tests, green on the real code: "13 passed in 8.14s"), one or more per survivor. Run 2 of the 11 survivors with it: 11 killed.
 - **Total:** 27 tried, 27 killed, 0 survived. No production code changed; no real bug found. Whole test set with the gap file: "95 passed, 4 warnings in 16.95s".
+
+### Gate and PR (MKC-58)
+
+- **07.12.2026 00:50** (committer time of `5ce1ab27`): the coordinator merged `main` (PRs #527 and #530) into the branch, after the mutation pass (`6c68af20`). Append-only conflicts in design section 18 (rows 237 to 239, then 243 to 245) and the runbook (both sections kept). The coordinator granted lane C the gate slot.
+- **Docs-fresh pass** on the merged head: rows 243 to 245 follow row 239; the runbook's MKC-58 section is the last one, after MKC-523's; the backlog's MKC-58 entry names the ticket on its changed line; markdownlint on the lane file found one code span with a trailing space in the mutation section (MD038), reworded. No claim in the touched docs differs from the code at the head (no production code changed after `2f1e026`).
 
 ### MKC-452 (merged, PR #464, merge commit `26469cd`)
 
