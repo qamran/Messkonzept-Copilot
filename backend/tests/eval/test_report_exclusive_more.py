@@ -63,7 +63,7 @@ def test_a_failed_write_leaves_no_file_of_its_stem(
     real = Path.open
 
     def refusing(self: Path, mode: str = "r", *args: Any, **kwargs: Any) -> Any:
-        if self.suffix == ".md" and "x" in mode:
+        if ".md" in self.name and "x" in mode:  # the Markdown's temporary write (MKC-487)
             raise PermissionError("the folder refuses the Markdown")
         return real(self, mode, *args, **kwargs)
 

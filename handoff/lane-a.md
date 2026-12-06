@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 08:46
+**Last updated:** 06.12.2026, 08:49
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -107,6 +107,8 @@ Sub-issues (each assigned to `qamran`, on project 1, linked to #487, `In progres
 
 - **Items 1 and 2 (MKC-487.1), `start.py`:** `resume_run` flushes the `stopped -> running` change before `claim_run`'s SELECT. `resume_run` and `start_run` take `lease_seconds: float | None = None`; with `lease_owner` set and no `lease_seconds` > 0 they raise `ValueError` before any read or change (decision 204: a refusal, not a default from the setting, because `resume_run` gets no settings and every caller with an owner already passes `MKC_WORKER_LEASE_SECONDS`). Without an owner the length is ignored, as before.
 - **Items 3 and 4 (MKC-487.1), `cli.py`:** when the executor's claim gets nothing, `_process` reads the run and exits 1 with `run <id> is leased by <holder>; not processed here` (or `run <id> is <state>; not claimable here` when nobody holds it), after releasing only its own lease. `start` and `resume` wrap everything after the inline lease's commit (their echoes and the `_process` call) in `_released_on_error`, which releases the CLI owner's lease on any exception and re-raises; a second release after `_process`'s own is harmless (only the owner's lease is freed). `_process` still makes its own `_sessions()` call, so item 4's `sessions` seam is unchanged.
+- **Item 5 (MKC-487.2), `report.py`:** `write_files` writes each file in full to a temporary name in the same folder (`.<suite><ending>.<uuid hex>.tmp`: no report name, never `*.json`), then links each into place with `os.link` (fails on a taken name; never overwrites, decision 175), the `.json` last. A taken name removes the files placed on that stem (never the `.json`, which goes last) and moves to the next suffix; any other error removes them and raises; the temporaries are removed in a `finally` (decision 205, rulings A5 and A7). Names, signature and return order unchanged.
+- **Existing test changed (reason for the PR body):** `tests/eval/test_report_exclusive_more.py::test_a_failed_write_leaves_no_file_of_its_stem` (MKC-457's development agent's test, not the test agent's) refused `Path.open` for a path whose suffix is `.md`. The Markdown is now written under its temporary name (suffix `.tmp`), so the fault never fired and the test failed (`1 failed, 2 passed in 0.92s` with the old line). The fault now matches `".md" in self.name`, which hits the Markdown's temporary write; the intent (a failed write raises and leaves no file) is unchanged. No test-agent test changed.
 
 ### MKC-457 (`#457`, evaluation runner follow-ups from PR #456; merged, kept for reference)
 
@@ -436,6 +438,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 12. In progress: the MKC-487 development agent (sub-issues #499, #500).
 
 ## Recent log
+
+- **06.12.2026 08:49** Development agent (MKC-487): item 5 built in `report.py` (temporary file, `os.link` into place, the `.json` last); one existing test's fault moved to the Markdown's temporary write (reason above).
 
 - **06.12.2026 08:46** Development agent (MKC-487): items 3 and 4 built in `cli.py` (the holder named in `_process`'s exit 1; the inline lease released on an error after its commit).
 
