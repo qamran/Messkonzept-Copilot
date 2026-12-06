@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 15:41
+**Last updated:** 06.12.2026, 15:42
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -562,6 +562,7 @@ Red run (from `backend`, the three files): `19 failed in 8.34s` (the missing `mk
 Build (newest last):
 
 - `mkc.eval.e6` (`load_candidates`, `candidate_config`, `check_prices`, `run_e6` with its cost guard, `harness_extract` for the CLI): the runner, cap and A9/A10 tests green: `4 failed, 36 passed in 10.55s` over `test_e6_candidates.py`, `test_e6_runner.py`, `test_e6_cap.py`, `test_e6_dev_cap.py`, `test_e6_dev_errors.py` (the 4 wait for `eval/e6/candidates.yaml`).
+- `eval/e6/candidates.yaml`: the five pinned Berlin dev concepts; `extract_vision` 6 candidates, `infer_lbs` 5 (OpenRouter incl. Llama 4 Maverick and Scout, Gemini direct, Anthropic, Meta, Jev Router); prices from OpenRouter's ZDR endpoint list read 06.12.2026 (highest endpoint price), Jev Router at the highest candidate price in the file (OpenRouter lists -1 and names no routed models; no ZDR endpoint). `test_e6_candidates.py`: `8 passed in 0.86s`.
 
 ## Next steps
 
@@ -585,6 +586,8 @@ Build (newest last):
 18. In progress: the MKC-34 development agent (sub-issues #514, #515; red tests for rulings A7, A9, A10 committed; next the build).
 
 ## Recent log
+
+- **06.12.2026 15:42** Development agent (MKC-34): `eval/e6/candidates.yaml` committed (5 Berlin dev keys, 11 candidates, prices with sources); `8 passed in 0.86s`.
 
 - **06.12.2026 15:41** Development agent (MKC-34): `mkc.eval.e6` built (loader, per-candidate config, cost guard, `run_e6`, the harness extraction arm); `4 failed, 36 passed in 10.55s` (the 4 wait for the candidate file).
 
