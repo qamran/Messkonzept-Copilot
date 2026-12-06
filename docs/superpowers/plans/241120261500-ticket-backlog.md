@@ -103,7 +103,7 @@ Added 03.12.2026 (MKC-369, the user asked for a plan to the end). Past waves (to
 | 12 | MKC-439 (G, first), MKC-402 (G), MKC-448 (G), MKC-440 (C), MKC-436 (A), MKC-457 (A), MKC-452 (C), MKC-437 (H), MKC-438 (F), MKC-392 (D), MKC-393 (B, for A and B), MKC-394 (D); one ticket at a time (coordinator issue MKC-442); MKC-34 and MKC-35 moved to wave 17 (the user, 05.12.2026; their runners moved back to wave 14 at 19:33, the live runs stay in wave 17) | done 05.12.2026; no live calls; follow-ups MKC-485 to MKC-488 and MKC-490 |
 | 13 | hardening (coordinator issue MKC-495): MKC-492 (backend image security updates, G; the hotfix found by wave 12's coordinator PR #491), MKC-494 (image scan follow-ups from PR #493, G), MKC-485 (public demo per-visitor rate limit, F), then five lanes at once (decision 200): MKC-486 (E9 counts `reply_call_cap`, H), MKC-487 (resume and report-writer hardening, A), MKC-488 (review page editable key, B), MKC-490 (excerpt edge cases, D), MKC-497 (upgrade rule gaps from PR #496, G) | done 06.12.2026: all eight merged and deployed; no live calls; follow-ups MKC-507 and MKC-508 |
 | 14 | five lanes at once (decision 200; the user, 05.12.2026 19:33; coordinator issue MKC-511): MKC-34 (E6 runner on replay, A), MKC-35 (CI eval gate, no `paths` filter: the job checks the changed files itself, H), MKC-54 (read-only MCP server, new lane M), MKC-59 (reranker, D), MKC-60 (monthly restore test, G); MKC-56's code part, MKC-507 and MKC-508 moved to wave 15 | done 06.12.2026: all five merged and deployed; no live calls, EUR 0; `eval-gate` a required check on `main`; the restore test's read link set up and its first run green; follow-ups MKC-520 (G) and MKC-521 (D) |
-| 15 | at most five lanes at once (decision 200): MKC-56 code part (third operator NEW Netz, A2; no live calls), MKC-42 (eval report page on the reports of 34 and 35, F), MKC-523 then MKC-55 then MKC-508 (the LBS file path in the image, found by this wave's coordinator PR; LangGraph arm for E4; report writer and excerpt follow-ups, A), MKC-521 then MKC-57 (reranker fallback; broader RAG corpus, D), MKC-58 (embedding comparison runner, C); MKC-507 and MKC-520 (G) when a lane frees | planned |
+| 15 | at most five lanes at once (decision 200): MKC-56 code part (third operator NEW Netz, A2; no live calls), MKC-42 (eval report page on the reports of 34 and 35, F), MKC-526 first (a lane-only PR by the coordinator), MKC-523 then MKC-55 then MKC-508 (the LBS file path in the image, found by this wave's coordinator PR; LangGraph arm for E4; report writer and excerpt follow-ups, A), MKC-521 then MKC-57 (reranker fallback; broader RAG corpus, D), MKC-58 (embedding comparison runner, C); MKC-507 and MKC-520 (G) when a lane frees | planned |
 | 16 | MKC-44 (README, security notes, runbook, demo script, presentation) | planned |
 | 17 | live, the user's go and budget: MKC-56's live extraction, MKC-365 (final live evaluation run, E1–E9; the user checks only disagreements), MKC-53 (re-run E3/E5, update the release) | planned; the one live run, after the product is built |
 | 18 | MKC-45 (showcase upload, the user's task) | planned |
@@ -1460,6 +1460,32 @@ Coordinator tickets that change how the agents work, not the product.
 - **Test:** red first for items 1 and 3.
 - **Success criteria:**
   - [ ] Items 1–3 done.
+
+### MKC-523: LBS reference data path in the image; load or retire `lbs_structure`
+
+- **Goal:** every reader of the BDEW Codeliste finds the file in the image, and the table `lbs_structure` is either loaded on deploy or recorded as unused.
+- **Scope:**
+  1. `mkc.reference.lbs.DEFAULT_PATH` is `Path(__file__).parents[3] / "data" / "lbs_structures.yaml"`. In the image the package is installed non-editable (`uv sync --no-editable`) into `/app/.venv/lib/python3.12/site-packages/mkc/`, so it resolves to `/app/.venv/lib/python3.12/data/lbs_structures.yaml`, which does not exist. The image ships the file at `/app/data/lbs_structures.yaml` and sets `MKC_LBS_FILE` to it, but three callers ignore the setting: `mkc.reference.sync.main` (`mkc-load-lbs`), `load_lbs()` in `mkc.extraction.operations` (`validate_draft`, line 216) and `load_lbs()` in `mkc.eval.e2` (line 162). Only `mkc.advisor.rules.lbs_path()` reads `MKC_LBS_FILE`. Make every caller use one resolver (`MKC_LBS_FILE`, else the repo path), as `lbs_path()` does.
+  2. Decision 50: "running `mkc-load-lbs` on deploy is wired by the first ticket that reads the table". No code reads the table today (only `sync.py` writes it; every reader uses the YAML file), the Helm hook runs only `alembic upgrade head`, and the runbook never names `mkc-load-lbs`. So production's `lbs_structure` is empty (the restore test of 06.12.2026 counted 0). Decide one: (a) run `mkc-load-lbs` after `alembic upgrade head` in the Helm migrate hook (an idempotent upsert of 15 rows) and raise `lbs_structure` in `scripts/restore_minimums.txt` to 15; or (b) record in decision 50's row and the runbook that the table stays empty until a ticket reads it, and keep the minimum 0.
+- **Evidence and what is not verified (06.12.2026):** read from the code and the Dockerfile (`uv sync --locked --no-dev --no-editable`), and reproduced with a local non-editable install (`DEFAULT_PATH` points to `<venv>/Lib/data/lbs_structures.yaml`, which does not exist). Not yet run in the published image (the pull timed out). Check first, as admin on the VM: `sudo k3s kubectl -n mkc exec deploy/mkc-api -- python -c "from mkc.reference.lbs import DEFAULT_PATH, load_lbs; print(DEFAULT_PATH, DEFAULT_PATH.exists()); print(len(load_lbs()))"`. If it prints 15, item 1 is void. The 19 Berlin records were extracted in a run on the local Compose setup (status doc, MKC-30); how they reached production is not stated in the docs read (likely `mkc catalogue import`), so no production extraction is known to have passed `validate_draft`.
+- **Depends on:** MKC-12, MKC-60 (done).
+- **Interfaces:** `mkc.reference.lbs` (a resolver, e.g. `lbs_path()` moved there), `mkc.reference.sync`, `mkc.extraction.operations`, `mkc.eval.e2`, `mkc.advisor.rules`; for (a) `deploy/helm/mkc/templates/migrate-job.yaml`, `scripts/check_helm.py`, `scripts/restore_minimums.txt`; design row 50, the runbook.
+- **Test:**
+  - red first: with `MKC_LBS_FILE` set and the repo file not at `DEFAULT_PATH` (a test that moves or monkeypatches it), `mkc-load-lbs`, `validate_draft`'s LBS checks and E2's `fitting` read the file the setting names
+  - an image test (as `tests/extraction/test_image_operators.py`, run with `MKC_TEST_IMAGE`): `load_lbs()` with no argument and `mkc.reference.sync.main` find the file in the built image
+  - for (a): `check_helm.py` refuses a migrate hook without `mkc-load-lbs`; the kind smoke test shows `lbs_structure: 15 rows`
+- **Success criteria:**
+  - [ ] Every reader of the Codeliste resolves `MKC_LBS_FILE`; the image test passes
+  - [ ] `lbs_structure` is loaded on deploy with the restore minimum raised, or decision 50 and the runbook say why it stays empty
+  - [ ] Decision 50's row, the runbook and the restore minimums agree
+- **Coordinator ruling (06.12.2026):** item 2 takes option (b): decision 50's row and the runbook say the table stays empty until a ticket reads it; the restore minimum stays 0 (no change to the Helm migrate hook overnight without the user). The VM check needs the user's admin access; the lane builds the resolver and the image test regardless (the image test runs in CI's `image` job).
+
+### MKC-526: No local path in two lane files
+
+- **Goal:** no committed file names a local Windows path.
+- **Scope:** `handoff/lane-b.md` and `handoff/lane-m.md` name the board helper by a local scratchpad path; a lane-only PR replaces it (a coordinator branch can't change a lane file; PR #524 review).
+- **Success criteria:**
+  - [ ] Neither lane file names a local path.
 
 ## Coverage check (spec → tickets)
 
