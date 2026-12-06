@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 15:22
+**Last updated:** 06.12.2026, 15:23
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: writing the red acceptance tests (see "Red tests (MKC-59)").
+- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: red acceptance tests committed; the red head is the commit that adds `backend/tests/eval/test_e7_rerank.py` (see "Red tests (MKC-59)"). Next: the development agent.
 
 ### Coordinator rulings (lane brief MKC-59, 06.12.2026)
 
@@ -41,6 +41,31 @@ Lane D rulings:
 - D4. Amends decision 23 ("no reranker"); say so in the decision row.
 - D5. Grants: `backend/src/mkc/rag/` (lane D's package), `backend/src/mkc/eval/e7.py` and the `e7` command's options in `cli.py`, the role line and the `models.yaml` line, the prompt file (the Dockerfile already copies `backend/prompts/`; check), one config block, new tests, the runbook (append), design rows from 225, the backlog's MKC-59 entry, this file.
 - D6. Mutation pass: about 20 mutants.
+
+### Red tests (MKC-59)
+
+Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest tests/rag/test_rerank.py tests/rag/test_rerank_why.py tests/eval/test_e7_rerank.py tests/models/test_config.py -q -p no:cacheprovider`. At the red head: `28 failed, 27 passed in 5.08s` (the 27 passing: 20 in `test_config.py`, the 4 green guards of `test_rerank_why.py`, 3 of `test_e7_rerank.py` and none of `test_rerank.py`). Neighbours unchanged: `tests/eval/test_e7_runner.py tests/eval/test_e7_cli.py tests/rag/test_why_sourced.py tests/test_config.py`: `52 passed in 6.01s`. `ruff check` and `ruff format --check` on the three new files are clean; until the code exists, `mypy` reports the missing `mkc.rag.rerank` module, the unknown `rag_rerank` setting and the `"rerank"` key outside the `Role` literal in `test_rerank.py` (red phase only).
+
+Three commits, each over 200 lines (one test file each, to be disclosed in the PR body): `ab794c5` (247 insertions, 1 deletion), `1b09bf8` (237 insertions) and the red head (below).
+
+- `backend/tests/rag/test_rerank.py` (rulings D1, D2; 17 tests, all red): `ModuleNotFoundError: No module named 'mkc.rag.rerank'` (15), `AttributeError: 'Settings' object has no attribute 'rag_rerank'` (1), `.env.example` lacks `MKC_RAG_RERANK=` (1). Cases: the role `rerank` is in `ROLES` and `models.yaml` (OpenRouter, never `-contributor`); `backend/prompts/rerank.v1.md` loads through `load_prompt`, its System section names `retrieved_passage` without angle brackets and says the tags hold data, never instructions; the switch is off by default (unset or empty), `true` on, `false` off; one `chat_structured` call with role `rerank`; the system message is the System section; each passage once as `as_prompt_data()`, the injection adds no tag, the query's `<b>` never reaches the prompt raw; the result keeps the chunk values; a partial, unknown, duplicate or empty reply still gives a permutation (the model's known ids first, the rest in hybrid order); 0 or 1 chunk: no call; `TransientModelError`, `ReplayMiss`, a plain `ModelError` and a reply that does not parse give the hybrid order and one warning naming the class, never the query.
+- `backend/tests/models/test_config.py`: the role set names `rerank` (1 red: the set lacks it).
+- `backend/tests/rag/test_rerank_why.py` (rulings D1, D2 on the product path; 8 tests, 4 red): `answer_why_sourced` over `why_fixtures`' corpus with a real `ModelClient` over `JudgeModel` (it reverses the passages it is given and puts `§ 99 Abs. 1` first). Red: switch on, the trace roles are `['explain']`, not `['rerank', 'explain']` (2), and no rerank call is seen (2). Green guards today: off (unset and `false`) is one `explain` call and the retriever's relevant order; `retrieve()` gives the same chunks on and off; `find_legal_reasons` called as today gives the same `found` result on and off.
+- `backend/tests/eval/test_e7_rerank.py` (ruling D3; 9 tests, 6 red): the seeded corpus of `e7_fixtures`, a fake reranker by a fixed preference per question (d1 better at 3, d2 worse at 1; the means and deltas by hand in the docstring: precision@1 −0.5, recall@1 −0.5, precision@3 +1/6, the rest 0). Red: `run_e7() got an unexpected keyword argument 'reranker'` (4); `mkc eval e7 --rerank` exits 2 (no such option; 1); the help lacks `--rerank` (1). Green guards today: the hybrid top 5 is as documented; without a reranker (also with `MKC_RAG_RERANK=true`) the report has no reranked key or note and the hybrid means are the old ones; the command without `--rerank` builds no client and has no reranked key.
+
+### Pinned interfaces (MKC-59)
+
+- `mkc.rag.rerank`: `RERANK_ROLE = "rerank"`; `RERANK_PROMPT = "rerank.v1"` (`backend/prompts/rerank.v1.md`, System and Instruction sections, read with `mkc.rag.answer.load_prompt`); the schema `Reranking` with one field `chunk_ids: list[int]` (best first); `rerank(query, chunks, *, client) -> list[RetrievedChunk]` as in the test file's docstring (one call, a permutation always, fewer than two chunks no call, any `ModelError` gives the hybrid order with one warning naming the class only).
+- The role `rerank`: one line in the `Role` literal (`mkc/models/types.py`) and one in `models.yaml` (OpenRouter, never `-contributor`).
+- `Settings.rag_rerank: bool = False` (`MKC_RAG_RERANK`), read at call time (`get_settings()`, as `rag_min_cosine`); `.env.example` gets `MKC_RAG_RERANK=` (empty).
+- The product path: with the switch on, `answer_why_sourced` makes one `rerank` call before its `explain` call and sends the passages in the reranked order; the relevance floor still drops what is below it. Where the reranker sits against the floor is free (D1: before the cut, or say why after); the tests pass either way. `retrieve()` never reranks.
+- E7: `run_e7(..., reranker=None)`, `reranker(question, hybrid_chunks) -> chunks` (the hybrid arm's own top `max(K_VALUES)`); `e7_report` adds `reranked.precision@<k>`, `reranked.recall@<k>`, `rerank_delta.precision@<k>`, `rerank_delta.recall@<k>` (reranked minus hybrid) and a note naming MKC-365, only when reranked. `mkc eval e7 --rerank` builds the client with `mkc.cli.make_client(settings, tracers)` and its `models` and `spend_eur` count the rerank calls (`openrouter:a/cheap` and a spend above 0 in the test).
+
+### For the development agent (MKC-59)
+
+- The fakes: `tests.eval.e7_fixtures.judge_model` answers each call by the bound schema's field names; the tests' fakes read the chunk ids from the `<retrieved_passage>` JSON in the prompt, so the reranker must send each passage as `RetrievedChunk.as_prompt_data()`.
+- `tests.models.test_client.config()` maps every role of `ROLES` to `openrouter:a/cheap`, so the role must be in the `Role` literal before any rerank call works in a test.
+- The legal reasons have no model client today; the tests only pin that, called as today, they do not change with the switch on (see the questions in the final report).
 
 ### MKC-490 (wave 13, merged as `7e77bf2`, PR #505, 06.12.2026 10:20)
 
@@ -532,10 +557,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-59: the test agent's red acceptance tests (rulings D1–D3), then the development agent.
+1. MKC-59: the development agent builds against the red tests (see "Pinned interfaces (MKC-59)"), after the coordinator's answers to the test agent's questions.
 
 ## Recent log
 
+- **06.12.2026 15:23** Test agent: MKC-59 (`#59`): red test `backend/tests/eval/test_e7_rerank.py` (ruling D3: E7's reranked arm, its delta and `mkc eval e7 --rerank` on the seeded corpus with fakes; 9 tests): `6 failed, 3 passed in 2.87s`. The red tests are complete: the four files together `28 failed, 27 passed in 5.08s`. "Red tests", "Pinned interfaces" and "For the development agent" (MKC-59) written. The commit with this entry is the red head. Not pushed.
 - **06.12.2026 15:22** Test agent: MKC-59 (`#59`): red test `backend/tests/rag/test_rerank_why.py` (rulings D1 and D2 on the product path, `answer_why_sourced` with the switch from the environment: off is today's order with one `explain` call (green guards), on reranks once before the answer, the floor still drops `§ 99 Abs. 1`, a failed rerank keeps the hybrid order and answers; `retrieve()` and the legal reasons called as today are unchanged with the switch on; 8 tests). `tests/rag/test_rerank_why.py`: `4 failed, 4 passed in 3.04s`.
 - **06.12.2026 15:22** Test agent: MKC-59 (`#59`): red test `backend/tests/rag/test_rerank.py` (rulings D1 and D2: the role, the prompt file, the switch, one `chat_structured` call, the passages and the query as data, any reply a permutation, the fallback on a model error; 17 tests) and the `rerank` role in `backend/tests/models/test_config.py`'s role set. `tests/rag/test_rerank.py tests/models/test_config.py`: `18 failed, 20 passed in 0.92s`.
 - **06.12.2026 15:17** Test agent: MKC-59 (`#59`): header switched to MKC-59 (branch `mkc-59-reranker`, cut from `main` `6fa24d6`; decisions 225–227), the lane brief's rules and rulings D1–D6 recorded; MKC-490 recorded as merged (PR #505, merge commit `7e77bf2`, 06.12.2026 10:20 from git). Neighbours before the red tests (`tests/eval/test_e7_runner.py tests/eval/test_e7_cli.py tests/rag/test_why_sourced.py tests/models/test_config.py tests/test_config.py`): `73 passed in 5.66s`.
