@@ -11,8 +11,9 @@
   `apt-get` whose sub-command (the first word that is not an option or an option's value) is
   `upgrade`, `dist-upgrade` or `full-upgrade`, with the word `-y`, none of `--dry-run`, `-s`,
   `--simulate`, `--just-print`, `--no-act`, `--recon`, `-d`, `--download-only`, `--print-uris`,
-  `--assume-no`, `--no-download`, `--trivial-only`, and no `-o`/`--option` setting of
-  `APT::Get::` `Simulate`, `Download-Only`, `Assume-No`, `Trivial-Only` or `Download` (any value).
+  `--assume-no`, `--no-download`, `--trivial-only`, `-h`, `--help`, `-v`, `--version` (also with
+  `=value`), no cluster of short flags (`-qs`), and no `-o`/`--option` setting of `APT::Get::`
+  `Simulate`, `Download-Only`, `Assume-No`, `Trivial-Only`, `Download` or `Print-URIs` (any value).
   An `echo` of the text, an upgrade in a `RUN` of its own, an upgrade in the builder only,
   `apt-get install -y upgrade`, or a Dockerfile without the `AS runtime` marker fails.
 - MKC-497: the runtime stage is the Dockerfile's last stage (no `FROM` after it): the last stage
@@ -46,16 +47,17 @@ COPY_FROM_IMAGE = re.compile(r"^COPY\s+--from=(\S+)", re.I | re.M)
 USER = re.compile(r"^USER\s+(\S+)\s*$", re.I | re.M)
 SHELL_FORM = re.compile(r"^(CMD|ENTRYPOINT)\s+[^\[\s]", re.I | re.M)
 RUNTIME_FROM = re.compile(r"^FROM\s+.*\s+AS\s+runtime\s*$", re.I | re.M)
-# MKC-497: apt-get's flags that make an upgrade simulate, download or print only, or stop it.
+# MKC-497: apt-get's flags that make an upgrade simulate, download or print only, or stop it
+# (`--help` and `--version` print and exit). Matched by the name before any `=`.
 SIMULATE_FLAGS = {"--dry-run", "-s", "--simulate", "--just-print", "--no-act", "--recon",
                   "-d", "--download-only", "--print-uris", "--assume-no", "--no-download",
-                  "--trivial-only"}
+                  "--trivial-only", "-h", "--help", "-v", "--version"}
 # apt-get options that take the next word as their value (`-o X`, `--option X`).
 VALUE_OPTIONS = {"-o", "--option", "-c", "--config-file", "-t", "--target-release",
                  "--default-release", "-a", "--host-architecture"}
 # A `-o` setting that can make the run install nothing, refused whatever its value.
 NO_INSTALL_SETTINGS = {"apt::get::simulate", "apt::get::download-only", "apt::get::assume-no",
-                       "apt::get::trivial-only", "apt::get::download"}
+                       "apt::get::trivial-only", "apt::get::download", "apt::get::print-uris"}
 UPGRADES = {"upgrade", "dist-upgrade", "full-upgrade"}
 
 
@@ -85,10 +87,11 @@ def _run_commands(stage: str) -> list[list[list[str]]]:
     return [[cmd.split() for cmd in run.split("&&")] for run in runs]
 
 
-def _apt_options(words: list[str]) -> tuple[str | None, list[str]]:
-    """apt-get's sub-command (None if there is none) and the `-o` settings of its words."""
+def _apt_options(words: list[str]) -> tuple[str | None, list[str], list[str]]:
+    """apt-get's sub-command (None if there is none), its `-o` settings and its other flags."""
     command: str | None = None
     settings: list[str] = []
+    flags: list[str] = []
     rest = iter(words[1:])
     for word in rest:
         if word in VALUE_OPTIONS:
@@ -99,14 +102,26 @@ def _apt_options(words: list[str]) -> tuple[str | None, list[str]]:
             settings.append(word.removeprefix("--option="))
         elif word.startswith("-o") and not word.startswith("--"):
             settings.append(word[2:])
-        elif not word.startswith("-") and command is None:
+        elif word.startswith("-"):
+            flags.append(word)
+        elif command is None:
             command = word
-    return command, settings
+    return command, settings, flags
 
 
 def _apt_subcommand(words: list[str]) -> str | None:
     """The first word after `apt-get` that is neither an option nor an option's value."""
     return _apt_options(words)[0]
+
+
+def _refused_flag(flag: str) -> bool:
+    """A no-install flag (`--simulate`, `--simulate=true`), or a cluster of short flags.
+
+    A cluster (`-qs`, `-yd`) may hide a simulate or download-only letter, so any single-dash
+    word of more than one letter is refused (also the harmless `-qq`, `-tstable`).
+    """
+    name = flag.split("=", 1)[0]
+    return name in SIMULATE_FLAGS or (not name.startswith("--") and len(name) > 2)
 
 
 def _is_upgrade(words: list[str]) -> bool:
@@ -115,11 +130,12 @@ def _is_upgrade(words: list[str]) -> bool:
     The sub-command counts, not any word `upgrade` (`apt-get install -y upgrade` fails); a
     flag or `-o` setting that only simulates or downloads fails.
     """
-    if words[:1] != ["apt-get"] or "-y" not in words or SIMULATE_FLAGS & set(words):
+    if words[:1] != ["apt-get"] or "-y" not in words:
         return False
-    command, settings = _apt_options(words)
+    command, settings, flags = _apt_options(words)
     keys = {setting.split("=", 1)[0].lower() for setting in settings}
-    return command in UPGRADES and not keys & NO_INSTALL_SETTINGS
+    return (command in UPGRADES and not keys & NO_INSTALL_SETTINGS
+            and not any(_refused_flag(flag) for flag in flags))
 
 
 def _apt_run_ok(commands: list[list[str]]) -> bool:

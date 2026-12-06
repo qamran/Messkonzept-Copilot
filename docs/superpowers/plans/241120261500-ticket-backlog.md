@@ -1359,7 +1359,7 @@ Coordinator tickets that change how the agents work, not the product.
 - **Test:** red first: `backend/tests/test_check_containers_497.py` (test agent) and `backend/tests/test_check_containers_497_dev.py` (the development agent's spellings).
 - **Success criteria:**
   - [ ] Items 1–3 done.
-- **As built (decisions 213 and 214; 215 not used):** the upgrade is `apt-get` whose sub-command is `upgrade`, `dist-upgrade` or `full-upgrade`, with `-y`, no simulate, download-only or stop flag and no `-o` setting of `APT::Get::Simulate` and its kin (any value); a `FROM` after the runtime stage fails; the runbook lists rerun (a fix in trixie-security), a base digest bump (a newer digest with the fix) or wait. Known limits in decision 213 (4). No mutation pass (one check script, decision 162).
+- **As built (decisions 213 and 214; 215 not used):** the upgrade is `apt-get` whose sub-command is `upgrade`, `dist-upgrade` or `full-upgrade`, with `-y`, no simulate, download-only, stop, help or version flag (also with `=value`), no cluster of short flags and no `-o` setting of `APT::Get::Simulate` and its kin (any value); a `FROM` after the runtime stage fails; the runbook lists rerun (a fix in trixie-security), a base digest bump (a newer digest with the fix) or wait. Known limits in decision 213 (4). No mutation pass (one check script, decision 162).
 
 ## Coverage check (spec → tickets)
 
