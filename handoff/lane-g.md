@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 14: MKC-60 monthly restore test; MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 06.12.2026, 15:43
+**Last updated:** 06.12.2026, 15:47
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -93,6 +93,7 @@ The coordinator's answers to the test agent's questions (06.12.2026):
 - `check_workflows.py` lets only `restore-test.yml` read the one secret `MKC_BACKUP_READ_URL`, in the environment `restore-test` (decision 229). Docker tests carry the `docker` marker and run in CI's `image` job (decision 230).
 - **User task:** create the read-and-list link for `nightly/` (runbook "One-time setup: the read link"); until then every run fails, naming the secret.
 - Decisions 228, 229 and 230 used. No sub-issues. LLM spend (MKC-60): EUR 0 (no model call).
+- **Development agent's own tests (after the advisor's review; written after the code, so not test-first for the cases that were already green):** `backend/tests/test_restore_test_60_dev.py`: a malformed link (a space or a control character in the token, a bad host) never reaches the output and gives no traceback; a link without `/o/` is refused; the listing follows `nextStartWith` with `prefix=nightly/` on every page; the checker without an argument reads no stdin; a failed load (a docker stub playing psql's error) shows `psql ERROR` and `psql stopped in COPY messkonzept, line 3`, never the row; 12 `check_workflows` refusals the test agent's file does not reach (a secret in `run:`, in `with:` and in the workflow-level `env:`, a second cron, a second script step, `|| true`, `; true`, an `if:` on the script step, a last step without `always()` or without `rm`, `workflow_call`, an inline `on:`). Red run: `4 failed, 16 passed in 4.79s`: the three malformed links (tracebacks; the space and control-character ones quote the token in `http.client.InvalidURL`) and the secret in the workflow-level `env:` (passed: the environment rule read only job bodies).
 
 ## Next steps
 
