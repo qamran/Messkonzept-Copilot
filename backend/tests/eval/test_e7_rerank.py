@@ -18,9 +18,11 @@ hybrid order. By hand (gold as in `e7_fixtures`; d3 has none and is not scored):
 Pinned interface:
 
 - `run_e7(..., reranker=None)`: `reranker(question, chunks) -> chunks` gets each question's
-  hybrid chunks (the hybrid arm's own top `max(K_VALUES)`, best first) and returns them in a
-  new order; at most one call per question, one for every scored question. The hybrid,
-  vector and keyword arms are unchanged by it.
+  hybrid pool (the hybrid search's top `MKC_RAG_RERANK_POOL`, default 20, at least
+  `max(K_VALUES)`, best first; coordinator ruling D7, 06.12.2026) and returns them in a new
+  order, which is cut to `max(K_VALUES)`; at most one call per question, one for every scored
+  question. The hybrid, vector and keyword arms are unchanged by it. Here the pool is the
+  whole corpus (six chunks); chunk 6 is last in both preferences, so the table holds.
 - `e7_report`: with a reranker, `metrics` gains `reranked.precision@<k>`,
   `reranked.recall@<k>` and `rerank_delta.precision@<k>`, `rerank_delta.recall@<k>`
   (reranked minus hybrid), and a note on the reranked arm that names MKC-365 (the live delta
@@ -95,6 +97,14 @@ def _questions(path: Path) -> Any:
     return load_questions(path)
 
 
+def _pool(session: Session, question: str, dim: int) -> list[int]:
+    """The hybrid pool at the default `MKC_RAG_RERANK_POOL` (20): here every chunk."""
+    from mkc.rag.retriever import retrieve
+
+    found = retrieve(question, 20, session=session, embedder=MapEmbedder(dim))
+    return [c.chunk_id for c in found]
+
+
 def _run(session: Session, path: Path, dim: int, reranker: Any = None) -> Any:
     from mkc.eval import e7
 
@@ -137,7 +147,7 @@ def test_the_reranker_gets_each_questions_hybrid_chunks_once(
     assert set(HYBRID) <= set(questions) <= set(DEV_QUESTIONS.values())
     for question, ids in reranker.calls:
         if question in HYBRID:
-            assert ids == HYBRID[question], question
+            assert ids == _pool(e7_session, question, dim), question  # ruling D7
 
 
 def test_the_other_arms_are_unchanged_by_the_reranker(

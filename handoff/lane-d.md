@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 15:37
+**Last updated:** 06.12.2026, 15:39
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -574,6 +574,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **06.12.2026 15:39** Development agent: MKC-59.2 (`#513`): own red test `backend/tests/eval/test_e7_rerank_pool.py` (rulings D7, D10, D12 in E7 and `mkc eval e7 --rerank`; 14 tests) and the test agent's pin in `test_e7_rerank.py` changed by ruling D7 (the reranker gets the hybrid pool, not the hybrid top 5; the docstring says so). Both files: `20 failed, 3 passed in 4.54s` (`run_e7() got an unexpected keyword argument 'reranker'` (14), no `--rerank` option (6); the 3 green guards of `test_e7_rerank.py` stay green).
 - **06.12.2026 15:37** Development agent: MKC-59.1 (`#512`): `answer_why_sourced` with `MKC_RAG_RERANK` on reads `rerank.v1` before any spend (D12), fetches the pool (`max(MKC_RAG_RERANK_POOL, WHY_K)`), reranks it, cuts to `WHY_K`, then the floor (D1, D7); off is unchanged. `tests/rag/test_rerank_pool.py tests/rag/test_rerank_why.py tests/rag/test_rerank.py`: `38 passed in 4.70s`; `tests/rag tests/api`: `502 passed, 2 deselected, 4 warnings in 53.26s`; `ruff`, `uv run mypy` (`Success: no issues found in 134 source files`) clean.
 - **06.12.2026 15:35** Development agent: MKC-59.1 (`#512`): own red test `backend/tests/rag/test_rerank_pool.py` (rulings D7, D10, D12 on the "ask why" path, `WHY_K` set to 2; 13 tests): `8 failed, 5 passed in 3.44s` (red: the pool is not fetched and nothing is reranked with the switch on; the missing `rerank.v1` does not raise. Green guards: the pool setting and `.env.example`, off fetches k, a pool below k fetches k, off needs no rerank prompt).
 - **06.12.2026 15:34** Development agent: MKC-59.1 (`#512`): `mkc.rag.rerank` (`rerank_strict` raises a `ModelError`, `rerank` falls back to the hybrid order with one warning naming the class; `permutation`; `Reranking`) and `backend/prompts/rerank.v1.md`. `tests/rag/test_rerank.py tests/models/test_config.py`: `38 passed in 0.70s`; `ruff`, `mypy` on the module clean.
