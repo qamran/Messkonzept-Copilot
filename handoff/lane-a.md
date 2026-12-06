@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 15:46
+**Last updated:** 06.12.2026, 15:51
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -50,7 +50,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-34 (`#34`, E6 model-comparison runner)
 
-Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: building (section "Development (MKC-34)").
+Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: build and docs done (section "Development (MKC-34)"); next the test agent's mutation pass.
 
 #### Coordinator rulings (lane brief MKC-34, 06.12.2026)
 
@@ -568,7 +568,18 @@ Build (newest last):
 
 Changed test-agent tests: none (the four files are as at `93b309c`).
 
-Commits over 200 lines (for the PR body): `1fa5bce` 496 insertions, 3 deletions (the development agent's red tests and this file); `6836e07` the new `mkc/eval/e6.py` (452 lines).
+The test agent's coverage gap and open questions 1–5 are answered by rulings A7–A11 (above); the CLI extraction arm is tested in `test_e6_dev_cli.py`.
+
+Which commits built which sub-issue: MKC-34.1 (#514) `1fa5bce` (red tests), `6836e07` (runner), `71123d2` (candidate list), `8e8513f` (CLI) and the error-identity fix after the docs commit; MKC-34.2 (#515) is the cost guard inside `6836e07` and its red tests in `1fa5bce` (both carry `Refs: …#514`, as the cap and the runner landed in one file).
+
+Deviations from the rulings' wording, for the PR body:
+
+- A7: the existing-runs refusal applies only when the file has `extract_vision` candidates (an `infer_lbs`-only file creates no run; `test_inference_only_needs_no_items_and_no_empty_database`).
+- A10: `not_run` holds row keys, as the test agent's tests pin; the reason is the row's `status` (`replay_miss`) and a note.
+- `model_error`: a status no ruling asked for. Any other error of a model call (a provider's 404, a reply without usage) marks only that candidate and the run goes on; an error that is not a model call's (the guard did not raise it) is raised (`test_an_error_that_is_not_a_model_calls_is_raised_after_a_caught_model_error`).
+- The test agent's pinned cap tests make no call at all: the `infer_lbs` prompt is several KB, so its input bound at USD 100 per million already passes their EUR 0.0003 cap. They hold, but only `test_e6_dev_cap.py` shows a stop after calls were made.
+
+Commits over 200 lines (for the PR body): `1fa5bce` 496 insertions, 3 deletions (the development agent's red tests and this file); `6836e07` 459 insertions, 1 deletion (the new `mkc/eval/e6.py` and this file). From `git show --stat`.
 
 Facts for the coordinator's status-doc section: MKC-34 builds `mkc eval e6` on replay and fakes (decisions 216–218, sub-issues #514, #515); no live call, EUR 0 spent; the live run, the choice per role and the spend are MKC-365's.
 
@@ -576,7 +587,8 @@ Open questions (MKC-34, development agent, for the coordinator):
 
 1. A8's "where the provider reports the real cost of a call, the report uses that": the model client's `Usage` keeps only the price table's cost (`cost_eur`), so nothing reports OpenRouter's `usage.cost` today. The report and decision 218 (4) say so. Widening `Usage` and the providers is outside lane A's grants (`mkc/models/`); a ticket for MKC-365?
 2. The cap's first call per candidate and role has no output bound (no call sets an output-token limit; decision 217 (3)). Setting `max_tokens` per role would close it but changes `mkc/models/` (lane D holds `models.yaml` this wave). Accept the limit for now?
-3. `typesafe/jev-router` has no zero-data-retention endpoint in OpenRouter's ZDR list (06.12.2026). With our ZDR routing a live call may find no endpoint. Keep it in the candidate list (the ticket names it) and let MKC-365 decide?
+3. `typesafe/jev-router` has no zero-data-retention endpoint in OpenRouter's ZDR list, and its own endpoint listing (`/api/v1/models/typesafe/jev-router/endpoints`, 06.12.2026) is empty. With our ZDR routing a live call may find no endpoint. Keep it in the candidate list (the ticket names it) and let MKC-365 decide?
+4. Images in the cap's bound: an image counts as its bytes (decision 217 (2)). A region rendered up to `render_max_pixels` (default 12,000,000) can be a PNG of several MB; at USD 2 per million input tokens each MB projects about USD 2, so with a cap of EUR 3–4 the first `read_diagram` call may trip the stop and end the run with little done. Options for MKC-365: a per-image token bound from the pixel count and each provider's image-token rule (not read yet), or a cap set with that margin. My tests use a 1-byte image at input price 0, so they don't show it.
 
 ## Next steps
 
@@ -601,6 +613,8 @@ Open questions (MKC-34, development agent, for the coordinator):
 19. Next: the test agent's mutation pass (about 20 mutants, ruling A6).
 
 ## Recent log
+
+- **06.12.2026 15:51** Development agent (MKC-34): a model error the arm caught no longer hides a later error of the arm's own (`run_e6` takes only the error the guard raised); all E6 tests `55 passed in 20.57s`; eval and CLI suites `635 passed in 129.73s (0:02:09)`; deviations and questions 3–4 recorded.
 
 - **06.12.2026 15:46** Development agent (MKC-34): docs: design rows 216–218, the runbook's E6 section, the backlog's MKC-34 entry; questions 1–3 for the coordinator; ready for mutation.
 

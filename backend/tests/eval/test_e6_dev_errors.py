@@ -143,3 +143,33 @@ def test_the_note_of_a_failed_candidate_names_the_error_class_only(tmp_path: Pat
     assert "echo of the prompt" not in str(report)
     assert rows(report)[INFER_B]["status"] == "model_error"
     assert any("RuntimeError" in n for n in report["notes"])
+
+
+def test_an_error_that_is_not_a_model_calls_is_raised_after_a_caught_model_error(
+    tmp_path: Path,
+) -> None:
+    """The arm catches a model call's error, then fails on its own (a bug, here a
+    `KeyError`): the run ends with that error; it is never taken for the model's."""
+    payloads = gold()
+    inner = fake_extract(payloads)
+
+    def extract(client: Any, keys: Sequence[str]) -> dict[str, Any]:
+        try:
+            inner(client, keys)
+        except ModelError:
+            pass
+        raise KeyError("the arm's own bug")
+
+    class Failing(Fleet):
+        def factory(self, provider: Any, model: str, timeout: float) -> Any:
+            fake = super().factory(provider, model, timeout)
+            fake.error = ModelError("a model error the arm catches")
+            return fake
+
+    e6 = module("e6")
+    text = candidates_yaml(roles={"extract_vision": [GOOD]})
+    with pytest.raises(KeyError, match="own bug"):
+        e6.run_e6(
+            payloads, e6.load_candidates(write_candidates(tmp_path / "c.yaml", text)),
+            config=base_config(), make_client=Failing().make_client(), extract=extract,
+        )  # fmt: skip

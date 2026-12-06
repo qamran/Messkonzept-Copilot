@@ -231,6 +231,8 @@ class _Guarded:
         self.replay_miss = False
         self.setup_error: ModelConfigError | None = None
         self.call_error: str | None = None
+        self.raised: BaseException | None = None
+        """The last error a call raised, so `run_e6` takes only that one for a model's."""
 
     @property
     def config(self) -> ModelsConfig:
@@ -286,14 +288,14 @@ class _Guarded:
                 )
         try:
             return call()
-        except ReplayMiss:
-            self.replay_miss = True
+        except ReplayMiss as error:
+            self.replay_miss, self.raised = True, error
             raise
         except ModelConfigError as error:
-            self.setup_error = error
+            self.setup_error = self.raised = error
             raise
         except Exception as error:
-            self.call_error = type(error).__name__
+            self.call_error, self.raised = type(error).__name__, error
             raise
 
 
@@ -359,12 +361,8 @@ def run_e6(
                     accuracy = _accuracy(role, client, gold, extract)
                 except CapReached:
                     pass
-                except Exception:
-                    if (
-                        guarded.setup_error is None
-                        and not guarded.replay_miss
-                        and (guarded.call_error is None)
-                    ):
+                except Exception as error:
+                    if error is not guarded.raised:
                         raise  # not a model call's error: a bug, never hidden
                 if guarded.setup_error is not None:
                     raise guarded.setup_error
