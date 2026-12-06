@@ -1,16 +1,16 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 20:08
+**Last updated:** 06.12.2026, 23:20
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436` → `MKC-457` → `MKC-487` → `MKC-34`
-- **Branch and worktree:** `mkc-34-e6-runner` (worktree `mkc-lanes/lane-a`, cut from `main` `6fa24d6`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
-- **MKC-34 (wave 14):** E6, the model-comparison runner, on replay and fakes (the live run, the choice per role and the spend are MKC-365's, wave 17). Wave 14 coordinator issue: MKC-511. No live model call, no migration (head `0021`), no new dependency. The coordinator rulings are copied in "MKC-34" under "In progress".
-- **Owns (MKC-34 grants, ruling A5):** a new `backend/src/mkc/eval/e6.py` (and a set module if needed), the `e6` command in the eval sub-app of `backend/src/mkc/cli.py`, `eval/e6/`, new tests under `backend/tests/`, one config block, the runbook's eval section (append), design section 18 rows from 216, the backlog's MKC-34 entry, this file. A model-override seam in `mkc/models/client.py` only if no existing seam fits (said in the PR body).
-- **Decision numbers:** 216–218 (wave 14, MKC-34; unused ones are marked "not used"; 204–206 used by MKC-487, 174–176 used by MKC-457, 171–173 by MKC-436, 143–145 by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
+- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436` → `MKC-457` → `MKC-487` → `MKC-34` → `MKC-523` → `MKC-55` → `MKC-508`
+- **Branch and worktree:** `mkc-523-lbs-path-in-image` (worktree `mkc-lanes/lane-a`, cut from `main` `4046b9c`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
+- **MKC-523 (wave 15):** every reader of the BDEW Codeliste resolves `MKC_LBS_FILE` through one resolver, so the image finds the file; `lbs_structure` stays empty until a ticket reads it (item 2, option (b)). Wave 15 coordinator issue: MKC-525. No live model call, no migration (head `0021`), no new dependency. The coordinator rulings are copied in "MKC-523" under "In progress". Then MKC-55 and MKC-508 (new blocks and rulings from the coordinator).
+- **Owns (MKC-523 grants, ruling A-4):** `backend/src/mkc/reference/`, the four readers (`mkc.reference.sync`, `mkc.extraction.operations`, `mkc.eval.e2`, `mkc.advisor.rules`), the image test, the `image` job step in `.github/workflows/ci.yml`, design section 18 rows from 237 and decision 50's row, the runbook, the backlog's MKC-523 entry, this file.
+- **Decision numbers:** 237–239 (wave 15, MKC-523; unused ones are marked "not used"; 216–218 used by MKC-34, 204–206 used by MKC-487, 174–176 used by MKC-457, 171–173 by MKC-436, 143–145 by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
 - **Status doc:** never edited by a lane (decision 142); the facts for the coordinator's status-doc section go in this file.
-- **Earlier waves:** MKC-487 (wave 13) decisions 204–206, no live call; MKC-457 (wave 12) decisions 174–176, no live call; MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
+- **Earlier waves:** MKC-34 (wave 14) decisions 216–218, no live call; MKC-487 (wave 13) decisions 204–206, no live call; MKC-457 (wave 12) decisions 174–176, no live call; MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
 
 ## Done
 
@@ -28,6 +28,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `MKC-436` (`#436`): merged with PR #456 (merge commit `30dddee`, mergedAt 2026-12-04T14:41:52Z, 15:41 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-436" for reference.
 - `MKC-457` (`#457`): merged with PR #462 (merge commit `fd4a66d`, mergedAt 2026-12-04T17:35:08Z, 18:35 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-457" for reference.
 - `MKC-487` (`#487`): merged with PR #506 (merge commit `c31ff4c`, mergedAt 2026-12-06T10:04:46Z, 11:04 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-487" for reference.
+- `MKC-34` (`#34`): merged with PR #522 (merge commit `e24df22`, mergedAt 2026-12-06T20:54:06Z, 21:54 CET). Its rulings, red tests, development notes and mutation passes stay below under "MKC-34" for reference.
 
 ### Mutation pass (MKC-25; test agent, 30.11.2026, head `58df98f`)
 
@@ -48,7 +49,75 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-### MKC-34 (`#34`, E6 model-comparison runner)
+### MKC-523 (`#523`, the LBS reference file path in the image)
+
+Test agent, 06.12.2026: red acceptance tests committed (section "Red tests (MKC-523)"). Next: the development agent.
+
+#### Coordinator rulings (lane brief MKC-523, 06.12.2026)
+
+Wave 15: five lanes at once (decision 200); coordinator issue MKC-525. The issues carry a "Wave 15 scope" line from the coordinator (06.12.2026): read the issue, not the backlog entry; every live run moves to MKC-365 (wave 17). Lane A: MKC-523, then MKC-55 and MKC-508; branch `mkc-523-lbs-path-in-image` cut from `main` `4046b9c`; lane DB `mkc_lane_a`; decision block 237–239 (unused numbers marked "not used" in design section 18). Run `uv sync` in `backend` first (`main` moved).
+
+Rules (all lanes; `AGENTS.md` wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket (`gh issue view 523 -R qamran/Messkonzept-Copilot`) and the design rows it names.
+2. This file is the only restart file the lane writes. Header switched to MKC-523 in the first commit (tickets line, branch and worktree, owns, decision numbers); the brief's rules and lane A's rulings copied here; updated in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted; another one goes to the coordinator first.
+5. Commits: `MKC-523: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them); the `Refs:` owner is `qamran/` (not `qamra/`). Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`); if a commit fails on the hook, stop and tell the coordinator; never `--no-verify`.
+7. Tests: from `<worktree>\backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest <paths> -q -p no:cacheprovider`. Only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1` (it makes `tests/test_pre_pr.py` fail).
+8. The gate queues (PC memory): never run `bash scripts/pre_pr.sh` until the coordinator says the lane holds the gate slot (a docs-only gate, only `.md` outside `backend/` changed since the last fully passing gate, needs no slot).
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran` (the coordinator's board helper (scratchpad `board.sh`) adds an issue to the board and sets its Status).
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (block 237–239), the matching ADR if any, the runbook if the behaviour it describes changes, and the backlog's MKC-523 entry (its criteria synced with the amended issue).
+12. Shared files this wave (append-only, one block per lane with a comment naming the ticket): `backend/src/mkc/config.py` and `.env.example` (A, H, M, D, G may each append one block); `backend/src/mkc/cli.py` (A appends `e6` to the eval sub-app, H its gate command, M an `mcp` sub-app; at the end of the file or right after the last eval command, never sharing a last line with another command); `models.yaml` and the `Role` literal in `mkc/models/types.py` are lane D's only. The coordinator resolves the expected text conflicts at merge time (decision 200 (4)).
+
+Roles and order (decision 162):
+
+1. Test agent: red acceptance tests for every success criterion (and each scope item), run and seen failing for the right reason, committed (one red commit if it fits); the red head and the failing/passing counts recorded here. Never production code. Final report: red head, counts, the exact test command, any question.
+2. Development agent: sub-issues in the ticket format only if the ticket has more than one separable item (otherwise "no sub-issues" with the reason here and in the PR body), each added to the board, linked to the parent (`gh api` sub-issues endpoint), assigned to `qamran`, `In progress`. Builds test-first in atomic commits until the test agent's tests are green; changes a test agent's test only with a reason (kept for the PR body). Updates docs and this file. Then stops and reports "ready for mutation".
+3. Test agent, mutation pass: about 10 mutants on the new production logic (ruling A-5); gap tests for survivors that matter; tried/killed/survived recorded here; committed.
+4. Development agent, when the coordinator grants the gate slot: docs-fresh pass (every doc line the branch touched, this file and the PR body draft against the head); `bash scripts/pre_pr.sh` once; the PR body from `.github/pull_request_template.md` (Closes #523, the key, head commit, every commit, the criteria with evidence, the gate output as it is with the PC folder path replaced by `<repo>`, test-agent test changes with reasons, commits over 200 lines, any new dependency) into a draft file; `python scripts/pr_docs_report.py --body <file>`; both exit 0: push, `gh pr create` (assignee `qamran`), ticket and sub-issues to `Testing`. Then one more commit to this file recording the push, the PR opening time (GitHub `createdAt`) and `Testing` (no PR number needed in a commit), the docs-only gate on it, push, the body updated (head, commit list, gate output) and `python scripts/pr_docs_report.py --pr <n>`. Report the PR number, head and the gate's pytest line.
+
+Standing rules learned in wave 14 (all lanes):
+
+12. No local path in any committed file or PR body: never a Windows path (the user folder, the temp folder, the repo folder) in this file, a doc or a PR body. The board helper is named only as "the coordinator's board helper (scratchpad `board.sh`)". `uv sync` prints the repo folder URL-encoded: before saving a PR body run the coordinator's body scrub (scratchpad `scrub.py`) on it and make sure it prints `left: 0`.
+13. Code that scores or reports a run checks how the run ended: a run stopped by a step, cost or wall limit, or by `model_unavailable`, is never scored as if it finished; the test agent writes a red test where a limit stops the run (PR #522 F1).
+14. After every gate: one lane-file commit recording the gate's pytest line, the push and the next step; then the docs-only gate, push, body update and `--pr <n>`. The drift pass flags a lane file that lags its head.
+15. The coordinator merges `main` into the branch right before the gate when other PRs merged meanwhile (decision 200 (4)). Never merge `main` yourself; gate once after the merge.
+16. Mutation pass: about 20 mutants (10 for a small ticket), as before (decision 162). The test agent's red tests stay unchanged unless a reason goes in the PR body.
+
+Lane A rulings (MKC-523, decisions 237–239):
+
+- A-1. One resolver for the Codeliste file (`MKC_LBS_FILE`, else the repo path) in `mkc.reference.lbs` (move `lbs_path()` there or wrap it); every reader uses it: `mkc.reference.sync.main` (`mkc-load-lbs`), `load_lbs()` in `mkc.extraction.operations` (`validate_draft`), `load_lbs()` in `mkc.eval.e2`, `mkc.advisor.rules`. Red tests first (the issue's Test list).
+- A-2. An image test like `tests/extraction/test_image_operators.py` (runs when `MKC_TEST_IMAGE` names an image): `load_lbs()` with no argument and `mkc.reference.sync.main` find the file in the built image. If CI's `image` job does not run such tests yet, wire it (one step; granted).
+- A-3. Item 2, option (b) (the coordinator's ruling): decision 50's row and the runbook say `lbs_structure` stays empty until a ticket reads it; the restore minimum stays 0.
+- A-4. Grants: `mkc/reference/`, the four readers, the image test, the `image` job step, design rows from 237 and decision 50's row, the runbook, the backlog's MKC-523 entry, this file.
+- A-5. Mutation pass: about 10 mutants. Lane A continues with MKC-55 and MKC-508 afterwards (new blocks and rulings from the coordinator).
+
+#### Red tests (MKC-523; test agent, 06.12.2026)
+
+Files (no live call, no network; the image tests need Docker and a built image):
+
+- `backend/tests/reference/lbs_file.py`: helpers. `write_lbs(tmp_path, codes)` writes the repo file's structures with those codes (all when `None`) and the edition `MKC-523 test edition`, so a reader's output shows which file it read; `repo_reads(monkeypatch)` records every open of the repo file through `pathlib.Path.open` (a reader that follows the setting never opens it; recorded, not raised, so a tool's error handling can't blur the reason).
+- `backend/tests/reference/test_lbs_path_523.py` (criterion 1, ruling A-1): the resolver `mkc.reference.lbs.lbs_path()` (the repo file without the setting, the named file with it); `mkc.advisor.rules.lbs_path()` resolves the same file; none of the four reader modules names `DEFAULT_PATH` or reads `lbs_file` itself; `load_lbs()` and `load_lbs_source()` with no argument read the named file (a 2-structure subset, the marked edition) and never open the repo file; a missing named file is `FileNotFoundError` (no silent fallback); with no setting `load_lbs()` still gives the repo's 15 (guard); `mkc-load-lbs` (`sync.main`, test database, `lbs_structure` emptied before and after) prints `lbs_structure: 2 rows from MKC-523 test edition` and writes only the subset's codes, never opening the repo file; E2's `fitting` (`model_infer` on a draft that fits 133) finds no candidate and makes no model call when the named file holds no fitting structure, and with a full copy finds 133 without opening the repo file; the advisor's `codeliste()` follows the setting (guard).
+- `backend/tests/extraction/test_validate_draft_lbs_file_523.py` (criterion 1): `validate_draft` on concept 3's draft (stated and printed 133): with a named file without 133, rule (c) reports `lbs_invalid` for 133; with a named full copy, no errors, no warnings, and the repo file is never opened.
+- `backend/tests/reference/test_lbs_in_image.py` (criterion 1, ruling A-2; skipped unless `MKC_TEST_IMAGE` names a built image and Docker is there): in the image, `lbs_path()` is `/app/data/lbs_structures.yaml`, `load_lbs()` with no argument gives 15 and `load_lbs_source().version` is `1.0`; `mkc.reference.sync.main` (with `get_session` and `sync_lbs` stubbed in the container, which has no database) prints `lbs_structure: 15 rows from `.
+- `backend/tests/reference/test_lbs_523_docs.py` (criteria 1–3, rulings A-2, A-3): CI's `image` job has a step that sets `MKC_TEST_IMAGE` and runs pytest on `test_lbs_in_image`; decision 50's row names MKC-523, `lbs_structure` and "empty"; a runbook paragraph names `lbs_structure`, `mkc-load-lbs` and "empty"; `scripts/restore_minimums.txt` keeps `lbs_structure|0` (guard); rows 237–239 each name MKC-523 or say "not used", at least one MKC-523.
+
+Pinned interface (for the development agent):
+
+- `mkc.reference.lbs.lbs_path() -> Path`: `MKC_LBS_FILE` when set and not empty, else the repo file; a named file that is missing is an error, never a fallback.
+- `load_lbs()` and `load_lbs_source()` with no argument resolve `lbs_path()` when they are called (not at import time).
+- `mkc.advisor.rules.lbs_path` stays importable (the advisor's API, CLI, drafting and `tests/advisor/test_rules_in_image.py` use it) and resolves the same file.
+- The four readers neither name `DEFAULT_PATH` nor read the `lbs_file` setting themselves.
+- The CI step: in the `image` job, after the Compose smoke test has built `mkc-backend:smoke`, a step with `env: MKC_TEST_IMAGE: mkc-backend:smoke` whose `run` calls pytest on `tests/reference/test_lbs_in_image.py` (the operator test `tests/extraction/test_image_operators.py` may join it).
+
+Red run (from `backend`): `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest tests/reference/test_lbs_path_523.py tests/extraction/test_validate_draft_lbs_file_523.py tests/reference/test_lbs_in_image.py tests/reference/test_lbs_523_docs.py -q -p no:cacheprovider` on `main` `4046b9c`'s code: `15 failed, 5 passed, 2 skipped`. The failures: `lbs_path` missing in `mkc.reference.lbs` (2); `mkc.reference.sync` and `mkc.advisor.rules` name `DEFAULT_PATH` (2); `load_lbs()` returns the repo's 15, not the subset (1); a missing named file does not raise (1); `mkc-load-lbs` prints `lbs_structure: 15 rows from Konsolidierte Lesefassung mit Fehlerkorrekturen, Stand 13.12.2024` (1); E2 finds candidates in the repo file, and opens it (2); `validate_draft` reports no `lbs_invalid` (`valid: True`) and opens the repo file (2); no `MKC_TEST_IMAGE` step in the `image` job (1); row 50 does not name MKC-523 (1); no runbook paragraph (1); no row 237 (1). The 5 passing are guards: `operations` and `e2` name no `DEFAULT_PATH` (they call `load_lbs()` with no argument; their behaviour tests fail), the repo default without the setting, the advisor's `codeliste()`, `lbs_structure|0`. The 2 skipped are the image tests (no `MKC_TEST_IMAGE`).
+
+Image red run: an image built locally from this branch's base (`docker build -t mkc-backend:lane-a-523-red backend`, `main` `4046b9c`), `MKC_TEST_IMAGE=mkc-backend:lane-a-523-red uv run pytest tests/reference/test_lbs_in_image.py -q -p no:cacheprovider`: `2 failed`. `load_lbs()` test: `ImportError: cannot import name 'lbs_path'`; `sync.main` test: `FileNotFoundError: ... '/app/.venv/lib/python3.12/data/lbs_structures.yaml'`. In the same image `DEFAULT_PATH` is `/app/.venv/lib/python3.12/data/lbs_structures.yaml` and does not exist, and `load_lbs()` raises `FileNotFoundError`: the ticket's item 1 holds in an image of `main` `4046b9c` (the production image itself is not checked). The older local `mkc-backend:smoke` (26.11.2026) has no `mkc.reference` and is no evidence either way.
+
+### MKC-34 (`#34`, E6 model-comparison runner; merged, kept for reference)
 
 Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: build and docs done (section "Development (MKC-34)"). Test agent, 06.12.2026: mutation pass done (section "Mutation pass (MKC-34)": 51 tried, 49 killed with the gap tests, 2 survived). Development agent, 06.12.2026: ruling A16 built (`09d8147`, survivor E4); docs-fresh pass done and the PR body drafted; `main` (`5ad8bfd`, PRs #516–#519) merged in by the coordinator (`401a7dd`, 06.12.2026 19:05 CET; conflicts in `cli.py` and design section 18 resolved: the `e6` command kept before main's `gate` and `mcp` blocks, rows 216–230 in number order); the gate slot granted. One full gate on `7cdb5b9`: exit 0, `4669 passed, 5 skipped, 31 deselected, 7 warnings in 782.78s (0:13:02)`. Docs-only gate on `19c4ff6` (exit 0), pushed; the PR opened 06.12.2026 19:21 CET (GitHub `createdAt` 2026-12-06T18:21:05Z), assigned to `qamran`, `Closes #34`; #34, #514 and #515 `Testing` on project 1. Review round 1 FAIL (comment 7462643271): #34, #514, #515 back to `In progress`; rulings A17–A20; fixing test-first. Development agent: A17–A20 built (`9ec33b2`). Test agent: short mutation pass on the fix done (section "Mutation pass, review round 1 (MKC-34)": 15 tried, 15 killed with the gap tests). Development agent: one full gate on `66d04ed`: exit 0, `4684 passed, 5 skipped, 31 deselected, 7 warnings in 764.53s (0:12:44)`. Next: the docs-only gate, the push, the PR body ("Review round 1"), #34, #514, #515 back to `Testing`, then the coordinator's drift check and the Fable review (round 2).
 
@@ -722,9 +791,13 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 24. Done: rulings A17–A20 built (`run_stopped`, the charge of a failed call, the hold of a call in flight, `--max-eur` required outside `replay`); rows 216, 217, the runbook and the docstring updated.
 25. Done: the test agent's short mutation pass on the fix (15 tried, 9 killed, 6 survived; with the gap tests 15 killed; section "Mutation pass, review round 1 (MKC-34)").
 26. Done: one full gate on `66d04ed` (exit 0, `4684 passed, 5 skipped, 31 deselected, 7 warnings in 764.53s (0:12:44)`); the gate lists `0450196` (248 lines) as a sixth commit over 200 lines.
-27. Next: the docs-only gate on this commit, the push, the PR body update and `--pr 522`, #34, #514, #515 back to `Testing`; then the drift check and the Fable review (round 2).
+27. Done: PR #522 merged (merge commit `e24df22`, mergedAt 2026-12-06T20:54:06Z, 21:54 CET).
+28. Done: MKC-523 red acceptance tests (test agent, 06.12.2026; section "Red tests (MKC-523)").
+29. Next: the MKC-523 development agent (resolver, the four readers, the CI `image` step, row 50, rows 237–239, the runbook, the backlog entry), then the test agent's mutation pass (about 10 mutants).
 
 ## Recent log
+
+- **06.12.2026 23:20** Test agent (MKC-523): header switched to MKC-523 (wave 15; MKC-34 recorded as merged); the brief's rules and lane A's rulings A-1–A-5 copied; red tests in `tests/reference/` and `tests/extraction/test_validate_draft_lbs_file_523.py`: `15 failed, 5 passed, 2 skipped`; the image tests on an image built from `4046b9c`: `2 failed` (`FileNotFoundError` under `/app/.venv/lib/python3.12/data/`, so item 1 holds). Next: the development agent.
 
 - **06.12.2026 20:08** Development agent (MKC-34): one full gate on `66d04ed` (the test agent's round-1 mutation head): exit 0, `4684 passed, 5 skipped, 31 deselected, 7 warnings in 764.53s (0:12:44)`; commits over 200 lines as the gate lists them now include `0450196` 248.
 
