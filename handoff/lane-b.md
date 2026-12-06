@@ -1,10 +1,10 @@
 # Lane B: Advisor
 
-**Last updated:** 06.12.2026, 11:06
+**Last updated:** 06.12.2026, 11:20
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (done, PR #316) → `MKC-317` (done, PR #357) → `MKC-311` (done, PR #378) → `MKC-39` (done, PR #426) → `MKC-393` (done, PR #480) → `MKC-488` (wave 13, in progress: built, ready for mutation)
+- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (done, PR #316) → `MKC-317` (done, PR #357) → `MKC-311` (done, PR #378) → `MKC-39` (done, PR #426) → `MKC-393` (done, PR #480) → `MKC-488` (wave 13, Testing: PR #509)
 - **Branch and worktree:** `mkc-488-review-editable-key` in `mkc-lanes/lane-b`, cut from `main` `b01c0d7`
 - **Owns:** `backend/src/mkc/advisor/`, the advisor API routes (`/api/advisor/*`), the advisor UI pages and components (`frontend/src/pages/AdvisorPage*`, `frontend/src/pages/AdvisorRulesPage*`, `frontend/src/components/advisor/`, `frontend/src/lib/advisor*`)
 - **Owns for MKC-488 (lane brief, ruling B4):** the review page and its components under `frontend/src/` (the records panel, `LabelForm`, `src/lib/catalogue.ts`), the backend revision API's key check and its tests (lane A's catalogue code only where that check lives), design section 18 rows 207–209, the backlog's MKC-488 entry, this file.
@@ -16,7 +16,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-488 (`#488`, review page: editable key for invalid records, exact labels; wave 13)
 
-**State:** In progress (assigned to `qamran`). Branch `mkc-488-review-editable-key`, cut from `main` `b01c0d7`. The test agent's red tests are committed: `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7`, `cae4341` (red head; only test files). The development agent's build is done (sub-issues #501 and #502, see "the build" below; head after the lane-file commit that follows `4645a3b`). The test agent's mutation pass is done (section "Mutation pass (MKC-488)"; 24 tried, 21 killed, 3 survived, all equivalent after one gap test). The coordinator merged `main` at `baf2449`. The coordinator granted the gate slot; the development agent runs the gate, then pushes and opens the PR right after this commit; #488, #501 and #502 go to Testing; next: the review. Sources: PR #480 review comments 7426434797 (note 4) and 7427020886; the MKC-393 follow-ups 1 to 3 below.
+**State:** Testing (assigned to `qamran`; PR #509, opened 06.12.2026 11:19:49 CET, from GitHub `createdAt` 10:19:49Z). Branch `mkc-488-review-editable-key`, cut from `main` `b01c0d7`. The test agent's red tests are committed: `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7`, `cae4341` (red head; only test files). The development agent's build is done (sub-issues #501 and #502, see "the build" below; head after the lane-file commit that follows `4645a3b`). The test agent's mutation pass is done (section "Mutation pass (MKC-488)"; 24 tried, 21 killed, 3 survived, all equivalent after one gap test). The coordinator merged `main` at `baf2449`. The full gate on `e30a61b` passed (exit 0, `4225 passed, 5 skipped, 24 deselected, 7 warnings in 693.04s (0:11:33)`); the branch was pushed and PR #509 opened; #488, #501 and #502 are in Testing. Next: the review. Sources: PR #480 review comments 7426434797 (note 4) and 7427020886; the MKC-393 follow-ups 1 to 3 below.
 
 #### Coordinator rulings (lane brief MKC-488, 06.12.2026)
 
@@ -945,10 +945,11 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. The full gate on this head, the PR body, the push, the PR, #488, #501 and #502 to Testing; then the review.
+1. The review of PR #509 (after `gh pr checks` is green).
 
 ## Recent log
 
+- **06.12.2026, 11:20** Development agent: full gate on `e30a61b` exit 0 (`gate summary: head e30a61b, pytest 4225 passed, 5 skipped, 24 deselected, 7 warnings`); `pr_docs_report.py --body` exit 0; pushed; PR #509 opened 06.12.2026 11:19:49 CET (GitHub `createdAt` 10:19:49Z), assigned to `qamran`, `Closes #488`; #488, #501 and #502 moved to Testing. Next: the docs-only gate on this commit, the body update, the review.
 - **06.12.2026, 11:06** Development agent: the coordinator granted the gate slot and merged `main` at `baf2449` (06.12.2026 11:05). Docs-fresh pass: the build notes name the allow-list in decision 208 and the merge; the questions for the coordinator are marked answered (B10); the backlog's MKC-488 entry names the mutation result and the registered operators. Next: the full gate, the push, the PR, Testing.
 - **06.12.2026, 09:20** Test agent: MKC-488 mutation pass on `5e128a6` (section "Mutation pass (MKC-488)"): 24 tried, 21 killed, 3 survived (B02, B04, B11, equivalent); B01 (`_page` without its `bool` guard) killed by the gap test `test_revise_key_mutation_gaps.py` (2 tests, `2 passed in 3.35s`); no real bug. B10 (the coordinator's confirmations) added to the rulings.
 - **06.12.2026, 09:06** Development agent: after the advisor's review: decision 208's last resort adds the allow-list (red `0a2574d`, fix `ac4f898`); "Show JSON" shows the entered key (`4645a3b`); row 207's known limit. `pytest tests/catalogue`: `205 passed in 49.23s`; `npx vitest run`: `Tests  652 passed (652)`; typecheck, lint, ruff and mypy pass. Ready for mutation.
