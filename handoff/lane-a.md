@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 19:54
+**Last updated:** 06.12.2026, 20:08
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -50,7 +50,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-34 (`#34`, E6 model-comparison runner)
 
-Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: build and docs done (section "Development (MKC-34)"). Test agent, 06.12.2026: mutation pass done (section "Mutation pass (MKC-34)": 51 tried, 49 killed with the gap tests, 2 survived). Development agent, 06.12.2026: ruling A16 built (`09d8147`, survivor E4); docs-fresh pass done and the PR body drafted; `main` (`5ad8bfd`, PRs #516–#519) merged in by the coordinator (`401a7dd`, 06.12.2026 19:05 CET; conflicts in `cli.py` and design section 18 resolved: the `e6` command kept before main's `gate` and `mcp` blocks, rows 216–230 in number order); the gate slot granted. One full gate on `7cdb5b9`: exit 0, `4669 passed, 5 skipped, 31 deselected, 7 warnings in 782.78s (0:13:02)`. Docs-only gate on `19c4ff6` (exit 0), pushed; the PR opened 06.12.2026 19:21 CET (GitHub `createdAt` 2026-12-06T18:21:05Z), assigned to `qamran`, `Closes #34`; #34, #514 and #515 `Testing` on project 1. Review round 1 FAIL (comment 7462643271): #34, #514, #515 back to `In progress`; rulings A17–A20; fixing test-first. Development agent: A17–A20 built (`9ec33b2`). Test agent: short mutation pass on the fix done (section "Mutation pass, review round 1 (MKC-34)": 15 tried, 15 killed with the gap tests).
+Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: build and docs done (section "Development (MKC-34)"). Test agent, 06.12.2026: mutation pass done (section "Mutation pass (MKC-34)": 51 tried, 49 killed with the gap tests, 2 survived). Development agent, 06.12.2026: ruling A16 built (`09d8147`, survivor E4); docs-fresh pass done and the PR body drafted; `main` (`5ad8bfd`, PRs #516–#519) merged in by the coordinator (`401a7dd`, 06.12.2026 19:05 CET; conflicts in `cli.py` and design section 18 resolved: the `e6` command kept before main's `gate` and `mcp` blocks, rows 216–230 in number order); the gate slot granted. One full gate on `7cdb5b9`: exit 0, `4669 passed, 5 skipped, 31 deselected, 7 warnings in 782.78s (0:13:02)`. Docs-only gate on `19c4ff6` (exit 0), pushed; the PR opened 06.12.2026 19:21 CET (GitHub `createdAt` 2026-12-06T18:21:05Z), assigned to `qamran`, `Closes #34`; #34, #514 and #515 `Testing` on project 1. Review round 1 FAIL (comment 7462643271): #34, #514, #515 back to `In progress`; rulings A17–A20; fixing test-first. Development agent: A17–A20 built (`9ec33b2`). Test agent: short mutation pass on the fix done (section "Mutation pass, review round 1 (MKC-34)": 15 tried, 15 killed with the gap tests). Development agent: one full gate on `66d04ed`: exit 0, `4684 passed, 5 skipped, 31 deselected, 7 warnings in 764.53s (0:12:44)`. Next: the docs-only gate, the push, the PR body ("Review round 1"), #34, #514, #515 back to `Testing`, then the coordinator's drift check and the Fable review (round 2).
 
 #### Coordinator rulings (lane brief MKC-34, 06.12.2026)
 
@@ -721,9 +721,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 23. Done: PR #522 review round 1: FAIL (findings 1–3, notes 1–2); #34, #514, #515 back to `In progress`.
 24. Done: rulings A17–A20 built (`run_stopped`, the charge of a failed call, the hold of a call in flight, `--max-eur` required outside `replay`); rows 216, 217, the runbook and the docstring updated.
 25. Done: the test agent's short mutation pass on the fix (15 tried, 9 killed, 6 survived; with the gap tests 15 killed; section "Mutation pass, review round 1 (MKC-34)").
-26. Next: the gate, the push, the body ("Review round 1") and `--pr 522`.
+26. Done: one full gate on `66d04ed` (exit 0, `4684 passed, 5 skipped, 31 deselected, 7 warnings in 764.53s (0:12:44)`); the gate lists `0450196` (248 lines) as a sixth commit over 200 lines.
+27. Next: the docs-only gate on this commit, the push, the PR body update and `--pr 522`, #34, #514, #515 back to `Testing`; then the drift check and the Fable review (round 2).
 
 ## Recent log
+
+- **06.12.2026 20:08** Development agent (MKC-34): one full gate on `66d04ed` (the test agent's round-1 mutation head): exit 0, `4684 passed, 5 skipped, 31 deselected, 7 warnings in 764.53s (0:12:44)`; commits over 200 lines as the gate lists them now include `0450196` 248.
 
 - **06.12.2026 19:54** Test agent (MKC-34): short mutation pass on `9ec33b2` (rulings A17–A20): 15 tried, 9 killed, 6 survived; gap tests `test_e6_review1_mutation_gaps.py` (8) kill all 6 (a replay miss charged, `model_error` before `run_stopped`, `stopped` as settled, the open-item check, `running` items, A20 only in `live`). No real bug. All eleven E6 files `95 passed in 19.48s`. Ready for gate.
 
