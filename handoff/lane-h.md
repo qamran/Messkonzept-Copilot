@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 15:22
+**Last updated:** 06.12.2026, 15:23
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -50,7 +50,7 @@ Lane rulings:
 
 Five new files (78 tests). Command (from `backend/`, lane DB): `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_h uv run pytest tests/eval/test_gate_paths.py tests/eval/test_gate_compare.py tests/eval/test_gate_run.py tests/eval/test_gate_cli.py tests/test_workflow_checks_eval_gate.py -q -p no:cacheprovider`
 
-- Run before the commits (all five files): "78 failed in 3.65s" (per file: paths "26 failed in 1.39s", compare "19 failed in 0.48s", run "12 failed in 0.66s", cli "9 failed in 1.70s", workflow "12 failed in 0.70s"). Committed one file per commit (log below). Every test fails for the right reason: 56 on `ModuleNotFoundError: No module named 'mkc.eval.gate'` (the module is imported on first use, so no fixture or collection error); the CLI tests on the missing `gate` command (exit 2, "No such command"); the setting tests on the missing `eval_gate_max_eur` and `.env.example` line; the workflow tests on the missing `eval-gate` job and rules (`REQUIRED_JOBS`, no problem reported).
+- Run before the commits (all five files): "78 failed in 3.65s" (per file: paths "26 failed in 1.39s", compare "19 failed in 0.48s", run "12 failed in 0.66s", cli "9 failed in 1.70s", workflow "12 failed in 0.70s"). Committed one file per commit (log below). Red head `ee8bb9d`; at it, all five files: "78 failed in 3.87s". Commit sizes (`git show --stat`): `7049185` 245 insertions and 7 deletions (over 200; disclose in the PR body), `3add198` (`test_gate_compare.py`) 210 insertions and 1 deletion, `255815e` (`test_gate_run.py`) 251 insertions (each over 200; disclose). Every test fails for the right reason: 56 on `ModuleNotFoundError: No module named 'mkc.eval.gate'` (the module is imported on first use, so no fixture or collection error); the CLI tests on the missing `gate` command (exit 2, "No such command"); the setting tests on the missing `eval_gate_max_eur` and `.env.example` line; the workflow tests on the missing `eval-gate` job and rules (`REQUIRED_JOBS`, no problem reported).
 - Self-check, not committed: a throwaway `gate.py` and `eval/gate/baseline.json` written from the pinned interfaces, run against the three pure files and then deleted: "57 passed in 1.71s". So the pure tests agree with each other; the development agent's design may differ where a test allows it.
 - `test_gate_paths.py` (ruling H1): the five areas of `GATE_PATHS`, every prefix exists in the repo, one real path per area runs the gate, unrelated changes and near misses (`backend/src/mkc/ragged.py`, `backend/prompts_old/`) do not, only prompts or models need the live path; `changed_files` on a throwaway git repo under `tmp_path` (three-dot diff; a rename counts both names).
 - `test_gate_compare.py` (rulings H2, H4): the repo's `eval/gate/baseline.json` exists, has a tolerance and is not armed; a drop beyond the tolerance fails (equal passes; exact floats); only the dropped metric is named; a case that passed and fails now fails even when the aggregate is within tolerance; it passes only when named under "Accepted changes"; a case that failed before is no regression; the PR body from the event file; a push event has none.
@@ -386,6 +386,7 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Recent log
 
+- **06.12.2026 15:23** Test agent (MKC-35): red head `ee8bb9d` recorded; at it, all five files: "78 failed in 3.87s". Not pushed.
 - **06.12.2026 15:22** Test agent (MKC-35): red tests `test_workflow_checks_eval_gate.py` (the `eval-gate` job always runs, reads the event file, never `--live`, no gate path repeated; `check_workflows.py` reports a missing job, a job-level `if:`, `continue-on-error`, `--live` and the PR body in a `run:` line): "12 failed in 0.70s".
 - **06.12.2026 15:22** Test agent (MKC-35): red tests `test_gate_cli.py` (`mkc eval gate` options, `--max-eur` at or below 0, skip, not armed, needs the live gate, push event, the setting `MKC_EVAL_GATE_MAX_EUR`): "9 failed in 1.70s".
 - **06.12.2026 15:22** Test agent (MKC-35): red tests `test_gate_run.py` (`run_gate` on fakes: skip at EUR 0, not armed, needs the live gate, replay miss, replay path, regression, degraded prompt, cost cap): "12 failed in 0.66s".
