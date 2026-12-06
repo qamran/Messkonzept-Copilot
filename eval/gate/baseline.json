@@ -1,0 +1,25 @@
+{
+  "suite": "e1-berlin-test",
+  "subset": "eval/gate/subset.yaml",
+  "recorded": null,
+  "note": "Not armed: MKC-365 records the subset's replies and this baseline (metrics and cases). Until then the gate says 'not armed' and passes.",
+  "metrics": {},
+  "tolerance": {
+    "exact_match": 0.1,
+    "title_precision": 0.05,
+    "title_recall": 0.05,
+    "applications_precision": 0.05,
+    "applications_recall": 0.05,
+    "meters_precision": 0.05,
+    "meters_recall": 0.05,
+    "upstream_precision": 0.05,
+    "upstream_recall": 0.05,
+    "components_precision": 0.05,
+    "components_recall": 0.05,
+    "lbs_precision": 0.05,
+    "lbs_recall": 0.05,
+    "footnotes_precision": 0.05,
+    "footnotes_recall": 0.05
+  },
+  "cases": []
+}

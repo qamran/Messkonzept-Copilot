@@ -66,6 +66,7 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 | F. Catalogue view and public demo (waves 9, 11 to 13) | MKC-41 → MKC-43 (wave 11) → MKC-438 (wave 12) → MKC-485 (wave 13) | `mkc/api/catalogue.py`, the catalogue UI page, `mkc/api/public.py` and the demo page (MKC-43) | none (MKC-30 done) |
 | G. Process (waves 9 to 13) | MKC-334 → MKC-305 → MKC-360 → MKC-310 → MKC-391 → MKC-431 (wave 11) → MKC-439 → MKC-402 → MKC-448 (wave 12) → MKC-492 → MKC-494 → MKC-497 (wave 13) | `scripts/pr_docs_report.py`, `scripts/check_workflows.py`, `scripts/check_vercel.py` and `frontend/vercel.json` (MKC-431), the CI and CD workflow steps its tickets name | none |
 | H. Safeguards (waves 11 to 13) | MKC-33 (wave 11) → MKC-437 (wave 12) → MKC-486 (wave 13) | `mkc/eval/e5*.py`, `backend/tests/safeguards/`; in lane A's harness only the cap on one reply's tool calls (`loop.py`, decision 158) | none |
+| M. MCP server (wave 14) | MKC-54 | `mkc/mcp_server/`, the `mcp` sub-app at the end of `cli.py`, `backend/tests/mcp_server/` | none (MKC-30 done) |
 
 **Wave 1 (from 27.11.2026):** MKC-21 (lane A), MKC-36 (lane B), MKC-46 (lane C), MKC-49 (lane D); MKC-46 and MKC-49 are Phase 7 tickets built early.
 
@@ -736,15 +737,19 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 ### MKC-35: CI eval gate
 
 - **Goal:** PRs that touch prompts, models, extraction, rules or retrieval cannot lower quality unnoticed.
-- **Scope:** feature 50.
+- **Scope:** feature 50; decision 55 (per-case regression). Wave 14 builds the gate; no live call (the user, 05.12.2026 19:33). Built by lane H: decisions 219 to 221.
 - **Depends on:** MKC-31, MKC-13 (replay).
 - **Test:**
-  - a PR with a deliberately degraded prompt fails the gate
-  - an unrelated PR runs on replay at €0
+  - a PR with a deliberately degraded prompt fails the gate (on fakes)
+  - an unrelated PR runs at €0
 - **Success criteria:**
-  - [ ] The gate runs on a path filter; uses replay unless prompts or models changed; has a cost cap
-  - [ ] Baseline and tolerance stored in the repo; the gate is a required check
+  - [ ] The gate is one `ci` job that always runs (no `paths` filter, so it can be a required check); it reads the PR's changed files itself and runs the eval only when prompts, models, extraction, rules or retrieval changed
+  - [ ] It uses replay unless prompts or models changed; the live path has a cost cap, is tested with fakes and stays off in CI until MKC-365 arms it
+  - [ ] Baseline and tolerance stored in the repo; a drop beyond the tolerance fails the gate
   - [ ] The gate also fails on any case of its subset that passed in the baseline and fails now, unless the PR names it as an accepted change (decision 55)
+  - [ ] Until a recorded baseline exists, the gate says "not armed" in its output and passes
+- **The coordinator, after the merge:** the job is made a required check on `main`.
+- **Moved to MKC-365 (wave 17):** recording the subset's replies (no replay recordings are committed today) and the real baseline, which arms the gate.
 
 ---
 
@@ -1097,7 +1102,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **MKC-57: Broader RAG corpus** (feature 79). Success: EEG passages, BDEW guides and edi@energy documents fetched at runtime, never committed; E7 re-run.
 - **MKC-58: Embedding-model comparison** (feature 80). Success: local multilingual model vs Gemini embeddings compared in E7; choice recorded in ADR 004.
 - **MKC-59: Reranker** (feature 81; built in wave 14, lane D; amends decision 23; no live call). Success (the issue, amended 06.12.2026): a reranker in the retrieval pipeline behind a switch (off by default), its model call through `ModelClient`, no local model in the image; E7 computes and reports the delta (hybrid against hybrid with the reranker) on the seeded corpus with fakes. Moved to MKC-365 (wave 17): the live E7 delta and the decision whether to switch the reranker on. As built (decisions 225 and 226; sub-issues MKC-59.1 and MKC-59.2): `MKC_RAG_RERANK` and `MKC_RAG_RERANK_POOL` (default 20); "ask why" reranks the pool with one call (role `rerank`, prompt `rerank.v1`), cuts to five, then applies the floor; any model error keeps the hybrid order; `mkc eval e7 --rerank` reports `reranked.*`, `rerank_delta.*` and `rerank_fallbacks`.
-- **MKC-60: Automated monthly restore test** (feature 82). Success: a scheduled CI job restores the latest dump and checks row counts; failure alerts.
+- **MKC-60: Automated monthly restore test** (feature 82; built in wave 14, lane G, decisions 228 to 230; amends decision 24). Success (the issue, amended 06.12.2026): a scheduled CI job restores the latest dump and checks row counts; failure alerts; the job prints only counts: no row, no dump and no artifact leaves the runner (the repo is public). User task: the upload link is write-only (decision 49), so the job needs a read-and-list link for `nightly/` as a GitHub secret; until it exists the job is built and tested against a fixture dump. *As built:* `.github/workflows/restore-test.yml` (monthly and by hand, home repo only, environment `restore-test`, secret `MKC_BACKUP_READ_URL`) runs `scripts/restore_test.sh`: `scripts/fetch_latest_dump.py` downloads the latest `nightly/mkc-<UTC>.sql.gz`, `scripts/restore_backup.sh` restores it, `scripts/check_restore_counts.py` checks `scripts/restore_minimums.txt` (`messkonzept` 19). `scripts/check_workflows.py` allows that one secret there only (decision 229). The end-to-end tests carry the `docker` marker and run in CI's `image` job (decision 230). No sub-issues (one workflow, its script and its check, tested together).
 
 ---
 
