@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 15:34
+**Last updated:** 06.12.2026, 15:37
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -101,6 +101,9 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
   - `backend/tests/eval/test_gate_paths_h12.py` (ruling H12, 9 tests): `lbs_structures.yaml` is `rules` data; `GATE_SELF_PATHS` (`backend/src/mkc/eval/`, `eval/gate/`) run the gate as the area `gate`, on replay; other eval files do not; the job repeats none of them. They stay out of `GATE_PATHS`, whose five areas are pinned.
   - `backend/tests/eval/test_gate_dev_cases.py` (6 tests): a missing metric counts as dropped and a missing case as regressed; a replay miss or a reached cost cap that the scorer swallows (as the harness does) still gives "needs the live gate (MKC-365)" or a failed gate; the cap's error is a `ModelError`, not a transient one; the capped client passes other attributes through.
   - Red run, both files: "15 failed in 1.31s" (`ModuleNotFoundError: No module named 'mkc.eval.gate'`, and "no eval-gate job").
+
+- **Build log** (development agent, newest last):
+  - Paths, baseline, comparison and PR body in `mkc/eval/gate.py`; `eval/gate/baseline.json` not armed (`recorded: null`, a tolerance per E1 metric, no metrics or cases yet).
 
 ## Done: MKC-486 (PR #503)
 
