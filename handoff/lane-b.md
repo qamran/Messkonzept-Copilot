@@ -1,21 +1,95 @@
 # Lane B: Advisor
 
-**Last updated:** 05.12.2026, 00:12
+**Last updated:** 06.12.2026, 08:37
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (done, PR #316) → `MKC-317` (done, PR #357) → `MKC-311` (done, PR #378) → `MKC-39` (done, PR #426) → `MKC-393` (wave 12, PR #480: round 1 FAIL fixed and pushed, round 2 review next)
-- **Branch and worktree:** `mkc-393-review-pages-ids` in `mkc-lanes/lane-b`, cut from `main` `1b86227`
+- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (done, PR #316) → `MKC-317` (done, PR #357) → `MKC-311` (done, PR #378) → `MKC-39` (done, PR #426) → `MKC-393` (done, PR #480) → `MKC-488` (wave 13, in progress: red tests committed)
+- **Branch and worktree:** `mkc-488-review-editable-key` in `mkc-lanes/lane-b`, cut from `main` `b01c0d7`
 - **Owns:** `backend/src/mkc/advisor/`, the advisor API routes (`/api/advisor/*`), the advisor UI pages and components (`frontend/src/pages/AdvisorPage*`, `frontend/src/pages/AdvisorRulesPage*`, `frontend/src/components/advisor/`, `frontend/src/lib/advisor*`)
-- **Owns for MKC-393 (lane brief, ruling 7):** the frontend review, rule and catalogue pages and components the items touch (`frontend/src/pages/**`, `frontend/src/components/**` as needed, `RequireAdmin`, `SignInPage`) and their tests; the backend only where item 1 or 5 needs it (`mkc/api/catalogue.py`, with a red test); the runbook only if an operator step changes; design section 18 rows 188–190; the backlog's MKC-393 entry; this file. `handoff/lane-b-next.md` is stale; leave it.
-- **Decision numbers:** 188–190 (MKC-393, wave 12); 146–148 (MKC-39, wave 11); 138 (MKC-311, wave 10); 121–123 (MKC-317, assigned by the coordinator, wave 9); 111–113 (MKC-38 used 111, MKC-315 112); 108–110 (MKC-37); MKC-36 used 65–66 (67 not used)
+- **Owns for MKC-488 (lane brief, ruling B4):** the review page and its components under `frontend/src/` (the records panel, `LabelForm`, `src/lib/catalogue.ts`), the backend revision API's key check and its tests (lane A's catalogue code only where that check lives), design section 18 rows 207–209, the backlog's MKC-488 entry, this file.
+- **Owned for MKC-393 (done; lane brief, ruling 7):** the frontend review, rule and catalogue pages and components the items touch (`frontend/src/pages/**`, `frontend/src/components/**` as needed, `RequireAdmin`, `SignInPage`) and their tests; the backend only where item 1 or 5 needs it (`mkc/api/catalogue.py`, with a red test); the runbook only if an operator step changes; design section 18 rows 188–190; the backlog's MKC-393 entry; this file. `handoff/lane-b-next.md` is stale; leave it.
+- **Decision numbers:** 207–209 (MKC-488, wave 13); 188–190 (MKC-393, wave 12); 146–148 (MKC-39, wave 11); 138 (MKC-311, wave 10); 121–123 (MKC-317, assigned by the coordinator, wave 9); 111–113 (MKC-38 used 111, MKC-315 112); 108–110 (MKC-37); MKC-36 used 65–66 (67 not used)
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 
-### MKC-393 (`#393`, review and rule pages: Clerk ids and odd stored bodies, wave 12)
+### MKC-488 (`#488`, review page: editable key for invalid records, exact labels; wave 13)
 
-**State:** PR #480 open (opened 23:30:52 CET, from GitHub, before the lane-file commit `c3ca959` of 23:33, which still said "PR opened right after this commit"); review round 1 FAIL (comment 7426434797, F1); the fix (`b5eaed2` red, `21811a5` fix, `0ba32ba` docs) and the test agent's round-1 mutation pass (section below) are in; the gate passed and the branch is pushed right after the last lane-file commit; #393 and #477–#479 go back to Testing right after the push; next: the round 2 review. The ticket spans lanes A and B; lane B builds all of it (lane A is idle). Sources: PR #378 review comment 7374180833 notes 2–3; PR #386 round 2 comment 7377517985 N5–N6; PR #386 round 1 comment 7376025508 N1.
+**State:** In progress (assigned to `qamran`). Branch `mkc-488-review-editable-key`, cut from `main` `b01c0d7`. The test agent's red tests are committed: `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7` (red head `28cb8d7`; only test files, no production file changed). Next: the development agent builds until they are green. Sources: PR #480 review comments 7426434797 (note 4) and 7427020886; the MKC-393 follow-ups 1 to 3 below.
+
+#### Coordinator rulings (lane brief MKC-488, 06.12.2026)
+
+Rules for all lanes (AGENTS.md wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket (`gh issue view 488 -R qamran/Messkonzept-Copilot`) and the review comments it cites (`gh api repos/qamran/Messkonzept-Copilot/issues/comments/<id>`).
+2. This file is the only restart file the lane writes. Its header names MKC-488. Update it in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency without asking the coordinator.
+5. Commits: `MKC-488: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and `Claude-Session:` lines (no blank line between them). Check the owner is `qamran/`. Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: from `<worktree>\backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b uv run pytest <paths> -q -p no:cacheprovider`. Run only the tests needed; the full suite runs in the gate.
+8. The gate queues: never run `bash scripts/pre_pr.sh` until the coordinator says this lane holds the gate slot. A docs-only gate needs no slot.
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran`. Helper: `bash C:/Users/qamra/AppData/Local/Temp/claude/s/979585365457/scratchpad/board.sh <issue> "<Status>"`.
+10. Questions go to the coordinator in the final report; never to the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (block 207–209), the matching ADR if any, the runbook if behaviour it describes changes, and the backlog's MKC-488 entry.
+
+Role order (decision 162): the test agent's red tests; the development agent builds (sub-issues only if the ticket has more than one separable item, else "no sub-issues" with the reason), then reports "ready for mutation"; the test agent's mutation pass; the development agent, once it holds the gate slot: docs-fresh pass, one gate, PR body, `pr_docs_report.py --body`, push, PR, Testing.
+
+Lane B rulings (decisions 207–209):
+
+- B1. Item 1: the revise form lets the reviewer enter the key fields (concept number, operator, source document, page) when the record's own fields can't be read; the server checks the entered key against the record's `record_key` and refuses a mismatch (the existing revision API key check; extend it only as far as needed). No record needs a script to be revised. Tests for each listed bad shape (a string or list body, `number: ["3"]`, an object `operator`, `source: 5`).
+- B2. Item 2: `marker()` returns "(inferred)" only for `inferred`, nothing extra for `stated`, and "provenance missing" for anything else.
+- B3. Item 3: the progress line's invalid count updates after a revise without a reload.
+- B4. Grants: the review page and its components under `frontend/src/` (the records panel, `LabelForm`, `src/lib/catalogue.ts`), the backend revision API's key check and its tests, design section 18 rows from 207, the backlog's MKC-488 entry, this file. Lane A's catalogue code only where the revision key check lives, nothing else.
+- B5. Mutation pass: about 20 mutants (backend and frontend).
+
+#### MKC-488 red tests (test agent, 06.12.2026)
+
+Five new test files; no existing test and no production file changed. `5a3da87` has 235 lines (over 200, to disclose in the PR).
+
+- `backend/tests/catalogue/test_revise_entered_key.py` (35, item 1; `cd8ba54`): the five stored shapes of B1 (`"a string"`, `["a", "list"]`, `number: ["3"]`, `operator: {"id": "x"}`, `source: 5`). Guards (green today): the right entered key (number `3`, the document's operator, the document hash) gives 200 and one history row, for an imported record and a committed one (10); a wrong number, operator or document gives 422 `record_key_mismatch` and changes nothing (15); an imported record's page the document lacks gives 422 `page_not_in_document` (5). Red: a committed record (with an item) refuses a page other than its item's page (page 1 instead of 3): 422 and nothing changed (5).
+- `frontend/src/pages/ReviewPage.records.editableKey.test.tsx` (24, item 1; `5a3da87`): per shape, the card offers "Revise" and no "repaired by script" (5); the form has the four key fields, editable (5); "Save revision" posts the entered key (`number`, `operator`, `source: {document, page}` with a numeric page) with `If-Match` = the 409's `body_hash`, then the card shows the record and the list item is no longer invalid (5); a 422 `record_key_mismatch` shows its code and message, the form stays open with the entered value (1); an empty operator, concept number or source document, an empty page or page 0 sends nothing and marks the field `aria-invalid="true"` (5). Guards (green today, 3): no key field and the `label-source` list in a valid record's revise form, in the form of an invalid record whose key is readable, and in `LabelForm` as the queue, gold and blind pages render it.
+- `frontend/src/lib/catalogue.marker.provenance.test.tsx` (11, item 2; `56a91a9`): `marker('stated')` is `(stated)` and `marker('inferred')` is `(inferred)` (guard); `''`, `Stated`, `INFERRED`, `printed`, `derived`, `undefined`, `null`, `5` read "provenance missing" and neither "stated" nor "inferred" (8); through `OperatorConcepts` and `ComparisonTable` (2).
+- `frontend/src/pages/ReviewPage.records.liveCount.test.tsx` (3, item 3; `28cb8d7`): with readable-key invalid records (revisable today), "1 committed record, 1 invalid" becomes "2 committed records" after the revise; "1 committed record, 2 invalid" becomes "2 committed records, 1 invalid"; a refused revise (422) keeps "1 committed record, 1 invalid" (guard).
+- `backend/tests/catalogue/test_review_key_docs.py` (2; `56a91a9`): design section 18 rows 207–209 each name MKC-488 or "not used" (at least one MKC-488); the backlog has one `### MKC-488:` entry naming 207.
+
+Red run (06.12.2026, 08:35):
+
+- From `backend/`: `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b uv run pytest tests/catalogue/test_revise_entered_key.py -q -p no:cacheprovider`: `5 failed, 30 passed in 10.23s`. Reason: `assert 200 == 422` (the committed record stored page 1).
+- `uv run pytest tests/catalogue/test_review_key_docs.py -q -p no:cacheprovider`: `2 failed in 0.25s` (no rows 207–209, no `### MKC-488:` entry).
+- From `frontend/`: `npx vitest run src/lib/catalogue.marker.provenance.test.tsx src/pages/ReviewPage.records.liveCount.test.tsx src/pages/ReviewPage.records.editableKey.test.tsx`: `Test Files  3 failed (3)`, `Tests  33 failed | 5 passed (38)`. Reasons: `expected '(inferred)' to match /provenance missing/i`; the progress line still reads `1 committed record, 1 invalid`; the card reads "can only be repaired by script" and has no "Revise" button.
+- `npx vitest run src/pages/ReviewPage src/pages/CataloguePage src/lib/catalogue src/components`: `Test Files  3 failed | 47 passed (50)`, `Tests  33 failed | 267 passed (300)` (only the new files fail).
+- `npm run typecheck` and `npx eslint` on the three new files pass; `ruff check` and `ruff format --check` on the two Python files pass.
+
+#### MKC-488 pinned interfaces (also in each test file's header)
+
+- **Item 1, frontend:** an invalid record whose key can't be read (today's `keyReadable` false) offers "Revise". Its form has four editable key fields with these accessible names (exact, case-insensitive): "Operator", "Concept number", "Source document" (text boxes) and "Source page" (any input). Prefill is free (the tests clear and type each). Save posts `number`, `operator`, `source: {document, page}` (page a number) with `If-Match: "<the 409's body_hash>"`. A 422 with `errors` shows each code and message on the card (today's `Findings`), and the form stays open. Before sending, an empty operator, concept number or source document, or a page that is not a whole number of at least 1, sends nothing and sets `aria-invalid="true"` on that field. The key stays read-only (the `label-source` list, no key field) for a valid record, for an invalid record whose key is readable, and in `LabelForm` without a new prop.
+- **Item 1, backend:** no API change for the key itself: `_check_key` already serves the entered key. New: a committed record (with an item) refuses a revision whose `source.page` is not its item's task page (422, nothing changed; the code and message are free). An imported record keeps decision 140 (1): its page must be in the document.
+- **Item 2:** `marker(provenance)` gives `(stated)` for `stated`, `(inferred)` for `inferred`, and a text containing "provenance missing" (without "stated" or "inferred") for anything else; its return type widens.
+- **Item 3:** the progress line counts a record as invalid only while the page still holds it as invalid: after a 200 revision it counts as committed; a refused revision changes nothing.
+
+#### MKC-488: for the development agent
+
+- **Existing tests that pin the old behaviour** (change each with a reason in the PR body):
+  - `frontend/src/pages/ReviewPage.records.invalidScript.test.tsx` (5, MKC-393, the development agent's own): pins "can only be repaired by script", no Revise and no text box for the five shapes. Item 1 removes that state; the file goes or is rewritten.
+  - `frontend/src/lib/catalogue.marker.test.ts` (1, MKC-41): pins `(inferred)` for `''`, `Stated`, `printed`, `derived`. Item 2 changes that to "provenance missing" (its safety point, "never stated", still holds).
+  - `CataloguePage.test.tsx` asserts `(inferred)` only for real `inferred` codes; it should stay green. `recordBody.test.ts` tests `keyReadable`; it stays if the function stays.
+- **Item 1 backend:** the page check fits `document_check` in `mkc/harness/revise.py` (the committed branch reads the item's task, which holds the page). That is lane A's catalogue code, but it is where the revision key check lives (ruling B4).
+- **Item 1 frontend:** `RecordsPanel`'s `revisable` and `BY_SCRIPT` go; the list's `invalid` entry already carries `concept_key` and `document` (the hash), which can fill the form. The operator is not in the list entry or the 409. `checkForm` checks no key field today.
+- **Item 3:** `RecordsPanel`'s count uses the list's `invalid` flag (`records`), which a revision does not update; `details[key].invalid` does.
+
+#### MKC-488: open questions for the coordinator (test agent)
+
+1. **The page check (red, beyond the key check):** the key includes the page (B1), but the server compares the body's page only for an imported record. For a committed record a mistyped page would be stored (probe: 200 with page 1 instead of 3). The red tests ask for a 422. If the coordinator rules that out, the development agent drops `test_a_committed_record_refuses_a_page_other_than_its_items` with the reason.
+2. **No operator to check against:** `_check_key` allows the document's operator (`source_document.operator_id`) or the stored body's. `mkc catalogue import` writes no `source_document` row, so an imported record whose document has no such row and whose stored operator can't be read has no allowed operator: every revision is refused, and it still needs a script. Not pinned by a test (needs a ruling: e.g. accept the operator only when a document row exists, or take it from another record of the same document).
+3. **B2 wording:** "nothing extra for `stated`" is read as "`stated` stays `(stated)`". The tests pin that.
+
+## Done earlier
+
+### MKC-393 (done: PR #480 merged 05.12.2026 00:23, `7c25b82`; review and rule pages: Clerk ids and odd stored bodies, wave 12)
+
+**State:** done: round 2 PASS (comment 7427020886), merged 05.12.2026 00:23 CET (`7c25b82`, from GitHub). Its follow-ups 1 to 3 are MKC-488. The state as it stood before the merge: PR #480 open (opened 23:30:52 CET, from GitHub, before the lane-file commit `c3ca959` of 23:33, which still said "PR opened right after this commit"); review round 1 FAIL (comment 7426434797, F1); the fix (`b5eaed2` red, `21811a5` fix, `0ba32ba` docs) and the test agent's round-1 mutation pass (section below) are in; the gate passed and the branch is pushed right after the last lane-file commit; #393 and #477–#479 go back to Testing right after the push; next: the round 2 review. The ticket spans lanes A and B; lane B builds all of it (lane A is idle). Sources: PR #378 review comment 7374180833 notes 2–3; PR #386 round 2 comment 7377517985 N5–N6; PR #386 round 1 comment 7376025508 N1.
 
 #### Coordinator rulings (lane brief, 04.12.2026; decisions 188–190)
 
@@ -153,8 +227,6 @@ Tried 6, killed 2, survived 4; no gap tests (none can kill them): the checks are
 - R2 (E): the `/\` refusal can't be reached: for `http:` and `https:` the URL parser turns `\` in a path into `/` (node: `new URL('/.' + String.fromCharCode(92) + '/evil', 'http://localhost:3000').pathname` is `//evil`), so a parsed path never holds a backslash. Harmless; kept as written.
 
 No real bug found; no production file changed.
-
-## Done earlier
 
 ### MKC-39 (done: PR #426 merged 03.12.2026 21:17, `006ec14`; E3, the advisor evaluation, wave 11)
 
@@ -794,10 +866,12 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. MKC-393, PR #480: round 1 FAIL (F1) fixed; the push follows the last lane-file commit (after its gate run and the PR body update), then #393 and #477–#479 back to Testing. Next: the coordinator's docs-drift pass and the round 2 review (Fable); on PASS the merge, the deploy and the coordinator's status-doc section (facts above).
+1. MKC-488: the development agent builds until the test agent's red tests (red head `28cb8d7`) are green, changes the two old tests named in "for the development agent" with reasons, writes decisions 207–209 and the backlog entry, then reports "ready for mutation".
+2. The coordinator answers the test agent's open questions 1 to 3 (MKC-488 section).
 
 ## Recent log
 
+- **06.12.2026, 08:37** Test agent: MKC-488 started (wave 13, branch `mkc-488-review-editable-key` from `b01c0d7`); header, rules and rulings B1–B5 copied in; MKC-393 moved to "Done earlier" (PR #480 merged 05.12.2026 00:23, `7c25b82`, from GitHub). Red tests `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7` (section above): pytest `test_revise_entered_key.py` `5 failed, 30 passed in 10.23s`, `test_review_key_docs.py` `2 failed in 0.25s`; vitest over the three new files `Tests  33 failed | 5 passed (38)`. Open questions 1 to 3 for the coordinator.
 - **05.12.2026 00:12** Test agent: the "State" line and "Next steps" no longer say the push follows one particular commit (two lane-file commits came after the full gate). Next: the docs-only gate on this head, the PR body, the push, #393 and #477–#479 back to Testing, then the round 2 review.
 - **05.12.2026 00:12** Test agent: docs-fresh pass on this file before the push: the "Own tests" bullet now gives `returnTarget.test.ts` 23 tests (`npx vitest run src/lib/returnTarget.test.ts` `Tests  23 passed (23)`) and names `App.signInReturn.dots.test.tsx` (3). The full gate on `b709a20` exited 0 (`gate summary: head b709a20, pytest 3914 passed, 5 skipped, 24 deselected, 7 warnings`); next: the docs-only gate on this head, the PR body, the push, #393 and #477–#479 back to Testing, then the round 2 review.
 - **04.12.2026 23:58** Test agent: mutation pass on the round 1 fix (section "Mutation pass, round 1 fix"): 6 tried, 2 killed, 4 survived, all equivalent (the `//` refusal and the second parse each guard alone; the `/\` refusal can't be reached); no gap tests, no real bug. This file at its final state for the push: next the one gate run, the PR body update, the push, #393 and #477–#479 back to Testing, then the round 2 review.
