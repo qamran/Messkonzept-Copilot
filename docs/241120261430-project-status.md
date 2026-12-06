@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 06.12.2026, 13:38
+**Last updated:** 06.12.2026, 13:55
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -227,7 +227,7 @@ This is the living status document. It is updated whenever a decision is made or
 
 ## Decision numbers per lane
 
-Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24; wave 5: none; wave 6: none; wave 7: none; wave 8: 113; wave 9: 117, 120 and 130; wave 10: none; wave 11: none; wave 12: 166, 167, 168, 170, 177, 178 and 187; wave 13 so far: 202, 203, 206 and 215).
+Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24; wave 5: none; wave 6: none; wave 7: none; wave 8: 113; wave 9: 117, 120 and 130; wave 10: none; wave 11: none; wave 12: 166, 167, 168, 170, 177, 178 and 187; wave 13: 202, 203, 206 and 215).
 
 | Numbers | Owner | Wave |
 |---|---|---|
