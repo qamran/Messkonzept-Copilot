@@ -424,9 +424,9 @@ E3 and E5 are **re-run after Phase 7**, because the advisor and the injection gu
 
 ### 11.5 Regression and CI gate
 
-- A small, fixed eval subset (about 5 concepts and 5 scenarios, from the test split) runs in GitHub Actions on PRs that touch prompts, models, extraction, rules or retrieval.
-- It uses **replayed** responses unless prompts or models changed. Then it runs live, within a cost cap.
-- The PR fails if accuracy drops below the stored baseline minus a tolerance, or if cost per item rises above a threshold.
+- **As built (MKC-35, decisions 219 to 221; they are the current record):** the `ci` job `eval-gate` runs `mkc eval gate` on every PR and push, with no `paths` filter, and is a required check on `main` since 06.12.2026. The command reads the PR's changed files itself and skips at EUR 0 unless prompts, models, extraction, rules, retrieval or the gate's own files changed.
+- Its subset is E1 over 13 fixed Berlin keys of the test split (`eval/gate/subset.yaml`), run on **replayed** responses. There is no live run in CI: a change to prompts or models (or a replay miss) says "needs the live gate (MKC-365)" and passes. The live path has a cost cap (`--max-eur`) and is tested with fakes only.
+- The PR fails if a metric drops below the stored baseline (`eval/gate/baseline.json`) minus its tolerance. There is no cost-per-item check. Until MKC-365 records the baseline, the gate says "not armed" and passes.
 - Full evaluations run on demand, and their reports are committed.
 - **Per-case regression (decision 55):** every report stores pass or fail per case, not only averages. The runner diffs it against the previous report on the same split and lists each case that passed before and fails now. The CI gate fails on any such case in its subset, unless the PR names it as an accepted change.
 
