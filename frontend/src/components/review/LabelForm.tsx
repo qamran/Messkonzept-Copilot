@@ -18,6 +18,7 @@ import {
   PURPOSE_MEANINGS,
   PURPOSES,
   toLabel,
+  withKey,
 } from '@/lib/messkonzept'
 import { type SectionName, SECTIONS, sectionOf } from '@/lib/sections'
 import type { DiffPart } from '@/lib/textDiff'
@@ -832,7 +833,7 @@ export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {}, in
         <details className="text-sm">
           <summary className="w-fit cursor-pointer text-muted-foreground">Show JSON</summary>
           <pre data-testid="label-json" className="mt-2 overflow-x-auto rounded-md bg-muted p-2 text-xs">
-            {JSON.stringify(toLabel(value), null, 2)}
+            {JSON.stringify(keyEntry ? withKey(toLabel(value), keyEntry.value) : toLabel(value), null, 2)}
           </pre>
         </details>
       </div>
