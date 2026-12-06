@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 00:53
+**Last updated:** 07.12.2026, 00:56
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -149,6 +149,7 @@ Red runs (from `backend`, on `main` `b5b047f`'s code; `pyproject.toml` and `uv.l
 
 - **No sub-issues:** the three criteria are one dependent chain (E4's third arm runs the ported loop; ADR 001's findings come from the port), built in one module and one PR.
 - **Extra and lock** (commit 1): `[project.optional-dependencies] langgraph-arm = ["langgraph==1.2.25"]`; `uv lock` added five packages (`langgraph` 1.2.25, `langgraph-checkpoint` 4.3.2, `langgraph-prebuilt` 1.1.3, `langgraph-sdk` 0.4.14, `ormsgpack` 1.13.1) and removed none. `uv sync --locked` passes; `uv export --frozen --all-groups --no-emit-project` (CI's) and `--no-dev` (the image's) name no `langgraph` (0 lines each); pip-audit 2.10.1 on CI's export: "No known vulnerabilities found" (also on an export with the extra).
+- **The arm** (commit 2, `backend/src/mkc/eval/e4_langgraph.py`, 415 lines with its docstrings: over 200, one new module, to disclose): a `StateGraph` with two nodes (`model`, `tools`) and conditional edges, compiled with the given LangGraph saver (default `InMemorySaver`), one thread per run and item, `durability="sync"`; the item's state is plain JSON (messages, steps, cost, re-prompts, tool failures, the pending reply, the outcome). No `turn` row: a resume continues from the thread's checkpoint, and the run limits count the steps and cost of the run's item threads (wall time from `started_at`). A stop that leaves the item `running` leaves the graph by an exception (`_Halt`), so the next run repeats the `model` node. The queue around the graph is `process_run`'s full-mode queue copied into the arm (the harness is not touched); the tool-call helpers (`_run_calls`, `_with_ids`, `_enqueue_saved`) are imported from `mkc.harness.loop`. LangGraph is imported only through `require_langgraph()` (`importlib`, so `mypy` runs clean without the package). Tier B `test_e4_langgraph_arm.py` with the overlay: `14 passed`.
 
 ### MKC-523 (`#523`, the LBS reference file path in the image; merged, kept for reference)
 
