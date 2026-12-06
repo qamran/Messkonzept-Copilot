@@ -106,6 +106,7 @@ Coordinator answers (06.12.2026, after red head `d434f5d`; open questions 1–3)
 Sub-issues (each assigned to `qamran`, on project 1, linked to #487, `In progress`): MKC-487.1 (#499, items 1–4: lease handling in `start.py` and the run CLI) and MKC-487.2 (#500, item 5: the report writer). Why two: items 1–4 and item 5 touch separate modules (`harness/start.py` and `cli.py` against `eval/report.py`), have separate tests and could merge on their own; items 1–4 share one lease path and are too small to split further.
 
 - **Items 1 and 2 (MKC-487.1), `start.py`:** `resume_run` flushes the `stopped -> running` change before `claim_run`'s SELECT. `resume_run` and `start_run` take `lease_seconds: float | None = None`; with `lease_owner` set and no `lease_seconds` > 0 they raise `ValueError` before any read or change (decision 204: a refusal, not a default from the setting, because `resume_run` gets no settings and every caller with an owner already passes `MKC_WORKER_LEASE_SECONDS`). Without an owner the length is ignored, as before.
+- **Items 3 and 4 (MKC-487.1), `cli.py`:** when the executor's claim gets nothing, `_process` reads the run and exits 1 with `run <id> is leased by <holder>; not processed here` (or `run <id> is <state>; not claimable here` when nobody holds it), after releasing only its own lease. `start` and `resume` wrap everything after the inline lease's commit (their echoes and the `_process` call) in `_released_on_error`, which releases the CLI owner's lease on any exception and re-raises; a second release after `_process`'s own is harmless (only the owner's lease is freed). `_process` still makes its own `_sessions()` call, so item 4's `sessions` seam is unchanged.
 
 ### MKC-457 (`#457`, evaluation runner follow-ups from PR #456; merged, kept for reference)
 
@@ -435,6 +436,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 12. In progress: the MKC-487 development agent (sub-issues #499, #500).
 
 ## Recent log
+
+- **06.12.2026 08:46** Development agent (MKC-487): items 3 and 4 built in `cli.py` (the holder named in `_process`'s exit 1; the inline lease released on an error after its commit).
 
 - **06.12.2026 08:46** Development agent (MKC-487): rulings A5–A7 copied; sub-issues #499 (items 1–4) and #500 (item 5) created, linked, `In progress`; items 1 and 2 built in `start.py` (explicit flush; an owner without `lease_seconds` refused, decision 204).
 
