@@ -11,10 +11,12 @@ with `NewNetzText.fields` a `mkc.extraction.text.TextFields` and `NewNetzText.fo
   (`... (in Anlehnung an VBEW MK Z1)`); on MK 8a and 8b the reference is its own smaller line
   at the right and is joined to the title with one space. Not the heading, not `Nur in
   Absprache mit dem Netzbetreiber`, not the right column (on MK 6 it starts beside the title).
-- `fields.applications`: the explanation text in the right column, one item per paragraph
-  (a blank line ends a paragraph; wrapped lines joined with one space), without the formula
-  block (`Die Energiemengen berechnen sich wie folgt:` and its formulas). A paragraph after
-  the formulas that has no `=` (`Hinweis: ...`) is explanation again.
+- `fields.applications`: on MK 6 to 8b first `Nur in Absprache mit dem Netzbetreiber` (an
+  applicability condition, ruling A2-10), then the explanation text in the right column, one
+  item per paragraph (a blank line ends a paragraph; wrapped lines joined with one space),
+  without the formula block (`Die Energiemengen berechnen sich wie folgt:` and its
+  formulas). A paragraph after the formulas that has no `=` (`Hinweis: ...`) is explanation
+  again.
 - `formulas`: each printed formula in order, `provenance == "printed"`; a formula that wraps
   (after `=`, after a trailing minus, or before its `=`) is one expression; a blank line between
   formulas (MK 7) does not end the block.
@@ -117,8 +119,9 @@ def test_the_explanation_paragraphs_are_the_applications(texts: dict[str, Any]) 
         "Messkonzept 2 kann nur angewendet werden, wenn die Mengen nicht benötigt werden."
     ]
     assert texts["8a"].fields.applications == [
+        NOTE,
         "Für den Bezug der Ladeeinrichtung über Z1 und des Haushalts über Z2 sind zwei"
-        " Verträge nötig."
+        " Verträge nötig.",
     ]
 
 
@@ -137,6 +140,7 @@ def test_mk6_explanation_beside_title_and_note_and_after_the_formulas(
         a for a in texts["6"].fields.applications if not a.startswith("Die abgebildete")
     ]  # the diagram's own note (x = 406 pt) is not pinned either way
     assert applications == [
+        NOTE,
         "Bei der NEW Netz werden bei Neuanlagen nur noch moderne Messeinrichtungen (mME)"
         " eingesetzt.",
         "Messkonzept 6 wird angewendet, wenn zwei Erzeugungsanlagen betrieben werden.",
@@ -223,3 +227,16 @@ def test_diagram_labels_and_the_page_number_are_in_no_field(texts: dict[str, Any
 
 def test_every_concept_of_the_fixture_is_read(texts: dict[str, Any]) -> None:
     assert [c.number for c in CONCEPTS] == list(texts)
+
+
+def test_the_note_is_the_first_application_where_it_is_printed(texts: dict[str, Any]) -> None:
+    # Ruling A2-10: `Nur in Absprache mit dem Netzbetreiber` is an applicability condition, so
+    # it is an application line, first (it is printed under the title, above the column).
+    for concept in CONCEPTS:
+        applications = texts[concept.number].fields.applications
+        if concept.note:
+            assert applications[0] == NOTE, concept.number
+            assert applications.count(NOTE) == 1, concept.number
+        else:
+            assert NOTE not in applications, concept.number
+    assert [c.number for c in CONCEPTS if c.note] == ["6", "7", "8", "8a", "8b"]

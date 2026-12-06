@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 06.12.2026, 23:27
+**Last updated:** 06.12.2026, 23:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -18,7 +18,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-56` (`#56`), code part: `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `f262f22` (red tests in `2dec9cd`, `00dc634`, `4275a67`, fixture fix `f262f22`); red run `36 failed, 1 deselected, 17 errors` (see "Red tests (MKC-56)" and the log). Next: the development agent.
+- `MKC-56` (`#56`), code part: `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `f262f22` (red tests in `2dec9cd`, `00dc634`, `4275a67`, fixture fix `f262f22`); red run `36 failed, 1 deselected, 17 errors` (see "Red tests (MKC-56)" and the log). Development agent at work (rulings A2-7 to A2-10). No sub-issues: the code part is one feature (one operator's layout: config, segmenter, text reader, wiring and docs), none of it separable.
 
 ## Coordinator rulings (lane brief MKC-56, 06.12.2026)
 
@@ -62,6 +62,10 @@ Coordinator issue of wave 15: MKC-525 (#525). Five lanes run at the same time (d
 - A2-4. Licence handling documented: no licence clause in the PDF; only facts and page references are stored; the PDF is fetched at runtime, never committed (runbook and a design row).
 - A2-5. Grants: the files lane A2 creates by name (following the SachsenNetze naming), the `new-netz` line in `SEGMENTERS` and its `operators.yaml` entry, tests, the runbook (append), design rows from 231, the backlog's MKC-56 entry, `handoff/lane-a2.md`. No other lane A file without asking the coordinator.
 - A2-6. Mutation pass: about 20 mutants.
+- A2-7 (Q1). Add NEW Netz's ten keys to `gold_split.yaml` now (no model call), assigned to dev/test by the same rule MKC-24 used for the other operators (decisions 75, 88–89 and the split code), so the split file keeps covering every operator in `operators.yaml`; the existing test stays unchanged.
+- A2-8 (Q2, wiring). Granted: the minimal per-operator dispatch so `extract_text` uses `read_new_netz` for `new-netz` (in `operations.py`/`text.py`, the same shape as SachsenNetze's), and an optional `formulas: list[Formula] = []` on `TextFields` (default empty, so Berlin and SachsenNetze output is unchanged; a test proves it). Lane A edits `operations.py` this wave for MKC-523; the change there stays on the dispatch lines only; the coordinator resolves any text conflict.
+- A2-9 (Q3). Follow the PDF (MK 6 has no VBEW reference).
+- A2-10 (Q4). The choices are accepted (title keeps the VBEW reference; one application per paragraph); `Nur in Absprache mit dem Netzbetreiber` goes in as an application line (it is an applicability condition); recorded as decisions.
 
 ## Red tests (MKC-56)
 
@@ -94,6 +98,7 @@ Each test imports `mkc.extraction.new_netz` inside the test, so a missing module
 
 ## Recent log
 
+- **06.12.2026 23:36** Development agent: rulings A2-7 to A2-10 copied. Test changes (reasons for the PR body): `test_new_netz_text.py` puts `NOTE` first in MK 6's and MK 8a's expected applications and adds `test_the_note_is_the_first_application_where_it_is_printed` (ruling A2-10: the note is an application line, first, as it is printed under the title); the docstring says so. New red tests `test_new_netz_wiring.py` (ruling A2-8): `TextFields.formulas` defaults to empty, `extract_text` on a `new-netz` document returns the printed formulas (also without a bbox), Berlin and SachsenNetze documents keep exactly four keys. Red: `3 failed, 2 passed` (the two passing ones guard Berlin and SachsenNetze).
 - **06.12.2026 23:27** Test agent: red head `f262f22` recorded. Stopped; the development agent is next. Nothing pushed.
 - **06.12.2026 23:27** Test agent: fixture fix after a self-check: labels level with the right column overlapped other diagram texts on pages 7 to 11 and pdfplumber interleaved their glyphs (`Netz desZ N 2e ...`), which no real page shows; they now sit in a free strip and `with_labels` asserts no overlap. The bbox test measured the right column instead of a fixed `x1 >= 790`, which only the logo reached. Red run unchanged: `36 failed, 1 deselected, 17 errors in 7.32s`, same reasons. `markdownlint-cli2` on this file: `0 error(s)`; `check_handoff.py` exit 0.
 - **06.12.2026 23:19** Test agent: red head `4275a67` recorded with the test command and the commits over 200 lines. Stopped; the development agent is next. Nothing pushed.
