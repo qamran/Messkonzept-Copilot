@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-42 (`#42`, eval report page)
 
-- **State:** `In progress`, assigned to `qamran`. Red tests committed (`ad29cc3` to `6158c5d`, and `fbf5d42`; red head `fbf5d42`, 34 failing). The development agent builds on them (rulings F6 to F9); then the test agent's mutation pass (about 20 mutants, ruling F5).
+- **State:** `In progress`, assigned to `qamran`. Red tests `ad29cc3` to `fbf5d42` (red head `fbf5d42`); built test-first in `39ccc2d` to `0775655` with the F7 and F9 red tests (`ba3ba3f`); no sub-issues (below). Ready for mutation: next the test agent's mutation pass (about 20 mutants, ruling F5).
 - **Scope:** the issue's success criterion (E1 to E6 with set sizes, split, model ids, spend and date) and its "Wave 15 scope" line (the coordinator, 06.12.2026): the page is built from the committed `eval/reports/*.json`, read at frontend build time; behind the same sign-in as the review pages; each suite's latest report, and a line when a suite has no report yet (E6 and the gate have none until MKC-365); vitest on report fixtures.
 
 #### Coordinator rulings (lane brief MKC-42, 06.12.2026)
@@ -432,10 +432,11 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. MKC-42: the development agent builds on the red tests (red head `fbf5d42`) and rulings F6 to F9; then the test agent's mutation pass.
+1. MKC-42: the test agent's mutation pass on the build (`39ccc2d` to `0775655`; about 20 mutants, ruling F5); then, once the coordinator grants the gate slot, the docs-fresh pass, the gate, the push and the PR.
 
 ## Recent log
 
+- **06.12.2026 23:34** Development agent (MKC-42): ready for mutation (build `39ccc2d` to `0775655`): the four MKC-42 test files `Tests  45 passed (45)`; full `npx vitest run`: `Test Files  119 passed (119)`, `Tests  700 passed (700)`; `npm run lint` and `npm run typecheck` exit 0; `python scripts/commit_report.py origin/main`: no commit over 200 lines. No test agent test changed.
 - **06.12.2026 23:34** Development agent (MKC-42): docs: decisions 234 to 236, feature 60, the runbook section "Eval report page (MKC-42)", the backlog entry.
 - **06.12.2026 23:32** Development agent (MKC-42): rulings F7 and F9 built; the four MKC-42 test files: `Tests  45 passed (45)`; full `npx vitest run`: `Tests  700 passed (700)`; `npm run lint` and `npm run typecheck` exit 0.
 - **06.12.2026 23:30** Development agent (MKC-42): red tests for rulings F7 and F9 (`EvalReportsPage.rulings.test.tsx`): `Tests  8 failed | 3 passed (11)`.
