@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 06.12.2026, 08:41
+**Last updated:** 06.12.2026, 08:46
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -16,7 +16,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-488 (`#488`, review page: editable key for invalid records, exact labels; wave 13)
 
-**State:** In progress (assigned to `qamran`). Branch `mkc-488-review-editable-key`, cut from `main` `b01c0d7`. The test agent's red tests are committed: `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7`, and the commit after `c43287b` (`retype` pastes instead of typing; red head: that commit; only test files, no production file changed). Next: the development agent builds until they are green. Sources: PR #480 review comments 7426434797 (note 4) and 7427020886; the MKC-393 follow-ups 1 to 3 below.
+**State:** In progress (assigned to `qamran`). Branch `mkc-488-review-editable-key`, cut from `main` `b01c0d7`. The test agent's red tests are committed: `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7`, `cae4341` (red head; only test files). The development agent is building (sub-issues #501 and #502, see "the build" below). Next: the mutation pass, then the gate when the coordinator grants the slot. Sources: PR #480 review comments 7426434797 (note 4) and 7427020886; the MKC-393 follow-ups 1 to 3 below.
 
 #### Coordinator rulings (lane brief MKC-488, 06.12.2026)
 
@@ -43,6 +43,20 @@ Lane B rulings (decisions 207–209):
 - B3. Item 3: the progress line's invalid count updates after a revise without a reload.
 - B4. Grants: the review page and its components under `frontend/src/` (the records panel, `LabelForm`, `src/lib/catalogue.ts`), the backend revision API's key check and its tests, design section 18 rows from 207, the backlog's MKC-488 entry, this file. Lane A's catalogue code only where the revision key check lives, nothing else.
 - B5. Mutation pass: about 20 mutants (backend and frontend).
+
+Coordinator answers to the test agent's questions (06.12.2026, at the start of the build):
+
+- B6 (page check): option (a). A committed record's revision accepts the item's page or the stored readable page, and refuses any other page with 422, the same way `_check_key` treats the other key fields. `test_a_committed_record_refuses_a_page_other_than_its_items` stays.
+- B7 (no `source_document` row, unreadable operator): such a record must still be revisable in the page (no invalid record needs a script). The entered operator is accepted when the key it forms with the other entered fields equals the record's `record_key` (if `record_key` carries the operator), or else when it matches the operator of the record's item/run; pick what the data model supports, record it as a decision (from 207) and add a red-first test.
+- B8: B2 confirmed: `stated` stays "(stated)", `inferred` "(inferred)", anything else "provenance missing".
+- B9: grant: the runbook bullet "Repair it by script" (`docs/251120261645-runbook.md`, around line 1217) and the lines next to it that item 1 makes stale.
+- The two older tests that pin the old behaviour (`ReviewPage.records.invalidScript.test.tsx`, `catalogue.marker.test.ts`) change with a reason for the PR body. The red commit `5a3da87` (235 lines) is disclosed in the PR body.
+
+#### MKC-488: the build (development agent, 06.12.2026)
+
+- **Sub-issues:** #501 (MKC-488.1, item 1: the editable key, the page check B6, the operator B7, the runbook B9) and #502 (MKC-488.2, items 2 and 3: the provenance marker and the live count). Two, because item 1 spans the backend check, the form and the runbook, while items 2 and 3 are small frontend-only label and count fixes that stand alone. Both assigned to `qamran`, on the board, linked to #488, In progress.
+- **Item 2 (#502):** `marker(provenance: unknown)` gives "(stated)", "(inferred)" or "(provenance missing)" (decision 209).
+- **Changed older tests (reasons for the PR body):** `frontend/src/lib/catalogue.marker.test.ts` (MKC-41): `''`, `Stated`, `printed`, `derived` now read "(provenance missing)", not "(inferred)" (item 2 changes that); its safety point (never stated) still holds.
 
 #### MKC-488 red tests (test agent, 06.12.2026)
 
