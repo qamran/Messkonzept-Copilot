@@ -11,8 +11,11 @@
   `apt-get` whose sub-command (the first word that is not an option or an option's value) is
   `upgrade`, `dist-upgrade` or `full-upgrade`, with the word `-y`, none of `--dry-run`, `-s`,
   `--simulate`, `--just-print`, `--no-act`, `--recon`, `-d`, `--download-only`, `--print-uris`,
-  and no `-o`/`--option` setting `APT::Get::Simulate` or `APT::Get::Download-Only` (any value). An `echo` of the text, an upgrade in a `RUN` of its own, an
-  upgrade in the builder only, or a Dockerfile without the `AS runtime` marker fails.
+  and no `-o`/`--option` setting `APT::Get::Simulate` or `APT::Get::Download-Only` (any value).
+  An `echo` of the text, an upgrade in a `RUN` of its own, an upgrade in the builder only,
+  `apt-get install -y upgrade`, or a Dockerfile without the `AS runtime` marker fails.
+- MKC-497: the runtime stage is the Dockerfile's last stage (no `FROM` after it): the last stage
+  is the image that is built, scanned and pushed.
 - `backend/.dockerignore` keeps `.env*`, `.venv`, caches and tests out of the build context.
 - `compose.yaml` has the services db, api, worker and frontend, and is the only Compose file.
 - `frontend/Dockerfile` pins its base images by digest and runs as non-root;
@@ -61,6 +64,12 @@ def _runtime_stage(text: str) -> str | None:
     rest = text[start.end():]
     following = re.search(r"^FROM\s", rest, re.I | re.M)
     return rest[:following.start()] if following else rest
+
+
+def _stage_after_runtime(text: str) -> bool:
+    """True when a FROM line follows the `FROM ... AS runtime` line (MKC-497)."""
+    start = RUNTIME_FROM.search(text)
+    return bool(start and re.search(r"^FROM\s", text[start.end():], re.I | re.M))
 
 
 def _join_continuations(text: str) -> str:
@@ -184,6 +193,11 @@ def backend_problems(root: Path) -> list[str]:
                        r"\bpostgresql-client-17\b", _join_continuations(runtime)):
         found.append(f"{rel}: the runtime stage must install postgresql-client-17 "
                      "(apt-get install --no-install-recommends) for mkc-backup")
+    # MKC-497: no `target` is set, so the last stage is the image that is built and scanned;
+    # a stage after runtime would escape the rules below and the cache filter.
+    if runtime is not None and _stage_after_runtime(text):
+        found.append(f"{rel}: the runtime stage must be the last stage (the built image); "
+                     "a FROM follows 'AS runtime'")
     # MKC-492: the pinned base image lags Debian's security fixes (OpenSSL 3.5.9 with High
     # CVEs fixed in 3.5.10); the runtime stage takes them, so grype's scan can pass.
     # MKC-494: update, upgrade and install in one RUN, in that order, before the lists go.
