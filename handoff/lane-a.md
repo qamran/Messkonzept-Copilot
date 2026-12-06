@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 19:05
+**Last updated:** 06.12.2026, 19:20
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -50,7 +50,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-34 (`#34`, E6 model-comparison runner)
 
-Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: build and docs done (section "Development (MKC-34)"). Test agent, 06.12.2026: mutation pass done (section "Mutation pass (MKC-34)": 51 tried, 49 killed with the gap tests, 2 survived). Development agent, 06.12.2026: ruling A16 built (`09d8147`, survivor E4); docs-fresh pass done and the PR body drafted; `main` (`5ad8bfd`, PRs #516–#519) merged in by the coordinator (`401a7dd`, 06.12.2026 19:05 CET; conflicts in `cli.py` and design section 18 resolved: the `e6` command kept before main's `gate` and `mcp` blocks, rows 216–230 in number order); the gate slot granted.
+Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix `93b309c`; section "Red tests (MKC-34)"). Development agent, 06.12.2026: build and docs done (section "Development (MKC-34)"). Test agent, 06.12.2026: mutation pass done (section "Mutation pass (MKC-34)": 51 tried, 49 killed with the gap tests, 2 survived). Development agent, 06.12.2026: ruling A16 built (`09d8147`, survivor E4); docs-fresh pass done and the PR body drafted; `main` (`5ad8bfd`, PRs #516–#519) merged in by the coordinator (`401a7dd`, 06.12.2026 19:05 CET; conflicts in `cli.py` and design section 18 resolved: the `e6` command kept before main's `gate` and `mcp` blocks, rows 216–230 in number order); the gate slot granted. One full gate on `7cdb5b9`: exit 0, `4669 passed, 5 skipped, 31 deselected, 7 warnings in 782.78s (0:13:02)`. Next: the push and the PR (#34, #514, #515 to `Testing`).
 
 #### Coordinator rulings (lane brief MKC-34, 06.12.2026)
 
@@ -687,9 +687,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 18. Done: the MKC-34 development agent's build and docs (sub-issues #514, #515; section "Development (MKC-34)").
 19. Done: the test agent's mutation pass (51 tried, 30 killed, 21 survived; with the gap tests 49 killed, 2 survived; section "Mutation pass (MKC-34)"; one question for the coordinator, E4).
 20. Done: ruling A16 built (`09d8147`); docs-fresh pass against `09d8147` (row 218's Jev Router sentence moved into its point (3)); the PR body drafted.
-21. Next: after PRs #518 and #519 merge, the coordinator merges `main` in and grants the gate slot; then one gate, the push, the PR.
+21. Done: `main` merged in by the coordinator (`401a7dd`); one full gate on `7cdb5b9` (exit 0, `4669 passed, 5 skipped, 31 deselected, 7 warnings in 782.78s (0:13:02)`).
+22. Next: the docs-only gate on this commit, the push, the PR (assignee `qamran`, `Closes #34`), #34, #514 and #515 to `Testing`.
 
 ## Recent log
+
+- **06.12.2026 19:20** Development agent (MKC-34): one full gate on `7cdb5b9` (after the coordinator's merge of `main`): exit 0, `4669 passed, 5 skipped, 31 deselected, 7 warnings in 782.78s (0:13:02)`; commits over 200 lines as the gate lists them: `acbf20a` 350, `f891515` 300, `1fa5bce` 499, `6836e07` 460, `185dba8` 428.
 
 - **06.12.2026 19:05** Development agent (MKC-34): the coordinator's merge of `main` (`5ad8bfd`, PRs #516–#519) recorded: `401a7dd` (19:05 CET), conflicts in `cli.py` (the `e6` command, then main's `gate` and `mcp` blocks) and design section 18 (rows 216–230 in number order); gate slot granted.
 
