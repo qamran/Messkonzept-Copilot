@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 06.12.2026, 11:25
+**Last updated:** 06.12.2026, 13:38
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -143,7 +143,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **Decision 162** (coordinator, wave 11; the user's choice of 03.12.2026): the test agent's mutation pass runs on the finished branch before its first push, so a ticket needs one gate, one push and one CI run for its first version; about 20 mutants; no pass for a docs-only or single-check-script ticket. In AGENTS.md and ADR 005.
 - **Wave 11 done (04.12.2026; coordinator log MKC-401 #401):** MKC-396, MKC-391, MKC-39, MKC-52, MKC-355, MKC-43, MKC-32, MKC-431 and MKC-33, each merged after a docs-drift pass and a review PASS; decisions 142–163 used, none unused. No live model call in the wave; spend EUR 0. Follow-ups: MKC-402 (PR #400's round 3 notes) and, from the wave 11 reviews, MKC-436 (evaluation runners before the live run), MKC-437 (E5), MKC-438 (public demo), MKC-439 (CI, workflow checks, production settings) and MKC-440 (E8 form), opened 04.12.2026. **Next:** wave 12 per the backlog's "Roadmap by wave".
 - **Wave 12 done (05.12.2026; coordinator issue MKC-442 #442):** MKC-439, MKC-402, MKC-448, MKC-440, MKC-436, MKC-457, MKC-452, MKC-437, MKC-438, MKC-392, MKC-393 and MKC-394, one ticket at a time, each merged after a docs-drift pass and a Fable review PASS and deployed; decisions 164–193 used, 166, 167, 168, 170, 177, 178 and 187 not used. No live model call in the wave; spend EUR 0. The user (05.12.2026): development first, nothing dropped, all evals at the end, so MKC-34 (E6) and MKC-35 (CI eval gate) moved to the eval wave. Follow-ups MKC-485 to MKC-488 and MKC-490. Details: section "Wave 12 (coordinator issue MKC-442)" and the ticket sections after it. **Next:** wave 13 (hardening: MKC-494, MKC-485, MKC-486, MKC-487, MKC-488, MKC-490), then waves 14–18 per the backlog's "Roadmap by wave".
-- **Wave 13 started (05.12.2026; coordinator issue MKC-495 #495):** hardening. MKC-492 (a hotfix found by PR #491's image scan, PR #493), MKC-494 (PR #496, decisions 194–196) and MKC-485 (PR #498, 197–199) were built one ticket at a time; from 06.12.2026 five lanes ran at once (decision 200): MKC-486 (PR #503, 201), MKC-490 (PR #505, 210–212) and MKC-497 (PR #504, 213–214, the follow-up of MKC-494) and MKC-487 (PR #506, 204–205) are merged, each after a docs-drift pass and a Fable review PASS, and deployed; MKC-488 (lane B, 207–209) is the wave's last ticket. Follow-ups MKC-507 (from MKC-497) and MKC-508 (from MKC-487 and MKC-490). No live model call in the wave; spend EUR 0. Details: section "Wave 13 (coordinator issue MKC-495)" and the ticket sections after it. **Next:** MKC-488 and the wave 13 coordinator PR, then wave 14 per the backlog's "Roadmap by wave".
+- **Wave 13 done (06.12.2026; coordinator issue MKC-495 #495):** hardening. MKC-492 (a hotfix found by PR #491's image scan, PR #493), MKC-494 (PR #496, decisions 194–196) and MKC-485 (PR #498, 197–199) were built one ticket at a time; from 06.12.2026 five lanes ran at once (decision 200): MKC-486 (PR #503, 201), MKC-490 (PR #505, 210–212), MKC-497 (PR #504, 213–214, the follow-up of MKC-494), MKC-487 (PR #506, 204–205) and MKC-488 (PR #509, 207–209), each merged after a docs-drift pass and a Fable review PASS, and deployed. Decisions 194–215 used, 202, 203, 206 and 215 not used. Follow-ups MKC-507 (from MKC-497) and MKC-508 (from MKC-487 and MKC-490). No live model call in the wave; spend EUR 0. Details: section "Wave 13 (coordinator issue MKC-495)" and the ticket sections after it. **Next:** wave 14 per the backlog's "Roadmap by wave".
 - **Decision 200** (coordinator, wave 13; the user's choice of 05.12.2026 19:33): full throttle. Up to five parallel lanes again, replacing the one-ticket-at-a-time rule of 03.12.2026; local gates queue one at a time; reviews and merges stay one at a time, each deployed. At each merge turn the coordinator merges `main` into the next PR (the lanes' rows in design section 18 and the backlog conflict), keeps both sides in number order, reruns the full gate there and updates the body. In ADR 005; AGENTS.md never stated one ticket at a time, so it is unchanged.
 
 ## Key documents
@@ -164,7 +164,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of decision numbers 1–206 and 210–215, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206 and 215 not used, is in design doc section 18; 207–209 come with MKC-488)
+## Decisions so far (summary; the full log of decision numbers 1–215, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206 and 215 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -214,12 +214,13 @@ This is the living status document. It is updated whenever a decision is made or
   - public demo (182–184): the limiter's table stays bounded (corrects 156 (1)); the examples load apart from the catalogue; a sixth demo site that no rule fits
   - legal reasons and "ask why" (185–186, 191–193): the prompt is read before any spend; daemon threads for the pool (amends 135 (2)); a bounded excerpt per passage; the query from the recommended concepts (amends 128); a definitions list ranks last
   - review and rule pages (188–190): invalid records listed and revised in `/review` (amends 141); the whole body in the record view; the sign-in bounce keeps the page and the rule page names its sender
-- **Wave 13 decisions so far (194–201, 204–205, 210–214; 202, 203, 206 and 215 not used; 207–209 come with MKC-488):**
+- **Wave 13 decisions (194–215; 202, 203, 206 and 215 not used):**
   - process: full throttle, up to five parallel lanes, gates queued, the coordinator's merge turn (200)
   - image scan (194–196, 213–214): the published image's runtime stage is never cached; `check_containers.py` reads the runtime stage's apt `RUN`, then `apt-get`'s sub-command after shell-unquoting (amends 195 (2)); the runtime stage is the last stage (amends 195 (1)); the frontend image is not scanned (never pushed or deployed)
   - public demo (197–199): the limiter cleans once per window, at most two windows' clients (corrects 182); Traefik's service keeps the visitor's address (`externalTrafficPolicy: Local`); the examples alert names only its own failure
   - E9 (201): E9 imports the harness's refusal set, so `reply_call_cap` counts (amends 107 (3) and 179 (5))
   - the inline lease and the report writer (204–205): `resume_run` flushes before its claim and refuses an owner without a lease length; `_process` names the lease holder; an error after the inline lease's commit releases it (amends 174); report files linked into place from a temporary with `os.link`, the `.json` last (amends 175 (1))
+  - review page (207–209): every invalid record is revised in `/review` with its key as four fields, checked by the server, a committed record's page too (amends 188 and 140 (2)); when no operator can be read, the document's other records, then any registered operator; "(provenance missing)" for anything but `stated` or `inferred`, and the invalid count follows a revision
   - legal-reasons excerpt (210–212): blank text gives an empty excerpt; only a heading line is left out; a linear sentence split (narrows and corrects 191 (1))
 - **Budgets:** LLM €20–30; user verification 10–12 h.
 - **Feature list:** 82 features across Phases 0–8, plus a deferred list. **Phase 6 is the submittable release;** RAG and the decision layer follow in Phase 7.
@@ -290,6 +291,7 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 200 | coordinator (full throttle, MKC-495) | 13 |
 | 201–203 | lane H, E9 counts the per-reply cap's refusals (MKC-486); 202 and 203 not used | 13 |
 | 204–206 | lane A, resume and report-writer hardening (MKC-487); 206 not used | 13 |
+| 207–209 | lane B, review page: editable key for invalid records, exact labels (MKC-488) | 13 |
 | 210–212 | lane D, legal-reasons excerpt edge cases (MKC-490) | 13 |
 | 213–215 | lane G, upgrade rule gaps (MKC-497); 215 not used | 13 |
 | 216– | later tickets: the coordinator assigns a block when a ticket starts | 14 |
@@ -899,10 +901,10 @@ User choices:
 
 ## Wave 13 (coordinator issue MKC-495)
 
-- **State (06.12.2026):** seven tickets merged, each after a docs-drift pass and a Fable review PASS: MKC-492 (PR #493), MKC-494 (PR #496), MKC-485 (PR #498), MKC-486 (PR #503), MKC-490 (PR #505), MKC-497 (PR #504) and MKC-487 (PR #506); their sections follow. MKC-492 to MKC-485 ran one ticket at a time; from 06.12.2026 08:28 five lanes ran at once (decision 200): MKC-486 (H), MKC-487 (A), MKC-488 (B), MKC-490 (D) and MKC-497 (G), all cut from `main` `b01c0d7`. Decisions so far 194–201, 204–205 and 210–214 (202, 203, 206 and 215 not used). No live model call, no spend.
-- **Merge turn (decision 200 (4)):** every lane adds rows to design section 18 and the backlog, so each merge conflicted the other open PRs. The coordinator merged `main` into the next PR at its turn and reran the full gate there: PR #505 at `1a70ee0` (4067 passed, 5 skipped, 24 deselected, 7 warnings), PR #504 at `4fc9599` (4089 passed, 5 skipped, 24 deselected, 7 warnings) and again at `dc5b0c4`; PR #506 at `eb50f79`.
+- **State (06.12.2026):** done. Eight tickets merged and deployed, each after a docs-drift pass and a Fable review PASS: MKC-492 (PR #493), MKC-494 (PR #496), MKC-485 (PR #498), MKC-486 (PR #503), MKC-490 (PR #505), MKC-497 (PR #504), MKC-487 (PR #506) and MKC-488 (PR #509); their sections follow. MKC-492 to MKC-485 ran one ticket at a time; from 06.12.2026 08:28 five lanes ran at once (decision 200): MKC-486 (H), MKC-487 (A), MKC-488 (B), MKC-490 (D) and MKC-497 (G), all cut from `main` `b01c0d7`. Decisions 194–215 (202, 203, 206 and 215 not used). Two review rounds each for MKC-497 and MKC-488 (one FAIL each). No live model call, no spend.
+- **Merge turn (decision 200 (4)):** every lane adds rows to design section 18 and the backlog, so each merge conflicted the other open PRs. The coordinator merged `main` into the next PR at its turn and reran the full gate there: PR #505 at `1a70ee0` (4067 passed, 5 skipped, 24 deselected, 7 warnings), PR #504 at `4fc9599` (4089 passed, 5 skipped, 24 deselected, 7 warnings) and again at `dc5b0c4`; PR #506 at `eb50f79`; PR #509 at `baf2449`.
 - **Follow-ups opened:** MKC-507 (#507, from PR #504's round 2 notes 1–4) and MKC-508 (#508, from PR #506's notes 1–5 and PR #505's notes 1–3), both `Backlog`.
-- **Next:** MKC-488 (lane B, 207–209), then this wave's coordinator PR closes #495; then wave 14 per the backlog's "Roadmap by wave".
+- **Next:** wave 14 per the backlog's "Roadmap by wave" (up to five lanes: MKC-34, MKC-35, MKC-54, MKC-59, MKC-60 and MKC-56's code part, with the follow-ups MKC-507 and MKC-508 in their lanes).
 
 ## Backend image takes Debian's security updates (MKC-492)
 
@@ -980,3 +982,15 @@ User choices:
 - **Mutation pass (decision 162):** 27 tried, 23 killed, 4 survived; after one gap test (a Ctrl-C right after the inline lease's commit) 24 killed, 3 survived (equivalent or near-equivalent); no bug.
 - **Follow-up:** MKC-508 (review notes 1–5: a held `.md` on Windows, a `KeyboardInterrupt` after the `.json`'s link, a failing release replacing the original error, orphan `.tmp` files after a hard kill, the hard-link limit in the runbook).
 - **LLM spend (MKC-487):** EUR 0 (no model call). No migration, no new dependency.
+
+## Review page: editable key for invalid records, exact labels (MKC-488)
+
+- **State (06.12.2026):** done (lane B, wave 13): PR #509 merged 12:44 as `3de2d8d` and deployed (`ci` run 47645382295 on `main`: `success`; `cd` run 47645382325: `backend` gate approved 12:53:37, `frontend` 12:55:03, all jobs `success`; production `/api/version` reports `3de2d8d`, `/health` 200); branch `mkc-488-review-editable-key`, sub-issues MKC-488.1 (#501, item 1) and MKC-488.2 (#502, items 2 and 3); decisions 207–209, none unused. MKC-393 follow-ups 1–3 (PR #480 review comments 7426434797 and 7427020886). The coordinator merged `main` into the branch at `baf2449`. Review round 1 FAIL (F1: an invalid imported record with a readable key and a wrong stored page still needed a script), fixed red first (ruling B11); round 2 PASS (Fable).
+- **What changed:**
+  - every invalid catalogue record offers "Revise" in `/review`; its form shows the key as four fields (operator, concept number, source document, source page), filled from the stored key where it can be read; the page checks them before sending; the queue, gold and blind pages and valid records keep the key read-only (decision 207, amends 188 and 140 (2))
+  - the server checks the entered key with the existing key check (no API change); a committed record's page must be its item's page or its stored page, else 422 `record_key_mismatch` (decision 207)
+  - when no operator can be read, the allowed operators are the document's other records' operators, then any registered operator (the `operator` table or `operators.yaml`); the runbook says to check the operator in that case (decision 208)
+  - `marker()` (catalogue, comparison and demo pages) reads "(provenance missing)" for anything but `stated` or `inferred`; `/review`'s invalid count follows a revision without a reload (decision 209)
+- **Mutation pass (decision 162):** 24 tried, 20 killed, 4 survived; after one gap test 21 killed, 3 equivalent; no bug. On the round 1 fix: 6 tried, 6 killed.
+- **Review notes (non-blocking, round 2):** row 207 (1)'s wording (fixed in this wave's coordinator PR); by design (decisions 207 and 208): a valid committed record with a wrong stored page keeps it, and the last-resort operator rule accepts any registered operator.
+- **LLM spend (MKC-488):** EUR 0 (no model call). No migration, no new dependency.
