@@ -1,20 +1,62 @@
-# Lane F: Catalogue, comparison view and public demo
+# Lane F: Catalogue, comparison view, public demo and eval report page
 
-**Last updated:** 05.12.2026, 16:18
+**Last updated:** 06.12.2026, 23:16
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-41` (catalogue and comparison view, feature 59; done, PR #330), `MKC-43` (public read-only demo, feature 61; done, PR #428), `MKC-438` (public demo follow-ups; done, PR #472), `MKC-485` (per-visitor rate limit and limiter follow-ups; wave 13)
-- **Branch and worktree:** `mkc-485-demo-rate-limit` in `mkc-lanes/lane-f`, cut from `main` `268e351`; lane DB `mkc_lane_f`
-- **Owns (MKC-438 grants; MKC-485 adds `deploy/vm/traefik-config.yaml`, its check in `scripts/check_helm.py`, the runbook's public demo section, design rows 155, 157 and 197 to 199, a back-pointer (5) on row 156 (the coordinator's answer 4), the backlog's MKC-485 entry):** `backend/src/mkc/api/public.py`, `frontend/src/pages/HomePage.tsx`, `frontend/src/pages/demo/**`, their tests (new files; the MKC-43 tests changed only with a reason in the PR body), the runbook's public demo section and its "Trusted proxies" line (in place), design section 18 rows 182 to 184 and the closing sentence on 156, the backlog's MKC-438 entry, this file
-- **Decision numbers:** 197 to 199 (MKC-485; unused numbers marked "not used"); MKC-438 used 182 to 184; MKC-43 used 155 to 157; MKC-41 used 118 and 119, 120 not used
+- **Tickets, in order:** `MKC-41` (catalogue and comparison view, feature 59; done, PR #330), `MKC-43` (public read-only demo, feature 61; done, PR #428), `MKC-438` (public demo follow-ups; done, PR #472), `MKC-485` (per-visitor rate limit and limiter follow-ups; done, PR #498), `MKC-42` (eval report page, feature 60; wave 15)
+- **Branch and worktree:** `mkc-42-eval-report-page` in `mkc-lanes/lane-f`, cut from `main` `4046b9c`; lane DB `mkc_lane_f`
+- **Owns (MKC-42, ruling F4):** `frontend/src/` (a new page, its route and nav link, components, `src/lib/` helpers), the frontend tests, design section 18 rows from 234, the runbook (append), the backlog's MKC-42 entry, this file
+- **Decision numbers:** 234 to 236 (MKC-42; unused numbers marked "not used"); MKC-485 used 197 to 199; MKC-438 used 182 to 184; MKC-43 used 155 to 157; MKC-41 used 118 and 119, 120 not used
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 
+### MKC-42 (`#42`, eval report page)
+
+- **State:** `In progress`, assigned to `qamran`. The test agent writes the red tests; then the development agent builds; then the test agent's mutation pass (about 20 mutants, ruling F5).
+- **Scope:** the issue's success criterion (E1 to E6 with set sizes, split, model ids, spend and date) and its "Wave 15 scope" line (the coordinator, 06.12.2026): the page is built from the committed `eval/reports/*.json`, read at frontend build time; behind the same sign-in as the review pages; each suite's latest report, and a line when a suite has no report yet (E6 and the gate have none until MKC-365); vitest on report fixtures.
+
+#### Coordinator rulings (lane brief MKC-42, 06.12.2026)
+
+Rules (all lanes; AGENTS.md wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket (`gh issue view 42 -R qamran/Messkonzept-Copilot`) and the design rows it names.
+2. This file is the lane's only restart file. Its header names the ticket, branch and worktree, what the lane owns and the decision numbers; the brief's rules and the lane's rulings are copied here. Update it in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted; another one goes to the coordinator first.
+5. Commits: `MKC-42: <summary>`, a short body, then `Refs: qamran/Messkonzept-Copilot#42` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them). Check the `Refs:` owner is `qamran/` (not `qamra/`). Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: backend from the worktree's `backend` with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f uv run pytest <paths> -q -p no:cacheprovider`; frontend from `frontend` with `npx vitest run <paths>`. Run only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1`.
+8. The gate queues: never run `bash scripts/pre_pr.sh` until the coordinator says this lane holds the gate slot. A docs-only gate (only `.md` outside `backend/` changed since the last fully passing gate) needs no slot.
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran`, through the coordinator's board helper (scratchpad `board.sh`).
+10. Questions go to the coordinator in the final report; never to the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (this lane's block), the matching ADR if any, the runbook if behaviour it describes changes, and the backlog's MKC-42 entry (its criteria synced with the amended issue).
+12. The shared files of this wave (`config.py`, `.env.example`, `cli.py`, `models.yaml`, the `Role` literal) are not lane F's.
+
+Roles and order (decision 162): the test agent's red tests (red head and counts here); the development agent (sub-issues only if the ticket splits into separable items, else "no sub-issues" with the reason here and in the PR body; builds test-first until the red tests are green; changes a test agent's test only with a reason for the PR body; then "ready for mutation"); the test agent's mutation pass (tried, killed, survived recorded here); the development agent, once the coordinator grants the gate slot: docs-fresh pass, `bash scripts/pre_pr.sh` once, the PR body from `.github/pull_request_template.md` checked with `python scripts/pr_docs_report.py --body <file>`, push, `gh pr create` (assignee `qamran`), the ticket to `Testing`; then one lane-file commit recording the push, the PR's `createdAt` and `Testing`, the docs-only gate, push, the body updated and `python scripts/pr_docs_report.py --pr <n>`.
+
+Standing rules learned in wave 14 (numbered as in the brief):
+
+12. No local path in any committed file or PR body (no user folder, no `AppData`, no repo folder). `uv sync` prints the repo folder URL-encoded: run the coordinator's `scrub.py` on a PR body before saving it; it must print `left: 0`.
+13. Code that scores or reports a run checks how the run ended: a run stopped by a step, cost or wall limit, or by `model_unavailable`, is never scored as if it finished.
+14. After every gate: one lane-file commit recording the gate's pytest line, the push and the next step; then the docs-only gate, push, body update and `--pr <n>`.
+15. The coordinator merges `main` into the branch right before the gate when other PRs merged meanwhile. Never merge `main` here; gate once after the merge.
+16. Mutation pass: about 20 mutants (10 for a small ticket). The test agent's red tests stay unchanged unless a reason goes in the PR body.
+
+Lane F rulings:
+
+- **F1.** The page is built from the committed report files `eval/reports/*.json`, read at frontend build time (a Vite glob import or a small build step), so Vercel's build carries them; no backend route; the backend image ships no `eval/` (decision 173).
+- **F2.** It shows each suite's latest report (E1 to E6, and E9 and the gate when present): set sizes, split, model ids, spend, date; a suite without a report says so (E6 and the gate have none until MKC-365). Behind the same sign-in as the review pages. Layout in line with the existing pages.
+- **F3.** vitest renders report fixtures (one per report shape the runners write; read `mkc.eval.report` and the committed reports), and a missing-report case; the build fails clearly if a committed report does not parse.
+- **F4.** Grants: `frontend/src/` (a new page, its route and nav link, components, `src/lib/` helpers), frontend tests, design rows from 234, the runbook (append), the backlog's MKC-42 entry, this file.
+- **F5.** Mutation pass: about 20 mutants (frontend).
+
+## MKC-485 history (merged, PR #498)
+
 ### MKC-485 (`#485`, public demo: per-visitor rate limit and limiter follow-ups)
 
-- **State:** `Testing`, PR #498 open (head `defd7c1`, then this commit). Built on the red tests (`19bbb63` to `107e25f`); the test agent's mutation pass on `107e25f` (20 tried, 18 killed, 2 survived, both equivalent; no gap test, no real bug). The coordinator's docs-drift pass on `defd7c1` found two things, fixed in this commit: the review note numbers (1, 3, 7 and 8, not 4 and 6 to 8) and four MKC-485 lines that sat in the MKC-438 history. Next: the review.
+- **State:** merged with PR #498 (05.12.2026 16:30, `b01c0d7`). Before the merge: `Testing`, PR #498 open (head `defd7c1`, then this commit). Built on the red tests (`19bbb63` to `107e25f`); the test agent's mutation pass on `107e25f` (20 tried, 18 killed, 2 survived, both equivalent; no gap test, no real bug). The coordinator's docs-drift pass on `defd7c1` found two things, fixed in this commit: the review note numbers (1, 3, 7 and 8, not 4 and 6 to 8) and four MKC-485 lines that sat in the MKC-438 history. Next: the review.
 - **Scope:** MKC-438's two-network check of 04.12.2026 and PR #472's review comment 7423318350 (notes 1, 3, 7 and 8): items 1 to 5 of the ticket.
 
 #### Coordinator rulings (05.12.2026, the brief)
@@ -328,11 +370,11 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. MKC-485: the review of PR #498.
-2. After the merge: the user applies `deploy/vm/traefik-config.yaml` on the VM (the session can't reach the VM); the coordinator runs the runbook's two-network check (result in `HANDOFF.md`).
+1. MKC-42: the test agent's red tests, then the development agent's build.
 
 ## Recent log
 
+- **06.12.2026 23:16** Test agent (MKC-42): lane file switched to MKC-42 (branch `mkc-42-eval-report-page` from `main` `4046b9c`, decisions 234 to 236); the brief's rules and rulings F1 to F5 copied; MKC-485 moved to its history (merged with PR #498, 05.12.2026 16:30).
 - **05.12.2026 16:18** Development agent (MKC-485): the coordinator's docs-drift pass on `defd7c1` found two things, fixed here: the review note numbers (notes 1, 3, 7 and 8) in the backlog and this file, and four MKC-485 lines moved from the MKC-438 history to the MKC-485 "Built" list (with item 5 and the docs commits).
 - **05.12.2026 16:15** Development agent (MKC-485): `bash scripts/pre_pr.sh` on `defd7c1`: "pre-PR gate: all steps passed" (`4021 passed, 5 skipped, 24 deselected, 7 warnings`); `defd7c1` pushed; PR #498 opened (GitHub `createdAt` 15:15:35Z, 16:15:35 CET); `python scripts/pr_docs_report.py --body` and `--pr 498` exit 0; `#485` to `Testing`.
 - **05.12.2026 15:58** Development agent (MKC-485): docs-fresh pass on every touched doc line: row 156 gains (5) pointing at 198; decision 198, the runbook and the backlog say the user applies the manifest by hand (the sessions can't reach the VM). Planned: the gate on this commit, then the push, the PR, `#485` to `Testing`.
