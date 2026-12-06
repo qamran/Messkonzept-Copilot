@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 16:38
+**Last updated:** 06.12.2026, 17:02
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -119,6 +119,7 @@ Coordinator rulings after the build (06.12.2026):
 - **After the pass:** `76 passed in 24.63s` on `tests/mcp_server` (the lane command); `ruff check` `All checks passed!` and `ruff format --check` `8 files already formatted` on `tests/mcp_server`.
 
 - **Gate and PR (development agent):** gate on `ad3dce2`: `pre-PR gate: all steps passed`, pytest `4305 passed, 5 skipped, 24 deselected, 7 warnings in 713.80s` (the first gate on `9b5d80e` failed only on markdownlint in this file). Pushed; PR opened 06.12.2026 16:32 (GitHub `createdAt` 15:32:22Z), assignee `qamran`; #54 set to `Testing`.
+- **Gate after the docs-drift fixes (development agent):** full gate on `ff9cdc3`: `pre-PR gate: all steps passed`, pytest `4306 passed, 5 skipped, 24 deselected, 7 warnings in 699.55s` (one more test: `test_server_instructions.py`).
 
 ## Next steps
 
@@ -126,6 +127,7 @@ Coordinator rulings after the build (06.12.2026):
 
 ## Recent log
 
+- **06.12.2026 17:02** Full gate on `ff9cdc3` passed: pytest `4306 passed, 5 skipped, 24 deselected, 7 warnings in 699.55s`; next a docs-only gate on this commit, the push and the PR #516 body update (development agent).
 - **06.12.2026 16:38** Docs-drift fixes: `INSTRUCTIONS` and the README say `get_concept` and `compare_by_lbs` cite, every answer carries `data_notice`; decision 224 (1): `list_operators` counts every valid committed record; this file: the over-200 list is the gate's (`b512bf3` has 172 lines, `5fc83eb` 254), the 16:03 log line says 254, the ready-for-mutation notes moved out of "For the status doc"; `78 passed in 23.51s` on `tests/mcp_server`; the gate waits for the slot (development agent).
 - **06.12.2026 16:38** Docs-drift pass on PR #516 (coordinator): red test `test_server_instructions.py` (the server instructions claim every answer cites; `list_operators` cites nothing): `1 failed` (development agent).
 - **06.12.2026 16:32** Gate on `ad3dce2` passed (pytest `4305 passed, 5 skipped, 24 deselected, 7 warnings in 713.80s`); pushed; PR opened 16:32 (`createdAt` 15:32:22Z); #54 to `Testing` (development agent).
