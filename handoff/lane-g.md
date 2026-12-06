@@ -1,18 +1,82 @@
-# Lane G: process tickets (wave 13: MKC-494 image scan follow-ups; MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
+# Lane G: process tickets (wave 13: MKC-497 upgrade rule gaps; MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 05.12.2026, 14:59
+**Last updated:** 06.12.2026, 08:32
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-494` (#494, image scan follow-ups from PR #493's review; wave 13, coordinator issue MKC-495 #495)
-- **Branch and worktree:** `mkc-494-image-scan-followups` in `mkc-lanes/lane-g`, cut from `origin/main` `9019c1c`
-- **Owns:** `scripts/check_containers.py`'s MKC-492/494 rule, the backend build-push rule in `scripts/check_workflows.py`, the backend `docker/build-push-action` steps' cache inputs in `.github/workflows/ci.yml`, ADR 002's "Security updates in the backend image" section and its image lines, the runbook's "Image scan and security updates" section, design section 18 rows 194–196, the backlog's MKC-494 entry, this file
-- **Decision numbers:** 194–196 (design section 18), all three used
-- **Status doc:** never edited by a lane (decision 142); facts for the coordinator go in "For the status doc (MKC-494)" below
+- **Tickets, in order:** `MKC-497` (#497, upgrade rule gaps from PR #496's review; wave 13, coordinator issue MKC-495 #495)
+- **Branch and worktree:** `mkc-497-upgrade-rule-gaps` in `mkc-lanes/lane-g`, cut from `main` `b01c0d7`
+- **Owns (ruling G4):** `scripts/check_containers.py` and its tests, the runbook bullet "When the scan fails on a package with a fix" (`docs/251120261645-runbook.md`), design section 18 (row 195's known limits, or rows from 213), the backlog's MKC-497 entry, this file
+- **Decision numbers:** 213–215 (design section 18); unused ones are marked "not used"
+- **Status doc:** never edited by a lane (decision 142); facts for the coordinator go in a section "For the status doc (MKC-497)" under MKC-497 (the development agent adds it)
+
+## Coordinator rulings (lane brief MKC-497, 06.12.2026)
+
+Rules for all lanes (`AGENTS.md` wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket and the review comment it cites.
+2. This file is the lane's only restart file. Its header names the current ticket. Update it in every commit; times from `date` just before the commit, numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc, another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency without asking the coordinator.
+5. Commits: `MKC-<n>: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<n>` directly above the `Co-Authored-By:` and `Claude-Session:` lines. Check the owner is `qamran/`. Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install`. If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest <paths> -q -p no:cacheprovider`. Only the tests needed; the full suite runs in the gate.
+8. Never run `bash scripts/pre_pr.sh` until the coordinator grants the gate slot (a docs-only gate needs no slot).
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran`.
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (this lane's block), the matching ADR if any, the runbook if the behaviour it describes changes, and the backlog's entry for the ticket.
+
+Role order (decision 162): test agent (red tests), then the development agent (build, docs, "ready for gate"), no mutation pass (G5), then the development agent with the gate slot (docs-fresh pass, gate, PR).
+
+Lane G rulings:
+
+- **G1.** Item 1: refuse the listed false passes (`--no-act`, `--recon`, `-s`/`--simulate`/`--just-print`/`--dry-run`, `-o APT::Get::Simulate=true`, `apt-get install -y upgrade`); the rule passes only a real `apt-get upgrade`/`dist-upgrade`/`full-upgrade` run. Anything the check can't refuse cleanly goes in design row 195's known limits (or a new row from 213 that amends 195) with the reason.
+- **G2.** Item 2: the check requires `runtime` to be the backend Dockerfile's last stage.
+- **G3.** Item 3: the runbook bullet says what to do when the scan fails on a package with a fix (rebuild for a new base digest; the runtime stage's upgrade picks the fix up; a fix not yet in trixie-security waits; never lower `--fail-on`).
+- **G4.** Grants: `scripts/check_containers.py` and its tests, `docs/251120261645-runbook.md` (that bullet), design section 18 (row 195's limits or rows from 213), the backlog's MKC-497 entry, this file.
+- **G5.** No mutation pass (one check script, decision 162). After the build the development agent reports "ready for gate".
 
 ## In progress
 
-### MKC-494 (`#494`, `Testing`; PR #496 open, the review next)
+### MKC-497 (`#497`, `In progress`; red tests committed, the development agent next)
+
+- **Scope:** PR #496 review comment 7439369183, non-blocking notes 1, 3 and 5 (items 1–3 of the ticket).
+
+#### Red tests (MKC-497, test agent)
+
+- `backend/tests/test_check_containers_497.py`: 22 tests, `17 failed, 5 passed in 0.69s` on `b01c0d7`'s code.
+- **Red (17):**
+  - Item 1, simulated upgrades (6): `--no-act` and `--recon`, each after and before `upgrade`; `-o APT::Get::Simulate=true` before and after `upgrade`. Each fails with `'<form>' passed: []`.
+  - Item 1, `upgrade` as a package name (3): `apt-get install -y upgrade`, `apt-get -y install upgrade`, `apt-get install upgrade -y`.
+  - Item 1, `dist-upgrade`/`full-upgrade` pass (3): `apt-get dist-upgrade -y`, `apt-get -y dist-upgrade`, `apt-get full-upgrade -y` (refused today: no word `upgrade`). From G1's "passes only a real ... dist-upgrade/full-upgrade run"; a separate test so it can be struck alone.
+  - Item 2 (3): a stage after `runtime` (`FROM runtime AS later`, `FROM runtime`, `FROM <the pinned base> AS later`, each with `USER 10001:10001`) gives `[]` today.
+  - Item 3 (2): the runbook bullet "When the scan fails on a package with a fix" names `digest` and `trixie-security`.
+- **Green guards (5):** `apt-get upgrade -y` and `apt-get -y upgrade` give `[]`; the head Dockerfile gives `[]`; a commented `# FROM runtime AS later` after the runtime stage gives `[]`; the runbook bullet keeps `--fail-on`.
+- **Item 3 has no check script:** `scripts/check_runbook.py` is outside ruling G4's grants and has no pytest file, so the test reads the bullet straight from the runbook (from its bold lead to the next `- **` or heading).
+- **Command:** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_check_containers_497.py -q -p no:cacheprovider`. `uv run ruff check` and `ruff format --check` on the file pass.
+- **Existing tests:** `test_mutation_gaps_494.py::test_the_apt_run_in_a_stage_after_runtime_does_not_count` appends a stage after `runtime` and expects problems; item 2 keeps it green (it fails for one more reason). No existing test expects `[]` from a Dockerfile with a stage after `runtime`.
+
+#### Pinned interfaces (MKC-497)
+
+- `check_containers.backend_problems(root: Path) -> list[str]` (exists).
+- Item 1: a refused upgrade gives a line containing `upgrade` (as in MKC-494); a valid form gives `[]`.
+- Item 2: a stage after `runtime` gives a line containing both `runtime` and `last`; no existing message has `last`.
+- Item 3: the bullet keeps `--fail-on` and names `digest` and `trixie-security`.
+- **Not pinned (G1 lets the development agent refuse them or list them in row 195's limits):** `-oAPT::Get::Simulate=true` (attached), `--option APT::Get::Simulate=true`, `APT::Get::Simulate=1`/`yes`, other `-o` options before the sub-command (`-o Dpkg::Options::=--force-confold upgrade`).
+
+## Next steps
+
+1. MKC-497: the development agent makes the red tests green (`scripts/check_containers.py`), writes the runbook bullet and design row 195's limits (or a row from 213), the backlog's entry, then reports "ready for gate" (no mutation pass, G5).
+
+## MKC-494 history (wave 13; PR #496 merged 05.12.2026 15:11 as `268e351`)
+
+The lane file's header while MKC-494 ran:
+
+- **Tickets, in order:** `MKC-494` (#494, image scan follow-ups from PR #493's review; wave 13, coordinator issue MKC-495 #495)
+- **Branch and worktree:** `mkc-494-image-scan-followups` in `mkc-lanes/lane-g`, cut from `origin/main` `9019c1c`
+- **Decision numbers:** 194–196 (design section 18), all three used
+
+### MKC-494 state at the merge (review PASS on head `7073dae`)
 
 - **Scope:** items 1–5 of PR #493's review notes (comments 7437797178 and 7437902923); coordinator rulings 1–10 in the lane brief.
 - **No sub-issues** (ruling 9): one check per item, all small; the PR body says so.
@@ -82,11 +146,6 @@ Test agent, decision 162 and ruling 8. Each mutant applied to `scripts/check_con
 | W7 only the first job checked | killed: 9 tests |
 
 Gap tests: `backend/tests/test_mutation_gaps_494.py`, 7 tests, each red on its mutant and green on the head. Run on the head: `48 passed` across the four 494 files.
-
-## Next steps
-
-1. MKC-494: the review agent's (Fable) verdict on PR #496.
-2. On the PR's `image` job log: the runtime stage's `apt-get` step is not `CACHED` on either platform (the filter's first evidence).
 
 ## MKC-492 history (wave 13; PR #493 merged 05.12.2026 13:23 as `918fa92`)
 
