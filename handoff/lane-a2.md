@@ -89,6 +89,7 @@ Each test imports `mkc.extraction.new_netz` inside the test, so a missing module
 
 ## Recent log
 
+- **06.12.2026 23:17** Test agent: red tests for the segmenter: the synthetic catalogue `new_netz_pdf.py` (cover plus ten concept pages in the real layout) and `test_new_netz.py`.
 - **06.12.2026 23:17** Test agent: header switched to MKC-56 (branch `mkc-56-new-netz` from `main` `4046b9c`), the lane brief's rules and rulings A2-1 to A2-6 copied, MKC-24 moved to Done (PR #236 merged as `28254c4`, 30.11.2026 10:45). Real PDF studied once in a scratch folder (no model call). Red tests: `test_new_netz_operator.py` and `test_mkc56_docs.py`.
 - **30.11.2026 10:35** Development agent: PR #236 opened (createdAt `2026-11-30T09:34:12Z`, 10:34 CET) at `f206f18`, assigned to `qamran`; `#24` and `#231` to `#234` set to `Testing`. Stopped; the review agent starts once `gh pr checks` is green.
 - **30.11.2026 10:34** Development agent: after the coordinator merged `main` (PR #235) as `87436d9`: `scripts/check_gold.py` and `scripts/check_go_no_go.py` both exit 0; `scripts/pre_pr.sh` at `87436d9` (DATABASE_URL the local `mkc_gold`): exit 0, `pre-PR gate: all steps passed`; pytest `1498 passed, 2 skipped, 20 deselected, 6 warnings in 145.68s (0:02:25)`; 28 commits in `origin/main..HEAD`, the same 5 over 200 lines. Opening the PR next (this commit is the lane file only).
