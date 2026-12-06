@@ -1,6 +1,6 @@
 # Lane B: Advisor
 
-**Last updated:** 06.12.2026, 12:27
+**Last updated:** 06.12.2026, 23:06
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
@@ -30,7 +30,7 @@ Rules for all lanes (AGENTS.md wins on anything not said here):
 6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
 7. Tests: from `<worktree>\backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_b uv run pytest <paths> -q -p no:cacheprovider`. Run only the tests needed; the full suite runs in the gate.
 8. The gate queues: never run `bash scripts/pre_pr.sh` until the coordinator says this lane holds the gate slot. A docs-only gate needs no slot.
-9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran`. Helper: `bash C:/Users/qamra/AppData/Local/Temp/claude/s/979585365457/scratchpad/board.sh <issue> "<Status>"`.
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran`. Helper: the coordinator's board helper (scratchpad `board.sh`).
 10. Questions go to the coordinator in the final report; never to the user.
 11. Docs: plain English, short sentences. A changed decision updates design section 18 (block 207–209), the matching ADR if any, the runbook if behaviour it describes changes, and the backlog's MKC-488 entry.
 
@@ -966,6 +966,7 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Recent log
 
+- **06.12.2026, 23:06** MKC-526: rule 9 names the coordinator's board helper (scratchpad `board.sh`), no local path (lane agent).
 - **06.12.2026, 12:27** Development agent: the coordinator's round 2 docs-drift pass (FOUND, two lines): the "Item 1 frontend" build note puts the unreadable-key-only rule in the past (until the round 1 F1 fix); the PR body's "What changed" says every invalid record offers "Revise" with the key fields filled from the stored key. Next: the docs-only gate, the push, the body update, the round 2 review.
 - **06.12.2026, 12:23** Development agent: full gate on `1dea102` exit 0 (`gate summary: head 1dea102, pytest 4228 passed, 5 skipped, 24 deselected, 7 warnings`; a first run with `PRE_PR_FULL=1` failed 3 tests in `tests/test_pre_pr.py`, whose nested docs-only gates inherited the variable; rerun without it). `pr_docs_report.py --body` exit 0; pushed `5eb9642..1dea102`; PR #509 body updated ("Review round 1 fixes"); `--pr 509` exit 0; #488 and #501 moved to Testing. Next: the docs-only gate on this commit, the body update, the round 2 review.
 - **06.12.2026, 11:58** Development agent: gate slot for the round 1 fix; `main` unchanged since `baf2449` (not merged again). Docs-fresh pass: the status-doc line and the State line follow ruling B11 (key fields for every invalid record). Next: the full gate, the push, the body update, #488 and #501 to Testing.
