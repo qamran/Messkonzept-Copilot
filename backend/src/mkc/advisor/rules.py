@@ -31,7 +31,8 @@ from sqlalchemy.orm import Session
 from mkc.config import get_settings
 from mkc.db.models import AdvisorRule
 from mkc.extraction.draft import ComponentKind, Purpose
-from mkc.reference.lbs import DEFAULT_PATH, load_lbs
+from mkc.reference.lbs import lbs_path as lbs_path
+from mkc.reference.lbs import load_lbs
 
 RULES_FILE = Path(__file__).resolve().parents[3] / "data" / "rules.yaml"
 """The drafted prose rows (ruling E): derived rows are computed at sync time instead."""
@@ -51,11 +52,6 @@ class _Strict(BaseModel):
 def rules_path() -> Path:
     """The drafted rows' file: `MKC_RULES_FILE`, else `RULES_FILE` (the image sets it)."""
     return Path(get_settings().rules_file or RULES_FILE)
-
-
-def lbs_path() -> Path:
-    """The Codeliste file: `MKC_LBS_FILE`, else `backend/data/lbs_structures.yaml`."""
-    return Path(get_settings().lbs_file or DEFAULT_PATH)
 
 
 @cache
