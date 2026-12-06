@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 16:02
+**Last updated:** 06.12.2026, 16:11
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: red acceptance tests committed; red head `2cbb9a0` (see "Red tests (MKC-59)"). Development agent: built (sub-issues `#512`, `#513`; see "Built (MKC-59, development agent)"); built, D13 included; ready for the test agent's mutation pass. Not pushed.
+- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: red acceptance tests committed; red head `2cbb9a0` (see "Red tests (MKC-59)"). Development agent: built (sub-issues `#512`, `#513`; see "Built (MKC-59, development agent)"); built, D13 included. Test agent: mutation pass done (31 mutants: 27 killed by the existing tests, 3 killed only by the new gap tests, 1 equivalent survivor; see "Mutation pass (MKC-59)"); ready for the gate. Not pushed.
 
 ### Coordinator rulings (lane brief MKC-59, 06.12.2026)
 
@@ -99,6 +99,17 @@ Amended by the coordinator's rulings D7, D10 and D12 (06.12.2026); the developme
 - **Test agent's tests changed (for the PR body):** one pin in `backend/tests/eval/test_e7_rerank.py` (`test_the_reranker_gets_each_questions_hybrid_chunks_once`): the reranker now gets the hybrid pool (`retrieve(question, 20)`, here all six chunks), not the hybrid top 5; reason: coordinator ruling D7. The module docstring says the same; the hand table is unchanged (chunk 6 is last in both preferences). `git diff 2cbb9a0 --stat` on the four red files: only this file, 14 insertions and 4 deletions. "Pinned interfaces (MKC-59)" above keeps the test agent's original E7 line; D7 replaces its "the hybrid arm's own top `max(K_VALUES)`" with the pool.
 - **Commits over 200 lines (for the PR body):** `c2c60f25` (261 insertions, 1 deletion: one test file and this file) and `01d65859` (285 insertions, 5 deletions: one test file, the D7 pin, this file); the test agent's `ab794c5`, `1b09bf8` and `2cbb9a0` (above).
 - **Docs:** decisions 225 and 226 in design section 18 (227 not used; row 23 points to 225, D14); ADR 004 (the "Deferred" line points to MKC-59, an MKC-59 bullet); the runbook's E7 options and a new section "Reranker (MKC-59)"; the backlog's MKC-59 entry synced with the amended issue; `answer.py`'s and `e7.py`'s module docstrings. The backend `Dockerfile` already copies `prompts` (`COPY prompts ./prompts`, `MKC_PROMPTS_DIR=/app/prompts`), so `rerank.v1.md` ships with no change. No migration, no new dependency, no live call.
+
+### Mutation pass (MKC-59)
+
+Thirty-one hand mutants at `d63b8646` (ruling D6: about 20) on `backend/src/mkc/rag/rerank.py`, the switch and pool path in `backend/src/mkc/rag/answer.py`, the reranked arm in `backend/src/mkc/eval/e7.py`, the pool setting in `backend/src/mkc/config.py` and `--rerank` in `backend/src/mkc/cli.py`. One at a time, each applied by a throwaway script in the scratchpad, run with `-x`, and reverted (`git checkout -- <file>`); none committed. Files run per mutant: `tests/rag/test_rerank.py`, `test_rerank_why.py`, `tests/eval/test_e7_rerank.py`, `tests/models/test_config.py`, `tests/rag/test_rerank_pool.py`, `tests/eval/test_e7_rerank_pool.py`. Baseline: `86 passed in 9.76s`.
+
+- Killed (27 by the existing tests): M1 the unknown-id filter dropped (`KeyError`); M2 duplicates kept (`ids` for `dict.fromkeys(ids)`); M3 left-out chunks not appended; M4 left-out chunks appended in reverse order; M5 a call for one chunk (`< 1`); M7 the warning names the error, not its class; M8 the warning made `info`; M10 the switch ignored (always on); M11 the switch inverted; M12 the pool without `max(.., WHY_K)`; M13 the pool `WHY_K` only; M14 no cut to `WHY_K`; M15 the floor before the cut; M16 no early return when nothing passes the floor (a call is made); M18 no upper bound 20; M19 lower bound 0; M20 default 10; M21 the delta's sign flipped; M22 a transient error counted as `bad_reply`; M23 a replay miss or setup error counted as a fallback; M24 questions without gold reranked; M25 the E7 pool without `max(.., max(K_VALUES))`; M27 `rerank.v1` left out of `prompt_versions`; M28 `rerank_pool=` ignored; M29 `--rerank` builds no client (no arm); M30 a `ModelConfigError` counted as a fallback; M31 `rerank_fallbacks` in a report without the arm.
+- Survived, then killed by the gap tests (3): M6 no call for two chunks (`< 3`): no test reranked exactly two. M9 the bad-schema wrap in `rerank_strict` raises `ValueError`, not `ModelError`: the live client already rejects a reply that does not parse, so the wrap is reached only by a reply whose `parsed` comes back unchecked (a replay store returns its recorded reply as it is); with the mutant such a reply would fail the answer on the product path and stop E7 instead of counting `bad_reply`. M17 the rerank prompt read after the `embedder is None` check: the same order gap MKC-392's M1 had for "ask why"'s own prompt.
+- Survived, equivalent (1): M26 E7's reranked arm not cut to `max(K_VALUES)`: `precision_at_k` and `recall_at_k` read only the first k (k ≤ 5), so the metrics cannot change; only the source-id query reads more ids.
+- Gap tests: `backend/tests/rag/test_rerank_mutation_gaps.py` (8 tests, green on the built code: `8 passed in 2.08s`): two chunks are one `rerank` call in the model's order (M6); an unchecked reply (`parsed` None, `chunk_ids` not a list, the wrong field) is a `ModelError` for `rerank_strict` and the hybrid order with one warning naming `ModelError` for `rerank` (M9, 6 cases); with the switch on, no embedder and no `rerank.v1`, `PromptUnavailableError` comes first, with no model call (M17). With each mutant applied, the gap file fails (M6, M9, M17 each `1 failed` with `-x`). `ruff check` and `ruff format --check` clean; `mypy` reports nothing in the gap file.
+- The seven files together at the gap commit: `94 passed in 12.76s`.
+- No bug found in the production code.
 
 ### For the status doc (MKC-59)
 
