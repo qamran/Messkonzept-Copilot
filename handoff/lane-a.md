@@ -52,7 +52,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-55 (`#55`, LangGraph comparison arm for E4)
 
-Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (section "Red tests (MKC-55)"). Next: the development agent.
+Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (red head `19efdbb`, 986 insertions, 10 deletions: over 200 lines, to disclose; section "Red tests (MKC-55)"). Next: the development agent.
 
 #### Coordinator rulings (lane brief MKC-55, 07.12.2026)
 
@@ -98,7 +98,7 @@ Lane A rulings (MKC-55, decisions 246–248):
 - A-55-6. Grants: a new module (e.g. `mkc/eval/e4_langgraph.py` or `mkc/harness_langgraph/`), E4's arm wiring, the `e4` command's option in `cli.py` (append), the optional extra in `pyproject.toml`/`uv.lock`, tests, design rows from 246, ADR 001, the runbook (append), the backlog's MKC-55 entry, this file.
 - A-55-7. Mutation pass: about 20 mutants.
 
-#### Red tests (MKC-55; test agent, 07.12.2026)
+#### Red tests (MKC-55; test agent, 07.12.2026, red head `19efdbb`)
 
 Two tiers, so a test that did not run says why (`backend/tests/eval/langgraph_arm.py`):
 
@@ -923,6 +923,8 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 39. Next: the MKC-55 development agent's build and docs (the extra after the coordinator's answers to the test agent's questions).
 
 ## Recent log
+
+- **07.12.2026 00:40** Test agent (MKC-55): red head `19efdbb` (986 insertions, 10 deletions; over 200 lines, to disclose in the PR body). Next: the development agent.
 
 - **07.12.2026 00:40** Test agent (MKC-55): red acceptance tests in `tests/eval/` (tier A: the extra, lazy import, install hint, docs; tier B: the graph and E4's third arm, skipped without `langgraph`, failed with `MKC_TEST_LANGGRAPH=1`) and MKC-13's model guards amended for the arm. Without the package: `11 failed, 61 passed, 2 skipped`; with `uv run --with langgraph==1.2.25` and `MKC_TEST_LANGGRAPH=1`: `23 failed, 65 passed, 7 errors`, every failure the missing arm module, `run_e4`'s missing `langgraph`, the missing `--langgraph`, the extra or the docs. Next: the development agent.
 
