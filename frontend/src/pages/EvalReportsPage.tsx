@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import {
   committedReports,
   type EvalReport,
+  incomplete,
   latestBySuite,
   scalarEntries,
   spendText,
@@ -17,8 +18,10 @@ const ALWAYS: [string, string][] = [
   ['e5', 'Safeguards'],
   ['e6', 'Model comparison'],
 ]
-/** Listed only with a report (ruling F2). */
+/** Listed only with a report (rulings F2 and F7). */
 const WHEN_PRESENT: [string, string][] = [
+  ['e7', 'RAG retrieval and grounding'],
+  ['e8', 'Decision layer'],
   ['e9', 'Agent trajectory'],
 ]
 const GATE: [string, string] = ['gate', 'Regression gate']
@@ -45,9 +48,10 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-/** One report's header facts. */
+/** One report's header facts, its scalar metrics and what it did not run (ruling F9). */
 function ReportFacts({ report }: { report: EvalReport }) {
   const models = Array.isArray(report.models) ? report.models.filter((m) => typeof m === 'string') : []
+  const gaps = incomplete(report)
   return (
     <dl className="space-y-1 text-sm">
       <Row label="Date">{report.date}</Row>
@@ -59,6 +63,16 @@ function ReportFacts({ report }: { report: EvalReport }) {
       <Row label="Set sizes">
         <Pairs entries={scalarEntries(report.set_sizes)} />
       </Row>
+      <Row label="Metrics">
+        <Pairs entries={scalarEntries(report.metrics)} />
+      </Row>
+      {gaps.notRun > 0 && <Row label="Not run">{gaps.notRun}</Row>}
+      {gaps.stopped > 0 && <Row label="Stopped by a limit">{gaps.stopped}</Row>}
+      {gaps.notes.map((note) => (
+        <Row key={note} label="Note">
+          {note}
+        </Row>
+      ))}
       <Row label="File">
         <code>{report.file}</code>
       </Row>

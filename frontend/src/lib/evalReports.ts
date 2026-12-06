@@ -108,3 +108,32 @@ export function scalarEntries(value: unknown): [string, string][] {
     return text === null ? [] : [[name, text] as [string, string]]
   })
 }
+
+/** The harness's stop reasons that are limits (`mkc.harness.limits.StopReason`). */
+const LIMITS = new Set(['step_limit', 'resume_limit', 'run_step_limit', 'wall_time', 'cost_limit', 'model_unavailable'])
+
+/** What a report did not run (standing rule 13, ruling F9): a partial report never looks complete. */
+export type Incomplete = {
+  /** The entries of `not_run` (E3, E4, E6). */
+  notRun: number
+  /** Cases a limit stopped, or a stopped run never finished (E9's `failure`). */
+  stopped: number
+  /** The notes on a spend cap or on what was not run (E4's and E6's `max_eur` notes). */
+  notes: string[]
+}
+
+export function incomplete(report: Record<string, unknown>): Incomplete {
+  const notRun = Array.isArray(report.not_run) ? report.not_run.length : 0
+  const cases = Array.isArray(report.cases) ? report.cases : []
+  const stopped = cases.filter((c: unknown) => {
+    if (typeof c !== 'object' || c === null || !('failure' in c)) return false
+    const { failure, passed } = c as { failure: unknown; passed?: unknown }
+    if (typeof failure === 'string') return LIMITS.has(failure.split(':')[0].trim())
+    return failure === null && passed === false
+  }).length
+  const notes = (Array.isArray(report.notes) ? report.notes : []).filter(
+    (note: unknown): note is string =>
+      typeof note === 'string' && (note.startsWith('max_eur ') || /not run/i.test(note)),
+  )
+  return { notRun, stopped, notes }
+}

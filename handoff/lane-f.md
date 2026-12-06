@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view, public demo and eval report page
 
-**Last updated:** 06.12.2026, 23:30
+**Last updated:** 06.12.2026, 23:32
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -109,6 +109,8 @@ The coordinator answered the four questions with rulings F6 to F9 (above, 06.12.
 - **No sub-issues:** the ticket is one page with its loader, route and link; the parts can't be reviewed or merged apart.
 - Loader `frontend/src/lib/evalReports.ts`: `parseReport`, `loadReports`, `latestBySuite`, `committedReports` as pinned; an eager JSON glob of `eval/reports/*.json`, parsed only when `committedReports()` runs (so one bad file never breaks the other routes through `App`'s import).
 - Page `frontend/src/pages/EvalReportsPage.tsx` (`EvalReportsPage({ reports })`), route `/eval/reports` inside `RequireAdmin` in `App.tsx`, nav link "Eval reports" in `AppShell`: per suite a `<section>` named by its heading ("E1 · Extraction accuracy" and so on, the design doc's suite names), with date, split, model ids ("none"), spend as `EUR <as written>` ("n/a" for null), set sizes and the file name; "No report yet." without a report.
+- Rulings F7 and F9: E7 and E8 listed like E9 (order E1 to E6, E7, E8, E9, the gate; a suite outside these is not shown). Each report shows its scalar metrics (rounded to three decimals; null as "n/a"; nested values left out) and, next to them, "Not run <n>" (`not_run`), "Stopped by a limit <n>" (`incomplete()` in the loader: cases whose `failure` is one of the six limit reasons, or null with `passed` false) and each note that starts with `max_eur ` or says "not run"; neither line when the count is 0.
+- Checks: `npx vite build` with a placeholder Clerk key (the bundle drops the app without one) carries the three committed reports (`0.765968`, the three file names and "Eval reports" found in the bundle); `vite build`'s "chunks larger than 500 kB" warning was already there without F7 and F9.
 
 ## MKC-485 history (merged, PR #498)
 
@@ -432,6 +434,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **06.12.2026 23:32** Development agent (MKC-42): rulings F7 and F9 built; the four MKC-42 test files: `Tests  45 passed (45)`; full `npx vitest run`: `Tests  700 passed (700)`; `npm run lint` and `npm run typecheck` exit 0.
 - **06.12.2026 23:30** Development agent (MKC-42): red tests for rulings F7 and F9 (`EvalReportsPage.rulings.test.tsx`): `Tests  8 failed | 3 passed (11)`.
 - **06.12.2026 23:29** Development agent (MKC-42): the page, its route and the nav link; the 34 red tests green (`Tests  34 passed (34)`).
 - **06.12.2026 23:29** Development agent (MKC-42): rulings F6 to F9 copied; the report loader built (`src/lib/evalReports.ts`); `src/lib/evalReports.test.ts` green.
