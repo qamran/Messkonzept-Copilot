@@ -18,7 +18,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-56` (`#56`), code part: `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red tests in commits `2dec9cd`, `00dc634`, `4275a67` and a fixture fix (its hash, the red head, follows in the next lane-file commit); red run `36 failed, 1 deselected, 17 errors` (see "Red tests (MKC-56)" and the log). Next: the development agent.
+- `MKC-56` (`#56`), code part: `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `f262f22` (red tests in `2dec9cd`, `00dc634`, `4275a67`, fixture fix `f262f22`); red run `36 failed, 1 deselected, 17 errors` (see "Red tests (MKC-56)" and the log). Next: the development agent.
 
 ## Coordinator rulings (lane brief MKC-56, 06.12.2026)
 
@@ -94,6 +94,7 @@ Each test imports `mkc.extraction.new_netz` inside the test, so a missing module
 
 ## Recent log
 
+- **06.12.2026 23:27** Test agent: red head `f262f22` recorded. Stopped; the development agent is next. Nothing pushed.
 - **06.12.2026 23:27** Test agent: fixture fix after a self-check: labels level with the right column overlapped other diagram texts on pages 7 to 11 and pdfplumber interleaved their glyphs (`Netz desZ N 2e ...`), which no real page shows; they now sit in a free strip and `with_labels` asserts no overlap. The bbox test measured the right column instead of a fixed `x1 >= 790`, which only the logo reached. Red run unchanged: `36 failed, 1 deselected, 17 errors in 7.32s`, same reasons. `markdownlint-cli2` on this file: `0 error(s)`; `check_handoff.py` exit 0.
 - **06.12.2026 23:19** Test agent: red head `4275a67` recorded with the test command and the commits over 200 lines. Stopped; the development agent is next. Nothing pushed.
 - **06.12.2026 23:19** Test agent: red tests for the text fields (`test_new_netz_text.py`) and the live check for MKC-365 (`test_live_new_netz.py`, deselected). Red run of the five new test files (lane DB `mkc_lane_a2`): `36 failed, 1 deselected, 17 errors in 3.91s`; reasons: `ModuleNotFoundError: No module named 'mkc.extraction.new_netz'` (segmenter and text tests; the 17 errors are the text tests' module fixture), `KeyError: 'new-netz'` and no `new-netz` entry (operator tests), no rows 231 to 233, no runbook section, no `new-netz` in the allow-list section or the backlog entry (docs tests); `SEGMENTERS` has two keys, not three. `tests/extraction tests/gold`: `36 failed, 665 passed, 1 skipped, 8 deselected, 2 warnings, 17 errors in 71.89s (0:01:11)` (only the new tests fail).
