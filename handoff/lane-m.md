@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 15:44
+**Last updated:** 06.12.2026, 16:03
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -48,6 +48,12 @@ Coordinator answers to the test agent's questions (06.12.2026):
 - **M12.** `get_concept` when one operator has the same concept number in several documents: return the record of the newest committed document (by commit time), and add `other_versions` (a count). A red test first.
 - **M13.** A committed record whose stored body is invalid (decision 141): left out of `list_operators` counts and `compare_by_lbs`; `get_concept` returns a structured tool error saying the record is invalid (no body sent). A red test first.
 - **M14.** The `data_notice` field is accepted.
+
+Coordinator rulings after the build (06.12.2026):
+
+- **M15.** The sort-order test fix (`compare_by_lbs` by operator id, then number) is confirmed.
+- **M16.** The development agent's choices are accepted: every version is listed in `compare_by_lbs` with its own citation; an invalid newest record is an error even if an older valid one exists; an operator without an `operator` row is listed with null details.
+- **M17.** `mcp` stays a main dependency (the image scan covers it; the server is not deployed); the development agent records it in the design row at gate time.
 
 ## In progress
 
@@ -97,15 +103,26 @@ Coordinator answers to the test agent's questions (06.12.2026):
 - MKC-54 (lane M, wave 14): read-only MCP server `mkc mcp serve` (stdio only, not deployed) with `list_operators`, `get_concept`, `compare_by_lbs`; read-only transactions; per-session call limit `MKC_MCP_MAX_CALLS_PER_SESSION` (200); new dependency `mcp==2.3.0`; decisions 222–224; no live call, no spend, no migration.
 
 - **Ready for mutation** (development agent): `59 passed in 22.50s` on `tests/mcp_server` (the lane command); `1037 passed in 387.95s` on `tests/*.py tests/catalogue tests/mcp_server tests/eval/test_eval_cli.py tests/advisor/test_rules_cli.py`; `uv run mypy` `Success: no issues found in 137 source files`; ruff and `ruff format --check` clean; `check_readme`, `check_runbook`, `check_lanes`, `check_agents` exit 0.
-- **Gaps for the mutation pass:** no test pins the schemas' `additionalProperties: false`, or that a call to an unknown tool name counts toward the limit (decision 223 states both).
+- **Gaps for the mutation pass (closed by the mutation pass below):** no test pins the schemas' `additionalProperties: false`, or that a call to an unknown tool name counts toward the limit (decision 223 states both).
+
+#### Mutation pass (MKC-54, test agent)
+
+- **Base:** `30c0169`; mutants applied by hand to `backend/src/mkc/mcp_server/` one at a time, the lane command run on `tests/mcp_server`, then `git checkout -- <file>`; no mutant committed; `git diff 30c01690 -- backend/src` empty.
+- **Tried 27, killed 15 by the first suite, survived 12; all 12 killed by the gap tests (0 left).**
+- **Killed by the first suite (15):** no `SET TRANSACTION READ ONLY`; empty string accepted; `\d` for `[0-9]`; `match` for `fullmatch`; invalid records counted; operators unsorted; newest by id only; `other_versions` off by one; operator filter dropped; operator fallback of an invalid body dropped; body's `source.document` as citation; `data_notice` dropped from `compare_by_lbs`; `CallLimit` `>=` for `>`; unknown-argument check off; limit error text without "limit".
+- **Survived, then killed by a gap test (12), all accepted as gaps that matter:** `_text` `>=` for `>` (bound off by one); newest among valid records only (ruling M16); `compare_by_lbs` sort number before operator; sort without the document; `CallLimit(0)` allowed; the `additionalProperties: false` loop removed; `spend()` only for known tools (unknown tool name not counted); `spend()` after the unknown-argument check; `InvalidRecord` not turned into a `ToolError` (the client gets the SDK's generic text, not the M13 message); `read_only_hint=False`; `operator_id` schema `maxLength` 10 000; the code's `pattern` removed from the schema.
+- **Gap tests (new file `backend/tests/mcp_server/test_mutation_gaps.py`, 17 tests, the server in process with the SDK's `mcp.Client`):** schemas (`additionalProperties: false`, min and max lengths, pattern), read-only annotations, a refused call (unknown tool, unknown argument, bad value) uses up a call at limit 1, the unknown argument is named, `list_operators` with no arguments sent, the catalogue's error messages over MCP, ruling M16, the 64/65 and 32/33 bounds, `CallLimit(0)` and `(-1)`, the two sort orders. Each re-applied survivor turns one of them red.
+- **Probe, no bug:** a call with no `arguments` reaches `call_tool` as `{}` (the SDK passes `params.arguments or {}`), so `set(arguments)` is safe; pinned by a gap test.
+- **Question for the coordinator:** an invalid older version under a valid newest one counts in `other_versions` (the count includes every matching committed record). No ruling covers it; the tests do not pin it either way.
+- **After the pass:** `76 passed in 24.63s` on `tests/mcp_server` (the lane command); `ruff check` `All checks passed!` and `ruff format --check` `8 files already formatted` on `tests/mcp_server`.
 
 ## Next steps
 
-1. Test agent: mutation pass (M8, about 20 mutants) on `backend/src/mkc/mcp_server/`.
-2. Development agent, when the coordinator grants the gate slot: docs-fresh pass, `bash scripts/pre_pr.sh`, PR body, push, PR.
+1. Development agent, when the coordinator grants the gate slot: docs-fresh pass, `bash scripts/pre_pr.sh`, PR body, push, PR.
 
 ## Recent log
 
+- **06.12.2026 16:03** Mutation pass done: 27 mutants tried, 15 killed, 12 survived, all 12 killed by 17 gap tests in `test_mutation_gaps.py`; `76 passed in 24.63s` on `tests/mcp_server`; rulings M15–M17 copied in; no bug found (test agent).
 - **06.12.2026 15:44** Ready for mutation: `59 passed in 22.50s` on `tests/mcp_server`; neighbouring suites `1037 passed in 387.95s`; README and design row 222 say exactly which operator facts are sent (development agent).
 - **06.12.2026 15:37** Docs written: README section "MCP server", runbook "MCP server (MKC-54)", design rows 222–224, the backlog's lane M row; `check_readme`, `check_runbook`, `check_lanes`, `check_handoff` and `check_agents` exit 0 (development agent).
 - **06.12.2026 15:35** `mkc.mcp_server.server` and `mkc mcp serve` built: `3 failed, 56 passed in 23.02s` on `tests/mcp_server` (the 3: the README section, next); `mkc mcp serve` with empty stdin exits 0 and writes 0 bytes to stdout (development agent).
