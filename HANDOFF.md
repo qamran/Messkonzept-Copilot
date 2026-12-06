@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 06.12.2026, 22:51
+**Last updated:** 06.12.2026, 23:06
 
 This file is how agents resume work after a session restart.
 
@@ -23,7 +23,7 @@ This file is how agents resume work after a session restart.
 - **Remotes:**
   - `origin` = qamran/Messkonzept-Copilot (home, public)
   - `turing` = TuringCollegeSubmissions/qshahz-AE.CAP.AFA.1.1 (code-only mirror, no issues; ADR 005 option (c), decision 35)
-  - Both at `e24df22` (merge of PR #522).
+  - Both at `4046b9c` (merge of PR #524).
 - **`main` is protected:** PRs only, enforced for admins. Required checks: the `ci` jobs `backend`, `frontend`, `gitleaks`, `dependency-scan` and `docs` (since 25.11.2026 09:50, MKC-6.5) `image` (since 13:52, MKC-8), `kind` (since 15:42, MKC-9) and `eval-gate` (since 06.12.2026 18:32:50, MKC-35). Since 03.12.2026 branches need not be up to date with `main` (`strict = false`, the user's change; MKC-396, decision 142). `publish` is not required (skipped on PRs).
 - **Agent rules:** `AGENTS.md` (CLAUDE.md imports it). The development agent continues without asking and stops only for genuine decisions (decision 36).
 - **Done:**
@@ -132,6 +132,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## In progress
 
+- **Wave 15 started (06.12.2026 23:06, coordinator issue MKC-525 #525, branch `mkc-525-wave-15-coordinator` from `main` `4046b9c`):** five lanes at once (decision 200): A2 MKC-56 code part (NEW Netz, new worktree `<lanes>/lane-a2`, lane DB `mkc_lane_a2`; decisions 231–233), F MKC-42 (234–236), A MKC-523 (237–239; then MKC-55 and MKC-508), D MKC-521 (240–242; then MKC-57), C MKC-58 (243–245). All cut from `4046b9c`, `In progress`, assigned to `qamran`; the five test agents write the red tests. MKC-526 (#526) runs as a lane-only PR on `mkc-526-lane-file-paths` in `<lanes>/lane-m`. The shared brief: this session's scratchpad `wave15-brief.md` (each lane copies its rulings into its lane file). Gates queue one at a time. No live model call, no migration. MKC-507 and MKC-520 (lane G) start when a lane frees. The user is asleep and asked the coordinator to carry on without questions (06.12.2026).
 - **Wave 14 done (06.12.2026):** all five lane tickets merged and deployed: MKC-60 (PR #517, `77b7d25`), MKC-54 (PR #516, `f644253`), MKC-35 (PR #518, `053c821`; `eval-gate` required), MKC-59 (PR #519, `5ad8bfd`), MKC-34 (PR #522, `e24df22`, after one FAIL round). Decisions 216–230 (227 not used). No live model call, EUR 0. Follow-ups: MKC-520 (#520, G), MKC-521 (#521, D), MKC-523 (#523, A: the LBS data path in the image and the empty `lbs_structure`), notes on #365. MKC-56's operator is NEW Netz. Left: this coordinator PR (opened 22:31:52, closes #511; #511 `Testing`): review round 2, merge, deploy; then a session reset (the user, 06.12.2026), then wave 15.
 - **Wave 14 started (06.12.2026 15:11, coordinator issue MKC-511 #511, branch `mkc-511-wave-14-coordinator` from `main` `6fa24d6`):** five lanes at once (decision 200): A MKC-34 (`mkc-34-e6-runner`, decisions 216–218), H MKC-35 (`mkc-35-ci-eval-gate`, 219–221), M MKC-54 (new lane, `mkc-54-mcp-server`, 222–224), D MKC-59 (`mkc-59-reranker`, 225–227), G MKC-60 (`mkc-60-restore-test`, 228–230). All cut from `6fa24d6` in their `<lanes>` worktrees (new `<lanes>/lane-m`, lane DB `mkc_lane_m` migrated to `0021`), `In progress`, assigned to `qamran`; the five test agents write the red tests. Issues amended before the start (the user's plan: runners now, live runs in wave 17): #34 (runner on replay; the model choice and the spend to MKC-365), #35 (the job always runs and filters itself; live path off in CI; "not armed" until MKC-365 records the baseline, since no replay recordings are committed; per-case regression of decision 55 added), #59 (switch and the E7 delta on fakes; the live delta to MKC-365), #60 (a read credential for `nightly/` is a user task; counts only on the public runner), #365 (the three moved items). Shared brief and rulings: this session's scratchpad `wave14-brief.md` (each lane copies them into its lane file). Gates queue one at a time, granted by the coordinator. No live model call, no migration. Open for the user: MKC-56's operator (research running) and MKC-60's read credential. After MKC-35 merges the coordinator makes its job a required check and merges `main` into the open PRs.
 - **History, 06.12.2026 14:33 (wave 13 done, wave 14 not yet started):** the wave 13 coordinator PR #510 merged and deployed (log below); #495 closed. Wave 14's coordinator issue MKC-511 (#511, `In progress`, assigned to `qamran`), branch `mkc-511-wave-14-coordinator` from `main` `6fa24d6` (this file's current copy). No lane started, no agent running.
@@ -404,6 +405,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **06.12.2026 23:06** Wave 14 closed: PR #524 review round 2 PASS (comment 7465772061); merged 23:02:18 as `4046b9c`; #511 closed and `Done`; `turing` pushed, `origin/main` = `turing/main` = `4046b9c`; `cd` run 47707563373 (deploy running at this entry). Wave 15 started (see "In progress").
 - **06.12.2026 22:51** PR #524 review round 1 FAIL (comment 7465604541): F1 the "Ticket order" line still said decision block 216; F2 the runbook's `restore-test` inventory row said "not created yet"; F3 MKC-523 missing from the status doc and the backlog. Fixed, plus notes 1–4 and 6 (PR #510's close in the status doc, the stale "drift pass" word, lane row A names MKC-523, the Start line's fallbacks and worktree state, and the user deleted PR #516's old body revision at 20:57:50, so no revision holds the PC folder). MKC-526 (#526, `Ready`) opened to own the lane-file path removal. Wave 15 prepared: coordinator issue MKC-525 (#525, `In progress`); issues #42, #55, #56, #57, #58, #523 amended with their wave 15 scope (live parts to MKC-365, #365 amended); MKC-523 item 2 ruled option (b).
 - **06.12.2026 22:37** PR #524 drift pass FOUND three HANDOFF lines (the old "wave 14 not started" bullet, the "Next session" header and the wave 14/15 plan lines; the Start line's literal path words); fixed in this commit.
 - **06.12.2026 22:32** Full gate on `5ed4904`: 4684 passed, 5 skipped, 31 deselected, 7 warnings; exit 0. Wave 14 coordinator PR opened 22:31:52 (closes #511, assigned to `qamran`); #511 `Testing`. Next: the drift pass, CI, the Fable review.
