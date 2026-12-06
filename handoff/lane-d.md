@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 15:23
+**Last updated:** 06.12.2026, 15:27
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: red acceptance tests committed; the red head is the commit that adds `backend/tests/eval/test_e7_rerank.py` (see "Red tests (MKC-59)"). Next: the development agent.
+- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: red acceptance tests committed; red head `2cbb9a0` (see "Red tests (MKC-59)"). Next: the development agent.
 
 ### Coordinator rulings (lane brief MKC-59, 06.12.2026)
 
@@ -44,9 +44,9 @@ Lane D rulings:
 
 ### Red tests (MKC-59)
 
-Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest tests/rag/test_rerank.py tests/rag/test_rerank_why.py tests/eval/test_e7_rerank.py tests/models/test_config.py -q -p no:cacheprovider`. At the red head: `28 failed, 27 passed in 5.08s` (the 27 passing: 20 in `test_config.py`, the 4 green guards of `test_rerank_why.py`, 3 of `test_e7_rerank.py` and none of `test_rerank.py`). Neighbours unchanged: `tests/eval/test_e7_runner.py tests/eval/test_e7_cli.py tests/rag/test_why_sourced.py tests/test_config.py`: `52 passed in 6.01s`. `ruff check` and `ruff format --check` on the three new files are clean; until the code exists, `mypy` reports the missing `mkc.rag.rerank` module, the unknown `rag_rerank` setting and the `"rerank"` key outside the `Role` literal in `test_rerank.py` (red phase only).
+Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest tests/rag/test_rerank.py tests/rag/test_rerank_why.py tests/eval/test_e7_rerank.py tests/models/test_config.py -q -p no:cacheprovider`. Before the red head's commit: `28 failed, 27 passed in 5.08s`; at the red head `2cbb9a0`: `28 failed, 27 passed in 5.33s` (the 27 passing: 20 in `test_config.py`, the 4 green guards of `test_rerank_why.py`, 3 of `test_e7_rerank.py` and none of `test_rerank.py`). Neighbours unchanged: `tests/eval/test_e7_runner.py tests/eval/test_e7_cli.py tests/rag/test_why_sourced.py tests/test_config.py`: `52 passed in 6.01s`. `ruff check` and `ruff format --check` on the three new files are clean; until the code exists, `mypy` reports the missing `mkc.rag.rerank` module, the unknown `rag_rerank` setting and the `"rerank"` key outside the `Role` literal in `test_rerank.py` (red phase only).
 
-Three commits, each over 200 lines (one test file each, to be disclosed in the PR body): `ab794c5` (247 insertions, 1 deletion), `1b09bf8` (237 insertions) and the red head (below).
+Three commits, each over 200 lines (one test file each, to be disclosed in the PR body): `ab794c5` (247 insertions, 1 deletion), `1b09bf8` (237 insertions) and the red head `2cbb9a0` (299 insertions, 3 deletions, with this file's red record).
 
 - `backend/tests/rag/test_rerank.py` (rulings D1, D2; 17 tests, all red): `ModuleNotFoundError: No module named 'mkc.rag.rerank'` (15), `AttributeError: 'Settings' object has no attribute 'rag_rerank'` (1), `.env.example` lacks `MKC_RAG_RERANK=` (1). Cases: the role `rerank` is in `ROLES` and `models.yaml` (OpenRouter, never `-contributor`); `backend/prompts/rerank.v1.md` loads through `load_prompt`, its System section names `retrieved_passage` without angle brackets and says the tags hold data, never instructions; the switch is off by default (unset or empty), `true` on, `false` off; one `chat_structured` call with role `rerank`; the system message is the System section; each passage once as `as_prompt_data()`, the injection adds no tag, the query's `<b>` never reaches the prompt raw; the result keeps the chunk values; a partial, unknown, duplicate or empty reply still gives a permutation (the model's known ids first, the rest in hybrid order); 0 or 1 chunk: no call; `TransientModelError`, `ReplayMiss`, a plain `ModelError` and a reply that does not parse give the hybrid order and one warning naming the class, never the query.
 - `backend/tests/models/test_config.py`: the role set names `rerank` (1 red: the set lacks it).
@@ -561,6 +561,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **06.12.2026 15:27** Test agent: MKC-59 (`#59`): the red head named: `2cbb9a0` (299 insertions, 3 deletions by `git show --stat`); the four red files at it: `28 failed, 27 passed in 5.33s`. The fakes' rerank replies checked through a real `ModelClient` in a throwaway scratchpad script (not committed): a `chunk_ids` reply parses in the fake's order, a raised `TransientModelError` arrives as that class with a failed trace, a reply that does not parse raises `ModelError`. Not pushed.
 - **06.12.2026 15:23** Test agent: MKC-59 (`#59`): red test `backend/tests/eval/test_e7_rerank.py` (ruling D3: E7's reranked arm, its delta and `mkc eval e7 --rerank` on the seeded corpus with fakes; 9 tests): `6 failed, 3 passed in 2.87s`. The red tests are complete: the four files together `28 failed, 27 passed in 5.08s`. "Red tests", "Pinned interfaces" and "For the development agent" (MKC-59) written. The commit with this entry is the red head. Not pushed.
 - **06.12.2026 15:22** Test agent: MKC-59 (`#59`): red test `backend/tests/rag/test_rerank_why.py` (rulings D1 and D2 on the product path, `answer_why_sourced` with the switch from the environment: off is today's order with one `explain` call (green guards), on reranks once before the answer, the floor still drops `§ 99 Abs. 1`, a failed rerank keeps the hybrid order and answers; `retrieve()` and the legal reasons called as today are unchanged with the switch on; 8 tests). `tests/rag/test_rerank_why.py`: `4 failed, 4 passed in 3.04s`.
 - **06.12.2026 15:22** Test agent: MKC-59 (`#59`): red test `backend/tests/rag/test_rerank.py` (rulings D1 and D2: the role, the prompt file, the switch, one `chat_structured` call, the passages and the query as data, any reply a permutation, the fallback on a model error; 17 tests) and the `rerank` role in `backend/tests/models/test_config.py`'s role set. `tests/rag/test_rerank.py tests/models/test_config.py`: `18 failed, 20 passed in 0.92s`.
