@@ -50,7 +50,7 @@ The coordinator's answers to the test agent's questions (06.12.2026):
 
 ## In progress
 
-### MKC-60 (`#60`, `In progress`; red head `9e14f522`; the development agent building)
+### MKC-60 (`#60`, `In progress`; red head `9e14f522`; built, ready for mutation)
 
 #### Red tests (MKC-60, test agent)
 
@@ -84,10 +84,19 @@ The coordinator's answers to the test agent's questions (06.12.2026):
 - **Check (G5, decision 229):** `check_workflows.restore_problems`: the file must exist; triggers exactly `schedule` (one cron line) and `workflow_dispatch`; every job's `if:` exactly the guard (bare or `${{ }}`); every line naming `secrets` must be `<KEY>: ${{ secrets.MKC_BACKUP_READ_URL }}` inside an `env:` block; a job that reads it has `environment: restore-test`; no `continue-on-error`; no upload-artifact, cache or upload-pages-artifact action; exactly one step runs the script, with no `if:` and no `||` or `; true` after it; that job's last step `if: always()` with `rm`. The general secret rule now exempts `cd.yml` and `restore-test.yml` by path only. Every `check_workflows` test file (12) passes.
 - **Docker marker (G9, decision 230):** `backend/pyproject.toml` registers `docker` and deselects it next to `live` (`addopts = "-ra -m 'not live and not docker'"`); `-m docker` runs them (the local switch: a pytest flag, not an env variable, so a gate never selects them by accident). CI's `image` job gains, after its build, `astral-sh/setup-uv` (pinned as in `backend`) and `uv sync --locked && uv run pytest -v -m docker tests/test_restore_test_60.py`: two steps, not one, because the job had no uv (a question for the coordinator).
 - **Test agent test changes (reasons for the PR body):** (1) `backend/tests/test_restore_test_60.py`: `needs_docker` now adds the `docker` marker to the old skip condition (kept: selected without a daemon they skip, except on CI), and the docstring says so; reason: ruling G9. (2) `backend/tests/models/test_guards.py::test_live_marker_is_registered_and_deselected_by_default` (not a test agent test of this ticket; MKC-13.6) asserted the substring `-m 'not live'`, which the combined expression no longer contains; it now asserts `not live` is a conjunct of the `-m` expression; reason: ruling G9 (pytest keeps only the last `-m`, so both markers need one expression).
+- **Docs (G6, G11):** runbook: new section "Restore test (monthly, MKC-60)" after "Restore drill" (what runs, what the log shows, the alert, the minimums, the user's one-time read link: Oracle PAR `mkc-backup-read`, objects with prefix `nightly/`, object reads, object listing on, expiry one year; saved to a local file; the agent creates the environment `restore-test` (no reviewer, protected branches only) and runs `gh secret set MKC_BACKUP_READ_URL --env restore-test` from the file; renew by hand like the upload link); the inventory gains the read link (Oracle) and the environment and secret (GitHub). Design section 18 rows 228 (the test; amends 24; Oracle doc pages cited; known limit (7): a future-dated junk name is restored instead until the lifecycle rule deletes it), 229 (the check) and 230 (the marker); row 24, section 16's backup bullet and section 20 item 82 point to 228. ADR 003 gains an "Amended in MKC-60" line. The backlog's MKC-60 entry carries the amended issue's criteria and an "As built" line.
+- **Checks, from `backend/`:** `uv run pytest tests/test_workflow_checks_60.py tests/test_restore_test_60.py -q -p no:cacheprovider`: `52 passed, 7 deselected in 9.61s`; with `-m docker` (Docker Desktop running): `7 passed, 52 deselected in 20.16s`; every `check_workflows` test file plus `tests/models/test_guards.py`, `tests/test_check_go_no_go.py`, `tests/test_vercel_production_only.py`: `358 passed in 15.09s`; `uv run mypy`: `Success: no issues found in 133 source files`; `uv run ruff check .`: `All checks passed!`; `uv run ruff format --check .`: `682 files already formatted`; ruff on the two new Python scripts passes. From the worktree root every `python scripts/check_*.py` exits 0; markdownlint on the four touched docs: `0 error(s)`.
+
+#### For the status doc (MKC-60)
+
+- A monthly CI workflow, `restore-test`, restores the latest nightly dump into a throwaway Postgres and checks the row counts against `scripts/restore_minimums.txt` (`messkonzept` 19); a failed run is the alert (decision 228, amends 24). The log shows only the object name and the checked counts.
+- `check_workflows.py` lets only `restore-test.yml` read the one secret `MKC_BACKUP_READ_URL`, in the environment `restore-test` (decision 229). Docker tests carry the `docker` marker and run in CI's `image` job (decision 230).
+- **User task:** create the read-and-list link for `nightly/` (runbook "One-time setup: the read link"); until then every run fails, naming the secret.
+- Decisions 228, 229 and 230 used. No sub-issues. LLM spend (MKC-60): EUR 0 (no model call).
 
 ## Next steps
 
-1. MKC-60: the development agent builds against the red tests (sub-issues only if separable), then reports "ready for mutation".
+1. MKC-60: built; the development agent reports "ready for mutation". Next: the test agent's mutation pass (about 10 mutants, G8), then the gate when the coordinator grants the slot.
 2. The coordinator asks the user for the read link (G2).
 
 ## MKC-497 history (wave 13; PR #504 merged 06.12.2026 10:49 as `211cbe2`)
