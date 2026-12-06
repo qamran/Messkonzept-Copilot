@@ -1,0 +1,110 @@
+// MKC-42 (feature 60): the committed eval reports (`eval/reports/*.json`), read at frontend
+// build time through a Vite glob import, so Vercel's build carries them; no backend route
+// (decision 173). The date is the file name's stamp `<ddMMyyyyHHmm[ss]>[-<n>]-<suite>.json`
+// (decisions 55 and 171): the JSON has none. Decisions 234 to 236.
+
+/** One parsed report file: the runner's JSON plus the name's date. */
+export type EvalReport = {
+  /** The base name, e.g. `011220262233-e1.json`. */
+  file: string
+  suite: string
+  split: string
+  /** `dd.MM.yyyy HH:mm`, from the name's stamp. */
+  date: string
+  /** Sort key: year, month, day, hour, minute, second, then the `-<n>-` suffix. */
+  order: number[]
+} & Record<string, unknown>
+
+const STAMP = /^(\d{2})(\d{2})(\d{4})(\d{2})(\d{2})(\d{2})?(?:-(\d+))?-/
+
+function baseName(path: string): string {
+  return path.split(/[/\\]/).pop() ?? path
+}
+
+/** One report file to a report; throws an `Error` naming the file when it does not parse. */
+export function parseReport(path: string, content: unknown): EvalReport {
+  const file = baseName(path)
+  const fail = (why: string): never => {
+    throw new Error(`eval report ${file}: ${why}`)
+  }
+  const stamp = STAMP.exec(file)
+  if (!stamp) return fail('the name has no ddMMyyyyHHmm stamp')
+  let value = content
+  if (typeof content === 'string') {
+    try {
+      value = JSON.parse(content)
+    } catch (error) {
+      return fail(`not JSON (${error instanceof Error ? error.message : String(error)})`)
+    }
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return fail('not a JSON object')
+  const report = value as Record<string, unknown>
+  for (const key of ['suite', 'split']) {
+    if (typeof report[key] !== 'string') fail(`no "${key}"`)
+  }
+  const [, day, month, year, hour, minute, second, suffix] = stamp
+  const order = [year, month, day, hour, minute, second ?? '0', suffix ?? '1'].map(Number)
+  return {
+    ...report,
+    file,
+    suite: report.suite as string,
+    split: report.split as string,
+    date: `${day}.${month}.${year} ${hour}:${minute}`,
+    order,
+  }
+}
+
+/** `{path: content}` to reports; fails as `parseReport` on the first bad file. */
+export function loadReports(files: Record<string, unknown>): EvalReport[] {
+  return Object.entries(files).map(([path, content]) => parseReport(path, content))
+}
+
+function newer(a: EvalReport, b: EvalReport): boolean {
+  for (let i = 0; i < a.order.length; i++) {
+    if (a.order[i] !== b.order[i]) return a.order[i] > b.order[i]
+  }
+  return false
+}
+
+/** Each suite's newest report, by date and time, then by the `-<n>-` suffix (none is 1). */
+export function latestBySuite(reports: EvalReport[]): Record<string, EvalReport> {
+  const latest: Record<string, EvalReport> = {}
+  for (const report of reports) {
+    const current = latest[report.suite]
+    if (!current || newer(report, current)) latest[report.suite] = report
+  }
+  return latest
+}
+
+// Vite's JSON plugin fails the build (and vitest) on a file that is not JSON, naming it;
+// `parseReport` fails on a bad shape, naming the file, when the page or CI's `npm test` reads them.
+const COMMITTED = import.meta.glob('../../../eval/reports/*.json', { import: 'default', eager: true })
+
+/** The committed reports of `eval/reports/*.json`, read at build time. */
+export function committedReports(): EvalReport[] {
+  return loadReports(COMMITTED)
+}
+
+/** The spend as written by the runner: a string or number as is, `n/a` for null or missing. */
+export function spendText(value: unknown): string {
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : 'n/a'
+}
+
+/** A value of `set_sizes` or `metrics` as text; null for an object or list (not shown). */
+export function scalarText(value: unknown): string | null {
+  if (value === null || value === undefined) return 'n/a'
+  if (typeof value === 'number') {
+    return Number.isInteger(value) ? String(value) : String(Math.round(value * 1000) / 1000)
+  }
+  if (typeof value === 'string' || typeof value === 'boolean') return String(value)
+  return null
+}
+
+/** `[name, text]` for each scalar entry of an object field (`set_sizes`, `metrics`). */
+export function scalarEntries(value: unknown): [string, string][] {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return []
+  return Object.entries(value).flatMap(([name, v]) => {
+    const text = scalarText(v)
+    return text === null ? [] : [[name, text] as [string, string]]
+  })
+}

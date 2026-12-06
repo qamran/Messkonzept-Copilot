@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view, public demo and eval report page
 
-**Last updated:** 06.12.2026, 23:24
+**Last updated:** 06.12.2026, 23:29
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-42 (`#42`, eval report page)
 
-- **State:** `In progress`, assigned to `qamran`. Red tests committed (`ad29cc3` to `6158c5d`, and `fbf5d42`; red head `fbf5d42`, 34 failing). Next: the development agent builds on them; then the test agent's mutation pass (about 20 mutants, ruling F5).
+- **State:** `In progress`, assigned to `qamran`. Red tests committed (`ad29cc3` to `6158c5d`, and `fbf5d42`; red head `fbf5d42`, 34 failing). The development agent builds on them (rulings F6 to F9); then the test agent's mutation pass (about 20 mutants, ruling F5).
 - **Scope:** the issue's success criterion (E1 to E6 with set sizes, split, model ids, spend and date) and its "Wave 15 scope" line (the coordinator, 06.12.2026): the page is built from the committed `eval/reports/*.json`, read at frontend build time; behind the same sign-in as the review pages; each suite's latest report, and a line when a suite has no report yet (E6 and the gate have none until MKC-365); vitest on report fixtures.
 
 #### Coordinator rulings (lane brief MKC-42, 06.12.2026)
@@ -51,6 +51,10 @@ Lane F rulings:
 - **F3.** vitest renders report fixtures (one per report shape the runners write; read `mkc.eval.report` and the committed reports), and a missing-report case; the build fails clearly if a committed report does not parse.
 - **F4.** Grants: `frontend/src/` (a new page, its route and nav link, components, `src/lib/` helpers), frontend tests, design rows from 234, the runbook (append), the backlog's MKC-42 entry, this file.
 - **F5.** Mutation pass: about 20 mutants (frontend).
+- **F6** (answer to question 1): enough as tested: the loader fails naming the file, CI's `npm test` runs `committedReports()` on the real folder, and Vite's JSON plugin fails on a bad file. No `vite.config.ts` or `package.json` change.
+- **F7** (question 2): list E7 and E8 too when they have a report (like E9); E1 to E6 and the gate are always listed. Red tests first.
+- **F8** (question 3): an empty page in Compose (its build context is `frontend` only) is accepted; the runbook says so.
+- **F9** (question 4, standing rule 13): a report that did not run everything says so: the count of not-run items (E4's and E6's `not_run`, E9's limit-stopped cases, E6's cap note) next to the metrics, so a partial report never looks complete. Red tests first.
 
 #### Red tests (MKC-42)
 
@@ -92,6 +96,13 @@ Red run (06.12.2026, on `fbf5d42`, from `frontend`):
 2. **E7 and E8** write reports too, but F2 names E1 to E6, E9 and the gate. Should the page list E7 and E8 when they have a report? No test pins it either way.
 3. **Compose:** `compose.yaml` builds the frontend with `context: frontend`, so `eval/reports` is not in the image's build and the page there shows "No report yet" for every suite. Vercel's build (`cd.yml`) checks out the whole repo. Is the empty page in Compose acceptable?
 4. **Standing rule 13:** should the page show when a report's run was stopped by a limit (E9's `step_limit` cases, E4's and E6's `not_run`, E6's `max_eur`)? Not pinned.
+
+The coordinator answered the four questions with rulings F6 to F9 (above, 06.12.2026).
+
+#### Built (development agent, MKC-42)
+
+- **No sub-issues:** the ticket is one page with its loader, route and link; the parts can't be reviewed or merged apart.
+- Loader `frontend/src/lib/evalReports.ts`: `parseReport`, `loadReports`, `latestBySuite`, `committedReports` as pinned; an eager JSON glob of `eval/reports/*.json`, parsed only when `committedReports()` runs (so one bad file never breaks the other routes through `App`'s import).
 
 ## MKC-485 history (merged, PR #498)
 
@@ -411,10 +422,11 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. MKC-42: the development agent builds on the red tests (red head `fbf5d42`); the coordinator's answers to the four questions above first where they change the build.
+1. MKC-42: the development agent builds on the red tests (red head `fbf5d42`) and rulings F6 to F9; then the test agent's mutation pass.
 
 ## Recent log
 
+- **06.12.2026 23:29** Development agent (MKC-42): rulings F6 to F9 copied; the report loader built (`src/lib/evalReports.ts`); `src/lib/evalReports.test.ts` green.
 - **06.12.2026 23:24** Test agent (MKC-42): an E6 fixture and a red page test for an E6 report (`fbf5d42`, the new red head): `Tests  34 failed (34)` in 3 files (18, 11, 5); full `npx vitest run`: `Tests  34 failed | 655 passed (689)`. Vite's `vite:json` failure on a bad file checked in vitest; standing rule 13's red-test clause restored.
 - **06.12.2026 23:19** Test agent (MKC-42): red tests committed (`ad29cc3` to `6158c5d`): `Tests  33 failed (33)` in 3 files (no `src/lib/evalReports.ts`, no `src/pages/EvalReportsPage.tsx`, no route or link); full `npx vitest run`: `Tests  33 failed | 655 passed (688)`. Four questions for the coordinator.
 - **06.12.2026 23:16** Test agent (MKC-42): lane file switched to MKC-42 (branch `mkc-42-eval-report-page` from `main` `4046b9c`, decisions 234 to 236); the brief's rules and rulings F1 to F5 copied; MKC-485 moved to its history (merged with PR #498, 05.12.2026 16:30).
