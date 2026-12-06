@@ -107,6 +107,7 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
   - `run_gate` and `CappedClient` in `mkc/eval/gate.py`: skip, "not armed", "needs the live gate (MKC-365)", the cost cap (a `ModelError`, not transient) and the comparison; a replay miss or a cap the scorer swallows still decides.
   - Red tests for the default suite (ruling H10), `backend/tests/eval/test_gate_e1.py` (7 tests): the subset file, `e1_evaluate` on fakes, flat metrics, a degraded extraction fails an armed gate. Red: collection error, `ImportError` of `mkc.eval.gate_e1`.
   - `mkc/eval/gate_e1.py` and `eval/gate/subset.yaml` (the 13 Berlin keys of the test split, keys only): `e1_evaluate`, `flat_metrics`, `run_drafts`. `test_gate_e1.py`: "7 passed".
+  - Red tests for the command's defaults, `backend/tests/eval/test_gate_cli_default.py` (7 tests): no `--event` gates the changes, the default `evaluate` is E1 on the subset, `client_for` builds the client in its mode, an unbuildable client fails the gate, `gate_extract` runs the operator inline (lane DB, fake getter, scripted model), `gate_gold`. Red: "7 failed".
 
 ## Done: MKC-486 (PR #503)
 
