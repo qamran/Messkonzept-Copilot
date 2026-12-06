@@ -1,7 +1,7 @@
 """Check the GitHub Actions workflows against the CI safety rules (MKC-6.4, AGENTS.md safety rules).
 
 - `.github/workflows/ci.yml` exists and has the jobs backend, frontend, gitleaks,
-  dependency-scan, docs, image and kind.
+  dependency-scan, docs, image, kind and eval-gate.
 - No workflow uses `pull_request_target` or secrets (`secrets.x`, `secrets['x']`,
   `secrets: inherit`), so fork PRs get no secrets.
 - Every workflow sets top-level `permissions: contents: read` and grants no write

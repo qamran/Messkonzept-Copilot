@@ -185,3 +185,52 @@ def test_gate_gold_reads_the_verified_gold_of_the_keys(engine: Engine) -> None:
                 )
             )
     assert cli.gate_gold()([a, b]) == {a: {"title": a}}  # b unverified, c not asked for
+
+
+def _fake_documents(monkeypatch: pytest.MonkeyPatch) -> None:
+    from mkc.extraction.operations import DocumentOps
+
+    get = FakeGet([(URL_OK, make_pdf(berlin_pages(["1", "2a"])))])
+    store = MemoryStore()
+    monkeypatch.setattr(
+        cli, "make_documents", lambda s, sessions: DocumentOps(sessions, store, get=get,
+                                                               operators=operators()),
+    )  # fmt: skip
+    monkeypatch.setenv("MKC_WORKER_HEARTBEAT_FILE", "")
+
+
+def _lease_free(engine: Engine) -> bool:
+    with Session(engine) as session:
+        return session.scalars(select(Run)).one().lease_owner is None
+
+
+def test_the_harness_swallows_a_replay_miss_and_the_client_remembers_it(
+    engine: Engine, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Decision 220 (3): the harness fails the items and returns; the flag decides."""
+    from mkc.models.replay import ReplayStore
+
+    _fake_documents(monkeypatch)
+
+    def never(*_: Any) -> Any:
+        raise AssertionError("no live model on replay")
+
+    replay = ModelClient(config(), never, mode="replay", store=ReplayStore(tmp_path / "r"))
+    capped = gate.CappedClient(replay, max_eur=1.0)
+    found = cli.gate_extract(Settings())(capped, OPERATOR_ID)
+    assert found == {}
+    assert capped.missed is True and capped.capped is False
+    assert _lease_free(engine)
+
+
+def test_the_harness_swallows_a_reached_cap_and_the_client_remembers_it(
+    engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _fake_documents(monkeypatch)
+    fake = FakeChatModel(responses=[saved(1), saved(2)])
+    client = ModelClient(config(), lambda provider, name, timeout: fake, mode="live")
+    capped = gate.CappedClient(client, max_eur=1e-9)
+    found = cli.gate_extract(Settings())(capped, OPERATOR_ID)
+    assert capped.capped is True
+    assert len(found) == 1  # the first item's call ran; the second was refused
+    assert _lease_free(engine)
