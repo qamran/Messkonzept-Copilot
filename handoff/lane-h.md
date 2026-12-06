@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 17:16
+**Last updated:** 06.12.2026, 17:21
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -120,7 +120,7 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
 - **Ready for mutation** (the counts at `e2e85ec`, lane DB): the test agent's six files "82 passed in 3.56s" (unchanged since the red head `ad1bddd`: `git diff ad1bddd HEAD` of the six files is empty); the four development files "31 passed in 3.17s"; `ruff check .`, `ruff format --check .` and `mypy` clean; `python scripts/check_workflows.py` exit 0; markdownlint of the four changed docs: 0 errors.
 - **Mutation targets:** `backend/src/mkc/eval/gate.py` (`classify`, `changed_files`, `compare`, `accepted_changes`, `pr_body`, `CappedClient`, `run_gate`), `backend/src/mkc/eval/gate_e1.py`, the `mkc eval gate` block at the end of `backend/src/mkc/cli.py`, and `eval_gate_problems` in `scripts/check_workflows.py`.
 - **Over 200 lines** (`git show --numstat`, lane file included; disclose in the PR body): `3eb31c6` (red tests for H12 and the swallowed errors) 226 insertions and 2 deletions; `6839d03` (paths, baseline, comparison, PR body) 235 insertions and 1 deletion. The other development commits are under 200.
-- **For the coordinator:** (0) the runbook's branch-protection row ("required checks `backend`, ..., `kind`") and `HANDOFF.md` name the required checks: add `eval-gate` when it is made required (outside lane H's grant). (1) the default scorer needs a migrated database with the verified gold, the subset's recordings and the network in the job; the job has none today, as it never runs the scorer until armed (decision 219 (5), MKC-365). (2) E8 as a second suite is a follow-up (a baseline per suite). (3) `ci.yml` changed only by the new job and `publish`'s `needs:` (ruling H9); lane G's `image` step will merge beside it.
+- **For the coordinator:** (0) the runbook's branch-protection row ("required checks `backend`, ..., `kind`") and `HANDOFF.md` name the required checks: add `eval-gate` when it is made required (outside lane H's grant). (1) the default scorer needs a migrated database with the verified gold, the subset's recordings and the network in the job; the job has none today, as it never runs the scorer until armed (decision 219 (5), MKC-365). (2) E8 as a second suite is a follow-up (a baseline per suite). (3) `ci.yml` changed only by the new job and `publish`'s `needs:` (ruling H9); lane G's `image` steps (PR #517) are on `main` and merged into this branch (`fffadfb`), beside the new job.
   - Docs: design rows 219 to 221, the runbook section "CI eval gate (MKC-35)", the backlog's MKC-35 entry; ready for mutation.
   - Two guards through `cli.gate_extract` (lane DB, fake getter): an empty replay store and a tiny cost cap. The harness fails the items and returns (no error leaves it); the gate's client remembers the miss or the cap and the lease is released: "2 passed, 7 deselected in 5.18s" (green on arrival: they prove decision 220 (3)'s claim about the harness). `check_workflows.py`'s first docstring bullet names `eval-gate`.
   - Counts re-taken at `e2e85ec`: "82 passed in 3.56s" and "31 passed in 3.17s"; ruff, format and mypy clean.
@@ -128,6 +128,7 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
   - Ruling H16, green: `eval_gate_problems` refuses an `if:` on any step of the job (`- if:` or `if:` among the step's keys); decision 221 (2) names it. The 13 gate test files: "135 passed in 6.02s"; the workflow-check files: "178 passed in 10.06s"; `check_workflows.py` exit 0. Gate not run (the coordinator grants the slot after lane G).
   - Docs-fresh pass before the gate (gate slot granted): the runbook section, design rows 219 to 221, the backlog entry and this file checked against `053572b`; the mutation section notes H16 closes M33.
   - Pushed; PR #518 opened at 17:16 (`createdAt` 16:16:34Z), `#35` Testing.
+  - The coordinator merged `main` (PR #517, merged at 17:03 as `77b7d25`) into the branch: `fffadfb` (committed 17:21, not pushed); conflicts only in design section 18 (kept 219 to 221, then 228 to 230) and `check_workflows.py`'s docstring (both paragraphs kept). The PR body's `ci.yml` bullet and this file's note (3) now say so; the gate waits for the slot.
 
 ## Done: MKC-486 (PR #503)
 
