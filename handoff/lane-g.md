@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 14: MKC-60 monthly restore test; MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 06.12.2026, 16:34
+**Last updated:** 06.12.2026, 16:48
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -56,7 +56,7 @@ The coordinator's rulings after the build (06.12.2026):
 
 ## In progress
 
-### MKC-60 (`#60`, `In progress`; red head `9e14f522`; built; mutation pass done on `aaa52209`; the gate next)
+### MKC-60 (`#60`, `Testing`; red head `9e14f522`; built; mutation pass done on `aaa52209`; PR open)
 
 #### Red tests (MKC-60, test agent)
 
@@ -96,6 +96,7 @@ The coordinator's rulings after the build (06.12.2026):
 - **Fixes for the red dev tests:** `fetch_latest_dump.main` catches any other exception and prints only its type (`reading the bucket failed: InvalidURL`); `check_workflows.restore_problems` refuses a secret outside the job bodies (the workflow's top-level `env:`), so the environment rule can't be passed by. The docstring now names both secret exceptions. Green: `72 passed, 7 deselected in 11.88s` (the three MKC-60 files); `-m docker`: `7 passed, 72 deselected in 17.68s`; the 13 `check_workflows` test files plus `test_guards.py`, `test_check_go_no_go.py`, `test_vercel_production_only.py`: `378 passed in 18.34s`; `-m docker` with `DATABASE_URL` unset (as in CI's `image` job): `7 passed, 17 deselected in 18.16s`; mypy, ruff and every `scripts/check_*.py` clean.
 - **Docs after the review:** row 228 no longer claims ListObjects' default page size (it came from a search summary; the script asks `limit=1000`); row 229 names the top-level `env:` refusal; the runbook's inventory marks the read link, the environment `restore-test` and the secret as not created yet (06.12.2026).
 - **Commits over 200 lines (for the PR body):** `1195e35` (the test agent's red tests, 909 insertions, 10 deletions) and `296b3f3c` (`test_restore_test_60_dev.py`'s red commit, 277 insertions, 1 deletion); any other the gate lists.
+- **Gate, push, PR:** the docs-fresh pass (`67314fd`); the full gate `bash scripts/pre_pr.sh` on `67314fd`, exit 0: `=== 4303 passed, 5 skipped, 31 deselected, 7 warnings in 706.59s (0:11:46) ====`; commits over 200 lines `1195e35` (919 lines) and `296b3f3` (278 lines), disclosed in the PR body. The branch was pushed and the PR opened at 16:48 (GitHub `createdAt` 2026-12-06T15:48:01Z, head `67314fd`), assigned to `qamran`, `Closes #60`; #60 moved to `Testing`. This commit is the lane-file follow-up (a docs-only gate).
 
 #### For the status doc (MKC-60)
 
@@ -118,7 +119,7 @@ Hand mutants on the build head `aaa52209`, one at a time: apply, run the three M
 
 ## Next steps
 
-1. MKC-60: built; mutation pass done (17 tried, 15 killed, 2 survived; 3 gap tests). The development agent holds the gate slot: docs-fresh pass done (this commit), then the gate, PR body, push, PR, `Testing`.
+1. MKC-60: the PR is open (`Testing`); next: CI green, then the coordinator's docs-drift pass and the review (Fable).
 2. The coordinator asks the user for the read link (G2).
 
 ## MKC-497 history (wave 13; PR #504 merged 06.12.2026 10:49 as `211cbe2`)
