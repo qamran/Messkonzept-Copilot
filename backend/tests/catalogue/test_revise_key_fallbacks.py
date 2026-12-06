@@ -213,3 +213,24 @@ def test_the_item_check_reads_the_task_leniently(sessions: sessionmaker[Session]
 
     assert response.status_code == 422, response.text
     assert "source.page" in response.text
+
+
+def test_an_empty_operator_table_falls_back_to_the_allow_list(
+    sessions: sessionmaker[Session],
+) -> None:
+    """A restored database (`mkc catalogue import` only) may have no `operator` row: the
+    operators of the allow-list (`operators.yaml`, which a fetch would upsert) are allowed."""
+    desk = Desk(sessions)
+    record_id = _imported(desk, _unreadable_operator(desk))
+    _without_document_row(desk)
+    with sessions.begin() as session:
+        session.execute(delete(SourceDocument))
+        session.execute(delete(Operator))
+
+    unknown = revise(client(desk.store), record_id, desk.body("Konzept 3", operator="nowhere"),
+                     if_match=IF_MATCH)  # fmt: skip
+    assert unknown.status_code == 422, unknown.text
+
+    listed = desk.body("Konzept 3", operator="sachsennetze")
+    accepted = revise(client(desk.store), record_id, listed, if_match=IF_MATCH)
+    assert accepted.status_code == 200, accepted.text
