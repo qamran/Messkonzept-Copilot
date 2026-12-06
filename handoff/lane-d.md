@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 08:54
+**Last updated:** 06.12.2026, 09:00
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-490` (`#490`), legal-reasons excerpt edge cases (wave 13 coordinator issue MKC-495; PR #489 review comment 7428661827 notes 1, 3 and 5). Test agent: red tests committed (see "Red tests (MKC-490)"). Development agent: items 1–3 built, every red test green (see "Built (MKC-490, development agent)"). Next: the test agent's mutation pass.
+- `MKC-490` (`#490`), legal-reasons excerpt edge cases (wave 13 coordinator issue MKC-495; PR #489 review comment 7428661827 notes 1, 3 and 5). Test agent: red tests committed (see "Red tests (MKC-490)"). Development agent: items 1–3 built, every red test green (see "Built (MKC-490, development agent)"). Test agent: mutation pass done (see "Mutation pass (MKC-490)"). Next: the gate when the coordinator grants the slot.
 
 ### Coordinator rulings (lane brief MKC-490, 06.12.2026)
 
@@ -76,6 +76,17 @@ Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_
 - **The test agent's red tests are unchanged:** `git diff 5e1e809 -- backend/tests/rag/test_excerpt_edge_cases.py` is empty.
 - **Checks at this commit** (from `backend/`, lane DB): `tests/rag` (below, "Recent log"); `ruff check`, `ruff format --check` and `mypy` on `src/mkc/rag/excerpt.py` and `tests/rag/test_excerpt_linear_marks.py` clean. No test outside `tests/rag` names the excerpt (`grep -rl excerpt backend/tests`: only `tests/rag` files).
 - **For the mutation pass:** files to run per mutant: `tests/rag/test_excerpt_edge_cases.py`, `test_excerpt_linear_marks.py`, `test_legal_excerpt.py`, `test_excerpt_more.py`, `test_legal_specific_mutation_gaps.py`. New logic: the blank check in `excerpt`, `_is_heading` and its use, `_skip_back`, the new `_is_end` and `_LIST_LEAD`.
+
+### Mutation pass (MKC-490)
+
+Sixteen hand mutants on `backend/src/mkc/rag/excerpt.py` at `c137316` (ruling D5: about 15), one at a time, each applied by a throwaway script in the scratchpad and reverted (`git checkout -- src/mkc/rag/excerpt.py`); none committed. Files run per mutant (`-x`): `tests/rag/test_excerpt_edge_cases.py`, `test_excerpt_linear_marks.py`, `test_legal_excerpt.py`, `test_excerpt_more.py`, `test_legal_specific_mutation_gaps.py` (and, after it existed, the gap file). Baseline: `49 passed in 3.41s`.
+
+- Before the gap tests: 16 tried, 12 killed, 4 survived. After: 16 tried, 16 killed, 0 survived.
+- Blank guard (item 1): B1 the check only for empty text (`not text`): killed. B2 the check after the length check: killed.
+- `_is_heading` and its use (item 2): H1 every first line a heading: killed. H2 no `law` paragraph heading: killed. H3 no section heading: killed. H4 no `_SECTION_MAX_LINE` bound: survived, killed by the gap test. H5 the bound `<` instead of `<=`: survived, killed by the gap test. H6 the heading checked on the whole text, not the first line: killed.
+- `_skip_back` and the new `_is_end` (item 3): E1 `_skip_back` stops one character short of the text start (`at > 1`): survived (no test had an abbreviation at the very start), killed by the gap test. E2 `_LIST_LEAD` = 3: killed. E3 `_LIST_LEAD` = 0: killed. E4 the window starts from the number, not from the whitespace before it: killed. E5 no whitespace skip before the number: killed. E6 the list-number search ends after the mark: killed. E7 the word before the mark loses its last letter: killed. E8 only one whitespace character skipped before the number: survived (every test had one space), killed by the gap test.
+- Gap tests: `backend/tests/rag/test_excerpt_edge_mutation_gaps.py` (7 tests, green on the built code: `7 passed in 0.08s`): a numbered first line of 120 characters is a heading and one of 121 is body text (H4, H5); "Abs." and "Vgl." at the start of the text end no sentence (E1); a list number after two spaces, `" \n "` or two tabs continues its sentence (E8). The six excerpt files together: `56 passed in 5.23s`. `ruff check`, `ruff format --check` and `mypy` on the gap file clean.
+- Real bugs: none (each gap test passes on the built code; the survivors were untested behaviour, not wrong behaviour).
 
 ### For the status doc (MKC-490)
 
@@ -485,11 +496,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-490: the test agent's mutation pass (about 15 mutants, D5) on `mkc/rag/excerpt.py` (items 1–3).
-2. Then the gate when the coordinator grants the slot, the PR and `Testing`.
+1. MKC-490: the gate when the coordinator grants this lane the slot (development agent): docs-fresh pass, `scripts/pre_pr.sh`, the PR body, the push, the PR and `Testing`.
 
 ## Recent log
 
+- **06.12.2026 09:00** Test agent: MKC-490 (`#490`): mutation pass on `c137316`: 16 tried, 12 killed before and 16 after the gap tests `backend/tests/rag/test_excerpt_edge_mutation_gaps.py` (7 tests: H4, H5, E1, E8); no survivor left; no real bug (see "Mutation pass (MKC-490)"). The six excerpt files: `56 passed in 5.23s`.
 - **06.12.2026 08:54** Development agent: MKC-490 (`#490`): one change in which periods end a sentence found and kept (a period right after a line break, decision 212 (3)); six pins added to `test_excerpt_linear_marks.py` (11 tests); "For the status doc (MKC-490)" written. `tests/rag`: `391 passed, 2 deselected, 4 warnings in 50.41s`. Ready for the test agent's mutation pass.
 - **06.12.2026 08:48** Development agent: MKC-490 (`#490`): item 3: `_is_end` reads only the word before a mark and the lead-in before it (D3, D7, decision 212); decisions 210–212 and the backlog's MKC-490 entry written. `tests/rag`: `385 passed, 2 deselected, 4 warnings in 49.07s`. Ready for the test agent's mutation pass.
 - **06.12.2026 08:45** Development agent: MKC-490 (`#490`): item 3's own red test `backend/tests/rag/test_excerpt_linear_marks.py` (5 texts with many sentence marks, D7): `5 failed in 40.43s`.
