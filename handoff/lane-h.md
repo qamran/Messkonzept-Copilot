@@ -386,6 +386,7 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Recent log
 
+- **06.12.2026 15:22** Test agent (MKC-35): red tests `test_gate_run.py` (`run_gate` on fakes: skip at EUR 0, not armed, needs the live gate, replay miss, replay path, regression, degraded prompt, cost cap): "12 failed in 0.66s".
 - **06.12.2026 15:22** Test agent (MKC-35): red tests `test_gate_compare.py` (baseline file, tolerance, per-case regression, "Accepted changes", the event file): "19 failed in 0.48s".
 - **06.12.2026 15:21** Test agent (MKC-35): header switched to MKC-35, the lane brief's rules and rulings H1–H7 copied in, MKC-486 moved under "Done" (PR #503, merged 09:10). Red tests in five new files, run together: "78 failed in 3.65s"; a throwaway prototype (deleted, not committed) passed the three pure files: "57 passed in 1.71s". Not pushed.
 
