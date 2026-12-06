@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 09:24
+**Last updated:** 06.12.2026, 10:02
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-490` (`#490`), legal-reasons excerpt edge cases (wave 13 coordinator issue MKC-495; PR #489 review comment 7428661827 notes 1, 3 and 5). Test agent: red tests committed (see "Red tests (MKC-490)"). Development agent: items 1–3 built, every red test green (see "Built (MKC-490, development agent)"). Test agent: mutation pass done (see "Mutation pass (MKC-490)"). Development agent: full gate at `67c4d90` passed; pushed, PR opened (06.12.2026 09:24, GitHub `createdAt`), `#490` in `Testing`. GitHub reports a conflict with `main` (design section 18 and the backlog), expected: the coordinator merges `main` in at lane D's merge turn. Next: the review.
+- `MKC-490` (`#490`), legal-reasons excerpt edge cases (wave 13 coordinator issue MKC-495; PR #489 review comment 7428661827 notes 1, 3 and 5). Test agent: red tests committed (see "Red tests (MKC-490)"). Development agent: items 1–3 built, every red test green (see "Built (MKC-490, development agent)"). Test agent: mutation pass done (see "Mutation pass (MKC-490)"). Development agent: full gate at `67c4d90` passed; pushed, PR opened (06.12.2026 09:24, GitHub `createdAt`), `#490` in `Testing`. The coordinator merged `main` (PR #503) into the branch at `1a70ee0` (conflicts only in design section 18 and the backlog, both sides kept); its full gate: `4067 passed, 5 skipped, 24 deselected, 7 warnings in 669.43s (0:11:09)`; CI green on the PR. Next: the review (Fable).
 
 ### Coordinator rulings (lane brief MKC-490, 06.12.2026)
 
@@ -500,10 +500,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-490: at lane D's merge turn the coordinator merges `main` in (the conflict in design section 18 and the backlog), reruns the gate and updates the PR body; then the review (Fable) once CI is green. The lane does not merge `main` itself.
+1. MKC-490: the review (Fable); `main` is merged in (`1a70ee0`) and CI is green.
 
 ## Recent log
 
+- **06.12.2026 10:02** Development agent: MKC-490 (`#490`): the coordinator merged `main` (PR #503) into the branch at `1a70ee0` (design section 18 and the backlog, both sides kept) and ran the full gate there: `4067 passed, 5 skipped, 24 deselected, 7 warnings in 669.43s (0:11:09)`; CI green on the PR. This file brought up to it. Next: the review.
 - **06.12.2026 09:24** Development agent: MKC-490 (`#490`): `bash scripts/pre_pr.sh` at `67c4d90`: exit 0, `4057 passed, 5 skipped, 24 deselected, 7 warnings in 734.92s (0:12:14)`; the coordinator told the gate is done. PR body checked (`pr_docs_report.py --body`: exit 0); pushed; PR opened 06.12.2026 09:24 (GitHub `createdAt` 08:24:35Z), assignee `qamran`; `#490` to `Testing`. GitHub: `CONFLICTING` with `main` (design section 18 and the backlog), expected; the coordinator merges `main` in at the merge turn. Next: the review.
 - **06.12.2026 09:10** Development agent: MKC-490 (`#490`): the coordinator granted the gate slot and answered yes (D8): design row 191 ends with a back-pointer naming decisions 210, 211 and 212. Docs-fresh pass: this file's Built list and the backlog's As built (the line-break change, the mutation result) brought up to the head. Next: the gate, the PR and `Testing`.
 - **06.12.2026 09:00** Test agent: MKC-490 (`#490`): mutation pass on `c137316`: 16 tried, 12 killed before and 16 after the gap tests `backend/tests/rag/test_excerpt_edge_mutation_gaps.py` (7 tests: H4, H5, E1, E8); no survivor left; no real bug (see "Mutation pass (MKC-490)"). The six excerpt files: `56 passed in 5.23s`.
