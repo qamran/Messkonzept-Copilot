@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 15:38
+**Last updated:** 06.12.2026, 15:39
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -105,7 +105,8 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
 - **Build log** (development agent, newest last):
   - Paths, baseline, comparison and PR body in `mkc/eval/gate.py`; `eval/gate/baseline.json` not armed (`recorded: null`, a tolerance per E1 metric, no metrics or cases yet).
   - `run_gate` and `CappedClient` in `mkc/eval/gate.py`: skip, "not armed", "needs the live gate (MKC-365)", the cost cap (a `ModelError`, not transient) and the comparison; a replay miss or a cap the scorer swallows still decides.
-  - Red tests for the default suite (ruling H10), `backend/tests/eval/test_gate_e1.py` (8 tests): the subset file, `e1_evaluate` on fakes, flat metrics, a degraded extraction fails an armed gate. Red: collection error, `ImportError` of `mkc.eval.gate_e1`.
+  - Red tests for the default suite (ruling H10), `backend/tests/eval/test_gate_e1.py` (7 tests): the subset file, `e1_evaluate` on fakes, flat metrics, a degraded extraction fails an armed gate. Red: collection error, `ImportError` of `mkc.eval.gate_e1`.
+  - `mkc/eval/gate_e1.py` and `eval/gate/subset.yaml` (the 13 Berlin keys of the test split, keys only): `e1_evaluate`, `flat_metrics`, `run_drafts`. `test_gate_e1.py`: "7 passed".
 
 ## Done: MKC-486 (PR #503)
 
