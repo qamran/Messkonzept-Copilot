@@ -51,7 +51,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-523 (`#523`, the LBS reference file path in the image)
 
-Test agent, 06.12.2026: red acceptance tests committed (`7e4a390`, section "Red tests (MKC-523)"). Development agent, 06.12.2026: build, CI step and docs done (section "Development (MKC-523)"); ready for the mutation pass (about 10 mutants, ruling A-5). Test agent, 06.12.2026: mutation pass on `2e342a9` done (section "Mutation pass (MKC-523)": 14 tried, 9 killed, 5 survived; with the existing suite and the gap tests 13 killed, 1 equivalent). No push, no gate yet.
+Test agent, 06.12.2026: red acceptance tests committed (`7e4a390`, section "Red tests (MKC-523)"). Development agent, 06.12.2026: build, CI step and docs done (section "Development (MKC-523)"); ready for the mutation pass (about 10 mutants, ruling A-5). Test agent, 06.12.2026: mutation pass on `2e342a9` done (section "Mutation pass (MKC-523)": 14 tried, 9 killed, 5 survived; with the existing suite and the gap tests 13 killed, 1 equivalent). Development agent: one full gate on `e2f985a` (exit 0), pushed, the PR opened 23:56 CET, #523 `Testing`; next the drift check and the review.
 
 #### Coordinator rulings (lane brief MKC-523, 06.12.2026)
 
