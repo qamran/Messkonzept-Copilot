@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 23:19
+**Last updated:** 06.12.2026, 23:22
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-521` (`#521`), reranker fallback and E7 notes (wave 15 coordinator issue MKC-525; PR #519 review comment 7462142385, non-blocking notes 1, 3 and 5). Test agent: red acceptance tests committed (`4700a70`, `039fd75` and the red head `70079a8`; see "Red tests (MKC-521)"). Next: the development agent.
+- `MKC-521` (`#521`), reranker fallback and E7 notes (wave 15 coordinator issue MKC-525; PR #519 review comment 7462142385, non-blocking notes 1, 3 and 5). Test agent: red acceptance tests committed (`4700a70`, `039fd75` and the red head `70079a8`; see "Red tests (MKC-521)"). Development agent: building (see "Built (MKC-521, development agent)"). Next: the test agent's mutation pass.
 
 ### Coordinator rulings (lane brief MKC-521, 06.12.2026)
 
@@ -48,6 +48,20 @@ Lane D rulings:
 - D-3. `prompt_versions` lists `rerank.v1` whenever rerank calls happen (also with `--judge` and the switch on but no `--rerank`). Red test first.
 - D-4. Grants: `mkc/rag/rerank.py`, `mkc/eval/e7.py`, tests, design rows from 240 (or amendment notes on 225/226), the runbook, the backlog's MKC-521 entry, this file.
 - D-5. Mutation pass: about 10 mutants. Lane D continues with MKC-57 afterwards.
+
+Coordinator answers to the test agent's questions (06.12.2026, after red head `70079a8`):
+
+- D-6. `unclassified` as the third fallback reason, last, is accepted.
+- D-7. `rerank.v1` is listed in `prompt_versions` only when a rerank call happened (the ticket's wording).
+- D-8. Standing rule 13 has no case here: this ticket adds no new way for a run to end; E7's existing stops (a replay miss, a setup error) are unchanged.
+
+### Sub-issues (MKC-521, development agent)
+
+No sub-issues: the ticket has one success criterion ("Items 1–3 done"), and its three items are small notes that share the same two modules (`mkc.rag.rerank`, `mkc.eval.e7`) and one runbook section; the red tests are already split by item.
+
+### Built (MKC-521, development agent)
+
+- Item 1, product path: `rerank` catches every `Exception` of the call (not only a `ModelError`) and logs one warning naming the class only, as `screen()` and `find_legal_reasons` do. The prompt is read before the `try`, so a missing `rerank.v1` still raises (it is no call error). Fewer than two chunks: no call, no prompt read, as before.
 
 ### Red tests (MKC-521)
 
