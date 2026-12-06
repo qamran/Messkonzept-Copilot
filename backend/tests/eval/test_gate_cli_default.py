@@ -234,3 +234,20 @@ def test_the_harness_swallows_a_reached_cap_and_the_client_remembers_it(
     assert capped.capped is True
     assert len(found) == 1  # the first item's call ran; the second was refused
     assert _lease_free(engine)
+
+
+def test_an_error_inside_the_run_still_releases_its_lease(
+    engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Mutation gap (MKC-35, ruling H7): the run's lease is released however it ends, also
+    when building or running the executor raises (the normal end frees it on its own)."""
+    _fake_documents(monkeypatch)
+
+    def broken(*_: Any, **__: Any) -> Any:
+        raise RuntimeError("the executor broke")
+
+    monkeypatch.setattr(cli, "build_executor", broken)
+    client = ModelClient(config(), lambda *_: FakeChatModel(responses=[]), mode="live")
+    with pytest.raises(RuntimeError, match="the executor broke"):
+        cli.gate_extract(Settings())(gate.CappedClient(client, max_eur=1.0), OPERATOR_ID)
+    assert _lease_free(engine)

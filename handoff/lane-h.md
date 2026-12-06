@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 15:54
+**Last updated:** 06.12.2026, 16:07
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-35` (`#35`), the CI eval gate (feature 50, decision 55). `#35` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-35)" below); the development agent's build is complete and ready for the test agent's mutation pass ("As built (MKC-35)" below). Not pushed; no PR yet.
+- `MKC-35` (`#35`), the CI eval gate (feature 50, decision 55). `#35` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-35)" below); the development agent's build is complete; the test agent's mutation pass is done ("Mutation pass (MKC-35)" below: 38 tried, 35 killed, 3 survived, none that matters). Next: the development agent's gate when the coordinator grants the slot. Not pushed; no PR yet.
 - `MKC-486` (`#486`) is done: PR #503 was merged on 06.12.2026 at 09:10 (merge commit `64a81bb`, GitHub `mergedAt` 08:10:26Z). Its record is under "Done: MKC-486 (PR #503)" below.
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
 - `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`). Its record is under "Done: MKC-33" below.
@@ -93,6 +93,9 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
 - H10. The gate's suite: E1 on replay over a fixed Berlin test-split subset (the extraction prompts are what can degrade; E2 is model-independent). In CI the operator PDF is fetched at runtime from its allow-listed URL (never committed), through the existing fetch code. The scorer is pluggable as the tests allow; E1 is wired as the default and its wiring tested with fakes (no network in tests). The subset is named in `eval/gate/` (keys only). E8 as a second suite only if small; otherwise a follow-up in the design row.
 - H11. A replay miss on a change that is not a prompt or model change passes with the "needs the live gate (MKC-365)" line, as pinned; a design row records that MKC-365 decides the CI live route and revisits this.
 - H12. Watched paths also include `backend/data/lbs_structures.yaml` (rules reference data), `backend/src/mkc/eval/` (the scorers) and `eval/gate/` (a baseline change must run the gate). Red tests first.
+- H13. The whole-file ban on `github.event.pull_request.body` in `ci.yml` is accepted.
+- H14. The armed gate's needs (a database with the verified gold, the recordings, the network), a fetch error turning into a traceback, the refusal on existing runs, and E8 as a second suite go to MKC-365 (the coordinator adds them to #365).
+- H15. The runbook's branch-protection row and `HANDOFF.md` get `eval-gate` from the coordinator when it becomes required.
 
 ### As built (MKC-35, development agent)
 
@@ -176,6 +179,25 @@ Each sabotage was a temporary edit, reverted with `git checkout`; none committed
 - **Item 2** (ruling H2): no production change; the test agent's two guards and their sabotage runs (above).
 - **Docs:** design section 18 row 201 (202 and 203 "not used"); rows 107 (3) and 179 (5) say they are amended by 201 (outside ruling H3's "rows from 201"; 179 (5) was false after the change; named for the coordinator); the backlog's new MKC-486 entry (after MKC-485). The runbook does not describe E9's counting (its only refusal line is the `MKC_ITEM_MAX_CALLS_PER_REPLY` row, still right); no ADR names E9's set.
 - No migration, no new dependency, no live call. Test agent tests unchanged.
+
+### Mutation pass (MKC-35)
+
+Test agent, before the first push (decision 162, ruling H7: about 20 mutants). 38 hand mutants on the development head `acaeac2`, one at a time, applied and reverted by a scratchpad script (`git checkout -- <file>` after each); none committed. Each ran against the ten gate test files on `mkc_lane_h` (the re-runs after the gap tests also against the two gap files). Baseline: "113 passed in 5.98s".
+
+- `gate.py` comparison: M1 `>=` at the tolerance: killed ("4 failed, 109 passed"); M2 a default tolerance of 0.05: **survived** ("113 passed"); M3 a missing case counts as passed: killed ("1 failed, 112 passed"); M4 any accepted key accepts every regression: killed ("1 failed, 112 passed"); M23 a missing metric ignored: killed ("1 failed, 112 passed"); M24 metric drops ignored: killed ("3 failed, 110 passed").
+- `accepted_changes`: M5 the heading case-sensitive: killed ("2 failed, 111 passed"); M6 the section not closed by the next heading: killed ("1 failed, 112 passed"); M7 numbered items not read: **survived** ("113 passed"); M8 backticks kept: killed ("2 failed, 111 passed").
+- `changed_files` and `classify`: M9 without `--no-renames`: killed ("1 failed, 112 passed"); M10 two dots: killed ("1 failed, 112 passed"); M11 a data file matched as a prefix: **survived** ("113 passed"); M12 `eval/gate/` dropped: killed ("2 failed, 111 passed"); M13 `extraction` needs live: killed ("6 failed, 107 passed"); M14 `models` does not: killed ("2 failed, 111 passed").
+- `run_gate` order and outcomes: M15 "needs live" before "not armed": killed ("1 failed, 112 passed"); M16 `--live` ignored: killed ("4 failed, 109 passed"); M19 a reached cap passes: killed ("2 failed, 111 passed"); M20 a missing report without a remembered miss: **survived** ("113 passed"); M21 always replay: killed ("2 failed, 111 passed").
+- `CappedClient`: M17 `>` at the cap: killed ("1 failed, 112 passed"); M18 a miss not remembered: killed ("2 failed, 111 passed"); M35 `vision` not capped: **survived** ("113 passed").
+- Event file: M22 any event is a PR: killed ("1 failed, 112 passed"); M36 the body read from the event's top level: killed ("2 failed, 111 passed").
+- `gate_e1.py`: M25 an empty rate is 0: killed ("1 failed, 112 passed"); M26 drafts not filtered to the gold keys: survived ("113 passed"), equivalent (`e1.score_e1` reads only the gold keys); M27 operators taken from the keys with gold only: survived ("113 passed"), equivalent for the report (it only skips extracting an operator with no gold).
+- `cli.py`: M28 `--max-eur 0` allowed: killed ("1 failed, 112 passed"); M29 `--max-eur` ignored: killed ("1 failed, 112 passed"); M30 the lease not released in `finally`: **survived** ("113 passed"; the normal end frees it on its own).
+- `check_workflows.eval_gate_problems`: M31 no `fetch-depth: 0` rule: **survived** ("113 passed"); M32 no `--live` rule: killed ("1 failed, 112 passed"); M33 a step-level `if:` refused too: survived ("113 passed"), a stricter rule, not pinned (see below); M34 no `continue-on-error` rule: killed ("1 failed, 112 passed"); M37 no `mkc eval gate` rule: **survived** ("113 passed"); M38 no `GITHUB_EVENT_PATH` rule: **survived** ("114 passed", run with the lease gap test already in its file).
+- **Before the gap tests:** 38 tried, 26 killed, 12 survived (M2, M7, M11, M20, M26, M27, M30, M31, M33, M35, M37, M38).
+- **Gap tests** (green on the real code): `backend/tests/eval/test_gate_mutation_gaps.py` (a metric without a tolerance fails on any drop; numbered "Accepted changes" items; a data file matches by its exact name; a replay miss raised by `evaluate` itself; each of the four call methods is capped and remembers a miss), `test_an_error_inside_the_run_still_releases_its_lease` in `backend/tests/eval/test_gate_cli_default.py` (a development file; the six red files are unchanged), and `backend/tests/test_workflow_checks_eval_gate_gaps.py` (a job without `fetch-depth: 0`, without the event file, or running another command is refused).
+- **After the gap tests:** 38 tried, 35 killed, 3 survived (M26 and M27 equivalent; M33 stricter). Re-runs: M2 "1 failed, 130 passed"; M7 "1 failed, 130 passed"; M11 "2 failed, 129 passed"; M20 "1 failed, 130 passed"; M30 "1 failed, 130 passed"; M31 "1 failed, 130 passed"; M35 "2 failed, 129 passed"; M37 "1 failed, 130 passed"; M38 "1 failed, 130 passed"; M26, M27 and M33 "131 passed". All twelve files on the real code: "131 passed in 5.56s"; `ruff check` "All checks passed!", `ruff format --check` "3 files already formatted", `mypy` "Success: no issues found in 135 source files".
+- **No real bug found; no production code changed.** `CappedClient.METHODS` matches `ModelClient`'s four call methods; `backend/src/mkc/models/models.yaml` is the only `models.yaml` and classifies as `models` (live).
+- **For the coordinator:** a step-level `if:` on the gate's step is not refused (ruling H1 names only the job level); a step skipped by it would pass the check. Not pinned either way.
 
 ### Mutation pass (MKC-486)
 
@@ -419,11 +441,11 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Next steps
 
-1. MKC-35: the development agent builds `mkc.eval.gate`, the `mkc eval gate` command, the setting, `eval/gate/baseline.json`, the `eval-gate` job and the `check_workflows.py` rules until the red tests are green ("Pinned interfaces (MKC-35)" above), after the coordinator's answers to the open questions.
-2. MKC-35: then the test agent's mutation pass (about 20 mutants, ruling H7).
+1. MKC-35: when the coordinator grants the gate slot, the development agent's docs-fresh pass, `bash scripts/pre_pr.sh` once, the PR body draft checked with `python scripts/pr_docs_report.py --body <file>`, push, the PR assigned to `qamran`, `#35` to Testing.
 
 ## Recent log
 
+- **06.12.2026 16:07** Test agent (MKC-35): mutation pass on `acaeac2`, 38 tried; 26 killed, 12 survived before the gap tests; 35 killed, 3 survived after them (M26, M27 equivalent; M33 stricter, a note for the coordinator). Gap tests in `test_gate_mutation_gaps.py`, `test_workflow_checks_eval_gate_gaps.py` and one in `test_gate_cli_default.py`; the twelve files: "131 passed in 5.56s". Rulings H13 to H15 copied in. Not pushed.
 - **06.12.2026 15:28** Test agent (MKC-35): red head `ad1bddd` recorded; at it, all six files: "82 failed in 3.75s". Not pushed.
 - **06.12.2026 15:27** Test agent (MKC-35): red tests `test_gate_cli_wiring.py` (spies on `gate.changed_files` and `gate.run_gate`: exit 1 on a failed gate, the inputs reach `run_gate`, `max_eur` from the setting): "4 failed"; all six files: "82 failed in 4.43s". Test agent choices the brief does not rule listed under "For the development agent (MKC-35)".
 - **06.12.2026 15:23** Test agent (MKC-35): red head `ee8bb9d` recorded; at it, all five files: "78 failed in 3.87s". Not pushed.
