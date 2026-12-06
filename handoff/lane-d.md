@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 15:17
+**Last updated:** 06.12.2026, 15:22
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -536,6 +536,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **06.12.2026 15:22** Test agent: MKC-59 (`#59`): red test `backend/tests/rag/test_rerank.py` (rulings D1 and D2: the role, the prompt file, the switch, one `chat_structured` call, the passages and the query as data, any reply a permutation, the fallback on a model error; 17 tests) and the `rerank` role in `backend/tests/models/test_config.py`'s role set. `tests/rag/test_rerank.py tests/models/test_config.py`: `18 failed, 20 passed in 0.92s`.
 - **06.12.2026 15:17** Test agent: MKC-59 (`#59`): header switched to MKC-59 (branch `mkc-59-reranker`, cut from `main` `6fa24d6`; decisions 225–227), the lane brief's rules and rulings D1–D6 recorded; MKC-490 recorded as merged (PR #505, merge commit `7e77bf2`, 06.12.2026 10:20 from git). Neighbours before the red tests (`tests/eval/test_e7_runner.py tests/eval/test_e7_cli.py tests/rag/test_why_sourced.py tests/models/test_config.py tests/test_config.py`): `73 passed in 5.66s`.
 - **06.12.2026 10:02** Development agent: MKC-490 (`#490`): the coordinator merged `main` (PR #503) into the branch at `1a70ee0` (design section 18 and the backlog, both sides kept) and ran the full gate there: `4067 passed, 5 skipped, 24 deselected, 7 warnings in 669.43s (0:11:09)`; CI green on the PR. This file brought up to it. Next: the review.
 - **06.12.2026 09:24** Development agent: MKC-490 (`#490`): `bash scripts/pre_pr.sh` at `67c4d90`: exit 0, `4057 passed, 5 skipped, 24 deselected, 7 warnings in 734.92s (0:12:14)`; the coordinator told the gate is done. PR body checked (`pr_docs_report.py --body`: exit 0); pushed; PR opened 06.12.2026 09:24 (GitHub `createdAt` 08:24:35Z), assignee `qamran`; `#490` to `Testing`. GitHub: `CONFLICTING` with `main` (design section 18 and the backlog), expected; the coordinator merges `main` in at the merge turn. Next: the review.
