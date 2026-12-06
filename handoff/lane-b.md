@@ -1,10 +1,10 @@
 # Lane B: Advisor
 
-**Last updated:** 06.12.2026, 11:25
+**Last updated:** 06.12.2026, 11:50
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (done, PR #316) → `MKC-317` (done, PR #357) → `MKC-311` (done, PR #378) → `MKC-39` (done, PR #426) → `MKC-393` (done, PR #480) → `MKC-488` (wave 13, Testing: PR #509)
+- **Tickets, in order:** `MKC-36` (done, PR #196) → `MKC-37` (done, PR #306) → `MKC-38` (done, PR #312) → `MKC-313` (done, PR #314; production makes live model calls, a small infra fix the coordinator gave this lane) → `MKC-315` (done, PR #316) → `MKC-317` (done, PR #357) → `MKC-311` (done, PR #378) → `MKC-39` (done, PR #426) → `MKC-393` (done, PR #480) → `MKC-488` (wave 13, In progress: PR #509 round 1 FAIL, fixing)
 - **Branch and worktree:** `mkc-488-review-editable-key` in `mkc-lanes/lane-b`, cut from `main` `b01c0d7`
 - **Owns:** `backend/src/mkc/advisor/`, the advisor API routes (`/api/advisor/*`), the advisor UI pages and components (`frontend/src/pages/AdvisorPage*`, `frontend/src/pages/AdvisorRulesPage*`, `frontend/src/components/advisor/`, `frontend/src/lib/advisor*`)
 - **Owns for MKC-488 (lane brief, ruling B4):** the review page and its components under `frontend/src/` (the records panel, `LabelForm`, `src/lib/catalogue.ts`), the backend revision API's key check and its tests (lane A's catalogue code only where that check lives), design section 18 rows 207–209, the backlog's MKC-488 entry, this file.
@@ -16,7 +16,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-488 (`#488`, review page: editable key for invalid records, exact labels; wave 13)
 
-**State:** Testing (assigned to `qamran`; PR #509, opened 06.12.2026 11:19:49 CET, from GitHub `createdAt` 10:19:49Z). Branch `mkc-488-review-editable-key`, cut from `main` `b01c0d7`. The test agent's red tests are committed: `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7`, `cae4341` (red head; no production file). The development agent's build is done (sub-issues #501 and #502, see "the build" below; head after the lane-file commit that follows `4645a3b`). The test agent's mutation pass is done (section "Mutation pass (MKC-488)"; 24 tried, 21 killed, 3 survived, all equivalent after one gap test). The coordinator merged `main` at `baf2449`. The full gate on `e30a61b` passed (exit 0, `4225 passed, 5 skipped, 24 deselected, 7 warnings in 693.04s (0:11:33)`); the branch was pushed and PR #509 opened; #488, #501 and #502 are in Testing. Next: the review. Sources: PR #480 review comments 7426434797 (note 4) and 7427020886; the MKC-393 follow-ups 1 to 3 below.
+**State:** In progress after review round 1 FAIL (comment 7456121095, F1; #488 and #501 back to In progress by the coordinator); fixing per ruling B11. Earlier: Testing (assigned to `qamran`; PR #509, opened 06.12.2026 11:19:49 CET, from GitHub `createdAt` 10:19:49Z). Branch `mkc-488-review-editable-key`, cut from `main` `b01c0d7`. The test agent's red tests are committed: `cd8ba54`, `5a3da87`, `56a91a9`, `28cb8d7`, `cae4341` (red head; no production file). The development agent's build is done (sub-issues #501 and #502, see "the build" below; head after the lane-file commit that follows `4645a3b`). The test agent's mutation pass is done (section "Mutation pass (MKC-488)"; 24 tried, 21 killed, 3 survived, all equivalent after one gap test). The coordinator merged `main` at `baf2449`. The full gate on `e30a61b` passed (exit 0, `4225 passed, 5 skipped, 24 deselected, 7 warnings in 693.04s (0:11:33)`); the branch was pushed and PR #509 opened; #488, #501 and #502 are in Testing. Next: the review. Sources: PR #480 review comments 7426434797 (note 4) and 7427020886; the MKC-393 follow-ups 1 to 3 below.
 
 #### Coordinator rulings (lane brief MKC-488, 06.12.2026)
 
@@ -51,6 +51,7 @@ Coordinator answers to the test agent's questions (06.12.2026, at the start of t
 - B8: B2 confirmed: `stated` stays "(stated)", `inferred` "(inferred)", anything else "provenance missing".
 - B9: grant: the runbook bullet "Repair it by script" (`docs/251120261645-runbook.md`, around line 1217) and the lines next to it that item 1 makes stale.
 - B10 (06.12.2026, with the mutation-pass order): decision 208's last resort (any registered operator when nothing else can be read) is accepted with its stated limit; the runbook "Refusals" bullet and the row 188 pointer edits are accepted.
+- B11 (06.12.2026, after PR #509 review round 1 FAIL, comment 7456121095, F1): code fix. Every invalid record's revise form offers the key fields (or at least an editable page, whichever is smaller and consistent), filled from the stored key when readable; the server's existing key checks stay the guard. The test agent's guard test that pins a read-only key for a readable key changes, with the reason in the PR body. Red first: the three probe cases (stored page 99, 1, 2 on an imported invalid record, fixed to 3 through the page) in the backend and through `ReviewPage`. Also: note 1 (decision 207's known limit: no task page and an unreadable stored page give an empty allowed page set, not produced by the product), note 3 (a pointer on row 140 to 207), note 4 (the PR body says `messkonzept.key.test.ts` was never seen red). Then a small mutation pass (at most 6 mutants) before the gate; no full gate, no push, no merge of `main` until then.
 - The two older tests that pin the old behaviour (`ReviewPage.records.invalidScript.test.tsx`, `catalogue.marker.test.ts`) change with a reason for the PR body. The red commit `5a3da87` (235 lines) is disclosed in the PR body.
 
 #### MKC-488: the build (development agent, 06.12.2026)
@@ -945,10 +946,11 @@ Gate on `bec2bc7`: `bash scripts/pre_pr.sh` exit 0, `2238 passed, 5 skipped, 24 
 
 ## Next steps
 
-1. The review of PR #509 (after `gh pr checks` is green).
+1. Fix F1 (ruling B11): key fields for every invalid record; docs in step; then the test agent's small mutation pass (at most 6), the gate, the push, the round 2 review.
 
 ## Recent log
 
+- **06.12.2026, 11:50** Development agent: PR #509 review round 1 FAIL (comment 7456121095, F1: an invalid imported record with a readable key and a wrong stored page still needs a script). Ruling B11 copied in. Red tests: `frontend/src/pages/ReviewPage.records.readableKeyPage.test.tsx` (3; stored page 99, 1, 2 set to 3 in the page): `Tests  3 failed (3)` (no "Operator" text box); `backend/tests/catalogue/test_revise_readable_key_page.py` (3, the same probes through the route): `3 passed in 2.40s` (a guard: the server already accepted page 3).
 - **06.12.2026, 11:25** Development agent: the coordinator's docs-drift pass (FOUND, two wording fixes): the runbook's "Enter its key" sub-bullet no longer reads as a precedence among the document's, the stored body's and the item's operator (`_operators` accepts any of them together); the State line says the red head changed no production file. Next: the docs-only gate, the push, the body update, the review.
 - **06.12.2026, 11:20** Development agent: full gate on `e30a61b` exit 0 (`gate summary: head e30a61b, pytest 4225 passed, 5 skipped, 24 deselected, 7 warnings`); `pr_docs_report.py --body` exit 0; pushed; PR #509 opened 06.12.2026 11:19:49 CET (GitHub `createdAt` 10:19:49Z), assigned to `qamran`, `Closes #488`; #488, #501 and #502 moved to Testing. Next: the docs-only gate on this commit, the body update, the review.
 - **06.12.2026, 11:06** Development agent: the coordinator granted the gate slot and merged `main` at `baf2449` (06.12.2026 11:05). Docs-fresh pass: the build notes name the allow-list in decision 208 and the merge; the questions for the coordinator are marked answered (B10); the backlog's MKC-488 entry names the mutation result and the registered operators. Next: the full gate, the push, the PR, Testing.
