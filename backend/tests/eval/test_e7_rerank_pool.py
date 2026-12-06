@@ -7,9 +7,11 @@ fallbacks and its prompt check. The development agent's red tests, next to the t
   `max(K_VALUES)`. The pool here: d1 [2, 4, 1, 3, 5, 6], d2 [1, 2, 3, 4, 5, 6]. A reranker
   that puts chunk 6 (not gold, outside the hybrid top 5) first gives d1 precision@1 0 with the
   whole pool and 1 with a pool of 5, where chunk 6 is not a candidate.
-- D10: a `TransientModelError` of the reranker keeps that question's hybrid order and is
-  counted (`rerank_fallbacks` in the report, and a note); any other `ModelError` stops the
-  run, and `mkc eval e7 --rerank` exits 1 with no report.
+- D10, amended by D13: a `TransientModelError` of the reranker, or a reply that does not fit
+  the schema (any other plain `ModelError`), keeps that question's hybrid order and is counted
+  by reason (`rerank_fallbacks`: `transient`, `bad_reply`; and a note); only a setup error
+  (`ModelConfigError`) or a replay miss stops the run, and `mkc eval e7 --rerank` exits 1
+  with no report.
 - D12: `mkc eval e7 --rerank` without the `rerank.v1` prompt exits 1 before any spend (no
   query embedded, no model call) and writes nothing.
 """
@@ -27,7 +29,7 @@ from typer.testing import CliRunner
 
 from mkc.cli import app
 from mkc.models.client import CallTrace, ModelClient
-from mkc.models.types import ModelError, ReplayMiss, TransientModelError
+from mkc.models.types import ModelConfigError, ModelError, ReplayMiss, TransientModelError
 from tests.eval import e7_fixtures as fx
 from tests.eval.e7_fixtures import DEV_QUESTIONS, MapEmbedder, judge_model
 from tests.models.test_client import Built, config
@@ -149,23 +151,30 @@ def test_the_reranked_arm_is_cut_to_the_largest_k(
     assert metrics["reranked.recall@5"] == pytest.approx(0.5)
 
 
-# --- D10: counted fallbacks -----------------------------------------------------------------
+# --- D10 and D13: counted fallbacks ---------------------------------------------------------
 
 
-def test_a_transient_rerank_error_falls_back_and_is_counted(
-    e7_session: Session, questions_file: Path, dim: int
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [(TransientModelError("down"), "transient"), (ModelError("bad"), "bad_reply")],
+    ids=["transient", "bad-reply"],
+)
+def test_a_transient_error_or_a_bad_reply_falls_back_and_is_counted(
+    e7_session: Session, questions_file: Path, dim: int, error: ModelError, reason: str
 ) -> None:
     from mkc.eval import e7
 
-    result = _run(e7_session, questions_file, dim, Failing(TransientModelError("down")))
+    result = _run(e7_session, questions_file, dim, Failing(error))
     report = e7.e7_report(result)
-    assert report["rerank_fallbacks"] == 1
+    expected = {"transient": 0, "bad_reply": 0} | {reason: 1}
+    assert report["rerank_fallbacks"] == expected
     for k in e7.K_VALUES:
         for name in ("precision", "recall"):
             key = f"{name}@{k}"
             assert report["metrics"][f"reranked.{key}"] == report["metrics"][f"hybrid.{key}"]
             assert report["metrics"][f"rerank_delta.{key}"] == 0
-    assert any("rerank errors that kept the hybrid order: 1." in n for n in report["notes"])
+    counted = f"transient {expected['transient']}, bad_reply {expected['bad_reply']}"
+    assert any(f"kept the hybrid order: {counted}." in n for n in report["notes"])
 
 
 def test_no_fallback_is_counted_as_zero(
@@ -174,7 +183,7 @@ def test_no_fallback_is_counted_as_zero(
     from mkc.eval import e7
 
     report = e7.e7_report(_run(e7_session, questions_file, dim, SixFirst()))
-    assert report["rerank_fallbacks"] == 0
+    assert report["rerank_fallbacks"] == {"transient": 0, "bad_reply": 0}
 
 
 def test_without_a_reranker_there_is_no_fallback_count(
@@ -187,9 +196,9 @@ def test_without_a_reranker_there_is_no_fallback_count(
 
 
 @pytest.mark.parametrize(
-    "error", [ReplayMiss("no reply"), ModelError("bad")], ids=["replay-miss", "model-error"]
+    "error", [ReplayMiss("no reply"), ModelConfigError("no key")], ids=["replay-miss", "setup"]
 )
-def test_any_other_model_error_stops_the_run(
+def test_a_replay_miss_or_a_setup_error_stops_the_run(
     e7_session: Session, questions_file: Path, dim: int, error: ModelError
 ) -> None:
     with pytest.raises(type(error)):
@@ -203,6 +212,10 @@ def _ids_in(messages: list[BaseMessage]) -> list[int]:
     joined = "\n".join(str(m.content) for m in messages)
     blocks = re.findall(r"<retrieved_passage>(.*?)</retrieved_passage>", joined, re.S)
     return [json.loads(block)["chunk_id"] for block in blocks]
+
+
+class BadReply(Exception):
+    """Marks a rerank reply that does not fit `Reranking` (the client raises `ModelError`)."""
 
 
 class Command:
@@ -220,6 +233,8 @@ class Command:
     def respond(self, fields: set[str], messages: list[BaseMessage]) -> dict[str, Any]:
         assert fields == {"chunk_ids"}
         if self.error is not None and "Wer ist grundzust" in str(messages[-1].content):
+            if isinstance(self.error, BadReply):
+                return {"chunk_ids": "erst 2, dann 4"}  # does not fit the schema
             raise self.error
         return {"chunk_ids": _ids_in(messages)}
 
@@ -234,24 +249,29 @@ class Command:
         return runner.invoke(app, args)
 
 
-def test_the_command_counts_a_transient_fallback(
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [(TransientModelError("down"), "transient"), (BadReply(), "bad_reply")],
+    ids=["transient", "bad-reply"],
+)
+def test_the_command_counts_a_fallback_by_reason(
     e7_engine: Any, questions_file: Path, monkeypatch: pytest.MonkeyPatch, dim: int,
-    tmp_path: Path,
+    tmp_path: Path, error: Exception, reason: str,
 ) -> None:  # fmt: skip
-    command = Command(monkeypatch, dim, TransientModelError("down"))
+    command = Command(monkeypatch, dim, error)
     out = tmp_path / "reports"
     result = command.run(questions_file, out)
     assert result.exit_code == 0, result.output
     (json_path,) = out.glob("*-e7.json")
     report = json.loads(json_path.read_text(encoding="utf-8"))
-    assert report["rerank_fallbacks"] == 1
+    assert report["rerank_fallbacks"] == {"transient": 0, "bad_reply": 0} | {reason: 1}
     assert "rerank.v1" in report["prompt_versions"]
 
 
 @pytest.mark.parametrize(
-    "error", [ReplayMiss("no reply"), ModelError("bad")], ids=["replay-miss", "model-error"]
+    "error", [ReplayMiss("no reply"), ModelConfigError("no key")], ids=["replay-miss", "setup"]
 )
-def test_the_command_stops_on_any_other_model_error(
+def test_the_command_stops_on_a_replay_miss_or_a_setup_error(
     e7_engine: Any, questions_file: Path, monkeypatch: pytest.MonkeyPatch, dim: int,
     tmp_path: Path, error: ModelError,
 ) -> None:  # fmt: skip
@@ -259,7 +279,7 @@ def test_the_command_stops_on_any_other_model_error(
     out = tmp_path / "reports"
     result = command.run(questions_file, out)
     assert result.exit_code == 1, result.output
-    assert type(error).__name__ in result.output
+    assert "e7 not run, nothing written" in result.output
     assert not out.exists() or not list(out.iterdir()), "no report"
 
 

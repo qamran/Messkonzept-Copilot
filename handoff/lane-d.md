@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 15:53
+**Last updated:** 06.12.2026, 15:58
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: red acceptance tests committed; red head `2cbb9a0` (see "Red tests (MKC-59)"). Development agent: built (sub-issues `#512`, `#513`; see "Built (MKC-59, development agent)"); ready for the test agent's mutation pass. Not pushed.
+- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: red acceptance tests committed; red head `2cbb9a0` (see "Red tests (MKC-59)"). Development agent: built (sub-issues `#512`, `#513`; see "Built (MKC-59, development agent)"); building ruling D13 before the mutation pass. Not pushed.
 
 ### Coordinator rulings (lane brief MKC-59, 06.12.2026)
 
@@ -50,6 +50,13 @@ Coordinator answers to the test agent's questions (06.12.2026, after red head `2
 - D10. Fallbacks are counted: on the product path every `ModelError` falls back to the hybrid order (one warning). In E7, a transient error falls back and is counted in the report (`rerank_fallbacks`); any other `ModelError` (setup error, replay miss) stops `mkc eval e7` with exit 1 and no report, as decision 154 (4) does for the judge. Red tests first.
 - D11. The extra pins (no call below two chunks, one schema field, one warning, the "never instructions" wording, D1 tested as same order plus the same single `explain` call) are accepted.
 - D12. A missing `rerank.v1` prompt file with the switch on fails before any spend, as decision 185 does for ask-why. Red test first.
+
+Coordinator rulings on the development agent's questions (06.12.2026, after head `bd386ae1`):
+
+- D13 (Q1, change before the mutation pass): in E7 a rerank reply that does not fit the schema falls back to the hybrid order and is counted, like a transient error (one bad reply from a cheap model must not end a whole live E7 run); the report counts fallbacks by reason (`transient`, `bad_reply`). Only a setup error (`ModelConfigError`) or a replay miss stops `mkc eval e7`. Red test first; update decision 226 and the runbook.
+- D14 (Q2): yes, a back-pointer on decision 23's row ("amended by 225 (MKC-59)"), as for row 191.
+- D15 (Q3): the ADR 004 edit is accepted (AGENTS.md requires the matching ADR).
+- D16 (Q4–Q6): the startup order, the judged answers being reranked too, and the deploy reasoning are accepted.
 
 ### Sub-issues (MKC-59, development agent)
 
@@ -591,6 +598,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **06.12.2026 15:58** Development agent: MKC-59.2 (`#513`): the coordinator's rulings D13–D16 recorded. D13 red: `backend/tests/eval/test_e7_rerank_pool.py` now pins `rerank_fallbacks` by reason (`transient`, `bad_reply`), a reply that does not fit the schema falls back and is counted, only a replay miss or a `ModelConfigError` stops the run and the command (my own tests, no test agent file): `5 failed, 12 passed in 4.88s`.
 - **06.12.2026 15:53** Development agent: MKC-59 (`#59`): decision 225 (no call when nothing passes the floor) and 226 (a question without gold is not reranked), the runbook's reranker section, and this file's "Pinned interfaces (MKC-59)" brought up to the head (marked by ruling and "(dev)": `rerank_strict`, `prompt=None`, `rag_rerank_pool`, the pool in E7, `model_reranker`). `markdownlint-cli2@0.18.1` on the three changed docs: `Summary: 0 error(s)`. Built; ready for the test agent's mutation pass.
 - **06.12.2026 15:53** Development agent: MKC-59 (`#59`): `_reranked` returns nothing before the call when no pool chunk passes the floor (the answer is `not_covered` with no model call, as with the switch off); E7 reranks only questions with gold. The four files of the task command: `55 passed in 5.01s`; `tests/rag/test_rerank_pool.py tests/eval/test_e7_rerank_pool.py`: `29 passed in 5.90s`; `ruff`, `uv run mypy` (`Success: no issues found in 134 source files`) clean.
 - **06.12.2026 15:52** Development agent: MKC-59 (`#59`): found on self-review: with the switch on, a pool with nothing above the floor still made the rerank call, and E7 reranked d3, which has no gold. Own red tests `test_on_a_pool_with_nothing_relevant_makes_no_call` (`tests/rag/test_rerank_pool.py`) and `test_a_question_without_gold_is_not_reranked` (`tests/eval/test_e7_rerank_pool.py`): both files `2 failed, 27 passed in 7.23s`.
