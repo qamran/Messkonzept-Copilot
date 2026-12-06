@@ -99,12 +99,35 @@ def test_extraction_accuracy_is_e1_per_model(tmp_path: Path) -> None:
     assert bad["accuracy"]["exact_match"] == pytest.approx(0.0)
 
 
+def direct_e2(model_id: str) -> tuple[Any, Fleet]:
+    """E2 on the gold through a client whose `infer_lbs` is `model_id`, without `e6`."""
+    e2 = module("e2")
+    provider, model = model_id.split(":", 1)
+    data = base_config().model_dump()
+    data["roles"]["infer_lbs"] = {"provider": provider, "model": model}
+    pin, pout = PRICES[model_id]
+    data["prices"].setdefault(provider, {})[model] = {"input": pin, "output": pout}
+    fleet = Fleet()
+    client = fleet.make_client()(ModelsConfig.model_validate(data), [])
+    return e2.run_e2(e2.e2_cases(gold()), e2.model_infer(client)), fleet
+
+
+def test_guard_each_inference_key_makes_one_call() -> None:
+    """Green on `main`: every key of `gold()` fits a structure, so it costs one `infer_lbs`
+    call (the cap tests rely on it); E2's recall here is 2/3 (4.4's cascade codes do not fit
+    the default topology)."""
+    result, fleet = direct_e2(INFER_A)
+    assert fleet.calls(INFER_A) == len(KEYS)
+    assert result.recall == pytest.approx(2 / 3)
+
+
 def test_inference_accuracy_is_e2_per_model(tmp_path: Path) -> None:
     found = rows(run(tmp_path, Fleet()))
     for model_id in (INFER_A, INFER_B):
         accuracy = found[("infer_lbs", model_id)]["accuracy"]
-        assert {"top1", "top2", "recall", "mean_set_size"} <= set(accuracy), model_id
-        assert accuracy["recall"] == pytest.approx(1.0)
+        expected, _ = direct_e2(model_id)
+        for name in ("top1", "top2", "recall", "mean_set_size"):
+            assert accuracy[name] == pytest.approx(getattr(expected, name)), (model_id, name)
 
 
 def test_the_metrics_are_mkc31s_reused_not_copied(

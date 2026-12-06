@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 15:23
+**Last updated:** 06.12.2026, 15:27
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -50,7 +50,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-34 (`#34`, E6 model-comparison runner)
 
-Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`; red head `42fd4d5`; section "Red tests (MKC-34)"). Next: the development agent.
+Test agent, 06.12.2026: red acceptance tests committed (`acbf20a`, `f891515`, `42fd4d5`, the E2 fix in the commit after `6afed40`; section "Red tests (MKC-34)"). Next: the development agent.
 
 #### Coordinator rulings (lane brief MKC-34, 06.12.2026)
 
@@ -86,9 +86,9 @@ Files (all under `backend/tests/eval/`; fakes and replay only, no live call, no 
 
 - `e6_fixtures.py`: the pinned interface (its docstring), a `Fleet` chat-model factory with one `FakeChatModel` per model id (each with its own token counts; `live=False` raises if a model is built), the candidate-file writer, a base `ModelsConfig` whose roles all name `openrouter:a/base` (a call there means the override did not apply), and a fake extraction arm (one `extract_vision` `chat` call per key: reply `good` gives the gold as extracted, else a draft without the generator).
 - `test_e6_candidates.py`: the committed `eval/e6/candidates.yaml` (4 to 6 `stromnetz-berlin:` keys, all `dev` in `backend/data/gold_split.yaml`; roles include `extract_vision` and `infer_lbs`, at least 2 candidates each; an OpenRouter `llama-4` model, a `gemini` provider, Anthropic (provider or `anthropic/` model), the `meta` provider and `openrouter:typesafe/jev-router`; each priced in the file or in `models.yaml`; no `-contributor`), and the loader (reads the layout, refuses a `-contributor` model and an unknown role with `ValueError`).
-- `test_e6_runner.py`: `run_e6` per role and model (the base model never built; each extraction candidate called once per key; the inference candidates see the `<draft>` prompt); E1 accuracy per extraction model (exact 1.0 against 0.0), E2 accuracy per inference model (`top1`, `top2`, `recall`, `mean_set_size`); `mkc.eval.e1.score_e1` and `mkc.eval.e2.run_e2` called once per candidate of their role (reuse, not copy); cost per row = calls x the candidate's price, `spend_eur` their sum; `latency_ms` a number >= 0 (no wall-clock value pinned); the base config unchanged; an unpriced candidate refused (`ValueError` or `ModelConfigError` naming it) before any model is built; a note naming MKC-365, no `chosen` field, `max_eur` None; record then replay gives the same accuracy and cost and builds no model; a candidate without recordings builds no model (a `ModelError` or a row without accuracy both pass). One green guard (the fakes and E1 scoring, no `e6`).
+- `test_e6_runner.py`: `run_e6` per role and model (the base model never built; each extraction candidate called once per key; the inference candidates see the `<draft>` prompt); E1 accuracy per extraction model (exact 1.0 against 0.0), E2 accuracy per inference model (`top1`, `top2`, `recall`, `mean_set_size`, each equal to E2 run directly on the same gold; recall is 2/3 there, as 4.4's cascade codes do not fit the default topology); `mkc.eval.e1.score_e1` and `mkc.eval.e2.run_e2` called once per candidate of their role (reuse, not copy); cost per row = calls x the candidate's price, `spend_eur` their sum; `latency_ms` a number >= 0 (no wall-clock value pinned); the base config unchanged; an unpriced candidate refused (`ValueError` or `ModelConfigError` naming it) before any model is built; a note naming MKC-365, no `chosen` field, `max_eur` None; record then replay gives the same accuracy and cost and builds no model; a candidate without recordings builds no model (a `ModelError` or a row without accuracy both pass). Two green guards (no `e6`): the fakes answer per model id at the candidate's price and score under E1; each key of the gold makes one `infer_lbs` call (the cap tests rely on it).
 - `test_e6_cap.py`: every call costs EUR 0.00012; a cap of EUR 0.0003 lets two calls fit and a third pass it, so an E4-style "start nothing once the cap is reached" check fails. Pinned: calls x cost <= cap, `spend_eur` <= cap, `max_eur` in the report, a note naming the cap, every candidate keeps its row, a candidate cut short or never started has `accuracy` None and its row `key` in `not_run`, the cap spans roles, and a cap of 0 or less is refused (`ValueError` naming `max_eur`) before any model is built.
-- `test_e6_cli.py` (test database): `mkc eval e6 --candidates FILE --out DIR [--max-eur EUR]` with `MKC_MODEL_MODE=record`, the fleet swapped in at `mkc.models.providers.make_factory`, verified gold seeded for the keys and one test-side key: a versioned `\d{14}-e6.json` and `.md` (`write_report`), rows per role and model, every model id and "MKC-365" in the Markdown, no test-side key, the JSON path printed; the default `models.yaml` and the `MKC_MODELS_FILE` copy byte for byte unchanged; a second run with `MKC_MODEL_MODE=replay` and a fleet that refuses to build gives the same accuracy; `--max-eur` keeps the spend at or under the cap and names it in the Markdown, `not_run` not empty; `--max-eur 0` or below exits 2; a key outside the dev split and an unpriced candidate each exit non-zero with nothing written and no model built (the unpriced model named in the output). Only `infer_lbs` candidates here: the extraction arm's harness runs through the CLI are the development agent's to test.
+- `test_e6_cli.py` (test database): `mkc eval e6 --candidates FILE --out DIR [--max-eur EUR]` with `MKC_MODEL_MODE=record`, the fleet swapped in at `mkc.models.providers.make_factory`, verified gold seeded for the keys and one test-side key: a versioned `\d{14}-e6.json` and `.md` (`write_report`), rows per role and model, every model id and "MKC-365" in the Markdown, no test-side key, the JSON path printed; the default `models.yaml` and the `MKC_MODELS_FILE` copy byte for byte unchanged; a second run with `MKC_MODEL_MODE=replay` and a fleet that refuses to build gives the same accuracy; `--max-eur` keeps the spend at or under the cap and names it in the Markdown, `not_run` not empty; `--max-eur 0` or below exits 2; a key outside the dev split and an unpriced candidate each exit non-zero with nothing written and no model built (the unpriced model named in the output). Only `infer_lbs` candidates here. **Coverage gap:** criterion 1 through the CLI for `extract_vision` (a harness run per candidate) has no red test yet; it waits for the coordinator's ruling (open question 1), then the test agent adds it.
 
 Pinned interface (for the development agent):
 
@@ -104,19 +104,21 @@ Assumptions (the test agent's; the development agent may change a test only with
 - Prices travel with the candidate (`models.yaml` is lane D's this wave, and the candidates are not all priced there).
 - A row's `passed` (for `markdown()` and `regressions`) is not pinned.
 
-Red run on the red head `42fd4d5` (from `backend`): `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest tests/eval/test_e6_candidates.py tests/eval/test_e6_runner.py tests/eval/test_e6_cap.py tests/eval/test_e6_cli.py -q -p no:cacheprovider` gives `33 failed, 1 passed in 8.23s`. The 1 is the guard. The failures: 25 `ModuleNotFoundError: No module named 'mkc.eval.e6'`, the 8 CLI tests on the missing `e6` command (exit 2 "No such command"; the refusal tests check the command exists first).
+Red run (from `backend`): `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest tests/eval/test_e6_candidates.py tests/eval/test_e6_runner.py tests/eval/test_e6_cap.py tests/eval/test_e6_cli.py -q -p no:cacheprovider`. On `42fd4d5`: `33 failed, 1 passed in 8.23s`. After the E2 fix (the inference accuracy pinned to E2 run directly, not to a literal 1.0, and a second guard): `33 failed, 2 passed in 8.56s`; the 2 are the guards. The failures: 25 `ModuleNotFoundError: No module named 'mkc.eval.e6'`, the 8 CLI tests on the missing `e6` command (exit 2 "No such command"; the refusal tests check the command exists first).
+
+Commits over 200 lines (for the PR body, from `git show --stat`): `acbf20a` 341 insertions, 9 deletions (the lane file's rulings and the fixtures); `f891515` 300 insertions (the runner and cap tests).
 
 Open questions (MKC-34, test agent, for the coordinator):
 
-1. Prices: the tests let a candidate carry its price in the candidate file (`models.yaml` is lane D's this wave). What price does `openrouter:typesafe/jev-router` get (it routes to other models)?
-2. `--max-eur` "stops before a call would pass it": the tests pin the outcome on equal per-call costs only. How should the next call's cost be foreseen (the last call's cost, the most expensive call so far, a price x token bound)?
-3. A replay miss for one candidate: end the run, or mark that candidate not run and go on? The tests accept both.
-4. The extraction arm through the CLI needs a harness run per candidate (documents, items, a database of its own, as E4). Confirm that design (and whether E6 refuses a database that holds runs, as E4 and E5 do).
+1. Coverage gap (criterion 1): where does `mkc eval e6` get the subset's items and documents for the `extract_vision` candidates (a harness run per candidate, as E4: an `--items` file, or items built from the stored documents), and does it refuse a database that holds runs (`--allow-existing-runs`, as E4 and E5)? The test agent adds the red CLI test once ruled.
+2. Prices: the tests let a candidate carry its price in the candidate file (`models.yaml` is lane D's this wave). What price does `openrouter:typesafe/jev-router` get (it routes to other models)?
+3. `--max-eur` "stops before a call would pass it": the tests pin the outcome on equal per-call costs only. How should the next call's cost be foreseen (the last call's cost, the most expensive call so far, a price x token bound)?
+4. A replay miss for one candidate: end the run, or mark that candidate not run and go on? The tests accept both.
 5. Pinned by the test agent: a candidate-file key outside the dev split is refused (non-zero exit, nothing written). Confirm.
 
 ### MKC-487 (`#487`, resume and report-writer hardening from PR #462; merged, kept for reference)
 
-Test agent, 06.12.2026: red acceptance tests for items 1–5 committed (`ba8905b`, `dfa8dc3`, red head `d434f5d`; below). Development agent, 06.12.2026: items 1–5 built, docs done (section "Development (MKC-487)"). Test agent: mutation pass done (`45dc4fa`; section "Mutation pass (MKC-487)"). Development agent: full gate on `63bc747` passed, pushed; the PR opened 06.12.2026 10:48 CET (GitHub `createdAt` 2026-12-06T09:48:17Z), assigned to `qamran`; #487, #499 and #500 `Testing` on project 1. Next: the review.
+Test agent, 06.12.2026: red acceptance tests for items 1–5 committed (`ba8905b`, `dfa8dc3`, red head `d434f5d`; below). Development agent, 06.12.2026: items 1–5 built, docs done (section "Development (MKC-487)"). Test agent: mutation pass done (`45dc4fa`; section "Mutation pass (MKC-487)"). Development agent: full gate on `63bc747` passed, pushed; the PR opened 06.12.2026 10:48 CET (GitHub `createdAt` 2026-12-06T09:48:17Z), assigned to `qamran`; #487, #499 and #500 `Testing` on project 1. Merged with PR #506 (merge commit `c31ff4c`, 11:04 CET).
 
 #### Coordinator rulings (lane brief MKC-487, 06.12.2026)
 
@@ -559,6 +561,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 18. Next: the MKC-34 development agent (build to the pinned interface; sub-issues or "no sub-issues").
 
 ## Recent log
+
+- **06.12.2026 15:27** Test agent (MKC-34): E2 premise checked on `main`: each key makes one `infer_lbs` call, recall 2/3 (not 1.0); the inference accuracy test now compares with E2 run directly, plus a second guard. Red run `33 failed, 2 passed in 8.56s`. Commits over 200 lines noted; the CLI extraction arm recorded as a coverage gap (question 1); the MKC-487 status line says merged.
 
 - **06.12.2026 15:23** Test agent (MKC-34): red head `42fd4d5`; red run `33 failed, 1 passed in 8.23s` (25 on the missing `mkc.eval.e6`, 8 on the missing `e6` command; the 1 is the guard); open questions 1–5 recorded. Not pushed; next: the development agent.
 
