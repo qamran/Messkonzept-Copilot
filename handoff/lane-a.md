@@ -552,6 +552,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Recent log
 
+- **06.12.2026 15:22** Test agent (MKC-34): red tests for `mkc eval e6` (`test_e6_cli.py`, test database: the versioned report through `write_report`, `models.yaml` unchanged, record then replay, `--max-eur`, refusals of a cap of 0, a key outside the dev split and an unpriced candidate).
+
 - **06.12.2026 15:22** Test agent (MKC-34): red tests for `run_e6` (`test_e6_runner.py`: per role and model, E1/E2 accuracy reused, cost at the candidate's price, latency, the base config unchanged, unpriced refused, the MKC-365 note, record and replay) and the cost cap (`test_e6_cap.py`: the spend never passes `max_eur`; cut or unstarted candidates have no accuracy and are named in `not_run`).
 
 - **06.12.2026 15:22** Test agent (MKC-34): header switched to MKC-34 (branch `mkc-34-e6-runner`, grants A5, decisions 216–218); MKC-487 moved to Done (PR #506, `c31ff4c`); brief rules and rulings A1–A6 copied; red tests for the candidate list and the loader (`test_e6_candidates.py`) and the fakes (`e6_fixtures.py`).
