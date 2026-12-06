@@ -7,10 +7,13 @@ terms), so the page shows a bounded excerpt and keeps the full Absatz (`quote`) 
 - Blank text (empty or whitespace only, of any length) gives `""` (MKC-490, decision 210;
   it narrows decision 191's "a text that fits is returned unchanged").
 - Any other text of at most `MAX_EXCERPT_CHARS` is its own excerpt, unchanged.
-- Otherwise the Absatz (the text after the chunk's heading line) is split into sentences. A
-  period ends a sentence only when whitespace and a capital letter, "(", "§" or a quote mark
-  follow, and the word before it is no abbreviation ("Abs.", "Nr.", "z. B.", a single letter)
-  and no list number ("..., 25. Zählpunkt"; "Modul 2. Die ..." does end one).
+- Otherwise the Absatz is split into sentences: the text after its first line when that line
+  is a heading in the chunker's shape (`§ 9 ...`, `§§ 7 bis 9 ...`, or a numbered section such
+  as `2.1 ...` of at most 120 characters), else the whole text, first line included (a
+  preamble chunk has no heading line; MKC-490, decision 211). A period ends a sentence only
+  when whitespace and a capital letter, "(", "§" or a quote mark follow, and the word before
+  it is no abbreviation ("Abs.", "Nr.", "z. B.", a single letter) and no list number
+  ("..., 25. Zählpunkt"; "Modul 2. Die ..." does end one).
 - Each sentence scores the number of the query's terms it holds (stop words and words under
   `MIN_TERM` characters left out; a word matches a term when it starts with the term less its
   last two letters, for terms of six letters or more, so "getrennter" matches "getrennte").
@@ -22,6 +25,8 @@ terms), so the page shows a bounded excerpt and keeps the full Absatz (`quote`) 
 
 import re
 from collections.abc import Sequence
+
+from mkc.rag.chunking import _PARAGRAPH, _SECTION, _SECTION_MAX_LINE
 
 MAX_EXCERPT_CHARS = 400
 """The longest excerpt, in characters, joiners and ellipses included."""
@@ -76,6 +81,14 @@ def _is_end(body: str, at: int) -> bool:
         if following and following.group(1).casefold().strip(",.") in _MONTHS:
             return False
     return True
+
+
+def _is_heading(line: str) -> bool:
+    """Whether `line` has a chunk heading's shape (`mkc.rag.chunking`): a `law` paragraph
+    heading, or a `sections` section heading of at most `_SECTION_MAX_LINE` characters."""
+    if _PARAGRAPH.match(line):
+        return True
+    return len(line) <= _SECTION_MAX_LINE and _SECTION.match(line) is not None
 
 
 def sentences(body: str) -> list[str]:
@@ -145,8 +158,8 @@ def excerpt(text: str, query: str, limit: int = MAX_EXCERPT_CHARS) -> str:
         return ""
     if len(text) <= limit:
         return text
-    _heading, newline, rest = text.partition("\n")
-    parts = sentences(rest if newline and rest.strip() else text)
+    first, newline, rest = text.partition("\n")
+    parts = sentences(rest if newline and rest.strip() and _is_heading(first) else text)
     terms = _terms(query)
     scores = [_score(part, terms) for part in parts]
     best = max(scores)
