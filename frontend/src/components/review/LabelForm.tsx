@@ -90,7 +90,7 @@ interface Props {
   /** MKC-30.17: the sections open when the form is shown (the others show a summary line). */
   initiallyOpen?: SectionName[]
   /** MKC-488 item 1 (decision 207): the key as editable fields in place of the read-only
-   * source list, for a catalogue record whose stored key can't be read; errors at `key.*`.
+   * source list, for an invalid catalogue record (its stored key may be unreadable or wrong); errors at `key.*`.
    * Without it (the queue, gold and blind pages) the key stays read-only. */
   keyEntry?: { value: KeyEntry; onChange: (next: KeyEntry) => void }
 }
@@ -115,7 +115,7 @@ function KeyFields({
   return (
     <fieldset data-testid="label-key" className="grid gap-2 sm:grid-cols-2">
       <legend className="mb-1 text-sm text-muted-foreground">
-        The stored key can't be read: enter this record's key (the server checks it).
+        This record's stored body is invalid: check or enter its key (the server checks it).
       </legend>
       {KEY_FIELDS.map(({ field, name, numeric }) => {
         const path = KEY_PATHS[field]

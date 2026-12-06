@@ -29,7 +29,7 @@ import {
   withKey,
 } from '@/lib/messkonzept'
 import { type Finding, type LbsEntry, refusalFindings } from '@/lib/review'
-import { isRecordBody, keyReadable } from '@/lib/recordBody'
+import { isRecordBody } from '@/lib/recordBody'
 import { readParam, writeParams } from '@/lib/urlState'
 
 // MKC-288 (decisions 139 to 141): the committed catalogue records in /review, one at a time
@@ -258,9 +258,10 @@ function RecordCard({ record, onRevised }: { record: Shown; onRevised: (record: 
   const { body } = record
   const fields = isFields(body) ? body : {}
   const source = isFields(fields.source) ? fields.source : {}
-  // MKC-488 item 1 (decision 207): a stored key that can't be read is entered in the form; the
-  // server checks it against the record's key. Every record is revisable in the page.
-  const keyed = record.invalid && !keyReadable(body)
+  // MKC-488 item 1 (decision 207; review round 1 F1, ruling B11): an invalid record's key is
+  // entered in the form, filled from the stored key where it can be read (a readable key can still
+  // hold a wrong page); the server checks it against the record's key. Every record is revisable.
+  const keyed = record.invalid
 
   function close() {
     setForm(null)

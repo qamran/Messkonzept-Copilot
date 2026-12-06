@@ -26,8 +26,10 @@ import { ReviewPage } from './ReviewPage'
 // - Before sending, an empty operator, concept number or source document, or a page that is
 //   not a whole number of at least 1, sends nothing and marks the field (`aria-invalid`).
 // - Guards (green before MKC-488): the key stays read-only (the `label-source` list, no key
-//   field) in a valid record's revise form, in the form of an invalid record whose key is
-//   readable, and in `LabelForm` as the other pages use it (queue edit, gold check, blind).
+//   field) in a valid record's revise form and in `LabelForm` as the other pages use it (queue
+//   edit, gold check, blind). Changed by the development agent after PR #509 review round 1 F1
+//   (ruling B11): an invalid record whose key is readable gets the key fields too, filled from
+//   its stored key (a readable key can hold a wrong page that only the page field can fix).
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
 
@@ -225,11 +227,15 @@ describe('the key stays read-only elsewhere (guards, MKC-488 item 1)', () => {
     noKeyFields(card)
   })
 
-  it('an invalid record whose key is readable', async () => {
+  it('an invalid record whose key is readable gets the key fields, filled (ruling B11)', async () => {
     serve({ ...complete('Readable key'), legacy_note: 'imported before MKC-30' })
     const { card } = await openCard()
     await userEvent.click(within(card).getByRole('button', { name: /^revise$/i }))
-    noKeyFields(card)
+    expect(within(card).queryByTestId('label-source')).not.toBeInTheDocument()
+    expect(within(card).getByRole('textbox', { name: /^operator$/i })).toHaveValue('stromnetz-berlin')
+    expect(within(card).getByRole('textbox', { name: /^concept number$/i })).toHaveValue('3')
+    expect(within(card).getByRole('textbox', { name: /^source document$/i })).toHaveValue(DOC)
+    expect(within(card).getByLabelText(/^source page$/i)).toHaveValue('7')
   })
 
   it('LabelForm as the queue, gold and blind pages use it', () => {

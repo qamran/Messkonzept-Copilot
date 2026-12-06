@@ -228,7 +228,7 @@ export function checkForm(form: LabelFormState): FieldErrors {
 
 // --- MKC-488 item 1 (decision 207): a key entered in the revise form ------------------------
 
-/** The record key as the reviewer types it, for a stored body whose key can't be read: texts,
+/** The record key as the reviewer types it, for an invalid stored body (its key unreadable or wrong): texts,
  * so an empty or half-typed page can be held and marked before anything is sent. */
 export interface KeyEntry {
   operator: string
