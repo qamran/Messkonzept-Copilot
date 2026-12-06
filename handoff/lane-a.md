@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 10:48
+**Last updated:** 06.12.2026, 10:52
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -49,7 +49,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-487 (`#487`, resume and report-writer hardening from PR #462)
 
-Test agent, 06.12.2026: red acceptance tests for items 1–5 committed (`ba8905b`, `dfa8dc3`, red head `d434f5d`; below). Development agent, 06.12.2026: items 1–5 built, docs done (section "Development (MKC-487)"). Next: the test agent's mutation pass (A4, about 20 mutants).
+Test agent, 06.12.2026: red acceptance tests for items 1–5 committed (`ba8905b`, `dfa8dc3`, red head `d434f5d`; below). Development agent, 06.12.2026: items 1–5 built, docs done (section "Development (MKC-487)"). Test agent: mutation pass done (`45dc4fa`; section "Mutation pass (MKC-487)"). Development agent: full gate on `63bc747` passed, pushed; the PR opened 06.12.2026 10:48 CET (GitHub `createdAt` 2026-12-06T09:48:17Z), assigned to `qamran`; #487, #499 and #500 `Testing` on project 1. Next: the review.
 
 #### Coordinator rulings (lane brief MKC-487, 06.12.2026)
 
@@ -81,7 +81,7 @@ Coordinator answers (06.12.2026, after red head `d434f5d`; open questions 1–3)
 - A6. Item 2 covers `start_run` too (same default); keep both tests.
 - A7. Item 5 is narrowed: the `.json` is placed last; the `.md` and `-chart.csv` may still appear and then vanish when a later name of the stem is taken; readers look only for `*.json`, said in one runbook line. Recorded as a decision (from 204).
 - A8 (06.12.2026, after the development agent's report at `a642a25`): rows 174 and 175 get one-line back-pointers naming 204 and 205; the `write_e4` docstring stays; the status-doc line 808 is the coordinator's.
-- The red commit `ba8905b` (455 lines) is disclosed in the PR body. A test-agent test that must change (for example `test_a_failed_write_leaves_no_file_of_its_stem`, or item 4's injection point) changes only with a reason recorded for the PR body.
+- The red commit `ba8905b` (464 lines: 455 insertions, 9 deletions, as the gate counts) is disclosed in the PR body. A test-agent test that must change (for example `test_a_failed_write_leaves_no_file_of_its_stem`, or item 4's injection point) changes only with a reason recorded for the PR body.
 
 #### Red tests (MKC-487; test agent, 06.12.2026)
 
@@ -94,7 +94,7 @@ Coordinator answers (06.12.2026, after red head `d434f5d`; open questions 1–3)
 - Guards that must stay green (decision 175, MKC-457): `tests/eval/test_report_exclusive.py`, `test_report_exclusive_more.py` (except one, below), `test_report_exclusive_mutation_gaps.py`, `tests/test_cli_resume_lease.py`, `test_cli_resume_lease_more.py`, `test_cli_resume_lease_mutation_gaps.py`, `test_cli_inline_lease.py`: `30 passed in 5.20s`. `os.replace` overwrites silently, and another process's file must still never be overwritten (decision 175), so the move into place needs an exclusive step (for example `os.link`, then removing the temporary).
 - Likely a reasoned change by the development agent, not a guard: `test_report_exclusive_more.py::test_a_failed_write_leaves_no_file_of_its_stem` makes `Path.open` refuse a path whose suffix is `.md` with mode `x`; with a temporary name the Markdown is no longer opened under a `.md` name, so the fault may not fire. Keep its intent (a failed write leaves no file of the stem and raises) with a fault on the temporary write. No other existing test pins the old exit-1 text (grep for `not claimable` / `another worker` in `backend/tests`: none) or calls `resume_run`/`start_run` with an owner and no `lease_seconds`.
 - Red run (the two new files): `12 failed, 2 passed in 3.51s` (the 2 are the seam check and the autoflush-on guard).
-- Red commits: `ba8905b` (455 lines: the two test files and this file; over 200 lines, to disclose in the PR body) and the follow-up that widens item 5's removal check to any `.json` name (a temporary ending in `.json` would also be seen by a glob). Red run at the red head (the commit that carries this line): `12 failed, 2 passed in 2.92s`.
+- Red commits: `ba8905b` (464 lines, 455 insertions and 9 deletions: the two test files and this file; over 200 lines, to disclose in the PR body) and the follow-up that widens item 5's removal check to any `.json` name (a temporary ending in `.json` would also be seen by a glob). Red run at the red head (the commit that carries this line): `12 failed, 2 passed in 2.92s`.
 
 #### Open questions (MKC-487, test agent; answered, A5–A7)
 
@@ -490,6 +490,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 16. Next: the coordinator's docs-drift pass and the review.
 
 ## Recent log
+
+- **06.12.2026 10:52** Development agent (MKC-487): docs-drift fixes: the MKC-487 status line gives the current state (mutation pass, gate, push, the PR, `Testing`); `ba8905b` counted as 464 lines (455 insertions, 9 deletions).
 
 - **06.12.2026 10:48** Development agent (MKC-487): full gate on `63bc747` exit 0 (`4095 passed, 5 skipped, 24 deselected, 7 warnings in 674.92s (0:11:14)`); pushed; the PR opened 10:48 CET (`createdAt` 2026-12-06T09:48:17Z), assigned to `qamran`; #487, #499, #500 set to `Testing`.
 
