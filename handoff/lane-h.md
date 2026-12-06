@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 17:03
+**Last updated:** 06.12.2026, 17:16
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-35` (`#35`), the CI eval gate (feature 50, decision 55). `#35` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-35)" below); the development agent's build is complete; the test agent's mutation pass is done ("Mutation pass (MKC-35)" below: 39 tried, 36 killed, 3 survived, none that matters). Ruling H16 (a step-level `if:` is refused) is built at `053572b`. The coordinator granted the gate slot; the development agent runs the gate, pushes and opens the PR.
+- `MKC-35` (`#35`), the CI eval gate (feature 50, decision 55). `#35` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-35)" below); the development agent's build is complete; the test agent's mutation pass is done ("Mutation pass (MKC-35)" below: 39 tried, 36 killed, 3 survived, none that matters). Ruling H16 (a step-level `if:` is refused) is built at `053572b`. Full gate on `f79381b`: "4363 passed, 5 skipped, 24 deselected, 7 warnings in 694.23s (0:11:34)", "pre-PR gate: all steps passed". PR #518 opened on 06.12.2026 at 17:16 (GitHub `createdAt` 16:16:34Z), assigned to `qamran`; `#35` is Testing. Next: the coordinator's docs-drift pass and the review.
 - `MKC-486` (`#486`) is done: PR #503 was merged on 06.12.2026 at 09:10 (merge commit `64a81bb`, GitHub `mergedAt` 08:10:26Z). Its record is under "Done: MKC-486 (PR #503)" below.
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
 - `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`). Its record is under "Done: MKC-33" below.
@@ -127,6 +127,7 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
   - Ruling H16, red: `backend/tests/test_workflow_checks_eval_gate_h16.py` (4 tests: an `if:` on a step of the job, three spellings, is refused; a commented `if:` is not). "3 failed, 1 passed in 0.49s" (no problem reported).
   - Ruling H16, green: `eval_gate_problems` refuses an `if:` on any step of the job (`- if:` or `if:` among the step's keys); decision 221 (2) names it. The 13 gate test files: "135 passed in 6.02s"; the workflow-check files: "178 passed in 10.06s"; `check_workflows.py` exit 0. Gate not run (the coordinator grants the slot after lane G).
   - Docs-fresh pass before the gate (gate slot granted): the runbook section, design rows 219 to 221, the backlog entry and this file checked against `053572b`; the mutation section notes H16 closes M33.
+  - Pushed; PR #518 opened at 17:16 (`createdAt` 16:16:34Z), `#35` Testing.
 
 ## Done: MKC-486 (PR #503)
 
