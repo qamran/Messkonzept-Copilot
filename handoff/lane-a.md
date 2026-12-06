@@ -49,7 +49,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-487 (`#487`, resume and report-writer hardening from PR #462)
 
-Test agent, 06.12.2026: red acceptance tests for items 1–5 committed (below). Next: the development agent.
+Test agent, 06.12.2026: red acceptance tests for items 1–5 committed at `ba8905b` (below). Next: the development agent.
 
 #### Coordinator rulings (lane brief MKC-487, 06.12.2026)
 
@@ -85,6 +85,7 @@ Lane A rulings:
 - `backend/tests/eval/test_report_atomic_487.py` (item 5): `os.unlink`, `remove`, `rename`, `replace` and `open`, `io.open`, `os.open` are watched under the report folder (`test_the_watch_sees_pathlib_unlink_and_open` checks the seam, green). Pinned, with the first stem's `.md` (or E4's `-chart.csv`) taken after the check (the stale check of `test_report_exclusive.py`) and on a free stem: no final-named `.json` is ever removed or renamed away; none is opened for writing under its final name (it arrives from a temporary name in the same folder); the foreign file is intact; the folder ends with exactly the foreign files and ours (no temporary left). Only the `.json` is pinned: when the last name to be placed is taken, a file placed before it can only be removed, so the `.json` goes last and readers glob for it.
 - Guards that must stay green (decision 175, MKC-457): `tests/eval/test_report_exclusive.py`, `test_report_exclusive_more.py`, `test_report_exclusive_mutation_gaps.py`, `tests/test_cli_resume_lease.py`, `test_cli_resume_lease_more.py`, `test_cli_resume_lease_mutation_gaps.py`, `test_cli_inline_lease.py`: `30 passed in 5.20s`. `os.replace` overwrites silently, and another process's file must still never be overwritten (decision 175), so the move into place needs an exclusive step (for example `os.link`, then removing the temporary).
 - Red run (the two new files): `12 failed, 2 passed in 3.51s` (the 2 are the seam check and the autoflush-on guard).
+- Red head: `ba8905b` (one commit, 455 lines: the two test files and this file; over 200 lines, to disclose in the PR body). Red run at the red head: `12 failed, 2 passed in 2.75s`.
 
 #### Open questions (MKC-487, for the coordinator)
 
@@ -419,6 +420,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 12. Next: the MKC-487 development agent.
 
 ## Recent log
+
+- **06.12.2026 08:36** Test agent (MKC-487): red head `ba8905b`; red run there `12 failed, 2 passed in 2.75s`.
 
 - **06.12.2026 08:36** Test agent (MKC-487): header switched to MKC-487; rules and rulings A1–A4 copied; red tests `test_resume_hardening_487.py` (items 1–4) and `eval/test_report_atomic_487.py` (item 5); red run `12 failed, 2 passed in 3.51s`; guards `30 passed in 5.20s`. Not pushed; next: the development agent.
 
