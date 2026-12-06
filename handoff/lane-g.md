@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-497 upgrade rule gaps; MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 06.12.2026, 08:32
+**Last updated:** 06.12.2026, 08:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -45,6 +45,7 @@ Lane G rulings:
 #### Red tests (MKC-497, test agent)
 
 - `backend/tests/test_check_containers_497.py`: 22 tests, `17 failed, 5 passed in 0.69s` on `b01c0d7`'s code.
+- **Red commit:** `767770a` (the test file and this file; 253 insertions, 12 deletions, over 200 lines: disclose in the PR body).
 - **Red (17):**
   - Item 1, simulated upgrades (6): `--no-act` and `--recon`, each after and before `upgrade`; `-o APT::Get::Simulate=true` before and after `upgrade`. Each fails with `'<form>' passed: []`.
   - Item 1, `upgrade` as a package name (3): `apt-get install -y upgrade`, `apt-get -y install upgrade`, `apt-get install upgrade -y`.
