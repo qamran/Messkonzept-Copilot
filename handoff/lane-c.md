@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 06.12.2026, 23:19
+**Last updated:** 06.12.2026, 23:26
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -88,6 +88,21 @@ Three new files; no existing test changed (the E7 fixtures of `tests/eval/e7_fix
 5. Per arm only vector ranking is pinned; hybrid per arm would need the keyword side and fusion in memory.
 6. The CLI is not pinned: how `mkc eval e7` starts the comparison (an option name) and that the install hint reaches the user are left to the development agent. Should the test agent pin an option name?
 7. "No migration" is covered only as "the run changes no schema and no chunk"; a new migration file would still pass these tests (the review's diff covers it).
+
+### Coordinator answers (MKC-58, rulings C-6 to C-12, 06.12.2026, after red head `9028cba`)
+
+- C-6. `local` stays out of `PROVIDERS` and costs EUR 0 inside the embedding client; no `models.yaml` change.
+- C-7. The local model also needs `MKC_MODEL_MODE=live` (as every embedding call).
+- C-8. Go: add `sentence-transformers` as the optional extra `local-embeddings` in `[project.optional-dependencies]` (a recent stable version, pinned), then `uv lock`. Check that the image's install (`uv sync --locked --no-dev --no-editable`, no extra) and CI's `backend` sync do not install it, that `uv sync --locked` still passes, and run CI's dependency scan on the lock; if the new packages make the `dependency-scan` job or the image job fail, stop and report. The PR body says the dependency was added.
+- C-9. The baseline arm is the product's embedding model (Qwen, decision 71; Gemini's embedding model was refused by the guardrail, ADR 004). The design row and the PR body state this deviation from the ticket's "vs Gemini" wording.
+- C-10. Vector-only per arm is enough (the comparison is about the embedding model); the design row says so.
+- C-11. `mkc eval e7 --compare-embeddings` runs the comparison (the local model's arm and the product's); without the extra the command exits 1 and prints the install hint. A red test first.
+- C-12. No migration (the review checks the diff).
+
+### Development (MKC-58)
+
+- **Sub-issues:** MKC-58.1 (`#528`, the local provider and the extra) and MKC-58.2 (`#529`, E7's comparison and its CLI option); both assigned `qamran`, on the board `In progress`, linked to #58.
+- **MKC-58.1, the local provider (`mkc/models/`):** `client.py` gains `LOCAL` and `EmbedProvider` (`Provider | Literal["local"]`, so `PROVIDERS` is unchanged, C-6); `EmbeddingClient` takes an `EmbedProvider` and prices a `LOCAL` model at EUR 0 (`_cost_eur`), still live only (C-7). `providers.py`: `make_embed_factory` loads a local model on its first call and keeps it in the factory (never process-wide); `local_model_class` imports `sentence_transformers` with `importlib` only then (`ModelConfigError` with `uv sync --extra local-embeddings` without the extra); a failed load is a `ModelConfigError` naming the error class; `local_embed_call` encodes the texts as given, normalised, and checks count and length (`ModelError`).
 
 ### MKC-452 (merged, PR #464, merge commit `26469cd`)
 
