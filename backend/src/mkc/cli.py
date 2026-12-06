@@ -157,7 +157,9 @@ def _holder_refusal(sessions: sessionmaker[Session], run_id: int) -> typer.Exit:
     """Exit 1 for a run the executor could not claim, naming who holds its lease."""
     with sessions() as session:
         run = session.get(Run, run_id)
-        holder, state = (run.lease_owner, run.state) if run is not None else (None, None)
+        if run is None:
+            return _fail(f"no run {run_id}", 1)
+        holder, state = run.lease_owner, run.state
     if holder is not None:
         return _fail(f"run {run_id} is leased by {holder}; not processed here", 1)
     return _fail(f"run {run_id} is {state}; not claimable here", 1)
