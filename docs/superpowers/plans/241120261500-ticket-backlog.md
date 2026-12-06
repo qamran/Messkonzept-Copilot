@@ -909,9 +909,11 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Scope:** feature 60.
 - **Depends on:** MKC-31 to MKC-35, MKC-39.
 - **Test:** vitest renders a report fixture.
-- **Success criteria:**
-  - [ ] Shows E1–E6 and E9 with set sizes, split, model ids, spend and date
-  - [ ] Shows the regressions against the previous run and links the improvement log (decision 55)
+- **Success criteria (synced with the amended issue #42):**
+  - [ ] Shows E1–E6 with set sizes, split, model ids, spend and date
+- **Wave 15 scope (the coordinator, 06.12.2026):** the page is built from the committed report files (`eval/reports/*.json`, read at frontend build time, so Vercel's build carries them; no backend route, the image ships no `eval/`, decision 173); behind the same sign-in as the review pages; it shows each suite's latest report and says when a suite has no report yet (E6 and the gate have none until MKC-365). Tested with vitest on report fixtures.
+- **Not in the amended issue:** the earlier second criterion (the regressions against the previous run and a link to the improvement log, decision 55) is not built here.
+- **As built (decisions 234 to 236):** `/eval/reports` (admin only, nav link "Eval reports") reads the reports through an eager Vite JSON glob in `frontend/src/lib/evalReports.ts`; the date is the file name's stamp; the latest report per suite by date, then the `-<n>-` suffix. E1 to E6 and the gate always listed, E7, E8 and E9 only with a report (ruling F7). Each report shows its date, split, model ids, spend as written, set sizes and scalar metrics; next to the metrics, "Not run <n>", "Stopped by a limit <n>" and the cap note when a run did not do everything (ruling F9). A non-JSON file fails the build; a bad shape fails `npm test`, both naming the file (ruling F6). Compose's build has no `eval/` and shows "No report yet" (ruling F8). Tests: `src/lib/evalReports.test.ts`, `src/pages/EvalReportsPage.test.tsx`, `EvalReportsPage.route.test.tsx`, `EvalReportsPage.rulings.test.tsx`.
 
 ### MKC-43: Public read-only demo
 
