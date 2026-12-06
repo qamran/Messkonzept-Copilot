@@ -1,0 +1,43 @@
+name: restore-test
+
+# MKC-60 (decision 228): once a month, restore the latest nightly backup into a throwaway
+# Postgres and check the row counts against scripts/restore_minimums.txt. A failed run fails
+# the job, and GitHub notifies the workflow's owner (the alert). The repo is public: the log
+# shows only the object name and the checked counts, and the download is removed at the end.
+# Checked by scripts/check_workflows.py.
+
+on:
+  schedule:
+    - cron: "17 5 3 * *"  # the 3rd of each month, 05:17 UTC (after the 03:30 Berlin backup)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restore-test
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    # The home repo only: the Turing mirror runs Actions too and has no read link.
+    if: github.repository == 'qamran/Messkonzept-Copilot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: restore-test
+    env:
+      MKC_RESTORE_CONTAINER: mkc-restore-test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Restore the latest nightly dump and check the row counts
+        env:
+          MKC_BACKUP_READ_URL: ${{ secrets.MKC_BACKUP_READ_URL }}
+          MKC_RESTORE_DIR: ${{ runner.temp }}/mkc-restore
+        run: bash scripts/restore_test.sh
+      - name: Remove the download
+        if: always()
+        env:
+          MKC_RESTORE_DIR: ${{ runner.temp }}/mkc-restore
+        run: rm -rf "$MKC_RESTORE_DIR"

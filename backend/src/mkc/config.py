@@ -281,6 +281,23 @@ class Settings(BaseSettings):
     item_max_calls_per_reply: int = Field(default=8, ge=1)
     """Tool calls one model reply may run. A call beyond the cap is answered with a refusal
     and never runs; the refusals count as failed calls of their tool (`mkc.harness.loop`)."""
+    # MKC-59 (lane D, RAG): the reranker behind a switch (decisions 225 and 226).
+    rag_rerank: bool = False
+    """Rerank the "ask why" candidates with one model call (role `rerank`, `mkc.rag.rerank`).
+    Off = today's pipeline, unchanged. Whether it is switched on is MKC-365's (the live E7)."""
+    rag_rerank_pool: int = Field(default=20, ge=1, le=20)
+    """With the reranker on, the hybrid candidates it orders before the cut to k (at least k
+    is taken; at most the retriever's `MAX_K`, 20)."""
+
+    # MKC-35 (lane H, CI eval gate): the gate's cost cap (decision 220).
+    eval_gate_max_eur: float = Field(default=0.5, gt=0)
+    """EUR the eval gate's live path may spend (`mkc eval gate --max-eur`); no call starts
+    once the spend reached it, and a reached cap fails the gate. CI never runs it live."""
+
+    # MKC-54 (lane M, read-only MCP server): the per-session call limit (decision 223).
+    mcp_max_calls_per_session: int = Field(default=200, ge=1)
+    """Tool calls one MCP session (one `mkc mcp serve` process) may make, refused ones
+    included. Every call past it is refused with a "call limit" tool error."""
 
     @model_validator(mode="after")
     def _lease_outlives_renewals(self) -> "Settings":

@@ -45,6 +45,7 @@ def test_roles_match_the_ticket() -> None:
         "rule_draft", "rule_check",  # MKC-37, new ruling 1 (lane B)
         "e3_judge",  # MKC-39, coordinator ruling 1 of 03.12.2026 (lane B)
         "e7_judge",  # MKC-52, coordinator ruling 2 (lane D)
+        "rerank",  # MKC-59, lane brief ruling D2 (lane D)
     }  # fmt: skip
     assert set(ROLES) == set(get_args(Role))
     assert set(PROVIDERS) == {"openrouter", "gemini", "anthropic", "meta"}
