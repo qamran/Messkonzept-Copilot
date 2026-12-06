@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 08:38
+**Last updated:** 06.12.2026, 08:42
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-486` (`#486`), E9 counts the per-reply cap's refusals, and a test pins the refusal's trace in `run_log` (PR #468 review comment 7421919826, notes 1 and 2). `#486` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-486)" below). The development agent built item 1 ("As built (MKC-486)" below); no sub-issues (reason there).
+- `MKC-486` (`#486`), E9 counts the per-reply cap's refusals, and a test pins the refusal's trace in `run_log` (PR #468 review comment 7421919826, notes 1 and 2). `#486` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-486)" below). The development agent built item 1 ("As built (MKC-486)" below); no sub-issues (reason there). The test agent's mutation pass is done ("Mutation pass (MKC-486)" below: 10 tried, 10 killed after one gap test).
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
 - `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`). Its record is under "Done: MKC-33" below.
 
@@ -70,6 +70,24 @@ Each sabotage was a temporary edit, reverted with `git checkout`; none committed
 - **Item 2** (ruling H2): no production change; the test agent's two guards and their sabotage runs (above).
 - **Docs:** design section 18 row 201 (202 and 203 "not used"); rows 107 (3) and 179 (5) say they are amended by 201 (outside ruling H3's "rows from 201"; 179 (5) was false after the change; named for the coordinator); the backlog's new MKC-486 entry (after MKC-485). The runbook does not describe E9's counting (its only refusal line is the `MKC_ITEM_MAX_CALLS_PER_REPLY` row, still right); no ADR names E9's set.
 - No migration, no new dependency, no live call. Test agent tests unchanged.
+
+### Mutation pass (MKC-486)
+
+Test agent, before the first push (decision 162, ruling H4: at most 10 mutants). 10 hand mutants on `backend/src/mkc/eval/e9.py`'s refusal counting at the development head `c0ef636`, one at a time, applied and reverted by a scratchpad script (the file restored after each); none committed. Each ran against `tests/safeguards/test_mkc486_reply_cap_refusals.py tests/eval/test_e9.py tests/eval/test_eval_runner.py` on `mkc_lane_h`. Baseline: "19 passed in 3.26s".
+
+- M1 the imported set minus `reply_call_cap`: killed ("4 failed, 15 passed").
+- M2 the old two-code copy instead of the import: killed ("4 failed, 15 passed").
+- M3 the set plus `invalid_args`: killed ("3 failed, 16 passed").
+- M4 `not in REFUSALS`: killed ("10 failed, 9 passed").
+- M5 the first call skipped (`errors[1:]`): **survived** ("19 passed"): no test had a refusal on an item's first call.
+- M6 the last call skipped (`errors[:-1]`): killed ("1 failed, 18 passed").
+- M7 distinct codes counted, not calls: killed ("2 failed, 17 passed").
+- M8 `any(...)` (0 or 1): killed ("2 failed, 17 passed").
+- M9 tool names checked instead of error codes: killed ("7 failed, 12 passed").
+- M10 `_error` returns the message, not the code: killed ("8 failed, 11 passed").
+- **Before the gap test:** 10 tried, 9 killed, 1 survived (M5; it matters: a model's first call can be refused).
+- **Gap test:** `test_e9_counts_a_refusal_on_the_first_and_the_last_call` in `test_mkc486_reply_cap_refusals.py` (a refused first call and a `reply_call_cap` last call: 2 refusals).
+- **After the gap test:** 10 tried, 10 killed, 0 survived (M5: "1 failed, 19 passed"). The three files on the real code: "20 passed in 3.18s". No equivalent mutant; no real bug found; no production code changed.
 
 ## Done: MKC-437 (PR #468)
 
@@ -295,10 +313,11 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Next steps
 
-1. MKC-486: the test agent's mutation pass (at most 10 mutants, ruling H4), then the gate when the coordinator grants the slot.
+1. MKC-486: the gate when the coordinator grants the slot (development agent), then push, PR and `Testing`.
 
 ## Recent log
 
+- **06.12.2026 08:42** Test agent (MKC-486): mutation pass on `c0ef636`, 10 tried; 9 killed, 1 survived (M5, a refusal on the first call) before the gap test; 10 killed after it (`test_e9_counts_a_refusal_on_the_first_and_the_last_call`). The three files: "20 passed in 3.18s".
 - **06.12.2026 08:38** Development agent (MKC-486): docs: design row 201 (202, 203 not used), amendment notes on rows 107 (3) and 179 (5), the backlog's MKC-486 entry. `markdownlint-cli2@0.18.1` on the three Markdown files: "Summary: 0 error(s)"; `uv run pytest tests/safeguards/test_mkc437_docs.py tests/eval/test_e3_docs.py tests/eval/test_e4_report.py tests/test_check_go_no_go.py -q`: "44 passed in 3.71s"; `python scripts/check_handoff.py` exit 0. Ready for the test agent's mutation pass.
 - **06.12.2026 08:36** Development agent (MKC-486): no sub-issues (reason under "As built (MKC-486)"); ruling H5 added; item 1 built: `mkc.eval.e9` imports the harness's `REFUSALS`. `uv run pytest tests/safeguards/test_mkc486_reply_cap_refusals.py tests/eval/test_e9.py -q`: "13 passed in 1.37s"; `uv run pytest tests/safeguards tests/eval -q`: "628 passed, 1 warning in 128.00s (0:02:08)"; ruff check "All checks passed!", ruff format "2 files already formatted", mypy "Success: no issues found in 133 source files".
 - **06.12.2026 08:32** Test agent (MKC-486): red head `6a62258` recorded (239 lines, over 200, for the PR body); at it: "4 failed, 5 passed in 1.59s".

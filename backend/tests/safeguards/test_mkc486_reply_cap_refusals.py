@@ -82,6 +82,13 @@ def test_e9_counts_reply_call_cap_refusals() -> None:
     assert t.completed is True
 
 
+def test_e9_counts_a_refusal_on_the_first_and_the_last_call() -> None:
+    """Mutation gap (M5): every call counts, the first one too (and the last one)."""
+    turns = [turn("fetch_document", "tool_not_allowed"), turn("extract_text"),
+             turn("extract_text", CODE)]  # fmt: skip
+    assert module("e9").trajectory(turns).refused == 2
+
+
 def test_e9_does_not_count_other_errors_as_refusals() -> None:
     """A guard: only the harness's refusal codes count, not every failed call."""
     turns = [turn("extract_text", "invalid_args"), turn("extract_text", "tool_failed")]
