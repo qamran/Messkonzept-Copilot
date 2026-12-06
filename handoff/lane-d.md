@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 23:46
+**Last updated:** 07.12.2026, 00:16
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-521` (`#521`), reranker fallback and E7 notes (wave 15 coordinator issue MKC-525; PR #519 review comment 7462142385, non-blocking notes 1, 3 and 5). Test agent: red acceptance tests committed (`4700a70`, `039fd75` and the red head `70079a8`; see "Red tests (MKC-521)"). Development agent: built, the red tests green, no test changed (see "Built (MKC-521, development agent)"). Test agent: mutation pass done at `9feca9e` (15 mutants: 9 killed by the existing tests, 6 killed only by the new gap tests, no equivalent survivor; see "Mutation pass (MKC-521)"). Next: the gate slot from the coordinator.
+- `MKC-521` (`#521`), reranker fallback and E7 notes (wave 15 coordinator issue MKC-525; PR #519 review comment 7462142385, non-blocking notes 1, 3 and 5). Test agent: red acceptance tests committed (`4700a70`, `039fd75` and the red head `70079a8`; see "Red tests (MKC-521)"). Development agent: built, the red tests green, no test changed (see "Built (MKC-521, development agent)"). Test agent: mutation pass done at `9feca9e` (15 mutants: 9 killed by the existing tests, 6 killed only by the new gap tests, no equivalent survivor; see "Mutation pass (MKC-521)"). Development agent: the docs-fresh pass done (row 240 names rulings D-6 to D-11; the backlog's changed line names MKC-521). Next: the gate (the coordinator granted the slot; `main` moved only by PR #527, lane-file text, so no merge of `main`).
 
 ### Coordinator rulings (lane brief MKC-521, 06.12.2026)
 
