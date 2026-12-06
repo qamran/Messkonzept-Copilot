@@ -66,6 +66,7 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 | F. Catalogue view and public demo (waves 9, 11 to 13) | MKC-41 → MKC-43 (wave 11) → MKC-438 (wave 12) → MKC-485 (wave 13) | `mkc/api/catalogue.py`, the catalogue UI page, `mkc/api/public.py` and the demo page (MKC-43) | none (MKC-30 done) |
 | G. Process (waves 9 to 13) | MKC-334 → MKC-305 → MKC-360 → MKC-310 → MKC-391 → MKC-431 (wave 11) → MKC-439 → MKC-402 → MKC-448 (wave 12) → MKC-492 → MKC-494 → MKC-497 (wave 13) | `scripts/pr_docs_report.py`, `scripts/check_workflows.py`, `scripts/check_vercel.py` and `frontend/vercel.json` (MKC-431), the CI and CD workflow steps its tickets name | none |
 | H. Safeguards (waves 11 to 13) | MKC-33 (wave 11) → MKC-437 (wave 12) → MKC-486 (wave 13) | `mkc/eval/e5*.py`, `backend/tests/safeguards/`; in lane A's harness only the cap on one reply's tool calls (`loop.py`, decision 158) | none |
+| M. MCP server (wave 14) | MKC-54 | `mkc/mcp_server/`, the `mcp` sub-app at the end of `cli.py`, `backend/tests/mcp_server/` | none (MKC-30 done) |
 
 **Wave 1 (from 27.11.2026):** MKC-21 (lane A), MKC-36 (lane B), MKC-46 (lane C), MKC-49 (lane D); MKC-46 and MKC-49 are Phase 7 tickets built early.
 

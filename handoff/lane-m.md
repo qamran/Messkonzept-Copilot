@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 15:35
+**Last updated:** 06.12.2026, 15:37
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -73,7 +73,7 @@ Coordinator answers to the test agent's questions (06.12.2026):
 #### Interfaces the tests assume (the development agent may rename one with a reason in the PR body)
 
 - `mkc.mcp_server.catalogue` (imports no `mcp`): `list_operators(engine)`, `get_concept(engine, operator_id, number)`, `compare_by_lbs(engine, code)`, `read_only_session(engine)` (a context manager yielding a `Session` in a read-only transaction; every tool reads through it), `InvalidInput` (a `ValueError`), `ConceptNotFound` (a `LookupError`).
-- Outputs: `list_operators` → `{"operators": [{"id", "name", "voltage_level", "url", "concepts"}]}`, every `operator` row sorted by id, `concepts` = its committed records (by the body's `operator`). `get_concept` → `{"operator_id", "number", "title", "lbs": [{"code", "provenance", "condition"}], "citation": {"document", "page"}, "data_notice"}`. `compare_by_lbs` → `{"code", "concepts": [{"operator_id", "number", "title", "provenance", "condition", "citation"}], "data_notice"}`, sorted by operator id, then number. `citation.document` is the `document_hash` column, `page` the body's `source.page`; `data_notice` names "data" and "instruction"; `approved_by` is never sent.
+- Outputs: `list_operators` → `{"operators": [{"id", "name", "voltage_level", "url", "concepts"}], "data_notice"}`, the operators with at least one committed record (by the body's `operator`; ruling M10), sorted by id, `concepts` = their committed records; name, voltage level and url are `None` without an `operator` row. As built (development agent): `get_concept` also returns `other_versions` (M12); `InvalidRecord` (a `LookupError`) for an invalid stored body (M13). `get_concept` → `{"operator_id", "number", "title", "lbs": [{"code", "provenance", "condition"}], "citation": {"document", "page"}, "data_notice"}`. `compare_by_lbs` → `{"code", "concepts": [{"operator_id", "number", "title", "provenance", "condition", "citation"}], "data_notice"}`, sorted by operator id, then number. `citation.document` is the `document_hash` column, `page` the body's `source.page`; `data_notice` names "data" and "instruction"; `approved_by` is never sent.
 - `mkc.mcp_server.limits`: `CallLimit(max_calls).spend()` raises `CallLimitExceeded` from call `max_calls + 1` on.
 - Setting `mcp_max_calls_per_session` (env `MKC_MCP_MAX_CALLS_PER_SESSION`), a positive int; `.env.example` gets the line (`test_config.py` reads the file as it is).
 - CLI: `mkc mcp serve`, no `--transport`, `--host` or `--port`. The stdio test starts `python -c "from mkc.cli import app; app()" mcp serve` with `cwd=backend/`.
@@ -85,12 +85,25 @@ Coordinator answers to the test agent's questions (06.12.2026):
 - `test_catalogue_tools.py::test_compare_by_lbs_lists_each_concept_with_its_own_provenance_and_citation`, `test_stdio_server.py::test_the_three_tools_answer_with_citations_over_stdio` (and the development agent's own M13 test): the expected order of `CODE_A`'s two concepts (Berlin first) contradicted the order the tests and this file state ("sorted by operator id, then number"): `sachsennetze` < `stromnetz-berlin`, so SachsenNetze 3-5 comes first. The assertions follow the stated rule; no ruling covers this, so the coordinator is asked to confirm.
 - New red tests `test_versions_and_invalid.py` (development agent): rulings M10 (an operator without an `operator` row is listed with no details), M12 (newest document by commit time, `other_versions`) and M13 (an invalid stored body is left out and `get_concept` raises `InvalidRecord`).
 
+#### Built (development agent)
+
+- `backend/src/mkc/mcp_server/`: `catalogue.py` (the three tools, `read_only_session`, input checks, M10/M12/M13), `limits.py` (`CallLimit`), `server.py` (`CatalogueServer`, a `MCPServer` subclass whose `call_tool` spends the limit first, then refuses unknown arguments; `build_server`, `serve`).
+- `mkc mcp serve` appended at the end of `backend/src/mkc/cli.py`; the setting `mcp_max_calls_per_session` (default 200) in `config.py` and `.env.example`.
+- Docs: README section "MCP server" (the last section), runbook "MCP server (MKC-54)" (appended), design rows 222–224 (all used), the backlog's lane M row (the MKC-54 entry already matches the issue).
+- Commits over 200 lines (disclose in the PR body): `b512bf3` (`uv.lock`), `f6bf4e6` (the new red tests), `43e440f` (the catalogue module).
+
+### For the status doc (MKC-54)
+
+- MKC-54 (lane M, wave 14): read-only MCP server `mkc mcp serve` (stdio only, not deployed) with `list_operators`, `get_concept`, `compare_by_lbs`; read-only transactions; per-session call limit `MKC_MCP_MAX_CALLS_PER_SESSION` (200); new dependency `mcp==2.3.0`; decisions 222–224; no live call, no spend, no migration.
+
 ## Next steps
 
-1. Development agent: build `mkc.mcp_server` and `mkc mcp serve` until the tests are green; add `mcp` to `backend/pyproject.toml`; then "ready for mutation" (M8).
+1. Test agent: mutation pass (M8, about 20 mutants) on `backend/src/mkc/mcp_server/`.
+2. Development agent, when the coordinator grants the gate slot: docs-fresh pass, `bash scripts/pre_pr.sh`, PR body, push, PR.
 
 ## Recent log
 
+- **06.12.2026 15:37** Docs written: README section "MCP server", runbook "MCP server (MKC-54)", design rows 222–224, the backlog's lane M row; `check_readme`, `check_runbook`, `check_lanes`, `check_handoff` and `check_agents` exit 0 (development agent).
 - **06.12.2026 15:35** `mkc.mcp_server.server` and `mkc mcp serve` built: `3 failed, 56 passed in 23.02s` on `tests/mcp_server` (the 3: the README section, next); `mkc mcp serve` with empty stdin exits 0 and writes 0 bytes to stdout (development agent).
 - **06.12.2026 15:33** `CallLimit` and the setting `mcp_max_calls_per_session` (default 200) with its `.env.example` block: `32 passed`, 2 failed (the CLI, next) on `test_limits_and_cli.py` and `tests/test_config.py` (development agent).
 - **06.12.2026 15:33** `mkc.mcp_server.catalogue` built: `43 passed in 4.57s` on `test_catalogue_tools.py` and `test_versions_and_invalid.py`; mypy and ruff clean (development agent).
