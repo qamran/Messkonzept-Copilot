@@ -1350,6 +1350,18 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Items 2–5 done.
 - **As built (decisions 197 to 199):** `RateLimiter.allow` cleans the table through `_sweep` on a new window only when no cleanup ran in the last window, so the table holds at most two windows' clients (MKC-438's bound test now asserts two windows). `deploy/vm/traefik-config.yaml` is a k3s `HelmChartConfig` setting `service.spec.externalTrafficPolicy: Local`, held by `check_helm.py`; after the merge the user copies it to the VM by hand and the coordinator records the two-network check (runbook "Public demo"). The examples alert names only the examples' failure. Mutation pass by the test agent before the first push (decision 162).
 
+### MKC-486: E9 counts per-reply cap refusals; refusal trace test
+
+- **Goal:** the per-reply cap's refusals are counted everywhere and their trace path is tested.
+- **Scope (PR #468 review comment 7421919826, notes 1–2):** (1) `mkc.eval.e9.REFUSALS` was its own set and left out `reply_call_cap`: E9 imports `mkc.harness.tools.REFUSALS`; (2) a repo test that a `reply_call_cap` refusal's `ToolTrace` reaches `run_log` through the worker's real `Tracer.span_tool`. Lane H, wave 13, decision 201 (202 and 203 not used); no sub-issues (only item 1 needs code).
+- **Depends on:** MKC-437 (done).
+- **Interfaces:** `mkc.eval.e9.REFUSALS` is `mkc.harness.tools.REFUSALS`; `mkc.observability.Tracer`.
+- **Test:** `backend/tests/safeguards/test_mkc486_reply_cap_refusals.py`: item 1 red first; item 2's two guards were green on the code, so their red-first evidence is two recorded sabotage runs (lane H file).
+- **Success criteria:**
+  - [ ] E9 counts `reply_call_cap` refusals.
+  - [ ] A test pins the refusal trace in `run_log`.
+- **As built (decision 201):** `e9.py` imports the harness's refusal set and keeps no copy, so a new refusal code is counted without a second edit; item 2 needed no production change. Mutation pass by the test agent before the first push (decision 162).
+
 ### MKC-497: Upgrade rule gaps from PR #496
 
 - **Goal:** the backend image's upgrade rule and runtime-stage reading have no known false pass left.
