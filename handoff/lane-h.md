@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 15:28
+**Last updated:** 06.12.2026, 15:34
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-35` (`#35`), the CI eval gate (feature 50, decision 55). `#35` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-35)" below); the development agent builds next.
+- `MKC-35` (`#35`), the CI eval gate (feature 50, decision 55). `#35` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-35)" below); the development agent is building ("As built (MKC-35)" below).
 - `MKC-486` (`#486`) is done: PR #503 was merged on 06.12.2026 at 09:10 (merge commit `64a81bb`, GitHub `mergedAt` 08:10:26Z). Its record is under "Done: MKC-486 (PR #503)" below.
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
 - `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`). Its record is under "Done: MKC-33" below.
@@ -85,6 +85,22 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
 2. Which suite does the gate's subset score? E2's metrics do not move with the prompt (the candidates come from code); E1 needs operator PDFs, which are not in the repo and not in CI. The tests leave the scorer open (injected `evaluate`).
 3. The tests pin a replay miss (an extraction change that changes the request) as a pass with the "needs the live gate (MKC-365)" line, the same default as prompts or models changed. Confirm, or rule a fail.
 4. Not pinned, for a ruling: whether `backend/data/lbs_structures.yaml`, `eval/gate/` and `backend/src/mkc/eval/` (the gate's own code and baseline) count as watched paths.
+
+### Coordinator answers (MKC-35, rulings H8 to H12, 06.12.2026)
+
+- H8. The test agent's choices are confirmed: a reached cost cap fails the gate; a push event passes without running the eval; the order is skip, then "not armed", then "needs the live gate (MKC-365)"; the four new `check_workflows.py` rules for `eval-gate`; the two "repo baseline not armed" tests are MKC-365's to change.
+- H9. Granted: add `eval-gate` to `publish`'s `needs:` in `ci.yml` (the existing rule that `publish` needs every required job holds).
+- H10. The gate's suite: E1 on replay over a fixed Berlin test-split subset (the extraction prompts are what can degrade; E2 is model-independent). In CI the operator PDF is fetched at runtime from its allow-listed URL (never committed), through the existing fetch code. The scorer is pluggable as the tests allow; E1 is wired as the default and its wiring tested with fakes (no network in tests). The subset is named in `eval/gate/` (keys only). E8 as a second suite only if small; otherwise a follow-up in the design row.
+- H11. A replay miss on a change that is not a prompt or model change passes with the "needs the live gate (MKC-365)" line, as pinned; a design row records that MKC-365 decides the CI live route and revisits this.
+- H12. Watched paths also include `backend/data/lbs_structures.yaml` (rules reference data), `backend/src/mkc/eval/` (the scorers) and `eval/gate/` (a baseline change must run the gate). Red tests first.
+
+### As built (MKC-35, development agent)
+
+- **No sub-issues.** The ticket is one gate: the module, its command and the job that runs it. None of them works or can be checked without the others, so nothing is separable to track.
+- **Development red tests** (two new files; the test agent's six files unchanged):
+  - `backend/tests/eval/test_gate_paths_h12.py` (ruling H12, 9 tests): `lbs_structures.yaml` is `rules` data; `GATE_SELF_PATHS` (`backend/src/mkc/eval/`, `eval/gate/`) run the gate as the area `gate`, on replay; other eval files do not; the job repeats none of them. They stay out of `GATE_PATHS`, whose five areas are pinned.
+  - `backend/tests/eval/test_gate_dev_cases.py` (6 tests): a missing metric counts as dropped and a missing case as regressed; a replay miss or a reached cost cap that the scorer swallows (as the harness does) still gives "needs the live gate (MKC-365)" or a failed gate; the cap's error is a `ModelError`, not a transient one; the capped client passes other attributes through.
+  - Red run, both files: "15 failed in 1.31s" (`ModuleNotFoundError: No module named 'mkc.eval.gate'`, and "no eval-gate job").
 
 ## Done: MKC-486 (PR #503)
 
