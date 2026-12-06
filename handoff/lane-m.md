@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 15:18
+**Last updated:** 06.12.2026, 15:19
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -45,15 +45,34 @@ Lane M rulings:
 ### MKC-54 (`#54`, `In progress`)
 
 - **Scope:** feature 76. Success criteria: the tools `list_operators`, `get_concept`, `compare_by_lbs`, read-only; security notes (confused deputy, rate limits) in the README; tested with an MCP client.
-- Test agent: writing the red acceptance tests (`backend/tests/mcp_server/`).
+#### Red tests (MKC-54, test agent)
+
+- **Red head:** `51b9622` (red commits `e6a9673`, `e0afd73`, `51b9622`). `e6a9673` has 452 insertions (over 200 lines: disclose in the PR body).
+- **Command:** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_m uv run pytest tests/mcp_server -q -p no:cacheprovider`: `49 failed, 1 passed in 5.26s`. `uv run ruff check` and `ruff format --check` on `tests/mcp_server` pass.
+- **Database:** "against `mkc_lane_m`" (M6) is read as "against the Postgres server in `DATABASE_URL`": the root `db_url` fixture makes a throwaway `mkc_test_<random>` database there, `engine` migrates and empties it, and the stdio test passes its URL to the server subprocess. The lane database itself is never seeded or emptied (CI has no `mkc_lane_m`).
+- **Red on `mkc.mcp_server` missing (36):** `test_catalogue_tools.py` (34: outputs, citations, data notice, only committed records, strict inputs, read-only sessions, tables read) and `test_limits_and_cli.py`'s two `CallLimit` tests.
+- **Red on the `mcp` SDK missing (4):** `test_stdio_server.py` (`ModuleNotFoundError: No module named 'mcp'`); once `mcp` is a dependency they fail on the missing `mcp serve` command.
+- **Red on the setting missing (4):** `mcp_max_calls_per_session` (default, environment, positive: `extra_forbidden` or no attribute).
+- **Red on the CLI (2):** `No such command 'mcp'`.
+- **Red on the README (3):** its last `## ` heading is "Where to find things", not "MCP server".
+- **Green guard (1):** `test_readme_section.py::test_check_readme_still_passes`.
+
+#### Interfaces the tests assume (the development agent may rename one with a reason in the PR body)
+
+- `mkc.mcp_server.catalogue` (imports no `mcp`): `list_operators(engine)`, `get_concept(engine, operator_id, number)`, `compare_by_lbs(engine, code)`, `read_only_session(engine)` (a context manager yielding a `Session` in a read-only transaction; every tool reads through it), `InvalidInput` (a `ValueError`), `ConceptNotFound` (a `LookupError`).
+- Outputs: `list_operators` → `{"operators": [{"id", "name", "voltage_level", "url", "concepts"}]}`, every `operator` row sorted by id, `concepts` = its committed records (by the body's `operator`). `get_concept` → `{"operator_id", "number", "title", "lbs": [{"code", "provenance", "condition"}], "citation": {"document", "page"}, "data_notice"}`. `compare_by_lbs` → `{"code", "concepts": [{"operator_id", "number", "title", "provenance", "condition", "citation"}], "data_notice"}`, sorted by operator id, then number. `citation.document` is the `document_hash` column, `page` the body's `source.page`; `data_notice` names "data" and "instruction"; `approved_by` is never sent.
+- `mkc.mcp_server.limits`: `CallLimit(max_calls).spend()` raises `CallLimitExceeded` from call `max_calls + 1` on.
+- Setting `mcp_max_calls_per_session` (env `MKC_MCP_MAX_CALLS_PER_SESSION`), a positive int; `.env.example` gets the line (`test_config.py` reads the file as it is).
+- CLI: `mkc mcp serve`, no `--transport`, `--host` or `--port`. The stdio test starts `python -c "from mkc.cli import app; app()" mcp serve` with `cwd=backend/`.
+- Over MCP: exactly the three tools; every string input has `maxLength` in its schema (`code`: 13); an int code, an unknown argument and a missing one are tool errors (FastMCP ignores extra arguments by default: forbid them); every call counts toward the limit, a refused one too; the error past the limit names "limit".
 
 ## Next steps
 
-1. Test agent: commit the red tests and record the red head and the counts here.
-2. Development agent: build `mkc.mcp_server` and `mkc mcp serve` until the tests are green; add `mcp` to `backend/pyproject.toml`.
+1. Development agent: build `mkc.mcp_server` and `mkc mcp serve` until the tests are green; add `mcp` to `backend/pyproject.toml`; then "ready for mutation" (M8).
 
 ## Recent log
 
+- **06.12.2026 15:19** Red head `51b9622`: `49 failed, 1 passed in 5.26s` on `tests/mcp_server` (test agent); the development agent is next.
 - **06.12.2026 15:18** Red tests 3 of 3 committed: `test_stdio_server.py` (the server over stdio with the SDK client; test agent).
 - **06.12.2026 15:18** Red tests 2 of 3 committed: `test_limits_and_cli.py` (call limit, its setting, `mkc mcp serve`) and `test_readme_section.py` (the README's last section; test agent).
 - **06.12.2026 15:18** Red tests 1 of 3 committed: `backend/tests/mcp_server/conftest.py` (seeding) and `test_catalogue_tools.py` (the three tools in process, inputs, read-only sessions; test agent).
