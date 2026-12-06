@@ -54,4 +54,5 @@ Lane M rulings:
 
 ## Recent log
 
+- **06.12.2026 15:18** Red tests 1 of 3 committed: `backend/tests/mcp_server/conftest.py` (seeding) and `test_catalogue_tools.py` (the three tools in process, inputs, read-only sessions; test agent).
 - **06.12.2026 15:18** Lane M started: this file made from `handoff/TEMPLATE.md` with the brief's rules and rulings M1–M8 (test agent).
