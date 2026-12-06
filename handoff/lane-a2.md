@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 06.12.2026, 23:42
+**Last updated:** 06.12.2026, 23:54
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -18,7 +18,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-56` (`#56`), code part: `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `f262f22` (red tests in `2dec9cd`, `00dc634`, `4275a67`, fixture fix `f262f22`); red run `36 failed, 1 deselected, 17 errors` (see "Red tests (MKC-56)" and the log). Development agent at work (rulings A2-7 to A2-10). No sub-issues: the code part is one feature (one operator's layout: config, segmenter, text reader, wiring and docs), none of it separable.
+- `MKC-56` (`#56`), code part: `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `f262f22` (red tests in `2dec9cd`, `00dc634`, `4275a67`, fixture fix `f262f22`); red run `36 failed, 1 deselected, 17 errors` (see "Red tests (MKC-56)" and the log). Development agent: built and green, ready for the test agent's mutation pass (about 20 mutants, ruling A2-6). No sub-issues: the code part is one feature (one operator's layout: config, segmenter, text reader, wiring and docs), none of it separable.
 
 ## Coordinator rulings (lane brief MKC-56, 06.12.2026)
 
@@ -94,10 +94,12 @@ Each test imports `mkc.extraction.new_netz` inside the test, so a missing module
 
 ## Next steps
 
-1. Development agent: build `mkc/extraction/new_netz.py`, `SEGMENTERS["new-netz"]`, the `operators.yaml` entry, the docs (design rows 231 to 233, runbook section and allow-list line, backlog entry) until the red tests are green; then "ready for mutation".
+1. Test agent: mutation pass on `mkc/extraction/new_netz.py` and the `extract_text` dispatch (about 20 mutants).
+2. Development agent, when the coordinator grants the gate slot: docs-fresh pass, `scripts/pre_pr.sh`, PR body (test changes with reasons: `test_new_netz_text.py` for ruling A2-10, `test_extract_args.py` sessions stub; commits over 200 lines), push, PR.
 
 ## Recent log
 
+- **06.12.2026 23:54** Development agent: ready for mutation. MKC-56 tests (`test_new_netz.py`, `test_new_netz_text.py`, `test_new_netz_operator.py`, `test_new_netz_wiring.py`, `test_mkc56_docs.py`): `60 passed in 3.58s`. `tests/extraction tests/gold`: `725 passed, 1 skipped, 8 deselected, 2 warnings in 51.42s`. The rest of `tests` (without those two folders, run on the working tree before the docs commit): `4019 passed, 4 skipped, 24 deselected, 5 warnings in 956.50s (0:15:56)`. ruff check and format clean, mypy `Success: no issues found in 142 source files`. Commit over 200 lines: `1bbf957` (278, mostly `new_netz.py`). Nothing pushed, no gate.
 - **06.12.2026 23:42** Development agent: docs. Design section 18: decision 231 (the operator, its dated URL, the segmenter, MK 6 without VBEW, the split keys), 232 (the text fields, `TextFields.formulas`, the reader dispatch, the note as the first application), 233 (the licence handling); all three numbers used. Runbook: the allow-list names `new-netz`; new section "NEW Netz, the third operator (MKC-56)" (the entry, a new edition as a config change, the layout, the split keys, the slow host, the licence). Backlog: MKC-56's wave 15 scope line and an "As built" line. `markdownlint-cli2` on the four files: `0 error(s)`; every `scripts/check_*.py` exit 0.
 - **06.12.2026 23:41** Development agent: `extract_text` picks its reader by the document's operator (`TEXT_READERS` in `operations.py`, ruling A2-8; dispatch lines only): `new-netz` uses `read_new_netz_page`, any other operator or an unknown hash `read_page`; an empty `formulas` is left out of the result, so Berlin and SachsenNetze keep their four keys. Test change outside the red tests (reason for the PR body): `tests/extraction/test_extract_args.py` (MKC-22) passed `None` as `DocumentOps`' sessions; the operator lookup needs a session, so it now passes a `NoDocuments` stub (no document has the hash, so the default reader is used). Without it, every call in that file failed with `TypeError` (`test_a_bbox_off_the_page_is_tool_failed` would have passed for that wrong reason). Added `test_a_formula_wrapped_after_a_printed_minus_sign_is_one_formula` (en dash and U+2212).
 - **06.12.2026 23:41** Development agent: `mkc/extraction/new_netz.py` (`segment_new_netz`, `read_new_netz`, `read_new_netz_page`), `SEGMENTERS["new-netz"]`, the `new-netz` entry in `operators.yaml`, the optional `TextFields.formulas` (ruling A2-8) and NEW Netz's ten keys in `gold_split.yaml` (ruling A2-7: written with `split_keys` and `dump_split` from the file's keys plus the ten, pins unchanged; the diff only adds `new-netz:` lines: dev `0`, `2a`, `5`, `6`, `8`, test `1`, `2`, `7`, `8a`, `8b`). The 23:36 stamp of the last commit was later than its commit time (23:33); corrected here.
