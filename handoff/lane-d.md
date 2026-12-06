@@ -1,18 +1,50 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 10:02
+**Last updated:** 06.12.2026, 15:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` (merged, PR #216) → `MKC-51` (merged, PR #358) → `MKC-367` (merged, PR #385) → `MKC-52` (merged, PR #427) → `MKC-392` (merged, PR #476) → `MKC-394` (merged, PR #489) → `MKC-490` (wave 13, now)
-- **Branch and worktree:** `mkc-490-excerpt-edge-cases` in `mkc-lanes\lane-d` (cut from `main` `b01c0d7`); lane DB `mkc_lane_d`
-- **Owns (wave 13 grants, MKC-490, ruling D4):** `backend/src/mkc/rag/excerpt.py` (and its caller only if a signature must change); new test files under `backend/tests/`; design section 18 rows 210–212 and a back-pointer on row 191 (D8); the backlog's MKC-490 entry; this file
-- **Decision numbers:** 210–212 (wave 13, MKC-490; unused ones marked "not used"); 191–193 (wave 12, MKC-394); 185–187 (wave 12, MKC-392); 152–154 (wave 11); 135–137 (wave 10); 127–129 (wave 9)
+- **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` (merged, PR #216) → `MKC-51` (merged, PR #358) → `MKC-367` (merged, PR #385) → `MKC-52` (merged, PR #427) → `MKC-392` (merged, PR #476) → `MKC-394` (merged, PR #489) → `MKC-490` (merged, PR #505) → `MKC-59` (wave 14, now)
+- **Branch and worktree:** `mkc-59-reranker` in `mkc-lanes\lane-d` (cut from `main` `6fa24d6`); lane DB `mkc_lane_d`
+- **Owns (wave 14 grants, MKC-59, ruling D5):** `backend/src/mkc/rag/` (lane D's package); `backend/src/mkc/eval/e7.py` and the `e7` command's options in `backend/src/mkc/cli.py`; one line in the `Role` literal (`backend/src/mkc/models/types.py`) and one in `models.yaml` (the role `rerank`); the reranker's prompt file under `backend/prompts/`; one block in `backend/src/mkc/config.py` and one in `.env.example`; new tests under `backend/tests/`; the runbook (append); design section 18 rows 225–227; the backlog's MKC-59 entry; this file
+- **Decision numbers:** 225–227 (wave 14, MKC-59; unused ones marked "not used"); 210–212 (wave 13, MKC-490); 191–193 (wave 12, MKC-394); 185–187 (wave 12, MKC-392); 152–154 (wave 11); 135–137 (wave 10); 127–129 (wave 9)
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 
-- `MKC-490` (`#490`), legal-reasons excerpt edge cases (wave 13 coordinator issue MKC-495; PR #489 review comment 7428661827 notes 1, 3 and 5). Test agent: red tests committed (see "Red tests (MKC-490)"). Development agent: items 1–3 built, every red test green (see "Built (MKC-490, development agent)"). Test agent: mutation pass done (see "Mutation pass (MKC-490)"). Development agent: full gate at `67c4d90` passed; pushed, PR opened (06.12.2026 09:24, GitHub `createdAt`), `#490` in `Testing`. The coordinator merged `main` (PR #503) into the branch at `1a70ee0` (conflicts only in design section 18 and the backlog, both sides kept); its full gate: `4067 passed, 5 skipped, 24 deselected, 7 warnings in 669.43s (0:11:09)`; CI green on the PR. Next: the review (Fable).
+- `MKC-59` (`#59`), the reranker behind a switch (wave 14 coordinator issue MKC-511; feature 81; amends decision 23; the ticket was amended on 06.12.2026: the live E7 delta and the switch's default move to MKC-365). Test agent: writing the red acceptance tests (see "Red tests (MKC-59)").
+
+### Coordinator rulings (lane brief MKC-59, 06.12.2026)
+
+Rules (all lanes; `AGENTS.md` wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket (`gh issue view 59 -R qamran/Messkonzept-Copilot`) and the design rows it names.
+2. This file is the only restart file the lane writes. Its header names the ticket (tickets line, branch and worktree, owns, decision numbers); the brief's rules and the lane's rulings are copied here. Update it in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted; another one goes to the coordinator first.
+5. Commits: `MKC-<n>: <summary>`, a short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them). Check the owner is `qamran/` (not `qamra/`). Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest <paths> -q -p no:cacheprovider`. Only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1` (it makes `tests/test_pre_pr.py` fail).
+8. The gate queues (PC memory): never run `bash scripts/pre_pr.sh` until the coordinator says this lane holds the gate slot. A docs-only gate (only `.md` outside `backend/` changed since the last fully passing gate) needs no slot.
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran`. Board helper: the coordinator's `board.sh <issue> "<Status>"` in its scratchpad (adds the issue to the board and sets Status).
+10. Questions go to the coordinator in the final report, never to the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (this lane's block), the matching ADR if any, the runbook if behaviour it describes changes, and the backlog's entry for the ticket (its criteria synced with the amended issue).
+12. Shared files this wave (append-only, one block per lane with a comment naming the ticket): `backend/src/mkc/config.py` and `.env.example` (one block each); `backend/src/mkc/cli.py` (lane D: only the `e7` command's options); `models.yaml` and the `Role` literal in `mkc/models/types.py` (lane D only, one role). The coordinator resolves the expected text conflicts at merge time (decision 200 (4)).
+
+Roles and order (decision 162): the test agent's red tests (every success criterion and scope item; red head and counts recorded here); the development agent (sub-issues only if the ticket has more than one separable item, otherwise "no sub-issues" with the reason here and in the PR body; builds test-first until the red tests are green; changes a test agent's test only with a reason for the PR body; then "ready for mutation"); the test agent's mutation pass (about 20 mutants, D6); then, when the coordinator grants the gate slot, the development agent's docs-fresh pass, one gate, the PR body checked with `--body`, the push, the PR and `Testing`.
+
+Lane D rulings:
+
+- D1. A reranker step in `mkc.rag` after the hybrid retrieval and before the relevance floor's cut (or say why another place), behind a switch `MKC_RAG_RERANK` (default off; off = today's behaviour, byte for byte, with a test).
+- D2. The reranker is one structured model call per query through `ModelClient` (`chat_structured`), with a new role `rerank` (granted: one line in the `Role` literal in `mkc/models/types.py` and one in `models.yaml`; never a `-contributor` model) and a prompt file under `backend/prompts/` that wraps the passages as data (the prompt rules). No local model, no new dependency (the multi-arch image stays small). A model error falls back to the hybrid order and is logged; it never fails the answer.
+- D3. E7 gains the reranked arm: `mkc eval e7` computes precision@k and recall@k for hybrid and for hybrid with the reranker and reports the delta, tested on the seeded corpus with fake embeddings and a fake reranker. The live delta and the switch's default are MKC-365's.
+- D4. Amends decision 23 ("no reranker"); say so in the decision row.
+- D5. Grants: `backend/src/mkc/rag/` (lane D's package), `backend/src/mkc/eval/e7.py` and the `e7` command's options in `cli.py`, the role line and the `models.yaml` line, the prompt file (the Dockerfile already copies `backend/prompts/`; check), one config block, new tests, the runbook (append), design rows from 225, the backlog's MKC-59 entry, this file.
+- D6. Mutation pass: about 20 mutants.
+
+### MKC-490 (wave 13, merged as `7e77bf2`, PR #505, 06.12.2026 10:20)
+
+- The legal-reasons excerpt's edge cases (decisions 210–212). Its last state before the merge: `MKC-490` (`#490`), legal-reasons excerpt edge cases (wave 13 coordinator issue MKC-495; PR #489 review comment 7428661827 notes 1, 3 and 5). Test agent: red tests committed (see "Red tests (MKC-490)"). Development agent: items 1–3 built, every red test green (see "Built (MKC-490, development agent)"). Test agent: mutation pass done (see "Mutation pass (MKC-490)"). Development agent: full gate at `67c4d90` passed; pushed, PR opened (06.12.2026 09:24, GitHub `createdAt`), `#490` in `Testing`. The coordinator merged `main` (PR #503) into the branch at `1a70ee0` (conflicts only in design section 18 and the backlog, both sides kept); its full gate: `4067 passed, 5 skipped, 24 deselected, 7 warnings in 669.43s (0:11:09)`; CI green on the PR; then reviewed and merged. Its sections follow.
 
 ### Coordinator rulings (lane brief MKC-490, 06.12.2026)
 
@@ -500,10 +532,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-490: the review (Fable); `main` is merged in (`1a70ee0`) and CI is green.
+1. MKC-59: the test agent's red acceptance tests (rulings D1–D3), then the development agent.
 
 ## Recent log
 
+- **06.12.2026 15:17** Test agent: MKC-59 (`#59`): header switched to MKC-59 (branch `mkc-59-reranker`, cut from `main` `6fa24d6`; decisions 225–227), the lane brief's rules and rulings D1–D6 recorded; MKC-490 recorded as merged (PR #505, merge commit `7e77bf2`, 06.12.2026 10:20 from git). Neighbours before the red tests (`tests/eval/test_e7_runner.py tests/eval/test_e7_cli.py tests/rag/test_why_sourced.py tests/models/test_config.py tests/test_config.py`): `73 passed in 5.66s`.
 - **06.12.2026 10:02** Development agent: MKC-490 (`#490`): the coordinator merged `main` (PR #503) into the branch at `1a70ee0` (design section 18 and the backlog, both sides kept) and ran the full gate there: `4067 passed, 5 skipped, 24 deselected, 7 warnings in 669.43s (0:11:09)`; CI green on the PR. This file brought up to it. Next: the review.
 - **06.12.2026 09:24** Development agent: MKC-490 (`#490`): `bash scripts/pre_pr.sh` at `67c4d90`: exit 0, `4057 passed, 5 skipped, 24 deselected, 7 warnings in 734.92s (0:12:14)`; the coordinator told the gate is done. PR body checked (`pr_docs_report.py --body`: exit 0); pushed; PR opened 06.12.2026 09:24 (GitHub `createdAt` 08:24:35Z), assignee `qamran`; `#490` to `Testing`. GitHub: `CONFLICTING` with `main` (design section 18 and the backlog), expected; the coordinator merges `main` in at the merge turn. Next: the review.
 - **06.12.2026 09:10** Development agent: MKC-490 (`#490`): the coordinator granted the gate slot and answered yes (D8): design row 191 ends with a back-pointer naming decisions 210, 211 and 212. Docs-fresh pass: this file's Built list and the backlog's As built (the line-break change, the mutation result) brought up to the head. Next: the gate, the PR and `Testing`.
