@@ -16,8 +16,10 @@ Pinned:
 - On the product path (`answer_why_sourced`, switch on) the same error sends what the switch
   off sends and the answer is answered; the `/api/advisor/why` route answers 200.
 
-The error goes through a real `ModelClient` over the fake chat model, so the test also shows
-the client passes it on as it is.
+The error goes through a real `ModelClient` over the fake chat model. Two green guards show
+the harness is sound today: the client passes such an error on as it is (one call, no log
+record), and the route answers 200 when the rerank call fails with a `ModelError`, which
+`rerank` already catches.
 """
 
 import logging
@@ -27,6 +29,7 @@ from typing import Any
 import pytest
 from sqlalchemy.engine import URL
 
+from mkc.models.types import ModelError
 from tests.advisor.test_rules_api import user
 from tests.rag.test_rerank import CHUNKS, QUERY, _client
 from tests.rag.test_rerank_pool import POOL, SWITCH, Fake, _sourced
@@ -53,6 +56,22 @@ ERRORS = pytest.mark.parametrize("error", _errors(), ids=["runtime-error", "prov
 
 
 # --- the reranker itself --------------------------------------------------------------------
+
+
+@ERRORS
+def test_the_client_passes_such_an_error_on_unchanged(
+    error: Exception, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Green guard: one call, the same error, no log record of its own."""
+    from mkc.rag.answer import load_prompt
+    from mkc.rag.rerank import Reranking, build_messages
+
+    client, model = _client(error)
+    messages = build_messages(QUERY, CHUNKS, load_prompt("rerank.v1"))
+    with caplog.at_level(logging.INFO), pytest.raises(type(error)):
+        client.chat_structured("rerank", messages, Reranking)
+    assert len(model.seen) == 1
+    assert caplog.records == []
 
 
 @ERRORS
@@ -123,5 +142,21 @@ def test_the_why_route_answers_when_the_rerank_call_fails(
         WHY, json={"record_key": RECORD, "question": QUESTION}, headers=user()
     )
     assert len(fake.reranked) == 1, "the rerank call was made"
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "answered"
+
+
+def test_the_why_route_answers_when_the_rerank_call_fails_with_a_model_error(
+    why: WhyApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Green guard: the route harness with the rerank fake answers 200 today."""
+    monkeypatch.setenv(SWITCH, "true")
+    monkeypatch.setenv(POOL, "4")
+    fake = Fake(lambda ids: ids, error=ModelError(f"bad {SECRET}"))
+    why.model_client = fake.client
+    response: Any = why.client.post(
+        WHY, json={"record_key": RECORD, "question": QUESTION}, headers=user()
+    )
+    assert len(fake.reranked) == 1
     assert response.status_code == 200, response.text
     assert response.json()["status"] == "answered"

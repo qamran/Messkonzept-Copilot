@@ -200,17 +200,20 @@ def _line(text: str, phrase: str) -> str:
     return line
 
 
+def _section(heading: str) -> str:
+    text = RUNBOOK.read_text(encoding="utf-8")
+    start = text.index(heading)
+    end = text.find("\n## ", start + 1)
+    return text[start:] if end == -1 else text[start:end]
+
+
 def test_the_runbook_says_rerank_embeds_each_scored_question_once_more() -> None:
-    line = _line(RUNBOOK.read_text(encoding="utf-8"), "embedded once per retrieval mode")
+    line = _line(_section("## RAG evaluation, E7 (MKC-52)"), "embedded once per retrieval mode")
     assert "--rerank" in line, "the E7 embedding line names --rerank"
     assert re.search(r"each scored question.*once more", line, re.I), line
 
 
 def test_the_runbook_names_every_fallback_reason() -> None:
-    text = RUNBOOK.read_text(encoding="utf-8")
-    start = text.index("## Reranker (MKC-59)")
-    end = text.find("\n## ", start + 1)
-    section = text[start:] if end == -1 else text[start:end]
-    line = _line(section, "rerank_fallbacks")
+    line = _line(_section("## Reranker (MKC-59)"), "rerank_fallbacks")
     for reason in REASONS:
         assert f"`{reason}`" in line, f"the runbook's rerank_fallbacks line names {reason}"

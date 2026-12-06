@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 23:14
+**Last updated:** 06.12.2026, 23:18
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-521` (`#521`), reranker fallback and E7 notes (wave 15 coordinator issue MKC-525; PR #519 review comment 7462142385, non-blocking notes 1, 3 and 5). Test agent: red acceptance tests committed in two commits, `4700a70` and the red head (this file's commit; its hash is in the test agent's report); see "Red tests (MKC-521)". Next: the development agent.
+- `MKC-521` (`#521`), reranker fallback and E7 notes (wave 15 coordinator issue MKC-525; PR #519 review comment 7462142385, non-blocking notes 1, 3 and 5). Test agent: red acceptance tests committed (`4700a70`, `039fd75` and the green guards' commit, the red head; see "Red tests (MKC-521)"). Next: the development agent.
 
 ### Coordinator rulings (lane brief MKC-521, 06.12.2026)
 
@@ -51,17 +51,17 @@ Lane D rulings:
 
 ### Red tests (MKC-521)
 
-Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest tests/rag/test_rerank_any_error.py tests/eval/test_e7_rerank_521.py tests/eval/test_e7_rerank_pool.py -q -p no:cacheprovider`. Before the red commit: `19 failed, 13 passed in 10.49s`. Neighbours unchanged: `tests/rag/test_rerank.py tests/rag/test_rerank_why.py tests/rag/test_rerank_pool.py tests/rag/test_rerank_mutation_gaps.py tests/eval/test_e7_rerank.py tests/eval/test_e7_product_path.py`: `70 passed in 9.63s`. `ruff check` and `ruff format --check` clean on the three files; `mypy` reports one red-phase error in `test_e7_rerank_521.py` (today's two-item `FALLBACK_REASONS` compared with three names), gone once the third reason exists.
+Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest tests/rag/test_rerank_any_error.py tests/eval/test_e7_rerank_521.py tests/eval/test_e7_rerank_pool.py -q -p no:cacheprovider`. Before the first red commit: `19 failed, 13 passed in 10.49s`; at `039fd75`: `19 failed, 13 passed in 22.87s`; with the three green guards added: `19 failed, 16 passed in 26.68s`. Neighbours unchanged: `tests/rag/test_rerank.py tests/rag/test_rerank_why.py tests/rag/test_rerank_pool.py tests/rag/test_rerank_mutation_gaps.py tests/eval/test_e7_rerank.py tests/eval/test_e7_product_path.py`: `70 passed in 9.63s`. `ruff check` and `ruff format --check` clean on the three files; `mypy` reports one red-phase error in `test_e7_rerank_521.py` (today's two-item `FALLBACK_REASONS` compared with three names), gone once the third reason exists.
 
-Two commits: `4700a70` (`test_rerank_any_error.py` and this file's switch to MKC-521; 187 insertions, 6 deletions) and the red head (`test_e7_rerank_521.py`, the pin update in `test_e7_rerank_pool.py` and this record; over 200 lines, to be disclosed in the PR body).
+Three commits: `4700a70` (`test_rerank_any_error.py` and this file's switch to MKC-521; 187 insertions, 6 deletions); `039fd75` (`test_e7_rerank_521.py`, the pin update in `test_e7_rerank_pool.py` and this record; 227 insertions, 7 deletions: over 200 lines, to be disclosed in the PR body); then the green guards and the runbook lookup scoped to its section (the red head).
 
-- `backend/tests/rag/test_rerank_any_error.py` (item 1, D-1, product path; 6 tests, all red). A `RuntimeError` and a provider-like error with `status_code` 400 (which `classify_error` leaves as it is), each raised by the fake model through a real `ModelClient`, each message carrying the query and a fake secret: `rerank` gives the hybrid order with exactly one warning naming the class and quoting neither (2); `answer_why_sourced` with the switch on sends what the switch off sends and answers, one warning (2); `POST /api/advisor/why` answers 200 `answered` (2). Red today: the raw exception propagates.
+- `backend/tests/rag/test_rerank_any_error.py` (item 1, D-1, product path; 9 tests, 6 red). A `RuntimeError` and a provider-like error with `status_code` 400 (which `classify_error` leaves as it is), each raised by the fake model through a real `ModelClient`, each message carrying the query and a fake secret: `rerank` gives the hybrid order with exactly one warning naming the class and quoting neither (2); `answer_why_sourced` with the switch on sends what the switch off sends and answers, one warning (2); `POST /api/advisor/why` answers 200 `answered` (2). Red today: the raw exception propagates. Green guards (3): the client passes each error on as it is (one call, no log record of its own), and the route with the same fake answers 200 `answered` when the rerank call raises a `ModelError`, so the harness is sound and only the catch is missing.
 - `backend/tests/eval/test_e7_rerank_521.py` (items 1–3; 9 tests, 8 red). Item 1: `FALLBACK_REASONS == ("transient", "bad_reply", "unclassified")` (1); a reranker raising a `RuntimeError` or the 400-like error for d1 keeps the hybrid order, `rerank_fallbacks == {"transient": 0, "bad_reply": 0, "unclassified": 1}`, delta 0, and the note says `kept the hybrid order: transient 0, bad_reply 0, unclassified 1.` (2; red: the exception propagates); `mkc eval e7 --rerank` with the fake model raising a `RuntimeError` on d1 exits 0 and counts it (1; red: exit 1). Item 3: `run_e7` on the product path (`test_e7_product_path`'s set, `why_answerer`) with `MKC_RAG_RERANK=true` and no reranker makes a `rerank` call and lists `rerank.v1` in `prompt_versions` (1 red); with the switch off, no `rerank` call and no `rerank.v1` (1 green guard); `mkc eval e7 --judge` with the switch on and no `--rerank` lists `rerank.v1` and has no `rerank_fallbacks` (1 red). Item 2: the runbook line with "embedded once per retrieval mode" names `--rerank` and says each scored question is embedded once more (1 red); the `rerank_fallbacks` line of the runbook's "Reranker (MKC-59)" section names all three reasons in backticks (1 red).
 - `backend/tests/eval/test_e7_rerank_pool.py` (MKC-59's development-agent tests, changed by the test agent; for the PR body; 5 of 17 now red): the exact `rerank_fallbacks` dicts and the note's counts now carry `unclassified` (`{"transient": 0, "bad_reply": 0, "unclassified": 0}` and `transient N, bad_reply N, unclassified 0`). Reason: MKC-521 item 1 adds the third reason (ruling D-1). The replay-miss and setup-error tests are unchanged.
 
 ### Pinned interfaces (MKC-521)
 
-- `mkc.rag.rerank.rerank`: catches every `Exception` from the rerank call (not `BaseException`), returns the hybrid order and logs one warning naming `type(error).__name__` only. `rerank_strict` is not pinned by these tests.
+- `mkc.rag.rerank.rerank`: catches every `Exception` from the rerank call, returns the hybrid order and logs one warning naming `type(error).__name__` only. `rerank_strict` is not pinned by these tests.
 - `mkc.eval.e7.FALLBACK_REASONS == ("transient", "bad_reply", "unclassified")`; a reranker exception that is not a `ModelError` counts as `unclassified`; `ReplayMiss` and `ModelConfigError` still stop the run. The note lists the reasons in that order.
 - `prompt_versions` holds `rerank.v1` when the run made a rerank call on the product path (switch on, `--judge`), and not when the switch is off; how E7 knows (the switch, or the meter seeing the role `rerank`) is free.
 - Not pinned (a question for the coordinator): the switch on but no rerank call made (no question reached two relevant passages).
