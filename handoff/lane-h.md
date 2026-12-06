@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 15:49
+**Last updated:** 06.12.2026, 15:50
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-35` (`#35`), the CI eval gate (feature 50, decision 55). `#35` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-35)" below); the development agent is building ("As built (MKC-35)" below).
+- `MKC-35` (`#35`), the CI eval gate (feature 50, decision 55). `#35` is In progress and assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-35)" below); the development agent's build is complete and ready for the test agent's mutation pass ("As built (MKC-35)" below). Not pushed; no PR yet.
 - `MKC-486` (`#486`) is done: PR #503 was merged on 06.12.2026 at 09:10 (merge commit `64a81bb`, GitHub `mergedAt` 08:10:26Z). Its record is under "Done: MKC-486 (PR #503)" below.
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
 - `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`). Its record is under "Done: MKC-33" below.
@@ -111,6 +111,12 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
   - `mkc eval gate` appended to `cli.py` after `e5` (`gate_gold`, `gate_extract`, the command), the setting `eval_gate_max_eur` (default 0.5, above 0) and its `.env.example` line. `test_gate_cli_default.py`: a session left open blocked the next test's truncate; closed with a `with` block (own test, fixed with the code). Gate files without the workflow tests: "98 passed".
   - The `eval-gate` job in `ci.yml` (before `publish`; `publish` needs it, ruling H9) and its rules in `check_workflows.py` (`REQUIRED_JOBS`, `eval_gate_problems`). The workflow and gate tests: "323 passed in 169.94s"; every `scripts/check_*.py` exits 0.
   - The job's command run locally (no `DATABASE_URL`, no `.env`): a PR event prints the "not armed" line and exits 0; a push event passes. Its lines now name the "changed areas".
+- **Docs:** design section 18 rows 219 (the job, the paths, the E1 subset suite, follow-ups E8 and the gate's database), 220 (the outcomes until MKC-365 arms it, the cost cap) and 221 (the workflow rules; `pre_pr.sh` does not run the gate); the runbook's new section "CI eval gate (MKC-35)" (how the gate decides, "Accepted changes", running it locally, how MKC-365 arms it); the backlog's MKC-35 entry synced with the amended issue. No ADR names the gate. `check_pre_pr.py` is unchanged (ruling H5: the gate is not run locally).
+- **Ready for mutation** (the counts at the head, lane DB): the test agent's six files "82 passed in 3.21s" (unchanged since the red head `ad1bddd`: `git diff ad1bddd HEAD` of the six files is empty); the four development files "29 passed in 3.05s"; `ruff check .`, `ruff format --check .` and `mypy` clean; `python scripts/check_workflows.py` exit 0; markdownlint of the four changed docs: 0 errors.
+- **Mutation targets:** `backend/src/mkc/eval/gate.py` (`classify`, `changed_files`, `compare`, `accepted_changes`, `pr_body`, `CappedClient`, `run_gate`), `backend/src/mkc/eval/gate_e1.py`, the `mkc eval gate` block at the end of `backend/src/mkc/cli.py`, and `eval_gate_problems` in `scripts/check_workflows.py`.
+- **Over 200 lines** (`git show --numstat`, lane file included; disclose in the PR body): `3eb31c6` (red tests for H12 and the swallowed errors) 226 insertions and 2 deletions; `6839d03` (paths, baseline, comparison, PR body) 235 insertions and 1 deletion. The other development commits are under 200.
+- **For the coordinator:** (1) the default scorer needs a migrated database with the verified gold, the subset's recordings and the network in the job; the job has none today, as it never runs the scorer until armed (decision 219 (5), MKC-365). (2) E8 as a second suite is a follow-up (a baseline per suite). (3) `ci.yml` changed only by the new job and `publish`'s `needs:` (ruling H9); lane G's `image` step will merge beside it.
+  - Docs: design rows 219 to 221, the runbook section "CI eval gate (MKC-35)", the backlog's MKC-35 entry; ready for mutation.
 
 ## Done: MKC-486 (PR #503)
 
