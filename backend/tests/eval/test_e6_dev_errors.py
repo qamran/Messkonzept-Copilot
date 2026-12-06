@@ -6,6 +6,7 @@ ends the run: `run_e6` raises it. Both hold when the extraction arm swallows the
 the harness does (a stopped run, a failed item).
 """
 
+import contextlib
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
@@ -154,10 +155,8 @@ def test_an_error_that_is_not_a_model_calls_is_raised_after_a_caught_model_error
     inner = fake_extract(payloads)
 
     def extract(client: Any, keys: Sequence[str]) -> dict[str, Any]:
-        try:
+        with contextlib.suppress(ModelError):
             inner(client, keys)
-        except ModelError:
-            pass
         raise KeyError("the arm's own bug")
 
     class Failing(Fleet):

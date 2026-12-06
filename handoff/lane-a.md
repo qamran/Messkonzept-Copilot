@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 15:51
+**Last updated:** 06.12.2026, 15:52
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -613,6 +613,8 @@ Open questions (MKC-34, development agent, for the coordinator):
 19. Next: the test agent's mutation pass (about 20 mutants, ruling A6).
 
 ## Recent log
+
+- **06.12.2026 15:52** Development agent (MKC-34): ruff's SIM105 on the new error test fixed (`contextlib.suppress`); on the head the pinned four files `35 passed in 14.67s`, the development agent's three `20 passed in 10.42s`; ruff, format, mypy and the check scripts clean. Ready for mutation.
 
 - **06.12.2026 15:51** Development agent (MKC-34): a model error the arm caught no longer hides a later error of the arm's own (`run_e6` takes only the error the guard raised); all E6 tests `55 passed in 20.57s`; eval and CLI suites `635 passed in 129.73s (0:02:09)`; deviations and questions 3–4 recorded.
 
