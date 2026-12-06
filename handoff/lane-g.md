@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 13: MKC-497 upgrade rule gaps; MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 06.12.2026, 08:33
+**Last updated:** 06.12.2026, 08:35
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -35,10 +35,11 @@ Lane G rulings:
 - **G3.** Item 3: the runbook bullet says what to do when the scan fails on a package with a fix (rebuild for a new base digest; the runtime stage's upgrade picks the fix up; a fix not yet in trixie-security waits; never lower `--fail-on`).
 - **G4.** Grants: `scripts/check_containers.py` and its tests, `docs/251120261645-runbook.md` (that bullet), design section 18 (row 195's limits or rows from 213), the backlog's MKC-497 entry, this file.
 - **G5.** No mutation pass (one check script, decision 162). After the build the development agent reports "ready for gate".
+- **G6.** (The coordinator's answer to the test agent, 06.12.2026.) The reading is right: `dist-upgrade` and `full-upgrade` are real upgrade runs and must pass (G1); keep `test_dist_and_full_upgrade_pass`. The unpinned spellings (`-oAPT::Get::Simulate=true`, `--option ...`, `Simulate=1`/`yes`) are refused if the parser handles them cleanly; otherwise listed in the known limits with the reason. The red commit `767770a` (265 lines by the gate's count) is disclosed in the PR body.
 
 ## In progress
 
-### MKC-497 (`#497`, `In progress`; red tests committed, the development agent next)
+### MKC-497 (`#497`, `In progress`; the development agent builds)
 
 - **Scope:** PR #496 review comment 7439369183, non-blocking notes 1, 3 and 5 (items 1–3 of the ticket).
 
@@ -56,6 +57,11 @@ Lane G rulings:
 - **Item 3 has no check script:** `scripts/check_runbook.py` is outside ruling G4's grants and has no pytest file, so the test reads the bullet straight from the runbook (from its bold lead to the next `- **` or heading).
 - **Command:** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_check_containers_497.py -q -p no:cacheprovider`. `uv run ruff check` and `ruff format --check` on the file pass.
 - **Existing tests:** `test_mutation_gaps_494.py::test_the_apt_run_in_a_stage_after_runtime_does_not_count` appends a stage after `runtime` and expects problems; item 2 keeps it green (it fails for one more reason). No existing test expects `[]` from a Dockerfile with a stage after `runtime`.
+
+#### Built (MKC-497, development agent)
+
+- **No sub-issues:** one check script and one runbook bullet; the three items are small and share `check_containers.py` and its tests (the PR body says so).
+- **Item 1 (G1, G6):** `check_containers._is_upgrade` reads `apt-get`'s sub-command through the new `_apt_options`/`_apt_subcommand` (the first word that is not an option or the value of `-o`, `--option`, `-c`, `--config-file`, `-t`, `--target-release`, `--default-release`, `-a`, `--host-architecture`); it must be `upgrade`, `dist-upgrade` or `full-upgrade`, with `-y`. Refused: `--no-act`, `--recon`, `-d`, `--download-only`, `--print-uris` added to the simulate flags, and any `-o` setting (`-o X`, `-oX`, `--option X`, `--option=X`) of `APT::Get::Simulate` or `APT::Get::Download-Only`, case-insensitive, whatever its value. The development agent's own cases (G6's unpinned spellings, other `-o` options before the sub-command): `backend/tests/test_check_containers_497_dev.py`, red first: `13 failed, 6 passed in 0.25s`.
 
 #### Pinned interfaces (MKC-497)
 

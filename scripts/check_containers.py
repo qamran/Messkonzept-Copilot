@@ -6,10 +6,12 @@
 - MKC-11.2: the runtime stage installs `postgresql-client-17` (pg_dump for `mkc-backup`).
 - MKC-492/494: the runtime stage (the stage `FROM ... AS runtime`, up to the next `FROM`) takes
   Debian's security updates. One `RUN` (backslash continuations joined) holds, among its
-  `&&`-separated commands and in this order: `apt-get update`, an upgrade (`apt-get` with the
-  words `upgrade` and `-y`, so `apt-get upgrade -y` or `apt-get -y upgrade`, and none of
-  `--dry-run`, `-s`, `--simulate`, `--just-print`), the `postgresql-client-17` install, and
-  `rm -rf /var/lib/apt/lists/*`. An `echo` of the text, an upgrade in a `RUN` of its own, an
+  `&&`-separated commands and in this order: `apt-get update`, an upgrade, the
+  `postgresql-client-17` install, and `rm -rf /var/lib/apt/lists/*`. MKC-497: the upgrade is
+  `apt-get` whose sub-command (the first word that is not an option or an option's value) is
+  `upgrade`, `dist-upgrade` or `full-upgrade`, with the word `-y`, none of `--dry-run`, `-s`,
+  `--simulate`, `--just-print`, `--no-act`, `--recon`, `-d`, `--download-only`, `--print-uris`,
+  and no `-o`/`--option` setting `APT::Get::Simulate` or `APT::Get::Download-Only` (any value). An `echo` of the text, an upgrade in a `RUN` of its own, an
   upgrade in the builder only, or a Dockerfile without the `AS runtime` marker fails.
 - `backend/.dockerignore` keeps `.env*`, `.venv`, caches and tests out of the build context.
 - `compose.yaml` has the services db, api, worker and frontend, and is the only Compose file.
@@ -40,7 +42,15 @@ COPY_FROM_IMAGE = re.compile(r"^COPY\s+--from=(\S+)", re.I | re.M)
 USER = re.compile(r"^USER\s+(\S+)\s*$", re.I | re.M)
 SHELL_FORM = re.compile(r"^(CMD|ENTRYPOINT)\s+[^\[\s]", re.I | re.M)
 RUNTIME_FROM = re.compile(r"^FROM\s+.*\s+AS\s+runtime\s*$", re.I | re.M)
-SIMULATE_FLAGS = {"--dry-run", "-s", "--simulate", "--just-print"}
+# MKC-497: apt-get's flags that make an upgrade only simulate, download or print (no install).
+SIMULATE_FLAGS = {"--dry-run", "-s", "--simulate", "--just-print", "--no-act", "--recon",
+                  "-d", "--download-only", "--print-uris"}
+# apt-get options that take the next word as their value (`-o X`, `--option X`).
+VALUE_OPTIONS = {"-o", "--option", "-c", "--config-file", "-t", "--target-release",
+                 "--default-release", "-a", "--host-architecture"}
+# A `-o` setting that makes the run simulate or only download, whatever its value.
+NO_INSTALL_SETTINGS = {"apt::get::simulate", "apt::get::download-only"}
+UPGRADES = {"upgrade", "dist-upgrade", "full-upgrade"}
 
 
 def _runtime_stage(text: str) -> str | None:
@@ -63,9 +73,41 @@ def _run_commands(stage: str) -> list[list[list[str]]]:
     return [[cmd.split() for cmd in run.split("&&")] for run in runs]
 
 
+def _apt_options(words: list[str]) -> tuple[str | None, list[str]]:
+    """apt-get's sub-command (None if there is none) and the `-o` settings of its words."""
+    command: str | None = None
+    settings: list[str] = []
+    rest = iter(words[1:])
+    for word in rest:
+        if word in VALUE_OPTIONS:
+            value = next(rest, "")
+            if word in ("-o", "--option"):
+                settings.append(value)
+        elif word.startswith("--option="):
+            settings.append(word.removeprefix("--option="))
+        elif word.startswith("-o") and not word.startswith("--"):
+            settings.append(word[2:])
+        elif not word.startswith("-") and command is None:
+            command = word
+    return command, settings
+
+
+def _apt_subcommand(words: list[str]) -> str | None:
+    """The first word after `apt-get` that is neither an option nor an option's value."""
+    return _apt_options(words)[0]
+
+
 def _is_upgrade(words: list[str]) -> bool:
-    return (words[:1] == ["apt-get"] and "upgrade" in words and "-y" in words
-            and not SIMULATE_FLAGS & set(words))
+    """A real `apt-get upgrade`/`dist-upgrade`/`full-upgrade -y` run (MKC-497).
+
+    The sub-command counts, not any word `upgrade` (`apt-get install -y upgrade` fails); a
+    flag or `-o` setting that only simulates or downloads fails.
+    """
+    if words[:1] != ["apt-get"] or "-y" not in words or SIMULATE_FLAGS & set(words):
+        return False
+    command, settings = _apt_options(words)
+    keys = {setting.split("=", 1)[0].lower() for setting in settings}
+    return command in UPGRADES and not keys & NO_INSTALL_SETTINGS
 
 
 def _apt_run_ok(commands: list[list[str]]) -> bool:
@@ -147,7 +189,7 @@ def backend_problems(root: Path) -> list[str]:
     # MKC-494: update, upgrade and install in one RUN, in that order, before the lists go.
     if runtime is not None and not any(_apt_run_ok(cmds) for cmds in _run_commands(runtime)):
         found.append(f"{rel}: the runtime stage needs one RUN with 'apt-get update', then "
-                     "'apt-get upgrade -y' (no --dry-run/-s/--simulate/--just-print), then the "
+                     "'apt-get upgrade -y' (a real run: no simulate or download-only flag), then the "
                      "postgresql-client-17 install, then 'rm -rf /var/lib/apt/lists/*' "
                      "(Debian's security updates, before the image is scanned)")
     found += _ignore_problems(
