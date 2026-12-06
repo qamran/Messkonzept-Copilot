@@ -1,20 +1,90 @@
 # Lane C: Decision layer
 
-**Last updated:** 04.12.2026, 18:57
+**Last updated:** 06.12.2026, 23:14
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-46` (merged, PR #195) → `MKC-47` (merged, PR #255) → `MKC-48` (merged, PR #359) → `MKC-355` (merged, PR #429, `df72f06`) → `MKC-440` (merged, PR #451, `7a78596`) → `MKC-452` (now, wave 12)
-- **Branch and worktree:** `mkc-452-e8-form-422` in `mkc-lanes/lane-c`, cut from `main` `fd4a66d`; lane DB `mkc_lane_c`
+- **Tickets, in order:** `MKC-46` (merged, PR #195) → `MKC-47` (merged, PR #255) → `MKC-48` (merged, PR #359) → `MKC-355` (merged, PR #429, `df72f06`) → `MKC-440` (merged, PR #451, `7a78596`) → `MKC-452` (merged, PR #464, `26469cd`) → `MKC-58` (now, wave 15)
+- **Branch and worktree:** `mkc-58-embedding-comparison` in `mkc-lanes/lane-c`, cut from `main` `4046b9c`; lane DB `mkc_lane_c`
+- **Owns (MKC-58, wave 15 brief, ruling C-4):** the local provider block in `mkc/models/`; a new module (e.g. `mkc/eval/e7_embed.py`) rather than large edits in `e7.py` (lane D edits it too); the `e7` command's options in `cli.py` (append); the optional dependency group after the coordinator's go; tests; design section 18 rows from 243; ADR 004 (a pending note); the runbook; the backlog's MKC-58 entry; this file.
 - **Owns (MKC-452, wave 12 brief):** `backend/src/mkc/api/eval_sets.py`; new test files under `backend/tests/` (or the existing E8 form test files for added cases); the runbook's E8 form section; the backlog's MKC-452 entry; design section 18 rows 177–178 if used; this file.
 - **Owns (MKC-440, wave 12 brief):** `backend/src/mkc/api/eval_sets.py` (the answer write only); its tests (`backend/tests/` E8 form tests, new files welcome); this file; the backlog's MKC-440 entry; design section 18 for decisions 169–170. The four set files under `eval/e8/` stay byte-for-byte unchanged. The earlier tickets' grants follow.
 - **Owns (MKC-355, wave 11 brief):** `mkc.eval.e8_sets` (additive changes only); a new `backend/src/mkc/api/eval_sets.py`; one `include_router` line in `app.py`; one append block each in `config.py` and `.env.example`; a new page under `frontend/src/pages/` with `frontend/src/lib/evalSets.ts`, one route line and one nav link; tests in `backend/tests/eval/` and the frontend test files.
 - **Owns:** `mkc/decision/` and `tests/decision/`; in `mkc/models/providers.py`, new imports at the top (`cast`, `httpx2`, `langchain_core.decisions`, `TypeSafeClassifier`, `JsonValue`) plus, at the end, the constant `OPENROUTER_SYSTEM_ONE_BASE`, the subclass `_OpenRouterDecisionModel` and `build_decision_model`; one appended block each in `config.py` and `.env.example`. MKC-48 (coordinator's brief, wave 9): a new `mkc/eval/e8.py` and helpers named `e8_*`, their tests, `eval/` data for E8; `mkc/eval/runner.py`, `metrics.py`, `report.py` (lane A's MKC-31) only by appending, named in the PR body; the N4 fix in `mkc/models/replay.py` and `client.py` (ruling 7); in `providers.py`, `Callable` in the top import and `decision_http_client` after `classify_decision_error`; in lane B's `mkc/advisor/facts.py`, the three band reads of `apply_decisions`; the bands file's `COPY` and `ENV` lines in `backend/Dockerfile`; an appended `mkc eval e8` block at the end of `cli.py`
-- **Decision numbers:** 68–70 (wave 1; 70 not used), 96–98 (MKC-47), 124–126 (MKC-48), 149–151 (MKC-355), 169–170 (MKC-440), 177–178 (MKC-452)
+- **Decision numbers:** 68–70 (wave 1; 70 not used), 96–98 (MKC-47), 124–126 (MKC-48), 149–151 (MKC-355), 169–170 (MKC-440), 177–178 (MKC-452), 243–245 (MKC-58)
 
 ## In progress
 
-- `MKC-452` (`#452`), E8 form: 422 instead of 500 for anchors (PR #451 review notes 1–5). One Opus agent does the whole ticket (ruling 2). Red tests, the fix, the docs and the mutation pass are done; the gate passed, the branch is pushed and the PR is open; #452 and MKC-452.1 (`#463`) are `Testing`. Next: the review agent (Fable). No live call, no migration, no new dependency.
+- `MKC-58` (`#58`), embedding-model comparison (feature 80; wave 15 scope): a local multilingual embedding model through `EmbeddingClient` from an optional extra the image and CI do not install, and E7's comparison with one arm per embedding model, tested with fakes. The test agent's red tests are committed (see "Red tests (MKC-58)"); next: the development agent. No live call, no migration; the extra needs the coordinator's go before it enters `pyproject.toml` and `uv.lock`.
+
+### Coordinator rulings (lane brief MKC-58, 06.12.2026)
+
+Wave 15 shared lane brief, copied without local paths. Coordinator issue: MKC-525 (#525). Five lanes run at the same time (decision 200). The issues carry a "Wave 15 scope" line from the coordinator (06.12.2026): read the issue, not the backlog entry; every live run moves to MKC-365 (wave 17). Lane C: MKC-58 (#58), worktree `<lanes>/lane-c`, branch `mkc-58-embedding-comparison` cut from `main` `4046b9c`, lane DB `mkc_lane_c`, decision block 243–245. Mark unused numbers of the block "not used" in design section 18.
+
+**Rules (all lanes; AGENTS.md wins on anything not said here)**
+
+1. Read `AGENTS.md`, the lane file, the ticket (`gh issue view <n> -R qamran/Messkonzept-Copilot`) and the design rows it names.
+2. The lane file is the only restart file the lane writes. Switch its header to the new ticket in the first commit; copy the brief's rules and the lane's rulings into it; update it in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc, another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted; another one goes to the coordinator first.
+5. Commits: `MKC-<n>: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them). Check the `Refs:` owner is `qamran/`. Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: from the worktree's `backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_c uv run pytest <paths> -q -p no:cacheprovider`. Run only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1`.
+8. The gate queues: never run `bash scripts/pre_pr.sh` until the coordinator says this lane holds the gate slot. A docs-only gate needs no slot.
+9. Board: each agent moves only its own ticket and sub-issues; assign everything to `qamran`; use the coordinator's board helper (scratchpad `board.sh`).
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (the lane's block), the matching ADR, the runbook if behaviour it describes changes, and the backlog's entry for the ticket (its criteria synced with the amended issue).
+12. Shared files this wave (append-only, one block per lane with a comment naming the ticket): `config.py` and `.env.example` (A, H, M, D, G); `cli.py` (A, H, M; lane C's grant: the `e7` command's options); `models.yaml` and the `Role` literal in `mkc/models/types.py` (D only, one role). The coordinator resolves the expected text conflicts at merge time (decision 200 (4)).
+
+**Roles and order (decision 162)**
+
+1. Test agent: red acceptance tests for every success criterion and scope item, run and seen failing for the right reason, committed, the red head and counts recorded here. Never production code.
+2. Development agent: sub-issues only if the ticket has more than one separable item (otherwise "no sub-issues" with the reason here and in the PR body), each on the board, linked, assigned to `qamran`, `In progress`. Builds test-first until the red tests are green; changes a test agent's test only with a reason kept for the PR body. Updates docs and this file, then reports "ready for mutation".
+3. Test agent, mutation pass: about 20 hand mutants on the new production logic; gap tests for survivors that matter; tried/killed/survived recorded here; commit.
+4. Development agent, when the coordinator grants the gate slot: docs-fresh pass; `bash scripts/pre_pr.sh` once; PR body from the template into a draft file; `python scripts/pr_docs_report.py --body <file>`; both exit 0, then push, `gh pr create` (assignee `qamran`), ticket and sub-issues to `Testing`. Then one more lane-file commit recording the push, the PR opening time (GitHub `createdAt`) and `Testing`, the docs-only gate on it, push, body update and `python scripts/pr_docs_report.py --pr <n>`.
+
+**Standing rules learned in wave 14 (all lanes)**
+
+12. No local path in any committed file or PR body: never a Windows path (the user folder, the app-data folder, the repo folder) in a lane file, a doc or a PR body. Name the board helper only as "the coordinator's board helper (scratchpad `board.sh`)". `uv sync` prints the repo folder URL-encoded: before saving a PR body run the coordinator's body scrub (scratchpad `scrub.py`) on it and make sure it prints `left: 0`.
+13. Code that scores or reports a run checks how the run ended: a run stopped by a step, cost or wall limit, or by `model_unavailable`, is never scored as if it finished; the test agent writes a red test where a limit stops the run (PR #522 F1).
+14. After every gate: one lane-file commit recording the gate's pytest line, the push and the next step; then the docs-only gate, push, body update and `--pr <n>`.
+15. The coordinator merges `main` into the branch right before the gate when other PRs merged meanwhile (decision 200 (4)). Never merge `main` yourself; gate once after the merge.
+16. Mutation pass: about 20 mutants (10 for a small ticket) (decision 162). The test agent's red tests stay unchanged unless a reason goes in the PR body.
+
+**Lane C rulings (MKC-58, decisions 243–245)**
+
+- C-1. A local multilingual embedding model through `EmbeddingClient` (one provider appended in `mkc/models/`, granted), from an optional dependency group (e.g. `local-embeddings`) that the image (`uv sync --no-dev`, no extra) and CI do not install; the import is lazy, with a clear error saying how to install it. Pick a small, well-known multilingual model (e.g. `intfloat/multilingual-e5-small`); record the choice and reason as a decision. Ask the coordinator before adding it to `pyproject.toml`/`uv.lock`: the extra must not change what the image installs.
+- C-2. E7 gains the comparison: one arm per embedding model (the stored vectors depend on the model, so each arm needs its own index, in memory or a scratch table; no migration without asking), tested with fakes; the report shows each model's metrics side by side.
+- C-3. No live call; the comparison run and the ADR 004 choice move to MKC-365.
+- C-4. Grants: the provider block in `mkc/models/`, a new module (e.g. `mkc/eval/e7_embed.py`) rather than large edits in `e7.py` (lane D edits it too), the `e7` command's options in `cli.py` (append), the optional group after the coordinator's go, tests, design rows from 243, ADR 004 (a pending note), the runbook, the backlog's MKC-58 entry, `handoff/lane-c.md`.
+- C-5. Mutation pass: about 20 mutants.
+
+### Red tests (MKC-58)
+
+Three new files; no existing test changed (the E7 fixtures of `tests/eval/e7_fixtures.py` are imported, not edited). Command, from `backend/`:
+
+`DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_c uv run pytest tests/models/test_local_embeddings.py tests/models/test_local_embeddings_extra.py tests/eval/test_e7_embed.py -q -p no:cacheprovider` gives "15 failed, 2 passed in 15.94s".
+
+- `backend/tests/models/test_local_embeddings.py` (7, all red): without the extra (`sentence_transformers` hidden in `sys.modules`) `embed()` raises `ModelConfigError` naming `uv sync --extra local-embeddings` (red today on "no price for local:intfloat/multilingual-e5-small"); with a fake `SentenceTransformer` the local provider embeds through `EmbeddingClient` (texts unchanged and in order, 384-d floats, `model_id` `local:<name>`, EUR 0); a vector of another length is a `ModelError` but not a `ModelConfigError`; no model is built before the first `embed()`; a fresh interpreter importing `mkc.models.*`, `mkc.rag.embeddings`, `mkc.eval.e7`, `mkc.eval.e7_embed` and `mkc.cli` has no `sentence_transformers`, `torch` or `transformers` in `sys.modules` (red today: no `mkc.eval.e7_embed`); `LOCAL_MODEL` is `local`, `intfloat/multilingual-e5-small`, 384; `arm_embedder(settings, LOCAL_MODEL)` sends e5's `passage: ` and `query: ` prefixes and never Qwen's `Instruct:` line.
+- `backend/tests/models/test_local_embeddings_extra.py` (3): red `test_the_extra_names_the_local_package` (no `[project.optional-dependencies] local-embeddings` yet; it stays red until the coordinator's go adds the extra). Guards, green today: no `sentence-transformers`, `torch` or `transformers` in `project.dependencies`, any dependency group or another extra, and uv's default groups stay `dev`; no `uv sync` line in `backend/Dockerfile`, `.github/workflows/ci.yml` or `scripts/pre_pr.sh` has `--extra` or `--all-extras`.
+- `backend/tests/eval/test_e7_embed.py` (7, all red on the missing `mkc.eval.e7_embed`): on the seeded corpus with two fake arms (`fake/a` 1024-d, `fake/b` 384-d, rankings unlike the stored vectors), each arm's precision@k and recall@k by hand; each arm embeds every corpus text once, unprefixed, and the scored questions itself; the report (`suite` `e7_embed`, `embedding_models` in the caller's order, `models`, `set_sizes`, flat `<model id>.precision@<k>` / `.recall@<k>`) writes through `write_report` and its Markdown names both models; an arm that fails on its documents or on its second query is never scored as finished (the run raises the `ModelError`, or that arm's metrics are all None and the report names it); the run changes no `public` column and no `chunk` row.
+
+### Pinned interfaces (MKC-58)
+
+- `EmbeddingClient.from_settings(settings, provider="local", model=<name>, dim=<d>)` selects the local provider; `sentence_transformers` is imported only when the first `embed()` builds the model; without it, `ModelConfigError` with `uv sync --extra local-embeddings`. The local provider costs EUR 0 and returns `model_id` `local:<name>`; it encodes the texts as given (the arm adds the prefixes). The tests use `Settings(model_mode="live")`.
+- `mkc.eval.e7_embed`: `LOCAL_MODEL` (an `EmbeddingModel`: provider `local`, `intfloat/multilingual-e5-small`, 384); `arm_embedder(settings, model)` (`embed(texts)`, `embed_query(question)`); `run_e7_embed(session, questions, *, split, arms)` with `arms` a mapping of model id to embedder; `e7_embed_report(result) -> dict` (suite `e7_embed`, not `e7`, so the latest E7 report stays the retrieval report).
+- The fake `SentenceTransformer(name)` has `encode(sentences, **kwargs)` returning lists of floats; the provider converts each row to `float`s (a real one returns a numpy array).
+- Not pinned: the `mkc eval e7` options (the development agent's, ruling C-4), the arms' metrics beyond vector-only ranking, cases, notes and spend.
+
+### Questions for the coordinator (MKC-58, test agent)
+
+1. `EmbeddingClient` refuses a model without a price, and `Provider` drives `contract_models` and `prices` in `models.yaml`, which is lane D's only this wave. A `local` provider needs either a `models.yaml` entry (lane D's file) or a cost-free path in `EmbeddingClient` that keeps `local` out of `PROVIDERS`. The tests pin only "EUR 0 and `local:<name>`".
+2. `EmbeddingClient` is live-only and `Settings.model_mode` defaults to `replay`. Should the local provider also need `MKC_MODEL_MODE=live` (assumed; the tests set it)?
+3. The library is `sentence-transformers` and the extra name `local-embeddings` (a `[project.optional-dependencies]` extra, so `uv sync --extra local-embeddings`), not a dependency group (`uv sync --group`). Both are assumptions.
+4. The ticket's success line says "vs Gemini embeddings", but ADR 004 records that the guardrail refused `google/gemini-embedding-001` and the product's model is `qwen/qwen3-embedding-8b` (decision 71). The tests take any model ids; the baseline arm is assumed to be `EMBEDDING` (Qwen).
+5. Per arm only vector ranking is pinned; hybrid per arm would need the keyword side and fusion in memory.
+
+### MKC-452 (merged, PR #464, merge commit `26469cd`)
 
 ### Coordinator rulings (MKC-452, 04.12.2026)
 
@@ -605,7 +675,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. MKC-452: the review agent (Fable) on the open PR. MKC-440 merged on 04.12.2026 as `7a78596` (PR #451). MKC-355 merged on 03.12.2026 as `df72f06` (PR #429); MKC-440 is its follow-up for the duplicate `verified` key.
+1. MKC-58: the development agent builds the local provider and `mkc.eval.e7_embed` against the red tests, after the coordinator's answers to the test agent's questions (the extra in `pyproject.toml` needs the coordinator's go).
+1. Done (MKC-452 merged as `26469cd`, PR #464), kept for the record: MKC-452: the review agent (Fable) on the open PR. MKC-440 merged on 04.12.2026 as `7a78596` (PR #451). MKC-355 merged on 03.12.2026 as `df72f06` (PR #429); MKC-440 is its follow-up for the duplicate `verified` key.
 2. Done (MKC-48 merged as `004a612`), kept for the record: MKC-48: PR #359; review round 1 FAIL (two stale doc lines, note N1), fixes in this round; then the re-check. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. MKC-317's two facts have their `stated` items (`6baaabe`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
 3. **For MKC-51 (review N3):** `retrieve(..., guard=)`: a guard that raises fails the whole retrieval, and chunks have no "unchecked" state. MKC-51 binds the guard and decides this, by the same rule as B1 (a failed guard is shown as not run, never as clean).
@@ -617,6 +688,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **06.12.2026 23:14** Test agent (MKC-58): header switched to MKC-58; the wave 15 brief's rules, standing rules and lane C's rulings copied in. Red tests committed in `backend/tests/models/test_local_embeddings.py`, `backend/tests/models/test_local_embeddings_extra.py` and `backend/tests/eval/test_e7_embed.py`: "15 failed, 2 passed in 15.94s" (the 2 are the extra's guards). Not pushed.
 
 - **04.12.2026 18:57** Agent (MKC-452): the gate on `65f0a33`: "3858 passed, 5 skipped, 24 deselected, 6 warnings", "pre-PR gate: all steps passed"; pushed, PR opened (assigned `qamran`, created 17:56:48Z = 18:56 local); #452 and #463 set to `Testing`.
 
