@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 05.12.2026, 13:55
+**Last updated:** 06.12.2026, 10:58
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -143,6 +143,8 @@ This is the living status document. It is updated whenever a decision is made or
 - **Decision 162** (coordinator, wave 11; the user's choice of 03.12.2026): the test agent's mutation pass runs on the finished branch before its first push, so a ticket needs one gate, one push and one CI run for its first version; about 20 mutants; no pass for a docs-only or single-check-script ticket. In AGENTS.md and ADR 005.
 - **Wave 11 done (04.12.2026; coordinator log MKC-401 #401):** MKC-396, MKC-391, MKC-39, MKC-52, MKC-355, MKC-43, MKC-32, MKC-431 and MKC-33, each merged after a docs-drift pass and a review PASS; decisions 142–163 used, none unused. No live model call in the wave; spend EUR 0. Follow-ups: MKC-402 (PR #400's round 3 notes) and, from the wave 11 reviews, MKC-436 (evaluation runners before the live run), MKC-437 (E5), MKC-438 (public demo), MKC-439 (CI, workflow checks, production settings) and MKC-440 (E8 form), opened 04.12.2026. **Next:** wave 12 per the backlog's "Roadmap by wave".
 - **Wave 12 done (05.12.2026; coordinator issue MKC-442 #442):** MKC-439, MKC-402, MKC-448, MKC-440, MKC-436, MKC-457, MKC-452, MKC-437, MKC-438, MKC-392, MKC-393 and MKC-394, one ticket at a time, each merged after a docs-drift pass and a Fable review PASS and deployed; decisions 164–193 used, 166, 167, 168, 170, 177, 178 and 187 not used. No live model call in the wave; spend EUR 0. The user (05.12.2026): development first, nothing dropped, all evals at the end, so MKC-34 (E6) and MKC-35 (CI eval gate) moved to the eval wave. Follow-ups MKC-485 to MKC-488 and MKC-490. Details: section "Wave 12 (coordinator issue MKC-442)" and the ticket sections after it. **Next:** wave 13 (hardening: MKC-494, MKC-485, MKC-486, MKC-487, MKC-488, MKC-490), then waves 14–18 per the backlog's "Roadmap by wave".
+- **Wave 13 started (05.12.2026; coordinator issue MKC-495 #495):** hardening. MKC-492 (a hotfix found by PR #491's image scan, PR #493), MKC-494 (PR #496, decisions 194–196) and MKC-485 (PR #498, 197–199) were built one ticket at a time; from 06.12.2026 five lanes ran at once (decision 200): MKC-486 (PR #503, 201), MKC-490 (PR #505, 210–212) and MKC-497 (PR #504, 213–214, the follow-up of MKC-494) are merged, each after a docs-drift pass and a Fable review PASS, and deployed; MKC-487 (lane A, 204–206) and MKC-488 (lane B, 207–209) are the wave's last tickets. No live model call in the wave; spend EUR 0. Details: section "Wave 13 (coordinator issue MKC-495)" and the ticket sections after it. **Next:** MKC-487, MKC-488 and the wave 13 coordinator PR, then wave 14 per the backlog's "Roadmap by wave".
+- **Decision 200** (coordinator, wave 13; the user's choice of 05.12.2026 19:33): full throttle. Up to five parallel lanes again, replacing the one-ticket-at-a-time rule of 03.12.2026; local gates queue one at a time; reviews and merges stay one at a time, each deployed. At each merge turn the coordinator merges `main` into the next PR (the lanes' rows in design section 18 and the backlog conflict), keeps both sides in number order, reruns the full gate there and updates the body. In ADR 005; AGENTS.md never stated one ticket at a time, so it is unchanged.
 
 ## Key documents
 
@@ -162,7 +164,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of 193 decision numbers, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178 and 187 not used, is in design doc section 18)
+## Decisions so far (summary; the full log of decision numbers 1–203 and 210–215, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203 and 215 not used, is in design doc section 18; 204–209 come with MKC-487 and MKC-488)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -212,12 +214,18 @@ This is the living status document. It is updated whenever a decision is made or
   - public demo (182–184): the limiter's table stays bounded (corrects 156 (1)); the examples load apart from the catalogue; a sixth demo site that no rule fits
   - legal reasons and "ask why" (185–186, 191–193): the prompt is read before any spend; daemon threads for the pool (amends 135 (2)); a bounded excerpt per passage; the query from the recommended concepts (amends 128); a definitions list ranks last
   - review and rule pages (188–190): invalid records listed and revised in `/review` (amends 141); the whole body in the record view; the sign-in bounce keeps the page and the rule page names its sender
+- **Wave 13 decisions so far (194–201, 210–214; 202, 203 and 215 not used; 204–209 come with MKC-487 and MKC-488):**
+  - process: full throttle, up to five parallel lanes, gates queued, the coordinator's merge turn (200)
+  - image scan (194–196, 213–214): the published image's runtime stage is never cached; `check_containers.py` reads the runtime stage's apt `RUN`, then `apt-get`'s sub-command after shell-unquoting (amends 195 (2)); the runtime stage is the last stage (amends 195 (1)); the frontend image is not scanned (never pushed or deployed)
+  - public demo (197–199): the limiter cleans once per window, at most two windows' clients (corrects 182); Traefik's service keeps the visitor's address (`externalTrafficPolicy: Local`); the examples alert names only its own failure
+  - E9 (201): E9 imports the harness's refusal set, so `reply_call_cap` counts (amends 107 (3) and 179 (5))
+  - legal-reasons excerpt (210–212): blank text gives an empty excerpt; only a heading line is left out; a linear sentence split (narrows and corrects 191 (1))
 - **Budgets:** LLM €20–30; user verification 10–12 h.
 - **Feature list:** 82 features across Phases 0–8, plus a deferred list. **Phase 6 is the submittable release;** RAG and the decision layer follow in Phase 7.
 
 ## Decision numbers per lane
 
-Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24; wave 5: none; wave 6: none; wave 7: none; wave 8: 113; wave 9: 117, 120 and 130; wave 10: none; wave 11: none; wave 12: 166, 167, 168, 170, 177, 178 and 187).
+Parallel lanes write the design doc's decision log at the same time, so each lane uses only its block (decision 61). Unused numbers are marked "not used" at the wave's end (wave 1: 67, 70 and 73; wave 2: none, 75 reserved for lane A2's MKC-24; wave 3: none; wave 4: none, 75 used by MKC-24; wave 5: none; wave 6: none; wave 7: none; wave 8: 113; wave 9: 117, 120 and 130; wave 10: none; wave 11: none; wave 12: 166, 167, 168, 170, 177, 178 and 187; wave 13 so far: 202, 203 and 215).
 
 | Numbers | Owner | Wave |
 |---|---|---|
@@ -276,7 +284,13 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 185–187 | lane D, ask why prompt first and the pool's shutdown (MKC-392); 187 not used | 12 |
 | 188–190 | lane B, review and rule pages (MKC-393) | 12 |
 | 191–193 | lane D, legal reasons short and specific (MKC-394) | 12 |
-| 194– | later tickets: the coordinator assigns a block when a ticket starts | 13 |
+| 194–196 | lane G, image scan follow-ups (MKC-494) | 13 |
+| 197–199 | lane F, public demo per-visitor rate limit (MKC-485) | 13 |
+| 200 | coordinator (full throttle, MKC-495) | 13 |
+| 201–203 | lane H, E9 counts the per-reply cap's refusals (MKC-486); 202 and 203 not used | 13 |
+| 210–212 | lane D, legal-reasons excerpt edge cases (MKC-490) | 13 |
+| 213–215 | lane G, upgrade rule gaps (MKC-497); 215 not used | 13 |
+| 216– | later tickets: the coordinator assigns a block when a ticket starts | 14 |
 
 ## Open items
 
@@ -843,7 +857,7 @@ User choices:
   - the runbook's "Public demo": the per-replica limit, Traefik must replace `X-Forwarded-For`, the two-network check in four steps
 - **Production check (04.12.2026):** `/api/public/examples` serves six examples; the sixth, `berlin-heat-pump-modul1`, ends `none`. Two-network check (21:38:44–21:39:30): from the PC 120 × 200 and 1 × 429; from the VM 429; with a spoofed `X-Forwarded-For` 429. The API does not see visitors' addresses (k3s ServiceLB), so all public visitors share one bucket: safe (a visitor's own header opens no bucket), but one busy visitor can hold the demo at 429 for a minute.
 - **Mutation pass (decision 162):** 12 tried, 9 killed, 3 survived (2 equivalent, 1 near-equivalent); no gap test, no bug.
-- **Follow-up:** MKC-485 (a per-visitor rate limit, PR #472 notes 4 and 6–8).
+- **Follow-up:** MKC-485 (a per-visitor rate limit, PR #472 notes 1, 3, 7 and 8).
 - **LLM spend (MKC-438):** EUR 0 (no model call). No migration, no new dependency.
 
 ## Ask why prompt first, legal-reasons pool shutdown (MKC-392)
@@ -880,3 +894,72 @@ User choices:
 - **Mutation pass (decision 162):** 12 tried, 7 killed, 5 survived; after five gap tests 12 killed; no bug.
 - **Follow-ups:** MKC-490 (review notes 1, 3 and 5: excerpt edge cases); note 4 and two live checks (a definitions list cut instead of shown third; the sentence split on the real corpus) are on #365. Checked on fixtures only; MKC-365 checks it live.
 - **LLM spend (MKC-394):** EUR 0 (no model call). No migration, no new setting, no new dependency.
+
+## Wave 13 (coordinator issue MKC-495)
+
+- **State (06.12.2026):** six tickets merged, each after a docs-drift pass and a Fable review PASS: MKC-492 (PR #493), MKC-494 (PR #496), MKC-485 (PR #498), MKC-486 (PR #503), MKC-490 (PR #505) and MKC-497 (PR #504); their sections follow. MKC-492 to MKC-485 ran one ticket at a time; from 06.12.2026 08:28 five lanes ran at once (decision 200): MKC-486 (H), MKC-487 (A), MKC-488 (B), MKC-490 (D) and MKC-497 (G), all cut from `main` `b01c0d7`. Decisions so far 194–201 and 210–214 (202, 203 and 215 not used). No live model call, no spend.
+- **Merge turn (decision 200 (4)):** every lane adds rows to design section 18 and the backlog, so each merge conflicted the other open PRs. The coordinator merged `main` into the next PR at its turn and reran the full gate there: PR #505 at `1a70ee0` (4067 passed, 5 skipped, 24 deselected, 7 warnings), PR #504 at `4fc9599` (4089 passed, 5 skipped, 24 deselected, 7 warnings) and again at `dc5b0c4`.
+- **Next:** MKC-487 (lane A, decisions 204–206) and MKC-488 (lane B, 207–209), then this wave's coordinator PR closes #495; then wave 14 per the backlog's "Roadmap by wave".
+
+## Backend image takes Debian's security updates (MKC-492)
+
+- **State (05.12.2026):** done (lane G, built by the coordinator as the lane's development agent; wave 13): PR #493 merged 13:23 as `918fa92` and deployed (`cd` run 47519364766: `success`; production `/api/version` reports `918fa92`); branch `mkc-492-image-security-updates`, no sub-issues, no decision number (a fix that keeps the scan's rule). Found by PR #491's `image` job (run 47500343816). Review round 1 FAIL (the lane file did not record the PR or `Testing`), round 2 PASS (Fable).
+- **What changed:** the backend image's runtime stage runs `apt-get update && apt-get upgrade -y && apt-get install ...` in one layer, so a pinned base image that lags a Debian security fix no longer fails the scan. The newest `python:3.12-slim-trixie` digest still shipped OpenSSL 3.5.9 (nine High CVEs, fixed in 3.5.10-1~deb13u1 in trixie-security); in the built image `dpkg -l` shows `libssl3t64` and `openssl` 3.5.10-1~deb13u1. `scripts/check_containers.py` refuses a runtime stage without the upgrade (red first on the old Dockerfile).
+- **No mutation pass:** a Dockerfile line and one check script (decision 162).
+- **Follow-up:** MKC-494 (PR #493 review notes 1–5).
+- **LLM spend (MKC-492):** EUR 0 (no model call).
+
+## Image scan follow-ups (MKC-494)
+
+- **State (05.12.2026):** done (lane G, wave 13): PR #496 merged 15:11 as `268e351` and deployed (`cd` run 47529147177: `success`; production `/api/version` reports `268e351`); branch `mkc-494-image-scan-followups`, no sub-issues (one check per item); decisions 194–196, none unused. PR #493 review notes 1–5. Review PASS in round 1 (Fable).
+- **What changed:**
+  - the published backend image is built without a cached apt layer: both backend build-push steps in `ci.yml` (`image` and `publish`) set `no-cache-filters: runtime` and keep `cache-from`; `check_workflows.py` (`build_cache_problems`) holds it (decision 194). CI run 47527987256's `image` job ran the runtime apt step on amd64 and arm64 while the builder's `uv sync` was `CACHED`; `publish` on `main` rebuilt it too. ADR 002 names the trade-off: the image depends on the build day; the SHA tag fixes what runs
+  - `check_containers.py`'s MKC-492 rule reads the runtime stage's apt `RUN` (update, upgrade, install, lists removed, in order); the review's false passes fail and `apt-get -y upgrade` passes (decision 195)
+  - the frontend image is not scanned: built only by Compose, never pushed or deployed; production's frontend is Vercel's build (decision 196; ADR 002, the runbook's "Image scan and security updates")
+- **Mutation pass (decision 162):** 20 tried, 19 killed after 7 gap tests; W4 equivalent; no bug.
+- **Follow-up:** MKC-497 (review notes 1, 3 and 5).
+- **LLM spend (MKC-494):** EUR 0 (no model call).
+
+## Public demo: per-visitor rate limit (MKC-485)
+
+- **State (05.12.2026):** done (lane F, wave 13): PR #498 merged 16:30 as `b01c0d7` and deployed (`cd` run 47536643238: `success`; production `/api/version` reports `b01c0d7`); branch `mkc-485-demo-rate-limit`, no sub-issues; decisions 197–199, none unused. MKC-438's two-network check and PR #472 review notes 1, 3, 7 and 8. Review PASS in round 1 (Fable).
+- **What changed:**
+  - the limiter cleans its table at most once per window; the table holds at most two windows' clients (decision 197, corrects 182 (1) and (2); the MKC-438 line above, "every window that is over is dropped" on each new window, no longer holds). One MKC-438 test's bound went from one window to two (reason in the PR body)
+  - `deploy/vm/traefik-config.yaml`, a k3s `HelmChartConfig`, sets `externalTrafficPolicy: Local` on Traefik's service, so the API sees each visitor's address; `check_helm.py` refuses the file without it (decision 198; row 156 (5) points to it)
+  - the examples alert names only its own failure (decision 199); rows 155, 157 and 182 point to 183, 184 and 197; a test pins the examples cache's expiry from before `compute`
+  - the runbook's "Public demo": the two-window bound, why `MKC_TRUSTED_PROXIES` stays right, the Traefik apply step and its undo
+- **Production check (05.12.2026):** the user installed the manifest on the VM (18:16–18:19; `externalTrafficPolicy` `Local`, `/health`, `/api/public/comparison` and the Vercel `/demo` 200 after it). Two-network check: from the PC 18:20:12–18:21:10, 120 × 200 and 1 × 429, then 429 with a spoofed `X-Forwarded-For`; from the VM, a request every 5 s from 18:19:34 to 18:22:35, 36 × 200, including every one after the PC's 429. Each visitor is counted apart.
+- **Mutation pass (decision 162):** 20 tried, 18 killed, 2 survived (both equivalent); no gap test, no bug.
+- **LLM spend (MKC-485):** EUR 0 (no model call). No migration, no new dependency.
+
+## E9 counts the per-reply cap's refusals (MKC-486)
+
+- **State (06.12.2026):** done (lane H, wave 13): PR #503 merged 09:10 as `64a81bb` and deployed (`cd` run 47626495168: `success`; production `/api/version` reports `64a81bb`); branch `mkc-486-e9-reply-cap-refusals`, no sub-issues (one item needs code); decision 201, 202 and 203 not used. PR #468 review notes 1 and 2. Review PASS in round 1 (Fable).
+- **What changed:**
+  - `mkc.eval.e9` imports `REFUSALS` from `mkc.harness.tools` and keeps no copy, so `refused` counts `reply_call_cap` and any later refusal code; a test fails when the sets differ, another counts the stored refusals of a real capped run (decision 201, amends 107 (3) and 179 (5))
+  - a repo test drives a `reply_call_cap` refusal through the worker's real `Tracer.span_tool` and reads the `run_log` rows back; green on the old code, its red-first evidence two recorded sabotage runs
+- **Mutation pass (decision 162):** 10 tried, 9 killed, 1 survived; after one gap test 10 killed; no bug.
+- **For the next E9 report (review note 4):** `refused` now includes `reply_call_cap`, so it is not comparable on `refused` with `eval/reports/011220262123-e9` when a run hits the cap.
+- **LLM spend (MKC-486):** EUR 0 (no model call). No migration, no new dependency.
+
+## Legal-reasons excerpt edge cases (MKC-490)
+
+- **State (06.12.2026):** done (lane D, wave 13): PR #505 merged 10:20 as `7e77bf2` and deployed (`cd` run 47632549834: `success`); branch `mkc-490-excerpt-edge-cases`, no sub-issues (one function's edge cases); decisions 210–212, none unused; row 191 points to them. PR #489 review notes 1, 3 and 5. Review PASS in round 1 (Fable).
+- **What changed (`mkc.rag.excerpt`):**
+  - blank text (whitespace only, no-break spaces included) gives an empty excerpt, whatever its length (decision 210, narrows 191 (1))
+  - only a first line with a chunk heading's shape (read from `mkc.rag.chunking`'s own patterns) is left out of the sentences, so a preamble chunk keeps its first line (decision 211, corrects 191 (1))
+  - the sentence split is linear: the review's 91,200-character text took 15.54 s before, 0.008 s now; one change kept: a period right after a line break now ends a sentence (decision 212)
+- **Mutation pass (decision 162):** 16 tried, 12 killed, 4 survived; after 7 gap tests 16 killed; no bug.
+- **Review notes (non-blocking):** six, among them decision 212 (1)'s "do not overlap" (the stretches can overlap by a bounded amount) and the 8 s kill in the timed tests also covering the child's start-up.
+- **LLM spend (MKC-490):** EUR 0 (no model call); checked on fixtures. No migration, no new setting, no new dependency.
+
+## Upgrade rule gaps (MKC-497)
+
+- **State (06.12.2026):** done (lane G, wave 13): PR #504 merged 10:49 as `211cbe2`; branch `mkc-497-upgrade-rule-gaps`, no sub-issues (one check script and one runbook bullet); decisions 213 and 214, 215 not used. PR #496 review notes 1, 3 and 5. Review round 1 FAIL (F1 `-o=<setting>`, F2 quoted or escaped flags, F3 long options in another case passed; F4 shell forms beside `|| true` not listed), fixed red first; round 2 PASS (Fable).
+- **What changed:**
+  - `check_containers.py`'s upgrade rule reads `apt-get`'s sub-command after shell-unquoting the words: only `upgrade`, `dist-upgrade` or `full-upgrade` with `-y` passes; simulate, download-only, stop, help and version flags (long options in any case), clusters of short flags and the matching `-o` settings fail; `apt-get install -y upgrade` fails (decision 213, amends 195 (2); known limits in (4))
+  - the runtime stage must be the backend Dockerfile's last stage; an indented `FROM` counts (decision 214, amends 195 (1))
+  - the runbook says what to do when the scan fails on a package with a fix: rerun, bump the base digest in both stages, or wait; never lower `--fail-on`
+- **No mutation pass:** one check script (decision 162).
+- **Review notes (non-blocking, round 2):** sense prefixes on long options (`--with-simulate`) and a continuation inside a word pass; a shell comment inside the `RUN` passes; `DEBIAN_FRONTEND=noninteractive apt-get upgrade -y` is refused.
+- **LLM spend (MKC-497):** EUR 0 (no model call). No migration, no new dependency.
