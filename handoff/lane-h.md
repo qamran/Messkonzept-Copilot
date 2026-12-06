@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 18:01
+**Last updated:** 06.12.2026, 18:16
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-35` (`#35`), the CI eval gate (feature 50, decision 55). `#35` is Testing and assigned to `qamran`; PR #518 opened on 06.12.2026 at 17:16 (GitHub `createdAt` 16:16:34Z), assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-35)" below); the development agent's build is complete; the test agent's mutation pass is done ("Mutation pass (MKC-35)" below: 39 tried, 36 killed, 3 survived, none that matters). Ruling H16 (a step-level `if:` is refused) is built at `053572b`. The coordinator merged `main` in twice: `fffadfb` (PR #517) and `666fac5` (PR #516, MKC-54). The last pushed full gate: `15c75d9`, "4438 passed, 5 skipped, 31 deselected, 7 warnings in 723.09s (0:12:03)"; the gate on the head after `666fac5` runs next (the log below has its result). Next: the coordinator's drift check and the Fable review.
+- `MKC-35` (`#35`), the CI eval gate (feature 50, decision 55). `#35` is Testing and assigned to `qamran`; PR #518 opened on 06.12.2026 at 17:16 (GitHub `createdAt` 16:16:34Z), assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-35)" below); the development agent's build is complete; the test agent's mutation pass is done ("Mutation pass (MKC-35)" below: 39 tried, 36 killed, 3 survived, none that matters). Ruling H16 (a step-level `if:` is refused) is built at `053572b`. The coordinator merged `main` in twice: `fffadfb` (PR #517) and `666fac5` (PR #516, MKC-54). Current full gate on `29593ce` (after `666fac5`): "4516 passed, 5 skipped, 31 deselected, 7 warnings in 774.97s (0:12:54)", "pre-PR gate: all steps passed"; `29593ce` is pushed. Next: the coordinator's drift check and the Fable review.
 - `MKC-486` (`#486`) is done: PR #503 was merged on 06.12.2026 at 09:10 (merge commit `64a81bb`, GitHub `mergedAt` 08:10:26Z). Its record is under "Done: MKC-486 (PR #503)" below.
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
 - `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`). Its record is under "Done: MKC-33" below.
@@ -29,7 +29,7 @@ Rules (all lanes; AGENTS.md wins on anything not said here):
 6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
 7. Tests: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_h uv run pytest <paths> -q -p no:cacheprovider`. Run only the tests you need; the full suite runs in the gate. Never set `PRE_PR_FULL=1`.
 8. Never run `bash scripts/pre_pr.sh` until the coordinator says lane H holds the gate slot. A docs-only gate (only `.md` outside `backend/` changed since the last fully passing gate) needs no slot.
-9. Board: each agent moves only its own ticket and sub-issues; assign everything to `qamran`. Board helper: `bash C:/Users/qamra/AppData/Local/Temp/claude/s/847076706189/scratchpad/board.sh <issue> "<Status>"`.
+9. Board: each agent moves only its own ticket and sub-issues; assign everything to `qamran`. Board helper: the coordinator's board helper (scratchpad `board.sh`), `board.sh <issue> "<Status>"`.
 10. Questions go to the coordinator in the final report; never ask the user.
 11. Docs: plain English, short sentences. A changed decision updates design section 18 (block 219–221), the matching ADR if any, the runbook if behaviour it describes changes, and the backlog's entry for MKC-35 (sync its criteria with the amended issue).
 12. Shared files this wave (append-only, one block per lane with a comment naming the ticket): `backend/src/mkc/config.py` and `.env.example` (one block each); `backend/src/mkc/cli.py` (H appends its gate command at the end of the file or right after the last eval command, and never shares a last line with another command). The coordinator resolves the expected text conflicts at merge time (decision 200 (4)).
@@ -131,6 +131,7 @@ Six new files (82 tests). Command (from `backend/`, lane DB): `DATABASE_URL=post
   - The coordinator merged `main` (PR #517, merged at 17:03 as `77b7d25`) into the branch: `fffadfb` (committed 17:21, not pushed); conflicts only in design section 18 (kept 219 to 221, then 228 to 230) and `check_workflows.py`'s docstring (both paragraphs kept). The PR body's `ci.yml` bullet and this file's note (3) now say so; the gate waits for the slot.
   - Full gate on `15c75d9` (after the merge `fffadfb`): "4438 passed, 5 skipped, 31 deselected, 7 warnings in 723.09s (0:12:03)", "pre-PR gate: all steps passed". Pushed `e675878..15c75d9`, so `fffadfb` is pushed; PR #518 body updated; `pr_docs_report.py --pr 518` exit 0.
   - The coordinator merged `main` (PR #516, MKC-54, merged as `f644253`) into the branch: `666fac5` (not pushed yet). Append-only conflicts in `.env.example`, `config.py`, `cli.py`, the runbook and design section 18; both sides kept, MKC-35's block first (rows 219 to 224, then 228 to 230). The full gate runs on the head with this line.
+  - Full gate on `29593ce` (after the merge `666fac5`): "4516 passed, 5 skipped, 31 deselected, 7 warnings in 774.97s (0:12:54)", "pre-PR gate: all steps passed". Pushed `c280fe7..29593ce`; PR #518 body updated; `pr_docs_report.py --pr 518` exit 0. Rule 9 names the coordinator's board helper without a local path (review note on PR #516).
 
 ## Done: MKC-486 (PR #503)
 
