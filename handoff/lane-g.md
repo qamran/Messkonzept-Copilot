@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 14: MKC-60 monthly restore test; MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 06.12.2026, 15:24
+**Last updated:** 06.12.2026, 15:25
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -42,7 +42,7 @@ Lane G rulings:
 
 ## In progress
 
-### MKC-60 (`#60`, `In progress`; red head `1195e35`, the development agent next)
+### MKC-60 (`#60`, `In progress`; red head `9e14f522`, the development agent next)
 
 #### Red tests (MKC-60, test agent)
 
@@ -53,7 +53,7 @@ Lane G rulings:
 - Same file, with Docker (the real `restore_backup.sh`, a fake bucket on 127.0.0.1): the latest `nightly/mkc-<UTC>.sql.gz` is picked and is the only download (older and junk names serve a non-dump), restored and passes; the output names the object and each table's count, never the row sentinel or the token; the download and the container are gone; a dump without a minimums table fails naming it; a dump with a bad `COPY` row fails without the row's value. psql's error context quotes that value: checked by hand, `restore_backup.sh` on that dump prints the sentinel twice today.
 - **Fixture dump:** a synthetic plain-SQL file in pg_dump's shape (`CREATE SCHEMA public;`, `CREATE TABLE`, `COPY ... FROM stdin`), gzipped in the test. Not made with `pg_dump`: it is not on this PC's `PATH`, and the CI runner's client may not match the pg17 server. Checked by hand: `restore_backup.sh` restores it (`gold_item|2`, `messkonzept|3`, exit 0).
 - **Docker tests** are skipped only when no Docker daemon answers and `CI` is unset. CI's `backend` job has no `container:`, so they run there and pull `pgvector/pgvector:pg17`.
-- **Red commits:** `1195e35` (the two test files and this file; 909 insertions, 10 deletions, over 200 lines: disclose in the PR body); the gap commit after the advisor's review (G4's alert, the restore folder, the requests asked for). **Red run** on `1195e35`: `48 failed, 3 passed, 5 errors in 1.84s`; after the gap tests: `51 failed, 3 passed, 5 errors in 1.70s`. Every failure is a missing file: `restore-test.yml missing` (31), `check_workflows.py must name a missing restore-test.yml` (1), `scripts/check_restore_counts.py missing` (9), `scripts/restore_minimums.txt missing` (9), `scripts/restore_test.sh missing` (6). The 5 errors are the five happy-path tests: their module fixture runs the missing script. Passing (3): the guards `test_the_head_passes_the_workflow_check`, `test_the_read_secret_in_ci_is_refused` and `test_the_read_secret_in_a_new_workflow_is_refused`.
+- **Red commits:** `1195e35` (the two test files and this file; 909 insertions, 10 deletions, over 200 lines: disclose in the PR body); `9e14f522`, the gap commit after the advisor's review (G4's alert, the restore folder, the requests asked for; 76 insertions, 13 deletions). **Red run** on `1195e35`: `48 failed, 3 passed, 5 errors in 1.84s`; after the gap tests: `51 failed, 3 passed, 5 errors in 1.70s`. Every failure is a missing file: `restore-test.yml missing` (31), `check_workflows.py must name a missing restore-test.yml` (1), `scripts/check_restore_counts.py missing` (9), `scripts/restore_minimums.txt missing` (9), `scripts/restore_test.sh missing` (6). The 5 errors are the five happy-path tests: their module fixture runs the missing script. Passing (3): the guards `test_the_head_passes_the_workflow_check`, `test_the_read_secret_in_ci_is_refused` and `test_the_read_secret_in_a_new_workflow_is_refused`.
 - **Command:** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_workflow_checks_60.py tests/test_restore_test_60.py -q -p no:cacheprovider`. `uv run ruff check` and `ruff format --check` on both files pass.
 
 #### Pinned interfaces (MKC-60; the development agent may change one with a reason in the PR body)
@@ -678,6 +678,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **06.12.2026 15:25** Test agent (MKC-60): red head `9e14f522` (15:24:55); the red run on it: `51 failed, 3 passed, 5 errors in 2.48s`. Not pushed.
 - **06.12.2026 15:24** Test agent (MKC-60): gap tests after the advisor's review: a failed restore fails the job (no `continue-on-error`, no `if:` or `||` on the script step, the job's `if:` exactly the home guard), `MKC_RESTORE_DIR` holds the dump while `docker` runs, the failed listing and download tests prove the requests, only the latest dump is downloaded; `${{ always() }}` accepted. Red run: `51 failed, 3 passed, 5 errors in 1.70s`. Not pushed.
 - **06.12.2026 15:21** Test agent (MKC-60): red commit `1195e35` (15:21:25); the red run on it: `48 failed, 3 passed, 5 errors in 1.84s`. Not pushed.
 - **06.12.2026 15:20** Test agent (MKC-60): red tests written: `backend/tests/test_workflow_checks_60.py` and `backend/tests/test_restore_test_60.py`, `48 failed, 3 passed, 5 errors in 5.30s`, every failure a missing file; this file's header switched to MKC-60 with the brief's rules and rulings G1–G8; MKC-497's state moved to its history section below.
