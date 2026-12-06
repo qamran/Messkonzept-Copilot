@@ -25,7 +25,7 @@ from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session, sessionmaker
 
 from tests.catalogue.shelf import B11, BERLIN, CODE_A, CONDITION, HASH, S35, SACHSEN
-from tests.mcp_server.conftest import DRAFT_TITLE, OPERATORS, REVISED_TITLE
+from tests.mcp_server.conftest import DRAFT_TITLE, LISTED, REVISED_TITLE
 
 BACKEND = Path(__file__).resolve().parents[2]
 TOOLS = {"list_operators", "get_concept", "compare_by_lbs"}
@@ -130,7 +130,7 @@ def test_the_three_tools_answer_with_citations_over_stdio(
 
     operators, concept, compared = session_run(database_env, 100, script)
 
-    assert [row["id"] for row in operators["operators"]] == sorted(OPERATORS)
+    assert [row["id"] for row in operators["operators"]] == LISTED  # ruling M10
     assert concept["title"] == B11.title
     assert concept["citation"] == {"document": HASH[BERLIN], "page": B11.page}
     assert {"code": "9991000000033", "provenance": "stated", "condition": CONDITION} in concept[

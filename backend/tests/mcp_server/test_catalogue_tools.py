@@ -6,7 +6,8 @@ SDK); `mkc mcp serve` wraps them (tested over stdio in `test_stdio_server.py`).
 Assumed interface (the development agent may rename it with a reason in the PR body):
 
 - `list_operators(engine) -> {"operators": [{"id", "name", "voltage_level", "url",
-  "concepts"}]}`: every `operator` row, sorted by id; `concepts` counts its committed records.
+  "concepts"}]}`: every operator with at least one committed record (ruling M10, as
+  `/api/catalogue`), sorted by id; `concepts` counts its committed records.
 - `get_concept(engine, operator_id, number) -> {"operator_id", "number", "title", "lbs":
   [{"code", "provenance", "condition"}], "citation": {"document", "page"}, "data_notice"}`;
   `ConceptNotFound` (a `LookupError`) when no committed record matches.
@@ -50,7 +51,14 @@ from tests.catalogue.shelf import (
     S35,
     SACHSEN,
 )
-from tests.mcp_server.conftest import DRAFT_CODE, DRAFT_TITLE, OPERATORS, QUIET, REVISED_TITLE
+from tests.mcp_server.conftest import (
+    DRAFT_CODE,
+    DRAFT_TITLE,
+    LISTED,
+    OPERATORS,
+    QUIET,
+    REVISED_TITLE,
+)
 
 
 def tools() -> Any:
@@ -71,22 +79,23 @@ def assert_notice(result: dict[str, Any]) -> None:
 # --- list_operators -------------------------------------------------------------------------
 
 
-def test_list_operators_lists_every_operator_row_with_its_committed_count(
+def test_list_operators_lists_every_operator_with_a_committed_record_and_its_count(
     engine: Engine, seeded: sessionmaker[Session]
 ) -> None:
     result = tools().list_operators(engine)
 
     rows = result["operators"]
-    assert [row["id"] for row in rows] == sorted(OPERATORS)
+    assert [row["id"] for row in rows] == LISTED  # ruling M10: no QUIET
     by_id = {row["id"]: row for row in rows}
-    for operator_id, name in OPERATORS.items():
+    for operator_id in LISTED:
+        name = OPERATORS[operator_id]
         assert by_id[operator_id]["name"] == name
         assert by_id[operator_id]["url"] == f"https://{operator_id}.example/messkonzepte"
         assert by_id[operator_id]["voltage_level"] == "NS"
     # The draft (Berlin 9.9) and the revision row are not committed records.
     assert by_id[BERLIN]["concepts"] == 4
     assert by_id[SACHSEN]["concepts"] == 2
-    assert by_id[QUIET]["concepts"] == 0
+    assert QUIET not in by_id
 
 
 def test_list_operators_on_an_empty_catalogue_is_empty(engine: Engine) -> None:

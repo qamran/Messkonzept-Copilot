@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 15:28
+**Last updated:** 06.12.2026, 15:29
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -79,12 +79,18 @@ Coordinator answers to the test agent's questions (06.12.2026):
 - CLI: `mkc mcp serve`, no `--transport`, `--host` or `--port`. The stdio test starts `python -c "from mkc.cli import app; app()" mcp serve` with `cwd=backend/`.
 - Over MCP: exactly the three tools; every string input has `maxLength` in its schema (`code`: 13); an int code, an unknown argument and a missing one are tool errors (the SDK ignores them by default: forbid them); every call counts toward the limit, a refused one too; the error past the limit names "limit".
 
+#### Test changes by the development agent (reasons for the PR body)
+
+- `conftest.py`, `test_catalogue_tools.py::test_list_operators_lists_every_operator_with_a_committed_record_and_its_count` (renamed from `..._every_operator_row_with_its_committed_count`), `test_stdio_server.py::test_the_three_tools_answer_with_citations_over_stdio`: `list_operators` lists only operators with a committed record (ruling M10), so the operator row without one (`QUIET`) is not listed; a new `LISTED` constant names the listed operators.
+- New red tests `test_versions_and_invalid.py` (development agent): rulings M10 (an operator without an `operator` row is listed with no details), M12 (newest document by commit time, `other_versions`) and M13 (an invalid stored body is left out and `get_concept` raises `InvalidRecord`).
+
 ## Next steps
 
 1. Development agent: build `mkc.mcp_server` and `mkc mcp serve` until the tests are green; add `mcp` to `backend/pyproject.toml`; then "ready for mutation" (M8).
 
 ## Recent log
 
+- **06.12.2026 15:29** Tests changed for ruling M10 and new red tests for M10, M12 and M13 (`test_versions_and_invalid.py`): `58 failed, 1 passed in 16.38s` on `tests/mcp_server` (development agent).
 - **06.12.2026 15:28** Development agent started: rulings M9–M14 copied in; no sub-issues (one item); `mcp==2.3.0` added with `uv add` (ruling M2).
 - **06.12.2026 15:25** Red head `cf1dfa7`: `49 failed, 1 passed in 4.73s` on `tests/mcp_server`; SDK and read-only probe findings recorded (test agent); the development agent is next.
 - **06.12.2026 15:24** Red tests fixed for `mcp` 2.3.0 (the latest stable; snake-case fields with a 1.x fallback) after a trial run with `uv run --with mcp` (no dependency added); the tables test asserts that SELECTs were captured (test agent).

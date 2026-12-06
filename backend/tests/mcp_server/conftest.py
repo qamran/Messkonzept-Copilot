@@ -6,8 +6,9 @@ creates on the Postgres server named by `DATABASE_URL` (in the lane: `mkc_lane_m
 here writes the lane database itself.
 
 `shelf` seeds the catalogue: committed records (`tests.catalogue.shelf.seed`), the operator
-rows the server lists, and the rows that are *not* committed records (a draft and a
-revision's earlier body) whose titles must never reach a tool's output.
+rows the server reads names from (only operators with a committed record are listed, M10),
+and the rows that are *not* committed records (a draft and a revision's earlier body) whose
+titles must never reach a tool's output.
 """
 
 from datetime import UTC, datetime
@@ -20,7 +21,7 @@ from tests.catalogue.conftest import engine, sessions  # noqa: F401  (fixtures)
 from tests.catalogue.shelf import BERLIN, HASH, SACHSEN, Rec
 
 QUIET = "quiet-netz"
-"""An operator row with no committed record (listed with 0 concepts)."""
+"""An operator row with no committed record: not listed (ruling M10, as `/api/catalogue`)."""
 
 OPERATORS = {
     BERLIN: "Stromnetz Berlin (synthetic row)",
@@ -30,6 +31,8 @@ OPERATORS = {
 
 DRAFT_TITLE = "Synthetic uncommitted draft title"
 REVISED_TITLE = "Synthetic replaced earlier body title"
+LISTED = sorted({BERLIN, SACHSEN})
+"""The operators `list_operators` lists: those with a committed record (ruling M10)."""
 DRAFT_CODE = "9991000000082"
 """A code only the draft carries: `compare_by_lbs` must find nothing for it."""
 
