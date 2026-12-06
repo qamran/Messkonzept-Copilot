@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 06.12.2026, 08:28
+**Last updated:** 06.12.2026, 09:38
 
 This file is how agents resume work after a session restart.
 
@@ -398,6 +398,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **06.12.2026 09:38** MKC-486 done. PR #503 (lane H; opened 08:57:28): red tests `6a62258` (4 failed, 5 passed; 239 lines, disclosed); build `22b15b4`, `c0ef636` (decision 201: E9 imports the harness refusal set, so `reply_call_cap` counts; 202–203 not used; amendment notes on rows 107 (3) and 179 (5), accepted); item 2 green on the old code, its red-first evidence two sabotage runs (ruling H5); mutation pass `95b7deb` (10 tried, 10 killed after one gap test); full gate on `95b7deb` 4031 passed, 5 skipped, 24 deselected, 7 warnings; drift pass NONE. Review PASS (comment 7454185555); merged 09:10:26 as `64a81bb`; #486 `Done`; `turing` pushed, `origin/main` = `turing/main` = `64a81bb`. `ci` run 47626495173 on `main`: success. `cd` run 47626495168: `backend` gate approved 09:19:49, `frontend` 09:21:06; all jobs success; production `/api/version` reports `64a81bb14c773e52d5de3366a1aec50dc721af85`, `/health` 200. Review notes 1–4 non-blocking (note 4: E9 `refused` now includes `reply_call_cap`, say so in the next E9 report). **Merge-turn rule (coordinator, this wave):** every lane adds rows to design section 18 and the backlog, so each merge conflicts the other open PRs; at its merge turn the coordinator merges `main` into the next PR, reruns the full gate there and updates the body; order G (PR #504), D (PR #505, opened 09:24:35, conflicting), A, B (both built and mutation-tested, gate at their turn). PR #504 merged `main` at `4fc9599`; its gate there 4089 passed, 5 skipped, 24 deselected, 7 warnings.
 - **06.12.2026 08:28** New session. Wave 13's five lanes started (MKC-486, 487, 488, 490, 497), see "In progress". Docker Desktop and the Compose DB started.
 - **05.12.2026 19:33** The user: full throttle after the usage limit resets: five parallel lanes, MKC-34 and MKC-35 runners built in wave 14 (live runs in wave 17), the coordinator proposes MKC-56's operator. The wave plan in "Next steps" is rewritten (waves 13–18).
 - **05.12.2026 18:25** Session reset (the user). Restart: this branch, "Next steps" → "Start": MKC-486 next.
