@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 14: MKC-60 monthly restore test; MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 06.12.2026, 15:51
+**Last updated:** 06.12.2026, 16:06
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -48,9 +48,15 @@ The coordinator's answers to the test agent's questions (06.12.2026):
 - **G12.** The object name's UTC stamp is the date; no separate line.
 - **G13.** Confirmed: the home-repo guard, the artifact/cache/`continue-on-error` refusals, and any environment name except `production`. Name the environment `restore-test` in the workflow and the runbook, and the secret `MKC_BACKUP_READ_URL`.
 
+The coordinator's rulings after the build (06.12.2026):
+
+- **G14.** The two added `image`-job steps (`astral-sh/setup-uv`, pinned as in `backend`, then the `-m docker` pytest run) are accepted.
+- **G15.** The `-m docker` marker instead of an env switch is accepted.
+- **G16.** The edits outside G7 are confirmed: `backend/pyproject.toml` (`addopts`, `markers`), the `test_guards.py` assertion, ADR 003's line, design row 24 and the pointers to 228, `scripts/fetch_latest_dump.py`.
+
 ## In progress
 
-### MKC-60 (`#60`, `In progress`; red head `9e14f522`; built, ready for mutation)
+### MKC-60 (`#60`, `In progress`; red head `9e14f522`; built; mutation pass done on `aaa52209`)
 
 #### Red tests (MKC-60, test agent)
 
@@ -98,9 +104,21 @@ The coordinator's answers to the test agent's questions (06.12.2026):
 - **Docs after the review:** row 228 no longer claims ListObjects' default page size (it came from a search summary; the script asks `limit=1000`); row 229 names the top-level `env:` refusal; the runbook's inventory marks the read link, the environment `restore-test` and the secret as not created yet (06.12.2026).
 - **Commits over 200 lines (for the PR body):** `test_restore_test_60_dev.py`'s red commit (277 insertions, 1 deletion).
 
+#### Mutation pass (MKC-60, test agent, ruling G8)
+
+Hand mutants on the build head `aaa52209`, one at a time: apply, run the three MKC-60 test files (default and `-m docker`), revert with the original bytes; no mutant was committed (`git status` clean after each run).
+
+- **Tried 17, killed 15, survived 2** (before the gap tests). Two of the killed ones died only in the `docker` tests (CI's `image` job), not in the `backend` job or a local gate.
+- Killed: M2 `max` -> `min` for the latest dump (dev pagination test; docker happy path); M4 pagination stops after the first page (dev `nextStartWith` test); M5 `count < minimum - 1` (below-minimum test); M7 a negative minimum accepted (malformed `negative`); M8 the link in the HTTP error text (failed-listing test); M9b the psql `ERROR` line printed as it is, M9c raw `CONTEXT` lines printed before the rewrite, M9d `restore_backup.sh`'s stderr teed to the log (dev failed-load test; docker broken-dump test); M10 no cleanup trap (download-removed tests, stub and docker); M11 any `secrets.X` as the env value (another-secret test); M12 any `environment:` name, `production` too (production-environment test); M13 the secret exemption for any file with `restore` in its name (read secret in another workflow); M14 no top-level `env:` refusal (dev `secret-in-workflow-env`).
+- Killed in `docker` only: M3 a loose dump name pattern (`nightly/.*`: the junk `nightly/zz-junk.sql.gz` was taken); M6 a missing table counted as 0 rows (a missing table with minimum 0 passed).
+- Survived: M1 (no `exit 1` after the missing-secret message in `restore_test.sh`): equivalent; `fetch_latest_dump.py` refuses the missing secret too, so the run still fails naming `MKC_BACKUP_READ_URL` and calls no `docker`. No gap test. M9 (raw `CONTEXT` lines printed after the `COPY` rewrite): the tests only had `COPY` contexts; a `CONTEXT` of another shape (it can quote a row) would have leaked. Gap test added.
+- **Gap tests** (`backend/tests/test_restore_test_60_mutation.py`, green on the real code; each checked red on its mutant): the greatest dump name is downloaded and junk names are ignored and never printed (kills M3, also M2, without Docker); a missing table with minimum 0 fails `MISSING` (kills M6 without Docker); a psql `CONTEXT` line of another shape is hidden (kills M9).
+- **Runs on the real code** from `backend/`: the four MKC-60 files: `75 passed, 7 deselected in 15.43s`; with `-m docker`: `7 passed, 75 deselected in 18.23s`; the gap file alone: `3 passed in 3.65s`; ruff check and format pass on it.
+- **No bug found** in production code. No production file changed.
+
 ## Next steps
 
-1. MKC-60: built; the development agent reports "ready for mutation". Next: the test agent's mutation pass (about 10 mutants, G8), then the gate when the coordinator grants the slot.
+1. MKC-60: built; mutation pass done (17 tried, 15 killed, 2 survived; 3 gap tests). Next: the development agent with the gate slot (docs-fresh pass, gate, PR body, push, PR, `Testing`).
 2. The coordinator asks the user for the read link (G2).
 
 ## MKC-497 history (wave 13; PR #504 merged 06.12.2026 10:49 as `211cbe2`)
