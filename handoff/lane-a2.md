@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 06.12.2026, 23:17
+**Last updated:** 06.12.2026, 23:19
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -89,6 +89,7 @@ Each test imports `mkc.extraction.new_netz` inside the test, so a missing module
 
 ## Recent log
 
+- **06.12.2026 23:19** Test agent: red tests for the text fields (`test_new_netz_text.py`) and the live check for MKC-365 (`test_live_new_netz.py`, deselected). Red run of the five new test files (lane DB `mkc_lane_a2`): `36 failed, 1 deselected, 17 errors in 3.91s`; reasons: `ModuleNotFoundError: No module named 'mkc.extraction.new_netz'` (segmenter and text tests; the 17 errors are the text tests' module fixture), `KeyError: 'new-netz'` and no `new-netz` entry (operator tests), no rows 231 to 233, no runbook section, no `new-netz` in the allow-list section or the backlog entry (docs tests); `SEGMENTERS` has two keys, not three. `tests/extraction tests/gold`: `36 failed, 665 passed, 1 skipped, 8 deselected, 2 warnings, 17 errors in 71.89s (0:01:11)` (only the new tests fail).
 - **06.12.2026 23:17** Test agent: red tests for the segmenter: the synthetic catalogue `new_netz_pdf.py` (cover plus ten concept pages in the real layout) and `test_new_netz.py`.
 - **06.12.2026 23:17** Test agent: header switched to MKC-56 (branch `mkc-56-new-netz` from `main` `4046b9c`), the lane brief's rules and rulings A2-1 to A2-6 copied, MKC-24 moved to Done (PR #236 merged as `28254c4`, 30.11.2026 10:45). Real PDF studied once in a scratch folder (no model call). Red tests: `test_new_netz_operator.py` and `test_mkc56_docs.py`.
 - **30.11.2026 10:35** Development agent: PR #236 opened (createdAt `2026-11-30T09:34:12Z`, 10:34 CET) at `f206f18`, assigned to `qamran`; `#24` and `#231` to `#234` set to `Testing`. Stopped; the review agent starts once `gh pr checks` is green.
