@@ -7,11 +7,11 @@ import { marker } from './catalogue'
 // stated (AGENTS.md safety rule); the mutant `provenance !== 'inferred'` survived without this.
 
 describe('marker (MKC-41)', () => {
-  it('reads "(stated)" only for stated and "(inferred)" for anything else', () => {
+  it('reads "(stated)" only for stated, "(inferred)" only for inferred', () => {
     expect(marker('stated')).toBe('(stated)')
     expect(marker('inferred')).toBe('(inferred)')
     for (const unknown of ['', 'Stated', 'printed', 'derived']) {
-      expect(marker(unknown)).toBe('(inferred)')
+      expect(marker(unknown)).toBe('(provenance missing)')
     }
   })
 })

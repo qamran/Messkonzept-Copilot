@@ -1395,6 +1395,18 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Items 1–3 done.
 - **As built (decisions 213 and 214; 215 not used):** the upgrade's words are shell-unquoted and long options matched in any case; the upgrade is `apt-get` whose sub-command is `upgrade`, `dist-upgrade` or `full-upgrade`, with `-y`, no simulate, download-only, stop, help or version flag (also with `=value`), no cluster of short flags and no `-o` setting (`-o X`, `-oX`, `-o=X`, `--option`) of `APT::Get::Simulate` and its kin (any value); a `FROM` after the runtime stage fails, indented or not; the runbook lists rerun (a fix in trixie-security), a base digest bump (a newer digest with the fix) or wait. Known limits in decision 213 (4). No mutation pass (one check script, decision 162).
 
+### MKC-488: Review page: editable key for invalid records, exact labels
+
+- **Goal:** every invalid catalogue record can be fixed in `/review`, and the page's labels and counts are exact.
+- **Scope (MKC-393 follow-ups 1 to 3; PR #480 review comments 7426434797 and 7427020886):** (1) a record whose key fields can't be read gets an editable key (concept number, operator, source document, page) in the revise form, checked against the record key; (2) `marker()` shows "provenance missing" for anything but `stated` or `inferred`; (3) the progress line's invalid count updates after a revise. Lane B, wave 13, decisions 207 to 209; sub-issues MKC-488.1 (`#501`, item 1) and MKC-488.2 (`#502`, items 2 and 3).
+- **Depends on:** MKC-393 (done).
+- **Interfaces:** `LabelForm`'s optional `keyEntry` prop; `KeyEntry`, `keyEntryOf`, `checkKey`, `withKey` in `frontend/src/lib/messkonzept.ts`; `marker(provenance: unknown)`; the revision's 422 `record_key_mismatch` also for a committed record's `source.page`; no API shape change, no migration.
+- **Test:** red first (`backend/tests/catalogue/test_revise_entered_key.py`, `test_revise_key_fallbacks.py`, `test_review_key_docs.py`; `ReviewPage.records.editableKey`, `.liveCount`, `catalogue.marker.provenance`, `messkonzept.key`).
+- **Success criteria:**
+  - [ ] No invalid record needs a script to be revised.
+  - [ ] Items 2 and 3 done.
+- **As built (decisions 207 to 209):** the key fields replace the read-only source list for every invalid record, filled from the stored key where it can be read (PR #509 review round 1 F1: a readable key can hold a wrong page); the server's existing key check serves the entered key, plus a page check for a committed record (its item's page or its stored page). When no operator can be read, the operator comes from the item's task, else another record of the same document, else a registered operator (the `operator` table or `operators.yaml`; decision 208). Mutation pass by the test agent before the first push (decision 162): 24 mutants, 21 killed, 3 equivalent; one survivor killed by the gap test in `backend/tests/catalogue/test_revise_key_mutation_gaps.py`.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
