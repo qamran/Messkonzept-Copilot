@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 00:32
+**Last updated:** 07.12.2026, 00:40
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -52,7 +52,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-55 (`#55`, LangGraph comparison arm for E4)
 
-Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below. Next: the red acceptance tests.
+Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (section "Red tests (MKC-55)"). Next: the development agent.
 
 #### Coordinator rulings (lane brief MKC-55, 07.12.2026)
 
@@ -97,6 +97,36 @@ Lane A rulings (MKC-55, decisions 246–248):
 - A-55-5. ADR 001 gets the findings from the build (structure, checkpointer, lines of code, what the graph needs extra code for); the measured comparison is added after MKC-365.
 - A-55-6. Grants: a new module (e.g. `mkc/eval/e4_langgraph.py` or `mkc/harness_langgraph/`), E4's arm wiring, the `e4` command's option in `cli.py` (append), the optional extra in `pyproject.toml`/`uv.lock`, tests, design rows from 246, ADR 001, the runbook (append), the backlog's MKC-55 entry, this file.
 - A-55-7. Mutation pass: about 20 mutants.
+
+#### Red tests (MKC-55; test agent, 07.12.2026)
+
+Two tiers, so a test that did not run says why (`backend/tests/eval/langgraph_arm.py`):
+
+- **Tier A** (runs everywhere, with or without the package): `test_e4_langgraph_extra.py`, `test_e4_langgraph_docs.py`, and the amended `tests/models/test_guards.py`.
+- **Tier B** (needs `langgraph`, which only `uv sync --extra langgraph-arm` installs): `test_e4_langgraph_arm.py`, `test_e4_langgraph_e4.py`. Without the package the module **skips** with the install command as its reason; with `MKC_TEST_LANGGRAPH=1` it **fails** instead. CI's default sync and the gate do not install the extra, so tier B skips there (question 1 below).
+
+Files (no live call, no network; synthetic items; `ScriptedAgent` of MKC-32 behind a real `ModelClient`):
+
+- `backend/tests/eval/langgraph_arm.py`: the tier helper `require_package()`, `specs(n)`, `new_run()`, and the pinned interface in its docstring.
+- `backend/tests/eval/test_e4_langgraph_arm.py` (criterion 1, ruling A-55-3; tier B): one item drafted and queued by harness code (`pending_approval`, one `draft` and one `approval` row, the run settled `awaiting_approval`); the same conversations as the harness loop, call by call (system prompt, task, tool-result wrapping); the bound tools are exactly the registry's item tools, none with a side effect and no run operation; a model call to `enqueue_approval` goes to the registry in the item context and is refused (the one approval row is the harness's); every model call goes through `ModelClient` (`CallTrace` count equals the fake's calls, role `extract_vision`, method `chat_with_tools`); checkpoints land in the saver the graph is given; a kill at the item's second model call, then a run with the same saver, takes 3 calls and the third carries step 1's tool result; with a new, empty saver it takes 4 (the control); `max_steps_item=1` fails the item `step_limit`; `max_steps_run=3` stops the run `run_step_limit`. Four of these run on the harness loop too (parametrized `harness`, green guards for the fixture).
+- `backend/tests/eval/test_e4_langgraph_e4.py` (criterion 2, ruling A-55-4, standing rule 13; tier B): `run_e4(..., langgraph=True)` gives every plan the arms `full`, `baseline`, `langgraph` (with `run_state` and `stop_reason`); `report["loops"]` names the three (distinct, the third says "LangGraph"), and the Markdown and the chart carry them; the no-fault LangGraph arm takes 6 steps at 6 x the step cost, drafts every item, repeats nothing; every fault fires once and every item completes in the LangGraph arm (2 attempts for the kills, no repeated side effect, run settled); one case and one chart row per plan and arm; each arm its own run; with `max_steps_run=3` every arm's run is `stopped` with `run_step_limit` and no case passes; `mkc eval e4 --plan kill_at_turn --langgraph` writes the three arms (6 runs).
+- `backend/tests/eval/test_e4_langgraph_extra.py` (ruling A-55-2; tier A): the extra `langgraph-arm` pins `langgraph==<version>`; `uv.lock` resolves `langgraph` for that extra only; no default install (the image's, CI's with every group) carries LangGraph or the `langchain` meta-package (guard); no `uv sync` line of the Dockerfile, `ci.yml` or `pre_pr.sh` names an extra (guard); in a fresh interpreter with `langgraph` hidden, `mkc.cli`, `mkc.eval.e4` and `mkc.eval.e4_langgraph` import; with it hidden, `require_langgraph()` raises `LangGraphMissing` naming `uv sync --extra langgraph-arm`, `run_e4(..., langgraph=True)` raises it before any run, and `mkc eval e4 --langgraph` exits 2 with the hint before any run; the arm imports no provider package and no LangChain chat model and names `ModelClient` and `chat_with_tools`; only `mkc/eval/e4.py` and `mkc/cli.py` import the arm (guard); without the flag E4 reports `full` and `baseline` only (guard).
+- `backend/tests/eval/test_e4_langgraph_docs.py` (criterion 3, ruling A-55-5; tier A): ADR 001 has one section headed "Findings ... (MKC-55)" that names the checkpointer, nodes and edges, the lines of code as a number, "extra code", MKC-365 and `langgraph-arm`; ADR 001's "Not used: ... LangGraph" line names MKC-55; rows 246–248 each name MKC-55 or say "not used", at least one MKC-55; a runbook paragraph names `langgraph-arm` and `--langgraph`.
+- `backend/tests/models/guards.py` and `test_guards.py` (MKC-13's guards, amended for ruling A-55-2; tier A, green): `default_install(lock, groups=...)` walks `uv.lock` from `mkc`'s dependencies (and its groups), following a dependency's requested extras but never an extra of `mkc` itself; `test_repo_lock_has_no_langgraph` became `test_repo_lock_has_no_langgraph_in_a_default_install`; `agent_api_uses` allows a LangGraph import only under `mkc/eval/e4_langgraph` (a module or a package); agent APIs (`create_react_agent` and the rest) stay banned there too. Without this change the two repo guards would fail as soon as the extra is locked and the arm imports LangGraph.
+
+Pinned interface (for the development agent; full text in `langgraph_arm.py`'s docstring):
+
+- `mkc.eval.e4_langgraph` (module, or package of that name): no `langgraph` import at import time; `EXTRA == "langgraph-arm"`; `INSTALL_HINT` names `uv sync --extra langgraph-arm`; `LangGraphMissing(Exception)`; `require_langgraph()`.
+- `execute_run_graph(run_id, *, session, sessions, client, limits, checkpointer=None, registry=None, tool_tracers=(), faults=None) -> list[ItemOutcome]`: serves `running` items before `queued`; the graph with the given LangGraph saver (None: a new in-memory saver); the harness's prompts, item tool specs, wrapping, re-prompt, `call_model` retry and limits; every model call through `client.chat_with_tools`; the default registry is the full-mode `default_registry(tool_tracers, sessions=sessions)`; a saved draft queued by harness code; run limits stop the run as the harness does; an empty queue settles the run (`settle_run`); the harness's fault hooks; `InjectedKill` leaves the function.
+- `mkc.eval.e4`: `run_e4(..., langgraph: bool = False)`, `LANGGRAPH == "langgraph"`, `report["loops"]` (`full`, `baseline`, `langgraph` in order, mapped to their names), `run_state` and `stop_reason` in every arm row; without the package `LangGraphMissing` before any run.
+- `mkc eval e4 --langgraph` (appended option); without the package exit 2 with the hint before any run.
+
+Red runs (from `backend`, on `main` `b5b047f`'s code; `pyproject.toml` and `uv.lock` untouched):
+
+- Without the package: `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest tests/eval/test_e4_langgraph_extra.py tests/eval/test_e4_langgraph_docs.py tests/eval/test_e4_langgraph_arm.py tests/eval/test_e4_langgraph_e4.py tests/models/test_guards.py -q -p no:cacheprovider`: `11 failed, 61 passed, 2 skipped`. The 11: no extra in `pyproject.toml` (1); no `langgraph` for the extra in `uv.lock` (1); `ModuleNotFoundError: No module named 'mkc.eval.e4_langgraph'` (4: the subprocess import, the hint, `run_e4`, the arm's imports); the CLI has no `--langgraph` (1, "No such option", no hint); no ADR findings section, the "Not used" line, no row 246, no runbook paragraph (4). The 61 passing are the guards (`test_guards.py` with the amendment, the default install, the `uv sync` lines, the product path, the two-arm default report). The 2 skipped are the tier B modules (reason: the install command).
+- With the package (`uv run --with langgraph==1.2.25`, an overlay; nothing installed into the project) and `MKC_TEST_LANGGRAPH=1`, the same files: `23 failed, 65 passed, 7 errors`. Tier B adds 12 failed (10 `ModuleNotFoundError: No module named 'mkc.eval.e4_langgraph'`; the rule-13 test `TypeError: run_e4() got an unexpected keyword argument 'langgraph'`; the CLI "No such option") and 7 errors (the E4 report fixture: the same `TypeError`); the 4 more passing are the `harness` guard cases.
+- `MKC_TEST_LANGGRAPH=1` without the package: both tier B modules fail at collection ("MKC_TEST_LANGGRAPH=1 but langgraph is not installed").
+- The MKC-32 E4 tests are unchanged and green: `tests/eval/test_e4_runner.py tests/eval/test_e4_cli.py`: `32 passed`.
 
 ### MKC-523 (`#523`, the LBS reference file path in the image; merged, kept for reference)
 
@@ -889,10 +919,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 35. Done: A-10 built (text only: the PR body, this file's note, row 237).
 36. Done: the docs-only gate, push, the body update, `--pr 530`, #523 back to `Testing`; review round 2 PASS.
 37. Done: PR #530 merged (merge commit `b5b047f`, mergedAt 2026-12-06T23:23:28Z, 07.12.2026 00:23 CET).
-38. Now: MKC-55 red acceptance tests (test agent, 07.12.2026).
-39. Next: the MKC-55 development agent's build and docs.
+38. Done: MKC-55 red acceptance tests (test agent, 07.12.2026; section "Red tests (MKC-55)").
+39. Next: the MKC-55 development agent's build and docs (the extra after the coordinator's answers to the test agent's questions).
 
 ## Recent log
+
+- **07.12.2026 00:40** Test agent (MKC-55): red acceptance tests in `tests/eval/` (tier A: the extra, lazy import, install hint, docs; tier B: the graph and E4's third arm, skipped without `langgraph`, failed with `MKC_TEST_LANGGRAPH=1`) and MKC-13's model guards amended for the arm. Without the package: `11 failed, 61 passed, 2 skipped`; with `uv run --with langgraph==1.2.25` and `MKC_TEST_LANGGRAPH=1`: `23 failed, 65 passed, 7 errors`, every failure the missing arm module, `run_e4`'s missing `langgraph`, the missing `--langgraph`, the extra or the docs. Next: the development agent.
 
 - **07.12.2026 00:32** Test agent (MKC-55): header switched to MKC-55 (wave 15; branch `mkc-55-langgraph-arm` from `main` `b5b047f`, decisions 246–248); MKC-523 recorded as merged (PR #530, `b5b047f`, review round 1 FAIL, round 2 PASS); the brief's rules and lane A's rulings A-55-1–A-55-7 copied. Next: the red acceptance tests.
 

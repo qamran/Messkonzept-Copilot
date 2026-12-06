@@ -1,8 +1,11 @@
 """MKC-13.1: the model rules of AGENTS.md hold in the code and the dependencies.
 
 - LangChain packages are pinned with `==`.
-- No LangGraph and no `langchain` meta-package (it depends on LangGraph) in the lock.
-- No agent APIs (`create_agent`, `AgentExecutor`) and no LangGraph import anywhere in `src/`.
+- No LangGraph and no `langchain` meta-package (it depends on LangGraph) in any default
+  install the lock resolves (MKC-55: LangGraph comes only from the optional extra
+  `langgraph-arm`, which the image, CI and the gate never install).
+- No agent APIs (`create_agent`, `AgentExecutor`) anywhere in `src/`, and no LangGraph import
+  outside E4's comparison arm `mkc/eval/e4_langgraph` (MKC-55, ruling A-55-2).
 - Provider packages are imported only by the provider factory, so every call goes
   through `ModelClient`.
 
@@ -16,8 +19,10 @@ import pytest
 
 from tests.models.guards import (
     AGENT_NAMES,
+    LANGGRAPH_ARM,
     PROVIDER_FACTORY,
     agent_api_uses,
+    default_install,
     forbidden_locked_packages,
     provider_imports,
     unpinned_langchain,
@@ -80,8 +85,32 @@ def test_langchain_integrations_in_lock_pass() -> None:
     assert forbidden_locked_packages(lock) == []
 
 
-def test_repo_lock_has_no_langgraph() -> None:
-    assert forbidden_locked_packages((BACKEND / "uv.lock").read_text(encoding="utf-8")) == []
+def test_repo_lock_has_no_langgraph_in_a_default_install() -> None:
+    """MKC-55 changed this from "no LangGraph in the lock": the lock may resolve it for the
+    optional extra `langgraph-arm` only; without extras, with or without the dependency
+    groups, the install holds none."""
+    import tomllib
+
+    lock = tomllib.loads((BACKEND / "uv.lock").read_text(encoding="utf-8"))
+    for groups in (False, True):
+        names = default_install(lock, groups=groups)
+        assert {"langchain-core", "sqlalchemy"} <= names
+        assert forbidden_locked_packages("".join(f'name = "{n}"\n' for n in names)) == []
+
+
+def test_default_install_does_not_follow_an_extra_of_mkc() -> None:
+    lock = {
+        "package": [
+            {"name": "mkc", "dependencies": [{"name": "a", "extra": ["x"]}],
+             "optional-dependencies": {"langgraph-arm": [{"name": "langgraph"}]},
+             "dev-dependencies": {"dev": [{"name": "pytest"}]}},
+            {"name": "a", "dependencies": [{"name": "b"}],
+             "optional-dependencies": {"x": [{"name": "c"}], "y": [{"name": "langgraph"}]}},
+            {"name": "b"}, {"name": "c"}, {"name": "pytest"}, {"name": "langgraph"},
+        ]
+    }  # fmt: skip
+    assert default_install(lock, groups=False) == {"a", "b", "c"}
+    assert default_install(lock, groups=True) == {"a", "b", "c", "pytest"}
 
 
 # --- agent APIs -----------------------------------------------------------------------
@@ -106,6 +135,16 @@ def test_agent_api_use_is_found(source: str) -> None:
 def test_comments_and_strings_about_agents_pass() -> None:
     source = '"""We do not use create_agent."""\n# langgraph is not used\nx = 1\n'
     assert agent_api_uses("ok.py", source) == []
+
+
+def test_the_langgraph_arm_may_import_langgraph_but_no_agent_api() -> None:
+    """MKC-55: the arm builds its graph by hand; LangGraph's prebuilt agents stay banned."""
+    arm = f"{LANGGRAPH_ARM}.py"
+    assert agent_api_uses(arm, "from langgraph.graph import StateGraph\n") == []
+    assert agent_api_uses(f"{LANGGRAPH_ARM}/graph.py", "import langgraph\n") == []
+    assert agent_api_uses(arm, "from langgraph.prebuilt import create_react_agent\n") != []
+    assert agent_api_uses("mkc/eval/e4.py", "import langgraph\n") != []
+    assert agent_api_uses("mkc/harness/loop.py", "from langgraph.graph import StateGraph\n") != []
 
 
 def test_repo_uses_no_agent_api() -> None:
