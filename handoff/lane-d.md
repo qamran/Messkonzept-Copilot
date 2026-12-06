@@ -1,18 +1,67 @@
 # Lane D: RAG
 
-**Last updated:** 05.12.2026, 01:52
+**Last updated:** 06.12.2026, 08:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` (merged, PR #216) → `MKC-51` (merged, PR #358) → `MKC-367` (merged, PR #385) → `MKC-52` (merged, PR #427) → `MKC-392` (merged, PR #476) → `MKC-394` (wave 12, now)
-- **Branch and worktree:** `mkc-394-legal-reasons-specific` in `mkc-lanes\lane-d` (cut from `main` `7c25b82`); lane DB `mkc_lane_d`
-- **Owns (wave 12 grants, MKC-394):** `backend/src/mkc/rag/` (answer, retrieval ranking); the advisor route's lines that pass the recommended concept to the legal reasons; wherever the legal reasons render in the frontend (`frontend/src/components/advisor/WhyPanel.tsx`, `frontend/src/lib/why.ts`; `frontend/src/pages/advisor/**`); their tests (new files; changes to existing tests only with a reason in the PR body); ADR 004 if a decision changes it; the runbook's legal-reasons section (in place); design section 18 rows 191–193; the backlog's MKC-394 entry; this file
-- **Decision numbers:** 191–193 (wave 12, MKC-394; unused ones marked "not used"); 185–187 (wave 12, MKC-392); 152–154 (wave 11); 135–137 (wave 10); 127–129 (wave 9)
+- **Tickets, in order:** `MKC-49` (merged, PR #198) → `MKC-50` (merged, PR #216) → `MKC-51` (merged, PR #358) → `MKC-367` (merged, PR #385) → `MKC-52` (merged, PR #427) → `MKC-392` (merged, PR #476) → `MKC-394` (merged, PR #489) → `MKC-490` (wave 13, now)
+- **Branch and worktree:** `mkc-490-excerpt-edge-cases` in `mkc-lanes\lane-d` (cut from `main` `b01c0d7`); lane DB `mkc_lane_d`
+- **Owns (wave 13 grants, MKC-490, ruling D4):** `backend/src/mkc/rag/excerpt.py` (and its caller only if a signature must change); new test files under `backend/tests/`; design section 18 rows 210–212; the backlog's MKC-490 entry; this file
+- **Decision numbers:** 210–212 (wave 13, MKC-490; unused ones marked "not used"); 191–193 (wave 12, MKC-394); 185–187 (wave 12, MKC-392); 152–154 (wave 11); 135–137 (wave 10); 127–129 (wave 9)
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 
-- `MKC-394` (`#394`), legal reasons short and specific to the concept (wave 12 coordinator issue MKC-442). Test agent: red tests committed (see "Red tests (MKC-394)"). Development agent: sub-issues `#481` (MKC-394.1, item 2), `#482` (MKC-394.2, item 3), `#483` (MKC-394.3, item 1), `#484` (MKC-394.4, docs); code and docs built (see "Built (MKC-394, development agent)"). Test agent: mutation pass done (see "Mutation pass (MKC-394)"). Pushed, PR open. Review round 1 (Fable, comment 7428661827): FAIL on F1 (tests only); fixed by the test agent (see "Review round 1 (MKC-394)"), gated, pushed once; `#394` and `#481`–`#484` back in Testing; next: the re-review.
+- `MKC-490` (`#490`), legal-reasons excerpt edge cases (wave 13 coordinator issue MKC-495; PR #489 review comment 7428661827 notes 1, 3 and 5). Test agent: red tests committed (see "Red tests (MKC-490)"). Next: the development agent builds items 1–3 until they are green.
+
+### Coordinator rulings (lane brief MKC-490, 06.12.2026)
+
+Rules (all lanes; `AGENTS.md` wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket and the review comment it cites.
+2. This file is the only restart file the lane writes. Its header names the ticket; the rules and rulings are copied here. Update it in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc, another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency without asking the coordinator.
+5. Commits: `MKC-<n>: <summary>`, a short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines. Check the owner is `qamran/`. Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install`. If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest <paths> -q -p no:cacheprovider`. Only the tests needed; the full suite runs in the gate.
+8. Never run `bash scripts/pre_pr.sh` until the coordinator says this lane holds the gate slot (a docs-only gate needs no slot).
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran`.
+10. Questions go to the coordinator in the final report, never to the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (this lane's block), the matching ADR if any, the runbook if behaviour it describes changes, and the backlog's entry for the ticket.
+12. Role order (decision 162): the test agent's red tests, then the development agent (sub-issues only if the ticket has more than one separable item; otherwise "no sub-issues" with the reason here and in the PR body), then the test agent's mutation pass, then the gate (when granted), the PR and `Testing`.
+
+Lane D rulings:
+
+- D1. Item 1: `excerpt("")` and whitespace-only text never come back over the bound (pick: return `""` for blank text).
+- D2. Item 2: the first line is dropped only when it is a heading line (the chunker's heading shape); a preamble chunk keeps it.
+- D3. Item 3: linear time. The test uses `("x"*450 + ". Der ") * 200` with a time bound well above the fixed run's time (e.g. 2 s) and fails on today's code.
+- D4. Grants: `backend/src/mkc/rag/excerpt.py` (and its caller only if a signature must change), new test files under `backend/tests/`, design section 18 rows from 210, the backlog's MKC-490 entry, this file. Note 4 of the review stays with MKC-365 (no change here).
+- D5. Mutation pass: about 15 mutants.
+
+### Red tests (MKC-490)
+
+Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest tests/rag/test_excerpt_edge_cases.py -q -p no:cacheprovider`. Output before the red commit: `13 failed, 5 passed in 24.36s`. `ruff check`, `ruff format --check` and `mypy` on the file are clean.
+
+- `backend/tests/rag/test_excerpt_edge_cases.py` (18 tests).
+- Item 1 (D1; 8 tests): seven blank texts (500 spaces, 450 newlines, 600 mixed whitespace characters, 401 no-break spaces, one space, one newline, three mixed characters) must give `""`. Red: each comes back whole (`assert 500 == 0`), except the no-break text, which comes back cut to the bound (`assert 400 == 0`). Guard, green: `excerpt("")` is `""`.
+- Item 2 (D2; 7 tests): a chunk without a heading line (first line "Dieses Gesetz regelt den Stromspeicher im Messstellenbetrieb.", then six non-matching sentences of 80 characters) keeps its matching first line; with no match the excerpt leads with the first line ("Eingangsformel des Gesetzes."); a first line that wraps a sentence onto the second line comes back as one sentence. Red: all three give the second line onward only. Guards, green: a heading line `§ 9 Stromspeicher`, `§ 14a Steuerung von Stromspeichern`, `§§ 7 bis 9 Stromspeicher` or `2.1 Stromspeicher` (the chunker's `law` and `sections` heading shapes) stays out, and the excerpt starts with the body.
+- Item 3 (D3; 3 tests): `excerpt((("x" * 450) + joint + " Der ") * 200, "Stromspeicher")` for `joint` = `"."` (the review's shape, 91,200 characters), `" 5."` (a number before the period) and `" Nr."` (an abbreviation) runs in a child process (`sys.executable -c`), killed after 8 s; the child's own `perf_counter` time must be under 2 s, and its excerpt not empty and within the bound. Red: each child is killed (`did not finish within 8.0s (killed after 8.0s): not linear`). Measured by hand on today's code: 15.97 s (number) and 15.54 s (abbreviation); the review measured 15.54 s for its shape.
+
+### Pinned interfaces (MKC-490)
+
+- `mkc.rag.excerpt.excerpt(text, query, limit=MAX_EXCERPT_CHARS)` unchanged. Blank `text` (`not text.strip()`) gives `""`.
+- A first line is a heading when it has the chunker's heading shape (`mkc.rag.chunking`: `_PARAGRAPH` for `law`, `_SECTION` within `_SECTION_MAX_LINE` for `sections`); how the excerpt tells it is free. Otherwise the whole text is split into sentences.
+- Linear time is tested by behaviour only (the 2 s bound on 91,200 characters); how is free.
+
+### For the development agent (MKC-490)
+
+- The three slow shapes all go through `_is_end`: `_LAST_WORD` (`(\S+)$`) is searched over the whole text before each period, and so is `_LIST_NUMBER` (also anchored at `$`). Searching a long run of non-space characters that way is quadratic.
+- The existing tests of `mkc.rag.excerpt` (`test_legal_excerpt.py`, `test_excerpt_more.py`, `test_legal_specific_mutation_gaps.py`) must stay green.
+
+### MKC-394 (wave 12, merged as `feab982`, PR #489, 05.12.2026 02:11)
+
+- The legal reasons are short and specific to the concept (decisions 191–193). Its sections follow.
 
 ### Coordinator rulings (MKC-394, 05.12.2026)
 
@@ -413,10 +462,12 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-394: the re-review of the PR (Fable) after the round 1 fix.
+1. MKC-490: the development agent builds items 1–3 until the red tests are green.
+2. Then the test agent's mutation pass (about 15 mutants, D5), then the gate when the coordinator grants the slot.
 
 ## Recent log
 
+- **06.12.2026 08:33** Test agent: MKC-490 (`#490`): header switched to MKC-490 (branch `mkc-490-excerpt-edge-cases`, cut from `main` `b01c0d7`), the lane brief's rules and rulings D1–D5 recorded; MKC-394 recorded as merged (PR #489, merge commit `feab982`, 05.12.2026 02:11 from git). Red test `backend/tests/rag/test_excerpt_edge_cases.py` (items 1–3, 18 tests): `13 failed, 5 passed in 24.36s`.
 - **05.12.2026 01:52** Test agent: MKC-394 (`#394`): review round 1 (Fable, comment 7428661827) FAIL on F1 (tests only): no test made the concept load fail. New test `backend/tests/rag/test_legal_concept_load_never_fails.py` (2): with `recommended_concepts` moved out of the `try` `1 failed, 1 passed in 2.18s`, at the head `2 passed in 1.88s`. Answer 15 recorded (note 6); the runbook's and ADR 004's excerpt lines name the window case (note 2); notes 1, 3, 4, 5 under "Follow-ups". After it the one full gate, one push, `#394` and `#481`–`#484` back in Testing; next: the re-review.
 - **05.12.2026 01:22** Test agent: MKC-394 (`#394`): the coordinator's drift pass on the PR found answer 14's copy giving `1c8b4bb` as 225 lines; the gate counts 233 (225 insertions, 8 deletions); corrected. Docs only: a docs-only gate, one push; next: the review.
 - **05.12.2026 01:07** Test agent: MKC-394 (`#394`): this file in its final state for the first push; after it the one gate, the PR body checked with `--body`, the one push, the PR, `#394` and `#481`–`#484` in Testing; next: the review.
