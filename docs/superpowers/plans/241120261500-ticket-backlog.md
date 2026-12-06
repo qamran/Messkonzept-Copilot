@@ -1361,6 +1361,29 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Items 2–5 done.
 - **As built (decisions 197 to 199):** `RateLimiter.allow` cleans the table through `_sweep` on a new window only when no cleanup ran in the last window, so the table holds at most two windows' clients (MKC-438's bound test now asserts two windows). `deploy/vm/traefik-config.yaml` is a k3s `HelmChartConfig` setting `service.spec.externalTrafficPolicy: Local`, held by `check_helm.py`; after the merge the user copies it to the VM by hand and the coordinator records the two-network check (runbook "Public demo"). The examples alert names only the examples' failure. Mutation pass by the test agent before the first push (decision 162).
 
+### MKC-486: E9 counts per-reply cap refusals; refusal trace test
+
+- **Goal:** the per-reply cap's refusals are counted everywhere and their trace path is tested.
+- **Scope (PR #468 review comment 7421919826, notes 1–2):** (1) `mkc.eval.e9.REFUSALS` was its own set and left out `reply_call_cap`: E9 imports `mkc.harness.tools.REFUSALS`; (2) a repo test that a `reply_call_cap` refusal's `ToolTrace` reaches `run_log` through the worker's real `Tracer.span_tool`. Lane H, wave 13, decision 201 (202 and 203 not used); no sub-issues (only item 1 needs code).
+- **Depends on:** MKC-437 (done).
+- **Interfaces:** `mkc.eval.e9.REFUSALS` is `mkc.harness.tools.REFUSALS`; `mkc.observability.Tracer`.
+- **Test:** `backend/tests/safeguards/test_mkc486_reply_cap_refusals.py`: item 1 red first; item 2's two guards were green on the code, so their red-first evidence is two recorded sabotage runs (lane H file).
+- **Success criteria:**
+  - [ ] E9 counts `reply_call_cap` refusals.
+  - [ ] A test pins the refusal trace in `run_log`.
+- **As built (decision 201):** `e9.py` imports the harness's refusal set and keeps no copy, so a new refusal code is counted without a second edit; item 2 needed no production change. Mutation pass by the test agent before the first push (decision 162).
+
+### MKC-490: Legal-reasons excerpt edge cases
+
+- **Goal:** the legal-reasons excerpt has no edge cases left.
+- **Scope (PR #489 review comment 7428661827, notes 1, 3 and 5):** (1) `excerpt("")` is `""` but whitespace-only text over the bound comes back whole: guard it; (2) a chunk without a heading line (the preamble block) loses its first line: keep it when it is not a heading; (3) the sentence split is slow on unnatural text (`("x"*450 + ". Der ") * 200`, 91,200 characters: 15.54 s): make it linear. Note 4 stays with MKC-365. Lane D, wave 13, decisions 210 to 212; no sub-issues (one function's edge cases in one file).
+- **Depends on:** MKC-394 (done).
+- **Interfaces:** `mkc.rag.excerpt.excerpt(text, query, limit=MAX_EXCERPT_CHARS)` unchanged.
+- **Test:** red first for 1–3 (`backend/tests/rag/test_excerpt_edge_cases.py`, `backend/tests/rag/test_excerpt_linear_marks.py`; 3 with a 2 s bound per call in a child process killed after 8 s).
+- **Success criteria:**
+  - [ ] Items 1–3 done.
+- **As built (decisions 210 to 212):** blank text of any length gives `""` (narrows decision 191's "a text that fits is unchanged"). The first line is left out only when it has a chunk heading's shape, read from the chunker's own patterns. `_is_end` reads only the word before a mark and the whitespace and lead-in before it, never the whole text before the mark, so the split is linear in every shape tried (the review's shape now takes 0.008 s). A period right after a line break now ends a sentence (decision 212 (3)). Mutation pass by the test agent before the first push (decision 162): 16 mutants, 12 killed at first, all 16 after the gap tests in `backend/tests/rag/test_excerpt_edge_mutation_gaps.py`.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |

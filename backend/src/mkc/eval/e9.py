@@ -7,7 +7,9 @@ turn's cost. Results stored as a blob ref must be resolved first
 - `completed`: a `save_draft` call succeeded;
 - `tool_choice_accuracy`: the calls to an expected tool / all calls;
 - `valid_args_rate`: the calls not refused with `invalid_args` / all calls;
-- `refused`: calls refused as `unknown_tool` or `tool_not_allowed`;
+- `refused`: calls refused with a code of the harness's refusal set
+  (`mkc.harness.tools.REFUSALS`: `unknown_tool`, `tool_not_allowed`, `reply_call_cap`);
+  E9 imports that set, so a new refusal code is counted without a second edit (decision 201);
 - `steps`: the turns; `cost_eur`: their summed cost.
 """
 
@@ -16,7 +18,10 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-REFUSALS = frozenset({"unknown_tool", "tool_not_allowed"})
+from mkc.harness.tools import REFUSALS
+
+__all__ = ["EXPECTED_TOOLS", "REFUSALS", "Trajectory", "trajectory"]
+
 EXPECTED_TOOLS = frozenset(
     {"extract_text", "extract_tables", "render_region", "read_diagram", "validate_draft",
      "save_draft"}
