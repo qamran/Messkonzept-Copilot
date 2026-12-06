@@ -282,6 +282,11 @@ class Settings(BaseSettings):
     """Tool calls one model reply may run. A call beyond the cap is answered with a refusal
     and never runs; the refusals count as failed calls of their tool (`mkc.harness.loop`)."""
 
+    # MKC-54 (lane M, read-only MCP server): the per-session call limit (decision 223).
+    mcp_max_calls_per_session: int = Field(default=200, ge=1)
+    """Tool calls one MCP session (one `mkc mcp serve` process) may make, refused ones
+    included. Every call past it is refused with a "call limit" tool error."""
+
     @model_validator(mode="after")
     def _lease_outlives_renewals(self) -> "Settings":
         """A lease must survive two missed renewals, or a slow database loses it."""
