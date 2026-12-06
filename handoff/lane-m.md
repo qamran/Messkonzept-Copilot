@@ -98,14 +98,14 @@ Coordinator rulings after the build (06.12.2026):
 - `backend/src/mkc/mcp_server/`: `catalogue.py` (the three tools, `read_only_session`, input checks, M10/M12/M13), `limits.py` (`CallLimit`), `server.py` (`CatalogueServer`, a `MCPServer` subclass whose `call_tool` spends the limit first, then refuses unknown arguments; `build_server`, `serve`).
 - `mkc mcp serve` appended at the end of `backend/src/mkc/cli.py`; the setting `mcp_max_calls_per_session` (default 200) in `config.py` and `.env.example`.
 - Docs: README section "MCP server" (the last section), runbook "MCP server (MKC-54)" (appended), design rows 222–224 (all used), the backlog's lane M row (the MKC-54 entry already matches the issue).
-- Commits over 200 lines (disclose in the PR body): `b512bf3` (`uv.lock`), `f6bf4e6` (the new red tests), `43e440f` (the catalogue module), `5fc83eb` (250 lines: the mutation pass's gap tests, 229 lines in one new test file, and the lane file).
+- Commits over 200 lines (disclose in the PR body; the gate's list): `e6a9673` (452 lines, the test agent's red tests), `f6bf4e6` (240 lines, the new red tests), `43e440f` (217 lines, the catalogue module), `5fc83eb` (254 lines: the mutation pass's gap tests, 229 lines in one new test file, and the lane file).
+
+- **Ready for mutation** (development agent): `59 passed in 22.50s` on `tests/mcp_server` (the lane command); `1037 passed in 387.95s` on `tests/*.py tests/catalogue tests/mcp_server tests/eval/test_eval_cli.py tests/advisor/test_rules_cli.py`; `uv run mypy` `Success: no issues found in 137 source files`; ruff and `ruff format --check` clean; `check_readme`, `check_runbook`, `check_lanes`, `check_agents` exit 0.
+- **Gaps for the mutation pass (closed by the mutation pass below):** no test pins the schemas' `additionalProperties: false`, or that a call to an unknown tool name counts toward the limit (decision 223 states both).
 
 ### For the status doc (MKC-54)
 
 - MKC-54 (lane M, wave 14): read-only MCP server `mkc mcp serve` (stdio only, not deployed) with `list_operators`, `get_concept`, `compare_by_lbs`; read-only transactions; per-session call limit `MKC_MCP_MAX_CALLS_PER_SESSION` (200); new dependency `mcp==2.3.0`; decisions 222–224; no live call, no spend, no migration.
-
-- **Ready for mutation** (development agent): `59 passed in 22.50s` on `tests/mcp_server` (the lane command); `1037 passed in 387.95s` on `tests/*.py tests/catalogue tests/mcp_server tests/eval/test_eval_cli.py tests/advisor/test_rules_cli.py`; `uv run mypy` `Success: no issues found in 137 source files`; ruff and `ruff format --check` clean; `check_readme`, `check_runbook`, `check_lanes`, `check_agents` exit 0.
-- **Gaps for the mutation pass (closed by the mutation pass below):** no test pins the schemas' `additionalProperties: false`, or that a call to an unknown tool name counts toward the limit (decision 223 states both).
 
 #### Mutation pass (MKC-54, test agent)
 
@@ -126,11 +126,12 @@ Coordinator rulings after the build (06.12.2026):
 
 ## Recent log
 
+- **06.12.2026 16:38** Docs-drift fixes: `INSTRUCTIONS` and the README say `get_concept` and `compare_by_lbs` cite, every answer carries `data_notice`; decision 224 (1): `list_operators` counts every valid committed record; this file: the over-200 list is the gate's (`b512bf3` has 172 lines, `5fc83eb` 254), the 16:03 log line says 254, the ready-for-mutation notes moved out of "For the status doc"; `78 passed in 23.51s` on `tests/mcp_server`; the gate waits for the slot (development agent).
 - **06.12.2026 16:38** Docs-drift pass on PR #516 (coordinator): red test `test_server_instructions.py` (the server instructions claim every answer cites; `list_operators` cites nothing): `1 failed` (development agent).
 - **06.12.2026 16:32** Gate on `ad3dce2` passed (pytest `4305 passed, 5 skipped, 24 deselected, 7 warnings in 713.80s`); pushed; PR opened 16:32 (`createdAt` 15:32:22Z); #54 to `Testing` (development agent).
 - **06.12.2026 16:19** Gate 1 on `9b5d80e` failed only on markdownlint (this file: MD032, MD022, MD038; pytest `4305 passed, 5 skipped, 24 deselected, 7 warnings`); fixed (development agent).
 - **06.12.2026 16:05** Gate slot granted: ruling M18 added and pinned (`test_other_versions_counts_an_invalid_older_record_too` passes; a sabotage counting only valid records turns it red); decisions 222 (M17: `mcp` a main dependency) and 224 (M18) updated; design section 19 "12. MCP" says the server is built; docs-fresh pass: README and row 222 say the public demo serves the approved records (development agent).
-- **06.12.2026 16:03** Mutation pass commit `5fc83eb` (250 lines) added to the list of commits over 200 lines (test agent).
+- **06.12.2026 16:03** Mutation pass commit `5fc83eb` (254 lines; first written as 250, corrected by the development agent after the coordinator's docs-drift pass) added to the list of commits over 200 lines (test agent).
 - **06.12.2026 16:03** Mutation pass done: 27 mutants tried, 15 killed, 12 survived, all 12 killed by 17 gap tests in `test_mutation_gaps.py`; `76 passed in 24.63s` on `tests/mcp_server`; rulings M15–M17 copied in; no bug found (test agent).
 - **06.12.2026 15:44** Ready for mutation: `59 passed in 22.50s` on `tests/mcp_server`; neighbouring suites `1037 passed in 387.95s`; README and design row 222 say exactly which operator facts are sent (development agent).
 - **06.12.2026 15:37** Docs written: README section "MCP server", runbook "MCP server (MKC-54)", design rows 222–224, the backlog's lane M row; `check_readme`, `check_runbook`, `check_lanes`, `check_handoff` and `check_agents` exit 0 (development agent).
