@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 06.12.2026, 15:32
+**Last updated:** 06.12.2026, 15:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -574,6 +574,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **06.12.2026 15:33** Development agent: MKC-59.1 (`#512`): the role `rerank` (one line in the `Role` literal, one in `models.yaml`: OpenRouter `google/gemini-3.5-flash-lite`, priced), `Settings.rag_rerank` (`MKC_RAG_RERANK`, default off) and `Settings.rag_rerank_pool` (`MKC_RAG_RERANK_POOL`, default 20, 1 to 20, ruling D7), both in `.env.example`. `tests/models tests/test_config.py tests/rag/test_rerank.py`: `15 failed, 183 passed, 12 deselected in 9.07s` (the 15: `mkc.rag.rerank` does not exist yet).
 - **06.12.2026 15:32** Development agent: MKC-59 (`#59`): the coordinator's answers D7–D12 recorded under the rulings. Two sub-issues, one per success criterion: `MKC-59.1` (`#512`, the reranker in the pipeline) and `MKC-59.2` (`#513`, E7's reranked arm); assigned to `qamran`, on the board `In progress`, linked to `#59`.
 - **06.12.2026 15:27** Test agent: MKC-59 (`#59`): the red head named: `2cbb9a0` (299 insertions, 3 deletions by `git show --stat`); the four red files at it: `28 failed, 27 passed in 5.33s`. The fakes' rerank replies checked through a real `ModelClient` in a throwaway scratchpad script (not committed): a `chunk_ids` reply parses in the fake's order, a raised `TransientModelError` arrives as that class with a failed trace, a reply that does not parse raises `ModelError`. Not pushed.
 - **06.12.2026 15:23** Test agent: MKC-59 (`#59`): red test `backend/tests/eval/test_e7_rerank.py` (ruling D3: E7's reranked arm, its delta and `mkc eval e7 --rerank` on the seeded corpus with fakes; 9 tests): `6 failed, 3 passed in 2.87s`. The red tests are complete: the four files together `28 failed, 27 passed in 5.08s`. "Red tests", "Pinned interfaces" and "For the development agent" (MKC-59) written. The commit with this entry is the red head. Not pushed.
