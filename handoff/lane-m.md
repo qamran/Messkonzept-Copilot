@@ -1,6 +1,6 @@
 # Lane M: MCP server (wave 14: MKC-54 read-only MCP server for the catalogue)
 
-**Last updated:** 06.12.2026, 16:05
+**Last updated:** 06.12.2026, 16:19
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -63,6 +63,7 @@ Coordinator rulings after the build (06.12.2026):
 - **Scope:** feature 76. Success criteria: the tools `list_operators`, `get_concept`, `compare_by_lbs`, read-only; security notes (confused deputy, rate limits) in the README; tested with an MCP client.
 - **Sub-issues:** none (development agent). The three criteria are one item: the MCP client test calls the three tools, and the README notes describe the same server, so no part can be built, reviewed or merged apart.
 - **Dependency:** `mcp==2.3.0` (latest stable on PyPI on 06.12.2026, ruling M2), added with `uv add` in `backend`.
+
 #### Red tests (MKC-54, test agent)
 
 - **Red head:** `cf1dfa7` (red commits `e6a9673`, `e0afd73`, `51b9622`, `cf1dfa7`). `e6a9673` has 452 insertions (over 200 lines: disclose in the PR body).
@@ -74,7 +75,7 @@ Coordinator rulings after the build (06.12.2026):
 - **Read-only probe checked (scratch, `mkc_lane_m`, reads only):** the `statements` fixture records `off` for a plain session and `on` after `SET TRANSACTION READ ONLY` and with `execution_options(postgresql_readonly=True)`; the outer result stays readable.
 - **Red on the setting missing (4):** `mcp_max_calls_per_session`: 2 `AttributeError` (default, environment), 2 `ValidationError` `extra_forbidden` (positive, 0 and -1).
 - **Red on the CLI (2):** `No such command 'mcp'`.
-- **Red on the README (3):** its last `## ` heading is "Where to find things", not "MCP server".
+- **Red on the README (3):** its last level-2 heading is "Where to find things", not "MCP server".
 - **Green guard (1):** `test_readme_section.py::test_check_readme_still_passes`.
 
 #### Interfaces the tests assume (the development agent may rename one with a reason in the PR body)
@@ -123,6 +124,7 @@ Coordinator rulings after the build (06.12.2026):
 
 ## Recent log
 
+- **06.12.2026 16:19** Gate 1 on `9b5d80e` failed only on markdownlint (this file: MD032, MD022, MD038; pytest `4305 passed, 5 skipped, 24 deselected, 7 warnings`); fixed (development agent).
 - **06.12.2026 16:05** Gate slot granted: ruling M18 added and pinned (`test_other_versions_counts_an_invalid_older_record_too` passes; a sabotage counting only valid records turns it red); decisions 222 (M17: `mcp` a main dependency) and 224 (M18) updated; design section 19 "12. MCP" says the server is built; docs-fresh pass: README and row 222 say the public demo serves the approved records (development agent).
 - **06.12.2026 16:03** Mutation pass commit `5fc83eb` (250 lines) added to the list of commits over 200 lines (test agent).
 - **06.12.2026 16:03** Mutation pass done: 27 mutants tried, 15 killed, 12 survived, all 12 killed by 17 gap tests in `test_mutation_gaps.py`; `76 passed in 24.63s` on `tests/mcp_server`; rulings M15–M17 copied in; no bug found (test agent).
