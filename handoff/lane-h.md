@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 08:36
+**Last updated:** 06.12.2026, 08:38
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -68,6 +68,7 @@ Each sabotage was a temporary edit, reverted with `git checkout`; none committed
 - **No sub-issues.** Only item 1 needs production code (a few lines in `e9.py`); item 2's tests are the test agent's and are green on today's code (ruling H5). Nothing separable is left to track. The PR body says so.
 - **Item 1** (ruling H1): `mkc.eval.e9` imports `REFUSALS` from `mkc.harness.tools` and keeps no copy (`__all__` names it, so `e9.REFUSALS` stays its public name). `trajectory(...).refused` now counts `reply_call_cap` too. The module docstring names the harness set. `tools.py` is unchanged.
 - **Item 2** (ruling H2): no production change; the test agent's two guards and their sabotage runs (above).
+- **Docs:** design section 18 row 201 (202 and 203 "not used"); rows 107 (3) and 179 (5) say they are amended by 201 (outside ruling H3's "rows from 201"; 179 (5) was false after the change; named for the coordinator); the backlog's new MKC-486 entry (after MKC-485). The runbook does not describe E9's counting (its only refusal line is the `MKC_ITEM_MAX_CALLS_PER_REPLY` row, still right); no ADR names E9's set.
 - No migration, no new dependency, no live call. Test agent tests unchanged.
 
 ## Done: MKC-437 (PR #468)
@@ -294,10 +295,11 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Next steps
 
-1. MKC-486: the development agent updates the docs (design rows 201–203, the backlog's MKC-486 entry), then reports "ready for mutation".
+1. MKC-486: the test agent's mutation pass (at most 10 mutants, ruling H4), then the gate when the coordinator grants the slot.
 
 ## Recent log
 
+- **06.12.2026 08:38** Development agent (MKC-486): docs: design row 201 (202, 203 not used), amendment notes on rows 107 (3) and 179 (5), the backlog's MKC-486 entry. `markdownlint-cli2@0.18.1` on the three Markdown files: "Summary: 0 error(s)"; `uv run pytest tests/safeguards/test_mkc437_docs.py tests/eval/test_e3_docs.py tests/eval/test_e4_report.py tests/test_check_go_no_go.py -q`: "44 passed in 3.71s"; `python scripts/check_handoff.py` exit 0. Ready for the test agent's mutation pass.
 - **06.12.2026 08:36** Development agent (MKC-486): no sub-issues (reason under "As built (MKC-486)"); ruling H5 added; item 1 built: `mkc.eval.e9` imports the harness's `REFUSALS`. `uv run pytest tests/safeguards/test_mkc486_reply_cap_refusals.py tests/eval/test_e9.py -q`: "13 passed in 1.37s"; `uv run pytest tests/safeguards tests/eval -q`: "628 passed, 1 warning in 128.00s (0:02:08)"; ruff check "All checks passed!", ruff format "2 files already formatted", mypy "Success: no issues found in 133 source files".
 - **06.12.2026 08:32** Test agent (MKC-486): red head `6a62258` recorded (239 lines, over 200, for the PR body); at it: "4 failed, 5 passed in 1.59s".
 - **06.12.2026 08:31** Test agent (MKC-486): header switched to MKC-486, the lane brief's rules and rulings H1–H4 copied in; red tests `test_mkc486_reply_cap_refusals.py`: "4 failed, 5 passed in 2.63s" (item 1 red; item 2's two guards green, with two sabotage runs recorded). Not pushed.
