@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 06.12.2026, 15:44
+**Last updated:** 06.12.2026, 15:46
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -564,6 +564,19 @@ Build (newest last):
 - `mkc.eval.e6` (`load_candidates`, `candidate_config`, `check_prices`, `run_e6` with its cost guard, `harness_extract` for the CLI): the runner, cap and A9/A10 tests green: `4 failed, 36 passed in 10.55s` over `test_e6_candidates.py`, `test_e6_runner.py`, `test_e6_cap.py`, `test_e6_dev_cap.py`, `test_e6_dev_errors.py` (the 4 wait for `eval/e6/candidates.yaml`).
 - `eval/e6/candidates.yaml`: the five pinned Berlin dev concepts; `extract_vision` 6 candidates, `infer_lbs` 5 (OpenRouter incl. Llama 4 Maverick and Scout, Gemini direct, Anthropic, Meta, Jev Router); prices from OpenRouter's ZDR endpoint list read 06.12.2026 (highest endpoint price), Jev Router at the highest candidate price in the file (OpenRouter lists -1 and names no routed models; no ZDR endpoint). `test_e6_candidates.py`: `8 passed in 0.86s`.
 - `mkc eval e6` appended to the eval sub-app of `cli.py` (after `e5`): `--candidates`, `--items`, `--out`, `--max-eur`, `--allow-existing-runs`; each client built from the candidate's config with `providers.make_factory` looked up at build time; extraction candidates get a full-mode run each (`start_run` leased to the CLI, `execute_run`, the lease released). All seven E6 test files: `54 passed in 21.22s`; ruff, format and mypy clean.
+- Docs: design section 18 rows 216 (the runner), 217 (the cap's projection) and 218 (the prices); all three used. The runbook's new section "E6, model comparison (MKC-34)" after E5; the backlog's MKC-34 entry synced with the amended issue (criteria, moved to MKC-365, as built).
+
+Changed test-agent tests: none (the four files are as at `93b309c`).
+
+Commits over 200 lines (for the PR body): `1fa5bce` 496 insertions, 3 deletions (the development agent's red tests and this file); `6836e07` the new `mkc/eval/e6.py` (452 lines).
+
+Facts for the coordinator's status-doc section: MKC-34 builds `mkc eval e6` on replay and fakes (decisions 216–218, sub-issues #514, #515); no live call, EUR 0 spent; the live run, the choice per role and the spend are MKC-365's.
+
+Open questions (MKC-34, development agent, for the coordinator):
+
+1. A8's "where the provider reports the real cost of a call, the report uses that": the model client's `Usage` keeps only the price table's cost (`cost_eur`), so nothing reports OpenRouter's `usage.cost` today. The report and decision 218 (4) say so. Widening `Usage` and the providers is outside lane A's grants (`mkc/models/`); a ticket for MKC-365?
+2. The cap's first call per candidate and role has no output bound (no call sets an output-token limit; decision 217 (3)). Setting `max_tokens` per role would close it but changes `mkc/models/` (lane D holds `models.yaml` this wave). Accept the limit for now?
+3. `typesafe/jev-router` has no zero-data-retention endpoint in OpenRouter's ZDR list (06.12.2026). With our ZDR routing a live call may find no endpoint. Keep it in the candidate list (the ticket names it) and let MKC-365 decide?
 
 ## Next steps
 
@@ -584,9 +597,12 @@ Build (newest last):
 15. Done: docs-fresh pass; one full gate on `63bc747` (exit 0, `4095 passed, 5 skipped, 24 deselected, 7 warnings in 674.92s (0:11:14)`); the push; the PR opened 06.12.2026 10:48 CET (GitHub `createdAt` 2026-12-06T09:48:17Z), assigned to `qamran`, `Closes #487`; #487, #499 and #500 set to `Testing` on project 1.
 16. Done: PR #506 reviewed and merged (merge commit `c31ff4c`, 11:04 CET).
 17. Done: MKC-34 red acceptance tests (test agent, 06.12.2026; section "Red tests (MKC-34)").
-18. In progress: the MKC-34 development agent (sub-issues #514, #515; red tests for rulings A7, A9, A10 committed; next the build).
+18. Done: the MKC-34 development agent's build and docs (sub-issues #514, #515; section "Development (MKC-34)").
+19. Next: the test agent's mutation pass (about 20 mutants, ruling A6).
 
 ## Recent log
+
+- **06.12.2026 15:46** Development agent (MKC-34): docs: design rows 216–218, the runbook's E6 section, the backlog's MKC-34 entry; questions 1–3 for the coordinator; ready for mutation.
 
 - **06.12.2026 15:44** Development agent (MKC-34): `mkc eval e6` built; all E6 tests `54 passed in 21.22s`; ruff, format, mypy clean.
 

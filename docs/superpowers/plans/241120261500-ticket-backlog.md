@@ -726,12 +726,16 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 ### MKC-34: E6, model comparison
 
 - **Goal:** choose a model per role by accuracy, cost and latency, within budget.
-- **Scope:** feature 49.
+- **Scope:** feature 49. Wave 14 builds the runner (the user, 05.12.2026 19:33: build the runners now, the live runs in wave 17); no live call.
 - **Depends on:** MKC-31.
-- **Test:** an E1/E2 subset (about 5 concepts per model) across OpenRouter models (incl. open-weight Llama 4), Gemini, Anthropic, the Meta API and Jev Router.
+- **Test:** an E1/E2 subset (about 5 concepts per model) across OpenRouter models (incl. open-weight Llama 4), Gemini, Anthropic, the Meta API and Jev Router; in this ticket on replay and fakes.
 - **Success criteria:**
-  - [ ] Chosen model per role written to config and justified in the design doc's decision log
-  - [ ] Spend within the E6 budget line (€3–4)
+  - [ ] `mkc eval e6` runs the E1/E2 subset per candidate model and role from a candidate list kept in the repo, and reports accuracy, cost and latency per model and role (the report writer of MKC-31); built and tested on replay and fakes, no live call
+  - [ ] The run has a `--max-eur` cost cap and stops before it would pass it
+- **Moved to MKC-365 (wave 17, the coordinator, 06.12.2026):** the live E6 run, the chosen model per role written to config and justified in the design doc's decision log, and the spend within the E6 budget line (€3–4).
+- **As built (decisions 216 to 218; sub-issues MKC-34.1 and 34.2, `#514`, `#515`):**
+  - `mkc.eval.e6` (`load_candidates`, `run_e6` with its cost guard, the harness extraction arm), `eval/e6/candidates.yaml` (five Berlin dev concepts; 6 `extract_vision` and 5 `infer_lbs` candidates, priced with sources) and `mkc eval e6`; the tests are `backend/tests/eval/test_e6_*.py`.
+  - Not yet: the provider's own cost per call (the model client keeps only the price table's), an output-token limit per call (so a candidate's first call has no output bound under the cap), and Jev Router's zero-data-retention route; all for MKC-365.
 
 ### MKC-35: CI eval gate
 
