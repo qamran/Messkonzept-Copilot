@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 00:44
+**Last updated:** 07.12.2026, 00:53
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -52,7 +52,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-55 (`#55`, LangGraph comparison arm for E4)
 
-Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (`19efdbb`, 986 insertions, 10 deletions: over 200 lines, to disclose; the rule-13 test on the default arms in `cf1cc79`, the red head; section "Red tests (MKC-55)"; open questions 1–5). Next: the coordinator's answers, then the development agent.
+Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (`19efdbb`, 986 insertions, 10 deletions: over 200 lines, to disclose; the rule-13 test on the default arms in `cf1cc79`, the red head; section "Red tests (MKC-55)"; open questions 1–5). The coordinator answered (A-55-8 to A-55-12, below). Development agent, 07.12.2026: building test-first (section "Development (MKC-55)"). Next: "ready for mutation".
 
 #### Coordinator rulings (lane brief MKC-55, 07.12.2026)
 
@@ -135,6 +135,20 @@ Red runs (from `backend`, on `main` `b5b047f`'s code; `pyproject.toml` and `uv.l
 3. **MKC-13's model guards amended** (`tests/models/guards.py`, `test_guards.py`): a LangGraph import is allowed only under `mkc/eval/e4_langgraph`, and the lock rule checks the default install instead of the whole lock. Without it the two repo guards fail as soon as the extra is locked. Accepted?
 4. **Pinned names:** the arm path `mkc/eval/e4_langgraph` (a module or a package of that name; ruling A-55-6 also allows `mkc/harness_langgraph/`); the opt-in `run_e4(..., langgraph=True)` and `mkc eval e4 --langgraph` (the default report stays MKC-32's two arms); `report["loops"]` for the arms' names (E4's `arms` is already keyed by plan, then mode); the `run_state` and `stop_reason` fields in every arm row. The run's `mode` value for the LangGraph arm is not pinned.
 5. **Standing rule 13 in E4:** pinned for every arm, also the default two (tier A, so CI runs it): a case of a stopped run fails and its `note` names the stop reason; with a stopped no-fault arm the overhead is `None` (today E4 computes it from two stopped runs). Accepted as the fields to pin?
+
+#### Coordinator answers (MKC-55, 07.12.2026)
+
+- A-55-8 (tier B, question 1): option (a), lightly: one CI step in the `backend` job runs tier B with `MKC_TEST_LANGGRAPH=1 uv run --with langgraph==<the pin> pytest <the two tier B files> -q` (an ephemeral `--with`, not a `uv sync --extra`, so the no-extra guards and lane C's test stay as they are); granted for that one step in `ci.yml`, and in `pre_pr.sh` and `check_pre_pr.py` only if the gate must mirror it. If it conflicts with a guard: stop and report.
+- A-55-9 (question 2): the arm keeps the same in-memory saver object across E4's simulated kill, and says so plainly in the report's notes and in ADR 001 as a limit (a real process death loses an in-memory saver; a Postgres saver would need tables and the coordinator's go). Kill-plan step counts may stay unpinned.
+- A-55-10 (question 3): the test agent's changes to `tests/models/guards.py` and `test_guards.py` are accepted (reason in the PR body).
+- A-55-11 (question 4): the names are accepted (`mkc/eval/e4_langgraph`, `langgraph=True` and `--langgraph`, `report["loops"]`, the run's mode unpinned).
+- A-55-12 (question 5): standing rule 13 through the case `note` naming the stop reason and a `None` overhead is accepted.
+- Dependency: `langgraph` pinned (`1.2.25`, the latest stable on 07.12.2026) as the optional extra `langgraph-arm`; `uv lock`; checked as lane C did (the image's and CI's exports carry no LangGraph, `uv sync --locked` passes, pip-audit on CI's export passes).
+
+#### Development (MKC-55; development agent, 07.12.2026)
+
+- **No sub-issues:** the three criteria are one dependent chain (E4's third arm runs the ported loop; ADR 001's findings come from the port), built in one module and one PR.
+- **Extra and lock** (commit 1): `[project.optional-dependencies] langgraph-arm = ["langgraph==1.2.25"]`; `uv lock` added five packages (`langgraph` 1.2.25, `langgraph-checkpoint` 4.3.2, `langgraph-prebuilt` 1.1.3, `langgraph-sdk` 0.4.14, `ormsgpack` 1.13.1) and removed none. `uv sync --locked` passes; `uv export --frozen --all-groups --no-emit-project` (CI's) and `--no-dev` (the image's) name no `langgraph` (0 lines each); pip-audit 2.10.1 on CI's export: "No known vulnerabilities found" (also on an export with the extra).
 
 ### MKC-523 (`#523`, the LBS reference file path in the image; merged, kept for reference)
 

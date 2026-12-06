@@ -25,6 +25,11 @@ dependencies = [
     "uvicorn>=0.32",
 ]
 
+[project.optional-dependencies]
+# MKC-55 (lane A, decision 246): LangGraph for E4's comparison arm only (`mkc.eval.e4_langgraph`).
+# Only `uv sync --extra langgraph-arm` installs it; the image and CI's sync do not (ruling A-55-2).
+langgraph-arm = ["langgraph==1.2.25"]
+
 [project.scripts]
 mkc-worker = "mkc.worker.main:run"
 mkc-worker-health = "mkc.worker.health:main"
