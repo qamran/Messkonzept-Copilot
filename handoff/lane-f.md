@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view, public demo and eval report page
 
-**Last updated:** 06.12.2026, 23:29
+**Last updated:** 06.12.2026, 23:30
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -98,6 +98,11 @@ Red run (06.12.2026, on `fbf5d42`, from `frontend`):
 4. **Standing rule 13:** should the page show when a report's run was stopped by a limit (E9's `step_limit` cases, E4's and E6's `not_run`, E6's `max_eur`)? Not pinned.
 
 The coordinator answered the four questions with rulings F6 to F9 (above, 06.12.2026).
+
+#### Red tests for rulings F7 and F9 (development agent, MKC-42)
+
+- `frontend/src/pages/EvalReportsPage.rulings.test.tsx` (11): F7: E7 and E8 shown with a report, left out without one, the order E1 to E6, E7, E8, E9, the gate. F9: scalar metrics (null as "n/a", nested values left out); "Not run <n>" from `not_run` (E4, E6); E6's cap note (`max_eur ...`) with and without a cut; "Stopped by a limit <n>" from E9's `failure` (the six limit reasons of `mkc.harness.limits.StopReason`: `step_limit`, `resume_limit`, `run_step_limit`, `wall_time`, `cost_limit`, `model_unavailable`, with or without detail, and a case with `failure` null and `passed` false, which a stopped run never finished; not a model or tool error or malformed output); neither line for a complete report or for E1's failed cases (no `failure` field). A new file: the test agent's files stay unchanged.
+- Red run on the page without F7 and F9 (`npx vitest run src/pages/EvalReportsPage.rulings.test.tsx`): `Tests  8 failed | 3 passed (11)`; the 3 that pass are the guards (E7 and E8 left out, E1's failed cases, a complete report).
 
 #### Built (development agent, MKC-42)
 
@@ -427,6 +432,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **06.12.2026 23:30** Development agent (MKC-42): red tests for rulings F7 and F9 (`EvalReportsPage.rulings.test.tsx`): `Tests  8 failed | 3 passed (11)`.
 - **06.12.2026 23:29** Development agent (MKC-42): the page, its route and the nav link; the 34 red tests green (`Tests  34 passed (34)`).
 - **06.12.2026 23:29** Development agent (MKC-42): rulings F6 to F9 copied; the report loader built (`src/lib/evalReports.ts`); `src/lib/evalReports.test.ts` green.
 - **06.12.2026 23:24** Test agent (MKC-42): an E6 fixture and a red page test for an E6 report (`fbf5d42`, the new red head): `Tests  34 failed (34)` in 3 files (18, 11, 5); full `npx vitest run`: `Tests  34 failed | 655 passed (689)`. Vite's `vite:json` failure on a bad file checked in vitest; standing rule 13's red-test clause restored.
