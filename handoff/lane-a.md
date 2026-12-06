@@ -552,6 +552,8 @@ All in `backend/tests/extraction/`; no model calls, no live tests. Shared helper
 
 ## Recent log
 
+- **06.12.2026 15:22** Test agent (MKC-34): red tests for `run_e6` (`test_e6_runner.py`: per role and model, E1/E2 accuracy reused, cost at the candidate's price, latency, the base config unchanged, unpriced refused, the MKC-365 note, record and replay) and the cost cap (`test_e6_cap.py`: the spend never passes `max_eur`; cut or unstarted candidates have no accuracy and are named in `not_run`).
+
 - **06.12.2026 15:22** Test agent (MKC-34): header switched to MKC-34 (branch `mkc-34-e6-runner`, grants A5, decisions 216–218); MKC-487 moved to Done (PR #506, `c31ff4c`); brief rules and rulings A1–A6 copied; red tests for the candidate list and the loader (`test_e6_candidates.py`) and the fakes (`e6_fixtures.py`).
 
 - **06.12.2026 10:52** Development agent (MKC-487): docs-drift fixes: the MKC-487 status line gives the current state (mutation pass, gate, push, the PR, `Testing`); `ba8905b` counted as 464 lines (455 insertions, 9 deletions).
