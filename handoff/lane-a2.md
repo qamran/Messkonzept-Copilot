@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 06.12.2026, 23:57
+**Last updated:** 07.12.2026, 00:04
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -18,7 +18,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-56` (`#56`), code part: `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `f262f22` (red tests in `2dec9cd`, `00dc634`, `4275a67`, fixture fix `f262f22`); red run `36 failed, 1 deselected, 17 errors` (see "Red tests (MKC-56)" and the log). Development agent: built and green, ready for the test agent's mutation pass (about 20 mutants, ruling A2-6). No sub-issues: the code part is one feature (one operator's layout: config, segmenter, text reader, wiring and docs), none of it separable.
+- `MKC-56` (`#56`), code part: `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `f262f22` (red tests in `2dec9cd`, `00dc634`, `4275a67`, fixture fix `f262f22`); red run `36 failed, 1 deselected, 17 errors` (see "Red tests (MKC-56)" and the log). Development agent: built and green at `eb3edcd`. Test agent: mutation pass done (29 mutants, 27 killed, 2 survived; see "Mutation pass (MKC-56)"); ready for the gate. No sub-issues: the code part is one feature (one operator's layout: config, segmenter, text reader, wiring and docs), none of it separable.
 
 ## Coordinator rulings (lane brief MKC-56, 06.12.2026)
 
@@ -66,6 +66,8 @@ Coordinator issue of wave 15: MKC-525 (#525). Five lanes run at the same time (d
 - A2-8 (Q2, wiring). Granted: the minimal per-operator dispatch so `extract_text` uses `read_new_netz` for `new-netz` (in `operations.py`/`text.py`, the same shape as SachsenNetze's), and an optional `formulas: list[Formula] = []` on `TextFields` (default empty, so Berlin and SachsenNetze output is unchanged; a test proves it). Lane A edits `operations.py` this wave for MKC-523; the change there stays on the dispatch lines only; the coordinator resolves any text conflict.
 - A2-9 (Q3). Follow the PDF (MK 6 has no VBEW reference).
 - A2-10 (Q4). The choices are accepted (title keeps the VBEW reference; one application per paragraph); `Nur in Absprache mit dem Netzbetreiber` goes in as an application line (it is an applicability condition); recorded as decisions.
+- A2-11. The `test_extract_args.py` stub change is accepted; its reason goes in the PR body.
+- A2-12. `validate.read_region` and `operations._page_text` reading NEW Netz with the Berlin layout, the `extract_text` tool description and `e3_sets.OPERATORS` go to a follow-up ticket the coordinator opens.
 
 ## Red tests (MKC-56)
 
@@ -92,13 +94,23 @@ Each test imports `mkc.extraction.new_netz` inside the test, so a missing module
 5. Probe (no repo edit): with a scratch copy of `operators.yaml` plus the `new-netz` entry (`MKC_OPERATORS_FILE`), `test_new_netz_operator.py` gave `3 failed, 3 passed`: `load_operators`, the allow-list rules and the `%20` raw path pass; the two YAML tests read the repo file and the fetch test stops only at `NoSegmenter: new-netz`. `tests/catalogue tests/harness tests/rag/test_image_unit.py tests/eval/test_e3_sets.py tests/extraction/test_fetch.py tests/extraction/test_operators_file.py` with the copy: `606 passed in 92.30s (0:01:32)`. So the gold split test (4.) is the only known existing test a third operator turns red.
 6. A2-2 says "in Anlehnung an VBEW MK …" is on each page; the real MK 6 page has none. The tests follow the PDF (MK 6 is a concept, its title has no reference).
 
+### Mutation pass (MKC-56, test agent, 07.12.2026, head `eb3edcd`)
+
+- Scope: `mkc/extraction/new_netz.py` (segmenter, reader), the `extract_text` dispatch in `operations.py` (`TEXT_READERS`, the fallback to `read_page`, the empty `formulas` left out) and the `new-netz` entry in `operators.yaml`.
+- Method: one hand mutant at a time (exact string replacement, applied only when it occurs once), `__pycache__` cleared, `PYTHONDONTWRITEBYTECODE=1`, then `pytest -q -x` on the lane's test command plus `test_new_netz_wiring.py`, `test_extract_tools.py` and `test_extract_args.py`; the file restored after each. No mutant was committed.
+- Result: 29 mutants, all applied. First run: 17 killed, 12 survived. Killed at once: cover skipped (`seg-4`), background in the region (`seg-8`), own-line VBEW not joined or joined without a space (`rd-1`, `rd-2`), the note matched whole instead of searched (`rd-4`), the note after the column (`rd-5`), a wider paragraph gap (`rd-6`), any paragraph in the block taken as formulas (`rd-7`), a formula without `=` closed (`rd-9`), the column edge at 0.5 or 0.7 of the width (`rd-10`, `rd-11`), the heading kept in the fields (`rd-12`), every document read as NEW Netz (`dsp-1`), an unknown hash not falling back (`dsp-2`), `formulas` always or never left out (`dsp-3`, `dsp-4`), the URL with a raw space (`op-1`), a second allowed host (`op-2`). The three minus signs were already pinned by `test_new_netz_wiring.py`.
+- New tests `tests/extraction/test_new_netz_mutants.py` (green on the real code, `7 passed`) kill 10 of the 12: the two MK numbers must agree (`seg-1`), the heading opens its line (`seg-2`), the colon belongs to the heading (`seg-3`), the logo and the page number stay out of the region (`seg-5`, `seg-7`, `seg-9`), a diagram label in the footer band stays in (`seg-6`), a smaller label on the title line is not title (`rd-3`), a blank line after the formula header keeps the block (`rd-8`).
+- Final: 27 killed, 2 survived, both not pinned on purpose: `rd-13` (the block is not closed again after an explanation paragraph: only a later paragraph with `=` would differ, and NEW Netz prints none), `rd-14` (more than one note line kept: every page prints at most one).
+- Run with the new file: lane test command plus `test_new_netz_wiring.py`, `test_new_netz_mutants.py`, `test_extract_tools.py`, `test_extract_args.py`, `tests/gold/test_gold_split_file.py`: `89 passed in 5.11s`.
+
 ## Next steps
 
-1. Test agent: mutation pass on `mkc/extraction/new_netz.py` and the `extract_text` dispatch (about 20 mutants).
+1. Done: the test agent's mutation pass (27 of 29 killed).
 2. Development agent, when the coordinator grants the gate slot: docs-fresh pass, `scripts/pre_pr.sh`, PR body (test changes with reasons: `test_new_netz_text.py` for ruling A2-10, `test_extract_args.py` sessions stub; commits over 200 lines), push, PR.
 
 ## Recent log
 
+- **07.12.2026 00:04** Test agent: rulings A2-11 and A2-12 copied. Mutation pass on `eb3edcd`: 29 mutants, 17 killed in the first run; new tests `test_new_netz_mutants.py` kill 10 of the 12 survivors; final 27 killed, 2 survived (not pinned on purpose). `89 passed in 5.11s` on the lane tests with the new file. Nothing pushed; ready for the gate.
 - **06.12.2026 23:57** Development agent: lane file brought to the head (test command with `test_new_netz_wiring.py`, `1bbf957` in the over-200 list, assumption 2 settled by A2-10); the backlog's "As built" line names MKC-56. `python scripts/pr_docs_report.py --base origin/main` (CI's no-body step): exit 0. The one skip in `tests/extraction tests/gold` is `test_image_operators.py` (no built image); it asserts only that `stromnetz-berlin` is listed, so a third operator does not break it.
 - **06.12.2026 23:54** Development agent: ready for mutation. MKC-56 tests (`test_new_netz.py`, `test_new_netz_text.py`, `test_new_netz_operator.py`, `test_new_netz_wiring.py`, `test_mkc56_docs.py`): `60 passed in 3.58s`. `tests/extraction tests/gold`: `725 passed, 1 skipped, 8 deselected, 2 warnings in 51.42s`. The rest of `tests` (without those two folders; run on the working tree from 23:37, before the `OPEN_END` escape rewrite and the minus-sign test; not re-run at the head): `4019 passed, 4 skipped, 24 deselected, 5 warnings in 956.50s (0:15:56)`. ruff check and format clean, mypy `Success: no issues found in 142 source files`. Commit over 200 lines: `1bbf957` (278, mostly `new_netz.py`). Nothing pushed, no gate.
 - **06.12.2026 23:42** Development agent: docs. Design section 18: decision 231 (the operator, its dated URL, the segmenter, MK 6 without VBEW, the split keys), 232 (the text fields, `TextFields.formulas`, the reader dispatch, the note as the first application), 233 (the licence handling); all three numbers used. Runbook: the allow-list names `new-netz`; new section "NEW Netz, the third operator (MKC-56)" (the entry, a new edition as a config change, the layout, the split keys, the slow host, the licence). Backlog: MKC-56's wave 15 scope line and an "As built" line. `markdownlint-cli2` on the four files: `0 error(s)`; every `scripts/check_*.py` exit 0.
