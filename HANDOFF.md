@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 07.12.2026, 07:42
+**Last updated:** 07.12.2026, 07:45
 
 This file is how agents resume work after a session restart.
 
@@ -415,6 +415,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **07.12.2026 07:45** Status doc, part 1: the wave 15 bullet, the decision summary (231–251 and 255–260; 239, 241, 242 and 257 not used), the per-lane rows to `261–`, the section "Wave 15 (coordinator issue MKC-525)" and the sections for MKC-526, MKC-523, MKC-42, MKC-56 and MKC-58. Next: the sections for MKC-521, MKC-55, MKC-520, MKC-508 and MKC-57.
 - **07.12.2026 07:42** Wave 15 coordinator docs started on `mkc-525-wave-15-coordinator` (after the merge of `main` `2699504` at `504775a`): this file's state, lanes, the merge log above, the lessons, the next steps and the wait for the user's go on wave 17's live spend. Next: the status doc's wave 15 sections and decision rows, then the backlog's wave 16 plan.
 - **07.12.2026 07:22** MKC-57 done (lane D). PR #547 review round 1 FAIL (comment 7472119206: findings fixed under rulings D-57-18 to D-57-21), round 2 PASS (comment 7473539120); merged 07:11:29 as `2699504`. The coordinator had merged `main` into the branch twice (MKC-520 at `effe240`, MKC-508 at `cbfa82c`); full gate on `cbfa82c`: 5160 passed, 10 skipped, 32 deselected, 7 warnings. `ci` 47761849040 success; `cd` 47761848959 `backend` approved 07:21:05, `frontend` 07:22:28, success. `/api/version` showed the merge commit, `/health` 200; `origin/main` = `turing/main`. The review's notes for MKC-365 (EEG § 14a, the corpus load's spend on a late failure, `--source` and `--cache-dir`) are in the backlog's wave 17 row.
 - **07.12.2026 06:50** MKC-508 done (lane A). PR #549 review PASS in round 1 (comment 7472941773); merged 06:38:13 as `cfb1146`. Full gate on `bc6ba7d` (after the coordinator's merge of `main`): 5043 passed, 10 skipped, 32 deselected, 7 warnings. `ci` 47757762668 success; `cd` 47757762652 `backend` approved 06:48:49, `frontend` 06:50:13, success. `/api/version` showed the merge commit, `/health` 200; `origin/main` = `turing/main`. Three review notes are not ticketed (the `report.py` docstring's "It", an orphan `.md` after an interrupt inside its own link, `_remove_placed` retries only `PermissionError`); the backlog puts them with MKC-537 (wave 16, lane A).
