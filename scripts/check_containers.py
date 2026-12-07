@@ -16,7 +16,9 @@
   `upgrade`, `dist-upgrade` or `full-upgrade`, with the word `-y`, none of `--dry-run`, `-s`,
   `--simulate`, `--just-print`, `--no-act`, `--recon`, `-d`, `--download-only`, `--print-uris`,
   `--assume-no`, `--no-download`, `--trivial-only`, `-h`, `--help`, `-v`, `--version` (also with
-  `=value`), no cluster of short flags (`-qs`), and no `-o`/`--option` setting of `APT::Get::`
+  `=value`) or any of them behind a sense prefix (`--with-`, `--without-`, `--enable-`,
+  `--disable-`, `--yes-`, `--no-`; `--yes-s`, `--no-simulate`, MKC-507), no cluster of short
+  flags (`-qs`), and no `-o`/`--option` setting of `APT::Get::`
   `Simulate`, `Download-Only`, `Assume-No`, `Trivial-Only`, `Download` or `Print-URIs` (any value).
   An `echo` of the text, an upgrade in a `RUN` of its own, an upgrade in the builder only,
   `apt-get install -y upgrade`, or a Dockerfile without the `AS runtime` marker fails.
@@ -160,7 +162,13 @@ def _refused_flag(flag: str) -> bool:
     word of more than one letter is refused (also the harmless `-qq`, `-tstable`).
     """
     name = flag.split("=", 1)[0]
-    return name in SIMULATE_FLAGS or (not name.startswith("--") and len(name) > 2)
+    if name in SIMULATE_FLAGS or (not name.startswith("--") and len(name) > 2):
+        return True
+    # MKC-507 (G-6, G-7): apt reads `--<sense>-<option>` as the option set on or off, and the
+    # option may be a short letter (`--yes-s` is `-s`). Every sense prefix on a refused flag is
+    # refused, also the negating ones (`--no-simulate`, `--disable-d`): fail closed.
+    prefix = re.match(r"--(?:with|without|enable|disable|yes|no)-(.+)$", name)
+    return bool(prefix) and bool({f"--{prefix[1]}", f"-{prefix[1]}"} & SIMULATE_FLAGS)
 
 
 def _is_upgrade(words: list[str]) -> bool:

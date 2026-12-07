@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 06:16
+**Last updated:** 07.12.2026, 06:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -83,6 +83,7 @@ Lane G rulings for MKC-507 (decisions 252–254):
 
 - **Item 2, #551 (G-10):** `_lines` keeps a continuation line's leading whitespace (an instruction's first line still loses it), drops blank continuation lines and every comment line; `_join_continuations` removes the backslash and newline and adds nothing. Own tests in `backend/tests/test_check_containers_507_dev.py`: an indented next line starts a new word (`upgrade\` + `    -y` passes; `--simulate\` + `    -q` is refused) and a comment line inside a split word is dropped. A join that only glued the lines (indent dropped) failed both indent tests (`2 failed, 2 passed`), so they guard the kept indent.
 - **Item 3, #552:** `_without_shell_comment` cuts the joined `RUN` at the first `#` that starts a word (at the start, or after a blank, `;`, `&`, `|`, `(`, `)`, `<`, `>`) outside quotes and not after a backslash, before the `&&` split. Own tests: a comment after the last command passes (it was refused before, red), a `#` inside single or double quotes is not a comment, `lists/*#x` is one word (refused), and `&&# refresh` cuts the `RUN`.
+- **Item 1, #550 (G-6, G-7):** `_refused_flag` also refuses `--<sense>-<rest>` (sense `with`, `without`, `enable`, `disable`, `yes`, `no`; the name lowercased and cut at `=` first) when `--<rest>` or `-<rest>` is a refused flag. Own tests: 14 more spellings refused (`--with-dry-run`, `--enable-download-only`, `--yes-d`, `--YES-SIMULATE`, `--no-simulate`, `--disable-simulate`, `--without-simulate`, ...); `--with-new-pkgs`, `--no-install-recommends` and `--yes-y` still pass.
 
 ## Next steps
 

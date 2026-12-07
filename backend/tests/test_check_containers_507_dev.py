@@ -131,3 +131,38 @@ def test_comment_right_after_an_operator_cuts_the_run(tmp_path):
     )
     found = _problems_with_run(tmp_path, apt_run)
     assert _upgrade_problems(found), found
+
+
+# --- item 1, G-6 and G-7: a sense prefix on a refused flag is refused -----------------------
+
+
+@pytest.mark.parametrize(
+    "flag",
+    [
+        # G-6: `--with-`, `--enable-`, `--yes-` on the other no-op options and short letters.
+        "--with-dry-run",
+        "--enable-download-only",
+        "--yes-d",
+        "--with-no-act",
+        "--yes-just-print",
+        "--enable-recon",
+        "--with-print-uris",
+        "--yes-s=true",
+        "--YES-SIMULATE",
+        # G-7: the negating prefixes are refused too (fail closed).
+        "--no-simulate",
+        "--disable-simulate",
+        "--without-simulate",
+        "--no-s",
+        "--disable-download-only",
+    ],
+)
+def test_sense_prefixed_refused_flag_fails(tmp_path, flag):
+    found = _upgrade_variant(tmp_path, f"apt-get upgrade -y {flag}")
+    assert _upgrade_problems(found), f"{flag!r} passed: {found}"
+
+
+@pytest.mark.parametrize("flag", ["--with-new-pkgs", "--no-install-recommends", "--yes-y"])
+def test_sense_prefix_on_another_option_passes(tmp_path, flag):
+    # Only a prefix on a refused flag is refused; apt's real options keep passing.
+    assert _upgrade_variant(tmp_path, f"apt-get upgrade -y {flag}") == []
