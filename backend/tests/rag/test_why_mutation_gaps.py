@@ -42,6 +42,11 @@ def dim() -> int:
 
 @pytest.fixture
 def why(database_env: URL, monkeypatch: pytest.MonkeyPatch, dim: int) -> Iterator[WhyApp]:
+    """MKC-572.1 (ruling C-16-13): the searches run under `FOUND_DEADLINE`, not the default
+    6 s a busy machine's search may outlast; nothing hangs here, so it is setup, not a bound."""
+    from tests.rag.test_legal_reasons_deadline import ENV, FOUND_DEADLINE
+
+    monkeypatch.setenv(ENV, str(FOUND_DEADLINE))
     yield from build_app(database_env, monkeypatch, dim)
 
 
