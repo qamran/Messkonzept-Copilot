@@ -81,8 +81,9 @@ def rerank_strict(
     prompt: Prompt | None = None,
 ) -> list[RetrievedChunk]:
     """`chunks` in the model's order (one call; fewer than two chunks: none). Raises the
-    call's `ModelError`; a reply that does not fit `Reranking` is a `ModelError` too.
-    `prompt` is the loaded `rerank.v1` (read here when None)."""
+    call's error as it is (a `ModelError` or any other exception, MKC-521 review note 1); a
+    reply that does not fit `Reranking` is a `ModelError`. `prompt` is the loaded
+    `rerank.v1` (read here when None)."""
     if len(chunks) < 2:
         return list(chunks)
     prompt = load_prompt(RERANK_PROMPT) if prompt is None else prompt
