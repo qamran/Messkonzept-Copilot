@@ -3,6 +3,7 @@ so comments and strings that merely mention a name do not count, and aliases sti
 
 import ast
 import re
+from typing import Any
 
 PROVIDER_FACTORY = "mkc/models/providers.py"
 """The one module (relative to `src/`) that may import provider packages."""
@@ -52,6 +53,36 @@ def forbidden_locked_packages(lock_text: str) -> list[str]:
     return sorted(n for n in names if n == "langchain" or n.startswith("langgraph"))
 
 
+def default_install(lock: dict[str, Any], *, groups: bool) -> set[str]:
+    """The package names an install of `mkc` without extras resolves from a parsed `uv.lock`:
+    its dependencies (and, with `groups`, every dependency group, as CI's `uv sync --locked`)
+    and theirs, following the extras a dependency asks for (`psycopg[binary]`). An optional
+    extra of `mkc` itself (MKC-55's `langgraph-arm`) is never followed."""
+    by_name: dict[str, list[dict[str, Any]]] = {}
+    for package in lock["package"]:
+        by_name.setdefault(_normalise(package["name"]), []).append(package)
+    (mkc,) = by_name["mkc"]
+    todo = [*mkc.get("dependencies", [])]
+    if groups:
+        todo += [d for deps in mkc.get("dev-dependencies", {}).values() for d in deps]
+    seen: set[str] = set()
+    extras_seen: set[tuple[str, str]] = set()
+    while todo:
+        dep = todo.pop()
+        name = _normalise(dep["name"])
+        for extra in dep.get("extra", []):
+            if (name, extra) not in extras_seen:
+                extras_seen.add((name, extra))
+                for package in by_name.get(name, []):
+                    todo += package.get("optional-dependencies", {}).get(extra, [])
+        if name in seen:
+            continue
+        seen.add(name)
+        for package in by_name.get(name, []):
+            todo += package.get("dependencies", [])
+    return seen
+
+
 def _dynamic_imports(tree: ast.AST) -> list[tuple[int, str]]:
     """Module names passed as a constant to `__import__` or `import_module`."""
     found = []
@@ -86,13 +117,20 @@ def _in(module: str, roots: tuple[str, ...]) -> bool:
     return any(module == root or module.startswith(root + ".") for root in roots)
 
 
+LANGGRAPH_ARM = "mkc/eval/e4_langgraph"
+"""MKC-55: the one place (relative to `src/`, a module or a package of that name) that may
+import LangGraph: E4's comparison arm, from the optional extra `langgraph-arm` (ruling
+A-55-2). Agent APIs stay banned there too: the graph is built by hand."""
+
+
 def agent_api_uses(name: str, source: str) -> list[str]:
-    """LangGraph imports and any use of an agent API name in one file."""
+    """LangGraph imports (outside the MKC-55 arm) and any use of an agent API name in one
+    file."""
     tree = ast.parse(source, filename=name)
     hits = [
         f"{name}:{line}: imports {module}"
         for line, module in _imported_modules(tree)
-        if _in(module, ("langgraph",))
+        if _in(module, ("langgraph",)) and not name.startswith(LANGGRAPH_ARM)
     ]
     for node in ast.walk(tree):
         used = None

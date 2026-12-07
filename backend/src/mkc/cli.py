@@ -769,17 +769,31 @@ def eval_e4(
     allow_existing_runs: Annotated[
         bool, typer.Option("--allow-existing-runs", help="Run on a database that holds runs.")
     ] = False,
+    langgraph: Annotated[
+        bool,
+        typer.Option(
+            "--langgraph",
+            help="Also run the LangGraph arm (MKC-55; needs `uv sync --extra langgraph-arm`).",
+        ),
+    ] = False,
 ) -> None:
     """E4, harness vs baseline (MKC-32): run the items once per fault plan in full and in
     baseline mode, and write the report and the chart data. The model client follows
     MKC_MODEL_MODE (replay needs each arm's recordings). It creates runs and drafts, so it
     refuses a database that holds runs unless --allow-existing-runs is given. Exit 1 when a
     full-mode case fails, an arm failed with an error (no arm starts after it; MKC-436) or
-    --max-eur left arms out (the report is written)."""
-    from mkc.eval import e4
+    --max-eur left arms out (the report is written). With --langgraph (MKC-55) every plan
+    also runs in the LangGraph arm; without LangGraph installed it exits 2 with the install
+    command before any run."""
+    from mkc.eval import e4, e4_langgraph
     from mkc.harness.limits import Limits
     from mkc.models.types import ModelError
 
+    if langgraph:
+        try:
+            e4_langgraph.require_langgraph()
+        except e4_langgraph.LangGraphMissing as error:
+            raise _fail(str(error), 2) from error
     specs = _read_items(items)
     try:
         plans = load_fault_plans(faults)
@@ -810,6 +824,7 @@ def eval_e4(
     report = e4.run_e4(
         sessions=sessions, make_client=lambda tracers: make_client(settings, tracers),
         items=specs, plans=plans, limits=Limits.from_settings(settings), max_eur=max_eur,
+        langgraph=langgraph,
     )  # fmt: skip
     json_path, md_path, chart_path = e4.write_e4(report, out, now=datetime.now())
     typer.echo(f"e4 ({report['model_mode']}): {json_path}, {md_path} and {chart_path}")
