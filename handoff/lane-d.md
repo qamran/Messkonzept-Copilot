@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 06:55
+**Last updated:** 07.12.2026, 06:59
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: red acceptance tests committed (four commits; see "Red tests (MKC-57)": `40 failed, 15 passed`). Development agent: three sub-issues (`#541` to `#543`); built, every red test green, two of the test agent's files changed for ruling D-57-12 (see "Built (MKC-57, development agent)"). Test agent: mutation pass done (29 mutants, 24 killed, 4 by the gap tests, 1 equivalent). The coordinator merged `main` (PR #540) at `017698e` and granted the gate slot. The full gate passed on `41b7aba` (`4954 passed, 10 skipped, 32 deselected, 7 warnings in 837.78s (0:13:57)`). PR #547 opened 07.12.2026 05:27; `#57` and `#541` to `#543` in `Testing`. Next: CI and the review. Test agent: short mutation pass on the review round 1 fixes at `a23301e` (13 mutants: 11 killed, 1 killed only by a new gap test, 1 equivalent; see "Mutation pass (MKC-57, review round 1 fixes)"). The coordinator merged `main` (MKC-520, MKC-508) at `cbfa82c`; the full gate passed on it (`5160 passed, 10 skipped, 32 deselected, 7 warnings`). Next: push and review round 2.
+- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: red acceptance tests committed (four commits; see "Red tests (MKC-57)": `40 failed, 15 passed`). Development agent: three sub-issues (`#541` to `#543`); built, every red test green, two of the test agent's files changed for ruling D-57-12 (see "Built (MKC-57, development agent)"). Test agent: mutation pass done (29 mutants, 24 killed, 4 by the gap tests, 1 equivalent). The coordinator merged `main` (PR #540) at `017698e` and granted the gate slot. The full gate passed on `41b7aba` (`4954 passed, 10 skipped, 32 deselected, 7 warnings in 837.78s (0:13:57)`). PR #547 opened 07.12.2026 05:27; `#57` and `#541` to `#543` in `Testing`. Review round 1 FAIL (comment 7472119206); rulings D-57-18 to D-57-21 fixed. Test agent: short mutation pass on the review round 1 fixes at `a23301e` (13 mutants: 11 killed, 1 killed only by a new gap test, 1 equivalent; see "Mutation pass (MKC-57, review round 1 fixes)"). The coordinator merged `main` (MKC-520, MKC-508) at `cbfa82c`; the full gate passed on it (`5160 passed, 10 skipped, 32 deselected, 7 warnings`); the docs-only gate on `6b86961` passed; pushed; the PR body updated; `#57` and `#541` to `#543` in `Testing`. Next: review round 2.
 
 ### Coordinator rulings (lane brief MKC-57, 07.12.2026)
 
@@ -862,10 +862,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-57: the docs-only gate on this record, push, the PR body updated (round 1 section, both gates), `--pr 547`, `#57` and `#541` to `#543` to `Testing`; then review round 2.
+1. MKC-57: review round 2 (CI, the coordinator's docs-drift pass, Fable); findings go back to the development agent.
 
 ## Recent log
 
+- **07.12.2026 06:59** Development agent: MKC-57: the docs-only gate on `6b86961` passed (exit 0; pytest carried from `cbfa82c`); pushed (`bcded1b..6b86961`); the PR body updated (head, commits with the three merges, the "Review round 1" section, both gates; scrub `left: 0`); `pr_docs_report.py --pr 547`: exit 0; `#57` and `#541` to `#543` to `Testing`. Next: review round 2.
 - **07.12.2026 06:55** Development agent: MKC-57: the coordinator merged `main` twice: MKC-520 at `effe240` (06:25) and MKC-508 at `cbfa82c` (06:39; design section 18 reads 251, 255–257, 258–260; no conflict in this lane's files). A gate begun on `effe240` was stopped unfinished at the coordinator's word (`main` moved again). The full gate `bash scripts/pre_pr.sh` on `cbfa82c` passed (exit 0): `5160 passed, 10 skipped, 32 deselected, 7 warnings in 831.95s (0:13:51)`; commits over 200 lines (the gate's count): `cfa7556` (227), `4cd9ce5` (234), `8281011` (221). Docs-fresh pass: "Pinned interfaces (MKC-57, development agent)" names `_checked_host` and the wider wrap; "For the status doc (MKC-57)" names the review round 1 fixes; the runbook's MKC-57 section and rows 255–257 re-read against the head. Next: the docs-only gate, push, body update, `Testing`.
 - **07.12.2026 05:58** Test agent: MKC-57: short mutation pass on the review round 1 fixes at `a23301e`: 13 mutants, 11 killed by the existing tests, 1 (R9, `httpx.InvalidURL`) by a new gap test, 1 equivalent (R3); twelve files `171 passed in 9.14s`; no bug found. Next: the gate.
 - **07.12.2026 05:54** Development agent: MKC-57: review round 1 fixes built (`8281011` red, `e9b7e24` code, `c7428b1` docs); `tests/rag`: `570 passed, 2 deselected, 4 warnings in 55.66s`; ruff, format and mypy clean. Ready for the test agent's short mutation pass (about 8) on `_checked_host`, the wider `except` in `fetch` and the whole-word lookarounds in `_PARAGRAPH_REF`.
