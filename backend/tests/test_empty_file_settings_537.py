@@ -13,7 +13,9 @@ to `<tmp>/.venv/lib/python3.12/data`, where nothing is, as in the image. A child
 copy first (`PYTHONPATH`) with the variable set to the empty string, and the test checks
 that the reader uses the image's path (the Dockerfile's `ENV` value). It asserts the
 outcome, not the mechanism: the resolver or a settings validator may decide it (A-16-1),
-in one place.
+in one place. One exception: `test_each_setting_is_read_in_one_place` pins the resolver
+option (one reader of each field); if the development agent picks the settings validator,
+that test changes, with the reason in the PR body.
 
 Red now: every "empty value in the image layout" case and the one-place scan.
 Guards (green now): a non-empty value still wins; in the repo an empty value still gives
@@ -200,15 +202,17 @@ def test_each_setting_is_read_in_one_place() -> None:
     """Each of the six fields is read (`<settings>.<field>`) at one place in `src/mkc`
     outside `config.py`, so every reader takes the same decision on an empty value
     (today `prompts_dir` is read in three modules and `decision_bands_file` in two, one of
-    them the `--pin` path of `mkc eval e8`)."""
+    them the `--pin` path of `mkc eval e8`). A call of a function with the field's name
+    (`diagram.prompts_dir()`) is not a read."""
     fields = {name.removeprefix("MKC_").lower() for name in SETTINGS}
     reads: dict[str, list[str]] = {field: [] for field in fields}
     for path in sorted(SRC.rglob("*.py")):
         if path == SRC / "config.py":
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
+        called = {id(node.func) for node in ast.walk(tree) if isinstance(node, ast.Call)}
         for node in ast.walk(tree):
-            if isinstance(node, ast.Attribute) and node.attr in fields:
+            if isinstance(node, ast.Attribute) and node.attr in fields and id(node) not in called:
                 reads[node.attr].append(f"{path.relative_to(SRC).as_posix()}:{node.lineno}")
     many = {field: where for field, where in reads.items() if len(where) != 1}
     assert not many, f"read at more or fewer than one place: {many}"

@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 09:17
+**Last updated:** 07.12.2026, 09:21
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -54,7 +54,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-537 (`#537`, an empty file setting overrides the image's path)
 
-Test agent, 07.12.2026: header switched to MKC-537; the brief's rules and lane A's rulings A-16-1 to A-16-4 copied below; red acceptance tests committed (section "Red tests (MKC-537)"; questions 1–5 for the coordinator). Next: the coordinator's answers, then the development agent.
+Test agent, 07.12.2026: header switched to MKC-537; the brief's rules and lane A's rulings A-16-1 to A-16-4 copied below; red acceptance tests committed (`3bd7d1c`: 538 insertions, 8 deletions, over 200 lines, to disclose; the one-place scan refined in the next commit, the red head; section "Red tests (MKC-537)"; questions 1–7 for the coordinator). Next: the coordinator's answers, then the development agent.
 
 #### Coordinator rulings (lane brief MKC-537, 07.12.2026)
 
@@ -103,9 +103,9 @@ Lane A rulings (MKC-537, decisions 267–269):
 - A-16-3. Note 2 (orphan `.md` after an interrupt inside its own `os.link`): fix it if a small change does it safely, else keep the runbook line and list the reason in the row. Note 3: retry every `OSError` the clean-up can raise on Windows only if a test can show one; otherwise state the reason in row 258's back-pointer.
 - A-16-4. Mutation pass about 15 mutants.
 
-#### Red tests (MKC-537; test agent, 07.12.2026, red head: the commit that adds this section)
+#### Red tests (MKC-537; test agent, 07.12.2026; red tests `3bd7d1c`, the red head is the commit after it)
 
-Command, from `backend`: `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest tests/test_empty_file_settings_537.py tests/test_empty_file_settings_in_image_537.py tests/test_empty_file_settings_docs_537.py tests/eval/test_report_notes_537.py -q -p no:cacheprovider`. Result on the red commit: `26 failed, 14 passed, 12 skipped`. The 12 skipped are the image tests (`MKC_TEST_IMAGE` names no built image here). `ruff check`, `ruff format --check` and `mypy` pass on the four files.
+Command, from `backend`: `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest tests/test_empty_file_settings_537.py tests/test_empty_file_settings_in_image_537.py tests/test_empty_file_settings_docs_537.py tests/eval/test_report_notes_537.py -q -p no:cacheprovider`. Result on the red head: `26 failed, 14 passed, 12 skipped in 30.55s`. The 12 skipped are the image tests (`MKC_TEST_IMAGE` names no built image here). `ruff check`, `ruff format --check` and `mypy` pass on the four files.
 
 The six settings are the Dockerfile's `ENV MKC_*_FILE` / `MKC_*_DIR` lines (the tests read them from the Dockerfile): `MKC_OPERATORS_FILE`, `MKC_PROMPTS_DIR`, `MKC_GOLD_SPLIT_FILE`, `MKC_RULES_FILE`, `MKC_LBS_FILE`, `MKC_DECISION_BANDS_FILE`. The issue names four; the criterion's `MKC_*_FILE` covers the other two as well.
 
@@ -116,7 +116,7 @@ Red (26), each failing for the right reason (the empty value resolves into the v
 - `test_an_empty_value_in_the_image_gives_the_image_path` [5: `lbs_path`, `operators_path`, `rules_path`, `split_path`, `prompts_dir`] → criterion "no empty value can override the image's path", one per resolver.
 - `test_an_empty_value_in_the_image_makes_the_reader_read_the_image_path` [7: `load_lbs`, `load_operators`, `load_split`, `load_bands` (`mkc.decision.thresholds`), and the three prompt readers `mkc.extraction.diagram.load_prompt`, `mkc.eval.e3_judge.load_prompt`, `mkc.rag.answer.load_prompt`] → the same criterion per reader (the bands file has no public resolver; the prompts folder is read in three modules).
 - `test_an_unset_value_in_the_image_gives_the_image_path_too` → "empty counts as unset" (A-16-1): unset in the image layout lands on the image path too.
-- `test_each_setting_is_read_in_one_place` → A-16-1 "decide it in one place": each of the six fields is read (`.<field>`) at exactly one place in `src/mkc` outside `config.py`. Today: `prompts_dir` in `eval/e3_judge.py:49`, `extraction/diagram.py:72`, `rag/answer.py:484`; `decision_bands_file` in `cli.py:555` (the `--pin` path of `mkc eval e8`) and `decision/thresholds.py:79`.
+- `test_each_setting_is_read_in_one_place` → A-16-1 "decide it in one place": each of the six fields is read (`.<field>`, not a call of a function of that name such as `diagram.prompts_dir()`) at exactly one place in `src/mkc` outside `config.py`. This one test pins the resolver option; if the development agent picks the settings validator, it changes, with the reason in the PR body. Today: `prompts_dir` in `eval/e3_judge.py:49`, `extraction/diagram.py:72`, `rag/answer.py:484`; `decision_bands_file` in `cli.py:555` (the `--pin` path of `mkc eval e8`) and `decision/thresholds.py:79`.
 - `test_env_example_assigns_no_image_path_setting` [6] → A-16-2: `.env.example` has no active `NAME=` line for the six (dropped or commented out).
 - `tests/test_empty_file_settings_docs_537.py` [4]: rows 267–269 name MKC-537 or "not used" (row 267 does not exist yet); one of rows 237–239 names MKC-537; row 258 names MKC-537 (note 3's reason, A-16-3); a runbook line names MKC-537, "empty", "image" and one of the settings.
 - `tests/eval/test_report_notes_537.py::test_the_model_ids_sentence_names_the_report` → note 1: the docstring's model-ids sentence does not start with a pronoun and names the report (today: "It names its model ids, ...").
@@ -124,7 +124,9 @@ Red (26), each failing for the right reason (the empty value resolves into the v
 
 Guards (14 passed, green now): the Dockerfile sets exactly these six (1); a non-empty value still wins in the image layout, also when the file is not there (5); in the repo an empty value still gives the repo file, which exists (5); `.env.example` says "leave unset to use the image's path" when it comments a line out (1, passes while nothing is commented); an interrupt inside the `.md`'s link when the name is another process's file leaves that file (1); on Windows a held file refuses removal with `PermissionError` (1, note 3: the error `_remove_placed` already retries).
 
-Skipped (12): `tests/test_empty_file_settings_in_image_537.py`, the issue's literal test (`docker run -e NAME= ...` on the built image, the same readers and child script): 5 resolvers and 7 readers. They run only with `MKC_TEST_IMAGE` (CI's `image` job).
+Skipped (12): `tests/test_empty_file_settings_in_image_537.py`, the issue's literal test (`docker run -e NAME= ...` on the built image, the same readers and child script): 5 resolvers and 7 readers. They run only with `MKC_TEST_IMAGE` (CI's `image` job). Never run yet: not seen red (no image was built here; question 6).
+
+Existing tests: no test in `backend/tests` sets one of the six to an empty value or patches a default to a missing path; the ones that set them use a real file (`test_bands_fail_safe.py`, `test_pinned_bands.py`, `test_e8_*`, `test_e6_*cli.py`, `test_rules_in_image.py`). `tests/test_config.py::test_env_example_as_is_gives_the_defaults` reads only active lines, so dropping or commenting the six keeps it green. `scripts/check_secret_hygiene.py` runs in CI's `docs` job (every `scripts/check_*.py`) and will move (question 1).
 
 Note 3: no test could show another `OSError` from a held file on Windows (it gives `PermissionError`, WinError 32), so per A-16-3 no retry test; the reason goes into row 258's back-pointer (pinned by `test_row_258_points_to_mkc_537`).
 
@@ -135,6 +137,8 @@ Note 3: no test could show another `OSError` from a held file on Windows (it giv
 3. **The image tests in CI.** The `image` job lists its test files by name (`ci.yml`, step "Image tests"), so `tests/test_empty_file_settings_in_image_537.py` runs in CI only if the step names it. `ci.yml` is not in the grants (lane H's G-17 checks it). Grant the one-line step change, or does the coordinator add it?
 4. **`MKC_CORPUS_SOURCES_FILE`.** The image ships the file but sets no `ENV` for it; `rag.sources.sources_path()` already falls back to the image's file when the repo file is missing. Not covered by these tests (it already does what A-16-1 asks); its pattern (repo file if it exists, else the image's path) is one way to meet the red tests.
 5. **Unset in the image layout.** `test_an_unset_value_in_the_image_gives_the_image_path_too` pins that "unset" and "empty" behave the same everywhere, so with neither set and no repo file the reader uses the image's path. Confirm that reading of A-16-1.
+6. **The image tests were never run.** As for MKC-523 (red in a built image of `main`), can the coordinator run `tests/test_empty_file_settings_in_image_537.py` against an image of `main` to see them red? The test agent builds no image.
+7. **Six settings, not four.** The issue names four; the tests cover all six Dockerfile settings (`MKC_GOLD_SPLIT_FILE` and `MKC_DECISION_BANDS_FILE` too), which pulls in `.env.example` lines and `mkc/decision/` code (lane C's MKC-48). Confirm the six.
 
 ### MKC-508 (`#508`, report writer and excerpt follow-ups from PRs #506 and #505; merged, kept for reference)
 
