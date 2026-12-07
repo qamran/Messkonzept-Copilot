@@ -17,9 +17,16 @@ Pinned (lane D brief, wave 10; decision 135):
   result or an out-of-scope site there is no embedding and no guard decision, and
   `legal_reasons` is `null` (the UI already shows no "Legal reasons" region for null).
 
-Every hanging fake waits on an Event for at most `HANG` seconds, so the red run (today the
-route waits on the call) fails on its timing assertion instead of hanging; the `gate`
+Every hanging fake waits on an Event for at most `HANG` seconds, so a route that waits on
+the call fails its "no hanging call had ended" assertion instead of hanging; the `gate`
 fixture releases the fakes at teardown and waits until the pool serves again.
+
+MKC-538 (decision 273): no test here bounds the request's wall time, which a busy machine
+stretches (the recommendation, the test DB, the worker's start). Each checks facts that hold
+whatever the machine's speed: the route answered while a hanging call still hung (the
+`Gate` counts the holds that ended), the pool's answer to each request (the `Slots` spy), the
+calls the fakes saw. The route's deadline itself is timed only in
+`test_legal_reasons_deadline_gaps.py`.
 """
 
 import threading
@@ -39,11 +46,16 @@ from tests.rag.test_retriever import ScriptedEmbedder
 from tests.rag.why_fixtures import RECOMMEND, WhyApp, build_app
 
 ENV = "MKC_LEGAL_REASONS_DEADLINE_SECONDS"
-HANG = 5.0
-"""The longest a hanging fake waits for its release; far above every deadline used here."""
+HANG = 30.0
+"""The longest a hanging fake waits for its release. Only a cap (the `gate` fixture releases
+the fakes at once): a route that waited on a hung call would answer only after it. MKC-538
+(ruling C-16-6) raised it from 5 s: on a busy machine the busy-pool test's requests together
+outlast 5 s, and a capped fake then ended and freed its slot mid-test."""
 DEADLINE = 0.5
-SLACK = 1.0
-"""What the route may take beyond the deadline (the recommendation itself, the test DB)."""
+GUARD_DEADLINE = 2.0
+"""The hanging guard test's deadline: before the first guard decision the worker opens a
+session, loads the concepts and runs the search, and a deadline that passes first asks no
+guard at all. 2 s is far above that setup on a busy machine; no assertion times it."""
 BUSY_CAP = 4
 """Hanging requests sent at most before the pool must refuse a new one (pool size free)."""
 UNAVAILABLE = {"status": "unavailable", "passages": []}
@@ -56,6 +68,10 @@ class Gate:
         self.release = threading.Event()
         self.lock = threading.Lock()
         self.active = 0
+        self.held = 0
+        """Holds started."""
+        self.ended = 0
+        """Holds that ended (released or at the `HANG` cap)."""
 
     def _enter(self) -> None:
         with self.lock:
@@ -68,11 +84,23 @@ class Gate:
     def hold(self) -> None:
         """Hang until released (at most `HANG` seconds), then fail like a dead provider."""
         self._enter()
+        with self.lock:
+            self.held += 1
         try:
             self.release.wait(HANG)
         finally:
+            with self.lock:
+                self.ended += 1
             self._leave()
         raise TimeoutError("released by the test")
+
+    def wait_held(self, count: int, timeout: float = HANG) -> bool:
+        """Wait (bounded) until `count` holds have started; a search keeps running after the
+        route answered, so a slow worker reaches its fake late but does reach it."""
+        end = time.monotonic() + timeout
+        while self.held < count and time.monotonic() < end:
+            time.sleep(0.02)
+        return self.held >= count
 
     def slow(self, seconds: float) -> None:
         self._enter()
@@ -86,6 +114,32 @@ class Gate:
         end = time.monotonic() + timeout
         while self.active and time.monotonic() < end:
             time.sleep(0.02)
+
+
+class Slots:
+    """MKC-538: wraps the pool's semaphore (`mkc.rag.answer._slots`) and records the answer
+    to each non-blocking acquire: True a search was accepted, False the pool refused it."""
+
+    def __init__(self, real: Any) -> None:
+        self.real = real
+        self.answers: list[bool] = []
+
+    def acquire(self, blocking: bool = True, timeout: float | None = None) -> bool:
+        got: bool = self.real.acquire(blocking, timeout)
+        if not blocking:
+            self.answers.append(got)
+        return got
+
+    def release(self) -> None:
+        self.real.release()
+
+
+def spy_on_slots(monkeypatch: pytest.MonkeyPatch) -> Slots:
+    import mkc.rag.answer
+
+    slots = Slots(mkc.rag.answer._slots)
+    monkeypatch.setattr(mkc.rag.answer, "_slots", slots)
+    return slots
 
 
 class HangingEmbedder(ScriptedEmbedder):
@@ -183,12 +237,13 @@ def test_a_hanging_query_embedding_gives_the_recommendation_on_time(
     monkeypatch.setenv(ENV, str(DEADLINE))
     app.embedder = HangingEmbedder(app.dim, gate)
 
-    rec, elapsed = timed(app)
+    rec, _elapsed = timed(app)
 
-    assert elapsed < DEADLINE + SLACK, f"{elapsed:.2f}s with a {DEADLINE}s deadline"
+    assert gate.ended == 0, "the route answered only after the hanging embedding ended"
     assert rec["legal_reasons"] == UNAVAILABLE
     assert without_reasons(rec) == without_reasons(before)
     assert rec["concepts"]
+    assert gate.wait_held(1), "the query embedding was asked"
 
 
 def test_a_hanging_guard_decision_gives_the_recommendation_on_time(
@@ -206,14 +261,14 @@ def test_a_hanging_guard_decision_gives_the_recommendation_on_time(
             gate.hold()
         return noul(0.005)
 
-    monkeypatch.setenv(ENV, str(DEADLINE))
+    monkeypatch.setenv(ENV, str(GUARD_DEADLINE))
     app.decisions = decisions(answer)
 
-    rec, elapsed = timed(app)
+    rec, _elapsed = timed(app)
 
-    assert calls, "the guard was asked"
-    assert elapsed < DEADLINE + SLACK, f"{elapsed:.2f}s with a {DEADLINE}s deadline"
+    assert gate.ended == 0, "the route answered only after the hanging guard decision ended"
     assert rec["legal_reasons"] == UNAVAILABLE
+    assert gate.wait_held(1), "the guard was asked"
     assert without_reasons(rec) == without_reasons(before)
 
 
@@ -221,13 +276,17 @@ def test_the_deadline_covers_all_calls_together(
     app: WhyApp, gate: Gate, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """No single call outlasts the deadline, but the embedding and the guard decisions
-    together do: one overall deadline, not a timeout per call."""
+    together do: one overall deadline, not a timeout per call. A busy machine only makes
+    each call longer, so the search never fits the deadline and stops asking."""
     from tests.decision.fakes import noul
 
     deadline, step = 1.0, 0.7
     before = post(app).json()
+    full = len(before["legal_reasons"]["passages"])
+    asked: list[int] = []
 
     def answer(*_args: Any) -> Any:
+        asked.append(1)
         gate.slow(step)
         return noul(0.005)
 
@@ -235,11 +294,13 @@ def test_the_deadline_covers_all_calls_together(
     app.embedder = SlowEmbedder(app.dim, gate, seconds=step)
     app.decisions = decisions(answer)
 
-    rec, elapsed = timed(app)
+    rec, _elapsed = timed(app)
 
-    assert elapsed < deadline + 0.9, f"{elapsed:.2f}s with a {deadline}s deadline"
     assert rec["legal_reasons"] == UNAVAILABLE
     assert without_reasons(rec) == without_reasons(before)
+    gate.drain()
+    assert full > 1, "a full search asks more than one guard decision"
+    assert len(asked) < full, f"{len(asked)} of {full} guard decisions: the search ran on"
 
 
 def test_a_search_within_the_deadline_still_finds_the_reasons(
@@ -268,28 +329,35 @@ def test_a_busy_pool_answers_unavailable_at_once_and_recovers(
     """Hung calls do not pile up: once every slot holds a hung call, a new request makes no
     embedding call and answers at once, even with a long deadline; released slots serve
     again."""
+    slots = spy_on_slots(monkeypatch)
     monkeypatch.setenv(ENV, str(DEADLINE))
     hanging = HangingEmbedder(app.dim, gate)
     app.embedder = hanging
 
-    refused = False
+    refused, accepted = False, 0
     for _ in range(BUSY_CAP):
-        calls = len(hanging.queries)
-        rec, elapsed = timed(app)
-        assert elapsed < DEADLINE + SLACK, f"{elapsed:.2f}s with a {DEADLINE}s deadline"
+        asked = len(slots.answers)
+        rec, _elapsed = timed(app)
+        assert len(slots.answers) == asked + 1, "the route asked the pool once, without waiting"
         assert rec["legal_reasons"] == UNAVAILABLE
-        if len(hanging.queries) == calls:
+        if not slots.answers[-1]:
             refused = True
             break
+        accepted += 1
+        assert gate.wait_held(accepted), "an accepted search reached its embedding"
     assert refused, f"{BUSY_CAP} hung calls and the pool still takes new ones"
     held = len(hanging.queries)
+    assert held == accepted
 
-    monkeypatch.setenv(ENV, "3")
-    rec, elapsed = timed(app)
+    # A deadline far above `HANG`: a route that waited for a slot or for the deadline would
+    # answer only after a hanging call ended.
+    monkeypatch.setenv(ENV, str(2 * HANG))
+    rec, _elapsed = timed(app)
 
+    assert slots.answers[-1] is False, "the busy pool refused the request"
+    assert gate.ended == 0, "a busy pool answers at once, not after a hanging call ended"
     assert len(hanging.queries) == held, "a busy pool queues no new embedding call"
     assert rec["legal_reasons"] == UNAVAILABLE
-    assert elapsed < 1.5, f"{elapsed:.2f}s: a busy pool answers at once, not at the deadline"
     assert rec["concepts"]
 
     gate.drain()
