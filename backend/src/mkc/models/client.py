@@ -348,7 +348,15 @@ def _err(error: BaseException) -> str:
 EmbedCall = Callable[[Sequence[str]], tuple[list[list[float]], int]]
 """One provider request: texts → (vectors in input order, input tokens)."""
 
-EmbedFactory = Callable[[Provider, str, int, float], EmbedCall]
+LOCAL: Literal["local"] = "local"
+"""MKC-58 (decision 243): a model that runs on this machine through the optional extra
+`local-embeddings`. It is not a `Provider` (no key, no contract test, no `models.yaml` price):
+it costs EUR 0 here (ruling C-6) and, like every embedding, runs in live mode only (C-7)."""
+
+EmbedProvider = Provider | Literal["local"]
+"""Where an embedding model runs: a provider of `models.yaml`, or `LOCAL`."""
+
+EmbedFactory = Callable[[EmbedProvider, str, int, float], EmbedCall]
 """Builds the embedding call for (provider, model, dimensions, timeout in seconds)."""
 
 EMBED_BATCH_SIZE = 32
@@ -388,14 +396,15 @@ class EmbeddingClient:
 
     Same `models.yaml` price table and the same error classes (`classify`), and like
     `ModelClient` it never imports a provider package itself. Live only: replies are not
-    recorded, so `record` and `replay` mode refuse to embed rather than spend or guess."""
+    recorded, so `record` and `replay` mode refuse to embed rather than spend or guess.
+    A `LOCAL` model (MKC-58) has no price: it costs EUR 0."""
 
     def __init__(
         self,
         config: ModelsConfig,
         factory: EmbedFactory,
         *,
-        provider: Provider,
+        provider: EmbedProvider,
         model: str,
         dim: int,
         mode: ModelMode = "live",
@@ -407,11 +416,11 @@ class EmbeddingClient:
             raise ModelConfigError(
                 f"embeddings run in live mode only (MKC_MODEL_MODE=live), not {mode!r}"
             )
-        config.cost_eur(provider, model, 0, 0)  # no price: refused before any spend
         self._config = config
-        self._factory = factory
-        self._provider: Provider = provider
+        self._provider: EmbedProvider = provider
         self._model = model
+        self._cost_eur(0)  # no price: refused before any spend
+        self._factory = factory
         self._dim = dim
         self._classify = classify
         self._batch_size = batch_size
@@ -422,7 +431,7 @@ class EmbeddingClient:
         cls,
         settings: Settings,
         *,
-        provider: Provider,
+        provider: EmbedProvider,
         model: str,
         dim: int,
         tracers: Sequence[EmbedTracer] = (),
@@ -465,7 +474,7 @@ class EmbeddingClient:
             vectors=vectors,
             model_id=self._model_id,
             input_tokens=tokens,
-            cost_eur=self._config.cost_eur(self._provider, self._model, tokens, 0),
+            cost_eur=self._cost_eur(tokens),
             latency_ms=_elapsed_ms(start),
         )
         self._trace(len(texts), tokens, reply.latency_ms, None, scope)
@@ -474,6 +483,11 @@ class EmbeddingClient:
     @property
     def _model_id(self) -> str:
         return f"{self._provider}:{self._model}"
+
+    def _cost_eur(self, tokens: int) -> float:
+        if self._provider == LOCAL:
+            return 0.0
+        return self._config.cost_eur(self._provider, self._model, tokens, 0)
 
     def _trace(
         self, texts: int, tokens: int, latency_ms: int, error: str | None,
@@ -484,7 +498,7 @@ class EmbeddingClient:
             mode="live",
             texts=texts,
             input_tokens=tokens,
-            cost_eur=self._config.cost_eur(self._provider, self._model, tokens, 0),
+            cost_eur=self._cost_eur(tokens),
             latency_ms=latency_ms,
             error=error,
             scope=scope,

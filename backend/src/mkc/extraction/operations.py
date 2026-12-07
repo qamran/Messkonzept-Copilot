@@ -23,11 +23,12 @@ from mkc.extraction import diagram, infer, validate
 from mkc.extraction import legend as legend_module
 from mkc.extraction.fetch import Getter, document_by_hash, fetch_document
 from mkc.extraction.legend import Legend
+from mkc.extraction.new_netz import read_new_netz_page
 from mkc.extraction.operators import OperatorConfig
 from mkc.extraction.render import RegionOutsidePage, render_region, rendered_from
 from mkc.extraction.segment import segment_document
 from mkc.extraction.tables import extract_tables
-from mkc.extraction.text import fields_of, page_lines, read_page
+from mkc.extraction.text import TextFields, fields_of, page_lines, read_page
 from mkc.harness.blobs import PREFIX, BlobStore
 from mkc.harness.cache import ToolCache
 from mkc.harness.loop import charge
@@ -41,6 +42,10 @@ LEGEND_VERSION = "legend.v1"
 """The legend's cache key in `tool_cache`; raise it when `extract_legend` changes."""
 TABLES_VERSION = "lbs_table.v1"
 """The LBS table's cache key for `validate_draft`; raise it when `extract_tables` changes."""
+
+
+TEXT_READERS: dict[str, Callable[..., TextFields]] = {"new-netz": read_new_netz_page}
+"""`extract_text`'s reader per operator id (MKC-56, decision 232); any other: `read_page`."""
 
 
 class UnknownDocument(LookupError):
@@ -114,9 +119,12 @@ class DocumentOps:
         }
 
     def extract_text(self, args: BaseModel, env: ToolEnv) -> dict[str, Any]:
-        values = args.model_dump()
-        fields = read_page(self._pdf(env), int(values["page"]), values.get("bbox"))
-        return fields.model_dump(mode="json")
+        values, pdf = args.model_dump(), self._pdf(env)
+        with self.sessions() as session:
+            doc = document_by_hash(session, str(env.document_hash))
+        reader = TEXT_READERS.get(doc.operator_id if doc else "", read_page)
+        fields = reader(pdf, int(values["page"]), values.get("bbox"))
+        return fields.model_dump(mode="json", exclude=None if fields.formulas else {"formulas"})
 
     def extract_tables(self, args: BaseModel, env: ToolEnv) -> list[dict[str, Any]]:
         rows = extract_tables(self._pdf(env), args.model_dump()["kind"])

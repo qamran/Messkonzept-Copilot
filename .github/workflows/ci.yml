@@ -53,8 +53,13 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      # On Linux the POSIX-only SIGTERM worker test runs too; no test may be skipped here.
+      # On Linux the POSIX-only SIGTERM worker test runs too; no test may be skipped here except
+      # tier B (MKC-55, the LangGraph arm's tests: no extra is synced), which the next step runs.
       - run: uv run pytest -v
+      # MKC-55 (ruling A-55-8): tier B, the LangGraph arm's tests, skip in the run above (no
+      # extra is synced); here they run with the extra's pin as an ephemeral overlay, and fail
+      # instead of skipping. Keep the pin equal to `langgraph-arm` in pyproject.toml.
+      - run: MKC_TEST_LANGGRAPH=1 uv run --with langgraph==1.2.25 pytest tests/eval/test_e4_langgraph_arm.py tests/eval/test_e4_langgraph_e4.py tests/eval/test_e4_langgraph_mutation_gaps.py -q
 
   frontend:
     runs-on: ubuntu-24.04
@@ -250,6 +255,13 @@ jobs:
       - name: Restore test script with Docker (pytest -m docker)
         working-directory: backend
         run: uv sync --locked && uv run pytest -v -m docker tests/test_restore_test_60.py
+      # MKC-523 (ruling A-2): every reader finds the Codeliste (and the operator list) in the
+      # image the Compose smoke test built (the tests skip only without MKC_TEST_IMAGE).
+      - name: Image tests (Codeliste and operator list in mkc-backend:smoke)
+        working-directory: backend
+        env:
+          MKC_TEST_IMAGE: mkc-backend:smoke
+        run: uv run pytest -v tests/reference/test_lbs_in_image.py tests/extraction/test_image_operators.py
 
   # MKC-9.4: lint the Helm chart, then install it on a throwaway kind cluster and check
   # /health, /api/version (this commit), the worker probe and a clean SIGTERM stop.

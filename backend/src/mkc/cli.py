@@ -28,7 +28,7 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 import yaml
@@ -144,12 +144,19 @@ def _release(sessions: sessionmaker[Session], run_id: int, owner: str) -> None:
 def _released_on_error(run_id: int, owner: str | None) -> Iterator[None]:
     """After an inline lease's commit: any error until the command ends releases `owner`'s
     lease, also one before `_process`'s own `try` (MKC-487, decision 204). Releasing twice is
-    harmless: only the owner's lease is freed."""
+    harmless: only the owner's lease is freed. A release that fails never replaces the error
+    that ended the command: it goes to stderr and onto that error as a note (MKC-508,
+    decision 260)."""
     try:
         yield
-    except BaseException:
+    except BaseException as error:
         if owner is not None:
-            _release(_sessions(), run_id, owner)
+            try:
+                _release(_sessions(), run_id, owner)
+            except Exception as failed:
+                note = f"releasing run {run_id}'s lease ({owner}) failed: {failed!r}"
+                typer.echo(note, err=True)
+                error.add_note(note)
         raise
 
 
@@ -631,6 +638,14 @@ def eval_e7(
     rerank: Annotated[
         bool, typer.Option("--rerank", help="Add the reranked arm and its delta to hybrid.")
     ] = False,
+    # MKC-58 (lane C): the embedding-model comparison, run by `_eval_e7_embed` (below).
+    compare_embeddings: Annotated[
+        bool,
+        typer.Option(
+            "--compare-embeddings",
+            help="Instead: compare the local and the product's embedding models (MKC-58).",
+        ),
+    ] = False,
 ) -> None:
     """E7, the RAG evaluation (MKC-52): precision@k and recall@k for hybrid, vector and
     keyword retrieval on the corpus of DATABASE_URL. `--judge` adds faithfulness, answer
@@ -640,11 +655,17 @@ def eval_e7(
     by the `rerank` role, cut to the largest k, and its delta to hybrid. The query embedder
     runs only with MKC_MODEL_MODE=live, so the whole command does. Exit 2 for a bad set, 1 when
     a prompt is missing or a model, embedding or database call fails (nothing is written); a
-    transient rerank error or a bad rerank reply keeps that question's hybrid order and is
-    counted by reason."""
+    transient rerank error, a bad rerank reply or any other rerank error keeps that question's
+    hybrid order and is counted by reason (transient, bad_reply, unclassified).
+    `--compare-embeddings` (MKC-58) runs E7's embedding-model comparison instead
+    (`_eval_e7_embed`)."""
     from sqlalchemy.exc import SQLAlchemyError
 
     from mkc.eval import e7, e7_set
+
+    if compare_embeddings and (judge or rerank):  # MKC-58
+        other = "--judge" if judge else "--rerank"
+        raise _fail(f"--compare-embeddings runs alone, not with {other}", 2)
     from mkc.models.types import ModelConfigError, ModelError
     from mkc.rag.answer import PromptUnavailableError
     from mkc.rag.embeddings import ProviderEmbedder
@@ -657,6 +678,8 @@ def eval_e7(
     problems = e7_set.check_questions(loaded)
     if problems:
         raise _fail("set: " + "; ".join(problems), 2)
+    if compare_embeddings:  # MKC-58
+        return _eval_e7_embed(loaded, split.value, out)
     settings = get_settings()
     meter = e7.CallMeter() if judge or rerank else None
     try:
@@ -753,17 +776,31 @@ def eval_e4(
     allow_existing_runs: Annotated[
         bool, typer.Option("--allow-existing-runs", help="Run on a database that holds runs.")
     ] = False,
+    langgraph: Annotated[
+        bool,
+        typer.Option(
+            "--langgraph",
+            help="Also run the LangGraph arm (MKC-55; needs `uv sync --extra langgraph-arm`).",
+        ),
+    ] = False,
 ) -> None:
     """E4, harness vs baseline (MKC-32): run the items once per fault plan in full and in
     baseline mode, and write the report and the chart data. The model client follows
     MKC_MODEL_MODE (replay needs each arm's recordings). It creates runs and drafts, so it
     refuses a database that holds runs unless --allow-existing-runs is given. Exit 1 when a
     full-mode case fails, an arm failed with an error (no arm starts after it; MKC-436) or
-    --max-eur left arms out (the report is written)."""
-    from mkc.eval import e4
+    --max-eur left arms out (the report is written). With --langgraph (MKC-55) every plan
+    also runs in the LangGraph arm; without LangGraph installed it exits 2 with the install
+    command before any run."""
+    from mkc.eval import e4, e4_langgraph
     from mkc.harness.limits import Limits
     from mkc.models.types import ModelError
 
+    if langgraph:
+        try:
+            e4_langgraph.require_langgraph()
+        except e4_langgraph.LangGraphMissing as error:
+            raise _fail(str(error), 2) from error
     specs = _read_items(items)
     try:
         plans = load_fault_plans(faults)
@@ -794,6 +831,7 @@ def eval_e4(
     report = e4.run_e4(
         sessions=sessions, make_client=lambda tracers: make_client(settings, tracers),
         items=specs, plans=plans, limits=Limits.from_settings(settings), max_eur=max_eur,
+        langgraph=langgraph,
     )  # fmt: skip
     json_path, md_path, chart_path = e4.write_e4(report, out, now=datetime.now())
     typer.echo(f"e4 ({report['model_mode']}): {json_path}, {md_path} and {chart_path}")
@@ -1086,3 +1124,35 @@ def mcp_serve() -> None:
     from mkc.mcp_server.server import serve
 
     serve()
+
+
+# --- MKC-58: `mkc eval e7 --compare-embeddings` (lane C) ----------------------------------
+
+if TYPE_CHECKING:
+    from mkc.eval.e7_set import QuestionSet
+
+
+def _eval_e7_embed(loaded: "QuestionSet", split: str, out: Path) -> None:
+    """E7's embedding-model comparison (MKC-58): the local model (the optional extra
+    `local-embeddings`) and the product's model, each on its own in-memory index of the
+    corpus of DATABASE_URL, vector ranking only. Live mode only (every embedding call is).
+    The local arm runs first, so a missing extra (exit 1 with the install command) or a
+    model that will not load stops the run before the product's arm makes a paid call. Any
+    embedding or database error: exit 1, nothing written."""
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from mkc.eval import e7_embed
+    from mkc.models.types import ModelConfigError, ModelError
+
+    try:
+        arms = e7_embed.comparison_arms(get_settings())
+        with _sessions()() as session:
+            result = e7_embed.run_e7_embed(session, loaded, split=split, arms=arms)
+    except ModelConfigError as error:  # a setup error: its message names the fix
+        raise _fail(f"e7 comparison not run, nothing written: {error}", 1) from error
+    except (ModelError, SQLAlchemyError) as error:
+        # The class only: a provider or database message can quote a question.
+        raise _fail(f"e7 comparison not run, nothing written: {type(error).__name__}", 1) from error
+    report = e7_embed.e7_embed_report(result)
+    json_path, md_path = write_report(report, out, now=datetime.now())
+    typer.echo(f"e7 embedding comparison on {split}: {json_path} and {md_path}")

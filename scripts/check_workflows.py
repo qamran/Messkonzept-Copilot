@@ -32,8 +32,8 @@
   every job has the home-repo guard (the Turing mirror runs Actions too), every job that
   reads a secret runs in the `production` environment, the concurrency group never cancels
   a deploy, `backend` runs `scripts/cd_deploy.sh`, and `frontend` needs `backend` and deploys
-  the prebuilt site. Secrets are allowed in `cd.yml` (and the restore test's one); never `secrets: inherit` or
-  `toJSON(secrets)`. `ci.yml` runs the deploy script tests.
+  the prebuilt site. Secrets are allowed in `cd.yml` (and the restore test's one); never
+  `secrets: inherit` or `toJSON(secrets)`. `ci.yml` runs the deploy script tests.
 - The frontend job's `Vercel CLI` install step (MKC-310, decision 134) retries inside the
   step: exactly two attempts (a `for x in 1 2;` loop, or two installs), each
   `timeout -k <grace> <n> npm install --global --ignore-scripts vercel@<pinned>` with one
@@ -57,16 +57,33 @@
   with the event file (`GITHUB_EVENT_PATH`) and `fetch-depth: 0`, never `--live` (the live
   path stays off until MKC-365). No line of `ci.yml` reads
   `github.event.pull_request.body` (untrusted text; the gate reads the event file).
+  MKC-520 (decision 250): the job has no `needs:` (a failed job it needs would skip the gate,
+  and a skipped job passes a required check) and no `shell:` override (on a step, in the
+  job's `defaults` or in the workflow's top-level `defaults`, ruling G-6); exactly one step
+  runs exactly GATE_COMMAND, on its `run:` line or alone in a `run: |` block (ruling G-13: no
+  `|| true`, pipe, `set +e`, `if`, `!`, `&` or second command). Fail-closed reading (G-14):
+  a step with two spaces after its dash, a flow-style step or steps at the `steps:` key's
+  own indent are refused in the job, since the step reader can't read them; and anywhere in
+  `ci.yml` (G-17) a quoted mapping key (also after `{` or `,`), a `? ` complex key and any
+  anchor or alias are refused, since a top-level `defaults` or an alias can reach the job.
 - MKC-60 (decision 229): `.github/workflows/restore-test.yml`, the monthly restore test,
   exists and is the one other workflow that may read a secret, and only
-  `MKC_BACKUP_READ_URL`, written `${{ secrets.MKC_BACKUP_READ_URL }}` as the value of an
-  `env:` key (never in `run:`, `with:` or the top-level `env:`), in a job with
+  `MKC_BACKUP_READ_URL`, written `${{ secrets.MKC_BACKUP_READ_URL }}` as the value of a key
+  in the `env:` of the step that runs `scripts/restore_test.sh` (never in `run:`, `with:`,
+  the job's or the top-level `env:`, or another step, MKC-520), in a job with
   `environment: restore-test`. It runs
   only on `schedule` (one cron line) and `workflow_dispatch`; every job's `if:` is exactly
   the home-repo guard (any other condition could skip the run, and nothing would alert); no
   `continue-on-error`; no artifact, cache or pages upload (nothing leaves the runner); one
   step runs `scripts/restore_test.sh`, and that job's last step removes the download with
   `if: always()`. The general rules (read-only permissions, pinned actions) apply too.
+  MKC-520 (decision 249): that step's `run:` is exactly `bash scripts/restore_test.sh`, with
+  no continuation line (no `exit 0`, `| cat` or a second command using the read link); no
+  `shell:` override anywhere in the file, no step layout the reader can't read (G-14), and
+  no quoted mapping key, `? ` complex key, anchor or alias anywhere in the file (G-17); the
+  cron fires every month (rulings G-8, G-9): one number each for the
+  minute (0-59), the hour (0-23) and the day of the month (1-28), the month `*` or `1-12`,
+  the weekday `*`, with no continuation line (G-15).
 
 Usage: python scripts/check_workflows.py  (exit code 0 = ok, 1 = problems)
 """
@@ -151,12 +168,37 @@ RESTORE = WORKFLOWS / "restore-test.yml"
 RESTORE_SECRET = "MKC_BACKUP_READ_URL"
 RESTORE_ENVIRONMENT = "restore-test"
 RESTORE_SCRIPT = "scripts/restore_test.sh"
+# MKC-520: the script step's whole command, nothing before or after it.
+RESTORE_RUN = f"bash {RESTORE_SCRIPT}"
 RESTORE_TRIGGERS = {"schedule", "workflow_dispatch"}
 # The one allowed spelling: an `env:` key whose value is exactly the read secret.
 RESTORE_SECRET_LINE = re.compile(
     rf"^(\s+)[A-Za-z_][A-Za-z0-9_]*:\s*\$\{{\{{\s*secrets\.{RESTORE_SECRET}\s*\}}\}}\s*$")
 # Uploads that would take a file off the runner (G3), by action name.
 RESTORE_UPLOADS = ("actions/upload-artifact", "actions/cache", "actions/upload-pages-artifact")
+# A step's `run:` key: on the step's `- ` line or at the step's key indent (8 spaces).
+RUN_KEY = re.compile(r"^(?:      - |        )run:[ \t]*(.*?)[ \t]*$")
+STEP_KEY_INDENT = 8
+# A `shell:` key in any form: a step's, a job's or the workflow's `defaults: run:`, block or
+# flow style (`defaults: {run: {shell: bash}}`).
+SHELL_KEY = re.compile(r"\bshell\s*:")
+# The workflow's top-level `defaults:` block (MKC-520, ruling G-6).
+TOP_DEFAULTS = re.compile(r"^defaults:([^\n]*)\n((?:[ \t]+[^\n]*\n|[ \t]*\n)*)", re.MULTILINE)
+# MKC-520 (ruling G-13): the gate step's whole command, nothing before or after it.
+GATE_COMMAND = 'uv run mkc eval gate --base origin/main --event "$GITHUB_EVENT_PATH"'
+# YAML spellings the text reader can't see (ruling G-17), refused anywhere in `ci.yml` and
+# `restore-test.yml`: a quoted mapping key (`"shell":`, `'needs':`) at a line's start, after
+# `- ` or `? `, or after `{` or `,` in a flow mapping (a colon inside a quoted value is not a
+# key); a `? ` complex-key line; an anchor (`&name`) or an alias (`*name`).
+QUOTED_KEY = re.compile(
+    r"""(?:^[ \t]*(?:[-?][ \t]+)?|[{,][ \t]*)(["'])[^"'\n]*\1[ \t]*:""", re.MULTILINE)
+COMPLEX_KEY = re.compile(r"^[ \t]*(?:-[ \t]+)?\?(?:[ \t]|$)", re.MULTILINE)
+ANCHOR_OR_ALIAS = re.compile(r"(?:^|[ \t\[{,])[&*][A-Za-z0-9_][A-Za-z0-9_.-]*", re.MULTILINE)
+# Layouts the step reader does not read (ruling G-14), so they fail closed: two or more
+# spaces after a step's dash, a flow-style step (`- {run: ...}`), steps at the `steps:`
+# key's own indent, a flow-style `steps: [...]`.
+UNREAD_STEPS = re.compile(r"^[ \t]*-[ \t]{2,}\S|^[ \t]*-[ \t]*\{|^    - |^    steps:[ \t]*\S",
+                          re.MULTILINE)
 PUBLISH_GUARD = (
     "github.event_name == 'push' && github.ref == 'refs/heads/main'"
     " && github.repository == 'qamran/Messkonzept-Copilot'"
@@ -258,6 +300,10 @@ def restore_problems(root: Path = ROOT) -> list[str]:
                      "not in the workflow's top-level env")
     if re.search(r"\bcontinue-on-error\b", text):
         found.append(f"{rel}: no 'continue-on-error': a failed restore must fail the run")
+    found += [f"{rel}: {p}" for p in _unread_yaml_problems(text)]
+    if SHELL_KEY.search(text):
+        found.append(f"{rel}: no 'shell:' override (step, job or workflow 'defaults'): "
+                     f"{RESTORE_SCRIPT} runs in GitHub's default 'bash -e'")
     for ref in USES.findall(text):
         if ref.split("@", 1)[0].startswith(RESTORE_UPLOADS):
             found.append(f"{rel}: '{ref}' would take a file off the runner (public repo)")
@@ -277,15 +323,23 @@ def restore_problems(root: Path = ROOT) -> list[str]:
                 rf"^    environment:\s*{re.escape(RESTORE_ENVIRONMENT)}\s*$", body, re.MULTILINE):
             found.append(f"{rel}: job '{job}' reads the read link outside the "
                          f"'{RESTORE_ENVIRONMENT}' environment")
+        found += [f"{rel}: job '{job}': {p}" for p in _layout_problems(body)]
         steps = _steps(body)
         runs = [s for s in steps if RESTORE_SCRIPT in s]
         script_steps += len(runs)
+        if SECRETS.search(re.split(r"^(?=      - )", body, maxsplit=1, flags=re.MULTILINE)[0]):
+            found.append(f"{rel}: job '{job}' hands the read link to the whole job; only the "
+                         f"'env:' of the step that runs {RESTORE_SCRIPT} may")
+        if any(SECRETS.search(s) for s in steps if s not in runs):
+            found.append(f"{rel}: job '{job}': only the step that runs {RESTORE_SCRIPT} may "
+                         "get the read link")
         for step in runs:
             if re.search(r"^      - if:|^        if:", step, re.MULTILINE):
                 found.append(f"{rel}: the step that runs {RESTORE_SCRIPT} must have no 'if:'")
-            after = step.split(RESTORE_SCRIPT, 1)[1]
-            if re.search(r"\|\||;\s*true\b", after):
-                found.append(f"{rel}: the exit code of {RESTORE_SCRIPT} must not be masked")
+            if _run_command(step) != RESTORE_RUN:
+                found.append(f"{rel}: the step that runs {RESTORE_SCRIPT} must run exactly "
+                             f"'{RESTORE_RUN}' (no second command, pipe or 'exit 0': nothing "
+                             "may mask its exit code or use the read link)")
         if runs and not _removes_download(steps[-1]):
             found.append(f"{rel}: job '{job}': the last step must remove the download "
                          "('if: always()' and 'rm')")
@@ -305,9 +359,40 @@ def _restore_trigger_problems(text: str) -> list[str]:
     if events != RESTORE_TRIGGERS:
         found.append(f"must run only on {sorted(RESTORE_TRIGGERS)} (never on a PR or a push), "
                      f"found {sorted(events)}")
-    if len(re.findall(r"^\s*-\s*cron:", block.group(2), re.MULTILINE)) != 1:
+    crons = re.findall(r"^\s*-\s*cron:[ \t]*(.*?)[ \t]*$", block.group(2), re.MULTILINE)
+    if len(crons) != 1:
         found.append("the schedule needs exactly one cron line (monthly)")
+    found += [p for cron in crons if (p := _monthly_cron_problem(cron.strip("'\"")))]
+    lines = block.group(2).splitlines()
+    for number, line in enumerate(lines):
+        if not re.match(r"^\s*-\s*cron:", line):
+            continue
+        after = next((n for n in lines[number + 1:] if n.strip()), "")
+        if after and len(after) - len(after.lstrip()) > line.index("cron"):
+            found.append("the cron line must not continue on the next line (YAML would add "
+                         "the deeper line to the cron)")
     return found
+
+
+def _monthly_cron_problem(cron: str) -> str:
+    """The cron fires every month (MKC-520, ruling G-8), else the problem ('' when it does).
+
+    One number each for minute (0-59), hour (0-23) and day of the month (1-28: every month has
+    it); the month `*` or `1-12`; the weekday `*` (a weekday would combine with the day).
+    """
+    fields = cron.split()
+    if len(fields) == 5:
+        minute, hour, day, month, weekday = fields
+        if (_one_number(minute, 0, 59) and _one_number(hour, 0, 23) and _one_number(day, 1, 28)
+                and month in ("*", "1-12") and weekday == "*"):
+            return ""
+    return (f"the cron '{cron}' must fire every month: five fields, one minute (0-59), one hour "
+            "(0-23), one day of the month (1-28), month '*' or '1-12', weekday '*'")
+
+
+def _one_number(field: str, low: int, high: int) -> bool:
+    # [0-9], not \d: \d and int() accept non-ASCII digits, which cron does not.
+    return bool(re.fullmatch(r"[0-9]{1,2}", field)) and low <= int(field) <= high
 
 
 def _restore_secret_problems(text: str) -> list[str]:
@@ -328,6 +413,51 @@ def _restore_secret_problems(text: str) -> list[str]:
         if not re.fullmatch(r"\s*env:\s*", parent):
             found.append(f"{RESTORE_SECRET} may only be handed over in an 'env:' block "
                          f"(line {number + 1})")
+    return found
+
+
+def _run_command(step: str) -> str | None:
+    """The command of a step's `run:`, its lines joined by newlines; None without one.
+
+    A block scalar (`run: |`, `run: >`) is its deeper lines; a plain scalar is its value plus
+    any deeper line after it (YAML continues it there), so no command hides on the next line.
+    """
+    lines = step.splitlines()
+    for number, line in enumerate(lines):
+        match = RUN_KEY.match(line)
+        if not match:
+            continue
+        rest: list[str] = []
+        for after in lines[number + 1:]:
+            if after.strip() and len(after) - len(after.lstrip()) <= STEP_KEY_INDENT:
+                break
+            rest.append(after.strip())
+        value = match.group(1)
+        parts = rest if value[:1] in ("|", ">") else [value, *rest]
+        return "\n".join(part for part in parts if part)
+    return None
+
+
+def _layout_problems(text: str) -> list[str]:
+    """Layouts the step reader does not read, refused so a rule can't fail open (G-14)."""
+    found = []
+    if UNREAD_STEPS.search(text):
+        found.append("write each step as '      - key: value' (one space after the dash, block "
+                     "style, steps indented under 'steps:'): the check reads that layout only")
+    return found
+
+
+def _unread_yaml_problems(text: str) -> list[str]:
+    """YAML spellings a text rule can't see, refused in the whole file (ruling G-17)."""
+    found = []
+    if QUOTED_KEY.search(text):
+        found.append("no quoted key ('\"shell\":', also after '{' or ','): the check reads "
+                     "plain keys only")
+    if COMPLEX_KEY.search(text):
+        found.append("no '? ' complex key: the check reads plain 'key:' lines only")
+    if ANCHOR_OR_ALIAS.search(text):
+        found.append("no YAML anchor ('&name') or alias ('*name'): the check reads each key "
+                     "where it is written")
     return found
 
 
@@ -596,12 +726,27 @@ def eval_gate_problems(text: str) -> list[str]:
     if EVAL_GATE not in ci_jobs(text):
         return found
     where = f"{CI.as_posix()}: job '{EVAL_GATE}'"
+    # The whole file: a top-level `defaults` or an alias elsewhere can reach the gate job.
+    found += [f"{where} (anywhere in the file): {p}" for p in _unread_yaml_problems(code)]
     if re.search(r"^    if:", job, re.MULTILINE):
         found.append(f"{where}: must always run (no job-level 'if:'), it is a required check")
     if any(re.search(r"^      (?:- |  )if:", step, re.MULTILINE) for step in _steps(job)):
         found.append(f"{where}: no step may have an 'if:' (a skipped step would pass the gate)")
     if "continue-on-error" in job:
         found.append(f"{where}: must not set continue-on-error (a failed gate must fail)")
+    if re.search(r"^    needs:", job, re.MULTILINE):
+        found.append(f"{where}: must have no 'needs:' (a failed job it needs would skip the "
+                     "gate, and a skipped job passes a required check)")
+    top = TOP_DEFAULTS.search(code + "\n")
+    if SHELL_KEY.search(job) or (top and SHELL_KEY.search(top.group(1) + top.group(2))):
+        found.append(f"{where}: no 'shell:' override (step, job or workflow 'defaults'): a "
+                     "shell without '-e' or 'pipefail' could pass a failed gate")
+    found += [f"{where}: {p}" for p in _layout_problems(job)]
+    gates = [s for s in _steps(job) if re.search(r"\bmkc eval gate\b", s)]
+    if len(gates) != 1 or _run_command(gates[0]) != GATE_COMMAND:
+        found.append(f"{where}: exactly one step must run exactly '{GATE_COMMAND}' (on its "
+                     "'run:' line or alone in a 'run: |' block; no second command, '||', pipe, "
+                     "'set +e', 'if', '!' or '&': nothing may decide the step's exit code)")
     if not re.search(r"\bmkc eval gate\b", job):
         found.append(f"{where}: must run 'mkc eval gate'")
     if "GITHUB_EVENT_PATH" not in job:

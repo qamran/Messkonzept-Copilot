@@ -5,8 +5,15 @@
 # - official: laws and BNetzA decisions, official works (§ 5 UrhG); free to use and store.
 # - restricted: operator texts; never written inside the repo.
 #
-# Every URL was fetched once on 27.11.2026 (HTTP 200); `version` is read from the document
-# or its page on that day.
+# layout (MKC-57): how the text is chunked; `law` (one chunk per Absatz) or `sections`
+# (numbered sections). Every entry states it.
+#
+# The URLs before MKC-57 were fetched once on 27.11.2026 (HTTP 200); `version` is read from
+# the document or its page on that day. The EEG pages (MKC-57) were read on 07.12.2026; their
+# `version` is the full-text page's "zuletzt geändert" line of that day. `eeg-3`
+# (Begriffsbestimmungen) is left out: its terms are in quotation marks, so the definitions-list
+# rule of decision 193 finds none of them (ruling D-57-12, the runbook's MKC-57 section).
+# BDEW guides and edi@energy documents are left out: no licence grant (ruling D-57-8).
 sources:
   - id: enwg-14a
     title: "Energiewirtschaftsgesetz (EnWG), § 14a Netzorientierte Steuerung von steuerbaren Verbrauchseinrichtungen und steuerbaren Netzanschlüssen; Festlegungskompetenzen"
@@ -14,33 +21,81 @@ sources:
     url: https://www.gesetze-im-internet.de/enwg_2005/__14a.html
     version: "EnWG zuletzt geändert durch Art. 3 G v. 20.11.2026 I Nr. 355 (gelesen 27.11.2026)"
     licence: official
+    layout: law
   - id: msbg
     title: "Gesetz über den Messstellenbetrieb und die Datenkommunikation in intelligenten Energienetzen (Messstellenbetriebsgesetz, MsbG)"
     source_type: law
     url: https://www.gesetze-im-internet.de/messbg/BJNR203410016.html
     version: "zuletzt geändert durch Art. 17 G v. 18.12.2025 I Nr. 347 (gelesen 27.11.2026)"
     licence: official
+    layout: law
   - id: bk6-22-300
     title: "BNetzA BK6-22-300: Festlegung zur Integration von steuerbaren Verbrauchseinrichtungen und steuerbaren Netzanschlüssen nach § 14a EnWG"
     source_type: bnetza_decision
     url: https://www.bundesnetzagentur.de/DE/Beschlusskammern/1_GZ/BK6-GZ/2022/BK6-22-300/Beschluss/BK6-22-300_Beschluss_20231127.pdf?__blob=publicationFile&v=1
     version: "Beschluss vom 27.11.2023"
     licence: official
+    layout: sections
   - id: bk6-22-300-anlage-1
     title: "BNetzA BK6-22-300, Anlage 1 zum Beschluss"
     source_type: bnetza_decision
     url: https://www.bundesnetzagentur.de/DE/Beschlusskammern/1_GZ/BK6-GZ/2022/BK6-22-300/Beschluss/BK6-22-300_Beschluss_Anlage1.pdf?__blob=publicationFile&v=1
     version: "Anlage 1 zum Beschluss vom 27.11.2023"
     licence: official
+    layout: sections
   - id: bk8-22-010-a
     title: "BNetzA BK8-22/010-A: Festlegung von Netzentgelten für steuerbare Anschlüsse und Verbrauchseinrichtungen (NSAVER) nach § 14a EnWG"
     source_type: bnetza_decision
     url: https://www.bundesnetzagentur.de/DE/Beschlusskammern/1_GZ/BK8-GZ/2022/2022_4-Steller/BK8-22-0010/BK8-22-0010-A_Festlegung_DL_BF.html
     version: "Festlegung vom 23.11.2023"
     licence: official
+    layout: sections
   - id: stromnetz-berlin-messkonzepte
     title: "Stromnetz Berlin: Messkonzepte"
     source_type: operator_text
     url: https://www.stromnetz.berlin/files/globalassets/dokumente/anschluss/messkonzepte_09-2026.pdf
     version: "Ausgabe September 2026"
     licence: restricted
+    layout: sections
+  - id: eeg-9
+    title: "Erneuerbare-Energien-Gesetz (EEG 2023), § 9 Technische Vorgaben"
+    source_type: law
+    url: https://www.gesetze-im-internet.de/eeg_2014/__9.html
+    version: "EEG 2023 zuletzt geändert durch Art. 23 G v. 18.12.2025 I Nr. 347 (gelesen 07.12.2026)"
+    licence: official
+    layout: law
+  - id: eeg-10a
+    title: "Erneuerbare-Energien-Gesetz (EEG 2023), § 10a Messstellenbetrieb; Übergangsregelung für Steckersolargeräte"
+    source_type: law
+    url: https://www.gesetze-im-internet.de/eeg_2014/__10a.html
+    version: "EEG 2023 zuletzt geändert durch Art. 23 G v. 18.12.2025 I Nr. 347 (gelesen 07.12.2026)"
+    licence: official
+    layout: law
+  - id: eeg-21
+    title: "Erneuerbare-Energien-Gesetz (EEG 2023), § 21 Einspeisevergütung und Mieterstromzuschlag"
+    source_type: law
+    url: https://www.gesetze-im-internet.de/eeg_2014/__21.html
+    version: "EEG 2023 zuletzt geändert durch Art. 23 G v. 18.12.2025 I Nr. 347 (gelesen 07.12.2026)"
+    licence: official
+    layout: law
+  - id: eeg-21b
+    title: "Erneuerbare-Energien-Gesetz (EEG 2023), § 21b Zuordnung zu einer Veräußerungsform, Wechsel"
+    source_type: law
+    url: https://www.gesetze-im-internet.de/eeg_2014/__21b.html
+    version: "EEG 2023 zuletzt geändert durch Art. 23 G v. 18.12.2025 I Nr. 347 (gelesen 07.12.2026)"
+    licence: official
+    layout: law
+  - id: eeg-24
+    title: "Erneuerbare-Energien-Gesetz (EEG 2023), § 24 Zahlungsansprüche für Strom aus mehreren Anlagen"
+    source_type: law
+    url: https://www.gesetze-im-internet.de/eeg_2014/__24.html
+    version: "EEG 2023 zuletzt geändert durch Art. 23 G v. 18.12.2025 I Nr. 347 (gelesen 07.12.2026)"
+    licence: official
+    layout: law
+  - id: eeg-48
+    title: "Erneuerbare-Energien-Gesetz (EEG 2023), § 48 Solare Strahlungsenergie"
+    source_type: law
+    url: https://www.gesetze-im-internet.de/eeg_2014/__48.html
+    version: "EEG 2023 zuletzt geändert durch Art. 23 G v. 18.12.2025 I Nr. 347 (gelesen 07.12.2026)"
+    licence: official
+    layout: law
