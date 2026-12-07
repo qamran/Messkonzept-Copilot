@@ -21,7 +21,7 @@ from mkc.db.models import Chunk as ChunkRow
 from mkc.db.models import CorpusDocument
 from mkc.rag.chunking import Layout, chunk_text
 from mkc.rag.embeddings import Embedder
-from mkc.rag.sources import CorpusSource, LicenceClass, SourceType
+from mkc.rag.sources import CorpusSource, LicenceClass, default_layout
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 """The repository root (`backend/src/mkc/rag/loader.py` → four levels up)."""
@@ -56,7 +56,8 @@ def check_cache_dir(
 
 
 def layout_for(source: CorpusSource) -> Layout:
-    return "law" if source.source_type is SourceType.LAW else "sections"
+    """The source's own layout, else its type's (MKC-57)."""
+    return source.layout or default_layout(source.source_type)
 
 
 def _cache_file(cache_dir: Path, source: CorpusSource) -> Path:

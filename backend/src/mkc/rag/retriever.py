@@ -14,7 +14,9 @@ fusion:
 - **Reference:** when the query names a paragraph (`§ 14a`, `§ 14a Abs. 1`), the chunks of
   that paragraph by their `source_ref`, the named Absatz first. With the terms ORed, the other
   words of "Was regelt § 14a Abs. 1?" match other paragraphs too, and the vector side is weak
-  at numbers; this side keeps the named paragraph in the result.
+  at numbers; this side keeps the named paragraph in the result. MKC-57 (decision 256): a law
+  named with the paragraph ("§ 3 EEG", "MsbG § 3", "§ 14a Abs. 1 EnWG") scopes that
+  reference to the law's sources (`LAW_SOURCES`); a bare "§ 3" matches every law's § 3.
 
 Each side looks at up to `CANDIDATES` chunks; ties go to the lower chunk id everywhere, so
 the result is deterministic. A chunk's text is untrusted data: a prompt takes it only
@@ -77,18 +79,66 @@ _VECTOR = text(
 )
 _REFERENCE = text(
     """
-    SELECT id FROM chunk
-    WHERE source_ref = ANY(:paragraphs) OR source_ref LIKE ANY(:prefixes)
-    ORDER BY source_ref = ANY(:absaetze) DESC, id
+    SELECT chunk.id FROM chunk JOIN corpus_document ON corpus_document.id = chunk.document_id
+    WHERE chunk.source_ref = ANY(:paragraphs) OR chunk.source_ref LIKE ANY(:prefixes)
+        OR corpus_document.source_id || :sep || chunk.source_ref LIKE ANY(:scoped)
+    ORDER BY chunk.source_ref = ANY(:absaetze)
+        OR corpus_document.source_id || :sep || chunk.source_ref LIKE ANY(:scoped_absaetze) DESC,
+        chunk.id
     LIMIT :limit
     """
 ).bindparams(
     bindparam("paragraphs", type_=ARRAY(Text)),
     bindparam("prefixes", type_=ARRAY(Text)),
     bindparam("absaetze", type_=ARRAY(Text)),
+    bindparam("scoped", type_=ARRAY(Text)),
+    bindparam("scoped_absaetze", type_=ARRAY(Text)),
 )
-_PARAGRAPH_REF = re.compile(r"§§?\s*(\d+[a-z]?)\b(?:\s*Abs(?:atz|\.)?\s*(\d+[a-z]?)\b)?")
-"""A paragraph reference in a query, as `mkc.rag.chunking` writes `source_ref`."""
+_SEP = "\n"
+"""Between a source id and a `source_ref` in a scoped pattern; neither ever holds one."""
+
+LAW_SOURCES: dict[str, str] = {"EEG": "eeg", "EnWG": "enwg", "MsbG": "msbg"}
+"""MKC-57 (decision 256): a law's name -> the id stem of its sources in the sources file. A
+source belongs to the law when its id is the stem or starts with "<stem>-" (`eeg-9`,
+`enwg-14a`, `msbg`); source ids hold only `a-z`, `0-9` and `-`, so no LIKE wildcard."""
+
+_LAW = "|".join(LAW_SOURCES)
+_NUMBER = r"\d+[a-z]?"
+_PARAGRAPH_REF = re.compile(
+    rf"(?:(?<![\w-])(?i:({_LAW}))\s*)?§§?\s*({_NUMBER})\b"
+    rf"(?:\s*Abs(?:atz|\.)?\s*({_NUMBER})\b)?"
+    rf"(?:(?:\s*(?:Satz|Nr\.|Nummer)\s*{_NUMBER}\b)*\s+(?i:({_LAW}))(?![\w-]))?"
+)
+"""A paragraph reference in a query, as `mkc.rag.chunking` writes `source_ref`, with the law
+named right before the `§` or right after the reference (after an Absatz, Satz or Nummer).
+The name is a whole word on both sides: no letter, digit, `_` or `-` joins it, so
+"EEG-Umlage § 3", "§ 3 EEG-Umlage" and "AltEEG § 3" name no law (MKC-57, D-57-18)."""
+_LAW_NAMES = {law.casefold(): law for law in LAW_SOURCES}
+
+
+@dataclass(frozen=True)
+class ParagraphRef:
+    """One reference a query names (MKC-57)."""
+
+    law: str | None
+    """The law named with it, as in `LAW_SOURCES`; None for a bare reference."""
+    number: str
+    absatz: str | None
+
+
+def paragraph_refs(query: str) -> list[ParagraphRef]:
+    """The paragraph references `query` names, in order; a law named before the `§` wins over
+    one named after the reference."""
+    return [
+        ParagraphRef(
+            law=_LAW_NAMES[(before or after).casefold()] if before or after else None,
+            number=number,
+            absatz=absatz or None,
+        )
+        for before, number, absatz, after in _PARAGRAPH_REF.findall(query)
+    ]
+
+
 _ROWS = text(
     "SELECT id, source_ref, text, 1 - (embedding <=> CAST(:vector AS vector)) AS cosine "
     "FROM chunk WHERE id = ANY(:ids)"
@@ -237,19 +287,33 @@ def screen(guard: Callable[[str], bool], text: str) -> bool | None:
 
 
 def _reference_ranking(session: Session, query: str) -> list[int]:
-    """The chunks of each paragraph the query names, the named Absätze first."""
+    """The chunks of each paragraph the query names, the named Absätze first. A reference
+    with a law matches only that law's sources (decision 256)."""
     paragraphs: list[str] = []
     absaetze: list[str] = []
-    for number, absatz in _PARAGRAPH_REF.findall(query):
-        paragraphs.append(f"§ {number}")
-        if absatz:
-            absaetze.append(f"§ {number} Abs. {absatz}")
-    if not paragraphs:
+    scoped: list[str] = []
+    scoped_absaetze: list[str] = []
+    refs = paragraph_refs(query)
+    for ref in refs:
+        paragraph = f"§ {ref.number}"
+        absatz = None if ref.absatz is None else f"{paragraph} Abs. {ref.absatz}"
+        if ref.law is None:
+            paragraphs.append(paragraph)
+            absaetze += [] if absatz is None else [absatz]
+            continue
+        stem = LAW_SOURCES[ref.law]
+        for source in (stem, f"{stem}-%"):
+            scoped += [f"{source}{_SEP}{paragraph}", f"{source}{_SEP}{paragraph} Abs. %"]
+            scoped_absaetze += [] if absatz is None else [f"{source}{_SEP}{absatz}"]
+    if not refs:
         return []
     params = {
         "paragraphs": paragraphs,
         "prefixes": [f"{p} Abs. %" for p in paragraphs],
         "absaetze": absaetze,
+        "scoped": scoped,
+        "scoped_absaetze": scoped_absaetze,
+        "sep": _SEP,
         "limit": CANDIDATES,
     }
     return list(session.scalars(_REFERENCE, params))
