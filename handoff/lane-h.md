@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 07.12.2026, 09:48
+**Last updated:** 07.12.2026, 09:49
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-548` (`#548`), the G-17 follow-ups from PR #539 (rows 249 (5) and 250 (4)). `#548` is In progress and assigned to `qamran`. The test agent's red tests are committed, red head `38afd8f` ("Red tests (MKC-548, test agent)" below). No mutation pass (ruling H-16-4). The development agent is building it ("As built (MKC-548, development agent)" below).
+- `MKC-548` (`#548`), the G-17 follow-ups from PR #539 (rows 249 (5) and 250 (4)). `#548` is In progress and assigned to `qamran`. The test agent's red tests are committed, red head `38afd8f` ("Red tests (MKC-548, test agent)" below). No mutation pass (ruling H-16-4). Code and docs are done ("As built (MKC-548, development agent)" below); ready for the gate when the coordinator grants the slot.
 - `MKC-35` (`#35`) is done: PR #518 was merged on 06.12.2026 at 18:31 (merge commit `053c821`, GitHub `mergedAt` 17:31:58Z). Its record is under "Done: MKC-35 (PR #518)" below.
 - `MKC-486` (`#486`) is done: PR #503 was merged on 06.12.2026 at 09:10 (merge commit `64a81bb`, GitHub `mergedAt` 08:10:26Z). Its record is under "Done: MKC-486 (PR #503)" below.
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
@@ -66,6 +66,9 @@ Lane rulings:
 - Known over-refusal (fail closed, in row 270): a plain scalar inside a flow collection that goes on over the next line is read as structure there, so `[ls` then `*tmp]` on the next line is refused as an alias.
 - Throwaway probes (scratchpad, not committed): a differential run against PyYAML's scanner (random lines inserted into the three real workflows; only the variants PyYAML loads count): "tried 20000, valid 1871, fail-open 0, over-refused 0" and "tried 30000, valid 2716, fail-open 0, over-refused 0"; 27 hand probes (document markers, `|1`, `|-` with a shorter line, quoted scalars with `\"` and `''` over several lines, nested `- - |`, a flow collection as a key): every valid one matched the scanner except the known flow over-refusal.
 - Test output at the code commit: the three red files "178 passed in 16.62s"; `test_workflow_checks_548_dev.py` with `test_docs_548.py` "24 passed in 2.86s" (the docs tests after the docs commit); the 17 earlier workflow-check files "281 passed in 12.54s"; `test_docs_520.py`, `test_gitleaks_range.py`, `test_gitleaks_range_mutants.py`, `test_vercel_cli_retry.py` "87 passed in 10.69s"; `python scripts/check_workflows.py` exit 0 on the real workflows (no workflow file changed).
+- Docs: rows 270 (scalars, H-16-1, H-16-5, H-16-7) and 271 (tags, fail closed, H-16-2) appended at the end of design section 18, 272 marked not used; rows 249 (5) and 250 (4) point to them (before their test lists); the runbook's "CI eval gate (MKC-35)" section has the scope 3 line ("Other PRs that touch `ci.yml`"); the backlog has a `### MKC-548` entry before "Coverage check" (it had none) with the issue's criteria, the rulings and the sub-issues; the script's docstring names MKC-548. `test_docs_548.py` with `test_docs_520.py`: "11 passed in 0.16s"; markdownlint on the four changed docs: "Summary: 0 error(s)".
+- Commits over 200 lines (disclose in the PR body; `git show --stat`): `4995752` (red tests, 233 insertions, 2 deletions) and `7220397` (the reader, 258 insertions and 23 deletions with this file).
+- State: code and docs done, no mutation pass (H-16-4). Ready for the gate; the development agent does not run it or push until the coordinator grants lane H the gate slot.
 
 ### Red tests (MKC-548, test agent)
 
