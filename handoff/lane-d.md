@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 05:25
+**Last updated:** 07.12.2026, 05:27
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: red acceptance tests committed (four commits; see "Red tests (MKC-57)": `40 failed, 15 passed`). Development agent: three sub-issues (`#541` to `#543`); built, every red test green, two of the test agent's files changed for ruling D-57-12 (see "Built (MKC-57, development agent)"). Test agent: mutation pass done (29 mutants, 24 killed, 4 by the gap tests, 1 equivalent). The coordinator merged `main` (PR #540) at `017698e` and granted the gate slot. The full gate passed on `41b7aba` (`4954 passed, 10 skipped, 32 deselected, 7 warnings in 837.78s (0:13:57)`). Next: the PR.
+- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: red acceptance tests committed (four commits; see "Red tests (MKC-57)": `40 failed, 15 passed`). Development agent: three sub-issues (`#541` to `#543`); built, every red test green, two of the test agent's files changed for ruling D-57-12 (see "Built (MKC-57, development agent)"). Test agent: mutation pass done (29 mutants, 24 killed, 4 by the gap tests, 1 equivalent). The coordinator merged `main` (PR #540) at `017698e` and granted the gate slot. The full gate passed on `41b7aba` (`4954 passed, 10 skipped, 32 deselected, 7 warnings in 837.78s (0:13:57)`). PR #547 opened 07.12.2026 05:27; `#57` and `#541` to `#543` in `Testing`. Next: CI and the review.
 
 ### Coordinator rulings (lane brief MKC-57, 07.12.2026)
 
@@ -843,10 +843,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-57: the full gate passed on `41b7aba` (`4954 passed, 10 skipped, 32 deselected, 7 warnings`); next the docs-only gate, the PR body checked with `--body`, push, PR (`Closes #57`), `#57` and `#541` to `#543` to `Testing`, the lane-file follow-up, the docs-only gate, push, body update and `--pr`.
+1. MKC-57: PR #547 is open (`Testing`); next CI, the coordinator's docs-drift pass and the Fable review; findings go back to the development agent.
 
 ## Recent log
 
+- **07.12.2026 05:27** Development agent: MKC-57: the docs-only gate on `cf72f01` passed (pytest carried from `41b7aba`); the PR body checked with `--body` (exit 0; scrub `left: 0`); pushed; PR #547 opened 07.12.2026 05:27 (GitHub `createdAt` 2026-12-07T04:27:03Z), assignee `qamran`, `Closes #57`; `#57` and `#541` to `#543` to `Testing`; `pr_docs_report.py --pr 547`: exit 0. Next: CI, the coordinator's docs-drift pass, the review.
 - **07.12.2026 05:25** Development agent: MKC-57: the full gate `bash scripts/pre_pr.sh` on `41b7aba`: the first run failed (exit 1) on one timing check, `tests/observability/test_langfuse.py::test_model_call_is_a_generation_in_the_run_s_trace` (`assert 855.6641 < 850`, a span's wall-clock duration; not this branch's code; the file then gave `7 passed` three times alone): `1 failed, 4953 passed, 10 skipped, 32 deselected, 7 warnings`. The second run on the same head passed (exit 0): `4954 passed, 10 skipped, 32 deselected, 7 warnings in 837.78s (0:13:57)`. Commits over 200 lines (the gate's count): `cfa7556` (227) and `4cd9ce5` (234), both the test agent's red tests. Next: the docs-only gate on this record, the PR body checked with `--body`, push, PR, `Testing`.
 - **07.12.2026 04:53** Development agent: MKC-57: the coordinator granted the gate slot and merged `main` (PR #540) into the branch at `017698e` (07.12.2026 04:52; the runbook's appended sections kept, MKC-55's then MKC-57's; design rows 246–248 then 255–257). Checked: no conflict marker; the MKC-57 runbook section and rows 255–257 are as built. Docs-fresh pass: markdownlint MD033 fixed (row 256's `<stem>-` and the runbook's failed-source message now in code spans); rows 255 and 256 name `test_corpus_57_mutation_gaps.py`; every other doc line the branch touched (runbook MKC-49 line and MKC-57 section, rows 79 and 255–257, ADR 004, the backlog's entry) re-read against the head. Next: the full gate.
 - **07.12.2026 04:40** Test agent: MKC-57: mutation pass at `29ff6cc`: 29 mutants, 24 killed by the existing tests, 4 by the gap tests in `test_corpus_57_mutation_gaps.py` (M14, M18, M25, M27), 1 equivalent (M13); all twenty files `206 passed in 12.31s`; no bug found. Next: the gate slot.
