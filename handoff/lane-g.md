@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 07:31
+**Last updated:** 07.12.2026, 08:00
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -55,9 +55,31 @@ Lane G rulings for MKC-507 (decisions 252–254):
 - **G-10.** Line continuations: join the way Docker does (the backslash and newline go, the next line's leading whitespace stays). An indented next line therefore starts a new word.
 - **G-11** (07.12.2026, after the development agent's report): any `APT_CONFIG` in the runtime stage is refused: an `ENV APT_CONFIG` or `ARG APT_CONFIG` line; `export APT_CONFIG=…` anywhere in a `RUN`; an `APT_CONFIG=` assignment anywhere in a `RUN`. Red test first; row 213 (4) drops the narrower known limit. The coordinator also accepted refusing every sense word (row 252) and accepting `env` with no assignment (row 254).
 
+The coordinator's rulings after review round 1 (PR #554 FAIL, comment 7474307611, 07.12.2026 07:51); red tests first for each:
+
+- **G-18 (F1, F4, note 1).** In the apt `RUN`, after the join and the comment cut, any unquoted shell control text other than `&&` is refused: `||`, `|`, `;`, a single `&`, `(`, `)`, a backtick and `$(`. Quoted text stays accepted. Redirections (`<`, `>`) stay accepted. If the head Dockerfile uses any of these, stop and report (it does not).
+- **G-19 (F2).** The empty sense word is refused: `---<flag>` on any refused flag (`---simulate`, `---s`, `---recon`, `---d`).
+- **G-20 (F3).** Every option that turns off downloading is refused: any sense word on `download` (with, without, enable, disable, true, false, on, off, 1, 0, yes, no), `--download=<anything>`, and `--fix-missing` / `-m` on the upgrade line. Fail closed; list it in row 213 (4).
+- **G-21 (note 2).** G-11 reads `APT_CONFIG` after shell quote removal, so `APT_'CONFIG'` and `APT_"CONFIG"` are refused too.
+
 ## In progress
 
-### MKC-507 (`#507`, `Testing`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed; pushed, PR open)
+### MKC-507 (`#507`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed; PR #554 review round 1 FAIL; round 1 red tests committed)
+
+#### Review round 1 (MKC-507, PR #554)
+
+- **07.12.2026 07:51** (GitHub 06:51:34Z) Review agent (Fable): FAIL on head `53d4fbd5`, comment 7474307611. F1: an operator glued to an assignment prefix (`A=1|| apt-get upgrade -y`, `env A=1||`, `A=1 env B=2||`, `A=1|true`) is taken as a plain assignment and the skipped upgrade passes. F2: the empty sense word (`---simulate`, `---s`, `---recon`, `---d`) passes. F3: the other negating spellings of `download` (`--without-download`, `--download=no`, ...) pass, silent with `--fix-missing` or `-m`. F4: a comment inside a backtick substitution hides the steps. Notes: the upgrade's own tail (`|| true`, `| cat`, `&`) is not read; G-11 reads `APT_CONFIG` as written. The coordinator ruled G-18 to G-21 (above).
+- **Red tests (test agent):** `backend/tests/test_check_containers_507_review.py`, same fixture as `test_check_containers_507.py` (the head Dockerfile with its apt `RUN` replaced; a refusal is a problem line containing `upgrade`, or `APT_CONFIG` for G-21; an accepted form is `[]`).
+  - G-18 (red): F1's prefixes and `A=1;`, `A=1&`, `A=$(false)`, a backtick value; the upgrade's tail (`|| true`, `| cat`, `&`, also with a prefix, `&>/dev/null`); `|| true` or a pipe on the update or the install; `$(` and a backtick as their own command; F4's backtick comment (three layouts); a backtick or `$(` comment inside double quotes (the shell still expands them there; see the question below).
+  - G-18 controls (green today, refused for another reason, must stay refused): `-y||true`, `-y|cat`, `-y; true`, `-y;true`, `;` and `&` between commands, the two subshells, `true || apt-get update`.
+  - G-18 guards (green): quoted `|`, `||`, `;`, `&`, `(x)`, `'$(x)'` and a backtick in single quotes; a quoted prefix value (`A='x|y'`); redirections (`>`, `2>`, `<`, `>>`, `> log 2>&1`, `A=1>/dev/null`); control text in a comment after the last command and in a Dockerfile comment line; control text in another runtime `RUN`; the head and its apt `RUN` (no G-18 text in it).
+  - Ordinary layouts the reviewer saw pass (green): the continuation and comment layouts, `#` inside words, `--with-new-pkgs`, `--no-install-recommends`, `--allow-downgrades`, `-o Dpkg::Options::=...`, prefixes.
+  - G-19 (red): `---` on every refused flag (`---simulate`, `---s`, `---recon`, `---d`, `---dry-run`, ..., `---simulate=true`, `---SIMULATE`).
+  - G-20 (red): every sense word on `download`, `--download=<anything>` (also empty), F3's silent pairs, `--fix-missing` and `-m` alone and before the sub-command. Controls (green): `--no-download`, `-o APT::Get::Download=false`.
+  - G-21 (red): `RUN export APT_'CONFIG'`, `APT_"CONFIG"`, `APT_\CONFIG`, `'APT_'CONFIG`, `APT_''CONFIG`, `ENV APT_"CONFIG"`, `ENV APT_'CONFIG'`, with another variable, and inside the apt `RUN`. Guards (green): `MY_APT_CONFIG_DIR`, `APT_CONFIG_DIR`, `DEBIAN_FRONTEND`.
+  - **The test agent's readings beyond the rulings' letter (for the coordinator to confirm):** `2>&1` stays accepted (a redirection) while `&>/dev/null` is refused (dash reads `&` then `>`); a backtick or `$(` inside double quotes is refused (the shell expands them, so a `#` there hides the rest of the `RUN`, as in F4); G-20 also covers `--ignore-missing`, `--yes-m`, `--with-fix-missing` and `-o APT::Get::Fix-Missing=true` (not checked with apt).
+  - **Red run:** `80 failed, 72 passed`. Every failure is an empty problem list (the check not yet refusing); no anchor assertion, no exception. With a rough G-18 patch (scratch only) the other container test files stayed green, so no earlier accepted case uses G-18 text.
+  - **Command:** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_check_containers_507_review.py -q -p no:cacheprovider`. The other container test files: `213 passed`; `python scripts/check_containers.py` exits 0 on the head.
 
 #### Red tests (MKC-507, test agent)
 
@@ -117,8 +139,9 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 
 ## Next steps
 
-1. MKC-507: docs-only gate on this commit, push, update the PR body (head, commit list, gate output), `pr_docs_report.py --pr`.
-2. Then the coordinator's drift pass and the review (Fable) once `gh pr checks` is green.
+1. MKC-507: the development agent makes the round 1 red tests green (G-18 to G-21), updates rows 252 to 254 and 213 (4), the runbook line and the backlog's "As built" line.
+2. The test agent's mutation pass on the fix (it adds production logic), then the gate when the coordinator grants the slot, push, PR body update and `pr_docs_report.py --pr`.
+3. Then the coordinator's drift pass and review round 2 (Fable) once `gh pr checks` is green.
 
 ## MKC-520 history (wave 15; PR #539 merged 07.12.2026 05:59 as `c059dea`)
 
