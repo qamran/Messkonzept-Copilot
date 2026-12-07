@@ -28,7 +28,7 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 import yaml
@@ -631,6 +631,14 @@ def eval_e7(
     rerank: Annotated[
         bool, typer.Option("--rerank", help="Add the reranked arm and its delta to hybrid.")
     ] = False,
+    # MKC-58 (lane C): the embedding-model comparison, run by `_eval_e7_embed` (below).
+    compare_embeddings: Annotated[
+        bool,
+        typer.Option(
+            "--compare-embeddings",
+            help="Instead: compare the local and the product's embedding models (MKC-58).",
+        ),
+    ] = False,
 ) -> None:
     """E7, the RAG evaluation (MKC-52): precision@k and recall@k for hybrid, vector and
     keyword retrieval on the corpus of DATABASE_URL. `--judge` adds faithfulness, answer
@@ -641,10 +649,15 @@ def eval_e7(
     runs only with MKC_MODEL_MODE=live, so the whole command does. Exit 2 for a bad set, 1 when
     a prompt is missing or a model, embedding or database call fails (nothing is written); a
     transient rerank error or a bad rerank reply keeps that question's hybrid order and is
-    counted by reason."""
+    counted by reason. `--compare-embeddings` (MKC-58) runs E7's embedding-model comparison
+    instead (`_eval_e7_embed`)."""
     from sqlalchemy.exc import SQLAlchemyError
 
     from mkc.eval import e7, e7_set
+
+    if compare_embeddings and (judge or rerank):  # MKC-58
+        other = "--judge" if judge else "--rerank"
+        raise _fail(f"--compare-embeddings runs alone, not with {other}", 2)
     from mkc.models.types import ModelConfigError, ModelError
     from mkc.rag.answer import PromptUnavailableError
     from mkc.rag.embeddings import ProviderEmbedder
@@ -657,6 +670,8 @@ def eval_e7(
     problems = e7_set.check_questions(loaded)
     if problems:
         raise _fail("set: " + "; ".join(problems), 2)
+    if compare_embeddings:  # MKC-58
+        return _eval_e7_embed(loaded, split.value, out)
     settings = get_settings()
     meter = e7.CallMeter() if judge or rerank else None
     try:
@@ -1101,3 +1116,35 @@ def mcp_serve() -> None:
     from mkc.mcp_server.server import serve
 
     serve()
+
+
+# --- MKC-58: `mkc eval e7 --compare-embeddings` (lane C) ----------------------------------
+
+if TYPE_CHECKING:
+    from mkc.eval.e7_set import QuestionSet
+
+
+def _eval_e7_embed(loaded: "QuestionSet", split: str, out: Path) -> None:
+    """E7's embedding-model comparison (MKC-58): the local model (the optional extra
+    `local-embeddings`) and the product's model, each on its own in-memory index of the
+    corpus of DATABASE_URL, vector ranking only. Live mode only (every embedding call is).
+    The local arm runs first, so a missing extra (exit 1 with the install command) or a
+    model that will not load stops the run before the product's arm makes a paid call. Any
+    embedding or database error: exit 1, nothing written."""
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from mkc.eval import e7_embed
+    from mkc.models.types import ModelConfigError, ModelError
+
+    try:
+        arms = e7_embed.comparison_arms(get_settings())
+        with _sessions()() as session:
+            result = e7_embed.run_e7_embed(session, loaded, split=split, arms=arms)
+    except ModelConfigError as error:  # a setup error: its message names the fix
+        raise _fail(f"e7 comparison not run, nothing written: {error}", 1) from error
+    except (ModelError, SQLAlchemyError) as error:
+        # The class only: a provider or database message can quote a question.
+        raise _fail(f"e7 comparison not run, nothing written: {type(error).__name__}", 1) from error
+    report = e7_embed.e7_embed_report(result)
+    json_path, md_path = write_report(report, out, now=datetime.now())
+    typer.echo(f"e7 embedding comparison on {split}: {json_path} and {md_path}")

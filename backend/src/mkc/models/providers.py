@@ -5,8 +5,9 @@ variable), the configured timeout and no retries of its own: retries belong to t
 so faults such as a 429 stay visible to it (E4).
 """
 
+import importlib
 from collections.abc import Callable, Sequence
-from typing import cast
+from typing import Any, cast
 
 import anthropic
 import httpx
@@ -25,7 +26,7 @@ from openrouter.utils import BackoffStrategy, RetryConfig
 from pydantic import JsonValue, SecretStr
 
 from mkc.config import Settings
-from mkc.models.client import ChatModelFactory, EmbedCall, EmbedFactory
+from mkc.models.client import LOCAL, ChatModelFactory, EmbedCall, EmbedFactory, EmbedProvider
 from mkc.models.types import (
     ModelAuthError,
     ModelConfigError,
@@ -242,7 +243,7 @@ def decision_http_client(
 
 
 def build_embed_call(
-    provider: Provider,
+    provider: EmbedProvider,
     model: str,
     settings: Settings,
     timeout: float,
@@ -292,7 +293,64 @@ def build_embed_call(
 
 
 def make_embed_factory(settings: Settings) -> EmbedFactory:
-    def factory(provider: Provider, model: str, dimensions: int, timeout: float) -> EmbedCall:
+    """The embedding calls of one `EmbeddingClient`. A `LOCAL` model is loaded once, on the
+    first call, and kept by this factory (not process-wide)."""
+    local: dict[str, Any] = {}
+
+    def factory(provider: EmbedProvider, model: str, dimensions: int, timeout: float) -> EmbedCall:
+        if provider == LOCAL:
+            if model not in local:
+                local[model] = load_local_model(model)
+            return local_embed_call(local[model], model, dimensions=dimensions)
         return build_embed_call(provider, model, settings, timeout, dimensions=dimensions)
 
     return factory
+
+
+# --- Local embeddings (MKC-58) ---------------------------------------------------------------
+
+LOCAL_PACKAGE = "sentence_transformers"
+"""The package of the optional extra `local-embeddings`; never in the image or CI (C-1)."""
+LOCAL_INSTALL = "uv sync --extra local-embeddings"
+
+
+def local_model_class() -> Any:
+    """`sentence_transformers.SentenceTransformer`, imported only now (it pulls in torch); a
+    `ModelConfigError` with the install command when the extra is not installed."""
+    try:
+        package = importlib.import_module(LOCAL_PACKAGE)
+    except ImportError as error:
+        raise ModelConfigError(
+            "local embeddings need the optional extra `local-embeddings`: run "
+            f"`{LOCAL_INSTALL}` in backend/ (the image and CI do not install it)"
+        ) from error
+    return package.SentenceTransformer
+
+
+def load_local_model(model: str) -> Any:
+    """The local model, built (and on first use downloaded) by the package. A failed load is
+    a setup error: its class only, since a message can carry a path."""
+    model_class = local_model_class()
+    try:
+        return model_class(model)
+    except Exception as error:
+        raise ModelConfigError(
+            f"{LOCAL}:{model} could not be loaded ({type(error).__name__})"
+        ) from error
+
+
+def local_embed_call(encoder: Any, model: str, *, dimensions: int) -> EmbedCall:
+    """An `EmbedCall` over a loaded local model: the texts are encoded as given (the caller
+    adds any model prefix), normalised, and checked for count and length. No tokens counted:
+    a local call costs nothing."""
+
+    def embed(texts: Sequence[str]) -> tuple[list[list[float]], int]:
+        rows = encoder.encode(list(texts), normalize_embeddings=True, show_progress_bar=False)
+        vectors = [[float(x) for x in row] for row in rows]
+        if len(vectors) != len(texts):
+            raise ModelError(f"{LOCAL}:{model} returned {len(vectors)} vectors for {len(texts)}")
+        if any(len(vector) != dimensions for vector in vectors):
+            raise ModelError(f"{LOCAL}:{model} returned a vector that is not {dimensions}d")
+        return vectors, 0
+
+    return embed

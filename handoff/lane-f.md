@@ -1,20 +1,171 @@
-# Lane F: Catalogue, comparison view and public demo
+# Lane F: Catalogue, comparison view, public demo and eval report page
 
-**Last updated:** 05.12.2026, 16:18
+**Last updated:** 07.12.2026, 00:49
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-41` (catalogue and comparison view, feature 59; done, PR #330), `MKC-43` (public read-only demo, feature 61; done, PR #428), `MKC-438` (public demo follow-ups; done, PR #472), `MKC-485` (per-visitor rate limit and limiter follow-ups; wave 13)
-- **Branch and worktree:** `mkc-485-demo-rate-limit` in `mkc-lanes/lane-f`, cut from `main` `268e351`; lane DB `mkc_lane_f`
-- **Owns (MKC-438 grants; MKC-485 adds `deploy/vm/traefik-config.yaml`, its check in `scripts/check_helm.py`, the runbook's public demo section, design rows 155, 157 and 197 to 199, a back-pointer (5) on row 156 (the coordinator's answer 4), the backlog's MKC-485 entry):** `backend/src/mkc/api/public.py`, `frontend/src/pages/HomePage.tsx`, `frontend/src/pages/demo/**`, their tests (new files; the MKC-43 tests changed only with a reason in the PR body), the runbook's public demo section and its "Trusted proxies" line (in place), design section 18 rows 182 to 184 and the closing sentence on 156, the backlog's MKC-438 entry, this file
-- **Decision numbers:** 197 to 199 (MKC-485; unused numbers marked "not used"); MKC-438 used 182 to 184; MKC-43 used 155 to 157; MKC-41 used 118 and 119, 120 not used
+- **Tickets, in order:** `MKC-41` (catalogue and comparison view, feature 59; done, PR #330), `MKC-43` (public read-only demo, feature 61; done, PR #428), `MKC-438` (public demo follow-ups; done, PR #472), `MKC-485` (per-visitor rate limit and limiter follow-ups; done, PR #498), `MKC-42` (eval report page, feature 60; wave 15)
+- **Branch and worktree:** `mkc-42-eval-report-page` in `mkc-lanes/lane-f`, cut from `main` `4046b9c`; lane DB `mkc_lane_f`
+- **Owns (MKC-42, ruling F4):** `frontend/src/` (a new page, its route and nav link, components, `src/lib/` helpers), the frontend tests, design section 18 rows from 234, the runbook (append), the backlog's MKC-42 entry, this file
+- **Decision numbers:** 234 to 236 (MKC-42; unused numbers marked "not used"); MKC-485 used 197 to 199; MKC-438 used 182 to 184; MKC-43 used 155 to 157; MKC-41 used 118 and 119, 120 not used
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 
+### MKC-42 (`#42`, eval report page)
+
+- **State:** `Testing`, assigned to `qamran`; PR #531, review PASS (comment 7467062592), `main` merged in (`36bd13a`), full gate green on `7f5fb0d` (`4707 passed, 7 skipped, 31 deselected, 7 warnings`). Red tests `ad29cc3` to `fbf5d42` (red head `fbf5d42`); built test-first in `39ccc2d` to `0775655` with the F7 and F9 red tests (`ba3ba3f`); no sub-issues (below). Mutation pass done on `a023bfd` (`6eb03d2`): 33 tried, 31 killed after one gap test, 2 survived (1 E, 1 NE). Next: the docs-only gate, the push, the body update.
+- **Scope:** the issue's success criterion (E1 to E6 with set sizes, split, model ids, spend and date) and its "Wave 15 scope" line (the coordinator, 06.12.2026): the page is built from the committed `eval/reports/*.json`, read at frontend build time; behind the same sign-in as the review pages; each suite's latest report, and a line when a suite has no report yet (E6 and the gate have none until MKC-365); vitest on report fixtures.
+
+#### Coordinator rulings (lane brief MKC-42, 06.12.2026)
+
+Rules (all lanes; AGENTS.md wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket (`gh issue view 42 -R qamran/Messkonzept-Copilot`) and the design rows it names.
+2. This file is the lane's only restart file. Its header names the ticket, branch and worktree, what the lane owns and the decision numbers; the brief's rules and the lane's rulings are copied here. Update it in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted; another one goes to the coordinator first.
+5. Commits: `MKC-42: <summary>`, a short body, then `Refs: qamran/Messkonzept-Copilot#42` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them). Check the `Refs:` owner is `qamran/` (not `qamra/`). Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: backend from the worktree's `backend` with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f uv run pytest <paths> -q -p no:cacheprovider`; frontend from `frontend` with `npx vitest run <paths>`. Run only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1`.
+8. The gate queues: never run `bash scripts/pre_pr.sh` until the coordinator says this lane holds the gate slot. A docs-only gate (only `.md` outside `backend/` changed since the last fully passing gate) needs no slot.
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran`, through the coordinator's board helper (scratchpad `board.sh`).
+10. Questions go to the coordinator in the final report; never to the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (this lane's block), the matching ADR if any, the runbook if behaviour it describes changes, and the backlog's MKC-42 entry (its criteria synced with the amended issue).
+12. The shared files of this wave (`config.py`, `.env.example`, `cli.py`, `models.yaml`, the `Role` literal) are not lane F's.
+
+Roles and order (decision 162): the test agent's red tests (red head and counts here); the development agent (sub-issues only if the ticket splits into separable items, else "no sub-issues" with the reason here and in the PR body; builds test-first until the red tests are green; changes a test agent's test only with a reason for the PR body; then "ready for mutation"); the test agent's mutation pass (tried, killed, survived recorded here); the development agent, once the coordinator grants the gate slot: docs-fresh pass, `bash scripts/pre_pr.sh` once, the PR body from `.github/pull_request_template.md` checked with `python scripts/pr_docs_report.py --body <file>`, push, `gh pr create` (assignee `qamran`), the ticket to `Testing`; then one lane-file commit recording the push, the PR's `createdAt` and `Testing`, the docs-only gate, push, the body updated and `python scripts/pr_docs_report.py --pr <n>`.
+
+Standing rules learned in wave 14 (numbered as in the brief):
+
+12. No local path in any committed file or PR body (no user folder, no `AppData`, no repo folder). `uv sync` prints the repo folder URL-encoded: run the coordinator's `scrub.py` on a PR body before saving it; it must print `left: 0`.
+13. Code that scores or reports a run checks how the run ended: a run stopped by a step, cost or wall limit, or by `model_unavailable`, is never scored as if it finished; the test agent writes a red test where a limit stops the run. For MKC-42 no such test is written until the coordinator answers question 4 below.
+14. After every gate: one lane-file commit recording the gate's pytest line, the push and the next step; then the docs-only gate, push, body update and `--pr <n>`.
+15. The coordinator merges `main` into the branch right before the gate when other PRs merged meanwhile. Never merge `main` here; gate once after the merge.
+16. Mutation pass: about 20 mutants (10 for a small ticket). The test agent's red tests stay unchanged unless a reason goes in the PR body.
+
+Lane F rulings:
+
+- **F1.** The page is built from the committed report files `eval/reports/*.json`, read at frontend build time (a Vite glob import or a small build step), so Vercel's build carries them; no backend route; the backend image ships no `eval/` (decision 173).
+- **F2.** It shows each suite's latest report (E1 to E6, and E9 and the gate when present): set sizes, split, model ids, spend, date; a suite without a report says so (E6 and the gate have none until MKC-365). Behind the same sign-in as the review pages. Layout in line with the existing pages.
+- **F3.** vitest renders report fixtures (one per report shape the runners write; read `mkc.eval.report` and the committed reports), and a missing-report case; the build fails clearly if a committed report does not parse.
+- **F4.** Grants: `frontend/src/` (a new page, its route and nav link, components, `src/lib/` helpers), frontend tests, design rows from 234, the runbook (append), the backlog's MKC-42 entry, this file.
+- **F5.** Mutation pass: about 20 mutants (frontend).
+- **F6** (answer to question 1): enough as tested: the loader fails naming the file, CI's `npm test` runs `committedReports()` on the real folder, and Vite's JSON plugin fails on a bad file. No `vite.config.ts` or `package.json` change.
+- **F7** (question 2): list E7 and E8 too when they have a report (like E9); E1 to E6 and the gate are always listed. Red tests first.
+- **F8** (question 3): an empty page in Compose (its build context is `frontend` only) is accepted; the runbook says so.
+- **F9** (question 4, standing rule 13): a report that did not run everything says so: the count of not-run items (E4's and E6's `not_run`, E9's limit-stopped cases, E6's cap note) next to the metrics, so a partial report never looks complete. Red tests first.
+- **F10** (the coordinator's answer to the development agent): the old second criterion becomes a follow-up ticket that the coordinator opens at the wave's end. That criterion is regressions against the previous run plus the improvement-log link (decision 55).
+- **F11** (accepted): a report of an unknown suite is not shown.
+- **F12** (accepted): E3's `not_run` (operators not run) counts as "Not run".
+
+#### Red tests (MKC-42)
+
+Test agent, 06.12.2026. Every test file loads its module through `import.meta.glob`, so a missing module fails each test (not the whole file) and `npm run typecheck` stays green.
+
+- `frontend/src/test/evalReportFixtures.ts` (`ad29cc3`), ruling F3: one fixture per report shape: E1, E4 and E9 as committed; E2 (`e2_report`, a 14-digit stamp), E3 (`e3_report`, spend null, set sizes per operator, a `-2-` name), E5 (no model, spend `"0"`), E6 (`fbf5d42`, from `e6.py`: two models, a six-decimal spend, `not_run`, `max_eur`; none is committed until MKC-365), E7, E8 (spend null, two models). No gate fixture: the gate writes no report file (`gate.py` keeps `eval/gate/baseline.json`).
+- `frontend/src/lib/evalReports.test.ts` (18, `3c940a0`), rulings F1 and F3: `parseReport` takes the date from a 12-digit stamp, a 14-digit stamp and a `-2-` name, takes text or parsed JSON, parses every fixture; it fails naming the file on text that is not JSON, a value that is not an object (`[]`, `null`), no `suite`, no `split`, a name without a stamp. `loadReports` parses every file and fails naming the one bad file. `latestBySuite`: dates, not stamp text (`30112026` against `01122026`), years first, the `-10-` suffix after `-9-`, one report per suite. `committedReports` reads as many reports as the test's own glob finds in `eval/reports/*.json` (containment only: E1, E4 and E9 present, each with a date), so MKC-365's new reports keep it green.
+- `frontend/src/pages/EvalReportsPage.test.tsx` (11, `f21e64e` and `fbf5d42`), ruling F2: the heading; E1's split, model, spend (`EUR 0.765968`), set sizes and date; E4's number spend (`EUR 0`) and split `n/a`; E3's null spend (`EUR n/a`, no "null") and operator set sizes; E5's "none" for no model; an E6 report with both model ids, its spend, set sizes and date while the gate says "No report yet"; every named shape without "undefined", "[object Object]" or "NaN"; E6 and the gate say "No report yet"; E1 to E6 and the gate always listed, E9 only with a report; only the latest report of a suite.
+- `frontend/src/pages/EvalReportsPage.route.test.tsx` (5, `6158c5d`), ruling F2: an admin sees the page with no `/api/eval` call; the committed E1 report shows through the route; a non-admin gets "Admin role required"; a signed-out visitor lands on the sign-in page; the nav link "Eval reports" points at `/eval/reports`.
+
+Red run (06.12.2026, on `fbf5d42`, from `frontend`):
+
+- Per file, `npx vitest run <file>`: `src/lib/evalReports.test.ts`: `Tests  18 failed (18)`; `src/pages/EvalReportsPage.test.tsx`: `Tests  11 failed (11)`; `src/pages/EvalReportsPage.route.test.tsx`: `Tests  5 failed (5)`.
+- All three: `Test Files  3 failed (3)`, `Tests  34 failed (34)`. The reasons: `src/lib/evalReports.ts exists: expected undefined to be defined` (loader), `src/pages/EvalReportsPage.tsx exists: expected undefined to be defined` (page), and on the route no "Eval reports" heading, no E1 region, no "Admin role required" heading, no sign-in page, no "Eval reports" link (no route, no link).
+- `npx vitest run`: `Test Files  3 failed | 115 passed (118)`, `Tests  34 failed | 655 passed (689)`: no other test fails. No existing test counts the nav links or matches "eval" loosely enough to clash with the new link or route (grep of `frontend/src`).
+- `npm run lint` and `npm run typecheck` exit 0. `python scripts/commit_report.py origin/main`: no commit over 200 lines.
+- Not checked: whether the tests can all pass together. A throwaway build of the loader and page was refused (a test agent writes no production code), so the development agent is the first to see them green.
+
+#### Pinned interfaces (MKC-42)
+
+- `@/lib/evalReports` (`frontend/src/lib/evalReports.ts`):
+  - `parseReport(path, content)`: `path` a path or a bare name (only the base name counts); `content` the file's text or its parsed JSON. Returns a report with at least `file` (the base name), `suite` and `date` (`dd.MM.yyyy HH:mm` from the name's stamp `<ddMMyyyyHHmm[ss]>[-<n>]-<suite>.json`; the JSON has no date). Throws an `Error` whose message names the file when the text is not JSON, the value is not an object, `suite` or `split` is missing (the two fields `mkc.eval.report.markdown` indexes), or the name has no stamp. The other fields are the development agent's.
+  - `loadReports(files)`: `{path: content}` to reports; fails as `parseReport` on the first bad file.
+  - `latestBySuite(reports)`: `{suite: report}`, the newest by date and time, then by the `-<n>-` suffix as a number (no suffix is 1).
+  - `committedReports()`: the reports of `eval/reports/*.json`, read at build time.
+- `@/pages/EvalReportsPage` (`frontend/src/pages/EvalReportsPage.tsx`): `EvalReportsPage({ reports })`; without `reports` it shows `committedReports()`. A level-1 heading "Eval reports". Each suite is a region (a `<section>` named by its heading) whose name starts with its label: "E1" to "E6", "E9", "Gate". E1 to E6 and the gate always; E9 only with a report. A region with a report shows the split right after the label "Split", each model id ("none" right after the label "Model" or "Models" when there is no model), the spend as `EUR <value as written>` ("n/a" for null), each set size as `<name> <n>` and the date; a region without one says "No report yet" and no "EUR".
+- Route `/eval/reports` inside `RequireAdmin` in `App.tsx`; a nav link "Eval reports" in `AppShell`. No backend route.
+
+#### For the development agent (MKC-42)
+
+- An eager JSON glob (`import.meta.glob('../../../eval/reports/*.json', { import: 'default', eager: true })` from `src/lib`) works in vitest (checked with a throwaway test, removed). A `?raw` glob of the same folder is refused in vitest ("Denied ID", the folder is outside the frontend root) unless `vite.config.ts` allows it, and that file is outside the F4 grant. With the JSON glob, Vite itself fails on a file that is not JSON, naming it: checked in vitest with a throwaway test on a scratch folder, removed (`Error: Failed to parse JSON file, invalid JSON syntax found at position 15`, `Plugin: vite:json`, the file's path); `vite build` uses the same `vite:json` plugin but was not run on a bad file. `parseReport` covers the shape. Whether `npm run build` fails on a bad shape is a question for the coordinator (below).
+- The date is the file name's: the report text has none. `ddMMyyyy` does not sort as text.
+- `spend_eur` is a string, a number or null across the runners; show it as written, not rounded.
+- The route test reads the real `eval/reports`: keep the committed E1 report parseable.
+
+#### Questions for the coordinator (MKC-42)
+
+1. **F3, "the build fails clearly":** a check at build time needs `vite.config.ts` (a plugin or `server.fs.allow`) or a `package.json` script, both outside the F4 grant. The red tests pin a loader that fails naming the file, and CI's `npm test` runs `committedReports()` on the real folder. Is that enough, or may the lane change `vite.config.ts` or `package.json`?
+2. **E7 and E8** write reports too, but F2 names E1 to E6, E9 and the gate. Should the page list E7 and E8 when they have a report? No test pins it either way.
+3. **Compose:** `compose.yaml` builds the frontend with `context: frontend`, so `eval/reports` is not in the image's build and the page there shows "No report yet" for every suite. Vercel's build (`cd.yml`) checks out the whole repo. Is the empty page in Compose acceptable?
+4. **Standing rule 13:** should the page show when a report's run was stopped by a limit (E9's `step_limit` cases, E4's and E6's `not_run`, E6's `max_eur`)? Not pinned.
+
+The coordinator answered the four questions with rulings F6 to F9 (above, 06.12.2026).
+
+#### Red tests for rulings F7 and F9 (development agent, MKC-42)
+
+- `frontend/src/pages/EvalReportsPage.rulings.test.tsx` (11): F7: E7 and E8 shown with a report, left out without one, the order E1 to E6, E7, E8, E9, the gate. F9: scalar metrics (null as "n/a", nested values left out); `Not run <n>` from `not_run` (E4, E6); E6's cap note (`max_eur ...`) with and without a cut; `Stopped by a limit <n>` from E9's `failure` (the six limit reasons of `mkc.harness.limits.StopReason`: `step_limit`, `resume_limit`, `run_step_limit`, `wall_time`, `cost_limit`, `model_unavailable`, with or without detail, and a case with `failure` null and `passed` false, which a stopped run never finished; not a model or tool error or malformed output); neither line for a complete report or for E1's failed cases (no `failure` field). A new file: the test agent's files stay unchanged.
+- Red run on the page without F7 and F9 (`npx vitest run src/pages/EvalReportsPage.rulings.test.tsx`): `Tests  8 failed | 3 passed (11)`; the 3 that pass are the guards (E7 and E8 left out, E1's failed cases, a complete report).
+
+#### Built (development agent, MKC-42)
+
+- **No sub-issues:** the ticket is one page with its loader, route and link; the parts can't be reviewed or merged apart.
+- Loader `frontend/src/lib/evalReports.ts`: `parseReport`, `loadReports`, `latestBySuite`, `committedReports` as pinned; an eager JSON glob of `eval/reports/*.json`, parsed only when `committedReports()` runs (so one bad file never breaks the other routes through `App`'s import).
+- Page `frontend/src/pages/EvalReportsPage.tsx` (`EvalReportsPage({ reports })`), route `/eval/reports` inside `RequireAdmin` in `App.tsx`, nav link "Eval reports" in `AppShell`: per suite a `<section>` named by its heading ("E1 · Extraction accuracy" and so on, the design doc's suite names), with date, split, model ids ("none"), spend as `EUR <as written>` ("n/a" for null), set sizes and the file name; "No report yet." without a report.
+- Rulings F7 and F9: E7 and E8 listed like E9 (order E1 to E6, E7, E8, E9, the gate; a suite outside these is not shown). Each report shows its scalar metrics (rounded to three decimals; null as "n/a"; nested values left out) and, next to them, `Not run <n>` (`not_run`), `Stopped by a limit <n>` (`incomplete()` in the loader: cases whose `failure` is one of the six limit reasons, or null with `passed` false) and each note that starts with `max_eur` and a space or says "not run"; neither line when the count is 0.
+- Docs: decision rows 234 (build-time reports; rulings F1, F3, F6, F8), 235 (what the page shows; F2, F7) and 236 (a partial report says so; F9), all three used; feature 60 points at them; the runbook's new section "Eval report page (MKC-42)" (with F8's empty Compose page); the backlog's MKC-42 entry synced with the amended issue (one criterion; the earlier regressions criterion marked as not built here, a follow-up ticket by ruling F10) and an "As built" line. No ADR names the eval report page, so none changes.
+- A non-JSON report fails `vite build` too: checked with a throwaway bad file in `eval/reports` (`[vite:json] ... Failed to parse JSON file`, exit 1), removed.
+- Checks: `npx vite build` with a placeholder Clerk key (the bundle drops the app without one) carries the three committed reports (`0.765968`, the three file names and "Eval reports" found in the bundle); `vite build`'s "chunks larger than 500 kB" warning was already there without F7 and F9.
+
+#### Mutation pass (MKC-42)
+
+Test agent, 06.12.2026, on `a023bfd` (ruling F5, decision 162). One hand mutant at a time, applied by a scratch script; after each one `npx vitest run` on the MKC-42 test files, then `git checkout -- <file>`. No mutant was committed. Baseline on the four files: `Tests  45 passed (45)`.
+
+- **Result:** 33 tried, 30 killed, 3 survived. P18 mattered: the gap test `frontend/src/pages/EvalReportsPage.mutation.test.tsx` (1) kills it, so the final count is 31 killed. The 2 left are L3 (E) and L12 (NE, cannot be tested from vitest). No real bug in production code.
+
+| # | Mutant | Result |
+| --- | --- | --- |
+| L1 | no `-<n>-` suffix in the stamp pattern | killed: `takes the -<n>- suffix of the same minute as later, by number` |
+| L2 | the error omits the file name | killed: 7 tests (`fails naming the file ...`) |
+| L3 | a JSON array passes the object check | survived, **E**: an array has no string `suite`, so the next check still fails it, naming the file |
+| L4 | `split` not required | killed: `fails naming the file on a report without split` |
+| L5 | day and month swapped in the date | killed: 10 tests |
+| L6 | order by the stamp's text order (day first) | killed: `compares dates, not the text of the stamp`, `compares years first`, `shows only the latest report of a suite` |
+| L7 | no suffix sorts after any `-<n>-` | killed: `takes the -<n>- suffix ...` |
+| L8 | the oldest report wins | killed: 4 tests |
+| L9 | the first report of a suite wins | killed: 2 tests |
+| L10 | the order compared as strings (`-10-` before `-9-`) | killed: `takes the -<n>- suffix ...` |
+| L11 | `file` keeps the whole path | killed: 11 tests |
+| L12 | the reports parsed at module load, not in `committedReports()` | survived, **NE**: it differs only when a committed report is bad, and the glob reads the real folder, so vitest cannot reach it without a bad committed file. CI's `npm test` fails on such a file either way (`committedReports` test) |
+| P1 | E6 not always listed | killed: 6 tests |
+| P2 | E7 to E9 always listed | killed: `leaves E9 out when it has no report`, `leaves E7 and E8 out without a report` |
+| P3 | no gate region | killed: 4 tests |
+| P4 | "No report yet." reworded | killed: 3 tests |
+| P5 | a number spend shows "n/a" | killed: `shows a spend written as a number (E4) ...` |
+| P6 | a null spend shows "null" | killed: 2 tests |
+| P7 | the spend rounded (`toFixed(2)`) | killed: 5 tests |
+| P8 | "Not run 0" shown | killed: 2 tests |
+| P9 | "Stopped by a limit 0" shown | killed: 2 tests |
+| P10 | `wall_time` not a limit | killed: `counts every limit reason, ...` |
+| P11 | `model_unavailable` not a limit | killed: `counts every limit reason, ...` |
+| P12 | a limit with detail (`step_limit: ...`) not counted | killed: `counts every limit reason, ...` |
+| P13 | a case with `failure` null and `passed` false not counted | killed: `counts every limit reason, ...` |
+| P14 | the cap note (`max_eur ...`) dropped | killed: `shows E6's cap note when every candidate ran, ...` |
+| P15 | any `failure` string counts as a limit | killed: `counts every limit reason, ...` |
+| P16 | no "none" for a report without a model | killed: `says "none" for a report without a model (E5)` |
+| P17 | the not-run count capped at 1 | killed: `counts the entries of not_run (E4)` |
+| P18 | a note that says "not run" (not the cap note) dropped | survived, **gap**: E6's `model_error`, `run_stopped` and `replay_miss` notes say why a candidate was not run (ruling F9). Killed by the gap test `shows E6's not-run notes that are not the cap note` |
+| R1 | the route without `RequireAdmin` | killed: the non-admin and signed-out route tests |
+| R2 | the nav link points at `/eval/sets` | killed: `has a navigation link to the eval report page` |
+| R3 | the route path `/eval/report` | killed: 4 route tests |
+
+- After the pass (on `a023bfd` plus the gap test): the five MKC-42 files give `Test Files  5 passed (5)`, `Tests  46 passed (46)`. The full `npx vitest run` gives `Test Files  120 passed (120)`, `Tests  701 passed (701)`. `npm run typecheck` and `eslint` on the gap test exit 0.
+
+## MKC-485 history (merged, PR #498)
+
 ### MKC-485 (`#485`, public demo: per-visitor rate limit and limiter follow-ups)
 
-- **State:** `Testing`, PR #498 open (head `defd7c1`, then this commit). Built on the red tests (`19bbb63` to `107e25f`); the test agent's mutation pass on `107e25f` (20 tried, 18 killed, 2 survived, both equivalent; no gap test, no real bug). The coordinator's docs-drift pass on `defd7c1` found two things, fixed in this commit: the review note numbers (1, 3, 7 and 8, not 4 and 6 to 8) and four MKC-485 lines that sat in the MKC-438 history. Next: the review.
+- **State:** merged with PR #498 (05.12.2026 16:30, `b01c0d7`). Before the merge: `Testing`, PR #498 open (head `defd7c1`, then this commit). Built on the red tests (`19bbb63` to `107e25f`); the test agent's mutation pass on `107e25f` (20 tried, 18 killed, 2 survived, both equivalent; no gap test, no real bug). The coordinator's docs-drift pass on `defd7c1` found two things, fixed in this commit: the review note numbers (1, 3, 7 and 8, not 4 and 6 to 8) and four MKC-485 lines that sat in the MKC-438 history. Next: the review.
 - **Scope:** MKC-438's two-network check of 04.12.2026 and PR #472's review comment 7423318350 (notes 1, 3, 7 and 8): items 1 to 5 of the ticket.
 
 #### Coordinator rulings (05.12.2026, the brief)
@@ -328,11 +479,25 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. MKC-485: the review of PR #498.
-2. After the merge: the user applies `deploy/vm/traefik-config.yaml` on the VM (the session can't reach the VM); the coordinator runs the runbook's two-network check (result in `HANDOFF.md`).
+1. MKC-42: the review passed (comment 7467062592); `main` merged in (`36bd13a`); the full gate on `7f5fb0d` green. Next: the docs-only gate, the push and the body update; then the merge of the PR.
 
 ## Recent log
 
+- **07.12.2026 00:49** Development agent (MKC-42): `bash scripts/pre_pr.sh` on `7f5fb0d` (after the merge of `main`): "pre-PR gate: all steps passed" (`4707 passed, 7 skipped, 31 deselected, 7 warnings`). Next: the docs-only gate, the push, the body update.
+- **07.12.2026 00:35** Development agent (MKC-42): the review agent's verdict on PR #531: PASS (comment 7467062592), not merged yet. The coordinator merged `main` (PRs #527, #530) into the branch: `36bd13a` (07.12.2026 00:25; append-only conflicts in design section 18, rows 234 to 239 in order, and the runbook, both sections kept). Next: the full gate.
+- **07.12.2026 00:15** Development agent (MKC-42): docs-only gate on `7fc605f`: "pre-PR gate: all steps passed" (pytest carried from `361956c`); `python scripts/pr_docs_report.py --body` exit 0; `7fc605f` pushed; PR #531 opened (GitHub `createdAt` 23:14:58Z, 07.12.2026 00:14:58 CET; assignee `qamran`); `--pr 531` exit 0; `#42` to `Testing`.
+- **07.12.2026 00:14** Development agent (MKC-42): `bash scripts/pre_pr.sh` on `361956c`: "pre-PR gate: all steps passed" (`4684 passed, 5 skipped, 31 deselected, 7 warnings`). Its one warning (the backlog gains no line naming MKC-42) fixed here: the "As built" line names MKC-42. Next: the docs-only gate, the push and the PR.
+- **06.12.2026 23:59** Development agent (MKC-42): docs-fresh pass on `6eb03d2`: markdownlint on the touched docs (`<n>` outside code, a code span with a trailing space: runbook, backlog, decision 236, a log line here), decision 235 and the backlog name the F10 follow-up and F11, decision 236 F12, the backlog lists the gap test. Next: the gate.
+- **06.12.2026 23:43** Test agent (MKC-42): mutation pass on `a023bfd`: 33 tried, 30 killed, 3 survived. The gap test for P18 (a "not run" note that is not the cap note) kills it; L3 is E, L12 is NE. Five MKC-42 files: `Tests  46 passed (46)`; full `npx vitest run`: `Tests  701 passed (701)`. Rulings F10 to F12 copied. markdownlint now passes on this file: two lines of the development agent's had `<n>` outside a code span and a code span of `max_eur` with a trailing space; the wording is unchanged.
+- **06.12.2026 23:34** Development agent (MKC-42): ready for mutation (build `39ccc2d` to `0775655`): the four MKC-42 test files `Tests  45 passed (45)`; full `npx vitest run`: `Test Files  119 passed (119)`, `Tests  700 passed (700)`; `npm run lint` and `npm run typecheck` exit 0; `python scripts/commit_report.py origin/main`: no commit over 200 lines. No test agent test changed.
+- **06.12.2026 23:34** Development agent (MKC-42): docs: decisions 234 to 236, feature 60, the runbook section "Eval report page (MKC-42)", the backlog entry.
+- **06.12.2026 23:32** Development agent (MKC-42): rulings F7 and F9 built; the four MKC-42 test files: `Tests  45 passed (45)`; full `npx vitest run`: `Tests  700 passed (700)`; `npm run lint` and `npm run typecheck` exit 0.
+- **06.12.2026 23:30** Development agent (MKC-42): red tests for rulings F7 and F9 (`EvalReportsPage.rulings.test.tsx`): `Tests  8 failed | 3 passed (11)`.
+- **06.12.2026 23:29** Development agent (MKC-42): the page, its route and the nav link; the 34 red tests green (`Tests  34 passed (34)`).
+- **06.12.2026 23:29** Development agent (MKC-42): rulings F6 to F9 copied; the report loader built (`src/lib/evalReports.ts`); `src/lib/evalReports.test.ts` green.
+- **06.12.2026 23:24** Test agent (MKC-42): an E6 fixture and a red page test for an E6 report (`fbf5d42`, the new red head): `Tests  34 failed (34)` in 3 files (18, 11, 5); full `npx vitest run`: `Tests  34 failed | 655 passed (689)`. Vite's `vite:json` failure on a bad file checked in vitest; standing rule 13's red-test clause restored.
+- **06.12.2026 23:19** Test agent (MKC-42): red tests committed (`ad29cc3` to `6158c5d`): `Tests  33 failed (33)` in 3 files (no `src/lib/evalReports.ts`, no `src/pages/EvalReportsPage.tsx`, no route or link); full `npx vitest run`: `Tests  33 failed | 655 passed (688)`. Four questions for the coordinator.
+- **06.12.2026 23:16** Test agent (MKC-42): lane file switched to MKC-42 (branch `mkc-42-eval-report-page` from `main` `4046b9c`, decisions 234 to 236); the brief's rules and rulings F1 to F5 copied; MKC-485 moved to its history (merged with PR #498, 05.12.2026 16:30).
 - **05.12.2026 16:18** Development agent (MKC-485): the coordinator's docs-drift pass on `defd7c1` found two things, fixed here: the review note numbers (notes 1, 3, 7 and 8) in the backlog and this file, and four MKC-485 lines moved from the MKC-438 history to the MKC-485 "Built" list (with item 5 and the docs commits).
 - **05.12.2026 16:15** Development agent (MKC-485): `bash scripts/pre_pr.sh` on `defd7c1`: "pre-PR gate: all steps passed" (`4021 passed, 5 skipped, 24 deselected, 7 warnings`); `defd7c1` pushed; PR #498 opened (GitHub `createdAt` 15:15:35Z, 16:15:35 CET); `python scripts/pr_docs_report.py --body` and `--pr 498` exit 0; `#485` to `Testing`.
 - **05.12.2026 15:58** Development agent (MKC-485): docs-fresh pass on every touched doc line: row 156 gains (5) pointing at 198; decision 198, the runbook and the backlog say the user applies the manifest by hand (the sessions can't reach the VM). Planned: the gate on this commit, then the push, the PR, `#485` to `Testing`.
