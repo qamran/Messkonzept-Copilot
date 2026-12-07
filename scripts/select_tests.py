@@ -32,7 +32,8 @@ Rules, for each changed file (paths from the repo root, as `git diff` prints the
   `iterdir(`, `git ls-files`, backslash paths, the parent packages of a text dependency,
   the submodule in a `from mkc.x import y` string, computed names.
 - A changed test module selects itself and its importers; a changed helper under `tests/`
-  selects its importers. A deleted file is never printed.
+  selects its importers. A test whose text names another test file by its path (from
+  `tests/` or `backend/`, MKC-572.6) depends on it. A deleted file is never printed.
 - A `conftest.py` that imports a changed module selects every test under its folder (the
   root one: the full suite).
 - A script under `scripts/` selects every module whose text names its file name (the
@@ -86,11 +87,16 @@ TIER_B = (
 TIER_B_MODULE = "mkc.eval.e4_langgraph"
 PACKAGES = ("mkc", "tests")
 MODULE_STRING = re.compile(r"^(?:mkc|tests)(?:\.\w+)+$")
-# G-570-13: a dotted name or a path naming an mkc module anywhere in a test's text.
+# G-570-13, as built per G-570-18: a dotted name or a forward-slash path naming an mkc
+# module anywhere in a test's text.
 MODULE_TEXT = re.compile(r"(?<![\w.])mkc(?:[./]\w+)+")
-# G-570-13: a test that reads src/ by glob or walk runs on every mkc change; the always-list
-# names the repo-wide guards of AGENTS.md's model and safety rules.
+# G-570-13, as built per G-570-18: a test holding the quoted token "src" and a glob or walk
+# runs on every mkc change; the always-list names the repo-wide guards of AGENTS.md's model
+# and safety rules.
 SCANS_SRC = re.compile(r"""["']src["']""")
+# MKC-572.6: a test file named by its path (from `tests/` or `backend/`), as a test that
+# reads another test's text names it; the reader depends on it.
+TEST_PATH = re.compile(r"(?<![\w./])(?:tests/)?((?:\w+/)*test_\w+)\.py\b")
 GLOBS = re.compile(r"\.r?glob\(|\bos\.walk\(|\bwalk\(")
 ALWAYS = (
     "backend/tests/models/test_guards.py",
@@ -154,6 +160,7 @@ class Graph:
             graph.deps[node] = graph._imports(node)
             if node.startswith("tests"):
                 graph.deps[node] |= graph._text_dependencies(node)
+                graph.deps[node] |= graph._test_path_dependencies(node)
                 text = graph.texts[node]
                 scans = SCANS_SRC.search(text) and GLOBS.search(text)
                 if scans or graph.files[node] in ALWAYS:
@@ -161,11 +168,20 @@ class Graph:
         return graph
 
     def _text_dependencies(self, node: str) -> set[str]:
-        """The mkc modules a test's text names, by dotted name or path (G-570-13)."""
+        """The mkc modules a test's text names, by dotted name or forward-slash path
+        (G-570-13, as built per G-570-18)."""
         found: set[str] = set()
         for match in MODULE_TEXT.finditer(self.texts[node]):
             name = match.group(0).replace("/", ".")
             found |= self._longest_module(name.removesuffix(".py"))
+        found.discard(node)
+        return found
+
+    def _test_path_dependencies(self, node: str) -> set[str]:
+        """The test files a test's text names by path (MKC-572.6)."""
+        text = self.texts[node]
+        found = {f"tests.{m.group(1).replace('/', '.')}" for m in TEST_PATH.finditer(text)}
+        found = {name for name in found if name in self.files}
         found.discard(node)
         return found
 

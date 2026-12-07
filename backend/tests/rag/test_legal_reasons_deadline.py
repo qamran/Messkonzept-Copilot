@@ -58,10 +58,6 @@ FOUND_DEADLINE = 2 * HANG
 """MKC-538 (ruling C-16-8): the deadline of a test that expects `found`. Nothing hangs there,
 so the deadline is setup, not a bound the test measures; a busy machine's slow search must not
 outlast it (a 6.5 s slower search outlasted the 3 s and the default 6 s ones)."""
-GUARD_DEADLINE = 2.0
-"""The hanging guard test's deadline: before the first guard decision the worker opens a
-session, loads the concepts and runs the search, and a deadline that passes first asks no
-guard at all. 2 s is far above that setup on a busy machine; no assertion times it."""
 BUSY_CAP = 4
 """Hanging requests sent at most before the pool must refuse a new one (pool size free)."""
 UNAVAILABLE = {"status": "unavailable", "passages": []}
@@ -138,6 +134,20 @@ class Slots:
 
     def release(self) -> None:
         self.real.release()
+
+
+class StillClock:
+    """MKC-572.1 (PR #575 note 1; the `LateClock` approach of the gaps file): the answer
+    module's `time`, its `monotonic` standing still. The worker's own deadline check then
+    never passes, however late a busy machine starts it, so it always reaches its first guard
+    decision; the route still waits the real deadline (its wait is `until - monotonic()`,
+    the whole deadline, in real seconds)."""
+
+    def __init__(self) -> None:
+        self.now = time.monotonic()
+
+    def monotonic(self) -> float:
+        return self.now
 
 
 def spy_on_slots(monkeypatch: pytest.MonkeyPatch) -> Slots:
@@ -255,10 +265,14 @@ def test_a_hanging_query_embedding_gives_the_recommendation_on_time(
 def test_a_hanging_guard_decision_gives_the_recommendation_on_time(
     app: WhyApp, gate: Gate, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The first guard decision hangs (the others would answer clean)."""
+    """The first guard decision hangs (the others would answer clean). MKC-572.1: the
+    answer module's clock stands still (`StillClock`), so the worker asks the guard however
+    late it starts, and the route's real wait is `DEADLINE`."""
+    import mkc.rag.answer
     from tests.decision.fakes import noul
 
     before = post(app).json()
+    monkeypatch.setattr(mkc.rag.answer, "time", StillClock())
     calls: list[int] = []
 
     def answer(*_args: Any) -> Any:
@@ -267,7 +281,7 @@ def test_a_hanging_guard_decision_gives_the_recommendation_on_time(
             gate.hold()
         return noul(0.005)
 
-    monkeypatch.setenv(ENV, str(GUARD_DEADLINE))
+    monkeypatch.setenv(ENV, str(DEADLINE))
     app.decisions = decisions(answer)
 
     rec, _elapsed = timed(app)
@@ -423,6 +437,27 @@ def test_the_deadline_tests_hold_on_a_busy_machine(
         slowed = slow_down(busy, mkc.advisor.api, "recommend_site", BUSY_RECOMMENDATION)
         run_as_test(test, request)
     assert slowed, "the busy machine slowed the recommendation"
+
+
+SLOW_WORKER_START = 2.5
+"""MKC-572.1 (PR #575 note 1): how much later a busy machine's worker starts its search (the
+session, the concepts, the retrieval), above the hanging guard test's old 2 s deadline
+(`GUARD_DEADLINE`, removed)."""
+
+
+def test_the_hanging_guard_test_holds_on_a_slow_worker_start(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-572.1: the hanging guard test checks that the deadline covers a guard decision,
+    not how fast the worker reaches it. Red while the worker's own deadline check can pass
+    before the first guard decision (then no guard is ever asked)."""
+    import mkc.rag.answer
+    from tests.busy_machine import run_as_test, slow_down
+
+    with monkeypatch.context() as busy:
+        slowed = slow_down(busy, mkc.rag.answer, "find_legal_reasons", SLOW_WORKER_START)
+        run_as_test(test_a_hanging_guard_decision_gives_the_recommendation_on_time, request)
+    assert slowed, "the busy machine slowed the worker's start"
 
 
 # --- the session ----------------------------------------------------------------------------

@@ -1056,10 +1056,57 @@ def backend_tests_problems(text: str) -> list[str]:
         if not re.search(r"^\s*fetch-depth:\s*0\b", job, re.MULTILINE):
             found.append(f"{where}: needs 'fetch-depth: 0' so select_tests.py can diff against "
                          "origin/main")
+        found += _selected_step_problems(job, where)
+        found += _skip_env_problems(job, where)
     if BACKEND_FULL in jobs:
-        found += _backend_full_problems(_strip_comments(job_text(text, BACKEND_FULL)))
+        full = _strip_comments(job_text(text, BACKEND_FULL))
+        found += _backend_full_problems(full)
+        found += _skip_env_problems(full, f"{CI.as_posix()}: job '{BACKEND_FULL}'")
     found += _pull_request_type_problems(_strip_comments(text))
     return found
+
+
+# MKC-572.6 (the PR #582 review note 2): the `backend` job's selected-tests step, pinned
+# exactly, so no `|| true`, `echo` or other `if:` can let a failing test pass.
+SELECTED_STEP = "pytest, the selected tests"
+SELECTED_IF = "github.event_name == 'pull_request'"
+SELECTED_RUN = "\n".join([
+    'sel="$RUNNER_TEMP/selected"',
+    'python3 ../scripts/select_tests.py --base origin/main > "$sel" 2> "$sel.log"'
+    ' || echo ALL > "$sel"',
+    'cat "$sel.log"',
+    "if grep -qx ALL \"$sel\" || ! grep -q '^select_tests: selected ' \"$sel.log\"; then",
+    "uv run pytest -v",
+    'elif [ -s "$sel" ]; then',
+    'uv run pytest -v $(cat "$sel") || [ $? -eq 5 ]',
+    "else",
+    'echo "no backend tests selected"',
+    "fi",
+])
+# Settings that deselect or skip tests may not appear in `backend` or `backend-full`.
+SKIP_ENV = ("PYTEST_ADDOPTS", "MKC_SKIP_DB_TESTS")
+
+
+def _selected_step_problems(job: str, where: str) -> list[str]:
+    found: list[str] = []
+    steps = [s for s in _steps(job) if _step_name(s) == SELECTED_STEP]
+    if len(steps) != 1:
+        return [f"{where}: needs exactly one step '{SELECTED_STEP}'"]
+    step = steps[0]
+    if _run_command(step) != SELECTED_RUN:
+        found.append(f"{where}: step '{SELECTED_STEP}' must run exactly the pinned script "
+                     "(no '|| true', no 'echo' in place of a pytest run)")
+    conditions = re.findall(r"^        if:[ \t]*(.*?)[ \t]*$", step, re.MULTILINE)
+    if conditions != [SELECTED_IF]:
+        found.append(f"{where}: step '{SELECTED_STEP}' needs exactly 'if: {SELECTED_IF}'")
+    if "continue-on-error" in job:
+        found.append(f"{where}: must not set continue-on-error (a failed test must fail)")
+    return found
+
+
+def _skip_env_problems(job: str, where: str) -> list[str]:
+    return [f"{where}: must not set {name} (it deselects or skips tests)"
+            for name in SKIP_ENV if re.search(rf"\b{name}\b", job)]
 
 
 def _backend_full_problems(job: str) -> list[str]:

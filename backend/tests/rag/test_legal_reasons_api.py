@@ -45,6 +45,11 @@ def dim() -> int:
 
 @pytest.fixture
 def app(database_env: URL, monkeypatch: pytest.MonkeyPatch, dim: int) -> Iterator[WhyApp]:
+    """MKC-572.1 (ruling C-16-13): the searches run under `FOUND_DEADLINE`, not the default
+    6 s a busy machine's search may outlast; nothing hangs here, so it is setup, not a bound."""
+    from tests.rag.test_legal_reasons_deadline import ENV, FOUND_DEADLINE
+
+    monkeypatch.setenv(ENV, str(FOUND_DEADLINE))
     yield from build_app(database_env, monkeypatch, dim)
 
 
@@ -161,3 +166,30 @@ def test_the_embedder_is_built_with_from_settings(
 
     assert embedder.queries, "the from_settings embedder embedded the legal-reasons query"
     assert rec["legal_reasons"]["status"] == "found"
+
+
+@pytest.mark.parametrize(
+    "test",
+    [
+        test_the_recommendation_quotes_legal_reasons_with_source_links,
+        test_legal_reasons_never_show_an_unchecked_passage_as_clean,
+        test_an_empty_corpus_gives_not_covered,
+        test_the_embedder_is_built_with_from_settings,
+    ],
+    ids=lambda test: test.__name__.removeprefix("test_").removeprefix("_"),
+)
+def test_the_found_tests_hold_on_a_busy_machine(
+    test: Any, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-572.1 (ruling C-16-13): a test here that expects `found` through the route checks
+    the search, not the machine's speed: every search it makes has a deadline above
+    `BUSY_SEARCH`, what a busy machine's search may take. Red under the default 6 s deadline.
+    The test runs at full speed; it only records the deadlines (`record_deadlines`)."""
+    from tests.busy_machine import run_as_test
+    from tests.rag.test_legal_reasons_deadline import BUSY_SEARCH, record_deadlines
+
+    with monkeypatch.context() as busy:
+        deadlines = record_deadlines(busy)
+        run_as_test(test, request)
+    assert deadlines, "the test searched"
+    assert min(deadlines) > BUSY_SEARCH, f"deadlines {deadlines}: a busy machine outlasts them"
