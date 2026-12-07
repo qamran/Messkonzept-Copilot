@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 05:29
+**Last updated:** 07.12.2026, 05:46
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -164,7 +164,7 @@ Hand mutants on `bc7f4809`'s G-17 rule in `scripts/check_workflows.py` (`QUOTED_
 ## Next steps
 
 1. MKC-520: review round 2 FAIL (05:05, R2-1); ruling G-17 built and green at the head, docs updated; the test agent's mutation pass on it is done (7 tried, 5 killed, 2 survived, both closed by gap tests).
-2. When lane G gets the slot after lane D: docs-fresh pass, the full gate, the lane-file commit, the docs-only gate, push, the PR #539 body (a "Review round 2" section), `--pr 539`, #520 to `Testing`.
+2. Full gate passed on `0b192569` (`4986 passed`, see the log); next: the docs-only gate, push, the PR #539 body, `--pr 539`, #520 to `Testing`; then CI, the drift pass and review round 3.
 
 ## MKC-60 history (wave 14; PR #517 merged 06.12.2026 17:03 as `77b7d25`)
 
@@ -890,6 +890,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 05:46** Development agent (MKC-520): the full gate on `0b192569` passed: `=== 4986 passed, 10 skipped, 32 deselected, 7 warnings in 857.72s (0:14:17) ===`, `pre-PR gate: all steps passed`; commits over 200 lines: `3705193` 372 lines (disclosed). Next: the docs-only gate on this commit, push, the PR #539 body ("Review round 2"), `--pr 539`, #520 to `Testing`.
 - **07.12.2026 05:29** Development agent (MKC-520): lane G holds the gate slot; `main` unchanged (`cfcc1bf`), no merge. Docs-fresh pass: rows 249 and 250 now name the round 2 test files (`test_workflow_checks_520_r2.py`, `test_workflow_checks_520_r2_mutation.py`), and row 249 (5) loses a code span with a trailing space (markdownlint MD038); markdownlint fix in the round 2 mutation record (a code span with a trailing space); the rest matches the head. Next: the full gate.
 - **07.12.2026 05:15** Test agent (MKC-520): mutation pass on the G-17 rule (`bc7f4809`): 7 tried, 5 killed, 2 survived (R3, R4), both closed by gap tests in `backend/tests/test_workflow_checks_520_r2_mutation.py`; `307 passed in 14.77s`. Not pushed.
 - **07.12.2026 05:10** Development agent (MKC-520): G-17 built (`scripts/check_workflows.py`: `QUOTED_KEY` now also after `{` or `,` and after a `?` key, `COMPLEX_KEY`, `ANCHOR_OR_ALIAS`, in `_unread_yaml_problems`, run on the whole of `restore-test.yml` and of `ci.yml` (named under the gate job); the job-level quoted-key check folded into it); `python scripts/check_workflows.py` exits 0 on the real files; `tests/test_workflow_checks_*.py`, `tests/test_restore_test_60*.py`, `tests/test_docs_520.py`: `325 passed, 7 deselected in 27.13s`. Rows 249 and 250, the backlog's rulings line, "For the status doc" and "Next steps" updated; the 01:32 log entry moved to its place (notes 1 and 2). Not pushed; ready for the test agent's short mutation pass.
