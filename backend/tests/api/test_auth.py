@@ -93,22 +93,67 @@ def test_malformed_header_is_401(client: TestClient, header: str) -> None:
     assert client.get("/api/me", headers={"Authorization": header}).status_code == 401
 
 
+Claims = Callable[[int], dict[str, Any]]
+"""A case's claims for a token built at `now` (MKC-538, ruling C-16-10: a time claim is
+relative to the moment the token is built, never read when pytest collects the module)."""
+
+
 @pytest.mark.parametrize(
     "claims",
     [
-        pytest.param({"exp": int(time.time()) - 120}, id="expired"),
-        pytest.param({"nbf": int(time.time()) + 120}, id="not-yet-valid"),
-        pytest.param({"iss": "https://other.clerk.accounts.dev"}, id="wrong-issuer"),
-        pytest.param({"iss": None}, id="no-issuer"),
-        pytest.param({"exp": None}, id="no-expiry"),
-        pytest.param({"sub": None}, id="no-subject"),
-        pytest.param({"azp": "https://evil.example"}, id="wrong-azp"),
+        pytest.param(lambda now: {"exp": now - 120}, id="expired"),
+        pytest.param(lambda now: {"nbf": now + 120}, id="not-yet-valid"),
+        pytest.param(lambda _now: {"iss": "https://other.clerk.accounts.dev"}, id="wrong-issuer"),
+        pytest.param(lambda _now: {"iss": None}, id="no-issuer"),
+        pytest.param(lambda _now: {"exp": None}, id="no-expiry"),
+        pytest.param(lambda _now: {"sub": None}, id="no-subject"),
+        pytest.param(lambda _now: {"azp": "https://evil.example"}, id="wrong-azp"),
     ],
 )
 def test_invalid_claims_are_401(
-    client: TestClient, make_token: TokenFactory, claims: dict[str, Any]
+    client: TestClient, make_token: TokenFactory, claims: Claims
 ) -> None:
-    assert _get(client, "/api/me", make_token(**claims)).status_code == 401
+    token = make_token(**claims(int(time.time())))
+    assert _get(client, "/api/me", token).status_code == 401
+
+
+LATER = 130
+"""MKC-538 (ruling C-16-10): how long after collection a test may run in a long suite; above
+the not-yet-valid case's 120 s plus `LEEWAY_SECONDS`."""
+
+
+def _collected(test: Any) -> dict[str, Any]:
+    """Each case of `test`'s parametrize mark by id, as pytest collected it."""
+    (mark,) = [m for m in test.pytestmark if m.name == "parametrize"]
+    return {case.id: case.values[0] for case in mark.args[1]}
+
+
+@pytest.mark.parametrize("case", list(_collected(test_invalid_claims_are_401)))
+def test_invalid_claims_hold_long_after_collection(
+    client: TestClient,
+    make_token: TokenFactory,
+    case: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """MKC-538 (ruling C-16-10): every case runs as collected, `LATER` seconds after the
+    module was collected, on both clocks (the tokens' `time.time` and PyJWT's
+    `datetime.now`). Red while a case's claim is a time read at collection."""
+    import types
+    from datetime import datetime, timedelta
+
+    import jwt.api_jwt
+
+    real_time = time.time
+
+    class Later(datetime):
+        @classmethod
+        def now(cls, tz: Any = None) -> Any:
+            return datetime.now(tz) + timedelta(seconds=LATER)
+
+    monkeypatch.setitem(globals(), "time", types.SimpleNamespace(time=lambda: real_time() + LATER))
+    monkeypatch.setattr(jwt.api_jwt, "datetime", Later)
+
+    test_invalid_claims_are_401(client, make_token, _collected(test_invalid_claims_are_401)[case])
 
 
 def test_token_without_azp_is_accepted(client: TestClient, make_token: TokenFactory) -> None:
