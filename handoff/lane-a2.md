@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 07.12.2026, 10:17
+**Last updated:** 07.12.2026, 10:21
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -19,7 +19,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-535` (`#535`): `In progress`, assigned to `qamran`. Red head `d1bac66` (test agent; see "Red tests (MKC-535)"). Development agent: sub-issues `#561` (MKC-535.1, items 1 and 4), `#562` (MKC-535.2, item 2), `#563` (MKC-535.3, item 3), `#564` (MKC-535.4, item 5), each linked to `#535`, assigned to `qamran`, `In progress`. Items 1 to 5 built; decisions 261 to 263. Ruling A2-16-8 (the "no set yet" line in `mkc/eval/e3.py`): red test committed, code next. Nothing pushed, no gate.
+- `MKC-535` (`#535`): `In progress`, assigned to `qamran`. Red head `d1bac66` (test agent; see "Red tests (MKC-535)"). Development agent: sub-issues `#561` (MKC-535.1, items 1 and 4), `#562` (MKC-535.2, item 2), `#563` (MKC-535.3, item 3), `#564` (MKC-535.4, item 5), each linked to `#535`, assigned to `qamran`, `In progress`. Items 1 to 5 built; decisions 261 to 263. Ruling A2-16-8 (the "no set yet" line in `mkc/eval/e3.py`): red test and code committed, docs next. Nothing pushed, no gate.
 
 ## Coordinator rulings (lane brief MKC-535, 07.12.2026)
 
@@ -102,6 +102,7 @@ Earlier questions, both answered by rulings A2-16-4 (item 3) and A2-16-5 (the wi
 
 ## Recent log
 
+- **07.12.2026 10:21** Development agent: ruling A2-16-8 (`#563`), the code. `run_e3` takes `operators` (default `e3_sets.OPERATORS`) and sets `E3Result.no_set` to the configured operators no given set is for, in the configured order; `e3_report` carries `no_set` and a note `<operator>: no set yet, ...` per operator (the `.md` shows the notes). `mkc/cli.py` unchanged. `tests/eval`: `861 passed, 3 skipped in 181.45s (0:03:01)`; `mypy src`: `Success: no issues found in 144 source files`; `ruff check .`: `All checks passed!`; `ruff format --check .`: `793 files already formatted`.
 - **07.12.2026 10:17** Development agent: ruling A2-16-8 (`#563`), red first. New `tests/eval/test_e3_no_set.py`: `run_e3(..., operators=...)` defaulting to `e3_sets.OPERATORS`, `result.no_set` in the configured order, `report["no_set"]` and one "no set yet" note per operator; such an operator has no metrics, set size, cases, `not_run` or `not_run_counts` entry; a set without an approved record stays `not_run`; `mkc eval e3` (unchanged) writes the line into the JSON and the `.md`. The synthetic `musterstadt-netz` set only; the repo's `eval/e3/` is not read. Red: `6 failed in 3.00s`, on `AttributeError: 'E3Result' object has no attribute 'no_set'`, `TypeError: run_e3() got an unexpected keyword argument 'operators'` (four) and `KeyError: 'no_set'`.
 - **07.12.2026 09:54** Development agent: ready for mutation. Row 261 says "look the operator up in the database once" (through the registry the tool cache opens sessions of its own). Callers checked: only `extract_text`, `read_region` and `_page_text` read text fields; `api/review.py` and `advisor/cli.py` read raw `page_lines` (no fields). Disclosure: `read_region` and `_page_text` now read the page twice (`page_lines` and the reader), for every operator. Runs at the code head: `tests/extraction tests/gold tests/harness tests/eval tests/review`: `2047 passed, 7 skipped, 8 deselected, 2 warnings in 551.16s (0:09:11)`; `tests/catalogue tests/runs tests/safeguards tests/worker tests/api`: `1 failed, 473 passed, 1 skipped, 1 warning in 202.08s (0:03:22)`, the failure `tests/api/test_auth.py::test_invalid_claims_are_401[not-yet-valid]` (`assert 200 == 401`; its `nbf` is `time.time() + 120` taken at collection, and the run reached it after more than 120 s; outside this ticket's code). `mypy src`: `Success: no issues found in 144 source files`; `ruff check .` and `ruff format --check .` clean.
 - **07.12.2026 09:41** Development agent: docs. Design section 18: rows 261 (the operator's reader on every path, one lookup per document; the description), 262 (E3's operators) and 263 (the fixture in our own words), appended after row 260 in number order; all three numbers used. Back-pointers in row 232 (6) to 261 and in row 233 to 263. Runbook, "NEW Netz, the third operator (MKC-56)": the layout bullet names the validate and diagram paths, a new "E3" bullet (no NEW Netz set until MKC-365). Backlog: the MKC-535 entry (the coordinator's wave 16 text, not yet on this branch's base, plus an "As built" line). `markdownlint-cli2@0.18.1` on the four files: `0 error(s)`; every `scripts/check_*.py` exit 0; `test_mkc56_docs.py`: `6 passed in 0.08s`.

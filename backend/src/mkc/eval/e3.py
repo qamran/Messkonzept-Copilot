@@ -17,8 +17,10 @@
 
 The expected answer is the scenario's `truth` (the user's when there is one). An operator
 without an approved record is not run (never 0 %): the report names it, with its scenarios and
-drafted expected answers on the split (`not_run_counts`, MKC-436 item 6). `e3_report` gives the
-dict that `mkc.eval.report.write_report` writes and `regressions` diffs.
+drafted expected answers on the split (`not_run_counts`, MKC-436 item 6). A configured operator
+(`mkc.eval.e3_sets.OPERATORS`) that none of the given sets is for has no set yet: the report
+names it as "no set yet" (`no_set`), not an error and not a score (MKC-535, decision 262).
+`e3_report` gives the dict that `mkc.eval.report.write_report` writes and `regressions` diffs.
 """
 
 from collections.abc import Callable, Sequence
@@ -28,7 +30,7 @@ from typing import Any
 from mkc.advisor.explain import CitationError, Recommendation, check_citations
 from mkc.advisor.match import Concept
 from mkc.eval.e3_judge import PROMPT_VERSION, RUBRIC, Judgement
-from mkc.eval.e3_sets import Scenario, ScenarioSet
+from mkc.eval.e3_sets import OPERATORS, Scenario, ScenarioSet
 
 Advise = Callable[[Scenario], Recommendation]
 Judge = Callable[[Scenario, Recommendation], Judgement]
@@ -65,6 +67,8 @@ class E3Result:
     """Per operator not run: its `scenarios` and `drafted` expected answers on the split."""
     judged: bool = False
     """Whether a judge was given (the report then names its prompt version)."""
+    no_set: list[str] = field(default_factory=list)
+    """The configured operators none of the sets is for, in the configured order."""
 
 
 def _top1(rec: Recommendation) -> str | None:
@@ -181,10 +185,11 @@ def run_e3(
     concepts: Sequence[Concept],
     split: str,
     judge: Judge | None = None,
+    operators: Sequence[str] = OPERATORS,
 ) -> E3Result:
     """Advise and score the scenarios of `split`; `concepts` is the approved catalogue (every
     operator's) the citations are checked against. An operator without an approved record in
-    it is not run."""
+    it is not run. Each of the configured `operators` that no set is for has no set yet."""
     with_records = {c.body.operator for c in concepts}
     cases: list[Case] = []
     metrics: dict[str, dict[str, Any]] = {}
@@ -207,9 +212,11 @@ def run_e3(
         ]
         cases += own
         metrics[operator] = _metrics(own, judge is not None)
+    with_sets = {s.operator for s in sets}
     return E3Result(
         split=split, cases=cases, metrics=metrics, not_run=not_run,
         not_run_counts=not_run_counts, judged=judge is not None,
+        no_set=[operator for operator in operators if operator not in with_sets],
     )  # fmt: skip
 
 
@@ -231,6 +238,11 @@ def _notes(result: E3Result) -> list[str]:
             f"{operator}: not run, the catalogue has no approved record of this operator; "
             f"{counts['drafted']} of {counts['scenarios']} expected answers on the split are "
             "drafted."
+        )
+    for operator in result.no_set:
+        notes.append(
+            f"{operator}: no set yet, no scenario set names this operator; it has no score "
+            "and is no error."
         )
     return notes
 
@@ -264,5 +276,6 @@ def e3_report(
         "notes": _notes(result),
         "not_run": list(result.not_run),
         "not_run_counts": {op: dict(c) for op, c in result.not_run_counts.items()},
+        "no_set": list(result.no_set),
         "cases": [_case_row(c) for c in result.cases],
     }
