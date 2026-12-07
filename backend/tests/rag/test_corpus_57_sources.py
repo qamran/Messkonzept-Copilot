@@ -25,9 +25,9 @@ import yaml
 SOURCES = Path(__file__).resolve().parents[2] / "data" / "corpus_sources.yaml"
 EEG_BASE = "https://www.gesetze-im-internet.de/eeg_2014/"
 
-# The chosen EEG paragraphs: id -> (paragraph as cited, page).
+# The chosen EEG paragraphs: id -> (paragraph as cited, page). `eeg-3` is left out
+# (ruling D-57-12): see `test_eeg_3_is_left_out_because_its_terms_are_quoted`.
 EEG = {
-    "eeg-3": ("§ 3", "__3.html"),
     "eeg-9": ("§ 9", "__9.html"),
     "eeg-10a": ("§ 10a", "__10a.html"),
     "eeg-21": ("§ 21", "__21.html"),
@@ -220,3 +220,20 @@ def test_an_unknown_layout_is_refused(tmp_path: Path, value: str) -> None:
     body = GOOD.replace("licence: official", f'licence: official\n    layout: "{value}"')
     with pytest.raises(CorpusSourceError):
         load_sources(_write(tmp_path, body))
+
+
+# --- `eeg-3` left out (ruling D-57-12, development agent) --------------------------------
+
+
+def test_eeg_3_is_left_out_because_its_terms_are_quoted() -> None:
+    """EEG § 3 puts each defined term in quotation marks ("1. „Anlage“ jede Einrichtung …",
+    read on the page on 07.12.2026), so decision 193's `defined_terms` finds none and the
+    list would not rank behind a specific passage as MsbG § 2 does. No new rule: left out."""
+    from mkc.rag.answer import defined_terms
+
+    assert "eeg-3" not in _entries()
+    quoted = (
+        "§ 3 Begriffsbestimmungen\nIm Sinn dieses Gesetzes ist oder sind 1. „Anlage“ jede "
+        "Einrichtung zur Erzeugung von Strom, 2. „Anlagenbetreiber“, wer die Anlage nutzt."
+    )
+    assert defined_terms(quoted) == []

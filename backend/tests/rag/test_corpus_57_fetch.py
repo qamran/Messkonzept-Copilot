@@ -91,6 +91,14 @@ def _committed(source_id: str) -> CorpusSource:
     return by_id[source_id]
 
 
+def _eeg(source_id: str) -> CorpusSource:
+    """The committed source; `eeg-3` is left out of the file (ruling D-57-12), so its page is
+    fetched under a source built here with the same id and URL."""
+    if source_id == "eeg-3":
+        return _source("https://www.gesetze-im-internet.de/eeg_2014/__3.html", "eeg-3")
+    return _committed(source_id)
+
+
 def _fetcher(handler: Callable[[httpx.Request], httpx.Response]) -> Callable[..., str]:
     from mkc.rag.fetch import http_fetcher
 
@@ -117,7 +125,7 @@ def test_an_eeg_page_chunks_per_absatz_with_its_citation(source_id: str) -> None
     from mkc.rag.loader import layout_for
 
     page, refs, heading = CASES[source_id]
-    source = _committed(source_id)
+    source = _eeg(source_id)
     seen: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -157,7 +165,7 @@ def test_the_definitions_paragraph_is_one_chunk_with_every_definition() -> None:
     from mkc.rag.chunking import chunk_text
     from mkc.rag.loader import layout_for
 
-    source = _committed("eeg-3")
+    source = _eeg("eeg-3")
     text = _fetcher(
         lambda r: httpx.Response(200, content=EEG_3, headers={"content-type": "text/html"})
     )(source)
