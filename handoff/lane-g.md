@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 08:05
+**Last updated:** 07.12.2026, 08:16
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -130,6 +130,11 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 - **Rulings (the coordinator, 07.12.2026):** G-18 (F1, F4, note 1): in the apt `RUN`, after the join and the comment cut, any unquoted shell control text other than `&&` is refused (`||`, `|`, `;`, a single `&`, `(`, `)`, a backtick, `$(`); quoted text and redirections stay accepted. G-19 (F2): the empty sense word (`---<flag>`) is refused. G-20 (F3): every option that turns off downloading is refused (any sense word on `download`, `--download=<anything>`, `--fix-missing` / `-m`), listed in row 213 (4). G-21 (note 2): G-11 reads `APT_CONFIG` after shell quote removal. G-22: a backtick or `$(` inside double quotes is refused; `2>&1` accepted, `&>` refused; `--ignore-missing`, `--yes-m`, `--with-fix-missing`, `-o APT::Get::Fix-Missing=true` refused.
 - **Red tests (test agent, `96361f9b`):** `backend/tests/test_check_containers_507_review.py`, `80 failed, 72 passed`; unchanged by the development agent.
 - **Built (development agent):** G-19 and G-20 in `_refused_flag` and the flag and setting sets (`22473cae`); G-18 as `_shell_control`, which leaves a `RUN` with control text out of `_run_commands` (`a9526240`); G-21 as quote and backslash removal before `APT_CONFIG_LINE` (`18575fab`). Docs: rows 252 (G-19, G-20), 253 (3) (G-18, G-22, the backtick comment), 254 (the G-18 prefix, G-21), row 213 (4) (G-18 refuses the control forms; the G-20 deliberate refusals), the runbook line, the backlog's "As built" line, the module docstring.
+- **Mutation pass on the round 1 fixes (test agent, on `b03616d2`):** hand mutants in `scripts/check_containers.py` on `_shell_control` and its use in `_run_commands`, the empty-sense pattern, the new `SIMULATE_FLAGS` and `NO_INSTALL_SETTINGS` entries and the quote removal before `APT_CONFIG_LINE`; one at a time, every container test file run, the original bytes restored (`git status` showed only the gap file). Baseline: `365 passed`.
+  - **Tried 22, killed 18, survived 4, equivalent 0** (before the gap tests).
+  - Killed: M2 no backtick or `$(` seen inside double quotes; M5 no `2>&1` removal; M6 no `&&` removal; M7 backtick not control; M8 `;` not control; M9 `|` not control; M10 `&` not control; M11 `(` `)` not control; M12 control read before the comment cut; M13 empty sense word not taken (`--[^-]+-`); M14 `--download` dropped; M15 `--fix-missing` dropped; M16 `-m` dropped; M17 `--ignore-missing` dropped; M18 `apt::get::fix-missing` dropped; M19 quote removal drops only `'`; M20 quote removal keeps backslashes; M22 single-quoted text seen.
+  - Survived and closed by gap tests (4), all in `_shell_control`: M1 a single quote never closes (`echo 'x'` then `apt-get upgrade -y || true` passed: a false pass); M3 no backslash escape inside double quotes (`echo "\"" || true "\""` passed: a false pass); M4 no backslash escape outside quotes (`echo \' || true \'` passed, a false pass, and `echo a\;b` was refused, an over-refusal); M21 any `$` inside double quotes taken as a substitution (`echo "$HOME"`, `"${PATH}"`, `"$#"` refused: an over-refusal).
+  - **Gap tests** (appended to `backend/tests/test_check_containers_507_mutation.py`, 5 tests, 9 cases, green on the real code): with them every mutant is killed (M1 `1 failed`, M3 `1 failed`, M4 `4 failed`, M21 `3 failed`). Gap file alone `15 passed`; every container test file `374 passed`; `python scripts/check_containers.py` exits 0; ruff check and format pass. No bug found in production code; no production file changed.
 
 #### For the status doc (MKC-507)
 
@@ -146,7 +151,7 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 ## Next steps
 
 1. MKC-507: round 1 built and the docs updated (development agent); #507, #550, #552 and #553 back to `In progress`.
-2. The test agent's mutation pass on the fix (it adds production logic), then the gate when the coordinator grants the slot, push, PR body update and `pr_docs_report.py --pr`.
+2. Mutation pass on the fix done (22 mutants, 4 survivors closed by gap tests). Next: the gate when the coordinator grants the slot, push, PR body update and `pr_docs_report.py --pr`.
 3. Then the coordinator's drift pass and review round 2 (Fable) once `gh pr checks` is green.
 
 ## MKC-520 history (wave 15; PR #539 merged 07.12.2026 05:59 as `c059dea`)
@@ -1038,6 +1043,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 08:16** Test agent (MKC-507): mutation pass on the round 1 fixes (`b03616d2`): 22 tried, 18 killed, 4 survived (M1, M3, M4, M21 in `_shell_control`), each closed by a gap test in `backend/tests/test_check_containers_507_mutation.py`; every container test file `374 passed`. No production change. Not pushed.
 - **07.12.2026 08:05** Development agent (MKC-507): review round 1 docs: rows 252 (G-19, G-20), 253 (3) (G-18, G-22), 254 (G-18 prefix, G-21), row 213 (4), the runbook line, the backlog's "As built" line and the module docstring; #507, #550, #552 and #553 set to `In progress`. Ready for the test agent's mutation pass.
 - **07.12.2026 08:04** Development agent (MKC-507): review round 1: G-21 built (G-11's check reads the runtime stage after quote and backslash removal, so `APT_'CONFIG'` is the name); review file `152 passed`, every container test file `365 passed`.
 - **07.12.2026 08:03** Development agent (MKC-507): review round 1: G-18 built (`_shell_control`: a RUN with unquoted `||`, `|`, `;`, a single `&`, `(`, `)`, a backtick or `$(` is not read as the apt RUN; a backtick or `$(` in double quotes counts, `2>&1` does not, `&>` does, G-22); review file `9 failed, 143 passed` (G-21 left), earlier container tests `213 passed in 1.66s`.

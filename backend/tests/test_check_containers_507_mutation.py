@@ -83,3 +83,44 @@ def test_a_word_with_equals_that_is_not_an_assignment_fails(tmp_path, upgrade):
     # M13: the shell runs such a word as the command, so the upgrade is not apt-get's.
     found = _problems_with_run(tmp_path, _run(UPDATE, upgrade, INSTALL, CLEAN))
     assert _upgrade_problems(found), f"{upgrade!r} passed: {found}"
+
+
+# --- Mutation pass on the round 1 fixes (G-18, `_shell_control`) ----------------------------
+# Each test is green on the real code and red on the mutant it names (M1, M3, M4, M21 of the
+# round 1 pass; see `handoff/lane-g.md`).
+
+
+def test_control_text_after_a_single_quoted_word_fails(tmp_path):
+    # M1 (a single quote never closes): the `||` after `'x'` is the shell's, so it is refused.
+    apt_run = _run(UPDATE, "echo 'x'", "apt-get upgrade -y || true", INSTALL, CLEAN)
+    found = _problems_with_run(tmp_path, apt_run)
+    assert _upgrade_problems(found), f"an upgrade with `|| true` passed: {found}"
+
+
+def test_escaped_quote_inside_double_quotes_does_not_hide_control_text(tmp_path):
+    # M3 (no backslash escape inside double quotes): `"\""` is one word, the `||` is real.
+    apt_run = _run(UPDATE, 'echo "\\"" || true "\\""', "apt-get upgrade -y", INSTALL, CLEAN)
+    found = _problems_with_run(tmp_path, apt_run)
+    assert _upgrade_problems(found), f"a RUN with an unquoted `||` passed: {found}"
+
+
+def test_escaped_single_quote_does_not_hide_control_text(tmp_path):
+    # M4 (no backslash escape outside quotes): `\'` opens no quoted text, so `||` is real.
+    apt_run = _run(UPDATE, "echo \\' || true \\'", "apt-get upgrade -y", INSTALL, CLEAN)
+    found = _problems_with_run(tmp_path, apt_run)
+    assert _upgrade_problems(found), f"a RUN with an unquoted `||` passed: {found}"
+
+
+@pytest.mark.parametrize("escaped", ["echo a\\;b", "echo a\\|b", "echo a\\&b"])
+def test_escaped_control_character_is_plain_text(tmp_path, escaped):
+    # M4: an escaped `;`, `|` or `&` is a plain character for the shell, not control text.
+    apt_run = _run(UPDATE, escaped, "apt-get upgrade -y", INSTALL, CLEAN)
+    assert _problems_with_run(tmp_path, apt_run) == []
+
+
+@pytest.mark.parametrize("expansion", ['echo "$HOME"', 'echo "${PATH}"', 'echo "$#"'])
+def test_parameter_expansion_inside_double_quotes_passes(tmp_path, expansion):
+    # M21 (any `$` inside double quotes taken as a substitution): only `$(` and a backtick run
+    # a command; `$NAME` and `${NAME}` expand a variable.
+    apt_run = _run(UPDATE, expansion, "apt-get upgrade -y", INSTALL, CLEAN)
+    assert _problems_with_run(tmp_path, apt_run) == []
