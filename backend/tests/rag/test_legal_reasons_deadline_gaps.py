@@ -15,6 +15,12 @@ Each test here failed against a mutant of the development agent's code and passe
   is read.
 
 The hanging fakes are the bounded ones of `test_legal_reasons_deadline.py` (`HANG`).
+
+MKC-538 (ruling C-16-8, decision 273): no test here bounds a request's wall time from above,
+which a busy machine stretches. The route's deadline is checked by the timeout it gives the
+search (`Waits`) and by a lower bound on its own wait, which load only lengthens; the full
+pool's refusal by the `Slots` spy and the `Gate`; a test that expects `found` runs under
+`FOUND_DEADLINE`.
 """
 
 import threading
@@ -32,13 +38,18 @@ from sqlalchemy.orm import Session
 from tests.advisor.scenarios import HEAT_PUMP_2, facts, pv
 from tests.advisor.test_rules_api import user
 from tests.rag.test_legal_reasons_deadline import (
+    BUSY_RECOMMENDATION,
+    BUSY_SEARCH,
     ENV,
+    FOUND_DEADLINE,
     HANG,
     UNAVAILABLE,
     Gate,
     HangingEmbedder,
     decisions,
     post,
+    record_deadlines,
+    spy_on_slots,
     timed,
 )
 from tests.rag.test_retriever import ScriptedEmbedder
@@ -67,7 +78,7 @@ def gate(app: WhyApp, monkeypatch: pytest.MonkeyPatch) -> Iterator[Gate]:
     held = Gate()
     yield held
     held.drain()
-    monkeypatch.setenv(ENV, "5")
+    monkeypatch.setenv(ENV, str(FOUND_DEADLINE))
     app.embedder = ScriptedEmbedder(app.dim)
     app.decisions = None
     end = time.monotonic() + 2 * HANG
@@ -113,6 +124,53 @@ class CountingGuard:
         return noul(0.005)
 
 
+class Waits:
+    """MKC-538: wraps the search pool (`mkc.rag.answer._pool`) and records the timeout the
+    route gives each search's `result`: the deadline it waits, whatever the machine's speed."""
+
+    def __init__(self, real: Any) -> None:
+        self.real = real
+        self.timeouts: list[float | None] = []
+
+    def submit(self, fn: Any) -> Any:
+        future = self.real.submit(fn)
+        waits = self
+
+        class Recorded:
+            def result(self, timeout: float | None = None) -> Any:
+                waits.timeouts.append(timeout)
+                return future.result(timeout)
+
+        return Recorded()
+
+
+def spy_on_waits(monkeypatch: pytest.MonkeyPatch) -> Waits:
+    import mkc.rag.answer
+
+    waits = Waits(mkc.rag.answer._pool)
+    monkeypatch.setattr(mkc.rag.answer, "_pool", waits)
+    return waits
+
+
+def time_legal_reasons(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """MKC-538: times the route's legal reasons step alone (`legal_reasons_within`), not the
+    recommendation around it."""
+    import mkc.advisor.api
+
+    real = mkc.advisor.api.legal_reasons_within
+    took: list[float] = []
+
+    def timed_within(*args: Any, **kwargs: Any) -> Any:
+        start = time.monotonic()
+        try:
+            return real(*args, **kwargs)
+        finally:
+            took.append(time.monotonic() - start)
+
+    monkeypatch.setattr(mkc.advisor.api, "legal_reasons_within", timed_within)
+    return took
+
+
 # --- decision 135's numbers ---------------------------------------------------------------
 
 
@@ -130,16 +188,24 @@ def test_decision_135_pins_two_workers_and_six_seconds() -> None:
 def test_the_route_waits_the_deadline_and_no_longer(
     app: WhyApp, gate: Gate, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With a 1.5 s deadline and a hung embedding the route answers well before twice the
-    deadline (the red tests' 0.5 s deadline and 1 s slack allow up to 3x)."""
+    """With a 1.5 s deadline and a hung embedding the route waits for the search with a
+    timeout of at most the deadline, and answers while the embedding still hangs. MKC-538
+    (ruling C-16-8): the upper bound is the timeout the route gives, not the request's wall
+    time; the lower bound times the legal reasons step alone, and load only lengthens it."""
     deadline = 1.5
     monkeypatch.setenv(ENV, str(deadline))
+    waits = spy_on_waits(monkeypatch)
+    took = time_legal_reasons(monkeypatch)
     app.embedder = HangingEmbedder(app.dim, gate)
 
-    rec, elapsed = timed(app)
+    rec, _elapsed = timed(app)
 
     assert rec["legal_reasons"] == UNAVAILABLE
-    assert deadline - 0.1 <= elapsed < deadline + 0.9, f"{elapsed:.2f}s, deadline {deadline}s"
+    assert gate.ended == 0, "the route answered only after the hanging embedding ended"
+    assert len(waits.timeouts) == 1, f"the route waited {len(waits.timeouts)} times"
+    timeout = waits.timeouts[0]
+    assert timeout is not None and timeout <= deadline, f"waits {timeout}, deadline {deadline}s"
+    assert took and took[0] >= deadline - 0.1, f"{took}: the route waited the deadline"
 
 
 # --- the pool never queues ------------------------------------------------------------------
@@ -148,10 +214,14 @@ def test_the_route_waits_the_deadline_and_no_longer(
 def test_every_accepted_search_starts_and_a_refused_one_never_runs(
     app: WhyApp, gate: Gate, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`SEARCH_WORKERS` hung requests each start their embedding at once; the next request
-    is refused at once; after the release no search that was waiting runs (no queue)."""
+    """`SEARCH_WORKERS` hung requests each start their embedding; the next request is
+    refused at once; after the release no search that was waiting runs (no queue). MKC-538
+    (ruling C-16-8): "at once" is the pool's refusal (the `Slots` spy) while every hold still
+    hangs, under a deadline far above `HANG`, not the request's wall time; a slow worker
+    reaches its embedding late but does reach it (`Gate.wait_held`)."""
     from mkc.rag.answer import SEARCH_WORKERS
 
+    slots = spy_on_slots(monkeypatch)
     monkeypatch.setenv(ENV, "0.5")
     hanging = HangingEmbedder(app.dim, gate)
     app.embedder = hanging
@@ -159,18 +229,44 @@ def test_every_accepted_search_starts_and_a_refused_one_never_runs(
     for started in range(1, SEARCH_WORKERS + 1):
         rec, _elapsed = timed(app)
         assert rec["legal_reasons"] == UNAVAILABLE
-        assert wait_for(lambda n=started: len(hanging.queries) == n), (
-            f"accepted search {started} did not start: {len(hanging.queries)} embeddings"
-        )
+        assert slots.answers[-1] is True, f"accepted search {started} was refused"
+        assert gate.wait_held(started), f"accepted search {started} did not start"
+        assert len(hanging.queries) == started
 
-    monkeypatch.setenv(ENV, "3")
-    rec, elapsed = timed(app)
+    # A route that waited for a slot or for the deadline would answer only after a hold ended.
+    monkeypatch.setenv(ENV, str(2 * HANG))
+    rec, _elapsed = timed(app)
     assert rec["legal_reasons"] == UNAVAILABLE
-    assert elapsed < 1.5, f"{elapsed:.2f}s: a full pool answers at once"
+    assert slots.answers[-1] is False, "the full pool refused the request"
+    assert gate.ended == 0, "a full pool answers at once, not after a hanging call ended"
 
     gate.drain()
     time.sleep(0.5)
     assert len(hanging.queries) == SEARCH_WORKERS, "a refused search ran later (a queue)"
+
+
+@pytest.mark.parametrize(
+    "test",
+    [
+        test_the_route_waits_the_deadline_and_no_longer,
+        test_every_accepted_search_starts_and_a_refused_one_never_runs,
+    ],
+    ids=lambda test: test.__name__.removeprefix("test_"),
+)
+def test_the_wall_time_tests_hold_on_a_busy_machine(
+    test: Any, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-538 (ruling C-16-8): the route's deadline and the full pool's refusal are checked
+    on the busy machine of `test_legal_reasons_deadline.py` (the recommendation slowed by
+    `BUSY_RECOMMENDATION`, outside the deadline). Red while they bound the whole request's
+    wall time."""
+    import mkc.advisor.api
+    from tests.busy_machine import run_as_test, slow_down
+
+    with monkeypatch.context() as busy:
+        slowed = slow_down(busy, mkc.advisor.api, "recommend_site", BUSY_RECOMMENDATION)
+        run_as_test(test, request)
+    assert slowed, "the busy machine slowed the recommendation"
 
 
 # --- the deadline inside the search -----------------------------------------------------------
@@ -193,24 +289,89 @@ def test_a_search_past_its_deadline_asks_no_guard_decision(app: WhyApp) -> None:
     assert guard.calls == 0, "no guard decision after the deadline"
 
 
-def test_a_search_that_outlives_its_deadline_stops_asking(app: WhyApp) -> None:
-    """Guard decisions of 0.4 s under a 0.6 s deadline: the first two start before it, the
-    third would start after it and is never asked, even though nobody waits any more."""
-    from mkc.rag.answer import legal_reasons_within
+class LateClock:
+    """MKC-538 (ruling C-16-12): the answer module's `time`, its `monotonic` moved on by
+    `offset`, so a test can let the deadline pass on the search's own clock."""
 
-    guard = CountingGuard(seconds=0.4)
+    def __init__(self) -> None:
+        self.offset = 0.0
+
+    def monotonic(self) -> float:
+        return time.monotonic() + self.offset
+
+
+class FreedSlots:
+    """MKC-538: wraps the pool's semaphore (`mkc.rag.answer._slots`); `freed` is set once a
+    search gave its slot back, that is, once the worker finished."""
+
+    def __init__(self, real: Any) -> None:
+        self.real = real
+        self.freed = threading.Event()
+
+    def acquire(self, blocking: bool = True, timeout: float | None = None) -> bool:
+        got: bool = self.real.acquire(blocking, timeout)
+        return got
+
+    def release(self) -> None:
+        self.real.release()
+        self.freed.set()
+
+
+def test_a_search_that_outlives_its_deadline_stops_asking(
+    app: WhyApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first guard decision runs past the deadline; the second is never asked, although
+    the search has more passages to screen: the worker checks the deadline itself before each
+    guard decision (nobody cancels it). MKC-538 (ruling C-16-12): the deadline passes on the
+    search's own clock (the first guard moves it past), not after a worker start of unknown
+    length; the real deadline is `FOUND_DEADLINE`, so even a slow start reaches the first
+    guard."""
+    import mkc.rag.answer
+    from mkc.rag.answer import legal_reasons_within
+    from tests.decision.fakes import noul
+
+    clock = LateClock()
+    monkeypatch.setattr(mkc.rag.answer, "time", clock)
+    slots = FreedSlots(mkc.rag.answer._slots)
+    monkeypatch.setattr(mkc.rag.answer, "_slots", slots)
+    calls: list[int] = []
+
+    def answer(*_args: Any) -> Any:
+        calls.append(1)
+        clock.offset += 2 * FOUND_DEADLINE
+        return noul(0.005)
+
     legal = legal_reasons_within(
         app.engine,
         SITE_FACTS,
         embedder=ScriptedEmbedder(app.dim),
-        decisions=decisions(guard),
-        deadline=0.6,
+        decisions=decisions(answer),
+        deadline=FOUND_DEADLINE,
     )
-    assert legal.status == "unavailable"
-    assert wait_for(lambda: guard.running == 0 and guard.calls >= 2, timeout=3.0)
-    time.sleep(0.3)
 
-    assert guard.calls == 2, f"{guard.calls} guard decisions; the third came after the deadline"
+    assert legal.status == "unavailable"
+    assert slots.freed.wait(HANG), "the worker finished"
+    assert len(calls) == 1, f"{len(calls)} guard decisions; the second came after the deadline"
+
+
+BUSY_START = 0.3
+"""MKC-538 (ruling C-16-12): how much later a busy machine's worker reaches its first guard
+decision (the session, the concepts, the retrieval), inside the deadline."""
+
+
+def test_the_outliving_search_test_holds_on_a_busy_machine(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-538 (ruling C-16-12): the test that a search past its deadline stops asking checks
+    the deadline, not how fast the worker starts. Red while it counts the guard decisions that
+    fit into the deadline after a start of unknown length."""
+    import mkc.rag.answer
+    from tests.busy_machine import run_as_test, slow_down
+
+    with monkeypatch.context() as busy:
+        slowed = slow_down(busy, mkc.rag.answer, "find_legal_reasons", BUSY_START)
+        run_as_test(test_a_search_that_outlives_its_deadline_stops_asking, request)
+    assert slowed, "the busy machine slowed the worker's start"
 
 
 # --- the worker's own session -----------------------------------------------------------------
@@ -237,7 +398,7 @@ def test_the_worker_closes_its_own_session(app: WhyApp, monkeypatch: pytest.Monk
         SITE_FACTS,
         embedder=ScriptedEmbedder(app.dim),
         decisions=None,
-        deadline=3.0,
+        deadline=FOUND_DEADLINE,
     )
 
     assert legal.status == "found"
@@ -245,8 +406,11 @@ def test_the_worker_closes_its_own_session(app: WhyApp, monkeypatch: pytest.Monk
     assert wait_for(lambda: set(opened) <= set(closed)), "the worker's session was not closed"
 
 
-def test_the_worker_never_uses_the_request_connection(app: WhyApp) -> None:
+def test_the_worker_never_uses_the_request_connection(
+    app: WhyApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """No database connection runs statements on two threads during one recommendation."""
+    monkeypatch.setenv(ENV, str(FOUND_DEADLINE))
     used: dict[int, set[int]] = {}
 
     def record(conn: Any, *_args: Any) -> None:
@@ -277,13 +441,21 @@ def test_a_failed_submit_frees_its_slot(app: WhyApp, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(answer, "_pool", Refusing())
     for _ in range(answer.SEARCH_WORKERS + 1):
         legal = answer.legal_reasons_within(
-            app.engine, SITE_FACTS, embedder=ScriptedEmbedder(app.dim), decisions=None, deadline=3
+            app.engine,
+            SITE_FACTS,
+            embedder=ScriptedEmbedder(app.dim),
+            decisions=None,
+            deadline=FOUND_DEADLINE,
         )
         assert legal.status == "unavailable"
     monkeypatch.setattr(answer, "_pool", real)
 
     legal = answer.legal_reasons_within(
-        app.engine, SITE_FACTS, embedder=ScriptedEmbedder(app.dim), decisions=None, deadline=3
+        app.engine,
+        SITE_FACTS,
+        embedder=ScriptedEmbedder(app.dim),
+        decisions=None,
+        deadline=FOUND_DEADLINE,
     )
     assert legal.status == "found", "every failed submit gave its slot back"
 
@@ -302,6 +474,30 @@ def test_an_error_in_the_search_is_unavailable(
     )
 
     assert legal.status == "unavailable"
+
+
+@pytest.mark.parametrize(
+    "test",
+    [
+        test_the_worker_closes_its_own_session,
+        test_the_worker_never_uses_the_request_connection,
+        test_a_failed_submit_frees_its_slot,
+    ],
+    ids=lambda test: test.__name__.removeprefix("test_"),
+)
+def test_the_found_tests_hold_on_a_busy_machine(
+    test: Any, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-538 (rulings C-16-8 and C-16-11): a test that expects `found` checks the search,
+    not the machine's speed: every search it makes has a deadline above `BUSY_SEARCH`. Red
+    while its deadline is one a slow search outlasts; the test runs at full speed."""
+    from tests.busy_machine import run_as_test
+
+    with monkeypatch.context() as busy:
+        deadlines = record_deadlines(busy)
+        run_as_test(test, request)
+    assert deadlines, "the test searched"
+    assert min(deadlines) > BUSY_SEARCH, f"deadlines {deadlines}: a busy machine outlasts them"
 
 
 # --- "ask why" ------------------------------------------------------------------------------------

@@ -8,7 +8,8 @@
 - Cost: Langfuse counts USD, so the EUR cost goes back to USD with the rate of
   `models.yaml`; replayed calls send no cost (finding 13#4).
 - Latency: the hook fires after the call, and the SDK starts a span when it is created, so
-  the span ends `latency_ms` after it starts: the duration is right, the start is late by it.
+  the span ends `latency_ms` after its own start time: the duration is exactly the call's
+  latency, the start is late by it (MKC-538, decision 274).
 - The SDK exports in a background thread; `flush` waits at most the export timeout.
 """
 
@@ -101,8 +102,9 @@ class LangfuseSink:
                 level=level,
                 status_message=record.public_error,
             )
-        # the span started just now (the SDK takes no start time): end it `latency_ms` later
-        observation.end(end_time=time.time_ns() + (record.latency_ms or 0) * 1_000_000)
+        # the SDK takes no start time: end the span `latency_ms` after its own start, one
+        # reference, so a slow build of the span does not lengthen it (decision 274)
+        observation.end(end_time=_started_ns(observation) + (record.latency_ms or 0) * 1_000_000)
 
     def auth_check(self) -> bool:
         """Whether Langfuse accepts the keys (one request)."""
@@ -124,6 +126,12 @@ class LangfuseSink:
         if record.cost_eur is None or record.mode == "replay":
             return None
         return {"total": float(record.cost_eur) / self._eur_per_usd}
+
+
+def _started_ns(observation: Any) -> int:
+    """The span's own start time; now for a span the SDK does not record (it has none)."""
+    started = getattr(getattr(observation, "_otel_span", None), "start_time", None)
+    return started if isinstance(started, int) else time.time_ns()
 
 
 def _usage(record: TraceRecord) -> dict[str, int] | None:
