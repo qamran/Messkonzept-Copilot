@@ -163,8 +163,11 @@ def test_a_changed_test_file_selects_itself_and_its_importers(
 
 
 def test_a_deleted_test_file_is_not_selected(sel: ModuleType, tree: Path) -> None:
+    """Review round 1 (ruling G-570-11): a deleted `.py` file selects the full suite (its
+    importers can't be read); a deleted file is still never printed."""
     changed = ["backend/tests/test_gone.py", "backend/src/mkc/mid.py"]
-    assert _tests(sel, tree, *changed) == ["tests/test_mid.py"]
+    picked = sel.select(changed, tree)
+    assert picked.full and list(picked.tests) == [], picked.reason
 
 
 # --- shared files: the full suite --------------------------------------------------------

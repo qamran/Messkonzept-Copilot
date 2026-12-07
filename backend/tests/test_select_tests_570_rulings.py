@@ -1,5 +1,8 @@
 """MKC-570 (lane G, rulings G-570-7 and G-570-8), red tests by the development agent.
 
+Review round 1 (ruling G-570-12): G-570-7's name rule now holds for scripts only; every other
+non-Python file selects the full suite (the cases below changed with it).
+
 G-570-7: a changed file the import graph can't see (a script under `scripts/`, a non-Python
 file under `backend/`, `backend/Dockerfile`, `compose.yaml`, `deploy/**`, `cd.yml`,
 `restore-test.yml`) selects every test module whose text names its file name (the
@@ -90,16 +93,13 @@ def _tests(sel: ModuleType, root: Path, *changed: str) -> list[str]:
 # --- G-570-7: files the import graph can't see -------------------------------------------
 
 
+# Review round 1 (G-570-12, replaces G-570-7 for every file but a script): a non-Python file
+# selects the full suite even when a test names it; a script keeps the name rule.
+
+
 @pytest.mark.parametrize(
     ("changed", "expected"),
     [
-        ("backend/prompts/infer_lbs.v1.md", ["tests/test_names_prompt.py"]),
-        ("backend/data/rules.yaml", ["tests/test_names_data.py"]),
-        ("backend/Dockerfile", ["tests/test_names_docker.py"]),
-        ("compose.yaml", ["tests/test_names_compose.py"]),
-        ("deploy/helm/mkc/values.yaml", ["tests/test_names_helm.py"]),
-        (".github/workflows/cd.yml", ["tests/test_names_cd.py"]),
-        (".github/workflows/restore-test.yml", ["tests/test_restore_user.py"]),
         (
             "scripts/check_tool.py",
             ["tests/test_imports_tool.py", "tests/test_loads_uses.py"],
@@ -107,20 +107,33 @@ def _tests(sel: ModuleType, root: Path, *changed: str) -> list[str]:
         ("scripts/uses_tool.py", ["tests/test_loads_uses.py"]),
     ],
 )
-def test_a_file_the_graph_cant_see_selects_the_tests_that_name_it(
+def test_a_script_selects_the_tests_that_name_or_import_it(
     sel: ModuleType, tree: Path, changed: str, expected: list[str]
 ) -> None:
     assert _tests(sel, tree, changed) == expected
 
 
 @pytest.mark.parametrize(
-    "changed", ["scripts/check_lonely.py", "deploy/other.yaml", "backend/data/unnamed.json"]
+    "changed",
+    [
+        "scripts/check_lonely.py",
+        "backend/prompts/infer_lbs.v1.md",
+        "backend/data/rules.yaml",
+        "backend/Dockerfile",
+        "compose.yaml",
+        "deploy/helm/mkc/values.yaml",
+        ".github/workflows/cd.yml",
+        ".github/workflows/restore-test.yml",
+        "deploy/other.yaml",
+        "backend/data/unnamed.json",
+    ],
 )
-def test_a_file_no_test_names_selects_the_full_suite(
+def test_an_unnamed_script_or_any_non_python_file_selects_the_full_suite(
     sel: ModuleType, tree: Path, changed: str
 ) -> None:
     (tree / changed).parent.mkdir(parents=True, exist_ok=True)
-    (tree / changed).write_text("x\n", encoding="utf-8")
+    if not (tree / changed).exists():
+        (tree / changed).write_text("x" + chr(10), encoding="utf-8")
     picked = sel.select([changed], tree)
     assert picked.full and changed in picked.reason, picked.reason
 
