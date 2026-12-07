@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 
 import {
+  caseRows,
   committedReports,
   type EvalReport,
   incomplete,
   latestBySuite,
   modelMode,
+  operatorMetrics,
   scalarEntries,
   spendText,
 } from '@/lib/evalReports'
@@ -50,7 +52,42 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-/** One report's header facts, its scalar metrics and what it did not run (ruling F9). */
+/** E3's metrics per operator, E6's cases as rows, the other suites' scalar metrics (decision 266). */
+function Metrics({ report }: { report: EvalReport }) {
+  if (report.suite === 'e6') {
+    const rows = caseRows(report)
+    if (rows.length === 0) return <span>none</span>
+    return (
+      <ul className="space-y-1">
+        {rows.map((row) => (
+          <li key={row.key} className="flex flex-wrap gap-x-4">
+            <code>{row.key}</code>{' '}
+            <span>
+              <span className="text-muted-foreground">status</span> {row.status}
+            </span>{' '}
+            <span>
+              <span className="text-muted-foreground">accuracy</span> {row.accuracy}
+            </span>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  const operators = report.suite === 'e3' ? operatorMetrics(report.metrics) : []
+  if (operators.length === 0) return <Pairs entries={scalarEntries(report.metrics)} />
+  return (
+    <ul className="space-y-1">
+      {operators.map(([operator, entries]) => (
+        <li key={operator}>
+          <span className="font-medium">{operator}</span>
+          <Pairs entries={entries} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** One report's header facts, its metrics and what it did not run (ruling F9). */
 function ReportFacts({ report }: { report: EvalReport }) {
   const models = Array.isArray(report.models) ? report.models.filter((m) => typeof m === 'string') : []
   const gaps = incomplete(report)
@@ -67,7 +104,7 @@ function ReportFacts({ report }: { report: EvalReport }) {
         <Pairs entries={scalarEntries(report.set_sizes)} />
       </Row>
       <Row label="Metrics">
-        <Pairs entries={scalarEntries(report.metrics)} />
+        <Metrics report={report} />
       </Row>
       {gaps.notRun > 0 && <Row label="Not run">{gaps.notRun}</Row>}
       {gaps.stopped > 0 && <Row label="Stopped by a limit">{gaps.stopped}</Row>}

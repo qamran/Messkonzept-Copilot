@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view, public demo and eval report page
 
-**Last updated:** 07.12.2026, 09:29
+**Last updated:** 07.12.2026, 09:30
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -114,6 +114,7 @@ The ticket's four items are separable (each its own row or region and its own he
 
 - MKC-536.4 (`#560`, F-16-7): `e7_embed` in the list of suites shown only with a report, after E7; `heading()` heads a suite without a number by its name alone ("Embedding comparison"), so the `^E7\b` lookups stay unambiguous.
 - MKC-536.2 (`#558`, F-16-4): `modelMode(report)` in the loader: `model_mode`, else `mode`, when it is non-empty text; otherwise null, shown as "Model mode not recorded". A "Model mode" row after the models.
+- MKC-536.3 (`#559`): `operatorMetrics(metrics)` (E3: per operator its scalars, a nested object such as `judge` as `judge.<score>`, null as `n/a`, lists left out) and `caseRows(report)` (E6: key, status, accuracy, `n/a` for null; cases without a text key skipped). The page's `Metrics` picks by suite: E6 its cases as `li` rows, E3 its operators, every other suite its scalar metrics as before (nested values still hidden, MKC-42).
 
 ## MKC-42 history (merged, PR #531)
 
@@ -590,6 +591,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **07.12.2026 09:30** Development agent (MKC-536): E3's metrics per operator and E6's cases as rows (MKC-536.3) (Tests  10 failed | 61 passed (71) on the seven report test files).
 - **07.12.2026 09:29** Development agent (MKC-536): the "Model mode" row (MKC-536.2) (Tests  12 failed | 59 passed (71) on the seven report test files).
 - **07.12.2026 09:29** Development agent (MKC-536): `e7_embed` listed as "Embedding comparison" (MKC-536.4) (Tests  20 failed | 51 passed (71) on the seven report test files).
 - **07.12.2026 09:24** Development agent (MKC-536): sub-issues `#557` to `#560` created, linked to `#536`, assigned, `In progress`; rulings F-16-4 to F-16-7 copied; red tests for F-16-4 and F-16-6 (`EvalReportsPage.rulings536.test.tsx`): `Tests  8 failed (8)`.
