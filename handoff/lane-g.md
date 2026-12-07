@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 16: MKC-570 light CI and local tests; MKC-507, MKC-520, MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 12:45
+**Last updated:** 07.12.2026, 13:04
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -88,10 +88,17 @@ Red run (test agent, 07.12.2026; red commits `d22cba21`, `9ee210d6`, `b4a1b2c3`,
 
 ## Next steps
 
-1. MKC-570: the development agent builds to the pinned interfaces until the red tests are green (no mutation pass, T-1), then the docs, then the selected gate (T-3).
+1. MKC-570: built and gated (T-3); ready for PR. The coordinator merges `main` (PRs #575 and #576 merged since the cut; design rows 267–269 and 273–275 come before 279–281, backlog entries 537 and 538 before 570), then the gate on the merge, the PR body and the push.
+
+### For the status doc (MKC-570)
+
+- Decisions 279 (selected tests: `scripts/select_tests.py`, CI's `backend` on a PR, the gate), 280 (`backend-full` on the `full-tests` label and on `main`; not a required check; review only when it passed on the head) and 281 (no mutation pass and no separate docs-drift pass in the build flow; replaces 162 and the drift pass of 114).
+- Older tests: `tests/test_pre_pr.py` changed (`PRE_PR_FULL=0` in `_run_gate_in`: the trap); `tests/eval/test_e4_langgraph_ci.py` and `tests/test_workflow_checks_60.py` needed no change (their anchors still match in `backend`'s selected step and in `backend-full`).
+- No live calls; no spend. Interim rules T-1 to T-4 can end once this merges.
 
 ## Recent log (MKC-570)
 
+- **07.12.2026 13:04** Development agent: selected gate (T-3; shared files changed, so the full suite): backend `ruff check`, `ruff format --check`, `mypy` clean; from `backend`, `uv run pytest -q -p no:cacheprovider` (no `PRE_PR_FULL` in the environment): `5845 passed, 10 skipped, 32 deselected, 7 warnings in 1109.21s (0:18:29)`; every `scripts/check_*.py` exits 0; markdownlint 0 errors on the changed files; the commit check passes (over 200 lines: `d22cba2`, `9ee210d`, `b4a1b2c`, `fce72b2`, `c81ce7f`); `pr_docs_report.py --base origin/main` exits 0. Ready for PR; `main` not merged (the coordinator merges it).
 - **07.12.2026 12:45** Development agent: the gate (MKC-570.3): `pre_pr.sh` runs the selector (step "backend: select tests", its summary line in the log; tier B behind `--tier-b`; `PRE_PR_FULL=1` the full suite; a docs-only gate carries the selector line), `check_pre_pr.py` (CI's selected-tests steps exempt; the selector and `PRE_PR_FULL` required; `backend-full` commands copied), `pr_docs_report.py` (the mark; G-570-4 merge head), the `PRE_PR_FULL` trap in `tests/test_pre_pr.py`. The 8 selected modules plus `test_workflow_checks_570.py`: `335 passed, 7 deselected in 516.85s (0:08:36)`.
 - **07.12.2026 12:42** Development agent: design rows 279–281 (selected tests; `backend-full` and the label; no mutation or drift pass) with back-pointers in rows 114 and 162, the ADR 005 amendment, the runbook section "Selected tests and the full suite (MKC-570)" and the backlog's `### MKC-570` entry. Every `scripts/check_*.py` exits 0; markdownlint 0 errors on the changed files.
 - **07.12.2026 12:42** Development agent: AGENTS.md (roles, ticket flow steps 4 and 5, "Tests first", Pipelining and "Agents per lane", merge queue, the review checklist: no mutation pass, no separate docs-drift pass, the `full-tests` label, `backend-full` green on the head) and `check_agents.py` (the drift-pass term replaced, G-570-9). `test_docs_570.py`, `test_check_agents_570.py`, `test_agents_hook_and_pr_step.py`, `test_merge_loop_rules.py`: `60 passed`.
