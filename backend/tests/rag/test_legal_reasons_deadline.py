@@ -25,8 +25,8 @@ MKC-538 (decision 273): no test here bounds the request's wall time, which a bus
 stretches (the recommendation, the test DB, the worker's start). Each checks facts that hold
 whatever the machine's speed: the route answered while a hanging call still hung (the
 `Gate` counts the holds that ended), the pool's answer to each request (the `Slots` spy), the
-calls the fakes saw. The route's deadline itself is timed only in
-`test_legal_reasons_deadline_gaps.py`.
+calls the fakes saw. A test that expects `found` runs under `FOUND_DEADLINE` (ruling C-16-8).
+The route's deadline itself is checked only in `test_legal_reasons_deadline_gaps.py`.
 """
 
 import threading
@@ -54,6 +54,10 @@ outlast 5 s, and a capped fake then ended and freed its slot mid-test (one loade
 took 4.89 s, so four take about 20 s; 60 s keeps a wide margin and costs a passing run
 nothing)."""
 DEADLINE = 0.5
+FOUND_DEADLINE = 2 * HANG
+"""MKC-538 (ruling C-16-8): the deadline of a test that expects `found`. Nothing hangs there,
+so the deadline is setup, not a bound the test measures; a busy machine's slow search must not
+outlast it (a 6.5 s slower search outlasted the 3 s and the default 6 s ones)."""
 GUARD_DEADLINE = 2.0
 """The hanging guard test's deadline: before the first guard decision the worker opens a
 session, loads the concepts and runs the search, and a deadline that passes first asks no
@@ -198,7 +202,7 @@ def gate(app: WhyApp, monkeypatch: pytest.MonkeyPatch) -> Iterator[Gate]:
     held = Gate()
     yield held
     held.drain()
-    monkeypatch.setenv(ENV, "5")
+    monkeypatch.setenv(ENV, str(FOUND_DEADLINE))
     app.embedder = ScriptedEmbedder(app.dim)
     app.decisions = None
     end = time.monotonic() + 2 * HANG
@@ -313,7 +317,7 @@ def test_a_search_within_the_deadline_still_finds_the_reasons(
     a clean guard still give `found`."""
     from tests.decision.fakes import noul
 
-    monkeypatch.setenv(ENV, "3")
+    monkeypatch.setenv(ENV, str(FOUND_DEADLINE))
     app.embedder = SlowEmbedder(app.dim, gate, seconds=0.2)
     app.decisions = decisions(lambda *_a: noul(0.005))
 
@@ -434,7 +438,7 @@ def test_the_search_never_shares_the_request_session_across_threads(
     def record(state: ORMExecuteState) -> None:
         used.append((id(state.session), threading.get_ident()))
 
-    monkeypatch.setenv(ENV, "3")
+    monkeypatch.setenv(ENV, str(FOUND_DEADLINE))
     embedder = SlowEmbedder(app.dim, gate)
     app.embedder = embedder
     event.listen(Session, "do_orm_execute", record)
@@ -488,8 +492,11 @@ def test_no_search_without_a_recommended_concept(app: WhyApp, name: str) -> None
     assert rec["legal_reasons"] is None
 
 
-def test_an_ambiguous_result_shows_concepts_and_searches(app: WhyApp) -> None:
+def test_an_ambiguous_result_shows_concepts_and_searches(
+    app: WhyApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The positive control: two equal concepts are recommended concepts."""
+    monkeypatch.setenv(ENV, str(FOUND_DEADLINE))
     site = facts(pv=pv()).model_dump(mode="json")
     embedder = ScriptedEmbedder(app.dim)
     app.embedder = embedder
@@ -502,7 +509,8 @@ def test_an_ambiguous_result_shows_concepts_and_searches(app: WhyApp) -> None:
     assert rec["legal_reasons"]["status"] == "found"
 
 
-def test_a_match_still_searches(app: WhyApp) -> None:
+def test_a_match_still_searches(app: WhyApp, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(ENV, str(FOUND_DEADLINE))
     site = facts(pv=pv(generation_metered=None), sve=HEAT_PUMP_2).model_dump(mode="json")
     embedder = ScriptedEmbedder(app.dim)
     app.embedder = embedder
