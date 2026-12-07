@@ -10,13 +10,22 @@ which fails when the name is taken, even by a process that took it after the che
 `.json` is placed last, so a reader that looks only for `*.json` never sees a report that is
 later removed: when a name of a stem is taken, the files placed there (never the `.json`)
 are removed and the report moves to the next suffix. The temporaries are removed in every
-case (MKC-487, decision 205). It names
+case (MKC-487, decision 205).
+
+MKC-508 (decisions 258 and 259): a placed file whose removal is refused (a reader holds it
+open on Windows) is tried again a few times, then left and named in a WARNING log record; the
+report still moves on and is never lost. Once our `.json` is placed the report is complete,
+so an interrupt removes none of its files. A temporary of the same suite and ending older than
+`STALE_TEMP_SECONDS` (left by a hard kill) is removed on the next write of that suite. It names
 its model ids, prompt versions, spend in EUR and set sizes, and holds pass or fail per case,
 so `regressions` can list the cases that passed before and fail now.
 """
 
 import json
+import logging
 import os
+import re
+import time
 from collections.abc import Iterator, Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
@@ -24,6 +33,18 @@ from typing import Any
 from uuid import uuid4
 
 REPORTS_DIR = Path(__file__).resolve().parents[4] / "eval" / "reports"
+
+STALE_TEMP_SECONDS = 60 * 60
+"""A temporary of the suite older than this is a hard kill's leftover (decision 259): no
+writer keeps one that long, since the files are rendered before the first is made."""
+
+REMOVE_TRIES = 3
+"""How often a placed file is tried before it is left (decision 258)."""
+
+REMOVE_PAUSE_SECONDS = 0.2
+"""The pause between two tries."""
+
+log = logging.getLogger(__name__)
 
 
 ReportFile = tuple[str, str, str | None]
@@ -50,8 +71,10 @@ def write_files(
     """Place every file of `files` on the first `<ddMMyyyyHHmmss>[-<n>]-<suite>` stem where all
     of their names are free, and return their paths in order. Each file is written to a
     temporary name first and linked into place, the `.json` last; a name taken on a stem
-    removes the files placed there and moves on. The temporaries go in every case."""
+    removes the files placed there and moves on. The temporaries go in every case; the suite's
+    stale ones, left by a hard kill, go first."""
     out_dir.mkdir(parents=True, exist_ok=True)
+    _remove_stale(out_dir, suite, [ending for ending, _, _ in files])
     order = sorted(range(len(files)), key=lambda i: files[i][0] == ".json")  # the .json last
     temps: list[Path] = []
     try:
@@ -72,20 +95,63 @@ def write_files(
 
 
 def _place(temps: Sequence[Path], paths: Sequence[Path], order: Sequence[int]) -> bool:
-    """Link each temporary to its name in `order`; False (nothing left placed) when a name is
-    taken. `os.link` never overwrites: another process's file stays as it is."""
+    """Link each temporary to its name in `order`; False (nothing of ours left placed, unless a
+    reader holds it) when a name is taken. `os.link` never overwrites: another process's file
+    stays as it is. Once the last file (the `.json`) is ours, an error removes nothing."""
     placed: list[Path] = []
     try:
         for i in order:
             os.link(temps[i], paths[i])
             placed.append(paths[i])
     except FileExistsError:  # another process took a name after the check
-        _remove(placed)
+        _remove_placed(placed)
         return False
     except BaseException:
-        _remove(placed)
+        last = order[-1]
+        if not _ours(temps[last], paths[last]):  # the report is not complete: take it back
+            _remove_placed(placed)
         raise
     return True
+
+
+def _ours(temp: Path, path: Path) -> bool:
+    """Whether `path` is the file of `temp` (linked to it), not another process's."""
+    try:
+        return os.path.samefile(temp, path)
+    except OSError:
+        return False
+
+
+def _remove_placed(paths: Sequence[Path]) -> None:
+    """Remove the placed files; one a reader holds open is tried `REMOVE_TRIES` times, then
+    left and named at WARNING, so the clean-up never raises over the report or the link's own
+    error (decision 258)."""
+    for path in paths:
+        for tries in range(1, REMOVE_TRIES + 1):
+            try:
+                path.unlink(missing_ok=True)
+                break
+            except PermissionError as error:
+                if tries == REMOVE_TRIES:
+                    log.warning("left %s: it could not be removed (%s)", path, error)
+                else:
+                    time.sleep(REMOVE_PAUSE_SECONDS)
+
+
+def _remove_stale(out_dir: Path, suite: str, endings: Sequence[str]) -> None:
+    """Remove this suite's temporaries (`.<suite><ending>.<uuid hex>.tmp`, for these endings
+    only) older than `STALE_TEMP_SECONDS`; one that cannot be removed stays (decision 259)."""
+    names = "|".join(re.escape(ending) for ending in endings)
+    temp = re.compile(rf"\.{re.escape(suite)}(?:{names})\.[0-9a-f]{{32}}\.tmp")
+    oldest = time.time() - STALE_TEMP_SECONDS
+    for path in out_dir.iterdir():
+        if not temp.fullmatch(path.name):
+            continue
+        try:
+            if path.stat().st_mtime < oldest:
+                path.unlink()
+        except OSError:  # gone meanwhile, or held: the next write tries again
+            continue
 
 
 def _stems(suite: str, *, now: datetime) -> Iterator[str]:
