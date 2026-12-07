@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 07.12.2026, 07:45
+**Last updated:** 07.12.2026, 07:46
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -1173,3 +1173,68 @@ User choices:
 - **Gate:** `4810 passed, 7 skipped, 32 deselected, 7 warnings` (full gate on `c5bb1ad`, after the third merge of `main`).
 - **Mutation pass (decision 162):** 27 tried, 16 killed in the first run; 13 gap tests killed the other 11; no bug.
 - **LLM spend (MKC-58):** EUR 0 (no model call). No migration; new optional dependency `sentence-transformers` 6.3.0 (the extra only).
+
+## Reranker fallback and E7 notes (MKC-521)
+
+- **State (07.12.2026):** done (lane D, wave 15): PR #532 merged 03:44 as `5d8e317` and deployed (`ci` run 47737669587 on `main`: `success`; `cd` run 47737669599: `backend` gate approved 03:54:22, `frontend` 03:55:45, all jobs `success`; production `/api/version` reports `5d8e317`, `/health` 200); branch `mkc-521-rerank-fallback`, no sub-issues (one criterion; three small items in the same two modules); decision 240, 241 and 242 not used. The coordinator merged `main` into the branch at `6a96fef` and `6dfde6c`. Review round 1 FAIL (comment 7469966025: the lane file was stale; text only); round 2 PASS (Fable, comment 7470116929).
+- **What changed:**
+  - `mkc.rag.rerank.rerank` falls back on every exception of the call, not only a `ModelError`, with one warning naming the class only, so with `MKC_RAG_RERANK` on "ask why" never fails where the switch off answers (decision 240, amends 225 (5))
+  - E7 counts such an exception as a third fallback reason, `unclassified`; `prompt_versions` lists `rerank.v1` only when a rerank call was made, also under `--judge` (amends 226 (2) and (3))
+  - the runbook says `--rerank` embeds each scored question once more
+- **Gate:** `4837 passed, 7 skipped, 32 deselected, 7 warnings` (full gate on `c268b98`, after the second merge of `main`).
+- **Mutation pass (decision 162):** 15 tried, 9 killed by the existing tests, 6 only by the new gap tests; no survivor; no bug.
+- **Review notes (non-blocking):** `rerank_strict`'s docstring (fixed in MKC-57).
+- **LLM spend (MKC-521):** EUR 0 (no model call). No migration, no new dependency.
+
+## LangGraph arm for E4 (MKC-55)
+
+- **State (07.12.2026):** done (lane A, wave 15): PR #540 merged 04:29 as `cfcc1bf` and deployed (`ci` run 47742752726 on `main`: `success`; `cd` run 47742752544: `backend` gate approved 04:40:23, `frontend` 04:41:48, all jobs `success`; production `/api/version` reports `cfcc1bf`, `/health` 200); branch `mkc-55-langgraph-arm`, no sub-issues (the three criteria are one dependent chain); decisions 246–248, none unused. The coordinator merged `main` into the branch at `b733c27`. Review PASS in round 1 (Fable, comment 7470834740).
+- **What changed:**
+  - the extraction item loop ported to a LangGraph `StateGraph` in `mkc/eval/e4_langgraph.py`, for E4 only: two nodes (`model`, `tools`), LangGraph's in-memory saver, one thread per run and item; the prompts, tools, limits, fault hooks and `ModelClient` are the harness's; the harness's own loop stays the product path (decision 246)
+  - `mkc eval e4 --langgraph` runs every plan in `full`, `baseline` and `langgraph`; a run stopped by a limit never passes its case, and every case has a `note` (decision 247, standing rule 13); one saver serves both processes of the arm across E4's simulated kill, a limit stated in the report's notes and ADR 001
+  - the tests that need LangGraph run in one more step of CI's `backend` job and the gate with an ephemeral `uv run --with langgraph==1.2.25` overlay (decision 248)
+  - ADR 001 records the findings from the port (structure, the checkpointer and its limit, lines of code: the arm 415, the harness loop 727); the measured comparison is MKC-365's
+- **Gate:** `4833 passed, 10 skipped, 32 deselected, 7 warnings` (full gate on `fff8183`, after the merge of `main`).
+- **Mutation pass (decision 162):** 32 tried (one artifact rewritten as M27b), 22 killed and 9 survived in the first run; 17 gap tests killed the rest: 32 killed; no bug.
+- **LLM spend (MKC-55):** EUR 0 (no model call). No migration; new optional dependency `langgraph` 1.2.25 (the extra `langgraph-arm` only).
+
+## Workflow check gaps and the scheduled-run alert (MKC-520)
+
+- **State (07.12.2026):** done (lane G, wave 15): PR #539 merged 05:59 as `c059dea` and deployed (`ci` run 47753020460 on `main`: `success`; `cd` run 47753020450: `backend` gate approved 06:08:16, `frontend` 06:09:39, all jobs `success`; production `/api/version` reports `c059dea`, `/health` 200); branch `mkc-520-workflow-check-gaps`, no sub-issues (items 1, 2 and 4 are rules in one check script; items 3 and 5 are lines in one runbook section and row 228); decisions 249–251, none unused. The coordinator merged `main` into the branch before its gates (first at `9b414a1`). Review round 1 FAIL (comment 7470197169: F1–F4, fixed under rulings G-13 to G-16); round 2 FAIL (comment 7471393017: R2-1, fixed under G-17); round 3 PASS (Fable, comment 7472275659).
+- **What changed:**
+  - `scripts/check_workflows.py` refuses the known false passes of the restore test: the script step runs exactly `bash scripts/restore_test.sh`, the read link only in that step's `env:`, no `shell:` anywhere, a cron that fires every month (decision 249, amends 229)
+  - and of the eval gate job: no `needs:`, no `shell:` (a workflow-level default too), and one step runs exactly the documented gate command, so no `|`, `set +e` or `set +o errexit` on it (decision 250, amends 221)
+  - both read fail-closed: step layouts the text reader can't read, and anywhere in `ci.yml` and `restore-test.yml` a quoted mapping key, a `?` complex key and any anchor or alias, are refused; a continued cron line is refused
+  - the runbook says how a 60-day quiet spell disables the monthly restore test silently, how to see it (`disabled_inactivity`) and how to turn it on again (decision 251, amends 228 (6)); the restore log names the dump's size in bytes
+  - no workflow file changed
+- **Gate:** `4986 passed, 10 skipped, 32 deselected, 7 warnings` (full gate on `0b19256`, after review round 2).
+- **Mutation pass (decision 162):** 20 tried, 17 killed; gap tests killed the 3 survivors. After round 1: 14 tried, 3 killed, 8 killed by gap tests, 3 equivalent in practice. After round 2: 7 tried, 5 killed, 2 killed by gap tests. No bug.
+- **Follow-up:** MKC-548 (round 3 notes: the G-17 rule refuses ordinary shell text inside `run:` scripts; tagged keys pass).
+- **LLM spend (MKC-520):** EUR 0 (no model call). No migration, no new dependency.
+
+## Report writer and excerpt follow-ups (MKC-508)
+
+- **State (07.12.2026):** done (lane A, wave 15): PR #549 merged 06:38 as `cfb1146` and deployed (`ci` run 47757762668 on `main`: `success`; `cd` run 47757762652: `backend` gate approved 06:48:49, `frontend` 06:50:13, all jobs `success`; production `/api/version` reports `cfb1146`, `/health` 200); branch `mkc-508-report-excerpt-followups`, sub-issues MKC-508.1 (#544, the report writer), MKC-508.2 (#545, the release in `_released_on_error`) and MKC-508.3 (#546, the excerpt); decisions 258–260, none unused. The coordinator merged `main` into the branch before its gate. Review PASS in round 1 (Fable, comment 7472941773).
+- **What changed:**
+  - the report writer's clean-up retries a file a reader holds open (3 tries, 0.2 s apart), then leaves it and logs a WARNING naming it; the report moves to the next suffix and is never lost; once the `.json` is linked, an interrupt keeps the whole report (decision 258, amends 205 (2))
+  - stale temporaries of the same suite older than one hour are removed on the next write; other suites' temporaries stay (decision 259)
+  - a failing release in `_released_on_error` goes to stderr and onto the original error as a note; the original is raised again (decision 260, amends 204 (4))
+  - a public `mkc.rag.chunking.is_heading(line)`, used by the excerpt instead of private imports; row 212's wording and the `QuotedPassage.excerpt` docstring fixed (PR #505 notes 1–3)
+  - the runbook names the hard-link limit (decision 205) and what an orphan `.md` means
+- **Gate:** `5043 passed, 10 skipped, 32 deselected, 7 warnings` (full gate on `bc6ba7d`, after the merge of `main`).
+- **Mutation pass (decision 162):** 26 tried, 20 killed, 6 survived; 4 gap tests killed 5; M14 is equivalent; no bug.
+- **Review notes (non-blocking, not ticketed):** `report.py`'s module docstring ("It" now follows the MKC-508 paragraph); an interrupt inside the `.md`'s own `os.link` can leave an orphan `.md` (the runbook covers it); `_remove_placed` retries only `PermissionError`. The backlog lists them with MKC-537.
+- **LLM spend (MKC-508):** EUR 0 (no model call). No migration, no new dependency.
+
+## Broader RAG corpus (MKC-57)
+
+- **State (07.12.2026):** done (lane D, wave 15): PR #547 merged 07:11 as `2699504` and deployed (`ci` run 47761849040 on `main`: `success`; `cd` run 47761848959: `backend` gate approved 07:21:05, `frontend` 07:22:28, all jobs `success`; production `/api/version` reports `2699504`, `/health` 200); branch `mkc-57-broader-corpus`, sub-issues MKC-57.1 (#541, sources, layouts and fetch errors), MKC-57.2 (#542, a law name scopes the paragraph reference) and MKC-57.3 (#543, licence notes, decisions and the docstring); decisions 255 and 256, 257 not used. The coordinator merged `main` into the branch at `effe240` and `cbfa82c`. Review round 1 FAIL (comment 7472119206; fixed under rulings D-57-18 to D-57-21); round 2 PASS (Fable, comment 7473539120).
+- **What changed:**
+  - six EEG 2023 paragraphs (`eeg-9`, `eeg-10a`, `eeg-21`, `eeg-21b`, `eeg-24`, `eeg-48`) in the sources file, every entry with its `layout`; `eeg-3` left out (its quoted definitions do not fit decision 193); BDEW guides and edi@energy documents left out (no licence grant; the user may ask BDEW for written consent) (decision 255)
+  - the fetcher checks `ALLOWED_HOSTS` before any request and refuses userinfo and a port other than 443, also as a redirect target; every fetch error names the source
+  - a law named with a paragraph ("§ 3 EEG", "MsbG § 3") scopes the retriever's reference side, as a whole word on both sides (decision 256, extends 79)
+  - licence notes per source in the runbook; `rerank_strict`'s docstring fixed (MKC-521's review note)
+- **Gate:** `5160 passed, 10 skipped, 32 deselected, 7 warnings` (full gate on `cbfa82c`, after the merges of `main`).
+- **Mutation pass (decision 162):** 29 tried, 24 killed; 7 gap tests killed 4 more; 1 equivalent. On the round 1 fixes: 13 tried, 11 killed, 1 killed by a gap test, 1 equivalent. No bug.
+- **Review notes (non-blocking, for MKC-365):** "EEG § 14a EnWG" reads as EEG § 14a (the law before the `§` wins), check it at E7; `load_corpus` embeds source by source, so a late failure leaves spend paid with nothing written; the production load must name sources with `--source` and use `--cache-dir`. In the backlog's wave 17 row. The production load and the E7 re-run are MKC-365's.
+- **LLM spend (MKC-57):** EUR 0 (no model call). No migration, no new dependency.
