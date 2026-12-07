@@ -29,6 +29,7 @@ import pdfplumber
 from pydantic import BaseModel, ConfigDict
 
 from mkc.extraction.cleantext import clean, join_lines
+from mkc.extraction.draft import Formula
 from mkc.extraction.segment import ConceptRegion
 
 # The next line of a wrapped heading, bullet or footnote starts within this many type sizes.
@@ -56,6 +57,10 @@ class TextFields(BaseModel):
     applications: list[str]
     footnotes: list[str]
     stated_lbs: list[StatedLbs]
+    # Printed formulas: only an operator whose layout prints them fills them (NEW Netz,
+    # MKC-56, decision 232); empty for Berlin and SachsenNetze, and left out of the
+    # `extract_text` tool result when empty.
+    formulas: list[Formula] = []
 
 
 class PageNotFound(ValueError):
