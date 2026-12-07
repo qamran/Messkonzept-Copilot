@@ -35,7 +35,7 @@ loop ported to LangGraph (`mkc.eval.e4_langgraph`), with full mode's tools and d
 queue; its run is stored with mode `full` and reported as `langgraph`. One in-memory
 LangGraph saver serves both processes of that arm, so its resume after a simulated kill
 comes from the checkpoints the first process wrote (a real process death would lose them).
-`report["loops"]` names the arms that ran.
+`report["loops"]` names the arms the run plans; an arm left out is also in `not_run`.
 
 A run stopped by a limit (`run_state` `stopped`) never passes its case, whose `note` names
 the stop reason, and no overhead is computed from a stopped no-fault run (standing rule 13).
