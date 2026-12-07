@@ -1,16 +1,16 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 04:14
+**Last updated:** 07.12.2026, 04:40
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436` → `MKC-457` → `MKC-487` → `MKC-34` → `MKC-523` → `MKC-55` → `MKC-508`
-- **Branch and worktree:** `mkc-55-langgraph-arm` (worktree `mkc-lanes/lane-a`, cut from `main` `b5b047f`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
-- **MKC-55 (wave 15):** the extraction item loop ported to a LangGraph graph with LangGraph's own checkpointer, as E4's third arm next to the harness loop and the simple loop; built and tested on replay and fakes; the live E4 run of the arm is MKC-365's (the issue's "Wave 15 scope" line). `langgraph` comes from an optional extra that the image and CI's default sync do not install. Wave 15 coordinator issue: MKC-525. No live model call, no migration (head `0021`), no new dependency beyond `langgraph` in the extra. The coordinator rulings are copied in "MKC-55" under "In progress". Then MKC-508 (new block and rulings from the coordinator).
-- **Owns (MKC-55 grants, ruling A-55-6):** a new module for the arm (e.g. `mkc/eval/e4_langgraph.py`), E4's arm wiring, the `e4` command's option in `backend/src/mkc/cli.py` (append), the optional extra in `pyproject.toml` and `uv.lock`, tests, design section 18 rows from 246, ADR 001, the runbook (append), the backlog's MKC-55 entry, this file.
-- **Decision numbers:** 246–248 (wave 15, MKC-55; unused ones are marked "not used"; 237–239 used by MKC-523, 216–218 used by MKC-34, 204–206 used by MKC-487, 174–176 used by MKC-457, 171–173 by MKC-436, 143–145 by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
+- **Branch and worktree:** `mkc-508-report-excerpt-followups` (worktree `mkc-lanes/lane-a`, cut from `main` `cfcc1bf`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
+- **MKC-508 (wave 15):** the report writer's and the excerpt's follow-ups from PRs #506 and #505 (review comments 7455585109 notes 1–5 and 7455032971 notes 1–3): each item done in code with a red test first, or closed with a reason here and in the PR body. Wave 15 coordinator issue: MKC-525. No live model call, no migration (head `0021`), no new dependency. The coordinator rulings are copied in "MKC-508" under "In progress".
+- **Owns (MKC-508 grants, ruling A-508-4):** `backend/src/mkc/eval/report.py`, `backend/src/mkc/cli.py` (`_released_on_error` only), `backend/src/mkc/rag/chunking.py` (the public `is_heading` wrapper only), `backend/src/mkc/rag/excerpt.py`, `backend/src/mkc/rag/passages.py` (ruling A-508-3: no change to the retriever or the sources, lane D's MKC-57), tests, design section 18 rows from 258 (and the wording fix on row 212), the runbook, the backlog's MKC-508 entry, this file.
+- **Decision numbers:** 258–260 (wave 15, MKC-508; unused ones are marked "not used"; 246–248 used by MKC-55, 237–239 used by MKC-523, 216–218 used by MKC-34, 204–206 used by MKC-487, 174–176 used by MKC-457, 171–173 by MKC-436, 143–145 by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
 - **Status doc:** never edited by a lane (decision 142); the facts for the coordinator's status-doc section go in this file.
-- **Earlier waves:** MKC-523 (wave 15) decisions 237–239, no live call; MKC-34 (wave 14) decisions 216–218, no live call; MKC-487 (wave 13) decisions 204–206, no live call; MKC-457 (wave 12) decisions 174–176, no live call; MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
+- **Earlier waves:** MKC-55 (wave 15) decisions 246–248, no live call; MKC-523 (wave 15) decisions 237–239, no live call; MKC-34 (wave 14) decisions 216–218, no live call; MKC-487 (wave 13) decisions 204–206, no live call; MKC-457 (wave 12) decisions 174–176, no live call; MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
 
 ## Done
 
@@ -30,6 +30,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `MKC-487` (`#487`): merged with PR #506 (merge commit `c31ff4c`, mergedAt 2026-12-06T10:04:46Z, 11:04 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-487" for reference.
 - `MKC-34` (`#34`): merged with PR #522 (merge commit `e24df22`, mergedAt 2026-12-06T20:54:06Z, 21:54 CET). Its rulings, red tests, development notes and mutation passes stay below under "MKC-34" for reference.
 - `MKC-523` (`#523`): merged with PR #530 (merge commit `b5b047f`, mergedAt 2026-12-06T23:23:28Z, 07.12.2026 00:23 CET) after review round 1 FAIL (comment 7466822464, ruling A-10) and round 2 PASS. Its rulings, red tests, development notes and mutation pass stay below under "MKC-523" for reference.
+- `MKC-55` (`#55`): merged with PR #540 (merge commit `cfcc1bf`, mergedAt 2026-12-07T03:29:39Z, 04:29 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-55" for reference.
 
 ### Mutation pass (MKC-25; test agent, 30.11.2026, head `58df98f`)
 
@@ -50,7 +51,89 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-### MKC-55 (`#55`, LangGraph comparison arm for E4)
+### MKC-508 (`#508`, report writer and excerpt follow-ups from PRs #506 and #505)
+
+Test agent, 07.12.2026: header switched to MKC-508; the brief's rules and lane A's rulings A-508-1 to A-508-5 copied below; red acceptance tests committed (section "Red tests (MKC-508)"; questions 1–4 for the coordinator). Next: the development agent.
+
+#### Coordinator rulings (lane brief MKC-508, 07.12.2026)
+
+Wave 15: five lanes at once (decision 200); coordinator issue MKC-525. The issues carry a "Wave 15 scope" line from the coordinator (06.12.2026): read the issue, not the backlog entry; every live run moves to MKC-365 (wave 17). Lane A: MKC-523 (merged), MKC-55 (merged), then MKC-508; branch `mkc-508-report-excerpt-followups` cut from `main` `cfcc1bf`; lane DB `mkc_lane_a`; decision block 258–260 (unused numbers marked "not used" in design section 18). Run `uv sync` in `backend` first (`main` moved).
+
+Rules (all lanes; `AGENTS.md` wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket (`gh issue view 508 -R qamran/Messkonzept-Copilot`) and the design rows it names.
+2. This file is the only restart file the lane writes. Header switched to MKC-508 in the first commit (tickets line, branch and worktree, owns, decision numbers); the brief's rules and lane A's rulings copied here; updated in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted (none for MKC-508); another one goes to the coordinator first.
+5. Commits: `MKC-508: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them); the `Refs:` owner is `qamran/` (not `qamra/`). Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`); if a commit fails on the hook, stop and tell the coordinator; never `--no-verify`.
+7. Tests: from `<worktree>\backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest <paths> -q -p no:cacheprovider`. Only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1` (it makes `tests/test_pre_pr.py` fail).
+8. The gate queues (PC memory): never run `bash scripts/pre_pr.sh` until the coordinator says the lane holds the gate slot (a docs-only gate, only `.md` outside `backend/` changed since the last fully passing gate, needs no slot).
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran` (the coordinator's board helper (scratchpad `board.sh`) adds an issue to the board and sets its Status).
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (block 258–260), the matching ADR if any, the runbook if the behaviour it describes changes, and the backlog's MKC-508 entry (its criteria synced with the amended issue).
+12. Shared files this wave (append-only, one block per lane with a comment naming the ticket): `backend/src/mkc/config.py` and `.env.example` (A, H, M, D, G may each append one block); `backend/src/mkc/cli.py` (append at the end of the file or right after the last eval command, never sharing a last line with another command; for MKC-508 only `_released_on_error` changes); `models.yaml` and the `Role` literal in `mkc/models/types.py` are lane D's only. The coordinator resolves the expected text conflicts at merge time (decision 200 (4)).
+
+Roles and order (decision 162):
+
+1. Test agent: red acceptance tests for every success criterion (and each scope item), run and seen failing for the right reason, committed (one red commit if it fits); the red head and the failing/passing counts recorded here. Never production code. Final report: red head, counts, the exact test command, any question.
+2. Development agent: sub-issues in the ticket format only if the ticket has more than one separable item (otherwise "no sub-issues" with the reason here and in the PR body), each added to the board, linked to the parent (`gh api` sub-issues endpoint), assigned to `qamran`, `In progress`. Builds test-first in atomic commits until the test agent's tests are green; changes a test agent's test only with a reason (kept for the PR body). Updates docs and this file. Then stops and reports "ready for mutation".
+3. Test agent, mutation pass: about 15 mutants on the new production logic (ruling A-508-5); gap tests for survivors that matter; tried/killed/survived recorded here; committed.
+4. Development agent, when the coordinator grants the gate slot: docs-fresh pass (every doc line the branch touched, this file and the PR body draft against the head); `bash scripts/pre_pr.sh` once; the PR body from `.github/pull_request_template.md` (Closes #508, the key, head commit, every commit, the criteria with evidence, the gate output as it is with the PC folder path replaced by `<repo>`, test-agent test changes with reasons, commits over 200 lines, any new dependency) into a draft file; `python scripts/pr_docs_report.py --body <file>`; both exit 0: push, `gh pr create` (assignee `qamran`), ticket and sub-issues to `Testing`. Then one more commit to this file recording the push, the PR opening time (GitHub `createdAt`) and `Testing` (no PR number needed in a commit), the docs-only gate on it, push, the body updated (head, commit list, gate output) and `python scripts/pr_docs_report.py --pr <n>`. Report the PR number, head and the gate's pytest line.
+
+Standing rules learned in wave 14 (all lanes):
+
+12. No local path in any committed file or PR body: never a Windows path (the user folder, the temp folder, the repo folder) in this file, a doc or a PR body. The board helper is named only as "the coordinator's board helper (scratchpad `board.sh`)". `uv sync` prints the repo folder URL-encoded: before saving a PR body run the coordinator's body scrub (scratchpad `scrub.py`) on it and make sure it prints `left: 0`.
+13. Code that scores or reports a run checks how the run ended: a run stopped by a step, cost or wall limit, or by `model_unavailable`, is never scored as if it finished; the test agent writes a red test where a limit stops the run (PR #522 F1).
+14. After every gate: one lane-file commit recording the gate's pytest line, the push and the next step; then the docs-only gate, push, body update and `--pr <n>`. The drift pass flags a lane file that lags its head.
+15. The coordinator merges `main` into the branch right before the gate when other PRs merged meanwhile (decision 200 (4)). Never merge `main` yourself; gate once after the merge.
+16. Mutation pass: about 20 mutants (10 for a small ticket), as before (decision 162); for MKC-508 about 15 (ruling A-508-5). The test agent's red tests stay unchanged unless a reason goes in the PR body.
+
+Lane A rulings (MKC-508, decisions 258–260):
+
+- A-508-1. Branch `mkc-508-report-excerpt-followups` in the lane A worktree, cut from `main` `cfcc1bf`. Read `gh issue view 508` (PR #506 notes 1–5; PR #505 notes 1–3).
+- A-508-2. Each item done in code with a red test first, or closed with a reason here and in the PR body: (1) the Windows `PermissionError` in `_remove(placed)` when a reader holds a just-placed file open (retry or leave the placed file and report clearly; never lose the report); (2) a `KeyboardInterrupt` between the `.json`'s link and `_place`'s return must not remove a visible `.json`; (3) a failing release inside `_released_on_error` must not replace the original error (chain it); (4) orphan `.md` and `.tmp` files after a hard kill: a cleanup of stale `.tmp` files of the same stem on the next write, and say what an orphan `.md` means in the runbook; (5) the hard-link limit (decision 205) in the runbook; PR #505's three: decision 212 (1)'s wording, the `QuotedPassage.excerpt` docstring on blank quotes, a public `is_heading(line)` in `mkc.rag.chunking` used by the excerpt instead of private imports.
+- A-508-3. Lane D is building MKC-57 in `mkc/rag/` (sources, fetch, retriever). Touch only `chunking.py` (the public `is_heading` wrapper), `excerpt.py` and `passages.py` there; no change to the retriever or sources.
+- A-508-4. Grants: `mkc/eval/report.py`, `mkc/cli.py` (`_released_on_error` only), the three `mkc/rag/` files above, tests, design rows from 258 (and the wording fix on 212), the runbook, the backlog's MKC-508 entry, this file.
+- A-508-5. Mutation pass: about 15 mutants.
+
+#### Red tests (MKC-508; test agent, 07.12.2026)
+
+Every item of ruling A-508-2 has a red test or a docs check; none is proposed for closing with a reason. No live call, no network, no database (the CLI case patches `_sessions` and `release_lease`).
+
+- `backend/tests/eval/test_report_followups_508.py` (items 1, 2 and 4):
+  - Item 1: a foreign `.json` taken after the check (as `test_report_exclusive.py`'s `_stale_check`), so the `.md` is placed first; removing the placed `.md` (or E4's `-chart.csv`) raises `PermissionError` (a patched `os.unlink`/`os.remove` refusing only that final name; once, or all along). Pinned: the report lands on the `-2` stem with our content, the foreign file is intact, no `.tmp` is left, and a placed file that stays is named in a log record, a warning or stderr. `time.sleep` is a no-op, so a retry stays fast. A link that fails for another reason (`OSError`, the `.json`'s link) raises that error, not the clean-up's `PermissionError`. On Windows only, the same race with a real open handle (the review's probe; skipped elsewhere).
+  - Item 2: `_place(temps, paths, order)` called directly with an `order` whose iterator raises `KeyboardInterrupt` after the `.json`'s index (after its link and bookkeeping, before the return): the `.json` stays with its content. Guard (green today): a `KeyboardInterrupt` raised by `os.link` after it linked the `.json` leaves it.
+  - Item 4: stale temporaries of the suite (`.e3.json.<32 hex>.tmp`, `.e3.md.<32 hex>.tmp`, mtime 3 days back) are gone after the next `write_report` of `e3`. Guards (green today): a fresh one of the same suite (another writer in flight), another suite's stale one, one with a non-hex id, `notes.tmp` and one without the leading dot all stay; a stale one whose removal raises `PermissionError` does not fail the write.
+- `backend/tests/test_cli_release_error_508.py` (item 3): the release fails at `_sessions()` or inside `release_lease`; the original (`ValueError`, `KeyboardInterrupt`, `typer.Exit(3)` with exit code 3) is the very exception raised, and the release's error is reachable from it (`__cause__`, `__context__`, `__notes__`) or logged or on stderr. Guards (green): no owner releases nothing; a clean block releases nothing.
+- `backend/tests/rag/test_excerpt_followups_508.py` (PR #505 notes 1–3): `mkc.rag.chunking.is_heading(line)` is true for paragraph and section headings (a 120-character section line included) and false for body lines (a 121-character one included); it equals the excerpt's old rule on every sample; it holds for the chunker's own first lines (`chunk_text`, both layouts; false only for `Vorspann`); `excerpt.py` imports no underscore name from `mkc.rag.chunking`, imports `is_heading`, and names none of `_PARAGRAPH`, `_SECTION`, `_SECTION_MAX_LINE`; row 212 and `excerpt.py` no longer say "do not overlap" (row 212 still says "bounded number of times"); `QuotedPassage.excerpt`'s attribute docstring (read with `ast`) says "blank" and `""`.
+- `backend/tests/eval/test_report_docs_508.py` (items 4 and 5, docs): a runbook paragraph names hard links, "file system" and decision 205; one says what an orphan `.md` (without its `.json`) means; one says stale `.tmp` files are removed (cleaned) on the next write; rows 258–260 each name MKC-508 or say "not used", at least one MKC-508.
+
+Interfaces assumed (for the development agent):
+
+- `mkc.eval.report._place(temps, paths, order) -> bool` keeps its signature and iterates `order` once (the item 2 test calls it directly).
+- "Stale temporaries of the same stem" means the same suite: a temporary's name (`.<suite><ending>.<uuid hex>.tmp`) carries no timestamp. "Stale" is an age: a temporary 3 days old is stale, one just made is not (the threshold is the development agent's; anything up to a day passes).
+- "Report clearly" for a placed file left behind: its file name in a log record, a warning or stderr (any of the three).
+- `mkc.rag.chunking.is_heading(line: str) -> bool`, the old `_is_heading` rule moved into the chunker.
+- Rows 258–260 are this ticket's block.
+
+Red run (from `backend`, on `main` `cfcc1bf`'s code, Windows):
+
+- `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest tests/eval/test_report_followups_508.py tests/test_cli_release_error_508.py tests/rag/test_excerpt_followups_508.py tests/eval/test_report_docs_508.py -q -p no:cacheprovider`: `40 failed, 5 passed in 1.74s` (on Linux the Windows-only test skips: 39 failed, 1 skipped).
+- The 40, by reason: item 1, the clean-up's `PermissionError` escapes `write_files` (3, and 1 with the real handle: `WinError 32`) or replaces the link's own error (1); item 2, the `.json` was removed (1); item 4, the stale temporary is left (1); item 3, the release's `RuntimeError` replaced the original (6); `ImportError: cannot import name 'is_heading' from 'mkc.rag.chunking'` (18); the private imports and names in `excerpt.py` (2); "do not overlap" in row 212 and in `excerpt.py` (2); the docstring without "blank" (1); the runbook lines (3) and no row 258 (1).
+- The 5 passing are the guards (the interrupt inside the link, the other temporaries, the stale one that cannot be removed, no owner, a clean block).
+- A throwaway sketch of the fix (patched in at test time from a scratch plugin, nothing written under `backend/src`) turned every behaviour test green (`36 passed`; the 5 left were the source and docs checks), so the tests can be met.
+- The existing tests next to them stay green: `tests/eval/test_report_atomic_487.py`, `_487_more.py`, `test_report_exclusive.py`, `_more.py`, `_mutation_gaps.py`, `tests/test_resume_hardening_487_mutation_gaps.py`, `tests/rag/test_excerpt_edge_cases.py`, `test_chunking_unit.py`: `54 passed`.
+- `ruff check` and `ruff format --check` pass on the four files; `mypy` reports only `Module "mkc.rag.chunking" has no attribute "is_heading"` (4), which the build removes.
+
+#### Open questions (MKC-508, test agent; for the coordinator)
+
+1. Item 2, the `.md`: after the `.json` is linked, the report is complete, so the build may keep every placed file on an interrupt. The tests pin only the `.json`. Should the `.md` stay too (a `.json` whose `.md` was removed is a report without its Markdown)? The test agent's assumption: yes, but it is not pinned.
+2. Item 1, retry or leave: the tests accept both (a held file that is freed may be removed by a retry; one held all along is left and named). Is a short retry wanted at all, or only "leave and report"?
+3. Item 4, the age threshold for a stale `.tmp`: the tests use 3 days (stale) and 0 seconds (fresh). Does the coordinator want a fixed value (for example one hour) recorded in a decision row?
+4. Item 4, "of the same stem": read as the same suite, since a temporary's name has no timestamp. Should the cleanup take every suite's stale temporaries instead? The guard test keeps another suite's stale one.
+
+### MKC-55 (`#55`, LangGraph comparison arm for E4; merged, kept for reference)
 
 Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (`19efdbb`, 986 insertions, 10 deletions: over 200 lines, to disclose; the rule-13 test on the default arms in `cf1cc79`, the red head; section "Red tests (MKC-55)"; open questions 1–5). The coordinator answered (A-55-8 to A-55-12, below). Development agent, 07.12.2026: built test-first, **ready for mutation** (section "Development (MKC-55)"). Test agent, 07.12.2026: mutation pass on `7fb6719` done (section "Mutation pass (MKC-55)": 32 tried, 22 killed and 9 survived in the first run (one artifact rewritten as M27b); with 17 gap tests 32 killed). Development agent: the gap file added to CI's tier B step (A-55-18, `5cf90ee`); after the coordinator's merge of `main` (`b733c27`), one full gate on `b91a6fe` (exit 0); pushed, the PR opened 03:55 CET, #55 `Testing`. Next: the drift check and the review.
 
@@ -986,9 +1069,14 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 43. Done: `main` merged in by the coordinator (`b733c27`, PRs #531, #533, #534); one full gate on `b91a6fe` (exit 0, `4833 passed, 10 skipped, 32 deselected, 7 warnings in 857.65s (0:14:17)`).
 44. Done: the docs-only gate on `a3b1887` (exit 0), the push, the PR opened 03:55 CET (GitHub `createdAt` 2026-12-07T02:55:20Z, assignee `qamran`, `Closes #55`); #55 `Testing`.
 45. Done: the coordinator's drift check FOUND one line (`report["loops"]`); fixed in `fff8183`; one full gate on it (exit 0, `4833 passed, 10 skipped, 32 deselected, 7 warnings in 867.44s (0:14:27)`).
-46. Next: the docs-only gate, push, the body update; then the review.
+46. Done: the docs-only gate, push, the body update; the review.
+47. Done: PR #540 merged (merge commit `cfcc1bf`, mergedAt 2026-12-07T03:29:39Z, 04:29 CET).
+48. Done: MKC-508 red acceptance tests (test agent, 07.12.2026; section "Red tests (MKC-508)").
+49. Next: the MKC-508 development agent (sub-issues or "no sub-issues", the build test-first, docs), then the mutation pass (about 15 mutants, ruling A-508-5).
 
 ## Recent log
+
+- **07.12.2026 04:40** Test agent (MKC-508): header switched to MKC-508 (branch `mkc-508-report-excerpt-followups`, cut from `main` `cfcc1bf`; decisions 258–260); MKC-55 moved to "Done" (PR #540, merge commit `cfcc1bf`, 04:29 CET); the brief's rules and rulings A-508-1 to A-508-5 copied. Red acceptance tests for every item (four files, section "Red tests (MKC-508)"): `40 failed, 5 passed in 1.74s`, each for the right reason; the neighbouring report, resume and excerpt tests `54 passed`. Four questions for the coordinator. Next: the development agent.
 
 - **07.12.2026 04:14** Development agent (MKC-55): one full gate on the drift fix `fff8183`: exit 0, `4833 passed, 10 skipped, 32 deselected, 7 warnings in 867.44s (0:14:27)`; tier B step `38 passed in 44.93s`; commits over 200 lines unchanged (`19efdbb` 996, `0de9eaa` 418, `4433455` 263). Next: the docs-only gate on this commit, push, body update, `--pr`.
 
