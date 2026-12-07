@@ -211,9 +211,11 @@ class RulesFileError(ValueError):
     """`rules.yaml` is malformed, has a duplicate id or a row only a human may make."""
 
 
-def load_rules_file(path: Path = RULES_FILE) -> list[Rule]:
-    """The rows of `rules.yaml`, in file order. A human verifies rows in the product only,
-    so a human-verified, edited or sent-to-review row is refused."""
+def load_rules_file(path: Path | None = None) -> list[Rule]:
+    """The rows of `rules.yaml` (default: `rules_path()`, MKC-537), in file order. A human
+    verifies rows in the product only, so a human-verified, edited or sent-to-review row is
+    refused."""
+    path = rules_path() if path is None else path
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as error:
