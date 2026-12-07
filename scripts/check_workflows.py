@@ -359,7 +359,8 @@ def _monthly_cron_problem(cron: str) -> str:
 
 
 def _one_number(field: str, low: int, high: int) -> bool:
-    return bool(re.fullmatch(r"\d{1,2}", field)) and low <= int(field) <= high
+    # [0-9], not \d: \d and int() accept non-ASCII digits, which cron does not.
+    return bool(re.fullmatch(r"[0-9]{1,2}", field)) and low <= int(field) <= high
 
 
 def _restore_secret_problems(text: str) -> list[str]:
