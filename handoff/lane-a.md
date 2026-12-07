@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 11:27
+**Last updated:** 07.12.2026, 11:28
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -54,7 +54,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-537 (`#537`, an empty file setting overrides the image's path)
 
-Test agent, 07.12.2026: header switched to MKC-537; the brief's rules and lane A's rulings A-16-1 to A-16-4 copied below; red acceptance tests committed (`3bd7d1c`: 538 insertions, 8 deletions, over 200 lines, to disclose; the one-place scan refined in `f98d304`, the red head; section "Red tests (MKC-537)"; questions 1–7 for the coordinator). The coordinator answered (A-16-5 to A-16-9, copied below). Development agent, 07.12.2026: sub-issues #565 and #566; built test-first, **ready for mutation** (section "Development (MKC-537)"). Ruling A-16-11 (07.12.2026): the three readers left with a repo default now use the resolvers (red test `5130df2`, routing `8f53821`); ready for mutation again. Interim testing rules (the user, 07.12.2026): **no mutation pass** (T-1; the test agent's run was stopped, the coordinator reverted its leftover mutant in `e3_judge.py` and a rewritten `backend/data/gold_split.yaml`). Development agent: the repo-data check and the selected gate (section "Gate (MKC-537)"). Next: the push, the PR and `Testing`.
+Test agent, 07.12.2026: header switched to MKC-537; the brief's rules and lane A's rulings A-16-1 to A-16-4 copied below; red acceptance tests committed (`3bd7d1c`: 538 insertions, 8 deletions, over 200 lines, to disclose; the one-place scan refined in `f98d304`, the red head; section "Red tests (MKC-537)"; questions 1–7 for the coordinator). The coordinator answered (A-16-5 to A-16-9, copied below). Development agent, 07.12.2026: sub-issues #565 and #566; built test-first, **ready for mutation** (section "Development (MKC-537)"). Ruling A-16-11 (07.12.2026): the three readers left with a repo default now use the resolvers (red test `5130df2`, routing `8f53821`); ready for mutation again. Interim testing rules (the user, 07.12.2026): **no mutation pass** (T-1; the test agent's run was stopped, the coordinator reverted its leftover mutant in `e3_judge.py` and a rewritten `backend/data/gold_split.yaml`). Development agent: the repo-data check and the selected gate (section "Gate (MKC-537)"). Pushed; PR #576 opened 11:27 CET (GitHub `createdAt` 2026-12-07T10:27:53Z), assignee `qamran`, `Closes #537`; #537, #565 and #566 `Testing`. Next: CI and the review.
 
 #### Coordinator rulings (lane brief MKC-537, 07.12.2026)
 
@@ -1231,10 +1231,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 55. Done: MKC-537 red acceptance tests (test agent, `3bd7d1c`, `f98d304`) and the build (development agent, sub-issues #565, #566), ruling A-16-11 included (`5130df2`, `8f53821`).
 56. Not done: the mutation pass (the user's interim rule T-1, 07.12.2026).
 57. Done: the repo-data check (no test writes `backend/data`) and the selected gate (full pytest, section "Gate (MKC-537)").
-58. Next: the push, the PR (assignee `qamran`), #537, #565 and #566 `Testing`; then CI and the review.
+58. Done: pushed (`d3ac377`); PR #576 opened 11:27 CET (GitHub `createdAt` 2026-12-07T10:27:53Z), assignee `qamran`; #537, #565 and #566 `Testing`.
+59. Next: CI on the PR, then the review (Fable).
 
 ## Recent log
 
+- **07.12.2026 11:28** Development agent (MKC-537): pushed `d3ac377`; PR #576 opened 11:27 CET (`createdAt` 2026-12-07T10:27:53Z), assignee `qamran`; #537, #565, #566 `Testing` on project 1. `pr_docs_report.py --base origin/main` exit 0 before the push. Next: CI and the review.
 - **07.12.2026 11:27** Development agent (MKC-537): no mutation pass (interim rule T-1). Repo-data check: no test writes `backend/data` with the default paths (read from the tests; md5 of `backend/data` unchanged over the full run). Full pytest on `20232b1` (`config.py` is shared): `1 failed, 5216 passed, 22 skipped, 32 deselected, 7 warnings in 2904.78s (0:48:24)`; the one failure is the 20 s timing test `test_a_hung_search_does_not_hold_the_interpreters_exit` under load, `2 passed in 3.67s` alone. Lint, mypy, every check script, `check_workflows.py`, markdownlint and the commit check pass. Next: the push and the PR.
 - **07.12.2026 10:22** Development agent (MKC-537, ruling A-16-11): red test `5130df2` (`12 failed`, each the venv path), routing `8f53821` (`load_rules_file`, `gold split --out`, `gold draft --split-file`, `export_items` through `rules_path()` / `split_path()`); row 267, the runbook and the backlog updated. The MKC-537 files `57 passed, 12 skipped`; `tests/gold tests/advisor tests/test_cli*.py` `655 passed`; mypy, ruff clean. **Ready for mutation.** Nothing pushed.
 - **07.12.2026 06:24** Development agent (MKC-508): the coordinator merged `main` (MKC-520, `c059dea`) into the branch as `bc6ba7d` after PR #549 conflicted; design section 18 now runs 248, 249–251 (MKC-520), 258–260 (this ticket). One full gate on `bc6ba7d`: exit 0, pytest `5043 passed, 10 skipped, 32 deselected, 7 warnings in 841.00s`, tier B `38 passed`; commits over 200 lines: `dc63336` 759 lines. Next: the docs-only gate on this commit, the push and the body update.
