@@ -28,7 +28,7 @@ from mkc.extraction.operators import OperatorConfig
 from mkc.extraction.render import RegionOutsidePage, render_region, rendered_from
 from mkc.extraction.segment import segment_document
 from mkc.extraction.tables import extract_tables
-from mkc.extraction.text import TextFields, fields_of, page_lines, read_page
+from mkc.extraction.text import TextFields, page_lines, read_page
 from mkc.harness.blobs import PREFIX, BlobStore
 from mkc.harness.cache import ToolCache
 from mkc.harness.loop import charge
@@ -45,7 +45,9 @@ TABLES_VERSION = "lbs_table.v1"
 
 
 TEXT_READERS: dict[str, Callable[..., TextFields]] = {"new-netz": read_new_netz_page}
-"""`extract_text`'s reader per operator id (MKC-56, decision 232); any other: `read_page`."""
+"""The page reader per operator id (MKC-56, decision 232) of `extract_text`, the region of
+`validate_draft` and `check_draft`, and the footnotes of `read_diagram` (MKC-535, decision
+261); any other operator, or a document hash with no row: `read_page`."""
 
 
 class UnknownDocument(LookupError):
@@ -79,12 +81,16 @@ class DocumentOps:
         self.vision = vision
         """The client of `read_diagram`'s vision call (role `extract_vision`); `execute_run`
         gives it the run's client when it is None (MKC-26)."""
+        self._operator_ids: dict[str, str] = {}
+        """The operator of each document hash looked up so far (MKC-535, ruling A2-16-5); a
+        hash with no document row is not kept, so a later fetch is read with its own reader."""
 
     def with_vision(self, client: ModelClient) -> "DocumentOps":
         """A copy whose `read_diagram` calls `client`."""
         copy = DocumentOps(self.sessions, self.store, get=self.get, operators=self.operators,
                            render_max_dpi=self.render_max_dpi,
                            render_max_pixels=self.render_max_pixels, vision=client)  # fmt: skip
+        copy._operator_ids = self._operator_ids
         return copy
 
     def fetch(self, args: BaseModel, env: ToolEnv) -> dict[str, Any]:
@@ -120,10 +126,7 @@ class DocumentOps:
 
     def extract_text(self, args: BaseModel, env: ToolEnv) -> dict[str, Any]:
         values, pdf = args.model_dump(), self._pdf(env)
-        with self.sessions() as session:
-            doc = document_by_hash(session, str(env.document_hash))
-        reader = TEXT_READERS.get(doc.operator_id if doc else "", read_page)
-        fields = reader(pdf, int(values["page"]), values.get("bbox"))
+        fields = self._reader(env)(pdf, int(values["page"]), values.get("bbox"))
         return fields.model_dump(mode="json", exclude=None if fields.formulas else {"formulas"})
 
     def extract_tables(self, args: BaseModel, env: ToolEnv) -> list[dict[str, Any]]:
@@ -171,7 +174,7 @@ class DocumentOps:
             doc = document_by_hash(session, str(env.document_hash))
             operator_id = doc.operator_id if doc is not None else str(task.get("operator_id"))
             examples = diagram.select_examples(session, operator_id)
-        lines, footnotes = _page_text(pdf, task)
+        lines, footnotes = _page_text(pdf, task, self._reader(env))
         prompt = diagram.load_prompt()
         messages = [
             Message(role="system", content=prompt.system),
@@ -214,7 +217,7 @@ class DocumentOps:
             with self.sessions() as session:
                 item = session.get(Item, env.item_id) if env.item_id is not None else None
                 task = dict(item.task) if item is not None else {}
-        region = validate.read_region(pdf, task)
+        region = validate.read_region(pdf, task, self._reader(env))
         rows = self._cached(env, "extract_tables", {"kind": "lbs"}, TABLES_VERSION,
                             lambda: [r.model_dump(mode="json")
                                      for r in extract_tables(pdf, "lbs")])  # fmt: skip
@@ -295,18 +298,33 @@ class DocumentOps:
         cache.put("extract_legend", {}, digest, legend.model_dump(mode="json"))
         return legend
 
+    def _reader(self, env: ToolEnv) -> validate.Reader:
+        """The page reader of the document's operator (`TEXT_READERS`), its operator looked up
+        once per document hash; `read_page` for a hash with no document row."""
+        digest = str(env.document_hash)
+        if digest not in self._operator_ids:
+            with self.sessions() as session:
+                doc = document_by_hash(session, digest)
+            if doc is None:
+                return read_page
+            self._operator_ids[digest] = doc.operator_id
+        return TEXT_READERS.get(self._operator_ids[digest], read_page)
+
     def _pdf(self, env: ToolEnv) -> bytes:
         if env.document_hash is None:
             raise UnknownDocument("the item has no document hash")
         return self.store.get(PREFIX + env.document_hash)
 
 
-def _page_text(pdf: bytes, task: dict[str, Any]) -> tuple[list[str], list[str]]:
-    """The text lines and footnotes of the item's region (its task's page and bbox)."""
+def _page_text(
+    pdf: bytes, task: dict[str, Any], reader: validate.Reader = read_page
+) -> tuple[list[str], list[str]]:
+    """The text lines of the item's region (its task's page and bbox) and the footnotes
+    `reader`, the operator's own text reader, finds there (MKC-535, decision 261)."""
     page = task.get("page")
     if not isinstance(page, int):
         return [], []
     bbox = task.get("bbox")
     region = tuple(float(v) for v in bbox) if isinstance(bbox, list) and len(bbox) == 4 else None
     lines = page_lines(pdf, page, region)  # type: ignore[arg-type]
-    return [ln.text for ln in lines], fields_of(lines).footnotes
+    return [ln.text for ln in lines], reader(pdf, page, region).footnotes

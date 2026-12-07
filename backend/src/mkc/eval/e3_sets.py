@@ -28,7 +28,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from mkc.advisor.facts import FACT_KEYS, SiteFacts
 from mkc.reference.lbs import is_valid_code
 
-OPERATORS = ("stromnetz-berlin", "sachsennetze")
+OPERATORS = ("stromnetz-berlin", "sachsennetze", "new-netz")
+"""Every operator of `operators.yaml` (MKC-535, decision 262). An operator without a set file
+in `eval/e3/` has no set yet: NEW Netz's comes with MKC-365."""
 SETS_DIR = Path(__file__).resolve().parents[4] / "eval" / "e3"
 
 _STRICT = ConfigDict(frozen=True, extra="forbid")

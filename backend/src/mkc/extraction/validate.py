@@ -25,7 +25,7 @@ Warnings (a review flag): `root_count` for two or more meters at the grid connec
 
 import io
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import product
 from typing import Any
@@ -36,7 +36,7 @@ from pydantic import ValidationError
 from mkc.extraction.diagram import KIND_WORDS
 from mkc.extraction.draft import MesskonzeptDraft, Meter
 from mkc.extraction.legend import Legend, fold
-from mkc.extraction.text import fields_of, page_lines
+from mkc.extraction.text import TextFields, page_lines, read_page
 from mkc.reference.lbs import LbsStructure, fits, is_valid_code
 
 SUBSCRIPT = 0.8
@@ -50,6 +50,9 @@ _DIRECTION = {"Bezug": "Verbrauch", "sVE": "Verbrauch", "Einspeisung": "Erzeugun
               "Erzeugung": "Erzeugung", "Zweirichtung": "Verbrauch & Erzeugung"}  # fmt: skip
 """A meter's direction in the Codeliste's words, by its purpose; else by its directions."""
 ANY_DIRECTION = ("Verbrauch", "Erzeugung", "Verbrauch & Erzeugung")
+
+Reader = Callable[..., TextFields]
+"""A page's text reader, `(pdf, page, bbox) -> TextFields` (`read_page` or an operator's)."""
 
 
 @dataclass(frozen=True)
@@ -68,15 +71,17 @@ def finding(code: str, message: str, **fields: Any) -> dict[str, Any]:
 # --- the region -----------------------------------------------------------------------------
 
 
-def read_region(pdf: bytes, task: dict[str, Any]) -> Region:
-    """The item's region (its task's page and bbox); an empty region without a page."""
+def read_region(pdf: bytes, task: dict[str, Any], reader: Reader = read_page) -> Region:
+    """The item's region (its task's page and bbox); an empty region without a page. The
+    stated codes are `reader`'s, the operator's own text reader (MKC-535, decision 261); the
+    lines are the page's, so the diagram's labels stay in them."""
     page = task.get("page")
     if not isinstance(page, int):
         return Region((), ())
     raw = task.get("bbox")
     bbox = tuple(float(v) for v in raw) if isinstance(raw, list) and len(raw) == 4 else None
     lines = page_lines(pdf, page, bbox)  # type: ignore[arg-type]
-    stated = tuple(s.code for s in fields_of(lines).stated_lbs)
+    stated = tuple(s.code for s in reader(pdf, page, bbox).stated_lbs)
     texts = [ln.text for ln in lines] + join_words(_words(pdf, page, bbox))  # type: ignore[arg-type]
     return Region(tuple(texts), stated)
 
