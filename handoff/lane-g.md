@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 01:32
+**Last updated:** 07.12.2026, 02:44
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -107,6 +107,11 @@ Hand mutants on the build head `88339953`, in `scripts/check_workflows.py`, one 
 - **Runs on the real code** from `backend/`: the gap file alone `10 passed in 0.74s`; every `tests/test_workflow_checks_*.py` file plus `tests/test_docs_520.py` and `tests/test_restore_test_60_dev.py`: `260 passed in 12.56s`; `python scripts/check_workflows.py` exits 0; ruff check and format pass on the gap file.
 - **No bug found** in production code. No production file changed.
 
+#### Gate and PR (MKC-520, development agent)
+
+- **Merge of `main`:** the coordinator merged `main` (PR #534) into the branch as `9b414a13` (07.12.2026 02:43:42), no conflicts.
+- **Docs-fresh pass (02:44; markdownlint on this file then fixed a duplicate "In progress" heading in the MKC-60 history and a double blank line):** every doc line the branch touched re-read against the head. Fixed: the backlog's MKC-520 rulings line now names G-9 to G-12; rows 249 and 250 name the mutation pass's gap file `test_workflow_checks_520_mutation.py`. The rest matches the code: the runbook section (items 3 and 5), rows 221, 228, 229, 249–251, this file.
+
 #### Pinned interfaces (MKC-520; the development agent may change one with a reason in the PR body)
 
 - Every refusal of the restore workflow names `restore-test.yml`; a cron refusal also contains `cron`. Every refusal of the gate job names `'eval-gate'`.
@@ -115,8 +120,8 @@ Hand mutants on the build head `88339953`, in `scripts/check_workflows.py`, one 
 
 ## Next steps
 
-1. MKC-520: built and green; the mutation pass is done (20 tried, 17 killed, 3 survived, all three closed by gap tests).
-2. Then, when the coordinator grants the gate slot: docs-fresh pass, `bash scripts/pre_pr.sh` once, PR body, push, PR, #520 to `Testing`.
+1. MKC-520: built and green; the mutation pass is done (20 tried, 17 killed, 3 survived, all three closed by gap tests). Lane G holds the gate slot (the coordinator, 07.12.2026).
+2. `bash scripts/pre_pr.sh` once, the lane-file commit recording the gate, the docs-only gate, push, PR (`Closes #520`), #520 to `Testing`, then the lane-file follow-up.
 
 ## MKC-60 history (wave 14; PR #517 merged 06.12.2026 17:03 as `77b7d25`)
 
@@ -172,7 +177,7 @@ The coordinator's rulings after the build (06.12.2026):
 - **G15.** The `-m docker` marker instead of an env switch is accepted.
 - **G16.** The edits outside G7 are confirmed: `backend/pyproject.toml` (`addopts`, `markers`), the `test_guards.py` assertion, ADR 003's line, design row 24 and the pointers to 228, `scripts/fetch_latest_dump.py`.
 
-### In progress
+### In progress (MKC-60, then)
 
 #### MKC-60 (`#60`, `Testing`; red head `9e14f522`; built; mutation pass done on `aaa52209`; PR open)
 
@@ -234,7 +239,6 @@ Hand mutants on the build head `aaa52209`, one at a time: apply, run the three M
 - **Gap tests** (`backend/tests/test_restore_test_60_mutation.py`, green on the real code; each checked red on its mutant): the greatest dump name is downloaded and junk names are ignored and never printed (kills M3, also M2, without Docker); a missing table with minimum 0 fails `MISSING` (kills M6 without Docker); a psql `CONTEXT` line of another shape is hidden (kills M9).
 - **Runs on the real code** from `backend/`: the four MKC-60 files: `75 passed, 7 deselected in 15.43s`; with `-m docker`: `7 passed, 75 deselected in 18.23s`; the gap file alone: `3 passed in 3.65s`; ruff check and format pass on it.
 - **No bug found** in production code. No production file changed.
-
 
 ## MKC-497 history (wave 13; PR #504 merged 06.12.2026 10:49 as `211cbe2`)
 
