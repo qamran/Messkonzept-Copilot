@@ -118,7 +118,8 @@ export type Incomplete = {
   notRun: number
   /** Cases a limit stopped, or a stopped run never finished (E9's `failure`). */
   stopped: number
-  /** The notes on a spend cap or on what was not run (E4's and E6's `max_eur` notes). */
+  /** The notes on a spend cap, on what was not run (E4's and E6's `max_eur` notes) and on an
+   * operator with no set yet (E3, MKC-535; MKC-572.1). */
   notes: string[]
 }
 
@@ -133,7 +134,7 @@ export function incomplete(report: Record<string, unknown>): Incomplete {
   }).length
   const notes = (Array.isArray(report.notes) ? report.notes : []).filter(
     (note: unknown): note is string =>
-      typeof note === 'string' && (note.startsWith('max_eur ') || /not run/i.test(note)),
+      typeof note === 'string' && (note.startsWith('max_eur ') || /not run|no set yet/i.test(note)),
   )
   return { notRun, stopped, notes }
 }

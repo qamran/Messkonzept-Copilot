@@ -42,6 +42,11 @@ def dim() -> int:
 
 @pytest.fixture
 def why(database_env: URL, monkeypatch: pytest.MonkeyPatch, dim: int) -> Iterator[WhyApp]:
+    """MKC-572.1 (ruling C-16-13): the searches run under `FOUND_DEADLINE`, not the default
+    6 s a busy machine's search may outlast; nothing hangs here, so it is setup, not a bound."""
+    from tests.rag.test_legal_reasons_deadline import ENV, FOUND_DEADLINE
+
+    monkeypatch.setenv(ENV, str(FOUND_DEADLINE))
     yield from build_app(database_env, monkeypatch, dim)
 
 
@@ -190,3 +195,27 @@ def test_the_session_stays_usable_after_a_database_error_while_quoting(
         )
         assert reasons.status == "unavailable"
         assert session.execute(text("select 1")).scalar() == 1
+
+
+@pytest.mark.parametrize(
+    "test",
+    [
+        test_the_recommendation_quotes_up_to_legal_k_passages,
+        test_the_recommendation_shows_a_flagged_passage_flagged,
+    ],
+    ids=lambda test: test.__name__.removeprefix("test_").removeprefix("_"),
+)
+def test_the_found_tests_hold_on_a_busy_machine(
+    test: Any, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-572.1 (ruling C-16-13): a test here that expects `found` through the route checks
+    the search, not the machine's speed: every search it makes has a deadline above
+    `BUSY_SEARCH`. Red under the default 6 s deadline."""
+    from tests.busy_machine import run_as_test
+    from tests.rag.test_legal_reasons_deadline import BUSY_SEARCH, record_deadlines
+
+    with monkeypatch.context() as busy:
+        deadlines = record_deadlines(busy)
+        run_as_test(test, request)
+    assert deadlines, "the test searched"
+    assert min(deadlines) > BUSY_SEARCH, f"deadlines {deadlines}: a busy machine outlasts them"
