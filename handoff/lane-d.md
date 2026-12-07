@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 04:40
+**Last updated:** 07.12.2026, 04:53
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: red acceptance tests committed (four commits; see "Red tests (MKC-57)": `40 failed, 15 passed`). Development agent: three sub-issues (see "Sub-issues (MKC-57, development agent)"); built, every red test green, two of the test agent's files changed for ruling D-57-12 (see "Built (MKC-57, development agent)"). Next: the test agent's mutation pass (about 20 mutants, D-57-7), then the gate when the coordinator grants the slot. Test agent: mutation pass done at `29ff6cc` (29 mutants: 24 killed by the existing tests, 4 killed only by the new gap tests, 1 equivalent; see "Mutation pass (MKC-57)"). Next: the gate slot.
+- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: red acceptance tests committed (four commits; see "Red tests (MKC-57)": `40 failed, 15 passed`). Development agent: three sub-issues (`#541` to `#543`); built, every red test green, two of the test agent's files changed for ruling D-57-12 (see "Built (MKC-57, development agent)"). Test agent: mutation pass done (29 mutants, 24 killed, 4 by the gap tests, 1 equivalent). The coordinator merged `main` (PR #540) at `017698e` and granted the gate slot. Next: the full gate, then the PR.
 
 ### Coordinator rulings (lane brief MKC-57, 07.12.2026)
 
@@ -843,10 +843,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-57: when the coordinator grants the gate slot: the docs-fresh pass, one gate, the PR body checked with `--body`, push, PR, `#57` and `#541` to `#543` to `Testing`.
+1. MKC-57: the full gate (`bash scripts/pre_pr.sh`, lane D holds the slot), then the lane-file commit recording it, the docs-only gate, the PR body checked with `--body`, push, PR (`Closes #57`), `#57` and `#541` to `#543` to `Testing`, the lane-file follow-up, the docs-only gate, push, body update and `--pr`.
 
 ## Recent log
 
+- **07.12.2026 04:53** Development agent: MKC-57: the coordinator granted the gate slot and merged `main` (PR #540) into the branch at `017698e` (07.12.2026 04:52; the runbook's appended sections kept, MKC-55's then MKC-57's; design rows 246–248 then 255–257). Checked: no conflict marker; the MKC-57 runbook section and rows 255–257 are as built. Docs-fresh pass: markdownlint MD033 fixed (row 256's `<stem>-` and the runbook's failed-source message now in code spans); rows 255 and 256 name `test_corpus_57_mutation_gaps.py`; every other doc line the branch touched (runbook MKC-49 line and MKC-57 section, rows 79 and 255–257, ADR 004, the backlog's entry) re-read against the head. Next: the full gate.
 - **07.12.2026 04:40** Test agent: MKC-57: mutation pass at `29ff6cc`: 29 mutants, 24 killed by the existing tests, 4 by the gap tests in `test_corpus_57_mutation_gaps.py` (M14, M18, M25, M27), 1 equivalent (M13); all twenty files `206 passed in 12.31s`; no bug found. Next: the gate slot.
 - **07.12.2026 04:31** Development agent: MKC-57: rulings D-57-13 to D-57-17 copied; row 79 points to 256 (D-57-15), row 256 lists the limits (D-57-14), the MKC-49 runbook line names the laws that load (D-57-16). Docs only. Next: the test agent's mutation pass.
 - **07.12.2026 04:25** Development agent: MKC-57: built; ready for mutation (`efbfc4e` and this record). Every red test green; the test agent's `test_corpus_57_fetch.py` and `test_corpus_57_sources.py` changed for ruling D-57-12 (`eeg-3` dropped). Counts in "Built (MKC-57, development agent)". Next: the test agent's mutation pass.
