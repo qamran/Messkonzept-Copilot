@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 01:11
+**Last updated:** 07.12.2026, 01:13
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -78,6 +78,7 @@ The coordinator's answers to the test agent's questions (07.12.2026):
 
 - **No sub-issues:** items 1, 2 and 4 are rules in one check script (`scripts/check_workflows.py`) with shared tests, items 3 and 5 are lines in one runbook section and design row 228; none ships or is reviewed alone (the PR body says so).
 - **Development agent's red tests** (`backend/tests/test_workflow_checks_520_dev.py`, for G-6, G-8 and gaps found while building): a workflow-level `defaults: run: shell:` in `ci.yml` (block and flow style) is refused naming `'eval-gate'`; a gate line continued on the next line with `|| true` is refused; the cron (G-8, read as: minute, hour and day one number each, the day 1–28, the month `*` or `1-12`, the weekday `*`) refuses `0 0 29 * *`, `0 0 30 * *`, `0 0 31 * *`, a weekday (`17 5 3 * 1`, `17 5 3 * 1-5`, `17 5 * * 1`), a daily `17 5 * * *`, a month restriction (`17 5 3 2 *`, `17 5 3 1-6 *`), a list or a step (`17 5 1,15 * *`, `*/5 5 3 * *`, `17 */2 3 * *`); `17 5 28 * *`, `0 0 1 1-12 *`, `59 23 3 * *` pass; the script line continued on the next line (`&& curl ...`) is refused; a `shell:` override on the restore step, job `defaults` or workflow `defaults` is refused. Red run (01:11): `19 failed, 4 passed in 1.31s`.
+- **Items 1, 2, 4 built** (`scripts/check_workflows.py`): `_run_command` reads a step's whole `run:` (a block scalar, or a plain scalar with its deeper continuation lines); the restore script step must run exactly `bash scripts/restore_test.sh`; no `shell:` anywhere in `restore-test.yml`; the read link only in the script step's `env:` (not the job's, not another step's); `_monthly_cron_problem` (G-8); the gate job: no `needs:`, no `shell:` (step, job or top-level `defaults`, G-6), no `|` in the gate's command. The old "must not be masked" rule is replaced by the exact-command rule. Run (01:13) on the three MKC-520 files: `6 failed, 59 passed in 3.13s` (the 6 are the docs tests, items 3 and 5, next). `tests/test_workflow_checks_*.py` and `tests/test_restore_test_60*.py`: `260 passed, 7 deselected in 19.41s`. `python scripts/check_workflows.py` exits 0 on the head's workflows.
 
 #### Pinned interfaces (MKC-520; the development agent may change one with a reason in the PR body)
 
