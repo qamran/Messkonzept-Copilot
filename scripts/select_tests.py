@@ -21,11 +21,16 @@ Rules, for each changed file (paths from the repo root, as `git diff` prints the
   imports inside a function, `importlib.import_module("mkc....")` with a literal, an
   f-string literal prefix such as `f"mkc.eval.{name}"` (every module under it) and a
   string naming a module, such as a monkeypatch target, count; so does a module-level
-  string constant passed by name). Text counts too (G-570-13): a test or helper whose
-  text names a module's dotted name (`mkc.rag.excerpt`) or path (`mkc/rag/excerpt`)
-  anywhere, strings and subprocess code included, depends on it. A test that calls
-  `import_module` with anything else, a test that globs or walks `src/`, and the always-list
-  ALWAYS (the repo-wide guards) run on every `mkc` change.
+  string constant passed by name). Text counts too (G-570-13, as built per G-570-18): a
+  test or helper whose text holds `mkc` followed by `.name` or `/name` parts (a dotted name
+  or a forward-slash path, in code, strings or subprocess code) depends on the longest
+  module those parts name (MODULE_TEXT). A scanner is a test file holding the quoted token
+  `"src"` or `'src'` and `.glob(`, `.rglob(` or `walk(` (SCANS_SRC, GLOBS). Scanners, the
+  always-list ALWAYS (the repo-wide guards) and a test that calls `import_module` with
+  anything else run on every `mkc` change. Accepted known limits (G-570-18; `backend-full`
+  runs before every review): `src` only inside a longer path string, `mkc.__file__`,
+  `iterdir(`, `git ls-files`, backslash paths, the parent packages of a text dependency,
+  the submodule in a `from mkc.x import y` string, computed names.
 - A changed test module selects itself and its importers; a changed helper under `tests/`
   selects its importers. A deleted file is never printed.
 - A `conftest.py` that imports a changed module selects every test under its folder (the
