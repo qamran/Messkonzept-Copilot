@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 09:17
+**Last updated:** 07.12.2026, 09:38
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -157,7 +157,7 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 - **Tried 10, killed 4, survived 6: 5 equivalent, 1 that does not matter.** No gap test.
 - Killed: P6 no placeholder for a backslash outside quotes nor for the escaped character (`1 failed`); P7 no placeholder for an opening quote nor inside single quotes (`6 failed`); P8 no placeholder for an opening quote nor inside double quotes (`7 failed`); P9 the placeholder is `&` (`7 failed`).
 - Equivalent (5), each `405 passed`: P1 no placeholder for the escaped character; P2 none inside single quotes; P3 none for an opening quote; P4 none for a backslash outside quotes; P5 none inside double quotes (substitutions only). Each separation is made twice: a backslash and the character it escapes, or the opening quote and the quoted text or closing quote, each leave an `x`, so dropping one of the two never puts two control characters side by side. The paired mutants P6 to P8 drop both and are killed.
-- Survived, does not matter (1): P10 the backslash's placeholder is a digit (`405 passed`). A placeholder can never make an `&`, so it can't create `&&`; a digit can only complete `[n]>&` into a dup (`>&\1` is accepted, which the shell also reads as `>&1`; `>&\ ` is accepted, which stops the build with a bad file descriptor). No false pass, so no gap test.
+- Survived, does not matter (1): P10 the backslash's placeholder is a digit (`405 passed`). A placeholder can never make an `&`, so it can't create `&&`; a digit can only complete `[n]>&` into a dup (`>&\1` is accepted, which the shell also reads as `>&1`; `>&\` then a blank is accepted, which stops the build with a bad file descriptor). No false pass, so no gap test.
 - Seen on the real code: `>&\1` (an escaped digit after `>&`) is refused, though the shell reads it as `>&1`. A harmless over-refusal; not pinned.
 
 #### For the status doc (MKC-507)
@@ -1069,6 +1069,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 09:38** Development agent (MKC-507): lane G holds the gate slot; `main` unchanged (`26995043`). Full gate on `3f0d3dd1`: pytest `== 5449 passed, 10 skipped, 32 deselected, 7 warnings in 1102.90s (0:18:22) ===`, LangGraph tier B `38 passed in 55.84s`, but `pre-PR gate FAILED: docs: markdownlint` (MD038 on this file's G-23 mutation record, a code span with a trailing blank). Fixed here; docs-fresh pass: the backlog's round 2 sentence has the G-23 mutation result; row 253 (3) and the runbook line match the head. Next: the full gate again on this commit (code changed since the last fully passing gate).
 - **07.12.2026 09:17** Test agent (MKC-507): mutation pass on G-23's placeholders (`03a889e9`): 10 tried, 4 killed, 5 equivalent (each separation is made twice), 1 survivor that does not matter (P10); no gap test. Container tests `405 passed`. No production change. Not pushed.
 - **07.12.2026 09:10** Development agent (MKC-507): review round 2 docs: row 253 (3) and the runbook line say how operators are read (G-23); the backlog's "As built" line and this file's "Review round 2" section. Ready for the test agent's short mutation pass.
 - **07.12.2026 09:10** Development agent (MKC-507): review round 2: G-23 built (`_shell_control` keeps a quote, a quoted character, a backslash and an escaped character as a plain `x` instead of dropping them, so operators are read as they stand: `&""&` is a single `&`); `test_check_containers_507_review2.py` `14 failed, 17 passed` before, `31 passed` after; every container test file `405 passed`.
