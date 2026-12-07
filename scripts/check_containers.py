@@ -375,7 +375,10 @@ def backend_problems(root: Path) -> list[str]:
                      "(Debian's security updates, before the image is scanned)")
     # MKC-507 (G-11): APT_CONFIG points apt at another config file, which can make the upgrade
     # simulate; any ENV, ARG or RUN of the runtime stage that names it fails (fail closed).
-    if runtime is not None and APT_CONFIG_LINE.search(_join_continuations(runtime)):
+    # G-21: read after the shell's quote removal (quotes and backslashes dropped), so
+    # `APT_'CONFIG'` and `APT_\CONFIG` are the name too.
+    unquoted = re.sub(r"[\\'\"]", "", _join_continuations(runtime or ""))
+    if runtime is not None and APT_CONFIG_LINE.search(unquoted):
         found.append(f"{rel}: the runtime stage must not set APT_CONFIG (ENV, ARG, export or an "
                      "assignment in a RUN): another apt config can make the upgrade simulate")
     found += _ignore_problems(

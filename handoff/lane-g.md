@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 08:03
+**Last updated:** 07.12.2026, 08:04
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -1032,6 +1032,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 08:04** Development agent (MKC-507): review round 1: G-21 built (G-11's check reads the runtime stage after quote and backslash removal, so `APT_'CONFIG'` is the name); review file `152 passed`, every container test file `365 passed`.
 - **07.12.2026 08:03** Development agent (MKC-507): review round 1: G-18 built (`_shell_control`: a RUN with unquoted `||`, `|`, `;`, a single `&`, `(`, `)`, a backtick or `$(` is not read as the apt RUN; a backtick or `$(` in double quotes counts, `2>&1` does not, `&>` does, G-22); review file `9 failed, 143 passed` (G-21 left), earlier container tests `213 passed in 1.66s`.
 - **07.12.2026 08:02** Development agent (MKC-507): review round 1: G-19 and G-20 built (`_refused_flag`'s sense word may be empty; `--download`, `--fix-missing`, `-m`, `--ignore-missing` and `APT::Get::Fix-Missing` refused); the review file's G-19/G-20 tests pass, earlier container tests `213 passed in 1.58s`.
 - **07.12.2026 07:31** Development agent (MKC-507): docs-only gate on `7e14dcaa` passed; pushed; the PR opened at 07:31 (assignee `qamran`); `pr_docs_report.py --pr` exit 0; #507 and #550 to #553 in `Testing`. Next: docs-only gate on this commit, push, body update.
