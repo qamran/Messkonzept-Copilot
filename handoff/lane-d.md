@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 05:53
+**Last updated:** 07.12.2026, 05:54
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -853,10 +853,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-57: review round 1 fixes (rulings D-57-18 to D-57-21), test-first; then the test agent's short mutation pass (about 8); then the gate (slot after lane A), push, body update, review round 2.
+1. MKC-57: the test agent's short mutation pass (about 8) on the review round 1 fixes; then the gate (slot after lane A), push, body update, review round 2.
 
 ## Recent log
 
+- **07.12.2026 05:54** Development agent: MKC-57: review round 1 fixes built (`8281011` red, `e9b7e24` code, `c7428b1` docs); `tests/rag`: `570 passed, 2 deselected, 4 warnings in 55.66s`; ruff, format and mypy clean. Ready for the test agent's short mutation pass (about 8) on `_checked_host`, the wider `except` in `fetch` and the whole-word lookarounds in `_PARAGRAPH_REF`.
 - **07.12.2026 05:51** Development agent: MKC-57: review round 1 FAIL (PR #547 comment 7472119206; `#57` back to `In progress`); rulings D-57-18 to D-57-21 copied; the old lines listing `eeg-3` as chosen struck. Red tests `backend/tests/rag/test_corpus_57_review_fixes.py` (D-57-18 to D-57-20): `14 failed, 8 passed`. Next: the fixes.
 - **07.12.2026 05:30** Development agent: MKC-57: the coordinator's docs-drift pass on PR #547 found one line: design row 79 lacked the full stop before "Extended by decision 256"; fixed (text only). Next: the docs-only gate, push, body update, `--pr`.
 - **07.12.2026 05:27** Development agent: MKC-57: the docs-only gate on `cf72f01` passed (pytest carried from `41b7aba`); the PR body checked with `--body` (exit 0; scrub `left: 0`); pushed; PR #547 opened 07.12.2026 05:27 (GitHub `createdAt` 2026-12-07T04:27:03Z), assignee `qamran`, `Closes #57`; `#57` and `#541` to `#543` to `Testing`; `pr_docs_report.py --pr 547`: exit 0. Next: CI, the coordinator's docs-drift pass, the review.
