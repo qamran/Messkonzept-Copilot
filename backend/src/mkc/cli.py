@@ -144,12 +144,19 @@ def _release(sessions: sessionmaker[Session], run_id: int, owner: str) -> None:
 def _released_on_error(run_id: int, owner: str | None) -> Iterator[None]:
     """After an inline lease's commit: any error until the command ends releases `owner`'s
     lease, also one before `_process`'s own `try` (MKC-487, decision 204). Releasing twice is
-    harmless: only the owner's lease is freed."""
+    harmless: only the owner's lease is freed. A release that fails never replaces the error
+    that ended the command: it goes to stderr and onto that error as a note (MKC-508,
+    decision 260)."""
     try:
         yield
-    except BaseException:
+    except BaseException as error:
         if owner is not None:
-            _release(_sessions(), run_id, owner)
+            try:
+                _release(_sessions(), run_id, owner)
+            except Exception as failed:
+                note = f"releasing run {run_id}'s lease ({owner}) failed: {failed!r}"
+                typer.echo(note, err=True)
+                error.add_note(note)
         raise
 
 
