@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 16: MKC-570 light CI and local tests; MKC-507, MKC-520, MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 11:57
+**Last updated:** 07.12.2026, 11:58
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -82,6 +82,7 @@ Red run: recorded by the last red commit (the docs pins).
 
 ## Recent log (MKC-570)
 
+- **07.12.2026 11:58** Test agent: red tests for the gate, `check_pre_pr.py`, the `PRE_PR_FULL` trap and `pr_docs_report.py` (`test_pre_pr_570.py`, `test_pr_docs_report_570.py`).
 - **07.12.2026 11:57** Test agent: red tests for the `ci.yml` rules (`test_workflow_checks_570.py`).
 - **07.12.2026 11:57** Test agent: lane file switched to MKC-570; red tests for the selector (`test_select_tests_570.py`).
 
