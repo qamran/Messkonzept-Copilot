@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 16: MKC-570 light CI and local tests; MKC-507, MKC-520, MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 12:18
+**Last updated:** 07.12.2026, 12:23
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -92,6 +92,7 @@ Red run (test agent, 07.12.2026; red commits `d22cba21`, `9ee210d6`, `b4a1b2c3`,
 
 ## Recent log (MKC-570)
 
+- **07.12.2026 12:23** Development agent: `scripts/select_tests.py` (MKC-570.1): the selector's tests green (`74 passed`). On the real tree `backend/src/mkc/backup.py` selects 4 test modules (2 import it, 2 use a non-literal `import_module`), `scripts/check_workflows.py` 31. Next: `ci.yml` and `check_workflows.py` (MKC-570.2).
 - **07.12.2026 12:18** Development agent: red tests for G-570-7 and G-570-8 (`test_select_tests_570_rulings.py`, `test_workflow_checks_570_rulings.py`): `8 failed, 26 errors` (the errors: "scripts/select_tests.py is missing"). Next: the selector (MKC-570.1).
 - **07.12.2026 12:16** Development agent: rulings G-570-6 to G-570-10 copied in; sub-issues MKC-570.1 to MKC-570.4 (#577 to #580) created, on the board `In progress`, linked to #570, assigned to `qamran`. Next: red tests for G-570-7 and G-570-8.
 - **07.12.2026 12:07** Test agent: the real-tree selector test reads import lines only (its own text named `mkc.backup`); the mutation pin also accepts a pointer to MKC-572; red run again `43 failed, 10 passed, 43 errors`. Next: the development agent.
