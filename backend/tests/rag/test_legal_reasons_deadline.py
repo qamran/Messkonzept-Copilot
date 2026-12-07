@@ -524,8 +524,28 @@ def test_a_match_still_searches(app: WhyApp, monkeypatch: pytest.MonkeyPatch) ->
 
 BUSY_SEARCH = 6.5
 """MKC-538 (ruling C-16-8): how much longer the search itself (the worker's session, the
-concepts, the retrieval) takes on a busy machine; above the 3 s deadlines and the default 6 s
-deadline under which the tests that expect `found` ran. Nothing hangs in those tests."""
+concepts, the retrieval) may take on a busy machine; above the 3 s deadlines and the default
+6 s deadline under which the tests that expect `found` ran (the red run slowed the search by
+this much for real). Nothing hangs in those tests."""
+
+
+def record_deadlines(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """MKC-538 (ruling C-16-11): records the deadline each legal reasons search is given,
+    through the route (`mkc.advisor.api`) or a direct call (`mkc.rag.answer`). No wait: a
+    test that expects `found` finishes as soon as the answer is there."""
+    import mkc.advisor.api
+    import mkc.rag.answer
+
+    real = mkc.rag.answer.legal_reasons_within
+    deadlines: list[float] = []
+
+    def recorded(*args: Any, deadline: float, **kwargs: Any) -> Any:
+        deadlines.append(deadline)
+        return real(*args, deadline=deadline, **kwargs)
+
+    monkeypatch.setattr(mkc.rag.answer, "legal_reasons_within", recorded)
+    monkeypatch.setattr(mkc.advisor.api, "legal_reasons_within", recorded)
+    return deadlines
 
 
 @pytest.mark.parametrize(
@@ -541,13 +561,14 @@ deadline under which the tests that expect `found` ran. Nothing hangs in those t
 def test_the_found_tests_hold_on_a_busy_machine(
     test: Any, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """MKC-538 (ruling C-16-8): a test that expects `found` checks the search, not the
-    machine's speed. A busy machine slows the search inside the deadline (`BUSY_SEARCH`); the
-    test must still pass. Red while its deadline is one a slow search outlasts."""
-    import mkc.rag.answer
-    from tests.busy_machine import run_as_test, slow_down
+    """MKC-538 (rulings C-16-8 and C-16-11): a test that expects `found` checks the search,
+    not the machine's speed: every search it makes has a deadline above `BUSY_SEARCH`, what a
+    busy machine's search may take. Red while its deadline is one a slow search outlasts. The
+    test runs at full speed; it only records the deadlines (`record_deadlines`)."""
+    from tests.busy_machine import run_as_test
 
     with monkeypatch.context() as busy:
-        slowed = slow_down(busy, mkc.rag.answer, "find_legal_reasons", BUSY_SEARCH)
+        deadlines = record_deadlines(busy)
         run_as_test(test, request)
-    assert slowed, "the busy machine slowed the search"
+    assert deadlines, "the test searched"
+    assert min(deadlines) > BUSY_SEARCH, f"deadlines {deadlines}: a busy machine outlasts them"

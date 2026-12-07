@@ -48,6 +48,7 @@ from tests.rag.test_legal_reasons_deadline import (
     HangingEmbedder,
     decisions,
     post,
+    record_deadlines,
     spy_on_slots,
     timed,
 )
@@ -375,7 +376,11 @@ def test_a_failed_submit_frees_its_slot(app: WhyApp, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(answer, "_pool", Refusing())
     for _ in range(answer.SEARCH_WORKERS + 1):
         legal = answer.legal_reasons_within(
-            app.engine, SITE_FACTS, embedder=ScriptedEmbedder(app.dim), decisions=None, deadline=3
+            app.engine,
+            SITE_FACTS,
+            embedder=ScriptedEmbedder(app.dim),
+            decisions=None,
+            deadline=FOUND_DEADLINE,
         )
         assert legal.status == "unavailable"
     monkeypatch.setattr(answer, "_pool", real)
@@ -418,16 +423,16 @@ def test_an_error_in_the_search_is_unavailable(
 def test_the_found_tests_hold_on_a_busy_machine(
     test: Any, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """MKC-538 (ruling C-16-8): a test that expects `found` checks the search, not the
-    machine's speed. A busy machine slows the search inside the deadline; the test must still
-    pass. Red while its deadline is one a slow search outlasts."""
-    import mkc.rag.answer
-    from tests.busy_machine import run_as_test, slow_down
+    """MKC-538 (rulings C-16-8 and C-16-11): a test that expects `found` checks the search,
+    not the machine's speed: every search it makes has a deadline above `BUSY_SEARCH`. Red
+    while its deadline is one a slow search outlasts; the test runs at full speed."""
+    from tests.busy_machine import run_as_test
 
     with monkeypatch.context() as busy:
-        slowed = slow_down(busy, mkc.rag.answer, "find_legal_reasons", BUSY_SEARCH)
+        deadlines = record_deadlines(busy)
         run_as_test(test, request)
-    assert slowed, "the busy machine slowed the search"
+    assert deadlines, "the test searched"
+    assert min(deadlines) > BUSY_SEARCH, f"deadlines {deadlines}: a busy machine outlasts them"
 
 
 # --- "ask why" ------------------------------------------------------------------------------------
