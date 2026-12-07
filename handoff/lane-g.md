@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 10:17
+**Last updated:** 07.12.2026, 10:42
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -64,7 +64,7 @@ The coordinator's rulings after review round 1 (PR #554 FAIL, comment 7474307611
 
 ## In progress
 
-### MKC-507 (`#507`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed; PR #554 review round 1 FAIL, fixed; review round 2 FAIL, G-23 built at `fe8aa926`; round 2 fixes pushed, PR #554 in `Testing`; the drift pass saw `3ab8380e` (docs-only gate), the head is now the one after this lane-file commit)
+### MKC-507 (`#507`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed; PR #554 review round 1 FAIL, fixed; review round 2 FAIL, G-23 built at `fe8aa926`; round 2 fixes pushed; review round 3 FAIL (R3-1), G-24 built at `759b1643`; the head is the one after this lane-file commit)
 
 #### Review round 1 (MKC-507, PR #554)
 
@@ -149,7 +149,7 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 
 #### Built, review round 2 (MKC-507, development agent)
 
-- **G-23 (`fe8aa926`):** `_shell_control` keeps each quote, quoted character, backslash and escaped character as a plain `x` (a backtick or `$(` in double quotes stays a backtick), so no two control characters join across them. Review 2 file `31 passed`; every container test file `405 passed`. Docs: row 253 (3), the runbook line, the backlog's "As built" line. The coordinator's answer to the open question: a quoted `"&&"` as plain text stays refused (MKC-494's quote handling unchanged).
+- **G-23 (`fe8aa926`):** `_shell_control` keeps each quote, quoted character, backslash and escaped character as a plain `x` (a backtick or `$(` in double quotes stays a backtick), so no two control characters join across them. Review 2 file `31 passed`; every container test file `405 passed`. Docs: row 253 (3), the runbook line, the backlog's "As built" line. The coordinator's answer to the open question: a quoted `"&&"` as plain text stays refused (MKC-494's quote handling unchanged). Corrected after review round 3 (note 1, G-25): not for every spelling; an escaped quote inside double quotes can hide an `&&` from the quote count, a known limit in row 213 (4).
 
 #### Mutation pass on G-23 (MKC-507, test agent, on `03a889e9`)
 
@@ -157,8 +157,19 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 - **Tried 10, killed 4, survived 6: 5 equivalent, 1 that does not matter.** No gap test.
 - Killed: P6 no placeholder for a backslash outside quotes nor for the escaped character (`1 failed`); P7 no placeholder for an opening quote nor inside single quotes (`6 failed`); P8 no placeholder for an opening quote nor inside double quotes (`7 failed`); P9 the placeholder is `&` (`7 failed`).
 - Equivalent (5), each `405 passed`: P1 no placeholder for the escaped character; P2 none inside single quotes; P3 none for an opening quote; P4 none for a backslash outside quotes; P5 none inside double quotes (substitutions only). Each separation is made twice: a backslash and the character it escapes, or the opening quote and the quoted text or closing quote, each leave an `x`, so dropping one of the two never puts two control characters side by side. The paired mutants P6 to P8 drop both and are killed.
-- Survived, does not matter (1): P10 the backslash's placeholder is a digit (`405 passed`). A placeholder can never make an `&`, so it can't create `&&`; a digit can only complete `[n]>&` into a dup (`>&\1` is accepted, which the shell also reads as `>&1`; `>&\` then a blank is accepted, which stops the build with a bad file descriptor). No false pass, so no gap test.
+- Survived, does not matter (1): P10 the backslash's placeholder is a digit (`405 passed`). A placeholder can never make an `&`, so it can't create `&&` (true for the placeholder, but the deleted `[n]>&n` redirection did join two `&` into `&&`: review round 3, R3-1, fixed by G-24); a digit can only complete `[n]>&` into a dup (`>&\1` is accepted, which the shell also reads as `>&1`; `>&\` then a blank is accepted, which stops the build with a bad file descriptor). No false pass, so no gap test.
 - Seen on the real code: `>&\1` (an escaped digit after `>&`) is refused, though the shell reads it as `>&1`. A harmless over-refusal; not pinned.
+
+#### Review round 3 (MKC-507, PR #554 FAIL, comment 7477872452; rulings G-24, G-25)
+
+- **07.12.2026 10:37** (GitHub 09:37:05Z) Review agent (Fable): FAIL on head `79ef771a`, one finding, R3-1: `_shell_control` deletes each `[n]>&n` / `[n]<&n` redirection before it removes `&&`, so two `&` with a redirection between them read as `&&`. `apt-get update &>&1& true` (and `&2>&1&`, `&<&0&`, `&0<&0&`, `&1>&2&`, `&2>&1>&2&`, `&>&1&>&1&>&1&`, `&>&1&true`, the backslash-newline splits, `A=1&>&1& apt-get upgrade -y`, `apt-get upgrade -y &>&1& true`) passed; in a container the update ran in the background and the upgrade upgraded nothing. Notes 1 to 5 non-blocking.
+- **Rulings (the coordinator, wave 16 brief), copied as written:**
+  - G-24. R3-1: a redirection (`[n]>&n`, `[n]<&n`) between two `&` must keep them apart: replace it with a space instead of deleting it (or an equivalent minimal change). Red tests first for every R3-1 spelling (the reviewer's list, the backslash-newline split, `A=1&>&1& apt-get upgrade -y`, `apt-get upgrade -y &>&1& true`); fix row 253 (3), the runbook line and the lane file's G-23 mutation note.
+  - G-25. Scope stop (the user's "too much time on testing"): round 4 checks only R3-1 and regressions. Round 3 notes 1 (escaped quotes inside an `echo`), 3 (`SHELL ["/bin/true"]`) and 4 (redirection words read as apt's words) go into row 213 (4)'s known limits in one sentence each; note 2 (`<&-` over-refusal) gets one line in row 253 (3). The check guards our own Dockerfile against mistakes, not an attacker. The PR body's "a quoted `"&&"` ... stays refused" and the docstring's `echo` sentence are reworded to be true.
+  - Interim testing rules T-1 to T-4 apply (no mutation pass, selected gate).
+- **Red tests:** `backend/tests/test_check_containers_507_review3.py` (`61575a62`): 14 red (8 update spellings, 2 continuation splits, 4 on the upgrade), 6 round 3 controls and 10 guards green. Red run: `14 failed, 16 passed in 2.14s`, every failure an empty problem list.
+- **Built (`759b1643`):** `_shell_control` turns each redirection into a space, not nothing. Review 3 file `30 passed`; every container test file `435 passed in 14.13s`; `python scripts/check_containers.py` exits 0. The module docstring's `echo` sentence names the escaped-quote limit.
+- **Docs:** row 253 (3) (G-24 and the `<&-` over-refusal), row 213 (4) (notes 1, 3 and 4, one sentence each), the runbook line, the backlog's "As built" line, this file's G-23 notes above. No mutation pass (T-1).
 
 #### For the status doc (MKC-507)
 
@@ -179,7 +190,8 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 3. Review round 2 (Fable): FAIL at 09:03 (R2-1); ruling G-23; red tests in `backend/tests/test_check_containers_507_review2.py`.
 4. G-23 built (`fe8aa926`) and the docs updated; #507 and #552 back to `In progress`. Mutation pass on G-23 done (`3f0d3dd1`). Full gate on `1ec65f4a` passed (`== 5449 passed, 10 skipped, 32 deselected, 7 warnings in 1485.36s (0:24:45) ===`, LangGraph tier B `38 passed in 61.50s (0:01:01)`); `main` unchanged (`26995043`). Docs-only gate on `1066f0e9` passed; pushed; the PR body updated (a "Review round 2" section, the G-23 mutation result, both gates), scrub `left: 0`, `pr_docs_report.py --pr` exit 0; #507 and #552 in `Testing`.
 5. The coordinator's drift pass on `3ab8380e` (docs-only gate passed there) found three stale lines (FOUND): the PR body's line count for `96361f9` (now 569, the gate's count) and two lines of this file; fixed in this lane-file commit, docs-only gate on its head, pushed, PR body updated. #507 stays `Testing`.
-6. Next: review round 3 (Fable) once `gh pr checks` is green on the head after this lane-file commit and the coordinator's drift pass answers NONE.
+6. Review round 3 (Fable): FAIL at 10:37 (R3-1); rulings G-24 and G-25; red tests `61575a62`, fix `759b1643`, docs updated.
+7. Next: the selected gate (T-3), push, PR body update; then review round 4 (R3-1 and regressions only).
 
 ## MKC-520 history (wave 15; PR #539 merged 07.12.2026 05:59 as `c059dea`)
 
@@ -1070,6 +1082,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 10:42** Development agent (MKC-507): review round 3 (FAIL, R3-1): red tests `61575a62` (`14 failed, 16 passed in 2.14s`); G-24 built `759b1643` (`435 passed in 14.13s` on every container test file); docs for G-24 and G-25 (rows 253 (3) and 213 (4), the runbook line, the backlog line, this file). Next: selected gate, push.
 - **07.12.2026 10:07** Development agent (MKC-507): docs-only gate on `1066f0e9` passed; pushed `1066f0e9`; PR body updated (review round 2 section, G-23 mutation result, both gates; scrub `left: 0`; `pr_docs_report.py --pr` exit 0); #507 and #552 in `Testing`. Next: review round 3.
 - **07.12.2026 10:05** Development agent (MKC-507): full gate on `1ec65f4a`: `== 5449 passed, 10 skipped, 32 deselected, 7 warnings in 1485.36s (0:24:45) ===`, LangGraph tier B `38 passed in 61.50s (0:01:01)`, markdownlint `Summary: 0 error(s)`, `pre-PR gate: all steps passed`. Next: docs-only gate, push, PR body update.
 - **07.12.2026 09:38** Development agent (MKC-507): lane G holds the gate slot; `main` unchanged (`26995043`). Full gate on `3f0d3dd1`: pytest `== 5449 passed, 10 skipped, 32 deselected, 7 warnings in 1102.90s (0:18:22) ===`, LangGraph tier B `38 passed in 55.84s`, but `pre-PR gate FAILED: docs: markdownlint` (MD038 on this file's G-23 mutation record, a code span with a trailing blank). Fixed here; docs-fresh pass: the backlog's round 2 sentence has the G-23 mutation result; row 253 (3) and the runbook line match the head. Next: the full gate again on this commit (code changed since the last fully passing gate).
