@@ -59,7 +59,7 @@ def test_model_call_is_a_generation_in_the_run_s_trace(
     assert found[ATTR + "metadata.item_id"] == "3" and found[ATTR + "metadata.step"] == "2"
     assert json.loads(found[ATTR + "metadata.mode"]) == "live"  # metadata values are JSON
     duration_ms = ((span.end_time or 0) - (span.start_time or 0)) / 1_000_000
-    assert 840 <= duration_ms < 850  # the call's latency, plus the time to build the span
+    assert duration_ms == 840  # the call's latency, exactly (MKC-538, decision 274)
     assert not any(key.startswith((ATTR + "input", ATTR + "output")) for key in found)
 
 
