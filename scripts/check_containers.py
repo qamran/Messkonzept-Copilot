@@ -23,6 +23,7 @@
   MKC-507: the upgrade may start with plain `NAME=value` assignments, optionally through `env`
   and more assignments (`DEBIAN_FRONTEND=noninteractive apt-get upgrade -y`); an `env` option
   (`-i`, `-u`, `--`) or an `APT_CONFIG` assignment fails. The other steps take no prefix.
+  MKC-507 (G-11): an `ENV`, `ARG` or `RUN` of the runtime stage that names `APT_CONFIG` fails.
   An `echo` of the text, an upgrade in a `RUN` of its own, an upgrade in the builder only,
   `apt-get install -y upgrade`, or a Dockerfile without the `AS runtime` marker fails.
 - MKC-497: the runtime stage is the Dockerfile's last stage (no `FROM` after it, indented or not):
@@ -71,6 +72,8 @@ NO_INSTALL_SETTINGS = {"apt::get::simulate", "apt::get::download-only", "apt::ge
 UPGRADES = {"upgrade", "dist-upgrade", "full-upgrade"}
 # MKC-507: a plain shell assignment `NAME=value` before the upgrade (or after `env`).
 ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
+# MKC-507 (G-11): an ENV, ARG or RUN instruction (in any case) that names APT_CONFIG.
+APT_CONFIG_LINE = re.compile(r"^(?i:ENV|ARG|RUN)\s.*\bAPT_CONFIG\b", re.M)
 
 
 def _runtime_stage(text: str) -> str | None:
@@ -326,6 +329,11 @@ def backend_problems(root: Path) -> list[str]:
                      "'apt-get upgrade -y' (a real run: no simulate or download-only flag), "
                      "then the postgresql-client-17 install, then 'rm -rf /var/lib/apt/lists/*' "
                      "(Debian's security updates, before the image is scanned)")
+    # MKC-507 (G-11): APT_CONFIG points apt at another config file, which can make the upgrade
+    # simulate; any ENV, ARG or RUN of the runtime stage that names it fails (fail closed).
+    if runtime is not None and APT_CONFIG_LINE.search(_join_continuations(runtime)):
+        found.append(f"{rel}: the runtime stage must not set APT_CONFIG (ENV, ARG, export or an "
+                     "assignment in a RUN): another apt config can make the upgrade simulate")
     found += _ignore_problems(
         BACKEND_DOCKERIGNORE.as_posix(),
         root / BACKEND_DOCKERIGNORE,
