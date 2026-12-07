@@ -2,12 +2,14 @@
 
 Pinned (lane D brief, MKC-392 rulings 4 and 5):
 
-- Item 3: a hung legal-reasons call never holds the interpreter's exit (a pod's shutdown)
-  past a bound. A child process starts one search whose query embedding hangs for `HANG`
-  seconds, gets `unavailable` at its deadline and then ends; it must exit within
-  `EXIT_BOUND` seconds (far below `HANG`, far above an interpreter's start). Today the
-  pool's worker threads are joined at exit, so the child waits out the hang and the red
-  run fails on the child's timeout.
+- Item 3: a hung legal-reasons call never holds the interpreter's exit (a pod's shutdown).
+  A child process starts one search whose query embedding hangs for `HANG` seconds, gets
+  `unavailable` at its deadline and then ends; it must exit while the hang still runs. The
+  hung call prints `RELEASED` when its hang ends, so a child whose exit waited for the call
+  (a joined worker thread) prints it before it exits. MKC-572.1: no bound on the child's
+  wall time (a loaded machine stretched its start past the old 20 s `EXIT_BOUND`); the
+  check is the order of two events, the exit and the hang's end. `EXIT_CAP` only keeps a
+  child that never exits from hanging the test.
 - Item 4: with every search slot taken, `legal_reasons_within` refuses without waiting: no
   embedding call, `unavailable`, in well under `REFUSE_BOUND` seconds. A short blocking wait
   on the slot (`acquire(blocking=True, timeout=0.3)`, MKC-367's surviving mutant) fails it.
@@ -34,9 +36,11 @@ from tests.rag.test_retriever import ScriptedEmbedder
 
 BACKEND = Path(__file__).resolve().parents[2]
 HANG = 60.0
-"""How long the child's query embedding hangs; far above `EXIT_BOUND`."""
-EXIT_BOUND = 20.0
-"""The longest the child may take, start to exit (imports included)."""
+"""How long the child's query embedding hangs. The child must exit before the hang ends: a
+few seconds after the hang starts even on a busy machine, far below `HANG`."""
+EXIT_CAP = 3 * HANG
+"""Only a cap (MKC-572.1): a child that never exits fails here instead of hanging the test.
+A held exit ends after `HANG` and is caught by its `RELEASED` line, not by this cap."""
 REFUSE_BOUND = 0.1
 """A refused search returns well inside this; the survivor's wait was 0.3 s."""
 SITE_FACTS = facts(pv=pv(generation_metered=None), sve=HEAT_PUMP_2)
@@ -61,6 +65,7 @@ CHILD = textwrap.dedent(
         def embed_query(self, query):
             entered.set()
             threading.Event().wait({HANG})
+            print("RELEASED", flush=True)
             raise TimeoutError("released")
 
         def embed(self, texts):
@@ -76,7 +81,7 @@ CHILD = textwrap.dedent(
         deadline=0.2,
     )
     assert legal.status == "unavailable", legal
-    assert entered.wait(5), "the search never reached its embedding"
+    assert entered.wait({HANG}), "the search never reached its embedding"
     print("HUNG", flush=True)
     """
 )
@@ -84,7 +89,6 @@ CHILD = textwrap.dedent(
 
 def test_a_hung_search_does_not_hold_the_interpreters_exit(database_env: URL) -> None:
     env = os.environ | {"DATABASE_URL": database_env.render_as_string(hide_password=False)}
-    start = time.monotonic()
     try:
         done = subprocess.run(
             [sys.executable, "-c", CHILD],
@@ -92,20 +96,19 @@ def test_a_hung_search_does_not_hold_the_interpreters_exit(database_env: URL) ->
             env=env,
             capture_output=True,
             text=True,
-            timeout=EXIT_BOUND,
+            timeout=EXIT_CAP,
         )
     except subprocess.TimeoutExpired as expired:
         out = expired.stdout or b""
         hung = "HUNG" in (out.decode() if isinstance(out, bytes) else out)
-        pytest.fail(
-            f"the child did not exit within {EXIT_BOUND}s (search hung: {hung}): "
-            "a hung legal-reasons call holds the interpreter's exit"
-        )
-    elapsed = time.monotonic() - start
+        pytest.fail(f"the child never exited within the {EXIT_CAP}s cap (search hung: {hung})")
 
     assert done.returncode == 0, done.stderr
     assert "HUNG" in done.stdout, "the child's search never hung, so nothing was proved"
-    assert elapsed < EXIT_BOUND
+    assert "RELEASED" not in done.stdout, (
+        "the child exited only after the hung call ended: a hung legal-reasons call holds the "
+        "interpreter's exit"
+    )
 
 
 def _call_refused(engine: Any, embedder: ScriptedEmbedder) -> tuple[Any, float]:
