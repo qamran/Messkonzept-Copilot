@@ -134,3 +134,9 @@ def test_a_shell_override_on_the_restore_test_is_refused(tmp_path: Path, where: 
         text = _replace(text, "\njobs:\n", "\n" + WORKFLOW_DEFAULTS_SHELL)
     found = _restore_problems(tmp_path, text)
     assert any("shell" in p for p in found), f"{where}: {found}"
+
+
+def test_a_cron_with_non_ascii_digits_is_refused(tmp_path: Path) -> None:
+    cron = chr(0x661) + chr(0x667) + " 5 3 * *"  # Arabic-Indic 17: Python's \d accepts it
+    found = _restore_problems(tmp_path, _with_cron(cron))
+    assert any("cron" in p for p in found), f"{cron!r}: {found}"
