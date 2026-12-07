@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 07.12.2026, 09:26
+**Last updated:** 07.12.2026, 09:36
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-548` (`#548`), the G-17 follow-ups from PR #539 (rows 249 (5) and 250 (4)). `#548` is In progress and assigned to `qamran`. The test agent's red tests are committed, red head `38afd8f` ("Red tests (MKC-548, test agent)" below). No mutation pass (ruling H-16-4). Next: the development agent.
+- `MKC-548` (`#548`), the G-17 follow-ups from PR #539 (rows 249 (5) and 250 (4)). `#548` is In progress and assigned to `qamran`. The test agent's red tests are committed, red head `38afd8f` ("Red tests (MKC-548, test agent)" below). No mutation pass (ruling H-16-4). The development agent is building it ("As built (MKC-548, development agent)" below).
 - `MKC-35` (`#35`) is done: PR #518 was merged on 06.12.2026 at 18:31 (merge commit `053c821`, GitHub `mergedAt` 17:31:58Z). Its record is under "Done: MKC-35 (PR #518)" below.
 - `MKC-486` (`#486`) is done: PR #503 was merged on 06.12.2026 at 09:10 (merge commit `64a81bb`, GitHub `mergedAt` 08:10:26Z). Its record is under "Done: MKC-486 (PR #503)" below.
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
@@ -50,6 +50,17 @@ Lane rulings:
 - H-16-2. Scope 2: tagged keys (`!!str needs:`, a top-level `!!str defaults:`). No live GitHub test is possible here, so fail closed: refuse a tag on any mapping key in `ci.yml` and `restore-test.yml`, outside block scalars, and say so in the row.
 - H-16-3. Scope 3 (other PRs touching `ci.yml`): one line in the runbook. Grants: `scripts/check_workflows.py` and its tests, rows 249 and 250 amendments and rows from 270, runbook, backlog's MKC-548 entry, `handoff/lane-h.md`. No workflow file change unless the new rule finds a real violation (then stop and ask).
 - H-16-4. One check script only: no mutation pass (decision 162). The test agent writes the refuse and accept lists broadly instead (every PR #539 form, every reviewer example).
+
+### Lane H, MKC-548 coordinator rulings (after the red tests 38afd8f)
+
+- H-16-5 (Q1). The rule reads YAML structure: a scalar value is never read as keys, whether block or plain one-line. So `run: ls *tmp` and `run: echo '{"a":1}'` are accepted; the development agent writes the red test for the `echo` one-liner first. Every PR #539 form stays refused (the refuse file stays green).
+- H-16-6 (Q2). Pin scope 3's runbook line and the H-16-2 row text with a docs test, as `test_docs_520.py` does; red first.
+- H-16-7 (Q3). Fix `_gate_defaults` in `test_workflow_checks_520_r2.py` so it changes the gate job's own `defaults` block; the reason goes in the PR body.
+
+### As built (MKC-548, development agent)
+
+- Sub-issues (two separable items): `MKC-548.1` (`#567`, scope 1: no scalar value read as keys) and `MKC-548.2` (`#568`, scope 2: tagged keys; with the scope 3 runbook line). Both linked to `#548`, assigned to `qamran`, In progress.
+- Red tests of the development agent (rulings H-16-5, H-16-6): `backend/tests/test_workflow_checks_548_dev.py` ("10 failed, 9 passed in 1.76s": the `echo '{"a":1}'` one-liner and other one-line plain values, a plain value continued on a deeper line, a quoted value over several lines, a quoted value with `, !b` in a flow mapping, a block scalar sequence entry, a block with an indentation indicator, a tag on a value and a tagged quoted key; the guards that pass are a fake `b: |` header inside a quoted value, a doubled single quote, a quoted key on a later line of a flow mapping, an alias after a comma, a key after a block sequence entry and after a `|2` block) and `backend/tests/test_docs_548.py` ("5 failed in 0.30s": rows 270, 271, 272, the pointers in rows 249 and 250, the runbook line).
 
 ### Red tests (MKC-548, test agent)
 
