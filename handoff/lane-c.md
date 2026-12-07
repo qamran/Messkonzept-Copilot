@@ -63,7 +63,7 @@ Wave 16 shared lane brief, copied without local paths. Coordinator issue: MKC-52
 
 ### Red tests (MKC-538)
 
-**Red head:** the commit that adds this section (the last commit that touches the tests).
+**Red head: `030404e`** (the last commit that touches the tests).
 
 "Red" here means the flake, reproduced on purpose. Each acceptance test runs a named test in-process, with its fixtures, on a simulated busy machine (a fixed delay in one seam, no real CPU load). It passes only when the named test measures the logic, not the machine. The shared helper is `backend/tests/busy_machine.py`: `slow_down` wraps one attribute with a sleep before or after the real call and counts the calls; `run_as_test` resolves a test's fixtures by name with `request.getfixturevalue`. Command, from `backend/`:
 
@@ -805,6 +805,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **07.12.2026 09:15** Test agent (MKC-538): red head `030404e` recorded. Not pushed.
 - **07.12.2026 09:15** Test agent (MKC-538): second red commit: the span delay raised to 0.3 s; "2 failed, 18 passed in 32.41s" (`2.38s with a 0.5s deadline`; `1143.6559 < 850`); zero-delay control "2 passed in 4.04s"; under other lanes' load the named busy-pool test and its hanging-guard sibling failed unaided once. Not pushed.
 - **07.12.2026 09:09** Test agent (MKC-538): red tests committed (header switched to MKC-538, wave 16 rules and rulings copied): "2 failed, 18 passed in 12.28s"; the two failures are the named tests on a simulated busy machine (`2.22s with a 0.5s deadline`; `890.294 < 850`). No real load started. Not pushed.
 
