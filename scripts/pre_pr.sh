@@ -115,7 +115,7 @@ backend_pytest() {
 # MKC-55 (ruling A-55-8): CI's tier B step, the LangGraph arm's tests with the extra's pin.
 backend_pytest_langgraph() {
   cd "$ROOT/backend" || return 1
-  MKC_TEST_LANGGRAPH=1 uv run --with langgraph==1.2.25 pytest tests/eval/test_e4_langgraph_arm.py tests/eval/test_e4_langgraph_e4.py -q
+  MKC_TEST_LANGGRAPH=1 uv run --with langgraph==1.2.25 pytest tests/eval/test_e4_langgraph_arm.py tests/eval/test_e4_langgraph_e4.py tests/eval/test_e4_langgraph_mutation_gaps.py -q
 }
 
 # ---- CI job `docs` (repo root) ----

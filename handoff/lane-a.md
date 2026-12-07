@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 01:58
+**Last updated:** 07.12.2026, 02:00
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -150,6 +150,8 @@ Red runs (from `backend`, on `main` `b5b047f`'s code; `pyproject.toml` and `uv.l
 - A-55-15: the tier B step resolving LangGraph's dependencies outside the lock is accepted (stated in the PR body).
 - A-55-16: the arm's run stored as `full` and reported as `langgraph`, with E4's exit code following the full-mode cases, is fine (row 247 and the runbook already say so).
 - A-55-17: CI's comment above `uv run pytest -v` reworded: tier B skips there and the next step runs it (one small commit). The `pyproject.toml` conflict with lane C's extra and the fresh `uv lock` are the coordinator's at merge time.
+
+- A-55-18 (after the mutation pass, head `4433455`): `tests/eval/test_e4_langgraph_mutation_gaps.py` joins CI's tier B step, its `pre_pr.sh` mirror and `TIER_B` in `test_e4_langgraph_ci.py`, in one small commit (tier B run once with it). No gate yet: lanes D and G hold the queue; at lane A's turn the coordinator merges `main` into the branch and the lane gates once.
 
 #### Development (MKC-55; development agent, 07.12.2026)
 
@@ -983,6 +985,8 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 42. Next: `test_e4_langgraph_mutation_gaps.py` into CI's tier B step and the gate's line (the coordinator's call), then the gate when the coordinator grants the slot.
 
 ## Recent log
+
+- **07.12.2026 02:00** Development agent (MKC-55): ruling A-55-18 built: the mutation gap file is in CI's tier B step, the gate's mirror, `TIER_B`, row 248 and the runbook. The new tier B line: `38 passed`; `test_e4_langgraph_ci.py` and the docs tests `7 passed`; `check_pre_pr.py` and `check_workflows.py` pass. Next: wait for the gate slot (the coordinator merges `main` first), then gate once.
 
 - **07.12.2026 01:58** Test agent (MKC-55): mutation pass on `7fb6719` (tier A and tier B with `langgraph==1.2.25`, MKC-32's E4 tests): 31 tried, 22 killed, 9 survived; M27 rewritten as M27b; gap tests `test_e4_langgraph_mutation_gaps.py` (tier B, 15) and `_a.py` (tier A, 2), `17 passed`; the 10 re-run: all killed. 32 tried, 32 killed. No real bug. The tier B gap file is not in CI's tier B step yet. Ready for gate.
 

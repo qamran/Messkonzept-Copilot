@@ -12,7 +12,11 @@ from tests.eval.langgraph_arm import EXTRA, REQUIRE_ENV
 
 BACKEND = Path(__file__).resolve().parents[2]
 ROOT = BACKEND.parent
-TIER_B = ("tests/eval/test_e4_langgraph_arm.py", "tests/eval/test_e4_langgraph_e4.py")
+TIER_B = (
+    "tests/eval/test_e4_langgraph_arm.py",
+    "tests/eval/test_e4_langgraph_e4.py",
+    "tests/eval/test_e4_langgraph_mutation_gaps.py",
+)
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import check_pre_pr  # noqa: E402
