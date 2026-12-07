@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 07.12.2026, 16:04
+**Last updated:** 07.12.2026, 20:22
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -172,7 +172,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of decision numbers 1–282, 276–278 held for MKC-44, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257 and 272 not used, is in design doc section 18)
+## Decisions so far (summary; the full log of decision numbers 1–285, 276–278 held for MKC-44, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257 and 272 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -349,7 +349,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 276–278 | lane R, README and docs (MKC-44); held, not started | 16 |
 | 279–281 | lane G, light CI and the full suite on a label (MKC-570) | 16 |
 | 282 | the coordinator, HANDOFF.md outside git (MKC-585) | 16 |
-| 283– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
+| 283–285 | the coordinator, pre-eval hardening (MKC-572); 284 and 285 not used | 16 |
+| 286– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
 
 ## Open items
 
@@ -1361,3 +1362,20 @@ User choices:
 
 - **Change (decision 282; the user, 07.12.2026):** the coordinator's restart file is `internal/HANDOFF.md` (gitignored), updated without a PR; the repo has no `HANDOFF.md`. `check_handoff.py`, `pr_docs_report.py` and `check_readme.py` no longer read it, and the tests that only checked it are gone. A docs-only PR gets no `full-tests` label and no review agent; the coordinator merges it after green required checks. The planned CI fast path is not built.
 - **LLM spend (MKC-585):** EUR 0 (no model call). No migration, no new dependency.
+
+## Pre-eval hardening (MKC-572)
+
+- **What ran (decision 283; the user, 07.12.2026):** sub-issues MKC-572.1 to 572.7 (#587 to #593). No model call; spend EUR 0. No migration, no new dependency.
+- **Full suites:** a baseline with coverage on `06e11f0` (four agents working beside it): `5961 passed, 22 skipped, 32 deselected, 7 warnings in 1425.96s (0:23:45)`. The one loaded run (ruling K-572-6: one busy process per core; the pre-PR gate with the full suite, on the final head): `6061 passed, 22 skipped, 32 deselected, 7 warnings in 6746.49s (1:52:26)`. CI's `backend-full` on the PR is the CI full run.
+- **Mutation passes (hand mutants, tried / killed by the existing tests / survived; every survivor that matters has a gap test):**
+  - E1–E9 scoring: 32 / 26 / 6; 5 that matter (E3 top-1 with two concepts, E4 limit-stopped case passing, three E9 rate denominators); 1 accepted (E6 latency floored, under 1 ms, scored nowhere).
+  - Report writer (`report.py`): 27 / 11 / 16; 15 that matter (the Markdown body was mostly unpinned: precision, missing values, yes/no, set sizes, order); 1 accepted.
+  - CI eval gate (`gate.py`, `gate_e1.py`): 34 / 29 / 5; 1 that matters (a failing gate's first line said `passed`); 4 accepted.
+  - Citation check: 34 / 33 / 1 (a citation to an earlier page than the record's was accepted).
+  - LBS inference and validation: 31 / 27 / 4 (a second fitting LBS candidate was lost; a fitting inferred code hid the warning on a stated code that does not fit; two reply-parsing details).
+- **Coverage (baseline, `pytest-cov`, no new dependency):** 97 % in total; `mkc/eval` 93.6 % (160 of its 198 missing lines are tier B `e4_langgraph.py`, run in CI's LangGraph step), `mkc/extraction/validate*` 99.4 %, `mkc/advisor` 98.7 %, `mkc/rag` 98.5 %. 52 gap tests cover the reachable lines; left with a reason: tier B, factory seams the tests replace, one defensive branch, CLI printing.
+- **Flaky tests:** the four `tests/rag` files that expected `found` under the 6 s default deadline, two more in `test_why_mutation_gaps.py`, the hung-search exit test (a 20 s bound) and `GUARD_DEADLINE` are fixed (decision 283 (3)); each changed file passed 5 of 5 runs under load (16 busy processes).
+- **Bug found and fixed:** the eval report page dropped E3's "no set yet" note (`incomplete()` in `frontend/src/lib/evalReports.ts`), so a partial E3 report looked complete; one line, test first.
+- **Check scripts:** `check_workflows.py` pins the `backend` job's selected-tests step and refuses test-skipping settings; `select_tests.py` follows a test read by path (the PR #582 review notes).
+- **Smoke and restore:** the restore drill passed (`restore-test.yml` run 47864085036: dump `nightly/mkc-20261207T023002Z.sql.gz`, `messkonzept` 19 rows, the minimums met). The Compose and kind smoke tests, the image tests and the frontend build and tests are CI's `image`, `kind` and `frontend` jobs on the PR head; the frontend suite also ran locally (`741 passed`).
+- **Go/no-go for MKC-365 (the coordinator's recommendation; the go is the user's):** go. The scoring, report, gate, citation and LBS code has no known bug, every mutation survivor that matters is caught, and the known timing flakes are fixed. Open limits: the backup's `messkonzept_revision`, `gold_item` and `lbs_structure` tables are empty in production, so the drill proves only the catalogue table; tier B coverage is measured in CI only.

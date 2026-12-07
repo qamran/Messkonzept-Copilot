@@ -1589,15 +1589,15 @@ Coordinator tickets that change how the agents work, not the product.
 ### MKC-572: Pre-eval hardening before MKC-365
 
 - **Goal:** extensive testing before the evaluation numbers are produced (the user, 07.12.2026: "extensive testing before evals"). Runs once, after wave 16 and MKC-570, before MKC-365's live run.
-- **Scope (issue #572):** (1) the whole backend suite 3 times in a row on a loaded machine and once in CI; every flaky test fixed the MKC-538 way or listed; (2) mutation passes (about 20 hand mutants each) on the E1–E9 runners and their scoring, the report writer, the CI eval gate, the citation check and the LBS inference and validation; (3) a coverage report for `mkc/eval`, `mkc/extraction/validate*`, `mkc/advisor` and `mkc/rag`, with gap tests; (4) the Compose and kind smoke tests, the image tests, a restore drill and the frontend build and tests; (5) a short report in the status doc and the go/no-go for MKC-365. Carried from wave 16: the four `tests/rag` `found` files of ruling C-16-13, PR #575's note 1 (`GUARD_DEADLINE`), `test_a_hung_search_does_not_hold_the_interpreters_exit` (failed once under load in MKC-537's full run), PR #574's note 4 (E3's "no set yet" on the report page).
+- **Scope (issue #572):** (1) the whole backend suite once on a loaded machine (ruling K-572-6, the user: "Just run it once not 3 times"; was 3 times) and once in CI; every flaky test fixed the MKC-538 way or listed; (2) mutation passes (about 20 hand mutants each) on the E1–E9 runners and their scoring, the report writer, the CI eval gate, the citation check and the LBS inference and validation; (3) a coverage report for `mkc/eval`, `mkc/extraction/validate*`, `mkc/advisor` and `mkc/rag`, with gap tests; (4) the Compose and kind smoke tests, the image tests, a restore drill and the frontend build and tests; (5) a short report in the status doc and the go/no-go for MKC-365. Carried from wave 16: the four `tests/rag` `found` files of ruling C-16-13, PR #575's note 1 (`GUARD_DEADLINE`), `test_a_hung_search_does_not_hold_the_interpreters_exit` (failed once under load in MKC-537's full run), PR #574's note 4 (E3's "no set yet" on the report page).
 - **Depends on:** wave 16 merged (done); MKC-570 (done).
 - **Interfaces:** tests only, plus the fixes a found bug needs (each its own ticket if larger than a few lines).
 - **Test:** the repeated full runs, the mutation counts and the coverage report are the evidence.
 - **Success criteria:**
-  - [ ] Three loaded full runs and one CI full run green, or each failure fixed or listed.
-  - [ ] Mutation passes done on every area in scope; no survivor that matters is left.
-  - [ ] Coverage report attached; the smoke tests and the restore drill pass.
-  - [ ] Go/no-go for MKC-365 recorded.
+  - [x] One loaded full run and one CI full run green, or each failure fixed or listed (K-572-6).
+  - [x] Mutation passes done on every area in scope; no survivor that matters is left.
+  - [x] Coverage report attached; the smoke tests and the restore drill pass.
+  - [x] Go/no-go for MKC-365 recorded (status doc, "Pre-eval hardening (MKC-572)").
 
 ### MKC-585: HANDOFF.md outside git; docs-only PRs without review
 
