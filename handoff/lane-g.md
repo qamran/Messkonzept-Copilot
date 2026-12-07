@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 06:29
+**Last updated:** 07.12.2026, 06:35
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -57,7 +57,7 @@ Lane G rulings for MKC-507 (decisions 252–254):
 
 ## In progress
 
-### MKC-507 (`#507`, `In progress`; red head `2887b013`; built, ready for mutation)
+### MKC-507 (`#507`, `In progress`; red head `2887b013`; built at `dbbf4528`; mutation pass done)
 
 #### Red tests (MKC-507, test agent)
 
@@ -91,13 +91,25 @@ Lane G rulings for MKC-507 (decisions 252–254):
 - **Test changes:** none to the test agent's file; the development agent's cases are in `backend/tests/test_check_containers_507_dev.py`.
 - **Container tests:** `tests/test_check_containers_494.py`, `_494_dev`, `_497`, `_497_dev`, `_507`, `_507_dev` and `tests/test_mutation_gaps_494.py`: `207 passed in 1.51s` (with `_507_g11`).
 
+#### Mutation pass (MKC-507, test agent, ruling G-5)
+
+Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one at a time: apply, run every container test file (`tests/test_check_containers_494.py`, `_494_dev`, `_497`, `_497_dev`, `_507`, `_507_dev`, `_507_g11`, `tests/test_mutation_gaps_494.py`), restore the original bytes; no mutant was committed (`git status` clean after the run). Baseline on the real code: `207 passed in 1.42s`.
+
+- **Tried 20, killed 14, survived 6** (before the gap tests).
+- Killed: M1 `_join_continuations` adds a space; M2 `_lines` strips a continuation line's indent; M3 `_lines` keeps a blank continuation line; M5 a comment starts a word only after a blank (not after `;`, `&`, `|`, ...); M6 no comment cut in `_run_commands`; M7 an escaped character starts a word; M10 the sense branch checks long names only (no `--yes-s`); M11 a fixed list of senses (`with`, `enable`, `yes`); M12 no sense branch; M14 `env` options skipped; M17 `APT_CONFIG_LINE` on `ENV` only; M18 `APT_CONFIG_LINE` case-sensitive; M19 `APT_CONFIG_LINE` on the unjoined stage; M20 `APT_CONFIG_LINE` needs `APT_CONFIG=`.
+- Survived and closed by gap tests (4): M4 a continuation seen only when the backslash ends the line (`\` plus a trailing blank then a blank line: the over-refusal of a layout Docker accepts); M8 a backslash inside double quotes escapes nothing (`echo "\"\"" # note` then the apt commands passed: a false pass); M9 quotes ignored by the comment reader (`echo "see # below"` refused: an over-refusal); M13 `ASSIGNMENT` takes any word with `=` (`1X=y apt-get upgrade -y`, `a.b=1 ...`, `-x=1 ...` passed: the shell runs that word as the command).
+- Survived, equivalent (2): M15 (an `APT_CONFIG` prefix no longer refused by `_without_env_prefix`) and M16 (the name checked only before `env`): any `RUN` naming `APT_CONFIG` is refused by G-11's `APT_CONFIG_LINE` anyway, so `backend_problems` gives a problem either way. The prefix check is a second guard. No gap test.
+- **Gap tests** (`backend/tests/test_check_containers_507_mutation.py`, 6 tests, green on the real code; each checked red on its mutant: M4, M8, M9 and M13 each `1 failed`).
+- **Runs on the real code** from `backend/`: the gap file alone `6 passed in 0.20s`; every container test file with the gap file: `213 passed in 1.42s`; the mutation run again with the gap file: 18 of 20 killed, M15 and M16 `213 passed` (equivalent); `python scripts/check_containers.py` exits 0; ruff check and format pass on the gap file.
+- **No bug found** in production code. No production file changed.
+
 #### For the status doc (MKC-507)
 
 - The upgrade rule (decisions 252–254): sense prefixes on a refused apt flag are refused (`--yes-s`, `--with-simulate`; `--no-simulate` too, fail closed); continuation lines are joined as Docker joins them; a shell comment ends the apt `RUN`; `DEBIAN_FRONTEND=noninteractive apt-get upgrade -y` and `env ... apt-get upgrade -y` pass, while an `env` option or `APT_CONFIG` is refused. All four items of PR #504's round 2 notes are handled in code. No live call, no spend.
 
 ## Next steps
 
-1. MKC-507: the test agent's mutation pass (about 10, G-5) on `scripts/check_containers.py` (`_lines`, `_without_shell_comment`, `_refused_flag`'s prefix branch, `_without_env_prefix`).
+1. MKC-507: the test agent's mutation pass is done (20 tried, 14 killed, 6 survived: 4 closed by gap tests in `backend/tests/test_check_containers_507_mutation.py`, 2 equivalent).
 2. Then the gate when the coordinator grants the slot (docs-fresh pass, `scripts/pre_pr.sh`, PR body, push, PR, `Testing` for #507 and #550 to #553).
 
 ## MKC-520 history (wave 15; PR #539 merged 07.12.2026 05:59 as `c059dea`)
@@ -989,6 +1001,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 06:35** Test agent (MKC-507): mutation pass on `dbbf4528`: 20 tried, 14 killed, 6 survived (M4, M8, M9, M13 closed by gap tests in `backend/tests/test_check_containers_507_mutation.py`; M15, M16 equivalent through G-11's `APT_CONFIG_LINE`); container tests with the gap file `213 passed in 1.42s`. No production change. Not pushed.
 - **07.12.2026 06:29** Development agent (MKC-507): ruling G-11 built: any `ENV`, `ARG` or `RUN` of the runtime stage naming `APT_CONFIG` fails; red tests in `test_check_containers_507_g11.py` first (`13 failed, 3 passed`), then green; rows 213 (4) and 254 (2), the backlog line and this file updated. Container tests `207 passed in 1.51s`; the head Dockerfile passes. Not pushed; ready for mutation.
 - **07.12.2026 06:26** Development agent (MKC-507): after a self-review: the sense prefix is any word before the first dash (`--true-simulate`, `--on-s` passed the six-word list); the shell-comment scan keeps an escaped blank inside a word; tests pin a blank continuation line and an escaped quote; row 213 (4) keeps `APT_CONFIG` set by `ENV` or `export` as a known limit. Container tests `191 passed in 1.12s`. Not pushed; ready for mutation.
 - **07.12.2026 06:20** Development agent (MKC-507): sub-issues #550 to #553 created, linked to #507 and set to `In progress`; items 1–4 built test-first (`_lines`/`_join_continuations` Docker-style join, `_without_shell_comment`, the sense-prefix branch of `_refused_flag`, `_without_env_prefix`); own tests in `test_check_containers_507_dev.py`; rows 252–254, the row 213 (4) and 214 amendments, the runbook line and the backlog entry written. Container tests `182 passed in 1.20s`. Not pushed.
