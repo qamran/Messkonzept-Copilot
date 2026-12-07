@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 02:59
+**Last updated:** 07.12.2026, 03:01
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -66,7 +66,7 @@ The coordinator's answers to the development agent's questions (07.12.2026):
 
 ## In progress
 
-### MKC-520 (`#520`, `In progress`; red head `37051936`; built at `88339953`; mutation pass done)
+### MKC-520 (`#520`, `Testing`, PR #539; red head `37051936`; built at `88339953`; mutation pass done)
 
 #### Red tests (MKC-520, test agent)
 
@@ -112,7 +112,8 @@ Hand mutants on the build head `88339953`, in `scripts/check_workflows.py`, one 
 - **Merge of `main`:** the coordinator merged `main` (PR #534) into the branch as `9b414a13` (07.12.2026 02:43:42), no conflicts.
 - **Docs-fresh pass (02:44; markdownlint on this file then fixed a duplicate "In progress" heading in the MKC-60 history and a double blank line):** every doc line the branch touched re-read against the head. Fixed: the backlog's MKC-520 rulings line now names G-9 to G-12; rows 249 and 250 name the mutation pass's gap file `test_workflow_checks_520_mutation.py`. The rest matches the code: the runbook section (items 3 and 5), rows 221, 228, 229, 249–251, this file.
 - **Full gate:** `bash scripts/pre_pr.sh` on `20310927`, exit 0, every step passed: `=== 4853 passed, 7 skipped, 32 deselected, 7 warnings in 822.70s (0:13:42) ====`. Commits over 200 lines (the gate's count): `3705193` 372 lines (the test agent's red tests), disclosed in the PR body.
-- **Next:** this commit, the docs-only gate on it, push, PR (`Closes #520`, assignee `qamran`), #520 to `Testing`, then the follow-up commit with the push and the PR's opening time.
+- **Docs-only gate** on `5253c2af`, exit 0 (pytest carried from `2031092`). Pushed `5253c2af`; PR #539 opened 07.12.2026 03:01 (GitHub `createdAt` 02:01:12Z), `Closes #520`, assignee `qamran`; #520 moved to `Testing`; `python scripts/pr_docs_report.py --pr 539` exit 0.
+- **Next:** this commit, the docs-only gate on it, push, PR body update (head, commits, gate output), `--pr 539`. Then CI, the drift pass and the review (Fable).
 
 #### Pinned interfaces (MKC-520; the development agent may change one with a reason in the PR body)
 
@@ -123,7 +124,7 @@ Hand mutants on the build head `88339953`, in `scripts/check_workflows.py`, one 
 ## Next steps
 
 1. MKC-520: built and green; the mutation pass is done (20 tried, 17 killed, 3 survived, all three closed by gap tests). Lane G holds the gate slot (the coordinator, 07.12.2026).
-2. Full gate passed on `20310927` (above). The docs-only gate, push, PR (`Closes #520`), #520 to `Testing`, then the lane-file follow-up.
+2. PR #539 open, #520 in `Testing`; next: CI green, the coordinator's drift pass, the review (Fable).
 
 ## MKC-60 history (wave 14; PR #517 merged 06.12.2026 17:03 as `77b7d25`)
 
