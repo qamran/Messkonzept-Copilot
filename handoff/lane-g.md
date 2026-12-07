@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 10:07
+**Last updated:** 07.12.2026, 10:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -64,7 +64,7 @@ The coordinator's rulings after review round 1 (PR #554 FAIL, comment 7474307611
 
 ## In progress
 
-### MKC-507 (`#507`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed; PR #554 review round 1 FAIL, fixed; review round 2 FAIL, G-23 built at `fe8aa926`)
+### MKC-507 (`#507`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed; PR #554 review round 1 FAIL, fixed; review round 2 FAIL, G-23 built at `fe8aa926`; round 2 fixes pushed, PR #554 in `Testing`; the drift pass saw `3ab8380e` (docs-only gate), the head is now the one after this lane-file commit)
 
 #### Review round 1 (MKC-507, PR #554)
 
@@ -178,8 +178,8 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 2. Mutation pass on the fix done (22 mutants, 4 survivors closed by gap tests). Full gate on `8953edc1` passed (`== 5418 passed, 10 skipped, 32 deselected, 7 warnings in 1059.44s (0:17:39) ===`); `main` unchanged (`26995043`), no merge. Docs-only gate on `3c9992f2` passed; pushed; the PR body updated (a "Review round 1" section, the mutation summary, both gates), scrub `left: 0`, `pr_docs_report.py --pr` exit 0; #507, #550, #552 and #553 in `Testing`.
 3. Review round 2 (Fable): FAIL at 09:03 (R2-1); ruling G-23; red tests in `backend/tests/test_check_containers_507_review2.py`.
 4. G-23 built (`fe8aa926`) and the docs updated; #507 and #552 back to `In progress`. Mutation pass on G-23 done (`3f0d3dd1`). Full gate on `1ec65f4a` passed (`== 5449 passed, 10 skipped, 32 deselected, 7 warnings in 1485.36s (0:24:45) ===`, LangGraph tier B `38 passed in 61.50s (0:01:01)`); `main` unchanged (`26995043`). Docs-only gate on `1066f0e9` passed; pushed; the PR body updated (a "Review round 2" section, the G-23 mutation result, both gates), scrub `left: 0`, `pr_docs_report.py --pr` exit 0; #507 and #552 in `Testing`.
-5. Next: review round 3 (Fable) once `gh pr checks` is green, after the coordinator's drift pass.
-5. The test agent's mutation pass on G-23 done (10 mutants, no survivor that matters, no gap test). Next: the gate when the coordinator grants the slot, push, PR body update (a "Review round 2" section), `Testing`.
+5. The coordinator's drift pass on `3ab8380e` (docs-only gate passed there) found three stale lines (FOUND): the PR body's line count for `96361f9` (now 569, the gate's count) and two lines of this file; fixed in this lane-file commit, docs-only gate on its head, pushed, PR body updated. #507 stays `Testing`.
+6. Next: review round 3 (Fable) once `gh pr checks` is green on the head after this lane-file commit and the coordinator's drift pass answers NONE.
 
 ## MKC-520 history (wave 15; PR #539 merged 07.12.2026 05:59 as `c059dea`)
 
