@@ -46,7 +46,7 @@ from tests.extraction.diagrams import (
     vision_model,
 )
 from tests.extraction.new_netz_pdf import FORMULA_HEADER, SIZE, Concept, page
-from tests.extraction.sachsen_pdf import make_landscape_pdf
+from tests.extraction.sachsen_pdf import Text, make_landscape_pdf
 from tests.extraction.validation import CODE, LBS_NOT_PRINTED, draft, lbs
 
 NEW_NETZ = "new-netz"
@@ -65,9 +65,14 @@ CONCEPT = Concept(
     vbew="MK A3",
     top=235.0,  # the column's lines sit where no diagram text shares their line
     blocks=[[BULLET], [STAR_LINE], [FORMULA_HEADER, "Bezug = Bezug Z1"]],
+    # A meter label printed only in the diagram, on a line no other text shares: no NEW Netz
+    # text field holds it (`Z1` is also in the column's formula, so it would not tell).
+    labels=[Text(103.4, 400.0, "Z 5", 15.8)],
 )
 Z1 = meter("Z1", "Zweirichtung", ["Bezug", "Einspeisung"], None)
+Z5 = meter("Z5", "Zweirichtung", ["Bezug", "Einspeisung"], None)
 WR_STAR = device("WR", "Z1", marker="*2")
+WR_PLAIN = device("WR", "Z1")
 
 
 def _pdf() -> bytes:
@@ -113,8 +118,14 @@ def _documents(b: Bench) -> Any:
     return DocumentOps(b.sessions, b.store)
 
 
-def _body(b: Bench, operator_id: str, *, codes: list[dict[str, Any]]) -> dict[str, Any]:
-    body = draft(b.digest, meters=[Z1], components=[], codes=codes)
+def _body(
+    b: Bench,
+    operator_id: str,
+    *,
+    codes: list[dict[str, Any]],
+    meters: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    body = draft(b.digest, meters=meters or [Z1], components=[], codes=codes)
     body.update(operator=operator_id, number="2a", title=CONCEPT.title, footnotes=[])
     body["source"] = {"document": b.digest, "page": 1}
     return body
@@ -198,17 +209,20 @@ def test_a_berlin_document_keeps_berlins_reading_of_the_same_page(
 def test_a_label_printed_in_a_new_netz_diagram_still_backs_the_draft(
     db: sessionmaker[Session],
 ) -> None:
-    """Guard (green): the region text keeps the diagram's labels (`Z 1`), which no NEW Netz
-    text field holds."""
+    """Guard (green): the region text keeps the diagram's labels (`Z 5`, printed only in the
+    diagram), which no NEW Netz text field holds."""
+    from mkc.extraction.new_netz import read_new_netz_page
+
     pdf = _pdf()
     region = _region(pdf)
+    fields = read_new_netz_page(pdf, region.page, region.bbox).model_dump_json()
+    assert "Z 5" not in fields and "Z5" not in fields, "the label must be in no text field"
     b = bench(db, vision_model(), pdf, NEW_NETZ, with_vision=False)
     env = _item_env(b, NEW_NETZ, region)
 
-    report = _documents(b).check_draft(_body(b, NEW_NETZ, codes=[]), env)
+    report = _documents(b).check_draft(_body(b, NEW_NETZ, codes=[], meters=[Z5]), env)
     assert LABEL_MISSING not in [e["code"] for e in report["errors"]], report
-    missing = _body(b, NEW_NETZ, codes=[])
-    missing["meters"] = [meter("Z7", "Zweirichtung", ["Bezug", "Einspeisung"], None)]
+    missing = _body(b, NEW_NETZ, codes=[], meters=[meter("Z7", "Zweirichtung", ["Bezug"], None)])
     report = _documents(b).check_draft(missing, env)
     assert LABEL_MISSING in [e["code"] for e in report["errors"]], report
 
@@ -216,12 +230,15 @@ def test_a_label_printed_in_a_new_netz_diagram_still_backs_the_draft(
 # --- item 1: `_page_text` (read_diagram) -----------------------------------------------------
 
 
-def _read(db: sessionmaker[Session], operator_id: str) -> list[str]:
+def _read(
+    db: sessionmaker[Session], operator_id: str, inverter: dict[str, Any] = WR_STAR
+) -> list[str]:
     """`read_diagram` on the region of the synthetic page in a document of `operator_id`; the
-    model reads Z1 and an unlabelled inverter with the marker `*2`. Returns the finding codes."""
+    model reads Z1 and an unlabelled inverter (by default with the marker `*2`). Returns the
+    finding codes."""
     pdf = _pdf()
     region = _region(pdf)
-    b = bench(db, vision_model(reading(meters=[Z1], components=[WR_STAR])), pdf, operator_id)
+    b = bench(db, vision_model(reading(meters=[Z1], components=[inverter])), pdf, operator_id)
     env = _item_env(b, operator_id, region)
     rendered = b.call(env, "render_region", page=region.page, bbox=list(region.bbox), dpi=DPI)
     assert rendered.ok, rendered.error
@@ -239,6 +256,12 @@ def test_read_diagram_finds_no_footnote_on_a_new_netz_page(db: sessionmaker[Sess
 def test_read_diagram_keeps_berlins_footnotes(db: sessionmaker[Session]) -> None:
     """Guard (green): on a Berlin document the `*2)` footnote names the inverter."""
     assert SYMBOL_UNMATCHED not in _read(db, BERLIN)
+
+
+def test_read_diagram_still_gets_a_new_netz_pages_text(db: sessionmaker[Session]) -> None:
+    """Guard (green): an unlabelled inverter without a marker is backed by the page text (the
+    column names the Wechselrichter), so `_page_text` must keep the page's lines."""
+    assert SYMBOL_UNMATCHED not in _read(db, NEW_NETZ, WR_PLAIN)
 
 
 # --- item 2: the `extract_text` description ----------------------------------------------------

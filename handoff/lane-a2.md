@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 07.12.2026, 09:17
+**Last updated:** 07.12.2026, 09:20
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -19,7 +19,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-535` (`#535`): `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `1de45a0` (see "Red tests (MKC-535)"); red run `6 failed, 196 passed`. Next: the development agent.
+- `MKC-535` (`#535`): `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, guards strengthened after a self-check (see "Red tests (MKC-535)"); the red head is recorded in the log. Next: the development agent.
 
 ## Coordinator rulings (lane brief MKC-535, 07.12.2026)
 
@@ -68,19 +68,22 @@ Wave 16 runs five lanes at the same time (A2, F, A, H, C); each lane works only 
 
 One file, `backend/tests/extraction/test_new_netz_followups.py`; synthetic PDFs only (a one-page NEW Netz catalogue built with the MKC-56 fixture's `page` and `Concept`), no model call (the vision model is a fake). The page's right column carries a Berlin-style `LBS` bullet (`·`, Latin-1) and a `*2)` line: Berlin's `fields_of` reads a stated code and a footnote there, the NEW Netz reader neither (a guard test proves the two disagree). The tests enter through `DocumentOps`, not through `read_region` or `_page_text`, whose signatures may change.
 
-- Item 1, `read_region`: `check_draft` with `task=` (no item) gives `printed_lbs == []` for a `new-netz` document, as `extract_text` states none (`test_check_draft_takes_a_new_netz_regions_codes_from_its_reader`); on the item path a `stated` code is `lbs_not_printed` (`test_a_code_stated_on_a_new_netz_page_is_not_printed`). Guards (green): the same page as a Berlin document keeps `printed_lbs == [CODE]`; a meter label printed only in the NEW Netz diagram (`Z 1`) still backs the label rule, and an unprinted one (`Z7`) does not.
-- Item 1, `_page_text`: `read_diagram` on a `new-netz` document reads no footnote, so an unlabelled inverter with the marker `*2` is `symbol_unmatched` (`test_read_diagram_finds_no_footnote_on_a_new_netz_page`). Guard (green): on a Berlin document the `*2)` footnote names it.
+- Item 1, `read_region`: `check_draft` with `task=` (no item) gives `printed_lbs == []` for a `new-netz` document, as `extract_text` states none (`test_check_draft_takes_a_new_netz_regions_codes_from_its_reader`); on the item path a `stated` code is `lbs_not_printed` (`test_a_code_stated_on_a_new_netz_page_is_not_printed`). Guards (green): the same page as a Berlin document keeps `printed_lbs == [CODE]`; a meter label printed only in the NEW Netz diagram (`Z 5`, on a line of its own, in no NEW Netz text field; `Z1` would not tell, the column's formula prints it) still backs the label rule, and an unprinted one (`Z7`) does not.
+- Item 1, `_page_text`: `read_diagram` on a `new-netz` document reads no footnote, so an unlabelled inverter with the marker `*2` is `symbol_unmatched` (`test_read_diagram_finds_no_footnote_on_a_new_netz_page`). Guards (green): on a Berlin document the `*2)` footnote names it; on the `new-netz` document an unlabelled inverter without a marker is backed by the page text (the column names the Wechselrichter), so `_page_text` must keep the page's lines.
 - Item 2: the `extract_text` description contains `formulas`; guard: its arguments (`page`, `bbox`) and flags unchanged.
 - Item 3: `set(e3_sets.OPERATORS) == set(load_operators())`, so `new-netz` is in it.
 - Item 4: three direct `DocumentOps.extract_text` calls on one `new-netz` document open at most one database session (a counting `sessionmaker`); each still returns the printed formula. Outcome only: a memo per document hash or the operator id on `ToolEnv` both pass while the test's `ToolEnv` carries no operator id.
-- Not pinned: how the "one lookup" of A2-16-2 is built (review and mutation pass). Item 5 (the fixture's explanation lines) has no test: a check would need the printed catalogue's text in the repo, which the data rules forbid; the development agent rewords any copied line or closes the item with a reason.
+- Assumption: on NEW Netz a `*n)` line of the column is no footnote (its reader keeps it as explanation, decision 232), so any footnote marker the model reads there is `symbol_unmatched`.
+- Self-check (scratch plugins, nothing committed): with `fields_of` in `validate` and `operations` patched to drop `stated_lbs` and `footnotes`, the three item 1 red tests pass (`3 passed, 8 deselected`); with the region text cut to the NEW Netz fields and `_page_text` returning no lines, the two guards fail (`2 failed, 9 deselected`).
+- Not pinned: how the "one lookup" of A2-16-2 is built (review and mutation pass); the fallback to Berlin's reading for a hash with no document row on the validate and diagram paths (as `extract_text` falls back).
+- Seen, no test (for MKC-365): `read_diagram` on the synthetic NEW Netz document gives `label_not_in_legend` for `Z1`; the document has no legend page. Item 5 (the fixture's explanation lines) has no test: a check would need the printed catalogue's text in the repo, which the data rules forbid; the development agent rewords any copied line or closes the item with a reason.
 
-Red run, the new file plus the neighbouring suites (`test_new_netz*.py`, `test_validate_draft.py`, `test_validate_rulings.py`, `test_validate_words.py`, `test_read_diagram.py`, `test_diagram_checks.py`, `test_extract_tools.py`, `test_extract_args.py`, `tests/harness/test_registry.py`, `tests/eval/test_e3_sets.py`): `6 failed, 196 passed in 76.33s (0:01:16)`; only the six new red tests fail, each on its assertion (`printed_lbs` `['9992000000133']` twice, `['label_not_in_legend']` without `symbol_unmatched`, the old description, `OPERATORS` without `new-netz`, `3 database sessions for 3 calls`).
+Red run, the new file plus the neighbouring suites (`test_new_netz*.py`, `test_validate_draft.py`, `test_validate_rulings.py`, `test_validate_words.py`, `test_read_diagram.py`, `test_diagram_checks.py`, `test_extract_tools.py`, `test_extract_args.py`, `tests/harness/test_registry.py`, `tests/eval/test_e3_sets.py`): `6 failed, 197 passed in 22.89s`; only the six new red tests fail, each on its assertion (`printed_lbs` `['9992000000133']` twice, `['label_not_in_legend']` without `symbol_unmatched`, the old description, `OPERATORS` without `new-netz`, `3 database sessions for 3 calls`).
 
 ### Open for the coordinator
 
 1. Item 3: `tests/eval/test_e3_sets.py` (MKC-39) pins `OPERATORS == ("stromnetz-berlin", "sachsennetze")` and loads `eval/e3/<operator>.yaml` for each; there is no `new-netz.yaml`, and about 25 NEW Netz scenarios would need facts that come with MKC-365. Adding `new-netz` needs a ruling: a set file now, the repo-set tests limited to the operators with a file, or item 3 closed with a reason (then the red test changes, with the reason in the PR body).
-2. Item 4: `ToolEnv` (`mkc/harness/tools.py`) and its construction sites (`loop.py`, `revise.py`, `drafts.py`, `api/review.py`, `e4_langgraph.py`) are outside A2-16-1; carrying the operator id there needs a grant. A memo per document hash inside `DocumentOps` passes the red test without it.
+2. Item 4 and the wiring of item 1 need grants in `operations.py` beyond `_page_text`: A2-16-1 names only `_page_text` there, but the operator has to reach `read_region` (from `_validate`) and `_page_text` (from `read_diagram`), and a memo of the operator per document hash would sit in `DocumentOps`. Carrying the operator id on `ToolEnv` instead needs `mkc/harness/tools.py` and its construction sites (`loop.py`, `revise.py`, `drafts.py`, `api/review.py`, `e4_langgraph.py`), all outside A2-16-1. Which may the development agent change?
 
 ## Next steps
 
@@ -90,6 +93,7 @@ Red run, the new file plus the neighbouring suites (`test_new_netz*.py`, `test_v
 
 ## Recent log
 
+- **07.12.2026 09:20** Test agent: self-check of the red tests. The label guard used `Z1`, which the column's formula also prints; it now uses `Z 5`, printed only in the diagram. New guard: `read_diagram` on the `new-netz` document still backs an unlabelled inverter without a marker by the page text. Simulated switches (scratch plugins, nothing committed): the three item 1 red tests pass with the readers' codes and footnotes dropped; the two guards fail with the text cut to the NEW Netz fields. Red run with the neighbouring suites: `6 failed, 197 passed in 22.89s`. PR #534's review verdict checked: `verdict: PASS`.
 - **07.12.2026 09:17** Test agent: red head `1de45a0` recorded (red tests and lane file in one commit, 345 lines added: over 200, to disclose in the PR body). Stopped; the development agent is next. Nothing pushed.
 - **07.12.2026 09:16** Test agent: header switched to MKC-535 (branch `mkc-535-new-netz-followups` from `main` `2699504`), the lane brief's rules and rulings A2-16-1 to A2-16-3 copied, MKC-56 moved to Done (PR #534 merged as `98ef66b`, 07.12.2026 02:04). Red tests `test_new_netz_followups.py`: `6 failed, 196 passed in 76.33s (0:01:16)` with the neighbouring suites; only the new red tests fail. Two questions for the coordinator (items 3 and 4).
 - **07.12.2026 01:41** Development agent: docs-only gate at `c283407`: exit 0, `pre-PR gate: all steps passed` (pytest carried from `ec7f06e`). Body checked with `pr_docs_report.py --body` (exit 0) and the body scrub (`left: 0`). Pushed `mkc-56-new-netz` at `c283407`; PR opened (createdAt `2026-12-07T00:40:37Z`, 01:40 CET), assignee `qamran`, `Closes #56`; `#56` to `Testing` with the coordinator's board helper. Next: this commit's docs-only gate, push, body update, `--pr` check.
