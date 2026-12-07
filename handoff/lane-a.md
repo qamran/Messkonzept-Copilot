@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 03:58
+**Last updated:** 07.12.2026, 04:14
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -985,9 +985,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 42. Done: ruling A-55-18 built (`5cf90ee`): the gap file in CI's tier B step and the gate's line.
 43. Done: `main` merged in by the coordinator (`b733c27`, PRs #531, #533, #534); one full gate on `b91a6fe` (exit 0, `4833 passed, 10 skipped, 32 deselected, 7 warnings in 857.65s (0:14:17)`).
 44. Done: the docs-only gate on `a3b1887` (exit 0), the push, the PR opened 03:55 CET (GitHub `createdAt` 2026-12-07T02:55:20Z, assignee `qamran`, `Closes #55`); #55 `Testing`.
-45. Next: the coordinator's drift check, then the review.
+45. Done: the coordinator's drift check FOUND one line (`report["loops"]`); fixed in `fff8183`; one full gate on it (exit 0, `4833 passed, 10 skipped, 32 deselected, 7 warnings in 867.44s (0:14:27)`).
+46. Next: the docs-only gate, push, the body update; then the review.
 
 ## Recent log
+
+- **07.12.2026 04:14** Development agent (MKC-55): one full gate on the drift fix `fff8183`: exit 0, `4833 passed, 10 skipped, 32 deselected, 7 warnings in 867.44s (0:14:27)`; tier B step `38 passed in 44.93s`; commits over 200 lines unchanged (`19efdbb` 996, `0de9eaa` 418, `4433455` 263). Next: the docs-only gate on this commit, push, body update, `--pr`.
 
 - **07.12.2026 03:58** Development agent (MKC-55): drift fix (the coordinator's drift pass on PR #540, FOUND): `report["loops"]` lists every planned arm, not only the arms that ran; `e4.py`'s module docstring, row 247 and this file now say so (an arm left out is also in `not_run`). Text only. Next: one full gate, then the gate record, the docs-only gate, push and body update.
 
