@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 01:21
+**Last updated:** 07.12.2026, 01:24
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -57,6 +57,13 @@ The coordinator's answers to the test agent's questions (07.12.2026):
 - **G-7.** The scope of item 4 is right: `|| true`, `|| exit 0`, `|| :`, `| tee`; not `; true`.
 - **G-8.** The restore cron must fire every month: day-of-month 1–28 and weekday `*` (the MKC-60 pin); a cron like `0 0 31 * *` or one that restricts the weekday is refused; red tests first.
 
+The coordinator's answers to the development agent's questions (07.12.2026):
+
+- **G-9.** The stricter reading of G-8 is intended: one fixed monthly run (a single minute, hour and day 1–28, month `*`, weekday `*`). (`1-12` stays accepted as the same as `*`: the test agent's guard `0 0 15 1-12 *` pins it.)
+- **G-10.** Keep refusing `shell:` anywhere in `restore-test.yml`.
+- **G-11.** The block form with only the script line is fine.
+- **G-12.** Refuse `set +e` (and `set +o errexit`) in the gate step's `run:` too, red test first, and update row 250; `; true` then stays out of scope with its reason intact.
+
 ## In progress
 
 ### MKC-520 (`#520`, `In progress`; red head `37051936`)
@@ -81,6 +88,7 @@ The coordinator's answers to the test agent's questions (07.12.2026):
 - **Items 1, 2, 4 built** (`scripts/check_workflows.py`): `_run_command` reads a step's whole `run:` (a block scalar, or a plain scalar with its deeper continuation lines); the restore script step must run exactly `bash scripts/restore_test.sh`; no `shell:` anywhere in `restore-test.yml`; the read link only in the script step's `env:` (not the job's, not another step's); `_monthly_cron_problem` (G-8); the gate job: no `needs:`, no `shell:` (step, job or top-level `defaults`, G-6), no `|` in the gate's command. The old "must not be masked" rule is replaced by the exact-command rule. Run (01:13) on the three MKC-520 files: `6 failed, 59 passed in 3.13s` (the 6 are the docs tests, items 3 and 5, next). `tests/test_workflow_checks_*.py` and `tests/test_restore_test_60*.py`: `260 passed, 7 deselected in 19.41s`. `python scripts/check_workflows.py` exits 0 on the head's workflows.
 - **Items 3 and 5 (docs):** the runbook's "Restore test (monthly, MKC-60)" section gains "When the schedule stops" (GitHub's 60 days, quoted from "Disabling and enabling a workflow", <https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows>, and the REST `state` values from "REST API endpoints for workflows", <https://docs.github.com/en/rest/actions/workflows>, both fetched 07.12.2026; what to watch with `gh workflow list --all`; re-enable with `gh workflow enable restore-test.yml` or **Enable workflow**, then one run by hand); its "What the log shows" line names `restored <n> bytes in <s> s`. Design rows: 249 (restore check, items 1, 2, G-8), 250 (gate job, item 4, G-6, G-7), 251 (the disabled schedule, item 3); notes on 221, 228 ((5) bytes, (6) the disabled schedule) and 229. All three numbers used. Backlog MKC-520 entry: rulings G-6 to G-8 and the rows. Run (01:16) on the three MKC-520 files: `65 passed in 3.49s`. `check_runbook`, `check_handoff`, `check_text_files`, `check_lanes`, `check_secret_hygiene`, `check_agents` exit 0.
 - **A late gap (red, 01:19):** a cron field in non-ASCII digits (Arabic-Indic `17`) passes `_one_number` (`\d` and `int()` accept it; GitHub's cron does not). Red test `test_a_cron_with_non_ascii_digits_is_refused` in the `_dev` file: `1 failed, 23 passed in 1.68s`. Fixed (01:21): `[0-9]` instead of `\d`; row 229's note names decision 249 (it named 250); row 249 names the non-ASCII digit. Final run (01:21) of `tests/test_workflow_checks_*.py`, `tests/test_restore_test_60*.py`, `tests/test_docs_520.py` and every test file that reads the design doc, the runbook or the backlog: `473 passed, 7 deselected in 129.81s (0:02:09)`; ruff clean; `python scripts/check_workflows.py` exits 0.
+- **G-12 (01:24):** red tests in the `_dev` file (`set +e` and `set +o errexit` in a `run: |` gate block; a block with only the gate passes): `2 failed, 25 passed in 1.43s`, each failing on an empty problem list. Then `ERREXIT_OFF` (also `set -u +e`, `set +eu`; not `set -e`, `set +x`, `set +o nounset`) refuses it in the gate step's command. Row 250 (4) and the rulings on rows 249 and 250 updated. Run (01:24) of `tests/test_workflow_checks_*.py`, `tests/test_restore_test_60*.py`, `tests/test_docs_520.py`: `270 passed, 7 deselected in 22.76s`; ruff clean; `python scripts/check_workflows.py` exits 0. Red test and fix in one commit (the coordinator asked for one small commit).
 - **The test agent's red tests are unchanged** (`test_workflow_checks_520.py`, `test_docs_520.py` as in `37051936`). The pinned interfaces hold; one addition: a `run: |` block holding only `bash scripts/restore_test.sh` is accepted as the same command.
 
 #### For the status doc (MKC-520)

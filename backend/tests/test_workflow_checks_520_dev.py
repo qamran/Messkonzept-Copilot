@@ -140,3 +140,23 @@ def test_a_cron_with_non_ascii_digits_is_refused(tmp_path: Path) -> None:
     cron = chr(0x661) + chr(0x667) + " 5 3 * *"  # Arabic-Indic 17: Python's \d accepts it
     found = _restore_problems(tmp_path, _with_cron(cron))
     assert any("cron" in p for p in found), f"{cron!r}: {found}"
+
+
+# --- G-12: no `set +e` in the gate step ------------------------------------------------------
+
+GATE_COMMAND = 'uv run mkc eval gate --base origin/main --event "$GITHUB_EVENT_PATH"'
+
+
+@pytest.mark.parametrize("off", ["set +e", "set +o errexit"])
+def test_errexit_turned_off_in_the_gate_step_is_refused(tmp_path: Path, off: str) -> None:
+    assert f"        run: {GATE_COMMAND}\n" == GATE_RUN
+    block = f"        run: |\n          {off}\n          {GATE_COMMAND}\n          true\n"
+    found = _new_problems(tmp_path, _gate_variant(GATE_RUN, block))
+    assert any(f"'{JOB}'" in p and "set" in p for p in found), f"{off}: {found}"
+
+
+def test_a_gate_block_with_only_the_gate_passes(tmp_path: Path) -> None:
+    block = f"        run: |\n          {GATE_COMMAND}\n"
+    assert not [
+        p for p in _new_problems(tmp_path, _gate_variant(GATE_RUN, block)) if f"'{JOB}'" in p
+    ]

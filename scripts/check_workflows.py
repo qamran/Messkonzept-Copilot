@@ -60,7 +60,8 @@
   MKC-520 (decision 250): the job has no `needs:` (a failed job it needs would skip the gate,
   and a skipped job passes a required check) and no `shell:` override (on a step, in the
   job's `defaults` or in the workflow's top-level `defaults`, ruling G-6); the gate's `run:`
-  (with any continuation line) has no `|`, so no `|| true`, `|| exit 0`, `|| :` or `| tee`.
+  (with any continuation line) has no `|`, so no `|| true`, `|| exit 0`, `|| :` or `| tee`,
+  and no `set +e` or `set +o errexit` (ruling G-12).
 - MKC-60 (decision 229): `.github/workflows/restore-test.yml`, the monthly restore test,
   exists and is the one other workflow that may read a secret, and only
   `MKC_BACKUP_READ_URL`, written `${{ secrets.MKC_BACKUP_READ_URL }}` as the value of a key
@@ -177,6 +178,8 @@ STEP_KEY_INDENT = 8
 SHELL_KEY = re.compile(r"\bshell\s*:")
 # The workflow's top-level `defaults:` block (MKC-520, ruling G-6).
 TOP_DEFAULTS = re.compile(r"^defaults:([^\n]*)\n((?:[ \t]+[^\n]*\n|[ \t]*\n)*)", re.MULTILINE)
+# `set +e`, `set +eu`, `set -u +e`, `set +o errexit` (MKC-520, ruling G-12).
+ERREXIT_OFF = re.compile(r"\bset\b[^\n;&|]*?\s(?:\+[a-zA-Z]*e[a-zA-Z]*|\+o\s+errexit)\b")
 PUBLISH_GUARD = (
     "github.event_name == 'push' && github.ref == 'refs/heads/main'"
     " && github.repository == 'qamran/Messkonzept-Copilot'"
@@ -689,6 +692,9 @@ def eval_gate_problems(text: str) -> list[str]:
         if re.search(r"\bmkc eval gate\b", command) and "|" in command:
             found.append(f"{where}: the gate's 'run:' must not mask its exit code ('|| true', "
                          "'|| exit 0', '| tee')")
+        if re.search(r"\bmkc eval gate\b", command) and ERREXIT_OFF.search(command):
+            found.append(f"{where}: the gate's 'run:' must not turn off 'bash -e' ('set +e', "
+                         "'set +o errexit'): a later command would decide the step's exit code")
     if not re.search(r"\bmkc eval gate\b", job):
         found.append(f"{where}: must run 'mkc eval gate'")
     if "GITHUB_EVENT_PATH" not in job:
