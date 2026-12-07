@@ -57,16 +57,17 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 | Lane | Tickets, in order | Owns (new code) | Waits on another lane |
 |---|---|---|---|
-| A. Extraction | MKC-21 → MKC-22 → MKC-23 → MKC-25 → MKC-26 → MKC-28 → MKC-29 → MKC-30 → MKC-31 → MKC-288 (wave 10) → MKC-32 (wave 11) → MKC-436 → MKC-457 (wave 12) → MKC-487 (wave 13) → MKC-34 (wave 14) | `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`, the review queue and commit (MKC-29, MKC-30), `mkc/eval/e4.py` (MKC-32), `mkc/eval/e6.py` and `eval/e6/` (MKC-34) | none |
-| A2. SachsenNetze and gold | MKC-27 → MKC-24 | `mkc/extraction/sachsen*.py`, the gold tooling | MKC-27 on A (MKC-21); MKC-24 on A (MKC-23) |
+| A. Extraction | MKC-21 → MKC-22 → MKC-23 → MKC-25 → MKC-26 → MKC-28 → MKC-29 → MKC-30 → MKC-31 → MKC-288 (wave 10) → MKC-32 (wave 11) → MKC-436 → MKC-457 (wave 12) → MKC-487 (wave 13) → MKC-34 (wave 14) → MKC-523 → MKC-55 → MKC-508 (wave 15) → MKC-537 (wave 16) | `mkc/extraction/`, the item tools in `mkc/harness/registry.py`, `backend/data/operators.yaml`, the review queue and commit (MKC-29, MKC-30), `mkc/eval/e4.py` (MKC-32), `mkc/eval/e6.py` and `eval/e6/` (MKC-34), `mkc/reference/` (MKC-523), `mkc/eval/e4_langgraph.py` (MKC-55) | none |
+| A2. SachsenNetze, gold and NEW Netz | MKC-27 → MKC-24 → MKC-56 code part (wave 15) → MKC-535 (wave 16) | `mkc/extraction/sachsen*.py`, the gold tooling, `mkc/extraction/new_netz*.py` (MKC-56); for MKC-535 the lines in lane A's files its scope names, by the coordinator's grant | MKC-27 on A (MKC-21); MKC-24 on A (MKC-23) |
 | B. Advisor | MKC-36 → MKC-37 → MKC-38 → MKC-317 → MKC-311 (wave 10) → MKC-39 (wave 11) → MKC-393 (wave 12, for lanes A and B) → MKC-488 (wave 13) | `mkc/advisor/`, advisor API routes, advisor UI pages, `mkc/eval/e3*.py` and `eval/e3/` (MKC-39) | MKC-37 waits on A (MKC-30) |
-| C. Decision layer | MKC-46 → MKC-47 → MKC-48 → MKC-355 (wave 11) → MKC-440 → MKC-452 (wave 12) | `mkc/decision/` (`DecisionClient`), `mkc/api/eval_sets.py` and the eval sets page (MKC-355) | MKC-47 waits on B (MKC-36) and A (MKC-26); MKC-48 on MKC-31 (eval runner, built in lane A, wave 8) |
-| D. RAG | MKC-49 → MKC-50 → MKC-51 → MKC-367 (wave 10) → MKC-52 (wave 11) → MKC-392 → MKC-394 (wave 12) → MKC-490 (wave 13) → MKC-59 (wave 14) | `mkc/rag/`, corpus loader, retriever, `mkc/eval/e7*.py` and `eval/e7/` (MKC-52) | MKC-51 waits on B (MKC-38) |
+| C. Decision layer | MKC-46 → MKC-47 → MKC-48 → MKC-355 (wave 11) → MKC-440 → MKC-452 (wave 12) → MKC-58 (wave 15) | `mkc/decision/` (`DecisionClient`), `mkc/api/eval_sets.py` and the eval sets page (MKC-355), `mkc/eval/e7_embed.py` and the local embedding provider (MKC-58) | MKC-47 waits on B (MKC-36) and A (MKC-26); MKC-48 on MKC-31 (eval runner, built in lane A, wave 8) |
+| D. RAG | MKC-49 → MKC-50 → MKC-51 → MKC-367 (wave 10) → MKC-52 (wave 11) → MKC-392 → MKC-394 (wave 12) → MKC-490 (wave 13) → MKC-59 (wave 14) → MKC-521 → MKC-57 (wave 15) | `mkc/rag/`, corpus loader, retriever, `mkc/eval/e7*.py` and `eval/e7/` (MKC-52) | MKC-51 waits on B (MKC-38) |
 | E. Runs page (wave 9) | MKC-40 | the runs routes in `mkc/api/runs.py` and the runs-page router, `mkc/harness/start.py`, the runs UI pages | none (MKC-30, MKC-19, MKC-11 done) |
-| F. Catalogue view and public demo (waves 9, 11 to 13) | MKC-41 → MKC-43 (wave 11) → MKC-438 (wave 12) → MKC-485 (wave 13) | `mkc/api/catalogue.py`, the catalogue UI page, `mkc/api/public.py` and the demo page (MKC-43) | none (MKC-30 done) |
-| G. Process (waves 9 to 14) | MKC-334 → MKC-305 → MKC-360 → MKC-310 → MKC-391 → MKC-431 (wave 11) → MKC-439 → MKC-402 → MKC-448 (wave 12) → MKC-492 → MKC-494 → MKC-497 (wave 13) → MKC-60 (wave 14) | `scripts/pr_docs_report.py`, `scripts/check_workflows.py`, `scripts/check_vercel.py` and `frontend/vercel.json` (MKC-431), the CI and CD workflow steps its tickets name | none |
+| F. Catalogue view, public demo and eval report page (waves 9, 11 to 16) | MKC-41 → MKC-43 (wave 11) → MKC-438 (wave 12) → MKC-485 (wave 13) → MKC-42 (wave 15) → MKC-536 (wave 16) | `mkc/api/catalogue.py`, the catalogue UI page, `mkc/api/public.py` and the demo page (MKC-43), the eval report page and `frontend/src/lib/evalReports.ts` (MKC-42) | none (MKC-30 done) |
+| G. Process (waves 9 to 16) | MKC-334 → MKC-305 → MKC-360 → MKC-310 → MKC-391 → MKC-431 (wave 11) → MKC-439 → MKC-402 → MKC-448 (wave 12) → MKC-492 → MKC-494 → MKC-497 (wave 13) → MKC-60 (wave 14) → MKC-520 → MKC-507 (wave 15) → MKC-548 → MKC-538 (wave 16) | `scripts/pr_docs_report.py`, `scripts/check_workflows.py`, `scripts/check_vercel.py` and `frontend/vercel.json` (MKC-431), the CI and CD workflow steps its tickets name | none |
 | H. Safeguards (waves 11 to 14) | MKC-33 (wave 11) → MKC-437 (wave 12) → MKC-486 (wave 13) → MKC-35 (wave 14) | `mkc/eval/e5*.py`, `backend/tests/safeguards/`; in lane A's harness only the cap on one reply's tool calls (`loop.py`, decision 158); the CI eval gate `mkc/eval/gate*.py`, `eval/gate/` and the `ci` job `eval-gate` (MKC-35) | none |
 | M. MCP server (wave 14) | MKC-54 | `mkc/mcp_server/`, the `mcp` sub-app at the end of `cli.py`, `backend/tests/mcp_server/` | none (MKC-30 done) |
+| R. README and docs (wave 16, new) | MKC-44 | `README.md`, the security and privacy notes, the runbook's completeness pass, the demo script and the presentation material (docs only) | none (MKC-40 to MKC-43 done) |
 
 **Wave 1 (from 27.11.2026):** MKC-21 (lane A), MKC-36 (lane B), MKC-46 (lane C), MKC-49 (lane D); MKC-46 and MKC-49 are Phase 7 tickets built early.
 
@@ -80,11 +81,15 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **Wave 14 (06.12.2026, coordinator issue MKC-511):** five lanes at once (decision 200): MKC-34 (lane A, 216–218), MKC-35 (lane H, 219–221), MKC-54 (new lane M, 222–224), MKC-59 (lane D, 225–227) and MKC-60 (lane G, 228–230); 227 not used. Done 06.12.2026.
 
+**Wave 15 (06.–07.12.2026, coordinator issue MKC-525):** five lanes at once (decision 200): MKC-526 first (a lane-only PR, no decision), MKC-56 code part (lane A2, 231–233), MKC-42 (lane F, 234–236), MKC-523 then MKC-55 then MKC-508 (lane A, 237–239, 246–248, 258–260), MKC-521 then MKC-57 (lane D, 240–242, 255–257), MKC-58 (lane C, 243–245), MKC-520 then MKC-507 (lane G, 249–251, 252–254); 239, 241, 242 and 257 not used. Ten tickets merged and deployed by 07.12.2026 07:22; MKC-507 (PR #554) is recorded by the coordinator when it merges. No live model call, EUR 0.
+
+**Wave 16 (planned):** at most five lanes at once (decision 200): MKC-535 (lane A2), MKC-536 (lane F), MKC-537 (lane A, with PR #549's notes), MKC-548 then MKC-538 (lane G) and MKC-44 (new docs lane R). Decision blocks from 261. No live model call, no migration. Then wave 17, the live run, after the user's go and budget.
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
 ## Roadmap by wave
 
-Added 03.12.2026 (MKC-369, the user asked for a plan to the end). Past waves (to 14) are as built; waves 15 to 18 are the plan (the user, 05.12.2026: development first, nothing dropped; 19:33 the same day: full throttle, up to five lanes, the eval runners built in wave 14 and every live run in wave 17), built from each open ticket's "Depends on" line. The coordinator checks each new wave against this table and updates it when the plan changes. Follow-ups found in reviews join the nearest wave.
+Added 03.12.2026 (MKC-369, the user asked for a plan to the end). Past waves (to 15) are as built; waves 16 to 18 are the plan (the user, 05.12.2026: development first, nothing dropped; 19:33 the same day: full throttle, up to five lanes, the eval runners built in wave 14 and every live run in wave 17), built from each open ticket's "Depends on" line. The coordinator checks each new wave against this table and updates it when the plan changes. Follow-ups found in reviews join the nearest wave.
 
 | Wave | Tickets | State |
 |---|---|---|
@@ -103,9 +108,9 @@ Added 03.12.2026 (MKC-369, the user asked for a plan to the end). Past waves (to
 | 12 | MKC-439 (G, first), MKC-402 (G), MKC-448 (G), MKC-440 (C), MKC-436 (A), MKC-457 (A), MKC-452 (C), MKC-437 (H), MKC-438 (F), MKC-392 (D), MKC-393 (B, for A and B), MKC-394 (D); one ticket at a time (coordinator issue MKC-442); MKC-34 and MKC-35 moved to wave 17 (the user, 05.12.2026; their runners moved back to wave 14 at 19:33, the live runs stay in wave 17) | done 05.12.2026; no live calls; follow-ups MKC-485 to MKC-488 and MKC-490 |
 | 13 | hardening (coordinator issue MKC-495): MKC-492 (backend image security updates, G; the hotfix found by wave 12's coordinator PR #491), MKC-494 (image scan follow-ups from PR #493, G), MKC-485 (public demo per-visitor rate limit, F), then five lanes at once (decision 200): MKC-486 (E9 counts `reply_call_cap`, H), MKC-487 (resume and report-writer hardening, A), MKC-488 (review page editable key, B), MKC-490 (excerpt edge cases, D), MKC-497 (upgrade rule gaps from PR #496, G) | done 06.12.2026: all eight merged and deployed; no live calls; follow-ups MKC-507 and MKC-508 |
 | 14 | five lanes at once (decision 200; the user, 05.12.2026 19:33; coordinator issue MKC-511): MKC-34 (E6 runner on replay, A), MKC-35 (CI eval gate, no `paths` filter: the job checks the changed files itself, H), MKC-54 (read-only MCP server, new lane M), MKC-59 (reranker, D), MKC-60 (monthly restore test, G); MKC-56's code part, MKC-507 and MKC-508 moved to wave 15 | done 06.12.2026: all five merged and deployed; no live calls, EUR 0; `eval-gate` a required check on `main`; the restore test's read link set up and its first run green; follow-ups MKC-520 (G) and MKC-521 (D) |
-| 15 | at most five lanes at once (decision 200): MKC-56 code part (third operator NEW Netz, A2; no live calls), MKC-42 (eval report page on the reports of 34 and 35, F), MKC-526 first (a lane-only PR by the coordinator), MKC-523 then MKC-55 then MKC-508 (the LBS file path in the image, found by this wave's coordinator PR; LangGraph arm for E4; report writer and excerpt follow-ups, A), MKC-521 then MKC-57 (reranker fallback; broader RAG corpus, D), MKC-58 (embedding comparison runner, C); MKC-507 and MKC-520 (G) when a lane frees | planned |
-| 16 | MKC-44 (README, security notes, runbook, demo script, presentation) | planned |
-| 17 | live, the user's go and budget: MKC-56's live extraction, MKC-365 (final live evaluation run, E1–E9; the user checks only disagreements), MKC-53 (re-run E3/E5, update the release) | planned; the one live run, after the product is built |
+| 15 | at most five lanes at once (decision 200): MKC-56 code part (third operator NEW Netz, A2; no live calls), MKC-42 (eval report page on the reports of 34 and 35, F), MKC-526 first (a lane-only PR by the coordinator), MKC-523 then MKC-55 then MKC-508 (the LBS file path in the image, found by this wave's coordinator PR; LangGraph arm for E4; report writer and excerpt follow-ups, A), MKC-521 then MKC-57 (reranker fallback; broader RAG corpus, D), MKC-58 (embedding comparison runner, C); MKC-507 and MKC-520 (G) when a lane frees | done 07.12.2026 except MKC-507 (PR #554): ten merged and deployed; no live calls, EUR 0; decisions 231–251 and 255–260 (239, 241, 242 and 257 not used); follow-ups MKC-535 to MKC-538 and MKC-548 |
+| 16 | at most five lanes at once (decision 200): MKC-535 (NEW Netz follow-ups from PR #534, A2), MKC-536 (eval report page follow-ups from PR #531, F), MKC-537 (an empty `MKC_*_FILE` setting, with PR #549's notes, A), MKC-548 then MKC-538 (G-17 follow-ups from PR #539; timing-sensitive tests, G), MKC-44 (README, security notes, runbook, demo script, presentation; new docs lane R) | planned; no live calls |
+| 17 | live, the user's go and budget: MKC-56's live extraction, MKC-365 (final live evaluation run, E1–E9; the user checks only disagreements), MKC-53 (re-run E3/E5, update the release). PR #547's notes for MKC-365: "EEG § 14a EnWG" reads as EEG § 14a (the law before the `§` wins), so check it at E7; `load_corpus` embeds source by source, so a late failure leaves the spend paid with nothing written; the production corpus load names its sources with `--source` and uses `--cache-dir` (the `bk6-22-300` PDF stops a run without `--source`) | planned; the one live run, after the product is built; needs the user's go on the live spend |
 | 18 | MKC-45 (showcase upload, the user's task) | planned |
 
 ## Ticket format
@@ -1497,6 +1502,54 @@ Coordinator tickets that change how the agents work, not the product.
 - **Scope:** `handoff/lane-b.md` and `handoff/lane-m.md` name the board helper by a local scratchpad path; a lane-only PR replaces it (a coordinator branch can't change a lane file; PR #524 review).
 - **Success criteria:**
   - [ ] Neither lane file names a local path.
+
+### MKC-535: NEW Netz follow-ups from PR #534
+
+- **Goal:** NEW Netz pages are read with their own layout everywhere, before MKC-365's NEW Netz run.
+- **Scope (PR #534 review comment 7468524677, notes 1, 2 and 7; ruling A2-12):** (1) `validate.read_region` and `operations._page_text` still read `new-netz` pages with the Berlin layout; use the operator's reader there too; (2) the `extract_text` tool description does not mention `formulas`; (3) `mkc.eval.e3_sets.OPERATORS` lists two operators; (4) `extract_text` looks the operator up per uncached call; consider the operator id on `ToolEnv`; (5) the synthetic fixture's explanation lines copy no printed text word for word.
+- **Depends on:** MKC-56 (done). Lane A2, wave 16, with the coordinator's grant for lane A's files.
+- **Test:** red first for items 1–4.
+- **Success criteria:**
+  - [ ] Items 1–5 done, or each closed with a reason.
+
+### MKC-536: Eval report page follow-ups from PR #531
+
+- **Goal:** the eval report page tells a real run from a scripted one and shows every suite's metrics.
+- **Scope (PR #531 review comment 7467062592, notes 1 and 4; ruling F10):** (1) regressions against the previous run and a link to `eval/iterations.md` (decision 55; MKC-42's old second criterion); (2) a "Model mode" row (`model_mode`); (3) E3's nested metrics and E6's rows in `cases` in their real shape.
+- **Depends on:** MKC-42 (done). Lane F, wave 16.
+- **Test:** vitest, red first for each item.
+- **Success criteria:**
+  - [ ] Items 1–3 done.
+
+### MKC-537: An empty `MKC_*_FILE` setting overrides the image's path
+
+- **Goal:** an empty file-path setting never sends a resolver back to a path that does not exist in the image.
+- **Scope (PR #530 review comment 7466822464, note 1):** `.env.example` has `MKC_LBS_FILE=` (and `MKC_OPERATORS_FILE`, `MKC_RULES_FILE`, `MKC_PROMPTS_DIR`); an empty value from a copied `.env` or the secret overrides the image's `ENV`. Not in the issue, for the same lane (PR #549's untracked review notes): `report.py`'s module docstring ("It" now follows the MKC-508 paragraph); an interrupt inside the `.md`'s own `os.link` can leave an orphan `.md` (the runbook covers it); `_remove_placed` retries only `PermissionError`. Fix each or close it with a reason.
+- **Depends on:** MKC-523, MKC-508 (done). Lane A, wave 16.
+- **Test:** red first: an empty value in the environment of a process whose image sets the variable.
+- **Success criteria:**
+  - [ ] No empty `MKC_*_FILE`/`MKC_PROMPTS_DIR` value can override the image's path; a test pins it.
+  - [ ] PR #549's three notes done or closed with a reason.
+
+### MKC-538: Timing-sensitive tests under load
+
+- **Goal:** no test fails because the machine is busy.
+- **Scope (wave 15 gates and CI):** `tests/rag/test_legal_reasons_deadline.py::test_a_busy_pool_answers_unavailable_at_once_and_recovers` failed once on CI (1.69 s against a 1.5 s bound); `tests/observability/test_langfuse.py::test_model_call_is_a_generation_in_the_run_s_trace` failed once in a local gate under load (a span-duration bound). Make each independent of wall-clock load, as MKC-448 did.
+- **Depends on:** none. Lane G, wave 16, after MKC-548.
+- **Test:** each test stays green under a CPU-load harness.
+- **Success criteria:**
+  - [ ] Both tests are load-independent.
+
+### MKC-548: G-17 workflow check follow-ups from PR #539
+
+- **Goal:** the G-17 rule of `scripts/check_workflows.py` (rows 249 (5) and 250 (4)) does not refuse ordinary shell text inside `run:` scripts, and tagged keys are decided.
+- **Scope (PR #539 round 3 review comment 7472275659):** (1) a JSON payload, a Python dict, a block line starting with `"a": 1` or `? `, and a glob like `ls *tmp` inside any `ci.yml` job's `run:` are refused as the gate job's quoted key; limit the rule to text outside `run:` blocks, or name the job and state the limit in row 250 (4); (2) tagged keys (`!!str needs:`) pass; refuse them if GitHub Actions loads them.
+- **Depends on:** MKC-520 (done). Lane G, wave 16.
+- **Test:** red first, with synthetic workflow text.
+- **Success criteria:**
+  - [ ] Each form in item 1 is accepted inside a `run:` script, or listed with a reason in row 250.
+  - [ ] Every form that R2-1 and F1–F4 refuse is still refused.
+  - [ ] Tagged keys are refused, or listed with the evidence that GitHub ignores them.
 
 ## Coverage check (spec → tickets)
 

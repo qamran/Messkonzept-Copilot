@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 07.12.2026, 07:46
+**Last updated:** 07.12.2026, 07:47
 
 This file is how agents resume work after a session restart.
 
@@ -415,6 +415,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **07.12.2026 07:47** Backlog: roadmap row 15 done except MKC-507; row 16 the wave 16 lanes; row 17 carries PR #547's notes for MKC-365; lane chains and the new docs lane R; wave 15 and wave 16 paragraphs; new entries MKC-535 to MKC-538 and MKC-548 (PR #549's notes with MKC-537). Next: the checks, then the coordinator's finish of MKC-507 and this PR.
 - **07.12.2026 07:46** Status doc, part 2: the sections for MKC-521, MKC-55, MKC-520, MKC-508 and MKC-57. Next: the backlog (roadmap row 15, the wave 16 plan, entries for MKC-535 to MKC-538 and MKC-548).
 - **07.12.2026 07:45** Status doc, part 1: the wave 15 bullet, the decision summary (231–251 and 255–260; 239, 241, 242 and 257 not used), the per-lane rows to `261–`, the section "Wave 15 (coordinator issue MKC-525)" and the sections for MKC-526, MKC-523, MKC-42, MKC-56 and MKC-58. Next: the sections for MKC-521, MKC-55, MKC-520, MKC-508 and MKC-57.
 - **07.12.2026 07:42** Wave 15 coordinator docs started on `mkc-525-wave-15-coordinator` (after the merge of `main` `2699504` at `504775a`): this file's state, lanes, the merge log above, the lessons, the next steps and the wait for the user's go on wave 17's live spend. Next: the status doc's wave 15 sections and decision rows, then the backlog's wave 16 plan.
