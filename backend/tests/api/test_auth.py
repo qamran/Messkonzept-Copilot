@@ -111,6 +111,45 @@ def test_invalid_claims_are_401(
     assert _get(client, "/api/me", make_token(**claims)).status_code == 401
 
 
+LATER = 130
+"""MKC-538 (ruling C-16-10): how long after collection a test may run in a long suite; above
+the not-yet-valid case's 120 s plus `LEEWAY_SECONDS`."""
+
+
+def _collected(test: Any) -> dict[str, Any]:
+    """Each case of `test`'s parametrize mark by id, as pytest collected it."""
+    (mark,) = [m for m in test.pytestmark if m.name == "parametrize"]
+    return {case.id: case.values[0] for case in mark.args[1]}
+
+
+@pytest.mark.parametrize("case", list(_collected(test_invalid_claims_are_401)))
+def test_invalid_claims_hold_long_after_collection(
+    client: TestClient,
+    make_token: TokenFactory,
+    case: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """MKC-538 (ruling C-16-10): every case runs as collected, `LATER` seconds after the
+    module was collected, on both clocks (the tokens' `time.time` and PyJWT's
+    `datetime.now`). Red while a case's claim is a time read at collection."""
+    import types
+    from datetime import datetime, timedelta
+
+    import jwt.api_jwt
+
+    real_time = time.time
+
+    class Later(datetime):
+        @classmethod
+        def now(cls, tz: Any = None) -> Any:
+            return datetime.now(tz) + timedelta(seconds=LATER)
+
+    monkeypatch.setitem(globals(), "time", types.SimpleNamespace(time=lambda: real_time() + LATER))
+    monkeypatch.setattr(jwt.api_jwt, "datetime", Later)
+
+    test_invalid_claims_are_401(client, make_token, _collected(test_invalid_claims_are_401)[case])
+
+
 def test_token_without_azp_is_accepted(client: TestClient, make_token: TokenFactory) -> None:
     # Clerk omits azp when the request had no Origin header (Clerk session-token docs).
     assert _get(client, "/api/me", make_token(azp=None)).status_code == 200

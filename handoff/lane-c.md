@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 07.12.2026, 10:29
+**Last updated:** 07.12.2026, 10:30
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -16,7 +16,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-538` (`#538`), timing-sensitive tests under load (wave 16): no test may depend on the machine's speed or on how long the run is. The test agent's red tests are committed (see "Red tests (MKC-538)"); the development agent is building (see "Development (MKC-538)"), sub-issues #555 (MKC-538.1, the deadline tests, with the C-16-8 gaps-file and `found` tests), #556 (MKC-538.2, the Langfuse span) and #569 (MKC-538.3, the not-yet-valid token, C-16-10), all `In progress`; the C-16-8 red tests and fixes are committed; next: the C-16-10 red test and fix. No live call, no migration.
+- `MKC-538` (`#538`), timing-sensitive tests under load (wave 16): no test may depend on the machine's speed or on how long the run is. The test agent's red tests are committed (see "Red tests (MKC-538)"); the development agent is building (see "Development (MKC-538)"), sub-issues #555 (MKC-538.1, the deadline tests, with the C-16-8 gaps-file and `found` tests), #556 (MKC-538.2, the Langfuse span) and #569 (MKC-538.3, the not-yet-valid token, C-16-10), all `In progress`; the C-16-8 red tests and fixes and the C-16-10 red test are committed; next: the C-16-10 fix. No live call, no migration.
 
 ### Coordinator rulings (lane brief MKC-538, 07.12.2026)
 
@@ -98,6 +98,7 @@ Wave 16 shared lane brief, copied without local paths. Coordinator issue: MKC-52
 - The test agent's `BUSY_RECOMMENDATION` docstring still names `SLACK` (removed by the fix); left unchanged on purpose, since it is the test agent's red test text.
 - C-16-8 red (sub-issue #555, body amended): `test_legal_reasons_deadline_gaps.py::test_the_wall_time_tests_hold_on_a_busy_machine` runs the two wall-time tests with the recommendation slowed by `BUSY_RECOMMENDATION` (1.6 s); `test_the_found_tests_hold_on_a_busy_machine`, in both files, runs every test that expects `found` under a 3 s or the default 6 s deadline with the search slowed by `BUSY_SEARCH` (6.5 s, `mkc.rag.answer.find_legal_reasons`, inside the deadline): in the deadline file the search-within-the-deadline, session, ambiguous and match tests; in the gaps file the worker's-session, request-connection and failed-submit tests. `-k busy_machine` on both files: "9 failed, 4 passed, 23 deselected in 73.46s (0:01:13)": `3.16s, deadline 1.5s` (`assert 3.155999999959022 < (1.5 + 0.9)`), `1.62s: a full pool answers at once`, and `'unavailable' == 'found'` (or no query embedding yet) for the seven `found` tests.
 - C-16-8 fix (decision 273, amended): no gaps-file test bounds a request's wall time from above. `test_the_route_waits_the_deadline_and_no_longer`: the route answers while the embedding still hangs (`Gate.ended == 0`); it waits once, with a timeout of at most the deadline (`Waits`, a spy on `mkc.rag.answer._pool` that records the timeout given to each search's `result`); the legal reasons step alone (`legal_reasons_within`, timed by a wrapper) takes at least `deadline - 0.1` (a lower bound: load only lengthens it). `test_every_accepted_search_starts_and_a_refused_one_never_runs`: each accepted search is a `True` answer of the `Slots` spy and reaches its embedding (`Gate.wait_held`, bounded by `HANG`, instead of a 2 s `wait_for`); the refused one is a `False` answer under a deadline of `2 * HANG` while no hold has ended. Every test of both files that expects `found` runs under `FOUND_DEADLINE` (`2 * HANG`, 120 s; nothing hangs there, so the deadline is setup, not a measured bound); both `gate` teardowns use it too. Both files: "36 passed in 98.49s (0:01:38)". Hand checks on `future.result(timeout=...)`, reverted: `+ 1.0` fails the route test (`waits 2.48499999998603, deadline 1.5s`), `0.0` fails it (`[0.0]: the route waited the deadline`).
+- C-16-10 red (sub-issue #569 `MKC-538.3`, created, linked to #538, assigned to `qamran`, `In progress`): `tests/api/test_auth.py::test_invalid_claims_hold_long_after_collection` runs every case of `test_invalid_claims_are_401` as collected (read from its parametrize mark) with both clocks 130 s later (`LATER`: the module's `time.time` and PyJWT's `datetime.now` in `jwt.api_jwt`), as in a long run. `tests/api/test_auth.py`: "1 failed, 37 passed in 2.61s": `[not-yet-valid]` gives `assert 200 == 401` (its `nbf` was read at collection, so 130 s later the token is valid).
 
 ### MKC-58 (merged, PR #533, merge commit `d69bb53`)
 
