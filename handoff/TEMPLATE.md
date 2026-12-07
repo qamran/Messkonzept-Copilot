@@ -1,8 +1,8 @@
 # Lane X: lane name
 
-**Last updated:** 03.12.2026, 16:38
+**Last updated:** 07.12.2026, 15:40
 
-Copy this file to `handoff/lane-<x>.md` when a lane starts (decision 61). Only this lane's agents write it; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
+Copy this file to `handoff/lane-<x>.md` when a lane starts (decision 61). Only this lane's agents write it; the coordinator keeps `internal/HANDOFF.md` (outside git). Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-<n>` → `MKC-<n>`
 - **Branch and worktree:** `mkc-<n>-<slug>`

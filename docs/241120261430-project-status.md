@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 07.12.2026, 15:11
+**Last updated:** 07.12.2026, 15:40
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -172,7 +172,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of decision numbers 1–281, 276–278 held for MKC-44, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257 and 272 not used, is in design doc section 18)
+## Decisions so far (summary; the full log of decision numbers 1–282, 276–278 held for MKC-44, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257 and 272 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -348,7 +348,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 273–275 | lane C, timing-sensitive tests (MKC-538) | 16 |
 | 276–278 | lane R, README and docs (MKC-44); held, not started | 16 |
 | 279–281 | lane G, light CI and the full suite on a label (MKC-570) | 16 |
-| 282– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
+| 282 | the coordinator, HANDOFF.md outside git (MKC-585) | 16 |
+| 283– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
 
 ## Open items
 
@@ -1355,3 +1356,8 @@ User choices:
 - **Known limits (row 279, ruling G-570-18):** some spellings of a dependency the selector can't see (listed in row 279); the backstop is `backend-full` before every review. The review notes (loose `backend` job pins in `check_workflows.py`, `tests/test_cli_output_helper.py` reading two test files by path, three selector lines with the round 1 wording) are comments on #572.
 - **Mutation pass:** none (interim rule T-1, now decision 281).
 - **LLM spend (MKC-570):** EUR 0 (no model call). No migration, no new dependency.
+
+## HANDOFF.md outside git (MKC-585)
+
+- **Change (decision 282; the user, 07.12.2026):** the coordinator's restart file is `internal/HANDOFF.md` (gitignored), updated without a PR; the repo has no `HANDOFF.md`. `check_handoff.py`, `pr_docs_report.py` and `check_readme.py` no longer read it, and the tests that only checked it are gone. A docs-only PR gets no `full-tests` label and no review agent; the coordinator merges it after green required checks. The planned CI fast path is not built.
+- **LLM spend (MKC-585):** EUR 0 (no model call). No migration, no new dependency.
