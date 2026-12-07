@@ -11,24 +11,30 @@ Rules, for each changed file (paths from the repo root, as `git diff` prints the
 - Shared files select the full suite: any `conftest.py`, `backend/pyproject.toml`,
   `backend/uv.lock`, `backend/migrations/**`, `mkc/__init__.py`, `mkc/config.py`,
   `mkc/db/models.py`, an `__init__.py` under `backend/tests/`, `scripts/pre_pr.sh`, this
-  script and `.github/workflows/ci.yml`. So does a deleted `mkc` module or script.
+  script and `.github/workflows/ci.yml`. So does any deleted `.py` file (a test, a helper,
+  a module or a script: its importers can't be read, G-570-11) and any other non-Python
+  file (a prompt, `backend/data/*`, `eval/**`, `.gitignore`, `.github/**`, `Dockerfile`,
+  compose, deploy: their loaders build the name, G-570-12).
 - A changed `backend/src/mkc` module selects every test module that imports it, directly or
   through other modules (an import of `mkc.a.b` also runs `mkc/a/__init__.py`;
   `from pkg import name` is the submodule when `pkg/name.py` exists; relative imports,
   imports inside a function, `importlib.import_module("mkc....")` with a literal, an
   f-string literal prefix such as `f"mkc.eval.{name}"` (every module under it) and a
   string naming a module, such as a monkeypatch target, count; so does a module-level
-  string constant passed by name). A module that calls `import_module` with anything else
-  is selected for any `mkc` change.
+  string constant passed by name). Text counts too (G-570-13): a test or helper whose
+  text names a module's dotted name (`mkc.rag.excerpt`) or path (`mkc/rag/excerpt`)
+  anywhere, strings and subprocess code included, depends on it. A test that calls
+  `import_module` with anything else, a test that globs or walks `src/`, and the always-list
+  ALWAYS (the repo-wide guards) run on every `mkc` change.
 - A changed test module selects itself and its importers; a changed helper under `tests/`
-  selects its importers. A deleted test is never printed.
+  selects its importers. A deleted file is never printed.
 - A `conftest.py` that imports a changed module selects every test under its folder (the
   root one: the full suite).
-- A file the import graph can't see (a script under `scripts/`, a non-Python file under
-  `backend/`, `backend/Dockerfile`, `compose.yaml`, `deploy/**`, another workflow, ...)
-  selects every module whose text names its file name (the basename as a whole name),
-  and their importers; a script is also named by an import of its stem (tests load scripts
-  through `sys.path`). When nothing names it: the full suite (G-570-7).
+- A script under `scripts/` selects every module whose text names its file name (the
+  basename as a whole name) and their importers; a script is also named by an import of
+  its stem (tests load scripts through `sys.path`), also through other scripts. When
+  nothing names it: the full suite (G-570-7).
+- A Python file outside `backend/src`, `backend/tests` and `scripts/`: the full suite.
 - Fail closed: a `.py` file under `backend/src`, `backend/tests` or `scripts/` that does
   not parse, or an `mkc` or `tests` import that resolves to no file, selects the full suite.
 
@@ -75,6 +81,17 @@ TIER_B = (
 TIER_B_MODULE = "mkc.eval.e4_langgraph"
 PACKAGES = ("mkc", "tests")
 MODULE_STRING = re.compile(r"^(?:mkc|tests)(?:\.\w+)+$")
+# G-570-13: a dotted name or a path naming an mkc module anywhere in a test's text.
+MODULE_TEXT = re.compile(r"(?<![\w.])mkc(?:[./]\w+)+")
+# G-570-13: a test that reads src/ by glob or walk runs on every mkc change; the always-list
+# names the repo-wide guards of AGENTS.md's model and safety rules.
+SCANS_SRC = re.compile(r"""["']src["']""")
+GLOBS = re.compile(r"\.r?glob\(|\bos\.walk\(|\bwalk\(")
+ALWAYS = (
+    "backend/tests/models/test_guards.py",
+    "backend/tests/decision/test_guards.py",
+    "backend/tests/harness/test_state_guard.py",
+)
 
 
 @dataclass(frozen=True)
@@ -111,6 +128,7 @@ class Graph:
     texts: dict[str, str] = field(default_factory=dict)
     deps: dict[str, set[str]] = field(default_factory=dict)
     dynamic: set[str] = field(default_factory=set)
+    scanners: set[str] = field(default_factory=set)
 
     @classmethod
     def build(cls, root: Path) -> Graph:
@@ -129,7 +147,22 @@ class Graph:
             graph._add(f"script:{path.stem}", path)
         for node in list(graph.files):
             graph.deps[node] = graph._imports(node)
+            if node.startswith("tests"):
+                graph.deps[node] |= graph._text_dependencies(node)
+                text = graph.texts[node]
+                scans = SCANS_SRC.search(text) and GLOBS.search(text)
+                if scans or graph.files[node] in ALWAYS:
+                    graph.scanners.add(node)
         return graph
+
+    def _text_dependencies(self, node: str) -> set[str]:
+        """The mkc modules a test's text names, by dotted name or path (G-570-13)."""
+        found: set[str] = set()
+        for match in MODULE_TEXT.finditer(self.texts[node]):
+            name = match.group(0).replace("/", ".")
+            found |= self._longest_module(name.removesuffix(".py"))
+        found.discard(node)
+        return found
 
     def _add(self, node: str, path: Path) -> None:
         rel = path.relative_to(self.root).as_posix()
@@ -281,22 +314,16 @@ def select(changed: list[str], root: Path) -> Selection:
             continue
         if _shared(path):
             return _full(f"{path} is a shared file")
-        exists = (root / path).is_file()
-        if path.endswith(".py") and path.startswith("scripts/") and "/" not in path[8:]:
-            if not exists:
-                return _full(f"{path} was deleted (its importers can't be read)")
+        if not path.endswith(".py"):  # G-570-12: no name rule for a non-Python file
+            return _full(f"{path} is not Python, docs or frontend")
+        if not (root / path).is_file():  # G-570-11: its importers can't be read
+            return _full(f"{path} was deleted")
+        if path.startswith("scripts/") and "/" not in path[len("scripts/") :]:
             other.append(path)
-        elif path.endswith(".py") and path.startswith("backend/src/"):
-            if not exists:
-                return _full(f"{path} was deleted (its importers can't be read)")
+        elif path.startswith(("backend/src/", "backend/tests/")):
             code.append(path)
-        elif path.endswith(".py") and path.startswith("backend/tests/"):
-            if exists:
-                code.append(path)
-            else:
-                skipped += 1  # a deleted test is never printed
         else:
-            other.append(path)
+            return _full(f"{path} is a Python file outside the import graph")
     if not code and not other:
         what = "docs or frontend only" if skipped else "no changed files"
         return Selection(False, (), f"{what} ({len(paths)} changed files)")
@@ -314,8 +341,9 @@ def select(changed: list[str], root: Path) -> Selection:
             return _full(f"{path}: no test or module names it")
         starts |= named
     affected = graph.closure(starts)
-    if graph.dynamic and any(n.startswith("mkc") for n in affected):
-        affected = graph.closure(starts | graph.dynamic)
+    every = graph.dynamic | graph.scanners  # G-570-13: these run on every mkc change
+    if every and any(n.startswith("mkc") for n in affected):
+        affected = graph.closure(starts | every)
     tests: set[str] = set()
     for node in affected:
         rel = graph.files[node]
@@ -332,8 +360,8 @@ def select(changed: list[str], root: Path) -> Selection:
         path in TIER_B or graph.deps[_node_of(graph, f"backend/{path}")] & arm for path in selected
     )
     reason = (
-        f"{len(code)} changed Python files, {len(other)} other files named by tests or modules, "
-        f"{skipped} docs, frontend or deleted test files"
+        f"{len(code)} changed Python files, {len(other)} changed scripts, "
+        f"{skipped} docs or frontend files"
     )
     return Selection(False, selected, reason, tier_b)
 
