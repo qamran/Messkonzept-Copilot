@@ -16,7 +16,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-538` (`#538`), timing-sensitive tests under load (wave 16): no test may depend on the machine's speed or on how long the run is. The test agent's red tests are committed (see "Red tests (MKC-538)"); the development agent is building (see "Development (MKC-538)"), sub-issues #555 (MKC-538.1, the deadline tests, with the C-16-8 gaps-file and `found` tests), #556 (MKC-538.2, the Langfuse span) and #569 (MKC-538.3, the not-yet-valid token, C-16-10), all `In progress`; the C-16-8 and C-16-10 red tests and fixes are committed; next: the docs (rows 273 and 275, the backlog entry). No live call, no migration.
+- `MKC-538` (`#538`), timing-sensitive tests under load (wave 16): no test may depend on the machine's speed or on how long the run is. The test agent's red tests are committed (see "Red tests (MKC-538)"); the development agent is building (see "Development (MKC-538)"), sub-issues #555 (MKC-538.1, the deadline tests, with the C-16-8 gaps-file and `found` tests), #556 (MKC-538.2, the Langfuse span) and #569 (MKC-538.3, the not-yet-valid token, C-16-10), all `In progress`; the C-16-8 and C-16-10 red tests, fixes and docs are committed; ready for mutation. Next: see "Next steps". No live call, no migration.
 
 ### Coordinator rulings (lane brief MKC-538, 07.12.2026)
 
@@ -104,6 +104,8 @@ Wave 16 shared lane brief, copied without local paths. Coordinator issue: MKC-52
 - C-16-8 fix (decision 273, amended): no gaps-file test bounds a request's wall time from above. `test_the_route_waits_the_deadline_and_no_longer`: the route answers while the embedding still hangs (`Gate.ended == 0`); it waits once, with a timeout of at most the deadline (`Waits`, a spy on `mkc.rag.answer._pool` that records the timeout given to each search's `result`); the legal reasons step alone (`legal_reasons_within`, timed by a wrapper) takes at least `deadline - 0.1` (a lower bound: load only lengthens it). `test_every_accepted_search_starts_and_a_refused_one_never_runs`: each accepted search is a `True` answer of the `Slots` spy and reaches its embedding (`Gate.wait_held`, bounded by `HANG`, instead of a 2 s `wait_for`); the refused one is a `False` answer under a deadline of `2 * HANG` while no hold has ended. Every test of both files that expects `found` runs under `FOUND_DEADLINE` (`2 * HANG`, 120 s; nothing hangs there, so the deadline is setup, not a measured bound); both `gate` teardowns use it too. Both files: "36 passed in 98.49s (0:01:38)". Hand checks on `future.result(timeout=...)`, reverted: `+ 1.0` fails the route test (`waits 2.48499999998603, deadline 1.5s`), `0.0` fails it (`[0.0]: the route waited the deadline`).
 - C-16-10 red (sub-issue #569 `MKC-538.3`, created, linked to #538, assigned to `qamran`, `In progress`): `tests/api/test_auth.py::test_invalid_claims_hold_long_after_collection` runs every case of `test_invalid_claims_are_401` as collected (read from its parametrize mark) with both clocks 130 s later (`LATER`: the module's `time.time` and PyJWT's `datetime.now` in `jwt.api_jwt`), as in a long run. `tests/api/test_auth.py`: "1 failed, 37 passed in 2.61s": `[not-yet-valid]` gives `assert 200 == 401` (its `nbf` was read at collection, so 130 s later the token is valid).
 - C-16-10 fix (decision 275): each case of `test_invalid_claims_are_401` is a function of `now` (`Claims`), called when the test builds the token (`claims(int(time.time()))`); no time claim is read at collection, no bound changed. `tests/api/test_auth.py`: "38 passed in 2.28s".
+- Docs (C-16-8, C-16-10): row 273 gets items (6) and (7) (the gaps file; `FOUND_DEADLINE`, the one wider bound, with its reason); row 275 (was "not used") records the token's time claims; the backlog's MKC-538 entry names C-16-8 and C-16-10, #569 and lane C under "Depends on".
+- Not in scope, same flake class (questions for the coordinator): `test_legal_reasons_deadline_gaps.py::test_a_search_that_outlives_its_deadline_stops_asking` (0.4 s guard decisions under a 0.6 s deadline, exactly 2 asked: a slow worker start leaves room for only one); the tests in other `tests/rag` files that expect `found` under the default 6 s deadline (`test_legal_reasons_api.py`, `test_legal_reasons_never_fail.py`, `test_legal_excerpt.py`, `test_why_policy.py` and others).
 
 ### MKC-58 (merged, PR #533, merge commit `d69bb53`)
 
@@ -818,7 +820,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. MKC-538: the development agent makes the two named tests load-independent (red tests in "Red tests (MKC-538)"), then the C-16-2 proof under load; no mutation pass (C-16-3). MKC-58 merged as `d69bb53` (PR #533).
+1. MKC-538, ready for mutation (C-16-8 and C-16-10 done): the test agent's short mutation pass (about 5 mutants on the span fix in `LangfuseSink.send` / `_started_ns`); then, while lane C holds the gate slot, the C-16-7 load proof (one busy process per core, 20 runs of each fixed test, kill the load by PID, record the command and counts here) and the gate. MKC-58 merged as `d69bb53` (PR #533).
 1. Done (MKC-452 merged as `26469cd`, PR #464), kept for the record: MKC-452: the review agent (Fable) on the open PR. MKC-440 merged on 04.12.2026 as `7a78596` (PR #451). MKC-355 merged on 03.12.2026 as `df72f06` (PR #429); MKC-440 is its follow-up for the duplicate `verified` key.
 2. Done (MKC-48 merged as `004a612`), kept for the record: MKC-48: PR #359; review round 1 FAIL (two stale doc lines, note N1), fixes in this round; then the re-check. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. MKC-317's two facts have their `stated` items (`6baaabe`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
@@ -832,6 +834,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **07.12.2026 10:31** Development agent (MKC-538): C-16-8 and C-16-10 red tests, fixes and docs committed (sub-issue #569 created); ready for mutation. Not pushed.
 - **07.12.2026 09:15** Test agent (MKC-538): red head `030404e` recorded. Not pushed.
 - **07.12.2026 09:15** Test agent (MKC-538): second red commit: the span delay raised to 0.3 s; "2 failed, 18 passed in 32.41s" (`2.38s with a 0.5s deadline`; `1143.6559 < 850`); zero-delay control "2 passed in 4.04s"; under other lanes' load the named busy-pool test and its hanging-guard sibling failed unaided once. Not pushed.
 - **07.12.2026 09:09** Test agent (MKC-538): red tests committed (header switched to MKC-538, wave 16 rules and rulings copied): "2 failed, 18 passed in 12.28s"; the two failures are the named tests on a simulated busy machine (`2.22s with a 0.5s deadline`; `890.294 < 850`). No real load started. Not pushed.

@@ -1502,16 +1502,18 @@ Coordinator tickets that change how the agents work, not the product.
 
 - **Goal:** no test fails because the machine is busy.
 - **Scope (wave 15 gates and CI):** `tests/rag/test_legal_reasons_deadline.py::test_a_busy_pool_answers_unavailable_at_once_and_recovers` failed once on CI (1.69 s against a 1.5 s bound); `tests/observability/test_langfuse.py::test_model_call_is_a_generation_in_the_run_s_trace` failed once in a local gate under load (a span-duration bound). Make each independent of wall-clock load, as MKC-448 did.
-- **Depends on:** none. Lane G, wave 16, after MKC-548.
+- **Depends on:** none. Lane C, wave 16.
 - **Interfaces:** the two test files; production code only if a seam for a clock is needed.
 - **Test:** each test stays green under a CPU-load harness.
 - **Success criteria:**
   - [ ] Both tests are load-independent.
-- **Rulings (wave 16, the coordinator, 07.12.2026):** built in lane C. C-16-4: the three other elapsed-bound tests of the deadline file (the hanging embedding, the hanging guard, all calls together) are in scope. C-16-5: a small product fix: a Langfuse span's duration equals the call's `latency_ms`. C-16-6: `HANG` may rise. C-16-2 and C-16-7: each fixed test passes 20 runs in a row with one busy process per core, run right before the gate.
-- **As built (decisions 273 and 274; sub-issues #555 `MKC-538.1` and #556 `MKC-538.2`):**
+- **Rulings (wave 16, the coordinator, 07.12.2026):** built in lane C. C-16-4: the three other elapsed-bound tests of the deadline file (the hanging embedding, the hanging guard, all calls together) are in scope. C-16-5: a small product fix: a Langfuse span's duration equals the call's `latency_ms`. C-16-6: `HANG` may rise. C-16-8: the two wall-time bounds of `tests/rag/test_legal_reasons_deadline_gaps.py` and the tests of both deadline files that expect `found` under a 3 s or 6 s deadline are in scope. C-16-10: `tests/api/test_auth.py`'s not-yet-valid case read its `nbf` at collection and is in scope. C-16-2 and C-16-7: each fixed test passes 20 runs in a row with one busy process per core, run right before the gate.
+- **As built (decisions 273 to 275; sub-issues #555 `MKC-538.1`, #556 `MKC-538.2` and #569 `MKC-538.3`):**
   - The four deadline tests check events and counts, not wall time: the route answered while the hanging fake still hung, the pool's answer per request (a spy on the slots), the calls the fakes saw. `HANG` is 60 s.
+  - The gaps file's route test checks the timeout the route gives the search and a lower bound on its own wait; its full-pool test checks the slots spy; every test that expects `found` runs under a 120 s deadline (nothing hangs there).
+  - The invalid-claims cases of `tests/api/test_auth.py` build their time claims from the moment the token is built.
   - `LangfuseSink.send` ends each span at its own start time plus `latency_ms`; the generation test's duration is exactly 840 ms.
-  - Busy-machine tests (`tests/busy_machine.py`) run each named test with one seam slowed: the recommendation by 1.6 s, the span's build by 0.3 s.
+  - Busy-machine tests (`tests/busy_machine.py`) run each named test with one seam slowed: the recommendation by 1.6 s, the search by 6.5 s, the span's build by 0.3 s; the auth cases run with both clocks 130 s later.
 
 ## Coverage check (spec → tickets)
 
