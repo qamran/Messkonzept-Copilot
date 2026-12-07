@@ -150,6 +150,11 @@ def _shell_control(command: str) -> bool:
     command (`A=1|| apt-get upgrade -y`, `apt-get upgrade -y || true`, a comment inside a
     backtick). Single-quoted text and escaped characters are plain; inside double quotes a
     backtick and `$(` still run (G-22). Redirections stay accepted, `2>&1` too; `&>` is `&`.
+
+    G-23: operators are read as they stand in the raw text, in one pass. A quote, a quoted
+    character, a backslash and the character it escapes each become a plain `x`, so they keep
+    the characters around them apart: `&""&`, `&\\ &` and `>'f'&1` hold a single `&`. Two `&`
+    are `&&` only when adjacent, and `[n]>&n` / `[n]<&n` only when its characters are.
     """
     seen: list[str] = []
     quote = ""
@@ -157,19 +162,22 @@ def _shell_control(command: str) -> bool:
     for index, char in enumerate(command):
         if escaped:
             escaped = False
+            seen.append("x")
         elif quote == "'":
             quote = "" if char == "'" else quote
+            seen.append("x")
         elif quote == '"':
             if char == '"':
                 quote = ""
             elif char == "\\":
                 escaped = True
-            elif char == "`" or command.startswith("$(", index):
-                seen.append("`")
+            seen.append("`" if char == "`" or command.startswith("$(", index) else "x")
         elif char == "\\":
             escaped = True
+            seen.append("x")
         elif char in "\"'":
             quote = char
+            seen.append("x")
         else:
             seen.append(char)
     text = re.sub(r"\d*[<>]&\d+", "", "".join(seen)).replace("&&", "")
