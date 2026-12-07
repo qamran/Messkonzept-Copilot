@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 08:39
+**Last updated:** 07.12.2026, 08:40
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -150,7 +150,7 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 
 ## Next steps
 
-1. MKC-507: round 1 built and the docs updated (development agent); #507, #550, #552 and #553 back to `In progress`.
+1. MKC-507: round 1 built and the docs updated (development agent); #507, #550, #552 and #553 went back to `In progress` after the FAIL and are in `Testing` again (step 2).
 2. Mutation pass on the fix done (22 mutants, 4 survivors closed by gap tests). Full gate on `8953edc1` passed (`== 5418 passed, 10 skipped, 32 deselected, 7 warnings in 1059.44s (0:17:39) ===`); `main` unchanged (`26995043`), no merge. Docs-only gate on `3c9992f2` passed; pushed; the PR body updated (a "Review round 1" section, the mutation summary, both gates), scrub `left: 0`, `pr_docs_report.py --pr` exit 0; #507, #550, #552 and #553 in `Testing`.
 3. Next: review round 2 (Fable) once `gh pr checks` is green, after the coordinator's drift pass.
 
