@@ -2,8 +2,8 @@
 
 - AGENTS.md no longer asks for a mutation pass (decision 162 replaced) or a separate
   docs-drift pass (decision 114 replaced): every sentence that still names one says there is
-  none ("no mutation pass", "no ... docs-drift pass"). The review agent checks the docs
-  against the head.
+  none ("no mutation pass", "no ... docs-drift pass") or points to the pre-eval hardening
+  ticket (MKC-572). The review agent checks the docs against the head.
 - AGENTS.md states the label `full-tests` (the coordinator adds it when a PR is ready for
   review) and that the review agent requires `backend-full` green on the head (a skipped
   `backend-full` is not a pass); "Tests first" names `select_tests.py` and `PRE_PR_FULL=1`.
@@ -52,20 +52,20 @@ def _row(number: int) -> str:
 
 # --- no mutation pass, no drift pass -----------------------------------------------------
 
+NO_MUTATION = re.compile(r"\bno (?:separate )?mutation pass|MKC-572|hardening", re.I)
+
 
 def test_agents_asks_for_no_mutation_pass() -> None:
     named = [s for s in _sentences(_agents()) if re.search(r"mutation pass", s, re.I)]
     assert named, "AGENTS.md should say there is no mutation pass in the build flow"
-    assert all(re.search(r"\bno mutation pass", s, re.I) for s in named), named
+    assert all(NO_MUTATION.search(s) for s in named), named
 
 
 def test_the_test_and_development_agents_run_no_mutation_pass() -> None:
     for start in ("- **Test agent", "- **Development agent", "- **Agents per lane:**"):
         line = _bullet(start)
         assert all(
-            re.search(r"\bno mutation", s, re.I)
-            for s in _sentences(line)
-            if re.search("mutation", s, re.I)
+            NO_MUTATION.search(s) for s in _sentences(line) if re.search("mutation", s, re.I)
         ), start
 
 

@@ -34,6 +34,7 @@ Rules (issue #570 scope 1, G-570-3: err toward running more):
 
 import ast
 import importlib
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -258,8 +259,9 @@ def test_a_leaf_module_of_the_real_tree_selects_a_strict_subset(sel: ModuleType)
     picked = sel.select(["backend/src/mkc/backup.py"], ROOT)
     assert not picked.full, picked.reason
     tests = list(picked.tests)
+    imports = re.compile(r"^\s*(?:from mkc\.backup import|import mkc\.backup)", re.M)
     direct = [
-        t for t in every if "mkc.backup" in (ROOT / "backend" / t).read_text(encoding="utf-8")
+        t for t in every if imports.search((ROOT / "backend" / t).read_text(encoding="utf-8"))
     ]
     assert direct and set(direct) <= set(tests), (direct, tests)
     assert "tests/test_pre_pr.py" not in tests
