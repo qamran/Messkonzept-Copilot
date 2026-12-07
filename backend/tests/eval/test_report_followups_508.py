@@ -16,7 +16,7 @@ review comment 7455585109 notes 1, 2 and 4; ruling A-508-2).
 
 The race is simulated as in `test_report_exclusive.py` (`_stale_check`); the held file by a
 patched `os.unlink`/`os.remove` that refuses only that file's final name, and on Windows also
-by a real open handle.
+by a real open handle. "Said" means a log record at WARNING or above, a warning, or stderr.
 """
 
 import errno
@@ -70,13 +70,8 @@ def _held(
 
 def _said(name: str, caplog: pytest.LogCaptureFixture, capsys: pytest.CaptureFixture[str],
           caught: list[warnings.WarningMessage]) -> bool:  # fmt: skip
-    out, err = capsys.readouterr()
-    return (
-        name in caplog.text
-        or any(name in str(w.message) for w in caught)
-        or name in err
-        or name in out
-    )
+    _, err = capsys.readouterr()
+    return name in caplog.text or any(name in str(w.message) for w in caught) or name in err
 
 
 @pytest.mark.parametrize("once", [True, False], ids=["held-then-free", "held-all-along"])
@@ -89,7 +84,7 @@ def test_a_held_placed_markdown_does_not_lose_the_report(
 ) -> None:
     theirs = _foreign(tmp_path / f"{STEM}-e3.json")  # taken after the check: the .md is placed
     held = f"{STEM}-e3.md"
-    caplog.set_level(logging.DEBUG)
+    caplog.set_level(logging.WARNING)
     with (
         warnings.catch_warnings(record=True) as caught,
         _stale_check(monkeypatch, tmp_path),
@@ -118,7 +113,7 @@ def test_a_held_placed_e4_chart_does_not_lose_the_report(
     theirs = _foreign(tmp_path / f"{STEM}-e4.json")
     held = f"{STEM}-e4-chart.csv"
     row = {"arm": "ours", "mode": "full", **{c: 0 for c in CHART_COLUMNS[2:]}}
-    caplog.set_level(logging.DEBUG)
+    caplog.set_level(logging.WARNING)
     with (
         warnings.catch_warnings(record=True) as caught,
         _stale_check(monkeypatch, tmp_path),
@@ -182,7 +177,7 @@ def test_a_reader_holding_the_placed_markdown_open_on_windows(
 
     monkeypatch.setattr(os, "link", link)
     monkeypatch.setattr(time, "sleep", lambda *_: None)
-    caplog.set_level(logging.DEBUG)
+    caplog.set_level(logging.WARNING)
     try:
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")

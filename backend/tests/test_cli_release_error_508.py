@@ -4,8 +4,9 @@ tests, lane A, wave 15; PR #506 review comment 7455585109 note 3; ruling A-508-2
 Before, when the release itself failed (the database gone), its error replaced the one that
 ended the command (the original only as `__context__`). Pinned: the very exception that left
 the block is raised again, with its type, message and exit code; the release's error is not
-lost: it is reachable from the original (`__cause__`, `__context__` or `__notes__`) or logged
-or written to stderr. The release can fail at `_sessions()` or inside `release_lease`.
+lost: it is reachable from the original (`__cause__`, `__context__` or `__notes__`), logged
+(WARNING or above) or written to stderr. The release can fail at `_sessions()` or inside
+`release_lease`.
 """
 
 import logging
@@ -87,7 +88,7 @@ def test_a_failing_release_keeps_the_original_error(
     from mkc.cli import _released_on_error
 
     FAILURES[where](monkeypatch)
-    caplog.set_level(logging.DEBUG)
+    caplog.set_level(logging.WARNING)
     with pytest.raises(BaseException) as raised, _released_on_error(7, "cli:test"):
         raise original
     assert raised.value is original, f"replaced by {raised.value!r}"
@@ -105,7 +106,7 @@ def test_a_failing_release_keeps_the_exit_code(
     from mkc.cli import _released_on_error
 
     FAILURES[where](monkeypatch)
-    caplog.set_level(logging.DEBUG)
+    caplog.set_level(logging.WARNING)
     with pytest.raises(BaseException) as raised, _released_on_error(7, "cli:test"):
         raise typer.Exit(3)
     assert isinstance(raised.value, typer.Exit), f"replaced by {raised.value!r}"

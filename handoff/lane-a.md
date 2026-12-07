@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 04:40
+**Last updated:** 07.12.2026, 04:44
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -102,10 +102,10 @@ Lane A rulings (MKC-508, decisions 258–260):
 Every item of ruling A-508-2 has a red test or a docs check; none is proposed for closing with a reason. No live call, no network, no database (the CLI case patches `_sessions` and `release_lease`).
 
 - `backend/tests/eval/test_report_followups_508.py` (items 1, 2 and 4):
-  - Item 1: a foreign `.json` taken after the check (as `test_report_exclusive.py`'s `_stale_check`), so the `.md` is placed first; removing the placed `.md` (or E4's `-chart.csv`) raises `PermissionError` (a patched `os.unlink`/`os.remove` refusing only that final name; once, or all along). Pinned: the report lands on the `-2` stem with our content, the foreign file is intact, no `.tmp` is left, and a placed file that stays is named in a log record, a warning or stderr. `time.sleep` is a no-op, so a retry stays fast. A link that fails for another reason (`OSError`, the `.json`'s link) raises that error, not the clean-up's `PermissionError`. On Windows only, the same race with a real open handle (the review's probe; skipped elsewhere).
+  - Item 1: a foreign `.json` taken after the check (as `test_report_exclusive.py`'s `_stale_check`), so the `.md` is placed first; removing the placed `.md` (or E4's `-chart.csv`) raises `PermissionError` (a patched `os.unlink`/`os.remove` refusing only that final name; once, or all along). Pinned: the report lands on the `-2` stem with our content, the foreign file is intact, no `.tmp` is left, and a placed file that stays is named in a log record at WARNING or above, a warning or stderr. `time.sleep` is a no-op, so a retry stays fast. A link that fails for another reason (`OSError`, the `.json`'s link) raises that error, not the clean-up's `PermissionError`. On Windows only, the same race with a real open handle (the review's probe; skipped elsewhere).
   - Item 2: `_place(temps, paths, order)` called directly with an `order` whose iterator raises `KeyboardInterrupt` after the `.json`'s index (after its link and bookkeeping, before the return): the `.json` stays with its content. Guard (green today): a `KeyboardInterrupt` raised by `os.link` after it linked the `.json` leaves it.
   - Item 4: stale temporaries of the suite (`.e3.json.<32 hex>.tmp`, `.e3.md.<32 hex>.tmp`, mtime 3 days back) are gone after the next `write_report` of `e3`. Guards (green today): a fresh one of the same suite (another writer in flight), another suite's stale one, one with a non-hex id, `notes.tmp` and one without the leading dot all stay; a stale one whose removal raises `PermissionError` does not fail the write.
-- `backend/tests/test_cli_release_error_508.py` (item 3): the release fails at `_sessions()` or inside `release_lease`; the original (`ValueError`, `KeyboardInterrupt`, `typer.Exit(3)` with exit code 3) is the very exception raised, and the release's error is reachable from it (`__cause__`, `__context__`, `__notes__`) or logged or on stderr. Guards (green): no owner releases nothing; a clean block releases nothing.
+- `backend/tests/test_cli_release_error_508.py` (item 3): the release fails at `_sessions()` or inside `release_lease`; the original (`ValueError`, `KeyboardInterrupt`, `typer.Exit(3)` with exit code 3) is the very exception raised, and the release's error is reachable from it (`__cause__`, `__context__`, `__notes__`) or logged (WARNING or above) or on stderr. Guards (green): no owner releases nothing; a clean block releases nothing.
 - `backend/tests/rag/test_excerpt_followups_508.py` (PR #505 notes 1–3): `mkc.rag.chunking.is_heading(line)` is true for paragraph and section headings (a 120-character section line included) and false for body lines (a 121-character one included); it equals the excerpt's old rule on every sample; it holds for the chunker's own first lines (`chunk_text`, both layouts; false only for `Vorspann`); `excerpt.py` imports no underscore name from `mkc.rag.chunking`, imports `is_heading`, and names none of `_PARAGRAPH`, `_SECTION`, `_SECTION_MAX_LINE`; row 212 and `excerpt.py` no longer say "do not overlap" (row 212 still says "bounded number of times"); `QuotedPassage.excerpt`'s attribute docstring (read with `ast`) says "blank" and `""`.
 - `backend/tests/eval/test_report_docs_508.py` (items 4 and 5, docs): a runbook paragraph names hard links, "file system" and decision 205; one says what an orphan `.md` (without its `.json`) means; one says stale `.tmp` files are removed (cleaned) on the next write; rows 258–260 each name MKC-508 or say "not used", at least one MKC-508.
 
@@ -113,16 +113,17 @@ Interfaces assumed (for the development agent):
 
 - `mkc.eval.report._place(temps, paths, order) -> bool` keeps its signature and iterates `order` once (the item 2 test calls it directly).
 - "Stale temporaries of the same stem" means the same suite: a temporary's name (`.<suite><ending>.<uuid hex>.tmp`) carries no timestamp. "Stale" is an age: a temporary 3 days old is stale, one just made is not (the threshold is the development agent's; anything up to a day passes).
-- "Report clearly" for a placed file left behind: its file name in a log record, a warning or stderr (any of the three).
-- `mkc.rag.chunking.is_heading(line: str) -> bool`, the old `_is_heading` rule moved into the chunker.
+- "Report clearly" for a placed file left behind: its file name in a log record at WARNING or above, a warning or stderr (any of the three; stdout and DEBUG records do not count).
+- `mkc.rag.chunking.is_heading(line: str) -> bool`, the old `_is_heading` rule moved into the chunker; `excerpt.py` imports it as `from mkc.rag.chunking import is_heading` (the AST check reads that form).
+- A stale temporary's id is 32 hex characters (`uuid4().hex`); a `*.tmp` with another id is not the writer's and stays.
 - Rows 258–260 are this ticket's block.
 
 Red run (from `backend`, on `main` `cfcc1bf`'s code, Windows):
 
-- `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest tests/eval/test_report_followups_508.py tests/test_cli_release_error_508.py tests/rag/test_excerpt_followups_508.py tests/eval/test_report_docs_508.py -q -p no:cacheprovider`: `40 failed, 5 passed in 1.74s` (on Linux the Windows-only test skips: 39 failed, 1 skipped).
+- `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest tests/eval/test_report_followups_508.py tests/test_cli_release_error_508.py tests/rag/test_excerpt_followups_508.py tests/eval/test_report_docs_508.py -q -p no:cacheprovider`: `40 failed, 5 passed in 1.71s` (on the tightened tests; on other systems the Windows-only test skips).
 - The 40, by reason: item 1, the clean-up's `PermissionError` escapes `write_files` (3, and 1 with the real handle: `WinError 32`) or replaces the link's own error (1); item 2, the `.json` was removed (1); item 4, the stale temporary is left (1); item 3, the release's `RuntimeError` replaced the original (6); `ImportError: cannot import name 'is_heading' from 'mkc.rag.chunking'` (18); the private imports and names in `excerpt.py` (2); "do not overlap" in row 212 and in `excerpt.py` (2); the docstring without "blank" (1); the runbook lines (3) and no row 258 (1).
 - The 5 passing are the guards (the interrupt inside the link, the other temporaries, the stale one that cannot be removed, no owner, a clean block).
-- A throwaway sketch of the fix (patched in at test time from a scratch plugin, nothing written under `backend/src`) turned every behaviour test green (`36 passed`; the 5 left were the source and docs checks), so the tests can be met.
+- A throwaway sketch of the fix (patched in at test time from a scratch plugin, nothing written under `backend/src`) turned every behaviour test green (`36 passed`; the 5 left were the source and docs checks), so the tests can be met. Under the same sketch the existing `tests/eval/test_report_*.py`, `tests/test_resume_hardening_487*.py`, `tests/test_cli_resume_lease*.py`, `tests/test_cli_inline_lease.py` and `tests/rag/test_excerpt*.py` (with the new files): `9 failed, 136 passed`, the 9 being only the new source and docs checks, so no existing test contradicts the new pins.
 - The existing tests next to them stay green: `tests/eval/test_report_atomic_487.py`, `_487_more.py`, `test_report_exclusive.py`, `_more.py`, `_mutation_gaps.py`, `tests/test_resume_hardening_487_mutation_gaps.py`, `tests/rag/test_excerpt_edge_cases.py`, `test_chunking_unit.py`: `54 passed`.
 - `ruff check` and `ruff format --check` pass on the four files; `mypy` reports only `Module "mkc.rag.chunking" has no attribute "is_heading"` (4), which the build removes.
 
@@ -132,6 +133,7 @@ Red run (from `backend`, on `main` `cfcc1bf`'s code, Windows):
 2. Item 1, retry or leave: the tests accept both (a held file that is freed may be removed by a retry; one held all along is left and named). Is a short retry wanted at all, or only "leave and report"?
 3. Item 4, the age threshold for a stale `.tmp`: the tests use 3 days (stale) and 0 seconds (fresh). Does the coordinator want a fixed value (for example one hour) recorded in a decision row?
 4. Item 4, "of the same stem": read as the same suite, since a temporary's name has no timestamp. Should the cleanup take every suite's stale temporaries instead? The guard test keeps another suite's stale one.
+5. Back-pointers: row 211 says the excerpt reads the chunker's private patterns ("imported, not copied"), and rows 204 and 205 describe the behaviour items 1–4 change. Ruling A-508-4 grants only row 212 and the rows from 258. May rows 204, 205 and 211 get a back-pointer to MKC-508, as ruling A8 allowed for rows 174 and 175?
 
 ### MKC-55 (`#55`, LangGraph comparison arm for E4; merged, kept for reference)
 
@@ -1069,12 +1071,14 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 43. Done: `main` merged in by the coordinator (`b733c27`, PRs #531, #533, #534); one full gate on `b91a6fe` (exit 0, `4833 passed, 10 skipped, 32 deselected, 7 warnings in 857.65s (0:14:17)`).
 44. Done: the docs-only gate on `a3b1887` (exit 0), the push, the PR opened 03:55 CET (GitHub `createdAt` 2026-12-07T02:55:20Z, assignee `qamran`, `Closes #55`); #55 `Testing`.
 45. Done: the coordinator's drift check FOUND one line (`report["loops"]`); fixed in `fff8183`; one full gate on it (exit 0, `4833 passed, 10 skipped, 32 deselected, 7 warnings in 867.44s (0:14:27)`).
-46. Done: the docs-only gate, push, the body update; the review.
+46. Done: the docs-only gate, push, the body update; the review (verdict PASS).
 47. Done: PR #540 merged (merge commit `cfcc1bf`, mergedAt 2026-12-07T03:29:39Z, 04:29 CET).
 48. Done: MKC-508 red acceptance tests (test agent, 07.12.2026; section "Red tests (MKC-508)").
 49. Next: the MKC-508 development agent (sub-issues or "no sub-issues", the build test-first, docs), then the mutation pass (about 15 mutants, ruling A-508-5).
 
 ## Recent log
+
+- **07.12.2026 04:44** Test agent (MKC-508): the "said" checks tightened (a log record at WARNING or above, a warning or stderr; no longer stdout or DEBUG); red run `40 failed, 5 passed in 1.71s`; the existing report, resume, lease and excerpt tests checked against a throwaway sketch of the fix (`9 failed, 136 passed`, only the new source and docs checks failing): no conflict. This commit is the new red head. Question 5 added.
 
 - **07.12.2026 04:40** Test agent (MKC-508): the red head is `dc63336` (751 insertions, 8 deletions: over 200 lines, to disclose in the PR body). Next: the development agent.
 
