@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 04:12
+**Last updated:** 07.12.2026, 04:13
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -109,6 +109,7 @@ Four commits: `cfa7556` (sources; 225 insertions: over 200 lines, to be disclose
 - **Test agent's tests changed (for the PR body; reason: ruling D-57-12, `eeg-3` dropped):** `test_corpus_57_sources.py`: `eeg-3` removed from `EEG`, and a new test that it is not in the file and that `defined_terms` finds no term in a quoted list; `test_corpus_57_fetch.py`: the § 3 page is fetched under a source built in the test (`_eeg`), so the one-chunk definitions case stays covered. `test_corpus_57_docs.py` unchanged (the runbook names `eeg-3` as left out).
 - `mkc.rag.fetch.http_fetcher`: a host off `ALLOWED_HOSTS` is refused before any request; every `CorpusFetchError` is raised once more as `<source id>: <reason>` (the PDF and content-type messages lost their own id, so it is never doubled); an `httpx.TransportError` becomes a `CorpusFetchError` naming the source and the error class. `mkc corpus load` needed no change: its "corpus not loaded, nothing written: …" line now carries the source id.
 - D-57-10: `backend/tests/rag/test_corpus_57_rollback.py` (3 tests, one per failure kind; green on arrival, as the one-transaction run already holds it): in a second full run `enwg-14a` loads a different page and is flushed before `eeg-10a` fails; the database keeps the first run's rows of both sources exactly.
+- D-57-11 red tests: `backend/tests/rag/test_reference_law_scope.py` (three laws and a synthetic one sharing paragraph numbers; the forms "§ 3 EEG", "MsbG § 3", "§ 14a EnWG", a citation tail "§ 9 Abs. 2 Satz 1 Nr. 3 EEG", lower case, a named law with no such paragraph (0 hits), a bare reference unchanged, the named Absatz first within the law, `paragraph_refs`, `LAW_SOURCES` against the file, and a concept title ending in a law name before the legal-reasons query's `§ 14a` part). Before the code: red as expected (the counts in the next entry).
 
 ### MKC-521 (wave 15, merged as `5d8e317`, PR #532, 07.12.2026 03:44)
 
