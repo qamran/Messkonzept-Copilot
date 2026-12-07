@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 07.12.2026, 01:08
+**Last updated:** 07.12.2026, 01:38
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -110,6 +110,7 @@ Each test imports `mkc.extraction.new_netz` inside the test, so a missing module
 
 ## Recent log
 
+- **07.12.2026 01:38** Development agent: `scripts/pre_pr.sh` at `ec7f06e` (after the merge of `main`), first run: exit 1, `pre-PR gate FAILED: backend: pytest`, `1 failed, 4773 passed, 7 skipped, 32 deselected, 7 warnings in 834.16s (0:13:54)`; the failure `tests/observability/test_langfuse.py::test_model_call_is_a_generation_in_the_run_s_trace` (`assert 855.7353 < 850`, a span-duration bound, under load from the other lanes); alone it gave `7 passed in 0.86s` three times. Second run, unchanged tree: exit 0, `pre-PR gate: all steps passed`, pytest `4774 passed, 7 skipped, 32 deselected, 7 warnings in 815.44s (0:13:35)`; 14 commits in `origin/main..HEAD`, over 200 lines `2dec9cd` (354), `00dc634` (495), `4275a67` (271), `1bbf957` (280). Next: docs-only gate on this commit, push, PR (`Closes #56`), `#56` to `Testing`.
 - **07.12.2026 01:08** Development agent: the coordinator granted the gate slot and merged `main` (PRs #527, #530, #531) into the branch as `769522c` (not pushed; append-only conflicts in design section 18, rows 231 to 239 in order, and the runbook, both sections kept). #530 changed `mkc.reference.lbs` (`load_lbs()` resolves `MKC_LBS_FILE`); no conflict with lane A2's files. Docs-fresh pass at the merge: rows 231 to 233, the runbook section "NEW Netz, the third operator (MKC-56)", the allow-list line and the backlog's MKC-56 lines match the code (`TEXT_READERS` and `extract_text` in `operations.py` unchanged by the merge). The PR closes #56 (the coordinator: the issue's wave 15 scope line moves the live part to MKC-365).
 - **07.12.2026 00:04** Test agent: rulings A2-11 and A2-12 copied. Mutation pass on `eb3edcd`: 29 mutants, 17 killed in the first run; new tests `test_new_netz_mutants.py` kill 10 of the 12 survivors; final 27 killed, 2 survived (not pinned on purpose). `89 passed in 5.11s` on the lane tests with the new file. Nothing pushed; ready for the gate.
 - **06.12.2026 23:57** Development agent: lane file brought to the head (test command with `test_new_netz_wiring.py`, `1bbf957` in the over-200 list, assumption 2 settled by A2-10); the backlog's "As built" line names MKC-56. `python scripts/pr_docs_report.py --base origin/main` (CI's no-body step): exit 0. The one skip in `tests/extraction tests/gold` is `test_image_operators.py` (no built image); it asserts only that `stromnetz-berlin` is listed, so a third operator does not break it.
