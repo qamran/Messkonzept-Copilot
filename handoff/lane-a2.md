@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 07.12.2026, 10:28
+**Last updated:** 07.12.2026, 10:37
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -19,7 +19,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-535` (`#535`): `In progress`, assigned to `qamran`. Red head `d1bac66` (test agent; see "Red tests (MKC-535)"). Development agent: sub-issues `#561` (MKC-535.1, items 1 and 4), `#562` (MKC-535.2, item 2), `#563` (MKC-535.3, item 3), `#564` (MKC-535.4, item 5), each linked to `#535`, assigned to `qamran`, `In progress`. Items 1 to 5 built; decisions 261 to 263. Ruling A2-16-8 (the "no set yet" line in `mkc/eval/e3.py`): built (red test, code, design row 262, backlog, runbook). Mutation pass done (test agent, 16 mutants, see "Mutation pass (MKC-535)"); ready for the gate. Nothing pushed, no gate.
+- `MKC-535` (`#535`): `In progress`, assigned to `qamran`. Red head `d1bac66` (test agent; see "Red tests (MKC-535)"). Development agent: sub-issues `#561` (MKC-535.1, items 1 and 4), `#562` (MKC-535.2, item 2), `#563` (MKC-535.3, item 3), `#564` (MKC-535.4, item 5), each linked to `#535`, assigned to `qamran`, `In progress`. Items 1 to 5 built; decisions 261 to 263. Ruling A2-16-8 (the "no set yet" line in `mkc/eval/e3.py`): built (red test, code, design row 262, backlog, runbook). Mutation pass done (test agent, 16 mutants, see "Mutation pass (MKC-535)"). Ruling A2-16-9: the runbook bullet on `no_set` is in. Docs-fresh pass done; next the selected gate (interim rule T-3). Nothing pushed.
 
 ## Coordinator rulings (lane brief MKC-535, 07.12.2026)
 
@@ -88,7 +88,7 @@ Red run, the new file plus the neighbouring suites (`test_new_netz*.py`, `test_v
 ### Open for the coordinator
 
 - Answered by ruling A2-16-8: the "no set yet" line is built in `mkc/eval/e3.py`.
-- The runbook's E3 section ("Advisor evaluation, E3") has no line on `no_set`; only its NEW Netz lines are granted, so the NEW Netz "E3" bullet names it. A bullet next to "Not run operators" is the coordinator's call.
+- Answered by ruling A2-16-9: one bullet on `no_set` in the runbook's "Advisor evaluation, E3" section, next to "Not run operators".
 - The backlog's MKC-535 entry is the coordinator's wave 16 text (from the coordinator branch, not on this branch's base) plus an "As built" line; the merge of `main` will conflict there.
 
 Earlier questions, both answered by rulings A2-16-4 (item 3) and A2-16-5 (the wiring).
@@ -123,10 +123,11 @@ Not mutated: the `read_page` defaults of `read_region` and `_page_text` (every p
 
 ## Next steps
 
-1. Development agent, when the coordinator grants the gate slot (after the coordinator merges `main`): docs-fresh pass (including the A2-16-9 runbook bullet in "Advisor evaluation, E3", next to "Not run operators", naming `no_set`), gate, PR body (the gap test file is new, no red test changed by the test agent), push, PR, `#535` and its sub-issues to `Testing`.
+1. Development agent: the selected gate (interim rule T-3; no slot needed, T-4; `main` still `2699504`, no merge), PR body (the gap test file is new, no red test changed by the test agent), push, PR, `#535` and its sub-issues to `Testing`.
 
 ## Recent log
 
+- **07.12.2026 10:37** Development agent: docs-fresh pass on `09f78aa`: every doc line the branch touched (runbook, backlog MKC-535, design rows 232, 233, 261 to 263) read against the code; no drift found. Ruling A2-16-9: runbook "Advisor evaluation, E3" gets a bullet "Operators with no set yet" next to "Not run operators", naming `no_set`. Interim testing rules T-1 to T-4 in force (no gate slot, selected gate). `markdownlint-cli2@0.18.1` on the four changed `.md` files: `0 error(s)`.
 - **07.12.2026 10:28** Test agent: mutation pass (ruling A2-16-3) on `72ead6c`: 16 tried, 13 killed, 3 survived (M5 `with_vision` copying the memo, M8 and M10 the readers given no bbox); gap tests in the new `test_new_netz_reader_mutants.py` kill all three; survivors left: none; no bug found. Next: the gate.
 - **07.12.2026 10:21** Development agent: ruling A2-16-8, docs; ready for mutation. Design row 262 names `run_e3`'s `operators`, the report's `no_set` and its note, and the new test file; backlog MKC-535: `mkc.eval.e3` in the interfaces, the "As built" line names `no_set`; runbook, NEW Netz "E3" bullet: `new-netz` under `no_set`. No existing test changed. `markdownlint-cli2@0.18.1` on the four files: `0 error(s)`; every `scripts/check_*.py` exit 0; `test_mkc56_docs.py`: `6 passed in 0.16s`.
 - **07.12.2026 10:21** Development agent: ruling A2-16-8 (`#563`), the code. `run_e3` takes `operators` (default `e3_sets.OPERATORS`) and sets `E3Result.no_set` to the configured operators no given set is for, in the configured order; `e3_report` carries `no_set` and a note `<operator>: no set yet, ...` per operator (the `.md` shows the notes). `mkc/cli.py` unchanged. `tests/eval`: `861 passed, 3 skipped in 181.45s (0:03:01)`; `mypy src`: `Success: no issues found in 144 source files`; `ruff check .`: `All checks passed!`; `ruff format --check .`: `793 files already formatted`.
