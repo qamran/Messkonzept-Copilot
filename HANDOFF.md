@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Last updated:** 07.12.2026, 15:11
+**Last updated:** 07.12.2026, 15:16
 
 This file is how agents resume work after a session restart.
 
@@ -178,6 +178,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 - **Next, in this order (written 07.12.2026 after MKC-570's merge and deploy):**
   - **1. This coordinator PR (MKC-583, #583, PR #584 opened 15:08:08):** the log after PR #581 and MKC-570. Left: the label `full-tests`, the Fable review once `backend-full` passed on the head, the merge, the deploy, #583 `Done`.
   - **2. MKC-44 (lane R, README and docs; decisions 276–278 held):** only on the user's word.
+  - **Docs fast path (the user, 07.12.2026; MKC-585, #585, `Ready`, do it next):** a docs-only PR gets no `full-tests` label and no review agent; the coordinator merges it after green required CI and writes HANDOFF updates itself. MKC-585 adds a CI fast path (heavy jobs pass in under a minute on docs-only changes) and moves the live restart log to the gitignored `internal/` folder, with this file as a wave-end summary. PR #584 (this file's PR) already merged that way.
   - **3. MKC-572 (#572, pre-eval hardening, `Backlog`):** before MKC-365: three loaded full runs and one CI full run, mutation passes on the scoring code, coverage, smoke tests, restore drill, go/no-go. #572 carries the notes as comments: the four `found` files of ruling C-16-13, PR #574 note 4 (E3's "no set yet" on the report page), `test_a_hung_search_does_not_hold_the_interpreters_exit` (failed once under load in MKC-537's full run), PR #575 note 1 (`GUARD_DEADLINE`), and today's PR #582 review notes: round 1 note 2 (`check_workflows.py` pins the `backend` job loosely; ruling G-570-16), round 2 (`tests/test_cli_output_helper.py` reads two test files by path; widen the selector's detection, the known limits of row 279) and round 3 (three lines in `scripts/select_tests.py` keep the round 1 wording). MKC-537's review notes 1 (a whitespace-only `MKC_*_FILE` counts as set) and 6 (`extraction/draft.py`'s `SCHEMA_FILE` default) have no ticket yet.
   - **4. Wave 17 (live, only on the user's go and budget):** MKC-56's live extraction, MKC-365 (the final live evaluation run, E1–E9, with the PR #547 notes in the backlog's wave 17 row) and MKC-53 (re-run E3/E5, update the release). See "Blocked / waiting on user". Then wave 18: MKC-45 (the user's showcase upload).
   - **Session reset:** propose it right after step 1 (this PR merged and deployed: the wave's end; this file is the restart point).
@@ -421,6 +422,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **07.12.2026 15:16** The user ruled docs-only PRs too slow: no `full-tests` label and no review agent for them, the coordinator writes HANDOFF itself, the live HANDOFF moves to `internal/` (MKC-585, #585, `Ready`). PR #584 merges after green required CI, without a review.
 - **07.12.2026 15:11** Fixes before review: the status doc's wave 16 count (the other four lane tickets passed in round 1) and #572's comment list; this file's wave 15 bullet names PR #581, the wave 15 lesson no longer cites the drift pass, the session reset follows step 1, and the PR #582 fix lines say committed, not pushed.
 - **07.12.2026 15:08** PR #584 (MKC-583) opened 15:08:08 (`createdAt` 14:08:08Z; head `8cac3ec2`, gate `pre_pr.sh`: all steps passed, `select_tests: selected 0 test modules: docs or frontend only (3 changed files)`), assignee `qamran`; #583 `Testing`. The label `full-tests` is the coordinator's next step.
 - **07.12.2026 15:03** Backlog: MKC-570 done in lane G's chain, the wave 16 paragraph, roadmap rows 16 and 17, its entry (round 2 and the merge) and MKC-572's "Depends on". `check_lanes.py` exits 0.
