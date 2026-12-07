@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 01:11
+**Last updated:** 07.12.2026, 01:18
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -52,7 +52,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-55 (`#55`, LangGraph comparison arm for E4)
 
-Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (`19efdbb`, 986 insertions, 10 deletions: over 200 lines, to disclose; the rule-13 test on the default arms in `cf1cc79`, the red head; section "Red tests (MKC-55)"; open questions 1–5). The coordinator answered (A-55-8 to A-55-12, below). Development agent, 07.12.2026: building test-first (section "Development (MKC-55)"). Next: "ready for mutation".
+Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (`19efdbb`, 986 insertions, 10 deletions: over 200 lines, to disclose; the rule-13 test on the default arms in `cf1cc79`, the red head; section "Red tests (MKC-55)"; open questions 1–5). The coordinator answered (A-55-8 to A-55-12, below). Development agent, 07.12.2026: built test-first, **ready for mutation** (section "Development (MKC-55)"). Next: the test agent's mutation pass (about 20 mutants, ruling A-55-7), then the gate when the coordinator grants the slot.
 
 #### Coordinator rulings (lane brief MKC-55, 07.12.2026)
 
@@ -153,6 +153,10 @@ Red runs (from `backend`, on `main` `b5b047f`'s code; `pyproject.toml` and `uv.l
 - **E4's third arm and the CLI option** (commit 3, `mkc/eval/e4.py`, `mkc/cli.py`): `run_e4(..., langgraph=True)` checks `require_langgraph()` before any run, then runs every plan in `full`, `baseline` and `langgraph` (`LANGGRAPH`); the LangGraph arm's run is stored with mode `full` (its tools and durable queue are full mode's; the report names it `langgraph`), and one `InMemorySaver` serves both processes of the arm (ruling A-55-9, said in the report's notes). `report["loops"]` maps each arm that ran to its name (also in the default report, with two); a notes line lists them, so the Markdown carries them. Standing rule 13: a case of a `stopped` run fails, and every case has a `note` (the stop reason for a stopped run, else empty); the overhead is `None` unless both no-fault runs finished. `mkc eval e4 --langgraph` exits 2 with the install command before reading anything else; exit 1 still follows the full-mode cases only. Tier A (without the package): only the 4 docs tests fail; tier B with the overlay: the same 4 fail, the rest pass; the MKC-32 to MKC-487 E4 tests, `test_cli.py`, `test_cli_pr167.py` and `tests/harness` stay green.
 - **Tier B in CI and the gate** (commit 4, ruling A-55-8): one more step in CI's `backend` job after `uv run pytest -v`, `MKC_TEST_LANGGRAPH=1 uv run --with langgraph==1.2.25 pytest tests/eval/test_e4_langgraph_arm.py tests/eval/test_e4_langgraph_e4.py -q`, mirrored in `scripts/pre_pr.sh` (step "backend: pytest, LangGraph arm (tier B)", only in the full gate), because `check_pre_pr.py` requires every `backend` run line in the gate (no change to `check_pre_pr.py`). `--with` is an overlay, so the no-extra guards hold. New test `tests/eval/test_e4_langgraph_ci.py` (3 tests, red first: 2 failed before the step): the step's pin equals the extra's, the gate has the same line, and `-q`'s summary is never the gate's pytest line. `check_pre_pr.py` and `check_workflows.py` pass; `test_e4_langgraph_ci.py`, `test_e4_langgraph_extra.py`, `tests/test_pre_pr.py` and `tests/test_late_stamps_wiring.py`: `69 passed`.
 - **Docs** (commit 5): ADR 001's "Not used" line names the arm (MKC-55); a section "Findings from the LangGraph port (MKC-55)" (structure, checkpointer and its limit across E4's simulated kill, lines of code: the arm 415 by `wc -l`, the harness loop 727, what the graph needs extra code for; the measured comparison after MKC-365); design rows 246 (the arm), 247 (E4's third arm and rule 13), 248 (tier B in CI and the gate), all three used; the runbook's new section "E4's LangGraph arm (MKC-55)" (appended); the backlog's MKC-55 entry gains the issue's "Wave 15 scope" line and an "As built" line. markdownlint 0 errors; every `scripts/check_*.py` passes.
+- **ADR 001, one more sentence** (last commit): with a new, empty saver the run's step and cost counts start again too (the per-attempt gap decision 172 closed for the baseline).
+- **Ready for mutation** (the last commit is this file and that ADR sentence): tier A (`uv run pytest tests/eval/test_e4_langgraph_extra.py tests/eval/test_e4_langgraph_docs.py tests/eval/test_e4_langgraph_arm.py tests/eval/test_e4_langgraph_e4.py tests/models/test_guards.py -q -p no:cacheprovider`, lane DB): `73 passed, 2 skipped` (the 2 are the tier B modules); tier B (the same files with `MKC_TEST_LANGGRAPH=1` and `uv run --with langgraph==1.2.25`): `96 passed`; CI's tier B line: `23 passed`; `test_e4_langgraph_ci.py`: 3 passed. `ruff check .`, `ruff format --check .` and `mypy` (strict, without LangGraph) clean. The other tests that read `ci.yml`, `pre_pr.sh`, `uv.lock` or `pyproject.toml` (19 files, `test_check_handoff.py` included): `357 passed`. No test agent's test changed (`git diff cf1cc79 HEAD` on the red files is empty). Commits over 200 lines (`scripts/commit_report.py origin/main`): `19efdbb` 996 lines (the red tests), `0de9eaa` 418 lines (the arm, one new module).
+- **New production logic for the mutation pass:** `mkc/eval/e4_langgraph.py` (the nodes, the routing, `usage()`, `run_item`'s resume choice, `execute_run_graph`'s queue, `require_langgraph`), `mkc/eval/e4.py` (`_case`'s stop rule and note, the overhead condition, the loops, `_graph_executor`'s one saver per arm), `mkc/cli.py` (`--langgraph`, exit 2).
+- **Questions for the coordinator:** (1) `scripts/pre_pr.sh` was edited (one function, one step), forced by `check_pre_pr.py`'s whole-line rule; the ruling named `ci.yml` and `check_pre_pr.py` only. (2) The default E4 report changed shape: `report["loops"]`, a `note` on every case (empty unless the run stopped) and two more notes lines; lane F renders report shapes. (3) `uv run --with langgraph==1.2.25` resolves LangGraph's own dependencies outside the lock, in CI's tier B step only. (4) The arm's run is stored with mode `full`; the exit code follows the full-mode cases only. (5) No sub-issues (reason above). (6) Lane C adds the same `[project.optional-dependencies]` table to `pyproject.toml`: expect a text conflict and a fresh `uv lock` at merge. (7) CI's comment "no test may be skipped here" stays above `uv run pytest -v`, where tier B now skips; the next step runs it (nothing enforces the comment).
 
 ### MKC-523 (`#523`, the LBS reference file path in the image; merged, kept for reference)
 
@@ -946,9 +950,13 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 36. Done: the docs-only gate, push, the body update, `--pr 530`, #523 back to `Testing`; review round 2 PASS.
 37. Done: PR #530 merged (merge commit `b5b047f`, mergedAt 2026-12-06T23:23:28Z, 07.12.2026 00:23 CET).
 38. Done: MKC-55 red acceptance tests (test agent, 07.12.2026; section "Red tests (MKC-55)").
-39. Next: the coordinator's answers to the test agent's open questions 1–5 (section "Open questions (MKC-55, test agent; for the coordinator)"), then the MKC-55 development agent's build and docs.
+39. Done: the coordinator's answers A-55-8 to A-55-12 (section "Coordinator answers (MKC-55, 07.12.2026)").
+40. Done: the MKC-55 development agent's build, CI step and docs (no sub-issues; section "Development (MKC-55)").
+41. Next: the test agent's mutation pass (about 20 mutants), then the gate when the coordinator grants the slot.
 
 ## Recent log
+
+- **07.12.2026 01:18** Development agent (MKC-55): ready for mutation. Tier A `73 passed, 2 skipped`; tier B (overlay, `MKC_TEST_LANGGRAPH=1`) `96 passed`; CI's tier B line `23 passed`; ruff, format and mypy clean. Commits: the extra and lock, the arm, E4's third arm and `--langgraph`, the tier B CI step, the docs, this file. Seven questions for the coordinator in "Development (MKC-55)".
 
 - **07.12.2026 00:44** Test agent (MKC-55): red head `cf1cc79` (red commits `19efdbb` and `cf1cc79`). Next: the coordinator's answers to open questions 1–5, then the development agent.
 
