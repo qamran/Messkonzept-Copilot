@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 16: MKC-570 light CI and local tests; MKC-507, MKC-520, MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 12:26
+**Last updated:** 07.12.2026, 12:37
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -92,6 +92,7 @@ Red run (test agent, 07.12.2026; red commits `d22cba21`, `9ee210d6`, `b4a1b2c3`,
 
 ## Recent log (MKC-570)
 
+- **07.12.2026 12:37** Development agent: red test for the `check_agents.py` term swap (G-570-9, `test_check_agents_570.py`): `3 failed, 1 passed` (no drift-pass term; the review agent checks the docs against the head; the coordinator adds `full-tests`). The gate work (MKC-570.3) is in the tree, its tests running.
 - **07.12.2026 12:26** Development agent: `ci.yml` (`backend` runs the selected tests on a PR with `fetch-depth: 0`, tier B behind `--tier-b`, no pytest on `main`; new `backend-full`; `labeled` type; `publish` needs `backend-full`) and `check_workflows.py` rules (MKC-570.2). The workflow tests, the e4 CI tests and the other workflow-related modules: `794 passed, 7 deselected`; `test_workflow_checks_60.py` and `tests/eval/test_e4_langgraph_ci.py` needed no change (their anchors still match). Next: the gate, `check_pre_pr.py`, `pr_docs_report.py` (MKC-570.3).
 - **07.12.2026 12:23** Development agent: `scripts/select_tests.py` (MKC-570.1): the selector's tests green (`74 passed`). On the real tree `backend/src/mkc/backup.py` selects 4 test modules (2 import it, 2 use a non-literal `import_module`), `scripts/check_workflows.py` 31. Next: `ci.yml` and `check_workflows.py` (MKC-570.2).
 - **07.12.2026 12:18** Development agent: red tests for G-570-7 and G-570-8 (`test_select_tests_570_rulings.py`, `test_workflow_checks_570_rulings.py`): `8 failed, 26 errors` (the errors: "scripts/select_tests.py is missing"). Next: the selector (MKC-570.1).
