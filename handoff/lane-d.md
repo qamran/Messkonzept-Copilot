@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 04:08
+**Last updated:** 07.12.2026, 04:10
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -104,6 +104,7 @@ Four commits: `cfa7556` (sources; 225 insertions: over 200 lines, to be disclose
 ### Built (MKC-57, development agent)
 
 - Started: rulings D-57-8 to D-57-12 copied above; sub-issues `#541` to `#543` created.
+- `mkc.rag.sources`: `ALLOWED_HOSTS` (the three hosts of the file, lower-case; no BDEW host; D-57-9); an entry may state `layout: law | sections` (pydantic refuses any other value); `CorpusSource.layout` (None for a source built by hand) and `default_layout(type)`; `load_sources` always sets the layout. `mkc.rag.loader.layout_for` returns the source's layout, else its type's.
 
 ### MKC-521 (wave 15, merged as `5d8e317`, PR #532, 07.12.2026 03:44)
 
