@@ -2,9 +2,12 @@
 
 - Only the URL in the sources file is fetched, over https, and only from a host on
   `mkc.rag.sources.ALLOWED_HOSTS` (checked before any request, MKC-57); a redirect may not
-  leave the host.
-- Every `CorpusFetchError` names the source's id, a transport error (a refused connection,
-  a timeout) included, so `mkc corpus load` reports which source failed (MKC-57).
+  leave the host. A URL with userinfo or a port other than 443, or one that does not parse,
+  is refused before it is requested, the first one and every redirect target alike (as the
+  operator fetcher, decision 78; MKC-57 ruling D-57-20).
+- Every `CorpusFetchError` names the source's id, and every `httpx.HTTPError` (a refused
+  connection, a timeout, a body that will not decode) becomes one, so `mkc corpus load`
+  reports which source failed (MKC-57, ruling D-57-19).
 - Law pages of gesetze-im-internet.de become one line per paragraph heading and one line per
   Absatz, the layout `mkc.rag.chunking` splits (`law`). Footnotes and the table of contents
   are left out.
@@ -115,13 +118,28 @@ def _decode(body: bytes, content_type: str) -> str:
         raise CorpusFetchError(f"cannot decode the page as {encoding}: {error}") from error
 
 
+def _checked_host(url: str) -> str:
+    """The URL's host (lower-case) when it may be requested: https, no userinfo, the default
+    port (none or 443), a URL that parses. Never echoes a URL with userinfo."""
+    try:
+        parts = urlsplit(url)
+        port = parts.port
+    except ValueError as error:
+        raise CorpusFetchError(f"malformed URL: {error}") from error
+    if parts.scheme != "https":
+        raise CorpusFetchError(f"only https URLs are fetched: {url}")
+    if parts.username is not None or parts.password is not None or "@" in parts.netloc:
+        raise CorpusFetchError("a URL with userinfo is refused")
+    if port not in (None, 443):
+        raise CorpusFetchError(f"port {port} refused (only 443): {url}")
+    return (parts.hostname or "").lower()
+
+
 def _get(client: httpx.Client, url: str) -> tuple[bytes, str]:
     """GET over https, following redirects on the same host only, at most `MAX_BYTES`."""
-    host = urlsplit(url).hostname
+    host = _checked_host(url)
     for _ in range(MAX_REDIRECTS + 1):
-        if urlsplit(url).scheme != "https":
-            raise CorpusFetchError(f"only https URLs are fetched: {url}")
-        if urlsplit(url).hostname != host:
+        if _checked_host(url) != host:
             raise CorpusFetchError(f"redirect to another host refused: {url}")
         with client.stream("GET", url, headers={"user-agent": USER_AGENT}) as response:
             if response.is_redirect:
@@ -147,14 +165,14 @@ def http_fetcher(*, client: httpx.Client | None = None) -> Callable[[CorpusSourc
             return _fetch(http, source)
         except CorpusFetchError as error:
             raise CorpusFetchError(f"{source.id}: {error}") from error
-        except httpx.TransportError as error:
+        except (httpx.HTTPError, httpx.InvalidURL) as error:
             raise CorpusFetchError(f"{source.id}: {type(error).__name__}: {error}") from error
 
     return fetch
 
 
 def _fetch(http: httpx.Client, source: CorpusSource) -> str:
-    host = (urlsplit(source.url).hostname or "").lower()
+    host = _checked_host(source.url)
     if host not in ALLOWED_HOSTS:
         raise CorpusFetchError(f"host {host or 'none'!r} is not on the allow-list: {source.url}")
     body, content_type = _get(http, source.url)

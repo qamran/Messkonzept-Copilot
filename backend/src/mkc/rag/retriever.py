@@ -105,12 +105,14 @@ source belongs to the law when its id is the stem or starts with "<stem>-" (`eeg
 _LAW = "|".join(LAW_SOURCES)
 _NUMBER = r"\d+[a-z]?"
 _PARAGRAPH_REF = re.compile(
-    rf"(?:\b(?i:({_LAW}))\s*)?§§?\s*({_NUMBER})\b"
+    rf"(?:(?<![\w-])(?i:({_LAW}))\s*)?§§?\s*({_NUMBER})\b"
     rf"(?:\s*Abs(?:atz|\.)?\s*({_NUMBER})\b)?"
-    rf"(?:(?:\s*(?:Satz|Nr\.|Nummer)\s*{_NUMBER}\b)*\s+(?i:({_LAW}))\b)?"
+    rf"(?:(?:\s*(?:Satz|Nr\.|Nummer)\s*{_NUMBER}\b)*\s+(?i:({_LAW}))(?![\w-]))?"
 )
 """A paragraph reference in a query, as `mkc.rag.chunking` writes `source_ref`, with the law
-named right before the `§` or right after the reference (after an Absatz, Satz or Nummer)."""
+named right before the `§` or right after the reference (after an Absatz, Satz or Nummer).
+The name is a whole word on both sides: no letter, digit, `_` or `-` joins it, so
+"EEG-Umlage § 3", "§ 3 EEG-Umlage" and "AltEEG § 3" name no law (MKC-57, D-57-18)."""
 _LAW_NAMES = {law.casefold(): law for law in LAW_SOURCES}
 
 
