@@ -517,7 +517,7 @@ def eval_e8(
     bands tuned on dev for each answering model into MKC_DECISION_BANDS_FILE."""
     from mkc.decision.client import DecisionClient
     from mkc.decision.llm import LlmDecisionModel
-    from mkc.decision.thresholds import BANDS_FILE, pin_bands
+    from mkc.decision.thresholds import bands_path, pin_bands
     from mkc.eval import e8, e8_sets
     from mkc.models import providers
     from mkc.models.config import DEFAULT_MODELS_FILE, load_models_config
@@ -552,7 +552,7 @@ def eval_e8(
     json_path, md_path = write_report(report, out, now=datetime.now())
     typer.echo(f"e8 on {split}: {json_path} and {md_path}")
     if pin:
-        path = Path(settings.decision_bands_file or BANDS_FILE)
+        path = bands_path()
         for key in backends:
             tuned = e8.tune_bands(result, key, precision=precision)
             for model_id in result.models[key]:

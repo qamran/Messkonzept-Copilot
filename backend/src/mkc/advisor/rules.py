@@ -28,7 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from mkc.config import get_settings
+from mkc.config import data_path, get_settings
 from mkc.db.models import AdvisorRule
 from mkc.extraction.draft import ComponentKind, Purpose
 from mkc.reference.lbs import lbs_path as lbs_path
@@ -50,8 +50,9 @@ class _Strict(BaseModel):
 
 
 def rules_path() -> Path:
-    """The drafted rows' file: `MKC_RULES_FILE`, else `RULES_FILE` (the image sets it)."""
-    return Path(get_settings().rules_file or RULES_FILE)
+    """The drafted rows' file: `MKC_RULES_FILE`, else `RULES_FILE`, else the image's
+    (MKC-537, decision 267)."""
+    return data_path(get_settings().rules_file, RULES_FILE, "MKC_RULES_FILE")
 
 
 @cache
@@ -210,9 +211,11 @@ class RulesFileError(ValueError):
     """`rules.yaml` is malformed, has a duplicate id or a row only a human may make."""
 
 
-def load_rules_file(path: Path = RULES_FILE) -> list[Rule]:
-    """The rows of `rules.yaml`, in file order. A human verifies rows in the product only,
-    so a human-verified, edited or sent-to-review row is refused."""
+def load_rules_file(path: Path | None = None) -> list[Rule]:
+    """The rows of `rules.yaml` (default: `rules_path()`, MKC-537), in file order. A human
+    verifies rows in the product only, so a human-verified, edited or sent-to-review row is
+    refused."""
+    path = rules_path() if path is None else path
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as error:
