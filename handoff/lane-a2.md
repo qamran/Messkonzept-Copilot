@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 07.12.2026, 00:04
+**Last updated:** 07.12.2026, 01:08
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -106,10 +106,11 @@ Each test imports `mkc.extraction.new_netz` inside the test, so a missing module
 ## Next steps
 
 1. Done: the test agent's mutation pass (27 of 29 killed).
-2. Development agent, when the coordinator grants the gate slot: docs-fresh pass, `scripts/pre_pr.sh`, PR body (test changes with reasons: `test_new_netz_text.py` for ruling A2-10, `test_extract_args.py` sessions stub; commits over 200 lines), push, PR.
+2. Development agent (gate slot granted, 07.12.2026): docs-fresh pass, `scripts/pre_pr.sh`, PR body (`Closes #56`: the live part is MKC-365's, the issue's wave 15 scope line; test changes with reasons: `test_new_netz_text.py` per A2-10, `test_extract_args.py` stub per A2-11; commits over 200 lines), push, PR, `#56` to `Testing`.
 
 ## Recent log
 
+- **07.12.2026 01:08** Development agent: the coordinator granted the gate slot and merged `main` (PRs #527, #530, #531) into the branch as `769522c` (not pushed; append-only conflicts in design section 18, rows 231 to 239 in order, and the runbook, both sections kept). #530 changed `mkc.reference.lbs` (`load_lbs()` resolves `MKC_LBS_FILE`); no conflict with lane A2's files. Docs-fresh pass at the merge: rows 231 to 233, the runbook section "NEW Netz, the third operator (MKC-56)", the allow-list line and the backlog's MKC-56 lines match the code (`TEXT_READERS` and `extract_text` in `operations.py` unchanged by the merge). The PR closes #56 (the coordinator: the issue's wave 15 scope line moves the live part to MKC-365).
 - **07.12.2026 00:04** Test agent: rulings A2-11 and A2-12 copied. Mutation pass on `eb3edcd`: 29 mutants, 17 killed in the first run; new tests `test_new_netz_mutants.py` kill 10 of the 12 survivors; final 27 killed, 2 survived (not pinned on purpose). `89 passed in 5.11s` on the lane tests with the new file. Nothing pushed; ready for the gate.
 - **06.12.2026 23:57** Development agent: lane file brought to the head (test command with `test_new_netz_wiring.py`, `1bbf957` in the over-200 list, assumption 2 settled by A2-10); the backlog's "As built" line names MKC-56. `python scripts/pr_docs_report.py --base origin/main` (CI's no-body step): exit 0. The one skip in `tests/extraction tests/gold` is `test_image_operators.py` (no built image); it asserts only that `stromnetz-berlin` is listed, so a third operator does not break it.
 - **06.12.2026 23:54** Development agent: ready for mutation. MKC-56 tests (`test_new_netz.py`, `test_new_netz_text.py`, `test_new_netz_operator.py`, `test_new_netz_wiring.py`, `test_mkc56_docs.py`): `60 passed in 3.58s`. `tests/extraction tests/gold`: `725 passed, 1 skipped, 8 deselected, 2 warnings in 51.42s`. The rest of `tests` (without those two folders; run on the working tree from 23:37, before the `OPEN_END` escape rewrite and the minus-sign test; not re-run at the head): `4019 passed, 4 skipped, 24 deselected, 5 warnings in 956.50s (0:15:56)`. ruff check and format clean, mypy `Success: no issues found in 142 source files`. Commit over 200 lines: `1bbf957` (278, mostly `new_netz.py`). Nothing pushed, no gate.
