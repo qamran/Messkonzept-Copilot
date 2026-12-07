@@ -93,6 +93,9 @@ def _run_gate_in(cwd: Path, gate: Path, stubs: Path, **env: str) -> tuple[int, s
         "PRE_PR_SKIP_COMMITS": "1",
         # MKC-309.1: the stubbed gate never writes the real gate log under .cache/
         "PRE_PR_LOG": str(stubs.parent / "gate.log"),
+        # MKC-570: a PRE_PR_FULL=1 in the test run's own environment never reaches the gate
+        # under test (it made the docs-only cases run in full); a case sets it on purpose.
+        "PRE_PR_FULL": "0",
         **env,
     }
     # The stubs go first on the PATH inside the shell: Git for Windows' bash.exe launcher

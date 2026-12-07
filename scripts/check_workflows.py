@@ -1,7 +1,16 @@
 """Check the GitHub Actions workflows against the CI safety rules (MKC-6.4, AGENTS.md safety rules).
 
-- `.github/workflows/ci.yml` exists and has the jobs backend, frontend, gitleaks,
-  dependency-scan, docs, image, kind and eval-gate.
+- `.github/workflows/ci.yml` exists and has the jobs backend, backend-full, frontend,
+  gitleaks, dependency-scan, docs, image, kind and eval-gate.
+- MKC-570 (decisions 279, 280): the `backend` job runs the selected tests
+  (`scripts/select_tests.py`), not the whole suite as a step (`- run: uv run pytest -v`),
+  and checks out with `fetch-depth: 0` (the selector diffs against origin/main).
+  `backend-full` runs the whole suite: its job-level `if:` is exactly BACKEND_FULL_IF (bare
+  or in `${{ }}`: a push, or a PR with the label `full-tests`), one step runs exactly
+  `uv run pytest -v`, one step runs tier B (`MKC_TEST_LANGGRAPH=1`), no selector, no step
+  `if:` and no `continue-on-error`. The `pull_request` trigger lists the types `opened`,
+  `synchronize`, `reopened` and `labeled` (the label starts the run). `publish` needs
+  `backend-full` too (on `main` the `backend` job runs no pytest).
 - No workflow uses `pull_request_target` or secrets (`secrets.x`, `secrets['x']`,
   `secrets: inherit`), so fork PRs get no secrets; only `cd.yml` (in the production
   environment) and `restore-test.yml` (one secret, MKC-60, below) may.
@@ -105,8 +114,14 @@ CD_TRIGGER = "on:\n  push:\n    branches: [main]\n"
 HOME_GUARD = "github.repository == 'qamran/Messkonzept-Copilot'"
 DEPLOY_TESTS = ["scripts/test_mkc_deploy.sh", "scripts/test_cd_deploy.sh"]
 REQUIRED_JOBS = [
-    "backend", "frontend", "gitleaks", "dependency-scan", "docs", "image", "kind", "eval-gate",
+    "backend", "backend-full", "frontend", "gitleaks", "dependency-scan", "docs", "image", "kind",
+    "eval-gate",
 ]
+BACKEND_FULL = "backend-full"
+BACKEND_FULL_IF = (
+    "github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'full-tests')"
+)
+PR_TYPES = ["opened", "synchronize", "reopened", "labeled"]
 EVAL_GATE = "eval-gate"
 IMAGE_STEPS = {
     "scripts/compose_smoke.sh": "run the Compose smoke test",
@@ -288,6 +303,7 @@ def problems(root: Path = ROOT) -> list[str]:
     if "gitleaks" in jobs:
         found += gitleaks_problems(ci.read_text(encoding="utf-8"))
     found += _publish_needs_problems(ci.read_text(encoding="utf-8"))
+    found += backend_tests_problems(ci.read_text(encoding="utf-8"))
     found += eval_gate_problems(ci.read_text(encoding="utf-8"))
     found += build_cache_problems(ci.read_text(encoding="utf-8"))
     ci_text = _strip_comments(ci.read_text(encoding="utf-8"))
@@ -1022,6 +1038,68 @@ def eval_gate_problems(text: str) -> list[str]:
     if re.search(r"--live\b", job):
         found.append(f"{where}: must not run the live path ('--live') until MKC-365 arms it")
     return found
+
+
+def backend_tests_problems(text: str) -> list[str]:
+    """MKC-570: `backend` runs the selected tests, `backend-full` the whole suite on a push or
+    the `full-tests` label, and the `labeled` type starts that run."""
+    found: list[str] = []
+    jobs = ci_jobs(text)
+    if "backend" in jobs:
+        where = f"{CI.as_posix()}: job 'backend'"
+        job = _strip_comments(job_text(text, "backend"))
+        if "scripts/select_tests.py" not in job:
+            found.append(f"{where}: must run the selected tests (scripts/select_tests.py)")
+        if re.search(r"^      - run: uv run pytest -v\s*$", job, re.MULTILINE):
+            found.append(f"{where}: must not run the whole suite as a step ('uv run pytest -v'); "
+                         f"'{BACKEND_FULL}' runs it")
+        if not re.search(r"^\s*fetch-depth:\s*0\b", job, re.MULTILINE):
+            found.append(f"{where}: needs 'fetch-depth: 0' so select_tests.py can diff against "
+                         "origin/main")
+    if BACKEND_FULL in jobs:
+        found += _backend_full_problems(_strip_comments(job_text(text, BACKEND_FULL)))
+    found += _pull_request_type_problems(_strip_comments(text))
+    return found
+
+
+def _backend_full_problems(job: str) -> list[str]:
+    where = f"{CI.as_posix()}: job '{BACKEND_FULL}'"
+    found: list[str] = []
+    match = re.search(r"^    if:[ \t]*(.*?)[ \t]*$", job, re.MULTILINE)
+    condition = match.group(1) if match else ""
+    wrapped = re.fullmatch(r"\$\{\{\s*(.*?)\s*\}\}", condition)
+    if (wrapped.group(1) if wrapped else condition) != BACKEND_FULL_IF:
+        found.append(f"{where}: needs exactly 'if: {BACKEND_FULL_IF}' (the whole suite on a push "
+                     "to main and on a PR with the label 'full-tests', never otherwise)")
+    steps = _steps(job)
+    if not any(_run_command(s) == "uv run pytest -v" for s in steps):
+        found.append(f"{where}: one step must run exactly 'uv run pytest -v' (the whole suite)")
+    if not any("MKC_TEST_LANGGRAPH=1" in (_run_command(s) or "") for s in steps):
+        found.append(f"{where}: must run tier B (the LangGraph tests, 'MKC_TEST_LANGGRAPH=1')")
+    if "select_tests" in job:
+        found.append(f"{where}: must not run the selector (select_tests.py): it runs everything")
+    if any(re.search(r"^      (?:- |  )if:", step, re.MULTILINE) for step in steps):
+        found.append(f"{where}: no step may have an 'if:' (a skipped step would pass the job)")
+    if "continue-on-error" in job:
+        found.append(f"{where}: must not set continue-on-error (a failed test must fail)")
+    return found
+
+
+def _pull_request_type_problems(code: str) -> list[str]:
+    """The `pull_request` trigger keeps GitHub's default types and adds `labeled`."""
+    on = re.search(r"^on:[ \t]*\n((?:[ \t]+.*\n|[ \t]*\n)*)", code + "\n", re.MULTILINE)
+    trigger = re.search(r"^  pull_request:[ \t]*\n((?:    .*\n|[ \t]*\n)*)",
+                        on.group(1) if on else "", re.MULTILINE)
+    listed = re.search(r"^    types:\s*\[([^\]]*)\]", trigger.group(1) if trigger else "",
+                       re.MULTILINE)
+    types = ({t.strip() for t in listed.group(1).split(",")} if listed
+             else {"opened", "synchronize", "reopened"})
+    missing = [t for t in PR_TYPES if t not in types]
+    if not missing:
+        return []
+    return [f"{CI.as_posix()}: the pull_request trigger must list the types "
+            f"[{', '.join(PR_TYPES)}]; missing: {', '.join(missing)} (adding the 'full-tests' "
+            f"label starts '{BACKEND_FULL}')"]
 
 
 def _publish_needs_problems(text: str) -> list[str]:

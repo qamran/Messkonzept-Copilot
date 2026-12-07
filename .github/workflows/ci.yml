@@ -3,11 +3,15 @@
 # - no pull_request_target and no secrets, so fork PRs get nothing secret
 # - read-only token; every action pinned to a commit SHA
 # - no paths filters: every job always reports, because they are required checks on main
+# MKC-570 (decisions 279, 280): on a PR, `backend` runs only the tests scripts/select_tests.py
+# selects; `backend-full` runs the whole suite on a push to main and on a PR with the label
+# `full-tests` (the `labeled` type starts that run when the coordinator adds the label).
 name: ci
 
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
 
@@ -45,6 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0  # MKC-570: the selector diffs the PR against origin/main
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
@@ -53,12 +58,75 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
+      # MKC-570 (decision 279): on a PR, the selected tests only; on a push to main, no pytest
+      # here (`backend-full` runs the whole suite). The full suite when the selector says ALL,
+      # fails or prints no summary line; none when it selects 0; pytest's exit 5 (every
+      # selected test deselected by a marker) passes.
+      - name: pytest, the selected tests
+        if: github.event_name == 'pull_request'
+        run: |
+          sel="$RUNNER_TEMP/selected"
+          python3 ../scripts/select_tests.py --base origin/main > "$sel" 2> "$sel.log" || echo ALL > "$sel"
+          cat "$sel.log"
+          if grep -qx ALL "$sel" || ! grep -q '^select_tests: selected ' "$sel.log"; then
+            uv run pytest -v
+          elif [ -s "$sel" ]; then
+            uv run pytest -v $(cat "$sel") || [ $? -eq 5 ]
+          else
+            echo "no backend tests selected"
+          fi
+      # MKC-55 (ruling A-55-8): tier B, the LangGraph arm's tests, skip in the run above (no
+      # extra is synced); here they run with the extra's pin as an ephemeral overlay, and fail
+      # instead of skipping. Keep the pin equal to `langgraph-arm` in pyproject.toml. MKC-570
+      # (G-570-8): only when the selector says so (a failing selector runs them).
+      - name: pytest, LangGraph arm (tier B), when selected
+        if: github.event_name == 'pull_request'
+        run: |
+          if [ "$(python3 ../scripts/select_tests.py --base origin/main --tier-b)" != no ]; then
+            MKC_TEST_LANGGRAPH=1 uv run --with langgraph==1.2.25 pytest tests/eval/test_e4_langgraph_arm.py tests/eval/test_e4_langgraph_e4.py tests/eval/test_e4_langgraph_mutation_gaps.py -q
+          else
+            echo "tier B not selected"
+          fi
+
+  # MKC-570 (decisions 279, 280): the whole suite, on every push to main and on a PR with the
+  # label `full-tests` (the coordinator adds it when the PR is ready for review; it stays on).
+  # Not a required check (a skipped required job counts as passed); the review agent requires
+  # it green on the head (ruling G-570-2). `publish` needs it.
+  backend-full:
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'full-tests')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env:
+          # Throwaway CI database; same placeholder credentials as compose.yaml.
+          POSTGRES_USER: mkc
+          POSTGRES_PASSWORD: mkc
+          POSTGRES_DB: mkc
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mkc -d mkc"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgresql://mkc:mkc@127.0.0.1:5432/mkc
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.12.18"
+      - run: uv sync --locked
       # On Linux the POSIX-only SIGTERM worker test runs too; no test may be skipped here except
       # tier B (MKC-55, the LangGraph arm's tests: no extra is synced), which the next step runs.
       - run: uv run pytest -v
-      # MKC-55 (ruling A-55-8): tier B, the LangGraph arm's tests, skip in the run above (no
-      # extra is synced); here they run with the extra's pin as an ephemeral overlay, and fail
-      # instead of skipping. Keep the pin equal to `langgraph-arm` in pyproject.toml.
       - run: MKC_TEST_LANGGRAPH=1 uv run --with langgraph==1.2.25 pytest tests/eval/test_e4_langgraph_arm.py tests/eval/test_e4_langgraph_e4.py tests/eval/test_e4_langgraph_mutation_gaps.py -q
 
   frontend:
@@ -330,7 +398,7 @@ jobs:
   # (Actions also run on the Turing mirror, which must not push). The only job with a
   # write permission (packages: write); it logs in with github.token, not a stored secret.
   publish:
-    needs: [backend, frontend, gitleaks, dependency-scan, docs, image, kind, eval-gate]
+    needs: [backend, backend-full, frontend, gitleaks, dependency-scan, docs, image, kind, eval-gate]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'qamran/Messkonzept-Copilot'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
