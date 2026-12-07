@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 04:30
+**Last updated:** 07.12.2026, 04:31
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -58,6 +58,14 @@ Coordinator answers to the development agent (07.12.2026, after red head `655cd7
 - D-57-10. `mkc corpus load` keeps its documented behaviour (one transaction for the run; a failed source writes nothing and the earlier copies stay); the tests already pin the failed source; add one test that a failure leaves the other sources' earlier copies intact if not already covered.
 - D-57-11 (the `§ n` ambiguity). Fix it here, red test first: when a query names the law with the paragraph ("§ 3 EEG", "§ 14a EnWG", "MsbG § 3"), the reference match is scoped to that law's sources; a bare "§ 3" keeps today's behaviour. Record it as a decision and in the runbook.
 - D-57-12 (`eeg-3`). Keep it only if the existing definitions-list handling (MKC-394's for MsbG § 2; decisions 191–193) applies to it the same way; otherwise drop `eeg-3` and say why in the row. No new splitting rule (decision 72).
+
+Coordinator answers to the development agent (07.12.2026, after head `67ae7948`):
+
+- D-57-13. A law not in `LAW_SOURCES` reads as a bare reference: accepted.
+- D-57-14. "§ 3 des EEG", "S. 1", "§§ 3 und 9 EEG" not scoped yet: accepted, listed as limits in row 256.
+- D-57-15. Granted: a pointer on row 79 to 256.
+- D-57-16. Granted: the MKC-49 runbook line ("Load the two laws with `--source` until then") made complete.
+- D-57-17. The three BNetzA sources not loading is pre-existing; the coordinator notes it for MKC-365's corpus load; the runbook's statement stays.
 
 ### Sub-issues (MKC-57, development agent)
 
@@ -824,6 +832,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **07.12.2026 04:31** Development agent: MKC-57: rulings D-57-13 to D-57-17 copied; row 79 points to 256 (D-57-15), row 256 lists the limits (D-57-14), the MKC-49 runbook line names the laws that load (D-57-16). Docs only. Next: the test agent's mutation pass.
 - **07.12.2026 04:25** Development agent: MKC-57: built; ready for mutation (`efbfc4e` and this record). Every red test green; the test agent's `test_corpus_57_fetch.py` and `test_corpus_57_sources.py` changed for ruling D-57-12 (`eeg-3` dropped). Counts in "Built (MKC-57, development agent)". Next: the test agent's mutation pass.
 - **07.12.2026 04:21** Development agent: MKC-57: docs (`fa7c25e`): the runbook's MKC-57 section, design rows 255–257, ADR 004, the backlog's entry.
 - **07.12.2026 04:19** Development agent: MKC-57: a law named with the paragraph scopes the reference side (`7546159` red 04:13: `18 failed, 5 passed`; `be63fde` green); `rerank_strict`'s docstring (`1900d8c`, 04:20).
