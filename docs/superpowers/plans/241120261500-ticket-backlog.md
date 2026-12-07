@@ -1499,6 +1499,18 @@ Coordinator tickets that change how the agents work, not the product.
 - **Success criteria:**
   - [ ] Neither lane file names a local path.
 
+### MKC-536: Eval report page follow-ups from PR #531
+
+- **Goal:** the eval report page tells a real run from a scripted one and shows every suite's metrics.
+- **Scope (PR #531 review comment 7467062592, notes 1 and 4; ruling F10):** (1) regressions against the previous run and a link to `eval/iterations.md` (decision 55; MKC-42's old second criterion); (2) a "Model mode" row (`model_mode`); (3) E3's nested metrics and E6's rows in `cases` in their real shape. **Also (the issue comment, PR #533 review note 4):** (4) a committed `e7_embed` report (MKC-58) is shown.
+- **Rulings (MKC-536, the coordinator, 07.12.2026):** F-16-4: the model mode as written (`record` included); none or null shows "not recorded", never `live`; F-16-5: the link points to `eval/iterations.md` on `main` on GitHub; F-16-6: the previous run is of the same suite and the same split, and without one the page says "No previous report", naming the split; F-16-7: `e7_embed` only with a report, labelled "Embedding comparison", after E7.
+- **Depends on:** MKC-42 (done). Lane F, wave 16; sub-issues MKC-536.1 (#557, item 1), MKC-536.2 (#558, item 2), MKC-536.3 (#559, item 3), MKC-536.4 (#560, item 4).
+- **Interfaces:** `frontend/src/lib/evalReports.ts`, `frontend/src/pages/EvalReportsPage.tsx`.
+- **Test:** vitest, red first for each item.
+- **Success criteria:**
+  - [ ] Items 1–4 done (the issue comment of 07.12.2026: item 4 is the `e7_embed` report).
+- **As built (MKC-536, decisions 264 to 266):** each suite's report has a "Regressions" row against the previous report of the same suite and split (its file and the keys that passed there and fail now, or "none"; "No previous report" naming the split otherwise) and a "Model mode" row (`model_mode`, else `mode`, else "not recorded"); the page's intro links the improvement log. E3's metrics show per operator (the judge's scores as `judge.<score>`), E6's cases as rows with key, status and accuracy. An `e7_embed` report shows as "Embedding comparison" after E7. Tests: `src/pages/EvalReportsPage.followups.test.tsx`, `EvalReportsPage.rulings536.test.tsx`, `EvalReportsPage.mutation536.test.tsx`, `src/lib/evalReports.mutation536.test.ts`.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
