@@ -1533,6 +1533,21 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] No empty `MKC_*_FILE`/`MKC_PROMPTS_DIR` value can override the image's path; a test pins it.
   - [ ] The three report-writer notes are done or closed with a reason.
 
+### MKC-548: G-17 workflow check follow-ups from PR #539
+
+- **Goal:** the G-17 rule of `scripts/check_workflows.py` (MKC-520, rows 249 (5) and 250 (4)) does not refuse ordinary shell text inside `run:` scripts, and tagged keys are handled.
+- **Scope (non-blocking notes of the round 3 review of PR #539, comment 7472275659):** (1) G-17 refuses a JSON payload, a Python dict, a block line starting `"a": 1` or `?` and a glob like `ls *tmp` inside any `ci.yml` job's `run:` script; accept them, or name the job and state the limit in row 250 (4); (2) tagged keys (`!!str needs: [backend]` on the gate job, a top-level `!!str defaults:` with `shell: sh`) pass the check; refuse them if GitHub Actions loads them, as for R2-1; (3) other PRs that touch `ci.yml` can fail this check after an update from `main`. Lane H, wave 16.
+- **Rulings (MKC-548, the coordinator, 07.12.2026):** H-16-1: G-17 reads the YAML structure: text inside a block scalar is not read as keys, every R2-1 and F1–F4 form stays refused; H-16-2: no live GitHub test is possible, so a tag on any mapping key is refused (fail closed), outside block scalars; H-16-3: scope 3 is one runbook line; H-16-4: one check script, no mutation pass; H-16-5: no scalar value is read as keys, block or plain one-line (`run: ls *tmp`, `run: echo '{"a":1}'`); H-16-6: a docs test pins the scope 3 runbook line and the tag row; H-16-7: the MKC-520 helper `_gate_defaults` changes the gate job's own `defaults`. H-16-8: all fail closed: a tag on any node, a value too (it widens H-16-2's "any mapping key" to any node); the `unread` refusal (an unclosed quote or bracket, a directive, a tab indent, a node starting with `,`, `]`, `}`, `%`, `@` or a backtick, a node with no key above it); a flow collection used as a key.
+- **Depends on:** MKC-520 (done).
+- **Interfaces:** `scripts/check_workflows.py` (`_YamlReader`, `_unread_yaml_problems`), design rows 249 and 250 (amended) and 270–271 (272 not used), the runbook's "CI eval gate (MKC-35)" section.
+- **Test:** red first: `backend/tests/test_workflow_checks_548.py`, `backend/tests/test_workflow_checks_548_refuse.py`, `backend/tests/test_workflow_checks_548_boundary.py`, `backend/tests/test_workflow_checks_548_dev.py`, `backend/tests/test_docs_548.py`.
+- **Sub-issues:** MKC-548.1 (#567, no scalar value read as keys), MKC-548.2 (#568, tagged keys and the runbook line).
+- **As built (decisions 270, 271):** `_YamlReader` skips the text of every scalar (block, quoted, plain, with continuation lines) and refuses, outside it, a quoted key, a `?` key or a flow collection as a key, an anchor or alias, a tag on any node, and text it can't read; no workflow file changed; no mutation pass (H-16-4).
+- **Success criteria:**
+  - [ ] Each item in scope 1 is accepted inside a `run:` script, or is listed with a reason in row 250.
+  - [ ] Every form that R2-1 and F1–F4 refuse is still refused.
+  - [ ] Tagged keys are refused, or listed with the evidence that GitHub ignores them.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
