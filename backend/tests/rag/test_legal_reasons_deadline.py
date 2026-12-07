@@ -326,6 +326,30 @@ def test_the_busy_pool_test_holds_on_a_busy_machine(
     assert slowed, "the busy machine slowed the recommendation"
 
 
+@pytest.mark.parametrize(
+    "test",
+    [
+        test_a_hanging_query_embedding_gives_the_recommendation_on_time,
+        test_a_hanging_guard_decision_gives_the_recommendation_on_time,
+        test_the_deadline_covers_all_calls_together,
+    ],
+    ids=lambda test: test.__name__.removeprefix("test_"),
+)
+def test_the_deadline_tests_hold_on_a_busy_machine(
+    test: Any, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-538 (ruling C-16-4): the other deadline tests measure the deadline, not the
+    machine, on the same busy machine as the busy-pool test. Red while they bound the whole
+    request's wall time."""
+    import mkc.advisor.api
+    from tests.busy_machine import run_as_test, slow_down
+
+    with monkeypatch.context() as busy:
+        slowed = slow_down(busy, mkc.advisor.api, "recommend_site", BUSY_RECOMMENDATION)
+        run_as_test(test, request)
+    assert slowed, "the busy machine slowed the recommendation"
+
+
 # --- the session ----------------------------------------------------------------------------
 
 

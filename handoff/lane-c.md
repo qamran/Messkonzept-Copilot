@@ -1,12 +1,12 @@
 # Lane C: Decision layer
 
-**Last updated:** 07.12.2026, 09:15
+**Last updated:** 07.12.2026, 09:23
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-46` (merged, PR #195) → `MKC-47` (merged, PR #255) → `MKC-48` (merged, PR #359) → `MKC-355` (merged, PR #429, `df72f06`) → `MKC-440` (merged, PR #451, `7a78596`) → `MKC-452` (merged, PR #464, `26469cd`) → `MKC-58` (merged, PR #533, `d69bb53`) → `MKC-538` (now, wave 16)
 - **Branch and worktree:** `mkc-538-timing-tests` in `mkc-lanes/lane-c`, cut from `main` `2699504`; lane DB `mkc_lane_c`
-- **Owns (MKC-538, wave 16 brief, ruling C-16-3):** the named test files (`backend/tests/rag/test_legal_reasons_deadline.py`, `backend/tests/observability/test_langfuse.py`) and their fixtures only, plus a test helper both share (`backend/tests/busy_machine.py`); design section 18 rows from 273; the backlog's MKC-538 entry; this file. Tests only: a production change is asked first.
+- **Owns (MKC-538, wave 16 brief, ruling C-16-3):** the named test files (`backend/tests/rag/test_legal_reasons_deadline.py`, `backend/tests/observability/test_langfuse.py`) and their fixtures only, plus a test helper both share (`backend/tests/busy_machine.py`); design section 18 rows from 273; the backlog's MKC-538 entry; this file. Ruling C-16-5 grants one production change: the span end in `backend/src/mkc/observability/langfuse.py` (`LangfuseSink.send`).
 - **Owns (MKC-58, wave 15 brief, ruling C-4):** the local provider block in `mkc/models/`; a new module (e.g. `mkc/eval/e7_embed.py`) rather than large edits in `e7.py` (lane D edits it too); the `e7` command's options in `cli.py` (append); the optional dependency group after the coordinator's go; tests; design section 18 rows from 243; ADR 004 (a pending note); the runbook; the backlog's MKC-58 entry; this file.
 - **Owns (MKC-452, wave 12 brief):** `backend/src/mkc/api/eval_sets.py`; new test files under `backend/tests/` (or the existing E8 form test files for added cases); the runbook's E8 form section; the backlog's MKC-452 entry; design section 18 rows 177–178 if used; this file.
 - **Owns (MKC-440, wave 12 brief):** `backend/src/mkc/api/eval_sets.py` (the answer write only); its tests (`backend/tests/` E8 form tests, new files welcome); this file; the backlog's MKC-440 entry; design section 18 for decisions 169–170. The four set files under `eval/e8/` stay byte-for-byte unchanged. The earlier tickets' grants follow.
@@ -16,7 +16,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-538` (`#538`), timing-sensitive tests under load (wave 16): the deadline file's busy-pool test and the Langfuse generation test must not depend on the machine's speed. The test agent's red tests are committed (see "Red tests (MKC-538)"); next: the development agent makes the two named tests load-independent until the red tests pass, then the C-16-2 proof under load. No live call, no migration, no production change without asking.
+- `MKC-538` (`#538`), timing-sensitive tests under load (wave 16): the deadline file's busy-pool test and the Langfuse generation test must not depend on the machine's speed. The test agent's red tests are committed (see "Red tests (MKC-538)"); the development agent is building (see "Development (MKC-538)"), sub-issues #555 (MKC-538.1, the deadline tests) and #556 (MKC-538.2, the Langfuse span), both `In progress`; next: the fixes, the docs, a short mutation pass on the span fix, then the C-16-7 load proof and the gate when the coordinator grants the slot. No live call, no migration.
 
 ### Coordinator rulings (lane brief MKC-538, 07.12.2026)
 
@@ -61,6 +61,13 @@ Wave 16 shared lane brief, copied without local paths. Coordinator issue: MKC-52
 - C-16-2. Proof: each fixed test passes 20 runs in a row while the machine is loaded (for example, run it while `python -c "while True: pass"` runs in 4 processes); record the command and counts here. Kill the load processes afterwards.
 - C-16-3. Grants: the named test files and their fixtures only, plus a test helper if two tests share it; design rows from 273, the backlog's MKC-538 entry, `handoff/lane-c.md`. Tests only: no mutation pass (decision 162); if production code changes, ask first.
 
+#### Lane C, MKC-538 coordinator rulings (after the red tests, 07.12.2026)
+
+- C-16-4. The three other elapsed-bound tests in `tests/rag/test_legal_reasons_deadline.py` (the hanging embedding and hanging guard tests, and `test_the_deadline_covers_all_calls_together`) are in scope: same flake class. The development agent writes their red busy-machine tests first (same `busy_machine.py` seam), then fixes them.
+- C-16-5. The Langfuse span duration: a small product fix is granted. The span's recorded duration must equal the model call's `latency_ms` (set the start and end from the same reference, not `time.time_ns() + latency_ms` after the SDK built the span). Red test first; keep the module docstring true. Row in 273–275.
+- C-16-6. Raising `HANG` is fine (it is only a cap; the `gate` fixture releases the fakes); say why in the test.
+- C-16-7. The C-16-2 load proof runs only while lane C holds the gate slot, right before its gate: one busy process per core (`nproc`), 20 runs of each fixed test, kill the load by PID afterwards and record the command and counts. A fix that only widens a bound past the injected delay does not meet C-16-1; the reviewer checks this.
+
 ### Red tests (MKC-538)
 
 **Red head: `030404e`** (the last commit that touches the tests).
@@ -77,6 +84,11 @@ Wave 16 shared lane brief, copied without local paths. Coordinator issue: MKC-52
 - Unchanged and green: the two named tests on an idle machine and every other test in both files (before the red commit, the two named tests alone: "2 passed in 30.89s").
 - Note for the development agent: with 1.6 s per request, the busy-pool loop (up to three requests) can outlast `HANG` (5 s), and a hung fake then times out and frees its slot. `HANG` is only a cap (the `gate` fixture releases the fakes), so the fix may need to raise it.
 - Limit: a fixed injected delay cannot tell a load-independent check from a bound wide enough for 1.6 s or 0.3 s. The review checks the fix against C-16-1 (a fake clock, an event or a bound on the logic; a wider bound only with its reason in the row).
+
+### Development (MKC-538)
+
+- Sub-issues (two separable items): #555 `MKC-538.1` (the four deadline tests) and #556 `MKC-538.2` (the Langfuse span duration, C-16-5). Both on the board, linked to #538, assigned to `qamran`, `In progress`.
+- C-16-4 red: `test_the_deadline_tests_hold_on_a_busy_machine`, parametrized over the hanging embedding, hanging guard and all-calls-together tests, the recommendation slowed by 1.6 s (`BUSY_RECOMMENDATION`). The deadline file's busy-machine tests (`-k busy_machine`) gave "4 failed, 11 deselected in 18.18s": `2.17s with a 0.5s deadline` (busy pool), `2.12s` and `2.14s with a 0.5s deadline`, `2.61s with a 1.0s deadline`.
 
 ### MKC-58 (merged, PR #533, merge commit `d69bb53`)
 
