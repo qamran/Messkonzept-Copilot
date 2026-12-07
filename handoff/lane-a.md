@@ -53,7 +53,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-508 (`#508`, report writer and excerpt follow-ups from PRs #506 and #505)
 
-Test agent, 07.12.2026: header switched to MKC-508; the brief's rules and lane A's rulings A-508-1 to A-508-5 copied below; red acceptance tests committed (section "Red tests (MKC-508)"; questions 1–4 for the coordinator). Next: the development agent.
+Test agent, 07.12.2026: header switched to MKC-508; the brief's rules and lane A's rulings A-508-1 to A-508-5 copied below; red acceptance tests committed (`dc63336`, the red head: 751 insertions, 8 deletions, over 200 lines, to disclose; section "Red tests (MKC-508)"; questions 1–4 for the coordinator). Next: the development agent.
 
 #### Coordinator rulings (lane brief MKC-508, 07.12.2026)
 
@@ -97,7 +97,7 @@ Lane A rulings (MKC-508, decisions 258–260):
 - A-508-4. Grants: `mkc/eval/report.py`, `mkc/cli.py` (`_released_on_error` only), the three `mkc/rag/` files above, tests, design rows from 258 (and the wording fix on 212), the runbook, the backlog's MKC-508 entry, this file.
 - A-508-5. Mutation pass: about 15 mutants.
 
-#### Red tests (MKC-508; test agent, 07.12.2026)
+#### Red tests (MKC-508; test agent, 07.12.2026, red head `dc63336`)
 
 Every item of ruling A-508-2 has a red test or a docs check; none is proposed for closing with a reason. No live call, no network, no database (the CLI case patches `_sessions` and `release_lease`).
 
@@ -1075,6 +1075,8 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 49. Next: the MKC-508 development agent (sub-issues or "no sub-issues", the build test-first, docs), then the mutation pass (about 15 mutants, ruling A-508-5).
 
 ## Recent log
+
+- **07.12.2026 04:40** Test agent (MKC-508): the red head is `dc63336` (751 insertions, 8 deletions: over 200 lines, to disclose in the PR body). Next: the development agent.
 
 - **07.12.2026 04:40** Test agent (MKC-508): header switched to MKC-508 (branch `mkc-508-report-excerpt-followups`, cut from `main` `cfcc1bf`; decisions 258–260); MKC-55 moved to "Done" (PR #540, merge commit `cfcc1bf`, 04:29 CET); the brief's rules and rulings A-508-1 to A-508-5 copied. Red acceptance tests for every item (four files, section "Red tests (MKC-508)"): `40 failed, 5 passed in 1.74s`, each for the right reason; the neighbouring report, resume and excerpt tests `54 passed`. Four questions for the coordinator. Next: the development agent.
 
