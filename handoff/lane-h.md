@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 07.12.2026, 10:39
+**Last updated:** 07.12.2026, 11:14
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-548` (`#548`), the G-17 follow-ups from PR #539 (rows 249 (5) and 250 (4)). `#548` and its sub-issues `#567`, `#568` are in `Testing`, assigned to `qamran`. The test agent's red tests are committed, red head `38afd8f` ("Red tests (MKC-548, test agent)" below). No mutation pass (ruling H-16-4). Code and docs are done ("As built (MKC-548, development agent)" below; a fail-open found after `3ebbcf9` was fixed red-first in `de64f15` and `dd114a7`); the coordinator granted lane H the gate slot at 10:16 (`main` still `2699504`, no merge needed); the docs-fresh pass is done (row 270 names the `unread` node that starts with an indicator; the backlog entry has an "As built" line). The full gate on `9b2da39` passed: "5367 passed, 10 skipped, 32 deselected, 7 warnings in 1125.27s (0:18:45)". Pushed; the PR was opened at 10:39 (GitHub `createdAt` 09:39:19Z), assigned to `qamran`; `#548`, `#567` and `#568` moved to `Testing`. Next: the coordinator's docs-drift pass and the review.
+- `MKC-548` (`#548`), the G-17 follow-ups from PR #539 (rows 249 (5) and 250 (4)). `#548` and its sub-issues `#567`, `#568` are in `Testing`, assigned to `qamran`. The test agent's red tests are committed, red head `38afd8f` ("Red tests (MKC-548, test agent)" below). No mutation pass (ruling H-16-4). Code and docs are done ("As built (MKC-548, development agent)" below; a fail-open found after `3ebbcf9` was fixed red-first in `de64f15` and `dd114a7`); the coordinator granted lane H the gate slot at 10:16 (`main` still `2699504`, no merge needed); the docs-fresh pass is done (row 270 names the `unread` node that starts with an indicator; the backlog entry has an "As built" line). The full gate on `9b2da39` passed: "5367 passed, 10 skipped, 32 deselected, 7 warnings in 1125.27s (0:18:45)". Pushed; the PR was opened at 10:39 (GitHub `createdAt` 09:39:19Z), assigned to `qamran`; `#548`, `#567` and `#568` moved to `Testing`. Review round 1 (comment 7478724631): FAIL on two doc findings only (row 271 cited review note 2 for the tagged key, it is note 3; ruling H-16-8 was in no committed file); the code passed every probe. Fixed in a docs-only commit ("Review round 1 (MKC-548)" below). Next: the review agent's round 2.
 - `MKC-35` (`#35`) is done: PR #518 was merged on 06.12.2026 at 18:31 (merge commit `053c821`, GitHub `mergedAt` 17:31:58Z). Its record is under "Done: MKC-35 (PR #518)" below.
 - `MKC-486` (`#486`) is done: PR #503 was merged on 06.12.2026 at 09:10 (merge commit `64a81bb`, GitHub `mergedAt` 08:10:26Z). Its record is under "Done: MKC-486 (PR #503)" below.
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
@@ -56,6 +56,12 @@ Lane rulings:
 - H-16-5 (Q1). The rule reads YAML structure: a scalar value is never read as keys, whether block or plain one-line. So `run: ls *tmp` and `run: echo '{"a":1}'` are accepted; the development agent writes the red test for the `echo` one-liner first. Every PR #539 form stays refused (the refuse file stays green).
 - H-16-6 (Q2). Pin scope 3's runbook line and the H-16-2 row text with a docs test, as `test_docs_520.py` does; red first.
 - H-16-7 (Q3). Fix `_gate_defaults` in `test_workflow_checks_520_r2.py` so it changes the gate job's own `defaults` block; the reason goes in the PR body.
+- H-16-8. Confirmed, all fail closed: a tag on any node (value too) is refused; the new `unread` refusal (unclosed quote or bracket, directive, tab indent, a node starting with `,` `]` `}` `%` `@` or a backtick, a node with no key above it); a flow collection used as a key is refused. The rows state each. H-16-8 widens H-16-2's "any mapping key" to any node.
+
+### Review round 1 (MKC-548)
+
+- Verdict FAIL on the head `bc134cf` (comment 7478724631); the code passed, two doc findings. (1) Row 271 cited "PR #539 round 3 review note 2" for the tagged key; it is note 3 (comment 7472275659). (2) Ruling H-16-8 was in no committed file.
+- Fix: row 271 cites note 3; H-16-8 is recorded above and named in rows 270 and 271 (rule text and attribution column; row 271 says H-16-8 widens H-16-2's "any mapping key" to any node) and in the backlog's MKC-548 rulings line. Row 270 also names the over-refusal of a block scalar indicator alone on a line at its parent key's column (review note 1). Next steps no longer name a docs-drift pass (interim rule T-2).
 
 ### As built (MKC-548, development agent)
 
@@ -526,10 +532,11 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Next steps
 
-1. MKC-548: the coordinator's docs-drift pass, then the review agent. A FAIL goes back to the development agent.
+1. MKC-548: the review agent's round 2 (docs diff only). The coordinator merges `main` (PRs #554, #573 merged meanwhile) when it chooses; lane H does not.
 
 ## Recent log
 
+- **07.12.2026 11:14** Development agent (MKC-548): review round 1 FAIL (comment 7478724631), two doc findings fixed: row 271 cites review note 3; ruling H-16-8 recorded here and named in rows 270, 271 and the backlog's rulings line; row 270 names the block scalar indicator over-refusal (review note 1); next steps drop the docs-drift pass (T-2). Not pushed.
 - **07.12.2026 10:39** Development agent (MKC-548): full gate `bash scripts/pre_pr.sh` on `9b2da39`, exit 0: "5367 passed, 10 skipped, 32 deselected, 7 warnings in 1125.27s (0:18:45)"; LangGraph arm "38 passed in 67.45s". Pushed; PR opened at 10:39 (`createdAt` 09:39:19Z), assigned to `qamran`; `#548`, `#567`, `#568` in `Testing`. This commit gets a docs-only gate.
 - **07.12.2026 10:16** Development agent (MKC-548): the coordinator granted the gate slot. Docs-fresh pass: row 270 (3) now names the `unread` node that starts with `,`, `]`, `}`, `%`, `@` or a backtick (as `UNREAD_YAML` does); the backlog's MKC-548 entry has an "As built" line; this file's next steps name the gate. Not pushed.
 - **07.12.2026 09:26** Test agent (MKC-548): red head `38afd8f` recorded; at it, the three files: "68 failed, 110 passed in 13.31s"; the 17 other workflow-check files: "281 passed in 11.85s". Not pushed.
