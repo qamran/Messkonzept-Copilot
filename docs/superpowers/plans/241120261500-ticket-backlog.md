@@ -1509,7 +1509,7 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Both tests are load-independent.
 - **Rulings (wave 16, the coordinator, 07.12.2026):** built in lane C. C-16-4: the three other elapsed-bound tests of the deadline file (the hanging embedding, the hanging guard, all calls together) are in scope. C-16-5: a small product fix: a Langfuse span's duration equals the call's `latency_ms`. C-16-6: `HANG` may rise. C-16-2 and C-16-7: each fixed test passes 20 runs in a row with one busy process per core, run right before the gate.
 - **As built (decisions 273 and 274; sub-issues #555 `MKC-538.1` and #556 `MKC-538.2`):**
-  - The four deadline tests check events and counts, not wall time: the route answered while the hanging fake still hung, the pool's answer per request (a spy on the slots), the calls the fakes saw. `HANG` is 30 s.
+  - The four deadline tests check events and counts, not wall time: the route answered while the hanging fake still hung, the pool's answer per request (a spy on the slots), the calls the fakes saw. `HANG` is 60 s.
   - `LangfuseSink.send` ends each span at its own start time plus `latency_ms`; the generation test's duration is exactly 840 ms.
   - Busy-machine tests (`tests/busy_machine.py`) run each named test with one seam slowed: the recommendation by 1.6 s, the span's build by 0.3 s.
 

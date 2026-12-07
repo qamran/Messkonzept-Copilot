@@ -46,11 +46,13 @@ from tests.rag.test_retriever import ScriptedEmbedder
 from tests.rag.why_fixtures import RECOMMEND, WhyApp, build_app
 
 ENV = "MKC_LEGAL_REASONS_DEADLINE_SECONDS"
-HANG = 30.0
+HANG = 60.0
 """The longest a hanging fake waits for its release. Only a cap (the `gate` fixture releases
 the fakes at once): a route that waited on a hung call would answer only after it. MKC-538
 (ruling C-16-6) raised it from 5 s: on a busy machine the busy-pool test's requests together
-outlast 5 s, and a capped fake then ended and freed its slot mid-test."""
+outlast 5 s, and a capped fake then ended and freed its slot mid-test (one loaded request
+took 4.89 s, so four take about 20 s; 60 s keeps a wide margin and costs a passing run
+nothing)."""
 DEADLINE = 0.5
 GUARD_DEADLINE = 2.0
 """The hanging guard test's deadline: before the first guard decision the worker opens a
@@ -281,6 +283,7 @@ def test_the_deadline_covers_all_calls_together(
     from tests.decision.fakes import noul
 
     deadline, step = 1.0, 0.7
+    monkeypatch.setenv(ENV, str(2 * HANG))  # nothing hangs: a full search on any machine
     before = post(app).json()
     full = len(before["legal_reasons"]["passages"])
     asked: list[int] = []
