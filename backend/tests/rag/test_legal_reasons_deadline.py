@@ -425,6 +425,26 @@ def test_the_deadline_tests_hold_on_a_busy_machine(
     assert slowed, "the busy machine slowed the recommendation"
 
 
+SLOW_WORKER_START = 2.5
+"""MKC-572.1 (PR #575 note 1): how much later a busy machine's worker starts its search (the
+session, the concepts, the retrieval), above the hanging guard test's old 2 s deadline."""
+
+
+def test_the_hanging_guard_test_holds_on_a_slow_worker_start(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-572.1: the hanging guard test checks that the deadline covers a guard decision,
+    not how fast the worker reaches it. Red while the worker's own deadline check can pass
+    before the first guard decision (then no guard is ever asked)."""
+    import mkc.rag.answer
+    from tests.busy_machine import run_as_test, slow_down
+
+    with monkeypatch.context() as busy:
+        slowed = slow_down(busy, mkc.rag.answer, "find_legal_reasons", SLOW_WORKER_START)
+        run_as_test(test_a_hanging_guard_decision_gives_the_recommendation_on_time, request)
+    assert slowed, "the busy machine slowed the worker's start"
+
+
 # --- the session ----------------------------------------------------------------------------
 
 
