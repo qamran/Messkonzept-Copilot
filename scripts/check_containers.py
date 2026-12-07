@@ -6,8 +6,9 @@
 - MKC-11.2: the runtime stage installs `postgresql-client-17` (pg_dump for `mkc-backup`).
 - MKC-492/494: the runtime stage (the stage `FROM ... AS runtime`, up to the next `FROM`) takes
   Debian's security updates. One `RUN` (continuation lines joined as Docker joins them: the
-  backslash and newline go, a continuation line keeps its indent, MKC-507) holds, among its
-  `&&`-separated commands and in this order: `apt-get update`, an upgrade, the
+  backslash and newline go, a continuation line keeps its indent, MKC-507; the shell's comment,
+  an unquoted `#` that starts a word, ends it) holds, among its `&&`-separated commands and in
+  this order: `apt-get update`, an upgrade, the
   `postgresql-client-17` install, and `rm -rf /var/lib/apt/lists/*`. MKC-497: the upgrade is
   `apt-get` (its words shell-unquoted first; long options in any case; `-o X`, `-oX`, `-o=X`,
   `--option X`, `--option=X` are settings) whose sub-command (the first word that is not an
@@ -89,10 +90,37 @@ def _join_continuations(text: str) -> str:
     return re.sub(r"\\[ \t]*\n", "", text)
 
 
+def _without_shell_comment(command: str) -> str:
+    """The text before the shell's comment, if any (MKC-507, item 3).
+
+    After the join a `RUN` is one shell line, so a `#` that starts a word (at the start or after
+    a blank or an operator) outside quotes hides everything after it: `apt-get update # x \\`
+    then `&& apt-get upgrade -y` runs only the update. A `#` inside quotes, inside a word or
+    after a backslash is not a comment.
+    """
+    quote = ""
+    escaped = False
+    for index, char in enumerate(command):
+        if escaped:
+            escaped = False
+        elif quote:
+            if char == quote:
+                quote = ""
+            elif char == "\\" and quote == '"':
+                escaped = True
+        elif char == "\\":
+            escaped = True
+        elif char in "\"'":
+            quote = char
+        elif char == "#" and (index == 0 or command[index - 1] in " \t;&|()<>"):
+            return command[:index]
+    return command
+
+
 def _run_commands(stage: str) -> list[list[list[str]]]:
     """Each RUN of a stage as its `&&`-separated commands, each command as its words."""
     runs = re.findall(r"^RUN\s+(.*)$", _join_continuations(stage), re.I | re.M)
-    return [[cmd.split() for cmd in run.split("&&")] for run in runs]
+    return [[cmd.split() for cmd in _without_shell_comment(run).split("&&")] for run in runs]
 
 
 def _apt_options(words: list[str]) -> tuple[str | None, list[str], list[str]]:

@@ -5,6 +5,8 @@ The red tests (`test_check_containers_507.py`) left these spellings open; the ru
 - G-10 (item 2): continuation lines are joined the way Docker joins them. The backslash and the
   newline go, nothing is added, and the next line's leading whitespace stays, so an indented next
   line starts a new word. A whole-line comment between continuation lines is dropped.
+- Item 3: the shell's comment (a `#` that starts a word outside quotes) cuts the joined `RUN`; a
+  `#` inside quotes or inside a word is not a comment.
 """
 
 import shutil
@@ -90,6 +92,40 @@ def test_whole_line_comment_inside_a_split_word_is_dropped(tmp_path, comment):
         "    && apt-get upgrade -y --simu\\\n"
         f"{comment}\n"
         "late \\\n"
+        f"    && {INSTALL} \\\n"
+        f"    && {CLEAN}\n"
+    )
+    found = _problems_with_run(tmp_path, apt_run)
+    assert _upgrade_problems(found), found
+
+
+# --- item 3: only a real shell comment cuts the RUN ------------------------------------------
+
+
+def test_comment_after_the_last_command_passes(tmp_path):
+    # Every command runs before the comment starts.
+    apt_run = _run(UPDATE, "apt-get upgrade -y", INSTALL, CLEAN + " # done")
+    assert _problems_with_run(tmp_path, apt_run) == []
+
+
+@pytest.mark.parametrize("quoted", ["'# not a comment'", '"# not a comment"'])
+def test_hash_inside_quotes_is_not_a_comment(tmp_path, quoted):
+    apt_run = _run(UPDATE, f"echo {quoted}", "apt-get upgrade -y", INSTALL, CLEAN)
+    assert _problems_with_run(tmp_path, apt_run) == []
+
+
+def test_hash_inside_a_word_is_not_a_comment(tmp_path):
+    # `lists/*#x` is one word (another path), so the lists' removal is not there.
+    apt_run = _run(UPDATE, "apt-get upgrade -y", INSTALL, CLEAN + "#x")
+    found = _problems_with_run(tmp_path, apt_run)
+    assert _upgrade_problems(found), found
+
+
+def test_comment_right_after_an_operator_cuts_the_run(tmp_path):
+    # `&&#` : the `#` starts a word after the operator, so the shell reads a comment there.
+    apt_run = (
+        f"RUN {UPDATE} &&# refresh \\\n"
+        "    && apt-get upgrade -y \\\n"
         f"    && {INSTALL} \\\n"
         f"    && {CLEAN}\n"
     )
