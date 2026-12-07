@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view, public demo and eval report page
 
-**Last updated:** 07.12.2026, 10:22
+**Last updated:** 07.12.2026, 10:37
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -593,6 +593,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **07.12.2026 10:37** Development agent (MKC-536): docs-fresh pass on `8866b06` (every touched doc line, this file and the body draft against the head; interim rules T-1 to T-4 of 07.12.2026: no separate drift pass, the selected gate). Fixed: the backlog's criterion reads "Items 1–4 done" (the issue comment); its "As built" names the two mutation test files; the runbook's "Test it" command `npx vitest run src/lib/evalReports src/pages/EvalReportsPage` now covers `evalReports.mutation536.test.ts` (`Test Files  9 passed (9)`, `Tests  85 passed (85)`). Next: the selected gate.
 - **07.12.2026 10:22** Test agent (MKC-536): mutation pass (decision 162, F-16-3) on `evalReports.ts` (`previousReport`, `regressions`, `keyedCases`, `modelMode`, `operatorMetrics`, `caseRows`) and `EvalReportsPage.tsx` (`Metrics`, `Regressions`, `heading`, the `e7_embed` entry, the log link, the `previous` wiring). No backend file changed on the branch. 29 hand mutants tried, 18 killed by the existing tests, 11 survived: another suite's report taken as previous; a case without a text key counted; `mode` before `model_mode`; an empty `model_mode` shown; a judge score without its `judge.` prefix; a list read as an operator's metrics; a missing status not `n/a`; E6 without cases showing stray metrics; `e7_embed` headed `E7_EMBED · ...` (unanchored regex); `GATE ·`; the log link on another branch than `main`. New gap tests (`src/lib/evalReports.mutation536.test.ts`, 9 tests; `src/pages/EvalReportsPage.mutation536.test.tsx`, 4 tests) kill all 11; 0 survivors left. No real bug found; no production code changed. The nine report test files: `Test Files  9 passed (9)`, `Tests  85 passed (85)`; `npm run typecheck` and `npx eslint .` exit 0.
 - **07.12.2026 09:37** Development agent (MKC-536): a guard test (a key that passed before and now has no `passed` field is a regression); row 264 says so, row 266 amends decision 235; sub-issue `#559` names `caseRows(report)`. The seven report test files: `Test Files  7 passed (7)`, `Tests  72 passed (72)`; `npm run typecheck`, `npx eslint .` and `npm run build` exit 0.
 - **07.12.2026 09:35** Development agent (MKC-536): ready for mutation. The seven report test files: `Test Files  7 passed (7)`, `Tests  71 passed (71)`; full `npx vitest run --testTimeout=60000`: `Test Files  122 passed (122)`, `Tests  726 passed (726)`; `npm run typecheck`, `npx eslint .` and `npm run build` exit 0; markdownlint on the four touched docs: `Summary: 0 error(s)`. No test agent test changed.

@@ -1507,8 +1507,8 @@ Coordinator tickets that change how the agents work, not the product.
 - **Interfaces:** `frontend/src/lib/evalReports.ts`, `frontend/src/pages/EvalReportsPage.tsx`.
 - **Test:** vitest, red first for each item.
 - **Success criteria:**
-  - [ ] Items 1–3 done.
-- **As built (MKC-536, decisions 264 to 266):** each suite's report has a "Regressions" row against the previous report of the same suite and split (its file and the keys that passed there and fail now, or "none"; "No previous report" naming the split otherwise) and a "Model mode" row (`model_mode`, else `mode`, else "not recorded"); the page's intro links the improvement log. E3's metrics show per operator (the judge's scores as `judge.<score>`), E6's cases as rows with key, status and accuracy. An `e7_embed` report shows as "Embedding comparison" after E7. Tests: `src/pages/EvalReportsPage.followups.test.tsx`, `EvalReportsPage.rulings536.test.tsx`.
+  - [ ] Items 1–4 done (the issue comment of 07.12.2026: item 4 is the `e7_embed` report).
+- **As built (MKC-536, decisions 264 to 266):** each suite's report has a "Regressions" row against the previous report of the same suite and split (its file and the keys that passed there and fail now, or "none"; "No previous report" naming the split otherwise) and a "Model mode" row (`model_mode`, else `mode`, else "not recorded"); the page's intro links the improvement log. E3's metrics show per operator (the judge's scores as `judge.<score>`), E6's cases as rows with key, status and accuracy. An `e7_embed` report shows as "Embedding comparison" after E7. Tests: `src/pages/EvalReportsPage.followups.test.tsx`, `EvalReportsPage.rulings536.test.tsx`, `EvalReportsPage.mutation536.test.tsx`, `src/lib/evalReports.mutation536.test.ts`.
 
 ## Coverage check (spec → tickets)
 
