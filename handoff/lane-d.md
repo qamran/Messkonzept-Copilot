@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 04:13
+**Last updated:** 07.12.2026, 04:19
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -110,6 +110,7 @@ Four commits: `cfa7556` (sources; 225 insertions: over 200 lines, to be disclose
 - `mkc.rag.fetch.http_fetcher`: a host off `ALLOWED_HOSTS` is refused before any request; every `CorpusFetchError` is raised once more as `<source id>: <reason>` (the PDF and content-type messages lost their own id, so it is never doubled); an `httpx.TransportError` becomes a `CorpusFetchError` naming the source and the error class. `mkc corpus load` needed no change: its "corpus not loaded, nothing written: …" line now carries the source id.
 - D-57-10: `backend/tests/rag/test_corpus_57_rollback.py` (3 tests, one per failure kind; green on arrival, as the one-transaction run already holds it): in a second full run `enwg-14a` loads a different page and is flushed before `eeg-10a` fails; the database keeps the first run's rows of both sources exactly.
 - D-57-11 red tests: `backend/tests/rag/test_reference_law_scope.py` (three laws and a synthetic one sharing paragraph numbers; the forms "§ 3 EEG", "MsbG § 3", "§ 14a EnWG", a citation tail "§ 9 Abs. 2 Satz 1 Nr. 3 EEG", lower case, a named law with no such paragraph (0 hits), a bare reference unchanged, the named Absatz first within the law, `paragraph_refs`, `LAW_SOURCES` against the file, and a concept title ending in a law name before the legal-reasons query's `§ 14a` part). Before the code: red as expected (the counts in the next entry).
+- D-57-11 built: at the red-test commit `test_reference_law_scope.py` gave `18 failed, 5 passed`. `mkc.rag.retriever`: `LAW_SOURCES` (`EEG` → `eeg`, `EnWG` → `enwg`, `MsbG` → `msbg`; a source belongs to a law when its id is the stem or starts with "<stem>-"), `ParagraphRef` and `paragraph_refs(query)` (the law named right before the `§`, or right after the reference, after an Absatz, Satz or Nummer; case-insensitive; a name inside a word, "EEG-Umlage", "EEGs", is none; the one before wins). The reference query joins `corpus_document` and adds the scoped patterns (`<id stem>\n§ n`, `… Abs. %`); the bare predicate and its order are unchanged; a scoped named Absatz is lifted only within its law. Two of my ordering tests were rewritten during the build to read the reference side's own order (`_reference_ranking`): through `retrieve` the RRF scores of the two Absätze tie (1/61 + 1/62 both ways). The legal-reasons query needed no change: a record has at least one meter, so its purpose words always stand between the titles and the `§ 14a` part (a green guard pins it). Now: `23 passed`; `tests/rag tests/eval` without the docs tests: `1333 passed, 20 deselected, 4 warnings in 167.93s (0:02:47)`.
 
 ### MKC-521 (wave 15, merged as `5d8e317`, PR #532, 07.12.2026 03:44)
 

@@ -37,6 +37,7 @@ ROWS = [
     ("refg", "https://example.org/refg", "§ 3"),
     ("refg", "https://example.org/refg", "§ 14a Abs. 1"),
     ("refg", "https://example.org/refg", "§ 10a Abs. 1"),
+    ("refg", "https://example.org/refg", "§ 9 Abs. 2"),
 ]
 MSBG_3 = {("msbg", "§ 3 Abs. 1"), ("msbg", "§ 3 Abs. 2")}
 EEG_3 = {("eeg-3", "§ 3")}
@@ -64,8 +65,9 @@ def laws(corpus_engine: Engine) -> dict[int, tuple[str, str]]:
                 )  # fmt: skip
                 session.add(documents[source_id])
                 session.flush()
+            vector = _vector(0.5, 2 + ordinal, EMBEDDING.dim)
             row = ChunkRow(document_id=documents[source_id].id, ordinal=ordinal, source_ref=ref,
-                           text="Alpha Beta", embedding=_vector(0.5, 2 + ordinal, EMBEDDING.dim))  # fmt: skip
+                           text="Alpha Beta", embedding=vector)  # fmt: skip
             session.add(row)
             session.flush()
             ids[row.id] = (source_id, ref)
@@ -79,8 +81,9 @@ def _named(engine: Engine, ids: dict[int, tuple[str, str]], query: str) -> list[
 
     seen: list[Any] = []
     with Session(engine) as session:
-        found = retrieve(query, len(ROWS), session=session,
-                         embedder=ScriptedEmbedder(EMBEDDING.dim), tracers=[seen.append])  # fmt: skip
+        embedder = ScriptedEmbedder(EMBEDDING.dim)
+        found = retrieve(query, len(ROWS), session=session, embedder=embedder,
+                         tracers=[seen.append])  # fmt: skip
     assert seen[0].keyword_hits == 0, "the texts share no term with the query"
     named = [ids[c.chunk_id] for c in found if c.named]
     assert seen[0].reference_hits == len(named)
@@ -116,20 +119,31 @@ def test_a_named_law_scopes_the_reference_side(
     assert set(named) == expected
 
 
+def _ranking(engine: Engine, ids: dict[int, tuple[str, str]], query: str) -> list[Any]:
+    """The reference side's own order (the fused order can tie it away)."""
+    from mkc.rag.retriever import _reference_ranking
+
+    with Session(engine) as session:
+        return [ids[i] for i in _reference_ranking(session, query)]
+
+
 @pytest.mark.parametrize("query", ["§ 3 Abs. 2 MsbG", "MsbG § 3 Absatz 2"])
 def test_the_named_absatz_comes_first_within_the_law(
     laws: dict[int, tuple[str, str]], corpus_engine: Engine, query: str
 ) -> None:
-    assert _named(corpus_engine, laws, query) == [("msbg", "§ 3 Abs. 2"), ("msbg", "§ 3 Abs. 1")]
+    assert _ranking(corpus_engine, laws, query) == [("msbg", "§ 3 Abs. 2"), ("msbg", "§ 3 Abs. 1")]
 
 
-def test_the_named_absatz_of_another_law_does_not_come_first(
+def test_the_same_absatz_of_another_law_is_not_named(
     laws: dict[int, tuple[str, str]], corpus_engine: Engine
 ) -> None:
-    """"§ 9 Abs. 2 EEG" and a bare "§ 3": only EEG's § 9 Abs. 2 is a named Absatz."""
-    named = _named(corpus_engine, laws, "§ 3 und § 9 Abs. 2 EEG")
-    assert named[0] == ("eeg-9", "§ 9 Abs. 2")
-    assert set(named) == MSBG_3 | EEG_3 | REFG_3 | EEG_9
+    """ "§ 9 Abs. 2 EEG" names EEG's Absatz only: the synthetic law's "§ 9 Abs. 2", found by
+    the bare "§ 9", is not lifted ahead of EEG's § 9 Abs. 1."""
+    assert _ranking(corpus_engine, laws, "§ 9 Abs. 2 EEG und § 9") == [
+        ("eeg-9", "§ 9 Abs. 2"),
+        ("eeg-9", "§ 9 Abs. 1"),
+        ("refg", "§ 9 Abs. 2"),
+    ]
 
 
 # --- the parsed references -------------------------------------------------------------
@@ -172,14 +186,17 @@ def test_every_law_source_of_the_file_belongs_to_one_law() -> None:
 
 
 def test_a_concept_title_ending_in_a_law_does_not_scope_the_14a_part() -> None:
+    """Guard: `legal_query` puts the meter purposes (a record has at least one meter) between
+    the titles and the facts, so a title ending in a law's name never stands right before
+    the `§ 14a` part (decision 192's order)."""
     from mkc.rag.answer import legal_query
     from mkc.rag.retriever import paragraph_refs
-    from tests.advisor.scenarios import VERBRAUCH, concept, facts
+    from tests.advisor.scenarios import VERBRAUCH, Z1_BEZUG, concept, facts
 
-    site = facts(sve=[{"type": "heat_pump", "modul14a": 2}])
+    site = facts(sve=[{"type": "heat_pump", "modul14a": 2}, {"type": "wallbox", "modul14a": 1}])
     for law in ("EEG", "MsbG", "EnWG"):
-        record = concept(310, "9", f"Überschusseinspeisung nach {law}", [], [],
+        record = concept(310, "9", f"Überschusseinspeisung nach {law}", [Z1_BEZUG], [],
                          [(VERBRAUCH, "stated")])  # fmt: skip
-        query = legal_query(site, concept=record)
-        assert "§ 14a" in query
-        assert [r.law for r in paragraph_refs(query)] == [None], query
+        query = legal_query(site, concept=[record, record])
+        assert query.count("§ 14a") == 2, query
+        assert [r.law for r in paragraph_refs(query)] == [None, None], query
