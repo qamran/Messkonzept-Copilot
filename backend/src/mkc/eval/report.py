@@ -16,9 +16,14 @@ MKC-508 (decisions 258 and 259): a placed file whose removal is refused (a reade
 open on Windows) is tried again a few times, then left and named in a WARNING log record; the
 report still moves on and is never lost. Once our `.json` is placed the report is complete,
 so an interrupt removes none of its files. A temporary of the same suite and ending older than
-`STALE_TEMP_SECONDS` (left by a hard kill) is removed on the next write of that suite. It names
-its model ids, prompt versions, spend in EUR and set sizes, and holds pass or fail per case,
-so `regressions` can list the cases that passed before and fail now.
+`STALE_TEMP_SECONDS` (left by a hard kill) is removed on the next write of that suite.
+
+MKC-537 (decision 268): an interrupt inside a file's own `os.link`, after the link is made
+and before the report is complete, removes that file too when it is ours (`os.path.samefile`
+with its temporary), so no orphan `.md` is left; another process's file stays.
+
+Each report names its model ids, prompt versions, spend in EUR and set sizes, and holds pass
+or fail per case, so `regressions` can list the cases that passed before and fail now.
 """
 
 import json
@@ -97,18 +102,24 @@ def write_files(
 def _place(temps: Sequence[Path], paths: Sequence[Path], order: Sequence[int]) -> bool:
     """Link each temporary to its name in `order`; False (nothing of ours left placed, unless a
     reader holds it) when a name is taken. `os.link` never overwrites: another process's file
-    stays as it is. Once the last file (the `.json`) is ours, an error removes nothing."""
+    stays as it is. Once the last file (the `.json`) is ours, an error removes nothing; before
+    that, the file whose link was interrupted goes too when it is ours (MKC-537)."""
     placed: list[Path] = []
+    linking: int | None = None  # the file being linked, not yet noted as placed
     try:
         for i in order:
+            linking = i
             os.link(temps[i], paths[i])
             placed.append(paths[i])
+            linking = None
     except FileExistsError:  # another process took a name after the check
         _remove_placed(placed)
         return False
     except BaseException:
         last = order[-1]
         if not _ours(temps[last], paths[last]):  # the report is not complete: take it back
+            if linking is not None and _ours(temps[linking], paths[linking]):
+                placed.append(paths[linking])  # linked before the interrupt, not yet noted
             _remove_placed(placed)
         raise
     return True
