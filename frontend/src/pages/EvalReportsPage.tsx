@@ -18,9 +18,10 @@ const ALWAYS: [string, string][] = [
   ['e5', 'Safeguards'],
   ['e6', 'Model comparison'],
 ]
-/** Listed only with a report (rulings F2 and F7). */
+/** Listed only with a report (rulings F2, F7 and F-16-7). */
 const WHEN_PRESENT: [string, string][] = [
   ['e7', 'RAG retrieval and grounding'],
+  ['e7_embed', 'Embedding comparison'],
   ['e8', 'Decision layer'],
   ['e9', 'Agent trajectory'],
 ]
@@ -80,13 +81,18 @@ function ReportFacts({ report }: { report: EvalReport }) {
   )
 }
 
+/** "E1 · Extraction accuracy", "Gate · Regression gate"; a suite without a number (`e7_embed`) by its name. */
+function heading(suite: string, name: string): string {
+  if (suite === 'gate') return `Gate · ${name}`
+  return /^e\d+$/.test(suite) ? `${suite.toUpperCase()} · ${name}` : name
+}
+
 function Suite({ suite, name, report }: { suite: string; name: string; report?: EvalReport }) {
-  const label = suite === 'gate' ? 'Gate' : suite.toUpperCase()
   const id = `eval-${suite}`
   return (
     <section aria-labelledby={id} className="space-y-2 rounded-lg border p-4">
       <h2 id={id} className="font-heading text-lg font-semibold">
-        {label} · {name}
+        {heading(suite, name)}
       </h2>
       {report ? <ReportFacts report={report} /> : <p className="text-sm text-muted-foreground">No report yet.</p>}
     </section>

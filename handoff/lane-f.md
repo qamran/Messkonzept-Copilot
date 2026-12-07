@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view, public demo and eval report page
 
-**Last updated:** 07.12.2026, 09:24
+**Last updated:** 07.12.2026, 09:29
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -109,6 +109,10 @@ The ticket's four items are separable (each its own row or region and its own he
 
 - `frontend/src/pages/EvalReportsPage.rulings536.test.tsx` (8): F-16-4: "Model mode not recorded" for no mode field (E1), for null `model_mode` and `mode`, and for a mode that is not text; `mode` when `model_mode` is null; `record` as written. F-16-6: a report of another split is never the previous run ("No previous report" naming the `test` split); dev, test, dev compares the two dev reports; E4 (split `n/a`) says "No previous report" with no split named. A new file: the test agent's files stay unchanged.
 - Red run (`npx vitest run src/pages/EvalReportsPage.rulings536.test.tsx`): `Tests  8 failed (8)`: no "Model mode" and no "Regressions" row yet.
+
+#### Built (development agent, MKC-536)
+
+- MKC-536.4 (`#560`, F-16-7): `e7_embed` in the list of suites shown only with a report, after E7; `heading()` heads a suite without a number by its name alone ("Embedding comparison"), so the `^E7\b` lookups stay unambiguous.
 
 ## MKC-42 history (merged, PR #531)
 
@@ -585,6 +589,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **07.12.2026 09:29** Development agent (MKC-536): `e7_embed` listed as "Embedding comparison" (MKC-536.4) (Tests  20 failed | 51 passed (71) on the seven report test files).
 - **07.12.2026 09:24** Development agent (MKC-536): sub-issues `#557` to `#560` created, linked to `#536`, assigned, `In progress`; rulings F-16-4 to F-16-7 copied; red tests for F-16-4 and F-16-6 (`EvalReportsPage.rulings536.test.tsx`): `Tests  8 failed (8)`.
 - **07.12.2026 09:19** Test agent (MKC-536): the red head named (`ea40e6a`, 385 lines by `commit_report.py`); the red run on it repeated with each failure message (`Tests  14 failed | 3 passed (17)`); notes for the development agent.
 - **07.12.2026 09:16** Test agent (MKC-536): lane file switched to MKC-536 (branch `mkc-536-report-page-followups` from `main` `2699504`, decisions 264 to 266); the brief's rules and rulings F-16-1 to F-16-3 copied; MKC-42 moved to its history (PR #531 merged). Red tests committed (`ea40e6a`): `EvalReportsPage.followups.test.tsx` `Tests  14 failed | 3 passed (17)`; full `npx vitest run --testTimeout=60000`: `Tests  14 failed | 704 passed (718)`. Four questions for the coordinator.
