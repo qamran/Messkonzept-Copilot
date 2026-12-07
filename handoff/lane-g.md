@@ -53,7 +53,7 @@ Lane G rulings (MKC-520 then MKC-507; decisions 249–251 for MKC-520, 252–254
 
 ## In progress
 
-### MKC-520 (`#520`, `In progress`; red tests written)
+### MKC-520 (`#520`, `In progress`; red head `37051936`)
 
 #### Red tests (MKC-520, test agent)
 
@@ -65,6 +65,7 @@ Lane G rulings (MKC-520 then MKC-507; decisions 249–251 for MKC-520, 252–254
   - Guards (green today, must stay green): the head passes `check_workflows.problems(ROOT)`; the head's restore workflow passes; other monthly crons that fire pass (`0 4 1 * *`, `30 23 28 * *`, `0 0 15 1-12 *`); `publish`'s `needs: [... eval-gate]` is not refused.
 - `backend/tests/test_docs_520.py` (items 3 and 5). The runbook's "Restore test (monthly, MKC-60)" section names GitHub's 60 days and "disabled", cites `docs.github.com`, says how to see it (`gh workflow list` and the REST state `disabled_inactivity`) and how to re-enable it (`gh workflow enable restore-test...`); its "What the log shows" paragraph and design row 228 name the byte size (`bytes`). Source (item 3, checked by the test agent): GitHub's "Disabling and enabling a workflow" page: "In a public repository, scheduled workflows are automatically disabled when no repository activity has occurred in 60 days."; re-enable with **Enable workflow** on the workflow's Actions page or `gh workflow enable WORKFLOW`. The REST workflow `state` values are `active`, `deleted`, `disabled_fork`, `disabled_inactivity`, `disabled_manually` ("REST API endpoints for workflows"); `gh workflow list --all -R qamran/Messkonzept-Copilot --json name,state,path` lists `restore-test` as `active` today.
 - **Red run:** `36 failed, 6 passed in 2.14s` (the two files). Every failure is the check (or doc) not yet refusing (or naming) the case: an empty problem list or a missing doc phrase; no anchor assertion, no exception. Passing (6): the guards. The other `check_workflows` test files plus `tests/test_restore_test_60_dev.py` stay green: `181 passed in 12.25s`.
+- **Red commit:** `37051936` (01:06:34; the two test files and this file; 358 insertions, 14 deletions, over 200 lines: disclose in the PR body). The red run on it: `36 failed, 6 passed in 2.33s`.
 - **Command:** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_workflow_checks_520.py tests/test_docs_520.py -q -p no:cacheprovider`. `uv run ruff check` and `ruff format --check` on both files pass.
 
 #### Pinned interfaces (MKC-520; the development agent may change one with a reason in the PR body)
@@ -802,6 +803,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 01:06** Test agent (MKC-520): red head `37051936` (01:06:34); the red run on it: `36 failed, 6 passed in 2.33s`. Not pushed.
 - **07.12.2026 01:06** Test agent (MKC-520): this file's header switched to MKC-520 (MKC-60 moved to history: PR #517 merged 06.12.2026 17:03 as `77b7d25`), the lane brief's rules and rulings G-1 to G-5 copied; red tests written: `backend/tests/test_workflow_checks_520.py` (items 1, 2, 4) and `backend/tests/test_docs_520.py` (items 3, 5), `36 failed, 6 passed in 2.14s`. Not pushed.
 - **06.12.2026 15:25** Test agent (MKC-60): red head `9e14f522` (15:24:55); the red run on it: `51 failed, 3 passed, 5 errors in 2.48s`. Not pushed.
 - **06.12.2026 15:24** Test agent (MKC-60): gap tests after the advisor's review: a failed restore fails the job (no `continue-on-error`, no `if:` or `||` on the script step, the job's `if:` exactly the home guard), `MKC_RESTORE_DIR` holds the dump while `docker` runs, the failed listing and download tests prove the requests, only the latest dump is downloaded; `${{ always() }}` accepted. Red run: `51 failed, 3 passed, 5 errors in 1.70s`. Not pushed.
