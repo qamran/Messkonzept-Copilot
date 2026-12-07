@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 03:53
+**Last updated:** 07.12.2026, 03:55
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -52,7 +52,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-55 (`#55`, LangGraph comparison arm for E4)
 
-Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (`19efdbb`, 986 insertions, 10 deletions: over 200 lines, to disclose; the rule-13 test on the default arms in `cf1cc79`, the red head; section "Red tests (MKC-55)"; open questions 1–5). The coordinator answered (A-55-8 to A-55-12, below). Development agent, 07.12.2026: built test-first, **ready for mutation** (section "Development (MKC-55)"). Test agent, 07.12.2026: mutation pass on `7fb6719` done (section "Mutation pass (MKC-55)": 32 tried, 22 killed and 9 survived in the first run (one artifact rewritten as M27b); with 17 gap tests 32 killed). Development agent: the gap file added to CI's tier B step (A-55-18, `5cf90ee`); after the coordinator's merge of `main` (`b733c27`), one full gate on `b91a6fe` (exit 0). Next: the push, the PR, `Testing`.
+Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (`19efdbb`, 986 insertions, 10 deletions: over 200 lines, to disclose; the rule-13 test on the default arms in `cf1cc79`, the red head; section "Red tests (MKC-55)"; open questions 1–5). The coordinator answered (A-55-8 to A-55-12, below). Development agent, 07.12.2026: built test-first, **ready for mutation** (section "Development (MKC-55)"). Test agent, 07.12.2026: mutation pass on `7fb6719` done (section "Mutation pass (MKC-55)": 32 tried, 22 killed and 9 survived in the first run (one artifact rewritten as M27b); with 17 gap tests 32 killed). Development agent: the gap file added to CI's tier B step (A-55-18, `5cf90ee`); after the coordinator's merge of `main` (`b733c27`), one full gate on `b91a6fe` (exit 0); pushed, the PR opened 03:55 CET, #55 `Testing`. Next: the drift check and the review.
 
 #### Coordinator rulings (lane brief MKC-55, 07.12.2026)
 
@@ -984,9 +984,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 41. Done: the test agent's mutation pass (32 tried, 32 killed with the gap tests; section "Mutation pass (MKC-55)").
 42. Done: ruling A-55-18 built (`5cf90ee`): the gap file in CI's tier B step and the gate's line.
 43. Done: `main` merged in by the coordinator (`b733c27`, PRs #531, #533, #534); one full gate on `b91a6fe` (exit 0, `4833 passed, 10 skipped, 32 deselected, 7 warnings in 857.65s (0:14:17)`).
-44. Next: the docs-only gate, the push, the PR (`Closes #55`, assignee `qamran`), #55 to `Testing`; then the drift check and the review.
+44. Done: the docs-only gate on `a3b1887` (exit 0), the push, the PR opened 03:55 CET (GitHub `createdAt` 2026-12-07T02:55:20Z, assignee `qamran`, `Closes #55`); #55 `Testing`.
+45. Next: the coordinator's drift check, then the review.
 
 ## Recent log
+
+- **07.12.2026 03:55** Development agent (MKC-55): docs-only gate on `a3b1887` (exit 0, pytest carried from `b91a6fe`); pushed; the PR opened 07.12.2026 03:55 CET (GitHub `createdAt` 2026-12-07T02:55:20Z), assignee `qamran`, `Closes #55`; the body checked with `pr_docs_report.py` (body scrub `left: 0`); #55 `Testing` on project 1. Next: this commit's docs-only gate, push, body update; then the drift check and the review.
 
 - **07.12.2026 03:53** Development agent (MKC-55): one full gate on `b91a6fe`: exit 0, `4833 passed, 10 skipped, 32 deselected, 7 warnings in 857.65s (0:14:17)`; its tier B step `38 passed in 44.00s` (the 3 tier B modules are among the 10 skipped of the main run). Commits over 200 lines as the gate lists them: `19efdbb` 996, `0de9eaa` 418, `4433455` 263. Next: the docs-only gate on this commit, the push, the PR (`Closes #55`), #55 to `Testing`.
 
