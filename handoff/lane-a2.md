@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 07.12.2026, 09:21
+**Last updated:** 07.12.2026, 09:27
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -19,7 +19,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-535` (`#535`): `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `d1bac66` (red tests in `1de45a0` and `d1bac66`; see "Red tests (MKC-535)"); red run `6 failed, 197 passed`. Next: the development agent.
+- `MKC-535` (`#535`): `In progress`, assigned to `qamran`. Red head `d1bac66` (test agent; see "Red tests (MKC-535)"). Development agent: sub-issues `#561` (MKC-535.1, items 1 and 4), `#562` (MKC-535.2, item 2), `#563` (MKC-535.3, item 3), `#564` (MKC-535.4, item 5), each linked to `#535`, assigned to `qamran`, `In progress`. Own red tests for ruling A2-16-5 in `test_new_netz_reader_lookup.py`.
 
 ## Coordinator rulings (lane brief MKC-535, 07.12.2026)
 
@@ -63,6 +63,10 @@ Wave 16 runs five lanes at the same time (A2, F, A, H, C); each lane works only 
 - A2-16-1. Scope: issue items 1–4 (and any later item the issue lists). Grants for this ticket: `validate.read_region` and `operations._page_text` (lane A files; granted for the reader switch only), the `extract_text` tool description in `mkc/harness/registry.py` (description text only), `mkc/eval/e3_sets.py` `OPERATORS`, lane A2's own `mkc/extraction/*new*` files, their tests, design rows from 261, the runbook's NEW Netz lines, the backlog's MKC-535 entry, `handoff/lane-a2.md`.
 - A2-16-2. Use the operator's own reader through one lookup (no `if operator == "new-netz"` copies in each caller). Synthetic PDFs only.
 - A2-16-3. Mutation pass about 10 mutants.
+- A2-16-4. Item 3: `OPERATORS` = every configured operator (the red test stands). The repo-set tests in `tests/eval/test_e3_sets.py` check only operators that have a set file under `eval/e3/`; an operator without one is reported by the E3 runner as "no set yet" (not an error, not a score). The NEW Netz set file arrives with MKC-365. Changing the MKC-39 test needs its reason in the PR body.
+- A2-16-5. Wiring: the operator lookup lives in `DocumentOps` as a per-document-hash memo (one DB session per document), and `read_region` / `_page_text` get the reader from it. Granted: `DocumentOps` in `operations.py` and the reader path of `validate.py`. Not granted: `ToolEnv` and the places that build it (`tools.py`, `loop.py`, `revise.py`, `drafts.py`, `api/review.py`, `e4_langgraph.py`). An unknown document hash falls back to Berlin's reading, with a test.
+- A2-16-6. Confirmed: on NEW Netz a `*n)` line in the column is not a footnote (decision 232), so a marker the model reads there gets `symbol_unmatched`.
+- A2-16-7. Item 5: reword any fixture line that copies catalogue text; where none does, close the item with that reason in the row.
 
 ## Red tests (MKC-535)
 
@@ -82,17 +86,20 @@ Red run, the new file plus the neighbouring suites (`test_new_netz*.py`, `test_v
 
 ### Open for the coordinator
 
+Both answered by rulings A2-16-4 (item 3) and A2-16-5 (the wiring).
+
 1. Item 3: `tests/eval/test_e3_sets.py` (MKC-39) pins `OPERATORS == ("stromnetz-berlin", "sachsennetze")` and loads `eval/e3/<operator>.yaml` for each; there is no `new-netz.yaml`, and about 25 NEW Netz scenarios would need facts that come with MKC-365. Adding `new-netz` needs a ruling: a set file now, the repo-set tests limited to the operators with a file, or item 3 closed with a reason (then the red test changes, with the reason in the PR body).
 2. Item 4 and the wiring of item 1 need grants in `operations.py` beyond `_page_text`: A2-16-1 names only `_page_text` there, but the operator has to reach `read_region` (from `_validate`) and `_page_text` (from `read_diagram`), and a memo of the operator per document hash would sit in `DocumentOps`. Carrying the operator id on `ToolEnv` instead needs `mkc/harness/tools.py` and its construction sites (`loop.py`, `revise.py`, `drafts.py`, `api/review.py`, `e4_langgraph.py`), all outside A2-16-1. Which may the development agent change?
 
 ## Next steps
 
-1. Development agent: make the six red tests green within the grants (items 1 to 4), item 5 by hand; the coordinator's answers to the two questions above first.
+1. Development agent: make the six red tests and its own lookup tests green within the grants (items 1 to 4), item 5 by hand.
 2. Test agent: mutation pass (about 10 mutants).
 3. Gate, push, PR, `#535` to `Testing` when the coordinator grants the gate slot.
 
 ## Recent log
 
+- **07.12.2026 09:27** Development agent: rulings A2-16-4 to A2-16-7 copied. Sub-issues `#561` to `#564` created, linked to `#535`, assigned to `qamran`, `In progress` with the coordinator's board helper. Own red tests for ruling A2-16-5, `test_new_netz_reader_lookup.py`: `2 failed, 3 passed in 3.58s`; the two red ones fail on the session count (`4 sessions for two documents`, `2 sessions: the copy looked the operator up`); the three green ones are guards (an unknown hash keeps Berlin's reading on the validate and diagram paths; a miss is not remembered).
 - **07.12.2026 09:21** Test agent: red head `d1bac66` recorded. Commits: `1de45a0` (345 lines added: over 200, to disclose in the PR body), `92af374`, `d1bac66`. Stopped; the development agent is next, after the coordinator's answers to the two questions. Nothing pushed.
 - **07.12.2026 09:20** Test agent: self-check of the red tests. The label guard used `Z1`, which the column's formula also prints; it now uses `Z 5`, printed only in the diagram. New guard: `read_diagram` on the `new-netz` document still backs an unlabelled inverter without a marker by the page text. Simulated switches (scratch plugins, nothing committed): the three item 1 red tests pass with the readers' codes and footnotes dropped; the two guards fail with the text cut to the NEW Netz fields. Red run with the neighbouring suites: `6 failed, 197 passed in 22.89s`. PR #534's review verdict checked: `verdict: PASS`.
 - **07.12.2026 09:17** Test agent: red head `1de45a0` recorded (red tests and lane file in one commit, 345 lines added: over 200, to disclose in the PR body). Stopped; the development agent is next. Nothing pushed.
