@@ -471,6 +471,8 @@ def _unread_yaml_problems(text: str) -> list[str]:
 
 
 TOKEN_KINDS = {"!": "tag", "&": "anchor", "*": "anchor"}
+# In a flow collection a `:` followed by one of these (or the line's end) is a value indicator.
+FLOW_STOP = " \t,[]{}"
 
 
 class _YamlReader:
@@ -478,12 +480,14 @@ class _YamlReader:
 
     It walks the text as YAML does and skips the text of every scalar: a block scalar's lines
     (`|`, `>`, with their indicators), a quoted scalar (over several lines too) and a plain
-    scalar (with its deeper continuation lines). In what is left, the structure, it notes the
-    spellings the text rules can't see (the kinds of `UNREAD_YAML`): a quoted key, a `? ` key
-    or a flow collection as a key, an anchor or alias, a tag on any node, and text it can't
-    read. A block or plain scalar ends at the first line not deeper than the column of its
-    key (after a `- `, the key's column, not the dash's). When in doubt it reads a line as
-    structure, so a mistake refuses text; it never passes a key.
+    scalar (with its continuation lines, also inside a flow collection). In what is left, the
+    structure, it notes the spellings the text rules can't see (the kinds of `UNREAD_YAML`):
+    a quoted key, a `? ` key or a flow collection as a key, an anchor or alias, a tag on any
+    node, and text it can't read. A block or plain scalar ends at the first line not deeper
+    than the column of the key or indicator that owns it (after a `- `, the key's column, not
+    the dash's; for a value on the line after `a:`, the column of `a`). A node that is no key
+    and starts a line with no owner waiting on the line before can't be placed, so it is
+    `unread` (only a whole document that is one scalar does that; a workflow never does).
     """
 
     def __init__(self, text: str) -> None:
@@ -491,7 +495,7 @@ class _YamlReader:
         self.found: set[str] = set()
 
     def read(self) -> set[str]:
-        number = 0
+        number, waiting = 0, None
         while number < len(self.lines):
             line = self.lines[number]
             content = line.lstrip(" ")
@@ -499,60 +503,77 @@ class _YamlReader:
                 number += 1
             elif content.startswith("\t"):
                 self.found.add("unread")
-                number += 1
+                number, waiting = number + 1, None
             elif re.match(r"(?:---|\.\.\.)(?:[ \t]|$)", line):
-                number = self._nodes(number, 3, -1)
+                number, waiting = self._nodes(number, 3, -1)
             else:
-                indent = len(line) - len(content)
-                number = self._nodes(number, indent, indent)
+                number, waiting = self._nodes(number, len(line) - len(content), waiting)
         return self.found
 
-    def _nodes(self, number: int, col: int, owner: int) -> int:
-        """Read the nodes of one block line from `col` on; return the next line to read.
+    def _nodes(self, number: int, col: int, waiting: int | None) -> tuple[int, int | None]:
+        """Read the nodes of one block line from `col` on.
 
-        `owner` is the column of the key or indicator that owns the next node: its block or
-        plain scalar goes on over the lines deeper than that column.
+        Returns the next line to read and, when the line ends with a key, an indicator or a
+        property still waiting for its node (`a:`, `- `, `a: &x`), the column that owns that
+        node. `waiting` is that column from the line before: a node that is not a key and
+        starts this line belongs to it (`a:` then `  b`), so its plain scalar goes on over the
+        lines deeper than that column; with no such column the line can't be read.
         """
-        in_value = False
+        owner, first, pending, in_value = waiting, True, False, False
         while True:
             line = self.lines[number]
             col = _skip_blanks(line, col)
             if col >= len(line) or line[col] == "#":
-                return number + 1
+                return number + 1, owner if pending else None
             char, after = line[col], line[col + 1:col + 2]
             if char in "-?:" and after in ("", " ", "\t"):
                 if char == "?":
                     self.found.add("complex")
-                owner, col, in_value = col, col + 1, False
-            elif char in TOKEN_KINDS:
+                owner, col, first, pending, in_value = col, col + 1, False, True, False
+                continue
+            if char in "!&":  # a property: the node follows it
                 self.found.add(TOKEN_KINDS[char])
-                col = _token_end(line, col, flow=False)
-            elif char in "|>":
-                return self._block_scalar(number, col, owner)
-            elif char in "\"'[{":
+                col, pending = _token_end(line, col, flow=False), True
+                continue
+            if char in ",]}%@`":
+                self.found.add("unread")
+                return number + 1, None
+            key = False
+            if char in "\"'[{":
                 start = number
                 end = self._quoted(number, col) if char in "\"'" else self._flow(number, col)
                 if end is None:
-                    return len(self.lines)
+                    return len(self.lines), None
                 number, end_col = end
                 line = self.lines[number]
                 colon = _skip_blanks(line, end_col)
-                if line[colon:colon + 1] == ":":
+                key = line[colon:colon + 1] == ":"
+                if key:
                     self.found.add("quoted" if char in "\"'" else "complex")
                     owner = col if number == start else owner
-                    end_col, in_value = colon + 1, True
-                col = end_col
-            elif char in ",]}%@`":
-                self.found.add("unread")
-                return number + 1
-            else:
+                    end_col = colon + 1
+            elif char not in "|>" and char != "*":
                 end, key = _plain_end(line, col, in_value)
                 if key:
-                    owner, col, in_value = col, end + 1, True
-                elif end < len(line):
-                    return number + 1
-                else:
-                    return self._continued(number + 1, owner)
+                    owner, end_col = col, end + 1
+            if key:
+                col, first, pending, in_value = end_col, False, True, True
+                continue
+            # A node that is no key: it needs an owner (on this line, or the line before).
+            if first and (owner is None or col <= owner):
+                self.found.add("unread")
+                return number + 1, None
+            if char in "|>":
+                return self._block_scalar(number, col, owner), None
+            if char == "*":
+                self.found.add("anchor")
+                col, pending = _token_end(line, col, flow=False), False
+            elif char in "\"'[{":
+                col, pending = end_col, False
+            elif end < len(line):
+                return number + 1, None
+            else:
+                return self._continued(number + 1, owner), None
 
     def _block_scalar(self, number: int, col: int, owner: int) -> int:
         """Skip a block scalar's lines; return the first line after it."""
@@ -608,10 +629,23 @@ class _YamlReader:
         return None
 
     def _flow(self, number: int, col: int) -> tuple[int, int] | None:
-        """The line and column after the flow collection at `col`; None when it never closes."""
-        depth = 0
+        """The line and column after the flow collection at `col`; None when it never closes.
+
+        A plain scalar that reaches a line's end goes on over the next line (`{A: b` then
+        `  'c}` is `b 'c`), up to a `,`, a bracket, a `: ` or a comment.
+        """
+        depth, plain = 0, False
         while number < len(self.lines):
             line = self.lines[number]
+            if plain:
+                col = _skip_blanks(line, col)
+                if col >= len(line):
+                    number, col = number + 1, 0
+                    continue
+                char, after = line[col], line[col + 1:col + 2]
+                if not (char in ",[]{}#" or (char == ":" and (after == "" or after in FLOW_STOP))):
+                    col = _flow_plain_end(line, col)
+                plain = col >= len(line)
             while col < len(line):
                 char, after = line[col], line[col + 1:col + 2]
                 if char in " \t,":
@@ -622,7 +656,7 @@ class _YamlReader:
                     depth, col = depth + (1 if char in "[{" else -1), col + 1
                     if depth == 0:
                         return number, col
-                elif char in "?:" and (after == "" or after in " \t,[]{}"):
+                elif char in "?:" and (after == "" or after in FLOW_STOP):
                     if char == "?":
                         self.found.add("complex")
                     col += 1
@@ -643,6 +677,7 @@ class _YamlReader:
                     col += 1
                 else:
                     col = _flow_plain_end(line, col)
+                    plain = col >= len(line)
             number, col = number + 1, 0
         self.found.add("unread")
         return None
@@ -687,7 +722,7 @@ def _flow_plain_end(line: str, col: int) -> int:
         char, after = line[index], line[index + 1:index + 2]
         if char in ",[]{}" or (char == "#" and line[index - 1] in " \t"):
             return index
-        if char == ":" and (after == "" or after in " \t,[]{}"):
+        if char == ":" and (after == "" or after in FLOW_STOP):
             return index
     return len(line)
 
