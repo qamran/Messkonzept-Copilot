@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 08:04
+**Last updated:** 07.12.2026, 08:05
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -125,9 +125,15 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 - **Runs on the real code** from `backend/`: the gap file alone `6 passed in 0.20s`; every container test file with the gap file: `213 passed in 1.42s`; the mutation run again with the gap file: 18 of 20 killed, M15 and M16 `213 passed` (equivalent); `python scripts/check_containers.py` exits 0; ruff check and format pass on the gap file.
 - **No bug found** in production code. No production file changed.
 
+#### Review round 1 (MKC-507, PR #554 FAIL, comment 7474307611; rulings G-18 to G-22)
+
+- **Rulings (the coordinator, 07.12.2026):** G-18 (F1, F4, note 1): in the apt `RUN`, after the join and the comment cut, any unquoted shell control text other than `&&` is refused (`||`, `|`, `;`, a single `&`, `(`, `)`, a backtick, `$(`); quoted text and redirections stay accepted. G-19 (F2): the empty sense word (`---<flag>`) is refused. G-20 (F3): every option that turns off downloading is refused (any sense word on `download`, `--download=<anything>`, `--fix-missing` / `-m`), listed in row 213 (4). G-21 (note 2): G-11 reads `APT_CONFIG` after shell quote removal. G-22: a backtick or `$(` inside double quotes is refused; `2>&1` accepted, `&>` refused; `--ignore-missing`, `--yes-m`, `--with-fix-missing`, `-o APT::Get::Fix-Missing=true` refused.
+- **Red tests (test agent, `96361f9b`):** `backend/tests/test_check_containers_507_review.py`, `80 failed, 72 passed`; unchanged by the development agent.
+- **Built (development agent):** G-19 and G-20 in `_refused_flag` and the flag and setting sets (`22473cae`); G-18 as `_shell_control`, which leaves a `RUN` with control text out of `_run_commands` (`a9526240`); G-21 as quote and backslash removal before `APT_CONFIG_LINE` (`18575fab`). Docs: rows 252 (G-19, G-20), 253 (3) (G-18, G-22, the backtick comment), 254 (the G-18 prefix, G-21), row 213 (4) (G-18 refuses the control forms; the G-20 deliberate refusals), the runbook line, the backlog's "As built" line, the module docstring.
+
 #### For the status doc (MKC-507)
 
-- The upgrade rule (decisions 252–254): sense prefixes on a refused apt flag are refused (`--yes-s`, `--with-simulate`; `--no-simulate` too, fail closed); continuation lines are joined as Docker joins them; a shell comment ends the apt `RUN`; `DEBIAN_FRONTEND=noninteractive apt-get upgrade -y` and `env ... apt-get upgrade -y` pass, while an `env` option is refused, and any `APT_CONFIG` in the runtime stage (`ENV`, `ARG`, `export`, an assignment in a `RUN`) is refused (ruling G-11). Mutation pass: 20 mutants, 14 killed, 4 survivors closed by gap tests, 2 equivalent. All four items of PR #504's round 2 notes are handled in code. No live call, no spend.
+- The upgrade rule (decisions 252–254): sense prefixes on a refused apt flag are refused (`--yes-s`, `--with-simulate`; `--no-simulate` too, fail closed); continuation lines are joined as Docker joins them; a shell comment ends the apt `RUN`; `DEBIAN_FRONTEND=noninteractive apt-get upgrade -y` and `env ... apt-get upgrade -y` pass, while an `env` option is refused; the apt `RUN` holds no shell control text but `&&`; the empty sense word and every no-download option (`--download`, `--fix-missing`, `-m`) are refused; and any `APT_CONFIG` in the runtime stage (also quoted) (`ENV`, `ARG`, `export`, an assignment in a `RUN`) is refused (ruling G-11). Mutation pass: 20 mutants, 14 killed, 4 survivors closed by gap tests, 2 equivalent. All four items of PR #504's round 2 notes are handled in code. No live call, no spend.
 
 #### Gate (MKC-507, development agent)
 
@@ -139,7 +145,7 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 
 ## Next steps
 
-1. MKC-507: the development agent makes the round 1 red tests green (G-18 to G-21), updates rows 252 to 254 and 213 (4), the runbook line and the backlog's "As built" line.
+1. MKC-507: round 1 built and the docs updated (development agent); #507, #550, #552 and #553 back to `In progress`.
 2. The test agent's mutation pass on the fix (it adds production logic), then the gate when the coordinator grants the slot, push, PR body update and `pr_docs_report.py --pr`.
 3. Then the coordinator's drift pass and review round 2 (Fable) once `gh pr checks` is green.
 
@@ -1032,6 +1038,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 08:05** Development agent (MKC-507): review round 1 docs: rows 252 (G-19, G-20), 253 (3) (G-18, G-22), 254 (G-18 prefix, G-21), row 213 (4), the runbook line, the backlog's "As built" line and the module docstring; #507, #550, #552 and #553 set to `In progress`. Ready for the test agent's mutation pass.
 - **07.12.2026 08:04** Development agent (MKC-507): review round 1: G-21 built (G-11's check reads the runtime stage after quote and backslash removal, so `APT_'CONFIG'` is the name); review file `152 passed`, every container test file `365 passed`.
 - **07.12.2026 08:03** Development agent (MKC-507): review round 1: G-18 built (`_shell_control`: a RUN with unquoted `||`, `|`, `;`, a single `&`, `(`, `)`, a backtick or `$(` is not read as the apt RUN; a backtick or `$(` in double quotes counts, `2>&1` does not, `&>` does, G-22); review file `9 failed, 143 passed` (G-21 left), earlier container tests `213 passed in 1.66s`.
 - **07.12.2026 08:02** Development agent (MKC-507): review round 1: G-19 and G-20 built (`_refused_flag`'s sense word may be empty; `--download`, `--fix-missing`, `-m`, `--ignore-missing` and `APT::Get::Fix-Missing` refused); the review file's G-19/G-20 tests pass, earlier container tests `213 passed in 1.58s`.

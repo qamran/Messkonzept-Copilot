@@ -7,7 +7,9 @@
 - MKC-492/494: the runtime stage (the stage `FROM ... AS runtime`, up to the next `FROM`) takes
   Debian's security updates. One `RUN` (continuation lines joined as Docker joins them: the
   backslash and newline go, a continuation line keeps its indent, MKC-507; the shell's comment,
-  an unquoted `#` that starts a word, ends it) holds, among its `&&`-separated commands and in
+  an unquoted `#` that starts a word, ends it; no other unquoted shell control text than `&&`:
+  `||`, `|`, `;`, `&`, `(`, `)`, a backtick or `$(`, MKC-507 G-18) holds, among its
+  `&&`-separated commands and in
   this order: `apt-get update`, an upgrade, the
   `postgresql-client-17` install, and `rm -rf /var/lib/apt/lists/*`. MKC-497: the upgrade is
   `apt-get` (its words shell-unquoted first; long options in any case; `-o X`, `-oX`, `-o=X`,
@@ -16,14 +18,17 @@
   `upgrade`, `dist-upgrade` or `full-upgrade`, with the word `-y`, none of `--dry-run`, `-s`,
   `--simulate`, `--just-print`, `--no-act`, `--recon`, `-d`, `--download-only`, `--print-uris`,
   `--assume-no`, `--no-download`, `--trivial-only`, `-h`, `--help`, `-v`, `--version` (also with
-  `=value`) or any of them behind apt's sense prefix (any word and a dash: `--with-`, `--yes-`,
-  `--true-`, `--no-`; `--yes-s`, `--no-simulate`, MKC-507), no cluster of short
+  `=value`), `--download` (any sense or value), `--fix-missing`, `-m`, `--ignore-missing`
+  (G-20), or any of them behind apt's sense prefix (any word, also an empty one, and a dash:
+  `--with-`, `--yes-`, `--true-`, `--no-`, `---`; `--yes-s`, `---s`, MKC-507), no cluster of short
   flags (`-qs`), and no `-o`/`--option` setting of `APT::Get::`
-  `Simulate`, `Download-Only`, `Assume-No`, `Trivial-Only`, `Download` or `Print-URIs` (any value).
+  `Simulate`, `Download-Only`, `Assume-No`, `Trivial-Only`, `Download`, `Print-URIs` or
+  `Fix-Missing` (any value).
   MKC-507: the upgrade may start with plain `NAME=value` assignments, optionally through `env`
   and more assignments (`DEBIAN_FRONTEND=noninteractive apt-get upgrade -y`); an `env` option
   (`-i`, `-u`, `--`) or an `APT_CONFIG` assignment fails. The other steps take no prefix.
-  MKC-507 (G-11): an `ENV`, `ARG` or `RUN` of the runtime stage that names `APT_CONFIG` fails.
+  MKC-507 (G-11, G-21): an `ENV`, `ARG` or `RUN` of the runtime stage that names `APT_CONFIG`
+  (read after the shell's quote removal) fails.
   An `echo` of the text, an upgrade in a `RUN` of its own, an upgrade in the builder only,
   `apt-get install -y upgrade`, or a Dockerfile without the `AS runtime` marker fails.
 - MKC-497: the runtime stage is the Dockerfile's last stage (no `FROM` after it, indented or not):
