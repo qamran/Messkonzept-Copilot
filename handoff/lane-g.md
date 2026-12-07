@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 04:16
+**Last updated:** 07.12.2026, 04:32
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -150,7 +150,7 @@ Hand mutants on `7a19fe48`'s new logic in `scripts/check_workflows.py` (the exac
 ## Next steps
 
 1. MKC-520: review round 1 FAIL (03:49); rulings G-13 to G-16 built and green at `7a19fe48`, docs at the head; the test agent's mutation pass on it is done (14 tried, 3 killed, 11 survived: 8 closed by gap tests, 3 equivalent).
-2. Lane G holds the gate slot (the coordinator, 07.12.2026); `main` (PR #532) merged as `ec83edd9`; docs-fresh pass done. Next: the full gate, the lane-file commit, the docs-only gate, push, PR #539 body update ("Review round 1 fixes", the changed gap test with its reason), `--pr 539`, #520 to `Testing`.
+2. Full gate passed on `0ecd57ee` (`4943 passed`, see the log). Next: the full gate, the lane-file commit, the docs-only gate, push, PR #539 body update ("Review round 1 fixes", the changed gap test with its reason), `--pr 539`, #520 to `Testing`.
 
 ## MKC-60 history (wave 14; PR #517 merged 06.12.2026 17:03 as `77b7d25`)
 
@@ -876,6 +876,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 04:32** Development agent (MKC-520): the full gate on `0ecd57ee` passed: `=== 4943 passed, 7 skipped, 32 deselected, 7 warnings in 836.03s (0:13:56) ====`, `pre-PR gate: all steps passed`; commits over 200 lines: `3705193` 372 lines (disclosed). Next: the docs-only gate on this commit, push, the PR #539 body ("Review round 1" section), `--pr 539`, #520 to `Testing`.
 - **07.12.2026 04:16** Development agent (MKC-520): the coordinator merged `main` (PR #532) as `ec83edd9` (04:16:15), no conflicts. Docs-fresh pass on the round 1 lines: rows 249 and 250 now name the round 1 gap file `test_workflow_checks_520_r1_mutation.py`; the rest (rows 221, 228, 229, 249–251, the runbook section, the backlog entry, this file) matches the head; markdownlint on this file: 0 errors. Not pushed.
 - **07.12.2026 04:09** Test agent (MKC-520): mutation pass on the round 1 fixes (`7a19fe48`): 14 tried, 3 killed, 11 survived (8 closed by gap tests in `backend/tests/test_workflow_checks_520_r1_mutation.py`, 3 equivalent); `287 passed in 15.06s`. Not pushed.
 - **07.12.2026 03:57** Development agent (MKC-520): round 1 docs: rows 249 and 250 rewritten (titles no longer claim "no known false pass"; exact gate command, fail-closed reading, regex not PyYAML with the reason, known limits), row 221's amendment names the exact command and G-12, the backlog's MKC-520 rulings line names G-13 to G-15, "For the status doc" and "Next steps" updated, this log brought up to date (G-16). Not pushed.
