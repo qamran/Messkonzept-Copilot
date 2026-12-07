@@ -115,6 +115,7 @@ The ticket's four items are separable (each its own row or region and its own he
 - MKC-536.4 (`#560`, F-16-7): `e7_embed` in the list of suites shown only with a report, after E7; `heading()` heads a suite without a number by its name alone ("Embedding comparison"), so the `^E7\b` lookups stay unambiguous.
 - MKC-536.2 (`#558`, F-16-4): `modelMode(report)` in the loader: `model_mode`, else `mode`, when it is non-empty text; otherwise null, shown as "Model mode not recorded". A "Model mode" row after the models.
 - MKC-536.3 (`#559`): `operatorMetrics(metrics)` (E3: per operator its scalars, a nested object such as `judge` as `judge.<score>`, null as `n/a`, lists left out) and `caseRows(report)` (E6: key, status, accuracy, `n/a` for null; cases without a text key skipped). The page's `Metrics` picks by suite: E6 its cases as `li` rows, E3 its operators, every other suite its scalar metrics as before (nested values still hidden, MKC-42).
+- MKC-536.1 (`#557`, F-16-5, F-16-6): `previousReport(reports, latest)` (the newest report strictly older than the suite's latest, of the same suite and split) and `regressions(previous, current)` (keys that passed before and are present but not passing now, in the order of the current report, as `mkc.eval.report.regressions`; cases without a text key skipped). A "Regressions" row: "against <file>: <keys>" or "none"; without a previous report "No previous report of the <split> split.", or "No previous report." when the split is `n/a`. One "Improvement log" link in the page's intro to `eval/iterations.md` on `main` on GitHub.
 
 ## MKC-42 history (merged, PR #531)
 
@@ -591,6 +592,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **07.12.2026 09:30** Development agent (MKC-536): regressions against the previous run of the same split and the improvement-log link (MKC-536.1) (Tests  71 passed (71) on the seven report test files).
 - **07.12.2026 09:30** Development agent (MKC-536): E3's metrics per operator and E6's cases as rows (MKC-536.3) (Tests  10 failed | 61 passed (71) on the seven report test files).
 - **07.12.2026 09:29** Development agent (MKC-536): the "Model mode" row (MKC-536.2) (Tests  12 failed | 59 passed (71) on the seven report test files).
 - **07.12.2026 09:29** Development agent (MKC-536): `e7_embed` listed as "Embedding comparison" (MKC-536.4) (Tests  20 failed | 51 passed (71) on the seven report test files).

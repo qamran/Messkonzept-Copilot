@@ -8,9 +8,14 @@ import {
   latestBySuite,
   modelMode,
   operatorMetrics,
+  previousReport,
+  regressions,
   scalarEntries,
   spendText,
 } from '@/lib/evalReports'
+
+/** The improvement log (decision 55) on `main` (ruling F-16-5). */
+const IMPROVEMENT_LOG = 'https://github.com/qamran/Messkonzept-Copilot/blob/main/eval/iterations.md'
 
 /** The suites listed even without a report (ruling F2), with their design-doc names (section 13). */
 const ALWAYS: [string, string][] = [
@@ -87,8 +92,22 @@ function Metrics({ report }: { report: EvalReport }) {
   )
 }
 
-/** One report's header facts, its metrics and what it did not run (ruling F9). */
-function ReportFacts({ report }: { report: EvalReport }) {
+/** The keys that regressed against the previous run of the same split (decision 264). */
+function Regressions({ report, previous }: { report: EvalReport; previous?: EvalReport }) {
+  if (!previous) {
+    const split = report.split && report.split !== 'n/a' ? ` of the ${report.split} split` : ''
+    return <span>No previous report{split}.</span>
+  }
+  const keys = regressions(previous, report)
+  return (
+    <span>
+      against <code>{previous.file}</code>: {keys.length === 0 ? 'none' : keys.join(', ')}
+    </span>
+  )
+}
+
+/** One report's header facts, its metrics, what it did not run (ruling F9) and its regressions. */
+function ReportFacts({ report, previous }: { report: EvalReport; previous?: EvalReport }) {
   const models = Array.isArray(report.models) ? report.models.filter((m) => typeof m === 'string') : []
   const gaps = incomplete(report)
   return (
@@ -113,6 +132,9 @@ function ReportFacts({ report }: { report: EvalReport }) {
           {note}
         </Row>
       ))}
+      <Row label="Regressions">
+        <Regressions report={report} previous={previous} />
+      </Row>
       <Row label="File">
         <code>{report.file}</code>
       </Row>
@@ -126,24 +148,37 @@ function heading(suite: string, name: string): string {
   return /^e\d+$/.test(suite) ? `${suite.toUpperCase()} · ${name}` : name
 }
 
-function Suite({ suite, name, report }: { suite: string; name: string; report?: EvalReport }) {
+function Suite({
+  suite,
+  name,
+  report,
+  previous,
+}: {
+  suite: string
+  name: string
+  report?: EvalReport
+  previous?: EvalReport
+}) {
   const id = `eval-${suite}`
   return (
     <section aria-labelledby={id} className="space-y-2 rounded-lg border p-4">
       <h2 id={id} className="font-heading text-lg font-semibold">
         {heading(suite, name)}
       </h2>
-      {report ? <ReportFacts report={report} /> : <p className="text-sm text-muted-foreground">No report yet.</p>}
+      {report ? <ReportFacts report={report} previous={previous} /> : <p className="text-sm text-muted-foreground">No report yet.</p>}
     </section>
   )
 }
 
 /**
  * The eval report page (MKC-42, feature 60; admin only): each suite's latest committed report
- * from `eval/reports/*.json`, read at build time (decisions 234 to 236).
+ * from `eval/reports/*.json`, read at build time (decisions 234 to 236), with its regressions
+ * against the previous run, its model mode and each suite's results in their shape (MKC-536,
+ * decisions 264 to 266).
  */
 export function EvalReportsPage({ reports }: { reports?: EvalReport[] }) {
-  const latest = latestBySuite(reports ?? committedReports())
+  const all = reports ?? committedReports()
+  const latest = latestBySuite(all)
   const present = WHEN_PRESENT.filter(([suite]) => latest[suite])
   const suites = [...ALWAYS, ...present, GATE]
   return (
@@ -151,11 +186,22 @@ export function EvalReportsPage({ reports }: { reports?: EvalReport[] }) {
       <div className="space-y-1">
         <h1 className="font-heading text-2xl font-semibold">Eval reports</h1>
         <p className="text-sm text-muted-foreground">
-          The latest committed report of each suite. Spend is as the runner wrote it.
+          The latest committed report of each suite. Spend is as the runner wrote it. Changes made because
+          of a result are in the{' '}
+          <a href={IMPROVEMENT_LOG} className="font-medium underline underline-offset-4">
+            Improvement log
+          </a>
+          .
         </p>
       </div>
       {suites.map(([suite, name]) => (
-        <Suite key={suite} suite={suite} name={name} report={latest[suite]} />
+        <Suite
+          key={suite}
+          suite={suite}
+          name={name}
+          report={latest[suite]}
+          previous={latest[suite] && previousReport(all, latest[suite])}
+        />
       ))}
     </div>
   )

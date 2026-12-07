@@ -141,6 +141,20 @@ export function incomplete(report: Record<string, unknown>): Incomplete {
 // MKC-536 (#536): regressions against the previous run (decision 264), the model mode (decision
 // 265), and E3's and E6's results in their real shape (decision 266).
 
+/**
+ * The report just before `latest` of the same suite AND the same split (ruling F-16-6): the
+ * newest report strictly older than `latest`; none gives `undefined`.
+ */
+export function previousReport(reports: EvalReport[], latest: EvalReport): EvalReport | undefined {
+  let previous: EvalReport | undefined
+  for (const report of reports) {
+    if (report.suite !== latest.suite || report.split !== latest.split) continue
+    if (!newer(latest, report)) continue
+    if (!previous || newer(report, previous)) previous = report
+  }
+  return previous
+}
+
 type Case = { key: string } & Record<string, unknown>
 
 function keyedCases(report: Record<string, unknown>): Case[] {
@@ -148,6 +162,17 @@ function keyedCases(report: Record<string, unknown>): Case[] {
   return cases.filter(
     (c: unknown): c is Case => typeof c === 'object' && c !== null && typeof (c as Case).key === 'string',
   )
+}
+
+/**
+ * The keys that passed in `previous` and are present but not passing in `current`, in the order
+ * of `current` (`mkc.eval.report.regressions`). A case a limit stopped is not passing.
+ */
+export function regressions(previous: Record<string, unknown>, current: Record<string, unknown>): string[] {
+  const passedBefore = new Set(keyedCases(previous).filter((c) => Boolean(c.passed)).map((c) => c.key))
+  return keyedCases(current)
+    .filter((c) => passedBefore.has(c.key) && !c.passed)
+    .map((c) => c.key)
 }
 
 /**
