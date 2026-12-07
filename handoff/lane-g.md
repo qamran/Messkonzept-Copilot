@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 06:06
+**Last updated:** 07.12.2026, 06:13
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -15,7 +15,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 Rules for all lanes (`AGENTS.md` wins on anything not said here):
 
-1. Read `AGENTS.md`, this file, the ticket (`gh issue view 520 -R qamran/Messkonzept-Copilot`) and the design rows it names.
+1. Read `AGENTS.md`, this file, the ticket (`gh issue view 507 -R qamran/Messkonzept-Copilot`) and the design rows it names.
 2. This file is the lane's only restart file. Switch its header to the new ticket in the first commit (tickets line, branch and worktree, owns, decision numbers); copy the brief's rules and the lane's rulings here. Update it in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
 3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
 4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted; another one goes to the coordinator first.
@@ -48,10 +48,15 @@ Lane G rulings for MKC-507 (decisions 252–254):
 - **G-3.** MKC-507 (after MKC-520 merges, a new branch from `main`): items 1–4 of the upgrade rule (`scripts/check_containers.py`): refuse each listed false pass or list it with a reason in row 213 (4); accept `DEBIAN_FRONTEND=noninteractive apt-get upgrade -y` and `env … apt-get upgrade -y`. Red tests first.
 - **G-4.** Grants: `scripts/check_workflows.py`, `scripts/check_containers.py` and their tests, the runbook, design rows from 249 (and amendments to 213, 221, 228, 229), the backlog's MKC-520/507 entries, this file. No workflow file change unless a check's new rule finds a real violation (then ask the coordinator).
 - **G-5.** Mutation pass: about 10 mutants each (MKC-520 touches one check script, so a short pass of about 10 is enough; MKC-507 likewise).
+- **G-6.** Sense prefixes: refuse as a group. Any apt sense prefix (`--with-`, `--enable-`, `--yes-`, and the short `--yes-<letter>` forms) on any option the upgrade rule already treats as a no-op (simulate, dry-run, no-act, just-print, recon, download-only and their short letters) is refused.
+- **G-7.** `--no-<opt>` and `--disable-<opt>` on those options: refuse (fail closed, the project's pattern); list them in row 213 (4) as deliberate refusals.
+- **G-8.** An `APT_CONFIG=…` prefix (bare or through `env`) on the upgrade: refuse; take it out of row 213 (4)'s known limits.
+- **G-9.** `env …` covers only `env` followed by plain `NAME=value` assignments. Any `env` option (`-i`, `-u`, `--`, others) is refused. Accepted prefixes: `DEBIAN_FRONTEND=noninteractive` and other plain assignments except `APT_CONFIG`. A prefix on `apt-get install` keeps today's behaviour; the upgrade rule does not widen to install.
+- **G-10.** Line continuations: join the way Docker does (the backslash and newline go, the next line's leading whitespace stays). An indented next line therefore starts a new word.
 
 ## In progress
 
-### MKC-507 (`#507`, `In progress`; red head: this commit)
+### MKC-507 (`#507`, `In progress`; red head `2887b013`; building)
 
 #### Red tests (MKC-507, test agent)
 
@@ -61,7 +66,7 @@ Lane G rulings for MKC-507 (decisions 252–254):
   - Item 3 (red): a shell comment inside the `RUN` (`apt-get update # refresh \`, `apt-get upgrade -y # security fixes \`, `apt-get update #refresh \`, each followed by the `&&` lines) is refused. Guard (green): a whole-line Dockerfile comment between the continuation lines passes (Docker drops it).
   - Item 4 and G-3 (red): `DEBIAN_FRONTEND=noninteractive apt-get upgrade -y`, `env DEBIAN_FRONTEND=noninteractive apt-get upgrade -y` and `DEBIAN_FRONTEND=noninteractive apt-get -y dist-upgrade` pass. Guards (green today for a different reason, the first word is not `apt-get`; they must stay refused once prefixes are accepted): the prefixed upgrade with `-s`, `--simulate` or `-o APT::Get::Simulate=true`, a prefixed `apt-get install -y upgrade`, `echo DEBIAN_FRONTEND=noninteractive apt-get upgrade -y`, `env DEBIAN_FRONTEND=noninteractive echo apt-get upgrade -y`.
   - Guards (green): the head Dockerfile and the plain `apt-get upgrade -y` pass.
-- **Not pinned (questions for the coordinator):** the other sense-prefix spellings (`--with-dry-run`, `--enable-download-only`, `--yes-d`, ...), `--no-simulate`/`--disable-simulate`, an `APT_CONFIG=...` prefix, `env` options (`-i`, `-u`, `--`), a prefixed `apt-get install`, and a split word whose next line is indented.
+- **Not pinned by the red tests (answered by the coordinator's rulings G-6 to G-10; the development agent pins them in `backend/tests/test_check_containers_507_dev.py`):** the other sense-prefix spellings (`--with-dry-run`, `--enable-download-only`, `--yes-d`, ...), `--no-simulate`/`--disable-simulate`, an `APT_CONFIG=...` prefix, `env` options (`-i`, `-u`, `--`), a prefixed `apt-get install`, and a split word whose next line is indented.
 - **Red run:** `13 failed, 10 passed in 0.37s`. Every failure is the check not yet refusing (an empty problem list) or, for item 4, the one `upgrade` problem line on an accepted form; no anchor assertion, no exception. Passing (10): the guards and the control. The existing container tests (`test_check_containers_494.py`, `_494_dev`, `_497`, `_497_dev`, `test_mutation_gaps_494.py`) stay green: `116 passed in 0.94s`.
 - **Command:** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_check_containers_507.py -q -p no:cacheprovider`. `uv run ruff check` and `ruff format --check` on the file pass.
 
@@ -70,9 +75,13 @@ Lane G rulings for MKC-507 (decisions 252–254):
 - `check_containers.backend_problems(root)`; a refused upgrade gives a problem line containing `upgrade`; an accepted one gives `[]`.
 - The head `backend/Dockerfile` stays unchanged and passes.
 
+#### Sub-issues (MKC-507, development agent)
+
+- Created, assigned to `qamran`, linked to #507 and set to `In progress`: #550 MKC-507.1 (sense prefixes, item 1, G-6, G-7), #551 MKC-507.2 (Docker-style join, item 2, G-10), #552 MKC-507.3 (a shell comment cuts the `RUN`, item 3), #553 MKC-507.4 (an environment prefix on the upgrade, item 4, G-3, G-8, G-9).
+
 ## Next steps
 
-1. MKC-507: the development agent builds items 1–4 against the red tests (or lists an item in row 213 (4) with a reason), decisions from 252, then reports "ready for mutation".
+1. MKC-507: the development agent builds items 1–4 against the red tests (sub-issues #550 to #553), decisions 252–254, then reports "ready for mutation".
 2. The test agent's mutation pass (about 10, G-5), then the gate when the coordinator grants the slot.
 
 ## MKC-520 history (wave 15; PR #539 merged 07.12.2026 05:59 as `c059dea`)
