@@ -225,3 +225,38 @@ def test_a_decision_client_that_cannot_be_built_leaves_the_passages_not_checked(
     reasons = rec["legal_reasons"]
     assert reasons["status"] == "found"
     assert {p["guard"] for p in reasons["passages"]} == {"not_checked"}
+
+
+def _a_guard_timeout_shows_the_passages_not_checked(
+    app: WhyApp, caplog: pytest.LogCaptureFixture
+) -> None:
+    """One case of the parametrized guard-error test, with its fixtures only."""
+    test_a_guard_error_shows_the_passages_not_checked(
+        app, TimeoutError(f"guard timed out: {SECRET}"), caplog
+    )
+
+
+@pytest.mark.parametrize(
+    "test",
+    [
+        _a_guard_timeout_shows_the_passages_not_checked,
+        test_a_decision_provider_outage_shows_the_passages_not_checked,
+        test_a_decision_client_that_cannot_be_built_leaves_the_passages_not_checked,
+    ],
+    ids=lambda test: test.__name__.removeprefix("test_").removeprefix("_"),
+)
+def test_the_found_tests_hold_on_a_busy_machine(
+    test: Any, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-572.1 (ruling C-16-13): a test here that expects `found` through the route checks
+    the search, not the machine's speed: every search it makes has a deadline above
+    `BUSY_SEARCH`, what a busy machine's search may take. Red under the default 6 s deadline.
+    The test runs at full speed; it only records the deadlines (`record_deadlines`)."""
+    from tests.busy_machine import run_as_test
+    from tests.rag.test_legal_reasons_deadline import BUSY_SEARCH, record_deadlines
+
+    with monkeypatch.context() as busy:
+        deadlines = record_deadlines(busy)
+        run_as_test(test, request)
+    assert deadlines, "the test searched"
+    assert min(deadlines) > BUSY_SEARCH, f"deadlines {deadlines}: a busy machine outlasts them"
