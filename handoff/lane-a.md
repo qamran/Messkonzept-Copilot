@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 01:19
+**Last updated:** 07.12.2026, 01:20
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -144,6 +144,12 @@ Red runs (from `backend`, on `main` `b5b047f`'s code; `pyproject.toml` and `uv.l
 - A-55-11 (question 4): the names are accepted (`mkc/eval/e4_langgraph`, `langgraph=True` and `--langgraph`, `report["loops"]`, the run's mode unpinned).
 - A-55-12 (question 5): standing rule 13 through the case `note` naming the stop reason and a `None` overhead is accepted.
 - Dependency: `langgraph` pinned (`1.2.25`, the latest stable on 07.12.2026) as the optional extra `langgraph-arm`; `uv lock`; checked as lane C did (the image's and CI's exports carry no LangGraph, `uv sync --locked` passes, pip-audit on CI's export passes).
+
+- A-55-13: the `scripts/pre_pr.sh` edit is accepted (`check_pre_pr.py`'s mirror rule required it).
+- A-55-14: the E4 report's new shape (`loops`, a `note` on every case, two more notes lines) is fine; the coordinator notes it for lane F's page follow-up.
+- A-55-15: the tier B step resolving LangGraph's dependencies outside the lock is accepted (stated in the PR body).
+- A-55-16: the arm's run stored as `full` and reported as `langgraph`, with E4's exit code following the full-mode cases, is fine (row 247 and the runbook already say so).
+- A-55-17: CI's comment above `uv run pytest -v` reworded: tier B skips there and the next step runs it (one small commit). The `pyproject.toml` conflict with lane C's extra and the fresh `uv lock` are the coordinator's at merge time.
 
 #### Development (MKC-55; development agent, 07.12.2026)
 
@@ -955,6 +961,8 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 41. Next: the test agent's mutation pass (about 20 mutants), then the gate when the coordinator grants the slot.
 
 ## Recent log
+
+- **07.12.2026 01:20** Development agent (MKC-55): the coordinator's answers A-55-13 to A-55-17 copied; CI's skip comment reworded (A-55-17); row 247 and the runbook already state A-55-16. `check_pre_pr.py` and `check_workflows.py` pass. Next: the test agent's mutation pass.
 
 - **07.12.2026 01:18** Development agent (MKC-55): ready for mutation. Tier A `73 passed, 2 skipped`; tier B (overlay, `MKC_TEST_LANGGRAPH=1`) `96 passed`; CI's tier B line `23 passed`; ruff, format and mypy clean. Commits: the extra and lock, the arm, E4's third arm and `--langgraph`, the tier B CI step, the docs, this file. Seven questions for the coordinator in "Development (MKC-55)".
 

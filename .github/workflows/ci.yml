@@ -53,7 +53,8 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      # On Linux the POSIX-only SIGTERM worker test runs too; no test may be skipped here.
+      # On Linux the POSIX-only SIGTERM worker test runs too; no test may be skipped here except
+      # tier B (MKC-55, the LangGraph arm's tests: no extra is synced), which the next step runs.
       - run: uv run pytest -v
       # MKC-55 (ruling A-55-8): tier B, the LangGraph arm's tests, skip in the run above (no
       # extra is synced); here they run with the extra's pin as an ephemeral overlay, and fail
