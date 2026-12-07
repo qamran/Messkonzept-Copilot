@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 01:20
+**Last updated:** 07.12.2026, 01:58
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -52,7 +52,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-55 (`#55`, LangGraph comparison arm for E4)
 
-Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (`19efdbb`, 986 insertions, 10 deletions: over 200 lines, to disclose; the rule-13 test on the default arms in `cf1cc79`, the red head; section "Red tests (MKC-55)"; open questions 1–5). The coordinator answered (A-55-8 to A-55-12, below). Development agent, 07.12.2026: built test-first, **ready for mutation** (section "Development (MKC-55)"). Next: the test agent's mutation pass (about 20 mutants, ruling A-55-7), then the gate when the coordinator grants the slot.
+Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (`19efdbb`, 986 insertions, 10 deletions: over 200 lines, to disclose; the rule-13 test on the default arms in `cf1cc79`, the red head; section "Red tests (MKC-55)"; open questions 1–5). The coordinator answered (A-55-8 to A-55-12, below). Development agent, 07.12.2026: built test-first, **ready for mutation** (section "Development (MKC-55)"). Test agent, 07.12.2026: mutation pass on `7fb6719` done (section "Mutation pass (MKC-55)": 32 tried, 22 killed and 9 survived in the first run (one artifact rewritten as M27b); with 17 gap tests 32 killed). Next: the tier B gap file in CI's tier B step (the development agent, the coordinator's call), then the gate when the coordinator grants the slot.
 
 #### Coordinator rulings (lane brief MKC-55, 07.12.2026)
 
@@ -163,6 +163,27 @@ Red runs (from `backend`, on `main` `b5b047f`'s code; `pyproject.toml` and `uv.l
 - **Ready for mutation** (commit 7 names `MKC-55` in the backlog's "As built" line, so `pr_docs_report.py` sees the entry change): tier A (`uv run pytest tests/eval/test_e4_langgraph_extra.py tests/eval/test_e4_langgraph_docs.py tests/eval/test_e4_langgraph_arm.py tests/eval/test_e4_langgraph_e4.py tests/models/test_guards.py -q -p no:cacheprovider`, lane DB): `73 passed, 2 skipped` (the 2 are the tier B modules); tier B (the same files with `MKC_TEST_LANGGRAPH=1` and `uv run --with langgraph==1.2.25`): `96 passed`; CI's tier B line: `23 passed`; `test_e4_langgraph_ci.py`: 3 passed. `ruff check .`, `ruff format --check .` and `mypy` (strict, without LangGraph) clean. The other tests that read `ci.yml`, `pre_pr.sh`, `uv.lock` or `pyproject.toml` (19 files, `test_check_handoff.py` included): `357 passed`. No test agent's test changed (`git diff cf1cc79 HEAD` on the red files is empty). Commits over 200 lines (`scripts/commit_report.py origin/main`): `19efdbb` 996 lines (the red tests), `0de9eaa` 418 lines (the arm, one new module).
 - **New production logic for the mutation pass:** `mkc/eval/e4_langgraph.py` (the nodes, the routing, `usage()`, `run_item`'s resume choice, `execute_run_graph`'s queue, `require_langgraph`), `mkc/eval/e4.py` (`_case`'s stop rule and note, the overhead condition, the loops, `_graph_executor`'s one saver per arm), `mkc/cli.py` (`--langgraph`, exit 2).
 - **Questions for the coordinator:** (1) `scripts/pre_pr.sh` was edited (one function, one step), forced by `check_pre_pr.py`'s whole-line rule; the ruling named `ci.yml` and `check_pre_pr.py` only. (2) The default E4 report changed shape: `report["loops"]`, a `note` on every case (empty unless the run stopped) and two more notes lines; lane F renders report shapes. (3) `uv run --with langgraph==1.2.25` resolves LangGraph's own dependencies outside the lock, in CI's tier B step only. (4) The arm's run is stored with mode `full`; the exit code follows the full-mode cases only. (5) No sub-issues (reason above). (6) Lane C adds the same `[project.optional-dependencies]` table to `pyproject.toml`: expect a text conflict and a fresh `uv lock` at merge. (7) CI's comment "no test may be skipped here" stays above `uv run pytest -v`, where tier B now skips; the next step runs it (nothing enforces the comment).
+
+#### Mutation pass (MKC-55; test agent, 07.12.2026, head `7fb6719`)
+
+- Method: one hand-written mutant at a time on `mkc/eval/e4_langgraph.py`, `mkc/eval/e4.py` and `mkc/cli.py` (exact string replacement, CRLF-aware, checked as applied once, restored with `git checkout -- <file>`; `PYTHONDONTWRITEBYTECODE=1`), then from `backend`, with `MKC_TEST_LANGGRAPH=1` and `uv run --with langgraph==1.2.25`, `pytest -x -q` on tier A and tier B together (`test_e4_langgraph_extra.py`, `_docs.py`, `_ci.py`, `_arm.py`, `_e4.py`, `tests/models/test_guards.py`) and MKC-32's E4 tests (`test_e4_runner.py`, `test_e4_cli.py`, `test_e4_report.py`, `test_e4_failed_arm.py`, `test_e4_mutation_gaps.py`). Tier A's install-hint tests hide the package themselves. No mutant committed; no production code changed; no model call.
+- Base run on `7fb6719`: `143 passed in 82.70s (0:01:22)`.
+- First run: 31 tried, 22 killed, 9 survived. M27 (the saver line removed) was killed only by the `NameError` it caused, so it was re-written as M27b (a new saver passed to each process): 32 mutants in all.
+- Killed in the first run: M1 a top-level `langgraph` import; M2 the hint without `uv sync --extra`; M3 the model route ignoring the outcome; M4 `tools` always back to `model`; M5 run operations bound to the model; M6 the model fault hook dropped; M7 the given saver ignored; M8 always starting from the task (no resume); M10 the recursion limit at `max_steps_item + 1`; M11 the step limit `>=`; M12 no run-limit check in the `model` node; M13 the steps not summed over the item threads; M18 no harness enqueue after a save; M19 no `settle_run`; M20 the `item_ended` hook dropped; M23 the arms' order; M25 overhead from stopped runs; M26 no case note; M29 `run_e4` without `require_langgraph()`; M30 the CLI without the hint check; M31 the CLI never passing `langgraph`; M27 (artifact, see above).
+- Survivors, all of which matter (the same limits, rule 13, ruling A-55-9, A-55-16):
+  1. M9 one checkpoint thread per run instead of per item: the run limits then count the current item once per item; the step-limit test with three items gave the same count by chance.
+  2. M14 the cost not summed over the item threads; M22 a reply's cost never added: no test had a cost limit.
+  3. M15 no resume-count reset after a step: no test resumed and then checked the count.
+  4. M16 re-prompt `>` for `>=`; M17 tool retries `>=` for `>`: no test hit either limit.
+  5. M21 no run-limit check before the claim: the check inside the graph stopped the run one step later, with the next item claimed (`running`, not `queued`).
+  6. M24 a stopped run may pass: every stopped run in the tests also had an item without its draft.
+  7. M27b a new saver per process: no test pinned the LangGraph arm's steps after a kill.
+  8. M28 the arm's run stored as `baseline`: no test read its mode.
+- Gap tests (green on `7fb6719`; with the package `17 passed in 6.12s`, without it `2 passed, 1 skipped`):
+  - `backend/tests/eval/test_e4_langgraph_mutation_gaps.py` (tier B; 15, the parametrized ones also on the harness loop as guards): one re-prompt, then `malformed_output` after 2 calls (M16); `tool_retries: extract_text` after `max_retries_tool + 1` calls (M17); a cost limit of EUR 0.0009 on two items stops `cost_limit` after 3 calls (M9, M14, M22); a run step limit of 3 on two items stops after 3 calls (M9); one checkpoint thread per item (M9); a resume and then a step leave `attempts_without_progress` at 0 (M15); a run step limit of 2 on two items leaves item 2 `queued` (M21); E4's LangGraph arm resumes from the first process's checkpoints: a kill at call 2 gives 7 steps, as the harness loop (M27b); the arm's run is stored with mode `full` (M28).
+  - `backend/tests/eval/test_e4_langgraph_mutation_gaps_a.py` (tier A, pure; 2): `_case` fails a stopped run whose items all drafted and names the reason; the same run finished passes (M24).
+- Re-run of the 10 (the 9 survivors and M27b) with the gap tests: all 10 killed. With the gap tests: **32 tried, 32 killed, 0 survived** (M27 counted as killed by its `NameError`, so 31 meaningful). No real bug found.
+- **For the development agent (CI):** CI's tier B step and its `pre_pr.sh` mirror name only `test_e4_langgraph_arm.py` and `test_e4_langgraph_e4.py`, and `test_e4_langgraph_ci.py` pins that line. So the tier B gap file skips in CI. Add `tests/eval/test_e4_langgraph_mutation_gaps.py` to the step, the gate's line and `TIER_B` in `test_e4_langgraph_ci.py` (the coordinator's call; the test agent changed none of them).
 
 ### MKC-523 (`#523`, the LBS reference file path in the image; merged, kept for reference)
 
@@ -958,9 +979,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 38. Done: MKC-55 red acceptance tests (test agent, 07.12.2026; section "Red tests (MKC-55)").
 39. Done: the coordinator's answers A-55-8 to A-55-12 (section "Coordinator answers (MKC-55, 07.12.2026)").
 40. Done: the MKC-55 development agent's build, CI step and docs (no sub-issues; section "Development (MKC-55)").
-41. Next: the test agent's mutation pass (about 20 mutants), then the gate when the coordinator grants the slot.
+41. Done: the test agent's mutation pass (32 tried, 32 killed with the gap tests; section "Mutation pass (MKC-55)").
+42. Next: `test_e4_langgraph_mutation_gaps.py` into CI's tier B step and the gate's line (the coordinator's call), then the gate when the coordinator grants the slot.
 
 ## Recent log
+
+- **07.12.2026 01:58** Test agent (MKC-55): mutation pass on `7fb6719` (tier A and tier B with `langgraph==1.2.25`, MKC-32's E4 tests): 31 tried, 22 killed, 9 survived; M27 rewritten as M27b; gap tests `test_e4_langgraph_mutation_gaps.py` (tier B, 15) and `_a.py` (tier A, 2), `17 passed`; the 10 re-run: all killed. 32 tried, 32 killed. No real bug. The tier B gap file is not in CI's tier B step yet. Ready for gate.
 
 - **07.12.2026 01:20** Development agent (MKC-55): the coordinator's answers A-55-13 to A-55-17 copied; CI's skip comment reworded (A-55-17); row 247 and the runbook already state A-55-16. `check_pre_pr.py` and `check_workflows.py` pass. Next: the test agent's mutation pass.
 
