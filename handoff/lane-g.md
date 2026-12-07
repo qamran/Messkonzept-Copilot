@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 16: MKC-570 light CI and local tests; MKC-507, MKC-520, MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 12:07
+**Last updated:** 07.12.2026, 12:16
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -51,9 +51,19 @@ Lane G rulings for MKC-570 (decisions 279–281):
 - **G-570-4.** `pr_docs_report.py`: also accept a coordinator merge-of-`main` commit as the head when the body names the lane's last non-merge commit (PR #571/#574 note).
 - **G-570-5.** No mutation pass (T-1). Selected gate (T-3) for this ticket; CI runs the full suite until this ticket's own change lands.
 
+Lane G, MKC-570 coordinator rulings (after the red tests `15668e20`):
+
+- **G-570-6.** Confirmed: the `backend` checkout gets `fetch-depth: 0`; the `pull_request` trigger adds the `labeled` type (a label change rerunning CI is accepted); `publish` needs `backend-full`.
+- **G-570-7.** A changed file the import graph can't see (`scripts/*.py`, a non-Python file under `backend/` such as `backend/prompts/*.md` or `backend/data/*`, `backend/Dockerfile`, `compose.yaml`, `deploy/**`, `.github/workflows/cd.yml` or `restore-test.yml`) selects every test module whose text names its file name (basename, e.g. `check_workflows.py`, `infer_lbs.v1.md`); when no test names it, the full suite. `ci.yml` stays a shared file (full suite). Red tests for this first.
+- **G-570-8.** Pinned rulings for Q3: a frontend-only change (`frontend/**`) selects no backend tests (the `frontend` job runs vitest); `mkc/__init__.py` → full suite; a deleted `mkc` module → full suite; tier B (LangGraph) runs in the selected `backend` job only when a selected module is one of the tier B files or imports `mkc.eval.e4_langgraph*`, and always in `backend-full`; on a push to `main`, `backend` runs lint and mypy and no pytest (`backend-full` runs the suite).
+- **G-570-9.** Q1 and Q2: the AGENTS.md grant covers every sentence about the mutation pass and the drift pass (the Pipelining bullet included); `scripts/check_agents.py` and its tests are granted to replace the "docs-drift pass" term with the new rule (review agent checks docs; no separate drift pass).
+- **G-570-10.** Q4: changing `tests/eval/test_e4_langgraph_ci.py`, `tests/test_workflow_checks_60.py` and `tests/test_pre_pr.py` is granted; reasons go in the PR body. Disclose `d22cba21` (over 200 lines).
+
 ## In progress
 
 ### MKC-570 (`#570`; red tests by the test agent, red commits in the log below)
+
+Sub-issues (development agent, each on the board `In progress`, linked to #570, assigned to `qamran`): `MKC-570.1` (#577, the selector), `MKC-570.2` (#578, CI jobs and `check_workflows.py`), `MKC-570.3` (#579, the gate, `check_pre_pr.py`, `pr_docs_report.py`), `MKC-570.4` (#580, AGENTS.md, `check_agents.py` and the docs).
 
 Red acceptance tests (test agent), five new files under `backend/tests/`:
 
@@ -82,6 +92,7 @@ Red run (test agent, 07.12.2026; red commits `d22cba21`, `9ee210d6`, `b4a1b2c3`,
 
 ## Recent log (MKC-570)
 
+- **07.12.2026 12:16** Development agent: rulings G-570-6 to G-570-10 copied in; sub-issues MKC-570.1 to MKC-570.4 (#577 to #580) created, on the board `In progress`, linked to #570, assigned to `qamran`. Next: red tests for G-570-7 and G-570-8.
 - **07.12.2026 12:07** Test agent: the real-tree selector test reads import lines only (its own text named `mkc.backup`); the mutation pin also accepts a pointer to MKC-572; red run again `43 failed, 10 passed, 43 errors`. Next: the development agent.
 - **07.12.2026 12:01** Test agent: red tests for the docs (`test_docs_570.py`); red run recorded under MKC-570 (`43 failed, 10 passed, 43 errors`). Next: the development agent.
 - **07.12.2026 11:58** Test agent: red tests for the gate, `check_pre_pr.py`, the `PRE_PR_FULL` trap and `pr_docs_report.py` (`test_pre_pr_570.py`, `test_pr_docs_report_570.py`).
