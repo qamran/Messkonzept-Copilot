@@ -512,3 +512,34 @@ def test_a_match_still_searches(app: WhyApp) -> None:
     assert rec["status"] == "match"
     assert len(embedder.queries) == 1, "one query embedding per recommendation"
     assert rec["legal_reasons"]["status"] == "found"
+
+
+BUSY_SEARCH = 6.5
+"""MKC-538 (ruling C-16-8): how much longer the search itself (the worker's session, the
+concepts, the retrieval) takes on a busy machine; above the 3 s deadlines and the default 6 s
+deadline under which the tests that expect `found` ran. Nothing hangs in those tests."""
+
+
+@pytest.mark.parametrize(
+    "test",
+    [
+        test_a_search_within_the_deadline_still_finds_the_reasons,
+        test_the_search_never_shares_the_request_session_across_threads,
+        test_an_ambiguous_result_shows_concepts_and_searches,
+        test_a_match_still_searches,
+    ],
+    ids=lambda test: test.__name__.removeprefix("test_"),
+)
+def test_the_found_tests_hold_on_a_busy_machine(
+    test: Any, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-538 (ruling C-16-8): a test that expects `found` checks the search, not the
+    machine's speed. A busy machine slows the search inside the deadline (`BUSY_SEARCH`); the
+    test must still pass. Red while its deadline is one a slow search outlasts."""
+    import mkc.rag.answer
+    from tests.busy_machine import run_as_test, slow_down
+
+    with monkeypatch.context() as busy:
+        slowed = slow_down(busy, mkc.rag.answer, "find_legal_reasons", BUSY_SEARCH)
+        run_as_test(test, request)
+    assert slowed, "the busy machine slowed the search"

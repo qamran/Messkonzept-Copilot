@@ -32,6 +32,8 @@ from sqlalchemy.orm import Session
 from tests.advisor.scenarios import HEAT_PUMP_2, facts, pv
 from tests.advisor.test_rules_api import user
 from tests.rag.test_legal_reasons_deadline import (
+    BUSY_RECOMMENDATION,
+    BUSY_SEARCH,
     ENV,
     HANG,
     UNAVAILABLE,
@@ -173,6 +175,30 @@ def test_every_accepted_search_starts_and_a_refused_one_never_runs(
     assert len(hanging.queries) == SEARCH_WORKERS, "a refused search ran later (a queue)"
 
 
+@pytest.mark.parametrize(
+    "test",
+    [
+        test_the_route_waits_the_deadline_and_no_longer,
+        test_every_accepted_search_starts_and_a_refused_one_never_runs,
+    ],
+    ids=lambda test: test.__name__.removeprefix("test_"),
+)
+def test_the_wall_time_tests_hold_on_a_busy_machine(
+    test: Any, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-538 (ruling C-16-8): the route's deadline and the full pool's refusal are checked
+    on the busy machine of `test_legal_reasons_deadline.py` (the recommendation slowed by
+    `BUSY_RECOMMENDATION`, outside the deadline). Red while they bound the whole request's
+    wall time."""
+    import mkc.advisor.api
+    from tests.busy_machine import run_as_test, slow_down
+
+    with monkeypatch.context() as busy:
+        slowed = slow_down(busy, mkc.advisor.api, "recommend_site", BUSY_RECOMMENDATION)
+        run_as_test(test, request)
+    assert slowed, "the busy machine slowed the recommendation"
+
+
 # --- the deadline inside the search -----------------------------------------------------------
 
 
@@ -302,6 +328,30 @@ def test_an_error_in_the_search_is_unavailable(
     )
 
     assert legal.status == "unavailable"
+
+
+@pytest.mark.parametrize(
+    "test",
+    [
+        test_the_worker_closes_its_own_session,
+        test_the_worker_never_uses_the_request_connection,
+        test_a_failed_submit_frees_its_slot,
+    ],
+    ids=lambda test: test.__name__.removeprefix("test_"),
+)
+def test_the_found_tests_hold_on_a_busy_machine(
+    test: Any, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-538 (ruling C-16-8): a test that expects `found` checks the search, not the
+    machine's speed. A busy machine slows the search inside the deadline; the test must still
+    pass. Red while its deadline is one a slow search outlasts."""
+    import mkc.rag.answer
+    from tests.busy_machine import run_as_test, slow_down
+
+    with monkeypatch.context() as busy:
+        slowed = slow_down(busy, mkc.rag.answer, "find_legal_reasons", BUSY_SEARCH)
+        run_as_test(test, request)
+    assert slowed, "the busy machine slowed the search"
 
 
 # --- "ask why" ------------------------------------------------------------------------------------
