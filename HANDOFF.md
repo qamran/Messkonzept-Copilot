@@ -421,6 +421,7 @@ New tables go at the end of `mkc/db/models.py` in a block commented with the tic
 
 ## Recent log
 
+- **07.12.2026 15:03** Backlog: MKC-570 done in lane G's chain, the wave 16 paragraph, roadmap rows 16 and 17, its entry (round 2 and the merge) and MKC-572's "Depends on". `check_lanes.py` exits 0.
 - **07.12.2026 15:03** Status doc: section "Light CI and the full suite on a label (MKC-570)" (PR #582, three review rounds with comment ids, merge, deploy, EUR 0, no live call); the testing rules under "Where we are" are AGENTS.md rules now; decision bullet and lane row 279–281, the summary range to 281 (276–278 held for MKC-44); PR #581's merge and deploy in the wave 16 section and the wave 16 bullet.
 - **07.12.2026 15:01** MKC-583 (#583, coordinator log, branch `mkc-583-coordinator-log` from `main` `9888d1b`): this file's state, lanes, "In progress" and next steps after PR #581 and MKC-570; the interim testing rules T-1 to T-4 are now AGENTS.md rules (decisions 279–281). `git ls-remote`: `origin/main` = `turing/main` = `9888d1b`. Board sweep 2 (07.12.2026, after MKC-570's deploy): 17 merged PR cards with no status or `Testing` moved to `Done`; the cards not `Done` are the open issues #44, #45, #53, #365, #572 and #583.
 - **07.12.2026 14:54** MKC-570 deployed: `ci` 47833284820 success (`backend-full` ran on `main`: success); `cd` 47833284862 `backend` approved 14:53:13, `frontend` 14:54:19, success; `/api/version` `9888d1b`, `/health` 200. Coordinator issue MKC-583 (#583) opened 14:47:00 for this log.
