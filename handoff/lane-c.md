@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 07.12.2026, 09:27
+**Last updated:** 07.12.2026, 09:28
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -90,6 +90,7 @@ Wave 16 shared lane brief, copied without local paths. Coordinator issue: MKC-52
 - Sub-issues (two separable items): #555 `MKC-538.1` (the four deadline tests) and #556 `MKC-538.2` (the Langfuse span duration, C-16-5). Both on the board, linked to #538, assigned to `qamran`, `In progress`.
 - C-16-4 red: `test_the_deadline_tests_hold_on_a_busy_machine`, parametrized over the hanging embedding, hanging guard and all-calls-together tests, the recommendation slowed by 1.6 s (`BUSY_RECOMMENDATION`). The deadline file's busy-machine tests (`-k busy_machine`) gave "4 failed, 11 deselected in 18.18s": `2.17s with a 0.5s deadline` (busy pool), `2.12s` and `2.14s with a 0.5s deadline`, `2.61s with a 1.0s deadline`.
 - MKC-538.1 fix (decision 273): no deadline test bounds the request's wall time any more. Each checks facts that hold at any machine speed: the route answered while the hanging call still hung (`Gate.ended == 0`; a route that waited on the call answers only after the hold ends), the pool's answer to each request (the `Slots` spy on `mkc.rag.answer._slots`), the calls the fakes saw (`Gate.wait_held`, bounded, after the response). `HANG` 5 s → 30 s (C-16-6: only a cap; on a busy machine the busy-pool requests together outlasted 5 s and a capped fake freed its slot). The hanging guard test uses its own 2 s deadline (`GUARD_DEADLINE`) so the worker reaches the first guard before the deadline even on a busy machine; nothing times it. The busy pool's "at once" request uses a deadline of `2 * HANG`, so waiting for a slot or for the deadline would let a hold end first. The all-calls test asserts `unavailable` and fewer guard decisions than a full search. Deadline file and its gaps file: "27 passed in 47.21s". One hand check: the route waiting on the call (`future.result()` without timeout) fails the hanging embedding test (`the route answered only after the hanging embedding ended`, `assert 1 == 0`); reverted.
+- MKC-538.2 red (C-16-5): `test_the_span_lasts_exactly_the_call_s_latency` (model, tool and retrieval records, the span build slowed by 0.05 s) asserts the exported span lasts exactly `840 * 1_000_000` ns; `test_a_span_that_does_not_record_still_ends` (tracing disabled, a `NonRecordingSpan` with no start time) guards the fix's fallback and is green before it. The Langfuse file: "4 failed, 8 passed in 1.93s" (the three new duration cases and the test agent's busy-machine test).
 
 ### MKC-58 (merged, PR #533, merge commit `d69bb53`)
 

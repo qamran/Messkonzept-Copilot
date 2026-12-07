@@ -81,6 +81,39 @@ def test_the_generation_test_holds_on_a_busy_machine(
     assert built, "the busy machine slowed the span's build"
 
 
+@pytest.mark.parametrize("kind", ["model", "tool", "retrieval"])
+def test_the_span_lasts_exactly_the_call_s_latency(
+    kind: str,
+    exported: tuple[LangfuseSink, InMemorySpanExporter],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """MKC-538 (ruling C-16-5, decision 274): the span's start and end come from one
+    reference, the span's own start, so its duration is `latency_ms` to the nanosecond,
+    however long the SDK takes to build the span."""
+    from tests.busy_machine import slow_down
+
+    sink, exporter = exported
+    slow_down(monkeypatch, Langfuse, "start_observation", 0.05, after=True)
+    sink.send(TraceRecord(**(MODEL.__dict__ | {"kind": kind})), TRACE)
+    (span,) = spans(sink, exporter)
+    assert (span.end_time or 0) - (span.start_time or 0) == 840 * 1_000_000
+
+
+def test_a_span_that_does_not_record_still_ends() -> None:
+    """MKC-538: a span the SDK does not record (tracing disabled) has no start time; the
+    sink still ends it and exports nothing."""
+    exporter = InMemorySpanExporter()
+    client = Langfuse(public_key=f"pk-lf-test-{uuid.uuid4().hex}", secret_key="sk-lf-test",
+                      base_url="http://127.0.0.1:9", span_exporter=exporter,
+                      tracing_enabled=False)  # fmt: skip
+    try:
+        sink = LangfuseSink(client, eur_per_usd=EUR_PER_USD)
+        sink.send(MODEL, TRACE)
+        assert spans(sink, exporter) == []
+    finally:
+        client.shutdown()
+
+
 def test_replayed_call_sends_no_cost(exported: tuple[LangfuseSink, InMemorySpanExporter]) -> None:
     sink, exporter = exported
     sink.send(TraceRecord(**(MODEL.__dict__ | {"mode": "replay"})), TRACE)
