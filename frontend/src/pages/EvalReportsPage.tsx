@@ -5,6 +5,7 @@ import {
   type EvalReport,
   incomplete,
   latestBySuite,
+  modelMode,
   scalarEntries,
   spendText,
 } from '@/lib/evalReports'
@@ -60,6 +61,7 @@ function ReportFacts({ report }: { report: EvalReport }) {
       <Row label={models.length === 1 ? 'Model' : 'Models'}>
         {models.length === 0 ? 'none' : models.join(', ')}
       </Row>
+      <Row label="Model mode">{modelMode(report) ?? 'not recorded'}</Row>
       <Row label="Spend">EUR {spendText(report.spend_eur)}</Row>
       <Row label="Set sizes">
         <Pairs entries={scalarEntries(report.set_sizes)} />

@@ -113,6 +113,7 @@ The ticket's four items are separable (each its own row or region and its own he
 #### Built (development agent, MKC-536)
 
 - MKC-536.4 (`#560`, F-16-7): `e7_embed` in the list of suites shown only with a report, after E7; `heading()` heads a suite without a number by its name alone ("Embedding comparison"), so the `^E7\b` lookups stay unambiguous.
+- MKC-536.2 (`#558`, F-16-4): `modelMode(report)` in the loader: `model_mode`, else `mode`, when it is non-empty text; otherwise null, shown as "Model mode not recorded". A "Model mode" row after the models.
 
 ## MKC-42 history (merged, PR #531)
 
@@ -589,6 +590,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **07.12.2026 09:29** Development agent (MKC-536): the "Model mode" row (MKC-536.2) (Tests  12 failed | 59 passed (71) on the seven report test files).
 - **07.12.2026 09:29** Development agent (MKC-536): `e7_embed` listed as "Embedding comparison" (MKC-536.4) (Tests  20 failed | 51 passed (71) on the seven report test files).
 - **07.12.2026 09:24** Development agent (MKC-536): sub-issues `#557` to `#560` created, linked to `#536`, assigned, `In progress`; rulings F-16-4 to F-16-7 copied; red tests for F-16-4 and F-16-6 (`EvalReportsPage.rulings536.test.tsx`): `Tests  8 failed (8)`.
 - **07.12.2026 09:19** Test agent (MKC-536): the red head named (`ea40e6a`, 385 lines by `commit_report.py`); the red run on it repeated with each failure message (`Tests  14 failed | 3 passed (17)`); notes for the development agent.

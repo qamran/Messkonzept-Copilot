@@ -1,7 +1,7 @@
 // MKC-42 (feature 60): the committed eval reports (`eval/reports/*.json`), read at frontend
 // build time through a Vite glob import, so Vercel's build carries them; no backend route
 // (decision 173). The date is the file name's stamp `<ddMMyyyyHHmm[ss]>[-<n>]-<suite>.json`
-// (decisions 55 and 171): the JSON has none. Decisions 234 to 236.
+// (decisions 55 and 171): the JSON has none. Decisions 234 to 236; MKC-536: 264 to 266.
 
 /** One parsed report file: the runner's JSON plus the name's date. */
 export type EvalReport = {
@@ -136,4 +136,19 @@ export function incomplete(report: Record<string, unknown>): Incomplete {
       typeof note === 'string' && (note.startsWith('max_eur ') || /not run/i.test(note)),
   )
   return { notRun, stopped, notes }
+}
+
+// MKC-536 (#536): regressions against the previous run (decision 264), the model mode (decision
+// 265), and E3's and E6's results in their real shape (decision 266).
+
+/**
+ * The run's model mode as written (ruling F-16-4): `model_mode` (E4, E6), else `mode` (E3, E8);
+ * `null` when neither is text, so the page says "not recorded" and never `live`.
+ */
+export function modelMode(report: Record<string, unknown>): string | null {
+  for (const key of ['model_mode', 'mode']) {
+    const value = report[key]
+    if (typeof value === 'string' && value !== '') return value
+  }
+  return null
 }
