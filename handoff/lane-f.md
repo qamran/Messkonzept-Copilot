@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view, public demo and eval report page
 
-**Last updated:** 07.12.2026, 09:19
+**Last updated:** 07.12.2026, 09:24
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -53,6 +53,13 @@ Lane F rulings:
 - **F-16-2.** "Previous run" is the previous committed report of the same suite; with none, the page says so (no error). A run whose mode is not `live` is labelled as such, never shown like a provider run.
 - **F-16-3.** Mutation pass: about 15 mutants.
 
+Lane F rulings after the red tests (`ea40e6a`), the answers to the test agent's four questions:
+
+- **F-16-4.** "Model mode" row: shows `model_mode` or `mode` as written (`record` included; a recorded provider run is a real run). A report with neither field, or with the field null, shows "Model mode not recorded" (never `live`).
+- **F-16-5.** The improvement-log link points to the GitHub page of `eval/iterations.md` on `main` (`https://github.com/qamran/Messkonzept-Copilot/blob/main/eval/iterations.md`).
+- **F-16-6.** "Previous run" is the report just before, of the same suite AND the same split. With none, the page says "No previous report" (naming the split when the report has one).
+- **F-16-7.** `e7_embed` is listed only when it has a report. Its label is "Embedding comparison", not starting with "E7 ", so the MKC-42 `^E7` lookups stay unambiguous. Its order stays E1 to E6, E7, embedding comparison, E8, E9, gate.
+
 #### Red tests (MKC-536)
 
 Test agent, 07.12.2026. Frontend only: the issue's interfaces are the two frontend files, and ruling F1 (MKC-42) keeps the page off the backend. Every test drives `EvalReportsPage({ reports })`; no new export is pinned, so `npm run typecheck` stays green. The MKC-42 fixtures and test files are unchanged.
@@ -93,6 +100,15 @@ Red run (07.12.2026, from `frontend`):
 2. The improvement-log link: the GitHub page of `eval/iterations.md` on `main`, or a page served by the frontend? The tests pin only the `href`'s end.
 3. "Previous run": the previous report of the same suite (ruling F-16-2), whatever its split? An E1 dev report followed by an E1 test report would compare different case sets. The tests use one split.
 4. `e7_embed`: listed only with a report (like E7, as pinned), and its label (for example "E7 embeddings")? A label that starts with "E7 " makes the existing MKC-42 lookups by `^E7\b` ambiguous when both are shown, so the new tests find it by its `aria-labelledby` id.
+
+#### Sub-issues (development agent, MKC-536)
+
+The ticket's four items are separable (each its own row or region and its own helper), so each has a sub-issue, linked to `#536`, assigned to `qamran`, `In progress`: MKC-536.1 `#557` (regressions and the improvement-log link, decision 264), MKC-536.2 `#558` (the model mode, decision 265), MKC-536.3 `#559` (E3's and E6's real shape, decision 266), MKC-536.4 `#560` (the `e7_embed` report, decision 266).
+
+#### Red tests for rulings F-16-4 and F-16-6 (development agent, MKC-536)
+
+- `frontend/src/pages/EvalReportsPage.rulings536.test.tsx` (8): F-16-4: "Model mode not recorded" for no mode field (E1), for null `model_mode` and `mode`, and for a mode that is not text; `mode` when `model_mode` is null; `record` as written. F-16-6: a report of another split is never the previous run ("No previous report" naming the `test` split); dev, test, dev compares the two dev reports; E4 (split `n/a`) says "No previous report" with no split named. A new file: the test agent's files stay unchanged.
+- Red run (`npx vitest run src/pages/EvalReportsPage.rulings536.test.tsx`): `Tests  8 failed (8)`: no "Model mode" and no "Regressions" row yet.
 
 ## MKC-42 history (merged, PR #531)
 
@@ -565,10 +581,11 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. MKC-536: the development agent builds on the red tests (red head `ea40e6a`); then the test agent's mutation pass (about 15 mutants, F-16-3).
+1. MKC-536: the development agent builds on the red tests (red head `ea40e6a`, the rulings' red tests in this file); then the test agent's mutation pass (about 15 mutants, F-16-3).
 
 ## Recent log
 
+- **07.12.2026 09:24** Development agent (MKC-536): sub-issues `#557` to `#560` created, linked to `#536`, assigned, `In progress`; rulings F-16-4 to F-16-7 copied; red tests for F-16-4 and F-16-6 (`EvalReportsPage.rulings536.test.tsx`): `Tests  8 failed (8)`.
 - **07.12.2026 09:19** Test agent (MKC-536): the red head named (`ea40e6a`, 385 lines by `commit_report.py`); the red run on it repeated with each failure message (`Tests  14 failed | 3 passed (17)`); notes for the development agent.
 - **07.12.2026 09:16** Test agent (MKC-536): lane file switched to MKC-536 (branch `mkc-536-report-page-followups` from `main` `2699504`, decisions 264 to 266); the brief's rules and rulings F-16-1 to F-16-3 copied; MKC-42 moved to its history (PR #531 merged). Red tests committed (`ea40e6a`): `EvalReportsPage.followups.test.tsx` `Tests  14 failed | 3 passed (17)`; full `npx vitest run --testTimeout=60000`: `Tests  14 failed | 704 passed (718)`. Four questions for the coordinator.
 - **07.12.2026 00:49** Development agent (MKC-42): `bash scripts/pre_pr.sh` on `7f5fb0d` (after the merge of `main`): "pre-PR gate: all steps passed" (`4707 passed, 7 skipped, 31 deselected, 7 warnings`). Next: the docs-only gate, the push, the body update.
