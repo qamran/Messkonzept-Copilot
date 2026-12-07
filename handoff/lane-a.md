@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 04:44
+**Last updated:** 07.12.2026, 04:50
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -53,7 +53,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-508 (`#508`, report writer and excerpt follow-ups from PRs #506 and #505)
 
-Test agent, 07.12.2026: header switched to MKC-508; the brief's rules and lane A's rulings A-508-1 to A-508-5 copied below; red acceptance tests committed (`dc63336`: 751 insertions, 8 deletions, over 200 lines, to disclose; tightened in `a3a5906`, the red head; section "Red tests (MKC-508)"; questions 1–4 for the coordinator). Next: the development agent.
+Test agent, 07.12.2026: header switched to MKC-508; the brief's rules and lane A's rulings A-508-1 to A-508-5 copied below; red acceptance tests committed (`dc63336`: 751 insertions, 8 deletions, over 200 lines, to disclose; tightened in `a3a5906`, the red head; section "Red tests (MKC-508)"; questions 1–4 for the coordinator). The coordinator answered (A-508-6 to A-508-10). Development agent, 07.12.2026: sub-issues #544–#546; own red tests for the rulings; building test-first (section "Development (MKC-508)").
 
 #### Coordinator rulings (lane brief MKC-508, 07.12.2026)
 
@@ -96,6 +96,11 @@ Lane A rulings (MKC-508, decisions 258–260):
 - A-508-3. Lane D is building MKC-57 in `mkc/rag/` (sources, fetch, retriever). Touch only `chunking.py` (the public `is_heading` wrapper), `excerpt.py` and `passages.py` there; no change to the retriever or sources.
 - A-508-4. Grants: `mkc/eval/report.py`, `mkc/cli.py` (`_released_on_error` only), the three `mkc/rag/` files above, tests, design rows from 258 (and the wording fix on 212), the runbook, the backlog's MKC-508 entry, this file.
 - A-508-5. Mutation pass: about 15 mutants.
+- A-508-6 (question 1, item 2). Yes: once placed, the `.md` stays too after an interrupt; a red test first.
+- A-508-7 (question 2, item 1). A short retry (for example 3 tries, a few hundred ms apart) on the clean-up's `PermissionError`, then leave the file and report it clearly (a WARNING log naming the file); the report itself is never lost.
+- A-508-8 (question 3, item 4). A stale temporary is one of the same suite older than a fixed 1 hour; recorded as a decision row; a red test for the boundary.
+- A-508-9 (question 4, item 4). The same suite only: another suite's temporaries are never touched.
+- A-508-10 (question 5). Granted: back-pointers to MKC-508 on rows 204, 205 and 211.
 
 #### Red tests (MKC-508; test agent, 07.12.2026, red head `a3a5906`)
 
@@ -134,6 +139,13 @@ Red run (from `backend`, on `main` `cfcc1bf`'s code, Windows):
 3. Item 4, the age threshold for a stale `.tmp`: the tests use 3 days (stale) and 0 seconds (fresh). Does the coordinator want a fixed value (for example one hour) recorded in a decision row?
 4. Item 4, "of the same stem": read as the same suite, since a temporary's name has no timestamp. Should the cleanup take every suite's stale temporaries instead? The guard test keeps another suite's stale one.
 5. Back-pointers: row 211 says the excerpt reads the chunker's private patterns ("imported, not copied"), and rows 204 and 205 describe the behaviour items 1–4 change. Ruling A-508-4 grants only row 212 and the rows from 258. May rows 204, 205 and 211 get a back-pointer to MKC-508, as ruling A8 allowed for rows 174 and 175?
+
+The coordinator answered questions 1–5 with rulings A-508-6 to A-508-10 (above).
+
+#### Development (MKC-508; development agent, 07.12.2026)
+
+- **Sub-issues:** the ticket has three separable parts, so three sub-issues, each on the board `In progress`, linked to #508 and assigned to `qamran`: MKC-508.1 (#544, the report writer: items 1, 2, 4 and 5), MKC-508.2 (#545, the release in `_released_on_error`: item 3), MKC-508.3 (#546, the excerpt: PR #505 notes 1–3).
+- **Own red tests (rulings A-508-6 to A-508-9):** `backend/tests/eval/test_report_rulings_508.py`, 8 tests in a new file (the test agent's files stay unchanged): the `.md` stays after an interrupt once the `.json` is ours (also inside the `.json`'s link), but goes when the `.json`'s name is another process's; a freed file is removed by the retry; a file held all along is tried 3 times (2 pauses) and named in one WARNING record; `STALE_TEMP_SECONDS` is one hour, with 59 and 61 minutes as the boundary; a suite whose name starts with this one's (`e3x`) keeps its temporaries. Red run: `6 failed, 2 passed in 4.25s` (the 2 are guards: the interrupt with a foreign `.json`, the `e3x` suite).
 
 ### MKC-55 (`#55`, LangGraph comparison arm for E4; merged, kept for reference)
 
@@ -1074,10 +1086,11 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 46. Done: the docs-only gate, push, the body update; the review (verdict PASS).
 47. Done: PR #540 merged (merge commit `cfcc1bf`, mergedAt 2026-12-07T03:29:39Z, 04:29 CET).
 48. Done: MKC-508 red acceptance tests (test agent, 07.12.2026; section "Red tests (MKC-508)").
-49. Next: the MKC-508 development agent (sub-issues or "no sub-issues", the build test-first, docs), then the mutation pass (about 15 mutants, ruling A-508-5).
+49. In progress: the MKC-508 development agent (sub-issues #544–#546, the build test-first, docs), then the mutation pass (about 15 mutants, ruling A-508-5).
 
 ## Recent log
 
+- **07.12.2026 04:50** Development agent (MKC-508): rulings A-508-6 to A-508-10 copied; sub-issues MKC-508.1 (#544), MKC-508.2 (#545), MKC-508.3 (#546) created, linked to #508, assigned to `qamran`, `In progress`; own red tests for the rulings (`test_report_rulings_508.py`): `6 failed, 2 passed`. Next: the build.
 - **07.12.2026 04:44** Test agent (MKC-508): the red head is `a3a5906` (the tests of `dc63336`, tightened). Nothing pushed. Next: the development agent.
 
 - **07.12.2026 04:44** Test agent (MKC-508): the "said" checks tightened (a log record at WARNING or above, a warning or stderr; no longer stdout or DEBUG); red run `40 failed, 5 passed in 1.71s`; the existing report, resume, lease and excerpt tests checked against a throwaway sketch of the fix (`9 failed, 136 passed`, only the new source and docs checks failing): no conflict. This commit is the new red head. Question 5 added.
