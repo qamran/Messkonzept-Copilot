@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 05:00
+**Last updated:** 07.12.2026, 05:11
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -53,7 +53,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-508 (`#508`, report writer and excerpt follow-ups from PRs #506 and #505)
 
-Test agent, 07.12.2026: header switched to MKC-508; the brief's rules and lane A's rulings A-508-1 to A-508-5 copied below; red acceptance tests committed (`dc63336`: 751 insertions, 8 deletions, over 200 lines, to disclose; tightened in `a3a5906`, the red head; section "Red tests (MKC-508)"; questions 1–4 for the coordinator). The coordinator answered (A-508-6 to A-508-10). Development agent, 07.12.2026: sub-issues #544–#546; own red tests for the rulings; built test-first, **ready for mutation** (section "Development (MKC-508)"). Next: the test agent's mutation pass (about 15 mutants, ruling A-508-5).
+Test agent, 07.12.2026: header switched to MKC-508; the brief's rules and lane A's rulings A-508-1 to A-508-5 copied below; red acceptance tests committed (`dc63336`: 751 insertions, 8 deletions, over 200 lines, to disclose; tightened in `a3a5906`, the red head; section "Red tests (MKC-508)"; questions 1–4 for the coordinator). The coordinator answered (A-508-6 to A-508-10). Development agent, 07.12.2026: sub-issues #544–#546; own red tests for the rulings; built test-first, **ready for mutation** (section "Development (MKC-508)"). Test agent, 07.12.2026: mutation pass on `554c722` done (section "Mutation pass (MKC-508)": 26 tried, 20 killed and 6 survived in the first run; with 4 gap tests 25 killed, 1 equivalent). **Ready for gate.** Next: the gate when the coordinator grants the slot.
 
 #### Coordinator rulings (lane brief MKC-508, 07.12.2026)
 
@@ -151,6 +151,17 @@ The coordinator answered questions 1–5 with rulings A-508-6 to A-508-10 (above
 - **Runs (head `51f9b2f` plus this commit; from `backend`):** the five MKC-508 files: `53 passed in 1.35s`; `tests/eval tests/rag` with the inline-lease, resume-lease and MKC-487 resume tests: `1371 passed, 3 skipped, 2 deselected, 4 warnings in 212.00s` (the 3 skips need the `langgraph-arm` extra); `ruff check .` all passed; `ruff format --check .` 772 files formatted; `mypy` no issues in 144 source files; `scripts/check_*.py` exit 0; markdownlint 0 errors.
 - **Commits over 200 lines:** only the test agent's `dc63336` (751 insertions, 8 deletions).
 - **Merge note:** rows 258–260 follow row 248 on this branch (rows 249–257 are other lanes', not yet on `main`): a text conflict in section 18 is expected at merge.
+
+#### Mutation pass (MKC-508; test agent, 07.12.2026, head `554c722`)
+
+- Method: one hand-written mutant at a time on the new logic in `mkc/eval/report.py`, `mkc/cli.py` (`_released_on_error`), `mkc/rag/chunking.py` (`is_heading`) and `mkc/rag/excerpt.py` (exact string replacement, CRLF-aware, checked as applied once, restored byte for byte, `PYTHONDONTWRITEBYTECODE=1`), then with `-x`: the five MKC-508 test files and the existing report, CLI lease, resume-hardening, chunking and excerpt tests (`tests/eval/test_report_*.py`, `tests/eval/test_reports.py`, `tests/test_cli_*lease*.py`, `tests/test_resume_hardening_487*.py`, `tests/test_cli_release_error_508.py`, `tests/rag/test_chunking*.py`, `tests/rag/test_excerpt*.py`, `tests/rag/test_legal_excerpt.py`). No mutant committed; no production code changed; no model call.
+- Unmodified base run of that set: `195 passed` (as each survivor's run shows); with the gap files `199 passed`.
+- First run: 26 tried, 20 killed, 6 survived.
+  - Killed: M1 (`REMOVE_TRIES = 2`), M2 (`except FileNotFoundError` for `PermissionError`), M3 (`log.info` for the WARNING), M4 (the WARNING without the file's name), M6 (no pause between tries), M7 (`order[0]` for the last index), M8 (always remove on an interrupt), M9 (`_ours` true on `OSError`), M10 (`path.exists()` for `samefile`), M11 (no removal on a taken name), M12 (two hours for one), M13 (`>` for `<` on the age), M15 (any ending for the suite's endings: `e3x`), M17 (`[0-9a-z]` for the hex id), M18 (only `FileNotFoundError` skipped on a stale removal), M19 (no stale cleanup), M22 (the note without the release's error), M24 (`<` for `<=` on 120 characters), M25 (a `§` heading bounded by 120 characters), M26 (`not is_heading` in the excerpt).
+  - Survived: M5 (the WARNING one try early, `tries == REMOVE_TRIES - 1`), M14 (`<=` for `<` on the age), M16 (`match` for `fullmatch`), M20 (no stderr line), M21 (no note), M23 (`except RuntimeError` for `except Exception`).
+- Gap tests (green on the real code, `4 passed`): `backend/tests/eval/test_report_mutation_gaps_508.py` (a file held for two tries is removed on the third and not reported: M5; a stale `.e3.json.<32 hex>.tmp.keep` stays: M16) and `backend/tests/test_cli_release_error_508_mutation_gaps.py` (a failed release is both on stderr and a note, decision 260: M20, M21; a release failing with `ConnectionError` keeps the original: M23).
+- Re-run of the 6 survivors with the gap files: 5 killed; M14 survives, equivalent (an mtime exactly `STALE_TEMP_SECONDS` old to the float is not a case a test or a real folder meets).
+- Result: 26 tried, 25 killed, 1 equivalent survivor. No real bug found. The MKC-508 red tests are unchanged.
 
 ### MKC-55 (`#55`, LangGraph comparison arm for E4; merged, kept for reference)
 
@@ -1092,9 +1103,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 47. Done: PR #540 merged (merge commit `cfcc1bf`, mergedAt 2026-12-07T03:29:39Z, 04:29 CET).
 48. Done: MKC-508 red acceptance tests (test agent, 07.12.2026; section "Red tests (MKC-508)").
 49. Done: the MKC-508 build (development agent, sub-issues #544–#546, docs; ready for mutation).
-50. Next: the MKC-508 mutation pass (test agent, about 15 mutants, ruling A-508-5), then the gate when the coordinator grants the slot.
+50. Done: the MKC-508 mutation pass (26 tried, 25 killed with the gap tests, 1 equivalent; section "Mutation pass (MKC-508)").
+51. Next: the gate when the coordinator grants the slot.
 
 ## Recent log
+
+- **07.12.2026 05:11** Test agent (MKC-508): mutation pass on `554c722`: 26 tried, 20 killed, 6 survived; gap tests `test_report_mutation_gaps_508.py` and `test_cli_release_error_508_mutation_gaps.py` (`4 passed`); with them 25 killed, M14 equivalent. No real bug. Ready for gate.
 
 - **07.12.2026 05:00** Development agent (MKC-508): the runbook's held-file and orphan lines and row 258 corrected (a file left by a held reader sits next to another process's `.json`; no later write removes an orphan `.md`). Full runs recorded in "Development (MKC-508)". **Ready for mutation.** Nothing pushed. Next: the test agent's mutation pass.
 - **07.12.2026 04:54** Development agent (MKC-508.1, docs): design rows 258 (held placed file, complete report), 259 (stale temporaries, one hour, same suite) and 260 (a failing release keeps the error); back-pointers on rows 204 and 205 (ruling A-508-10); the runbook's report lines (hard links and the file system, a held file, an orphan `.md`, stale temporaries); the backlog's MKC-508 entry (sub-issues, as built). `tests/eval/test_report_docs_508.py` and `tests/rag/test_excerpt_followups_508.py`: `27 passed`; `scripts/check_*.py` all exit 0; markdownlint on the four files: 0 errors. Next: the full MKC-508 run and the report to the coordinator.
