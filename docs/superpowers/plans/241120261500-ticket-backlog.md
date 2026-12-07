@@ -1508,6 +1508,7 @@ Coordinator tickets that change how the agents work, not the product.
 - **Goal:** NEW Netz pages are read with their own layout everywhere, before MKC-365's NEW Netz run.
 - **Scope (PR #534 review comment 7468524677, notes 1, 2 and 7; ruling A2-12):** (1) `validate.read_region` and `operations._page_text` still read `new-netz` pages with the Berlin layout; use the operator's reader there too; (2) the `extract_text` tool description does not mention `formulas`; (3) `mkc.eval.e3_sets.OPERATORS` lists two operators; (4) `extract_text` looks the operator up per uncached call; consider the operator id on `ToolEnv`; (5) the synthetic fixture's explanation lines copy no printed text word for word.
 - **Depends on:** MKC-56 (done). Lane A2, wave 16, with the coordinator's grant for lane A's files.
+- **Interfaces:** `mkc.extraction.validate`, `mkc.extraction.operations`, `mkc.harness.registry`, `mkc.eval.e3_sets`, `backend/tests/extraction/new_netz_pdf.py`.
 - **Test:** red first for items 1–4.
 - **Success criteria:**
   - [ ] Items 1–5 done, or each closed with a reason.
@@ -1517,6 +1518,7 @@ Coordinator tickets that change how the agents work, not the product.
 - **Goal:** the eval report page tells a real run from a scripted one and shows every suite's metrics.
 - **Scope (PR #531 review comment 7467062592, notes 1 and 4; ruling F10):** (1) regressions against the previous run and a link to `eval/iterations.md` (decision 55; MKC-42's old second criterion); (2) a "Model mode" row (`model_mode`); (3) E3's nested metrics and E6's rows in `cases` in their real shape.
 - **Depends on:** MKC-42 (done). Lane F, wave 16.
+- **Interfaces:** `frontend/src/lib/evalReports.ts`, `frontend/src/pages/EvalReportsPage.tsx`.
 - **Test:** vitest, red first for each item.
 - **Success criteria:**
   - [ ] Items 1–3 done.
@@ -1524,18 +1526,19 @@ Coordinator tickets that change how the agents work, not the product.
 ### MKC-537: An empty `MKC_*_FILE` setting overrides the image's path
 
 - **Goal:** an empty file-path setting never sends a resolver back to a path that does not exist in the image.
-- **Scope (PR #530 review comment 7466822464, note 1):** `.env.example` has `MKC_LBS_FILE=` (and `MKC_OPERATORS_FILE`, `MKC_RULES_FILE`, `MKC_PROMPTS_DIR`); an empty value from a copied `.env` or the secret overrides the image's `ENV`. Not in the issue, for the same lane (PR #549's untracked review notes): `report.py`'s module docstring ("It" now follows the MKC-508 paragraph); an interrupt inside the `.md`'s own `os.link` can leave an orphan `.md` (the runbook covers it); `_remove_placed` retries only `PermissionError`. Fix each or close it with a reason.
+- **Scope (PR #530 review comment 7466822464, note 1):** `.env.example` has `MKC_LBS_FILE=` (and `MKC_OPERATORS_FILE`, `MKC_RULES_FILE`, `MKC_PROMPTS_DIR`); an empty value from a copied `.env` or the secret overrides the image's `ENV`. Not in the issue, for the same lane (PR #549's untracked review notes): `report.py`'s module docstring ("It" now follows the MKC-508 paragraph); an interrupt inside the `.md`'s own `os.link` can leave an orphan `.md` (the runbook covers it); `_remove_placed` retries only `PermissionError`. Fix each or close it with a reason in the PR body.
 - **Depends on:** MKC-523, MKC-508 (done). Lane A, wave 16.
+- **Interfaces:** `mkc.config.Settings` (the four settings), `.env.example`, the runbook; for the PR #549 notes `mkc.eval.report`.
 - **Test:** red first: an empty value in the environment of a process whose image sets the variable.
 - **Success criteria:**
   - [ ] No empty `MKC_*_FILE`/`MKC_PROMPTS_DIR` value can override the image's path; a test pins it.
-  - [ ] PR #549's three notes done or closed with a reason.
 
 ### MKC-538: Timing-sensitive tests under load
 
 - **Goal:** no test fails because the machine is busy.
 - **Scope (wave 15 gates and CI):** `tests/rag/test_legal_reasons_deadline.py::test_a_busy_pool_answers_unavailable_at_once_and_recovers` failed once on CI (1.69 s against a 1.5 s bound); `tests/observability/test_langfuse.py::test_model_call_is_a_generation_in_the_run_s_trace` failed once in a local gate under load (a span-duration bound). Make each independent of wall-clock load, as MKC-448 did.
 - **Depends on:** none. Lane G, wave 16, after MKC-548.
+- **Interfaces:** the two test files; production code only if a seam for a clock is needed.
 - **Test:** each test stays green under a CPU-load harness.
 - **Success criteria:**
   - [ ] Both tests are load-independent.
@@ -1545,6 +1548,7 @@ Coordinator tickets that change how the agents work, not the product.
 - **Goal:** the G-17 rule of `scripts/check_workflows.py` (rows 249 (5) and 250 (4)) does not refuse ordinary shell text inside `run:` scripts, and tagged keys are decided.
 - **Scope (PR #539 round 3 review comment 7472275659):** (1) a JSON payload, a Python dict, a block line starting with `"a": 1` or with a `?` and a space, and a glob like `ls *tmp` inside any `ci.yml` job's `run:` are refused as the gate job's quoted key; limit the rule to text outside `run:` blocks, or name the job and state the limit in row 250 (4); (2) tagged keys (`!!str needs:`) pass; refuse them if GitHub Actions loads them.
 - **Depends on:** MKC-520 (done). Lane G, wave 16.
+- **Interfaces:** `scripts/check_workflows.py` and its tests, design rows 249 (5) and 250 (4).
 - **Test:** red first, with synthetic workflow text.
 - **Success criteria:**
   - [ ] Each form in item 1 is accepted inside a `run:` script, or listed with a reason in row 250.
