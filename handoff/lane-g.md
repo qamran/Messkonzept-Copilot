@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 06:35
+**Last updated:** 07.12.2026, 07:28
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -57,7 +57,7 @@ Lane G rulings for MKC-507 (decisions 252–254):
 
 ## In progress
 
-### MKC-507 (`#507`, `In progress`; red head `2887b013`; built at `dbbf4528`; mutation pass done)
+### MKC-507 (`#507`, `In progress`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed)
 
 #### Red tests (MKC-507, test agent)
 
@@ -84,11 +84,11 @@ Lane G rulings for MKC-507 (decisions 252–254):
 
 - **Item 2, #551 (G-10):** `_lines` keeps a continuation line's leading whitespace (an instruction's first line still loses it), drops blank continuation lines and every comment line; `_join_continuations` removes the backslash and newline and adds nothing. Own tests in `backend/tests/test_check_containers_507_dev.py`: an indented next line starts a new word (`upgrade\` with an indented `-y` passes; `--simulate\` with an indented `-q` is refused) and a comment line inside a split word is dropped. A join that only glued the lines (indent dropped) failed both indent tests (`2 failed, 2 passed`), so they guard the kept indent.
 - **Item 3, #552:** `_without_shell_comment` cuts the joined `RUN` at the first `#` that starts a word (at the start, or after a blank, `;`, `&`, `|`, `(`, `)`, `<`, `>`) outside quotes and not after a backslash, before the `&&` split. Own tests: a comment after the last command passes (it was refused before, red), a `#` inside single or double quotes is not a comment, `lists/*#x` is one word (refused), and `&&# refresh` cuts the `RUN`. Later: an escaped quote opens no quoted text (`echo \" # \"` is cut, refused) and an escaped blank is part of a word (`echo a\ #b` passes; red before the fix); a blank continuation line is dropped (pinned).
-- **Item 1, #550 (G-6, G-7):** `_refused_flag` also refuses `--<sense>-<rest>` (the sense is any word before the first dash, as apt reads it: `with`, `enable`, `yes`, `true`, `on`, `1` and the negating `no`, `without`, `disable`, `false`, `off`, `0`; the name lowercased and cut at `=` first) when `--<rest>` or `-<rest>` is a refused flag. A first version took only the six words of G-6 and G-7; `--true-simulate`, `--on-s`, `--off-simulate`, `--1-simulate`, `--0-d` and `--anything-dry-run` passed it (red), so the sense is now any word (the development agent's choice beyond G-6/G-7, fail closed). Own tests: the other spellings refused (`--with-dry-run`, `--enable-download-only`, `--yes-d`, `--YES-SIMULATE`, `--no-simulate`, `--disable-simulate`, `--without-simulate`, ...); `--with-new-pkgs`, `--no-install-recommends` and `--yes-y` still pass.
-- **Item 4, #553 (G-3, G-8, G-9):** `_is_upgrade` reads the upgrade after `_without_env_prefix`: plain `NAME=value` assignments, then optionally `env` and more assignments, are skipped; an `env` option stays as the first word (so the upgrade fails); any `APT_CONFIG` assignment refuses it. `env` with no assignment is accepted (it changes nothing; a choice the coordinator may overrule). The update and install steps take no prefix (G-9). Own tests: accepted prefixes (`LC_ALL=C`, two assignments, `env` with assignments, a quoted assignment, `env` alone), refused ones (`APT_CONFIG` bare and through `env`, `env -i`, `-u`, `--`, `--ignore-environment`, an option after an assignment, `OPTS=-y apt-get upgrade`), and a prefixed install still refused. `APT_CONFIG` set by `ENV` or `export` was left as a known limit, then closed by ruling G-11 (below).
+- **Item 1, #550 (G-6, G-7):** `_refused_flag` also refuses `--<sense>-<rest>` (the sense is any word before the first dash, as apt reads it: `with`, `enable`, `yes`, `true`, `on`, `1` and the negating `no`, `without`, `disable`, `false`, `off`, `0`; the name lowercased and cut at `=` first) when `--<rest>` or `-<rest>` is a refused flag. A first version took only the six words of G-6 and G-7; `--true-simulate`, `--on-s`, `--off-simulate`, `--1-simulate`, `--0-d` and `--anything-dry-run` passed it (red), so the sense is now any word (the development agent's choice beyond G-6/G-7, fail closed; accepted by the coordinator, row 252 kept as written). Own tests: the other spellings refused (`--with-dry-run`, `--enable-download-only`, `--yes-d`, `--YES-SIMULATE`, `--no-simulate`, `--disable-simulate`, `--without-simulate`, ...); `--with-new-pkgs`, `--no-install-recommends` and `--yes-y` still pass.
+- **Item 4, #553 (G-3, G-8, G-9):** `_is_upgrade` reads the upgrade after `_without_env_prefix`: plain `NAME=value` assignments, then optionally `env` and more assignments, are skipped; an `env` option stays as the first word (so the upgrade fails); any `APT_CONFIG` assignment refuses it. `env` with no assignment is accepted (it changes nothing; accepted by the coordinator, pinned in row 254). The update and install steps take no prefix (G-9). Own tests: accepted prefixes (`LC_ALL=C`, two assignments, `env` with assignments, a quoted assignment, `env` alone), refused ones (`APT_CONFIG` bare and through `env`, `env -i`, `-u`, `--`, `--ignore-environment`, an option after an assignment, `OPTS=-y apt-get upgrade`), and a prefixed install still refused. `APT_CONFIG` set by `ENV` or `export` was left as a known limit, then closed by ruling G-11 (below).
 - **G-11:** `APT_CONFIG_LINE` (an `ENV`, `ARG` or `RUN` instruction, in any case, naming `APT_CONFIG`) on the joined runtime stage gives `the runtime stage must not set APT_CONFIG`. Red tests in `backend/tests/test_check_containers_507_g11.py` (`13 failed, 3 passed` before the code): `ENV` (both forms, with another variable, on a continuation line, lowercase `env`), `ARG` with and without a value, `RUN export`, `export` and an assignment inside the apt `RUN`, a later `RUN`; guards: the builder stage and a comment line pass, the head passes. Row 254 (2) and row 213 (4) updated, the backlog's line too.
 - **Docs:** design rows 252 (item 1), 253 (items 2 and 3) and 254 (item 4); row 213 (4) loses the `APT_CONFIG` limit and lists the G-7 deliberate refusals, the Docker-style join and the accepted prefix; row 214 says a continuation line is not a `FROM`; the runbook's "Image scan and security updates" section has a line on editing the apt `RUN`; the backlog's MKC-507 entry has an "As built" line. ADR 002 (line on the apt `RUN`'s shape) stays true; no change. No Dockerfile or workflow change; `python scripts/check_containers.py` exits 0 on the head.
-- **Test changes:** none to the test agent's file; the development agent's cases are in `backend/tests/test_check_containers_507_dev.py`.
+- **Test changes:** none to the test agent's file; the development agent's cases are in `backend/tests/test_check_containers_507_dev.py` and `backend/tests/test_check_containers_507_g11.py`; the mutation pass's gap tests in `backend/tests/test_check_containers_507_mutation.py`. Rows 253 and 254 name the gap file (its tests pin the join, the comment reader and `ASSIGNMENT`); row 252 has no gap test.
 - **Container tests:** `tests/test_check_containers_494.py`, `_494_dev`, `_497`, `_497_dev`, `_507`, `_507_dev` and `tests/test_mutation_gaps_494.py`: `207 passed in 1.51s` (with `_507_g11`).
 
 #### Mutation pass (MKC-507, test agent, ruling G-5)
@@ -105,12 +105,18 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 
 #### For the status doc (MKC-507)
 
-- The upgrade rule (decisions 252–254): sense prefixes on a refused apt flag are refused (`--yes-s`, `--with-simulate`; `--no-simulate` too, fail closed); continuation lines are joined as Docker joins them; a shell comment ends the apt `RUN`; `DEBIAN_FRONTEND=noninteractive apt-get upgrade -y` and `env ... apt-get upgrade -y` pass, while an `env` option or `APT_CONFIG` is refused. All four items of PR #504's round 2 notes are handled in code. No live call, no spend.
+- The upgrade rule (decisions 252–254): sense prefixes on a refused apt flag are refused (`--yes-s`, `--with-simulate`; `--no-simulate` too, fail closed); continuation lines are joined as Docker joins them; a shell comment ends the apt `RUN`; `DEBIAN_FRONTEND=noninteractive apt-get upgrade -y` and `env ... apt-get upgrade -y` pass, while an `env` option is refused, and any `APT_CONFIG` in the runtime stage (`ENV`, `ARG`, `export`, an assignment in a `RUN`) is refused (ruling G-11). Mutation pass: 20 mutants, 14 killed, 4 survivors closed by gap tests, 2 equivalent. All four items of PR #504's round 2 notes are handled in code. No live call, no spend.
+
+#### Gate (MKC-507, development agent)
+
+- The coordinator merged `main` (`26995043`: MKC-508 and MKC-57) into the branch as `6d80e7ed`; no conflict in this lane's files. Design section 18 runs 251, 252–254 (this lane), 255–260 (main); rows 211–212 from main, 213–214 from this branch.
+- Full gate on `6d80e7ed`: `=== 5257 passed, 10 skipped, 32 deselected, 7 warnings in 844.51s (0:14:04) ===`, `pre-PR gate: all steps passed`.
+- Docs-fresh pass: rows 253 and 254 and the backlog's "As built" line name the gap file; the backlog line has the mutation summary; the runbook line names G-11; this file's item 1 and item 4 lines record the coordinator's acceptance.
 
 ## Next steps
 
-1. MKC-507: the test agent's mutation pass is done (20 tried, 14 killed, 6 survived: 4 closed by gap tests in `backend/tests/test_check_containers_507_mutation.py`, 2 equivalent).
-2. Then the gate when the coordinator grants the slot (docs-fresh pass, `scripts/pre_pr.sh`, PR body, push, PR, `Testing` for #507 and #550 to #553).
+1. MKC-507: docs-only gate on this commit, PR body, push, PR (assignee `qamran`), `Testing` for #507 and #550 to #553.
+2. Then one lane-file commit recording the push, the PR and `Testing`; docs-only gate, push, body update, `--pr <n>`.
 
 ## MKC-520 history (wave 15; PR #539 merged 07.12.2026 05:59 as `c059dea`)
 
@@ -1001,6 +1007,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 07:28** Development agent (MKC-507): lane G holds the gate slot; the coordinator merged `main` (`26995043`) as `6d80e7ed`. Full gate on `6d80e7ed`: `=== 5257 passed, 10 skipped, 32 deselected, 7 warnings in 844.51s (0:14:04) ===`. Docs-fresh pass: rows 253 and 254, the backlog line and the runbook line updated (gap file, mutation summary, G-11). Next: the docs-only gate, PR, `Testing`.
 - **07.12.2026 06:35** Test agent (MKC-507): mutation pass on `dbbf4528`: 20 tried, 14 killed, 6 survived (M4, M8, M9, M13 closed by gap tests in `backend/tests/test_check_containers_507_mutation.py`; M15, M16 equivalent through G-11's `APT_CONFIG_LINE`); container tests with the gap file `213 passed in 1.42s`. No production change. Not pushed.
 - **07.12.2026 06:29** Development agent (MKC-507): ruling G-11 built: any `ENV`, `ARG` or `RUN` of the runtime stage naming `APT_CONFIG` fails; red tests in `test_check_containers_507_g11.py` first (`13 failed, 3 passed`), then green; rows 213 (4) and 254 (2), the backlog line and this file updated. Container tests `207 passed in 1.51s`; the head Dockerfile passes. Not pushed; ready for mutation.
 - **07.12.2026 06:26** Development agent (MKC-507): after a self-review: the sense prefix is any word before the first dash (`--true-simulate`, `--on-s` passed the six-word list); the shell-comment scan keeps an escaped blank inside a word; tests pin a blank continuation line and an escaped quote; row 213 (4) keeps `APT_CONFIG` set by `ENV` or `export` as a known limit. Container tests `191 passed in 1.12s`. Not pushed; ready for mutation.
