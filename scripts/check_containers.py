@@ -138,10 +138,48 @@ def _without_shell_comment(command: str) -> str:
     return command
 
 
+def _shell_control(command: str) -> bool:
+    """True when the command holds unquoted shell control text other than `&&` (MKC-507, G-18).
+
+    `||`, `|`, `;`, a single `&`, `(`, `)`, a backtick and `$(` can skip, background or hide a
+    command (`A=1|| apt-get upgrade -y`, `apt-get upgrade -y || true`, a comment inside a
+    backtick). Single-quoted text and escaped characters are plain; inside double quotes a
+    backtick and `$(` still run (G-22). Redirections stay accepted, `2>&1` too; `&>` is `&`.
+    """
+    seen: list[str] = []
+    quote = ""
+    escaped = False
+    for index, char in enumerate(command):
+        if escaped:
+            escaped = False
+        elif quote == "'":
+            quote = "" if char == "'" else quote
+        elif quote == '"':
+            if char == '"':
+                quote = ""
+            elif char == "\\":
+                escaped = True
+            elif char == "`" or command.startswith("$(", index):
+                seen.append("`")
+        elif char == "\\":
+            escaped = True
+        elif char in "\"'":
+            quote = char
+        else:
+            seen.append(char)
+    text = re.sub(r"\d*[<>]&\d+", "", "".join(seen)).replace("&&", "")
+    return any(c in text for c in "|;&()`")
+
+
 def _run_commands(stage: str) -> list[list[list[str]]]:
-    """Each RUN of a stage as its `&&`-separated commands, each command as its words."""
+    """Each RUN of a stage as its `&&`-separated commands, each command as its words.
+
+    A RUN with shell control text other than `&&` (G-18) is left out: it can't be the apt RUN.
+    """
     runs = re.findall(r"^RUN\s+(.*)$", _join_continuations(stage), re.I | re.M)
-    return [[cmd.split() for cmd in _without_shell_comment(run).split("&&")] for run in runs]
+    commands = [_without_shell_comment(run) for run in runs]
+    return [[cmd.split() for cmd in run.split("&&")] for run in commands
+            if not _shell_control(run)]
 
 
 def _apt_options(words: list[str]) -> tuple[str | None, list[str], list[str]]:
