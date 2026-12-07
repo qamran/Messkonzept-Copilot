@@ -20,6 +20,9 @@
   `--disable-`, `--yes-`, `--no-`; `--yes-s`, `--no-simulate`, MKC-507), no cluster of short
   flags (`-qs`), and no `-o`/`--option` setting of `APT::Get::`
   `Simulate`, `Download-Only`, `Assume-No`, `Trivial-Only`, `Download` or `Print-URIs` (any value).
+  MKC-507: the upgrade may start with plain `NAME=value` assignments, optionally through `env`
+  and more assignments (`DEBIAN_FRONTEND=noninteractive apt-get upgrade -y`); an `env` option
+  (`-i`, `-u`, `--`) or an `APT_CONFIG` assignment fails. The other steps take no prefix.
   An `echo` of the text, an upgrade in a `RUN` of its own, an upgrade in the builder only,
   `apt-get install -y upgrade`, or a Dockerfile without the `AS runtime` marker fails.
 - MKC-497: the runtime stage is the Dockerfile's last stage (no `FROM` after it, indented or not):
@@ -66,6 +69,8 @@ VALUE_OPTIONS = {"-o", "--option", "-c", "--config-file", "-t", "--target-releas
 NO_INSTALL_SETTINGS = {"apt::get::simulate", "apt::get::download-only", "apt::get::assume-no",
                        "apt::get::trivial-only", "apt::get::download", "apt::get::print-uris"}
 UPGRADES = {"upgrade", "dist-upgrade", "full-upgrade"}
+# MKC-507: a plain shell assignment `NAME=value` before the upgrade (or after `env`).
+ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
 
 
 def _runtime_stage(text: str) -> str | None:
@@ -171,6 +176,26 @@ def _refused_flag(flag: str) -> bool:
     return bool(prefix) and bool({f"--{prefix[1]}", f"-{prefix[1]}"} & SIMULATE_FLAGS)
 
 
+def _without_env_prefix(words: list[str]) -> list[str] | None:
+    """The command after its environment prefix (MKC-507, item 4; G-8, G-9), None if refused.
+
+    The prefix is plain `NAME=value` assignments, then optionally `env` and more plain
+    assignments (`DEBIAN_FRONTEND=noninteractive apt-get ...`, `env A=1 apt-get ...`). An `env`
+    option (`-i`, `-u`, `--`) is not an assignment, so it is left as the command's first word
+    and the upgrade fails. `APT_CONFIG` points apt at another config file, so it is refused.
+    """
+    def after_assignments(index: int) -> int:
+        while index < len(words) and ASSIGNMENT.match(words[index]):
+            index += 1
+        return index
+
+    end = after_assignments(0)
+    if words[end:end + 1] == ["env"]:
+        end = after_assignments(end + 1)
+    names = {word.split("=", 1)[0] for word in words[:end]}
+    return None if "APT_CONFIG" in names else words[end:]
+
+
 def _is_upgrade(words: list[str]) -> bool:
     """A real `apt-get upgrade`/`dist-upgrade`/`full-upgrade -y` run (MKC-497).
 
@@ -180,10 +205,10 @@ def _is_upgrade(words: list[str]) -> bool:
     fails.
     """
     try:
-        words = shlex.split(" ".join(words))
+        words = _without_env_prefix(shlex.split(" ".join(words)))
     except ValueError:
         return False
-    if words[:1] != ["apt-get"] or "-y" not in words:
+    if words is None or words[:1] != ["apt-get"] or "-y" not in words:
         return False
     command, settings, flags = _apt_options(words)
     keys = {setting.split("=", 1)[0].lower() for setting in settings}

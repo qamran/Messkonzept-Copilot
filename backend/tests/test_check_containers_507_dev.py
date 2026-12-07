@@ -166,3 +166,53 @@ def test_sense_prefixed_refused_flag_fails(tmp_path, flag):
 def test_sense_prefix_on_another_option_passes(tmp_path, flag):
     # Only a prefix on a refused flag is refused; apt's real options keep passing.
     assert _upgrade_variant(tmp_path, f"apt-get upgrade -y {flag}") == []
+
+
+# --- item 4, G-8 and G-9: which environment prefixes the upgrade may carry ------------------
+
+
+@pytest.mark.parametrize(
+    "upgrade",
+    [
+        "LC_ALL=C apt-get upgrade -y",
+        "DEBIAN_FRONTEND=noninteractive LC_ALL=C apt-get upgrade -y",
+        "env DEBIAN_FRONTEND=noninteractive LC_ALL=C apt-get upgrade -y",
+        "env 'DEBIAN_FRONTEND=noninteractive' apt-get upgrade -y",
+        # `env` with no assignment changes nothing, so it is accepted too.
+        "env apt-get upgrade -y",
+    ],
+)
+def test_plain_assignment_prefix_passes(tmp_path, upgrade):
+    found = _upgrade_variant(tmp_path, upgrade)
+    assert found == [], f"{upgrade!r} was refused: {found}"
+
+
+@pytest.mark.parametrize(
+    "upgrade",
+    [
+        # G-8: APT_CONFIG points apt at another config file, which can simulate.
+        "APT_CONFIG=/tmp/sim.conf apt-get upgrade -y",
+        "env APT_CONFIG=/tmp/sim.conf apt-get upgrade -y",
+        "DEBIAN_FRONTEND=noninteractive APT_CONFIG=/tmp/sim.conf apt-get upgrade -y",
+        "env DEBIAN_FRONTEND=noninteractive APT_CONFIG=/tmp/sim.conf apt-get upgrade -y",
+        # G-9: any `env` option is refused.
+        "env -i apt-get upgrade -y",
+        "env -i DEBIAN_FRONTEND=noninteractive apt-get upgrade -y",
+        "env -u PATH apt-get upgrade -y",
+        "env -- apt-get upgrade -y",
+        "env --ignore-environment apt-get upgrade -y",
+        "env DEBIAN_FRONTEND=noninteractive -i apt-get upgrade -y",
+        # A prefix value is not a flag of apt-get: `-y` must be apt-get's own word.
+        "OPTS=-y apt-get upgrade",
+    ],
+)
+def test_refused_prefix_fails(tmp_path, upgrade):
+    found = _upgrade_variant(tmp_path, upgrade)
+    assert _upgrade_problems(found), f"{upgrade!r} passed: {found}"
+
+
+def test_prefixed_install_keeps_todays_refusal(tmp_path):
+    # G-9: the prefix is read only on the upgrade; the install step is unchanged.
+    install = "DEBIAN_FRONTEND=noninteractive " + INSTALL
+    found = _problems_with_run(tmp_path, _run(UPDATE, "apt-get upgrade -y", install, CLEAN))
+    assert _upgrade_problems(found), found
