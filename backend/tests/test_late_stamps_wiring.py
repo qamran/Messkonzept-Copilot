@@ -168,7 +168,6 @@ def test_a_bumped_template_stamp_passes_the_handoff_tests(tmp_path: Path) -> Non
     `handoff/TEMPLATE.md` that bumps its stamp (as MKC-334's check needs) still passes."""
     (tmp_path / "scripts").mkdir()
     shutil.copy(ROOT / "scripts" / "check_handoff.py", tmp_path / "scripts" / "check_handoff.py")
-    shutil.copy(ROOT / "HANDOFF.md", tmp_path / "HANDOFF.md")
     shutil.copytree(ROOT / "handoff", tmp_path / "handoff")
     status = "docs/241120261430-project-status.md"  # MKC-396: check_handoff.py reads it
     (tmp_path / "docs").mkdir()

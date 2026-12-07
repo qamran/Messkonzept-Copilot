@@ -1599,6 +1599,16 @@ Coordinator tickets that change how the agents work, not the product.
   - [ ] Coverage report attached; the smoke tests and the restore drill pass.
   - [ ] Go/no-go for MKC-365 recorded.
 
+### MKC-585: HANDOFF.md outside git; docs-only PRs without review
+
+- **Goal:** a coordinator log update costs no PR (the user, 07.12.2026: "1 hour just for handoff merging?").
+- **Scope (issue #585, rescoped 07.12.2026: "drop handoff.md from git and remove unneeded tests"):** move the coordinator's `HANDOFF.md` to the gitignored `internal/` folder; `check_handoff.py`, `pr_docs_report.py` and `check_readme.py` stop reading it; remove the tests that only checked it; AGENTS.md, ADR 005, design row 282, the README, the lane template and the runbook follow; docs-only PRs get no label and no review. The CI fast path is not built (decision 282 (5)).
+- **Depends on:** MKC-570 (done).
+- **Success criteria:**
+  - [ ] The repo has no `HANDOFF.md`; every check script passes without it.
+  - [ ] AGENTS.md: the coordinator's restart file is `internal/HANDOFF.md`; docs-only PRs need no review agent.
+  - [ ] Check scripts and CI green.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |

@@ -1,13 +1,13 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 07.12.2026, 15:11
+**Last updated:** 07.12.2026, 16:04
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
 ## Where we are
 
 - **Phase:** implementation, Phase 0 (foundation). The design doc was **approved by the user on 24.11.2026** (after an independent review, verdict "approve with changes", all required changes applied). The backend skeleton (MKC-4) is the first application code; MKC-5 added the database layer; MKC-6 added secret hygiene and CI; MKC-7 added the frontend and the login check; MKC-8 added containers; MKC-9 added the Helm chart and the kind test; MKC-10 added continuous deployment (merged in PR #109; the first `cd.yml` run deployed the merge commit on 26.11.2026). MKC-11 added nightly backups and a proven restore; MKC-12 added the Codeliste research and the LBS reference data (PR #120). Phase 0 is done; Phase 1 started with MKC-13 (provider layer), MKC-14 (tool registry) and MKC-15 (item loop), all done, and continues with MKC-16 (checkpoints and resume), MKC-17 (run executor), MKC-18 (limits and retries), MKC-19 (tracing) and MKC-20 (baseline, faults, CLI), all done.
-- **Restart files:** `HANDOFF.md` (repo root) is the coordinator's running log and next steps, updated with every commit and important ticket change (decision 34); from MKC-168 each parallel lane keeps its own `handoff/lane-<x>.md` (decision 61). This status doc stays the overview of decisions and documents.
+- **Restart files:** `internal/HANDOFF.md` (gitignored, outside git since decision 282) is the coordinator's running log and next steps, updated at once after every important ticket change; from MKC-168 each parallel lane keeps its own `handoff/lane-<x>.md` (decision 61). This status doc stays the overview of decisions and documents.
 - **Board:** <https://github.com/users/qamran/projects/1> (public). Tickets MKC-1 to MKC-60 exist as issues #1 to #60 (issue number = key).
 - **Done:** MKC-1 (ticket workflow and repo setup, PR #65), MKC-2 (code-only Turing mirror, README with links, PR #70), MKC-3 (agent instructions: assignment rule PR #67, HANDOFF.md PR #69, AGENTS.md + CLAUDE.md PR #72), MKC-4 (backend skeleton: uv project `backend/`, package `mkc`, FastAPI `/health` and `/api/version`, worker with clean SIGTERM shutdown, ruff and mypy strict, PR #75), MKC-5 (database layer: compose Postgres 17 + pgvector, SQLAlchemy 2, Alembic, `python -m mkc.db.check`, Supabase connection checked; PR #80), MKC-6 (secret hygiene, markdown lint, CI with required checks; PR #86), MKC-7 (frontend skeleton with Clerk; PR #91), MKC-8 (containers, Compose, GHCR image; PR #97), MKC-9 (Helm chart and kind test; PR #103), MKC-10 (continuous deployment; PR #109), MKC-11 (backups and restore drill; PRs #115 and #116), MKC-12 (PR #120), MKC-13 (PR #127), MKC-14 (PR #131), MKC-15 (PR #138), MKC-16 (PR #145). Each after a review-agent PASS; both remotes at the latest merge commit.
 - **MKC-5 details** (database layer, PR #80, plan `docs/superpowers/plans/241120262130-mkc-5-database-layer.md`):
@@ -166,13 +166,13 @@ This is the living status document. It is updated whenever a decision is made or
 | ADR 004: narrow RAG corpus and decision layer with LLM fallback | `docs/adr/241120261441-adr-004-rag-and-decision-layer.md` |
 | ADR 005: ticket workflow (GitHub Issues + public Projects board) | `docs/adr/241120261456-adr-005-ticket-workflow.md` |
 | AGENTS.md (project rules for agents; CLAUDE.md imports it) | `AGENTS.md` |
-| HANDOFF.md (agents' restart file) | `HANDOFF.md` |
+| HANDOFF.md (the coordinator's restart file, outside git, decision 282) | `internal/HANDOFF.md` (gitignored) |
 | Runbook (server setup; deploy and rollback; restore drill) | `docs/251120261645-runbook.md` |
 | Ticket backlog (implementation plan, MKC-1 to MKC-60) | `docs/superpowers/plans/241120261500-ticket-backlog.md` |
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of decision numbers 1–281, 276–278 held for MKC-44, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257 and 272 not used, is in design doc section 18)
+## Decisions so far (summary; the full log of decision numbers 1–282, 276–278 held for MKC-44, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257 and 272 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -203,7 +203,7 @@ This is the living status document. It is updated whenever a decision is made or
   - kind in CI, k3s on Oracle Always Free, Vercel for the frontend
   - nightly backups to Oracle Object Storage plus one restore drill
   - deploy approvals: the coordinator (the development agent when no lanes run) approves both `production` gates after a PASS merge with green CI; the user can still reject (decisions 51 and 61)
-- **Repos:** `origin` = <https://github.com/qamran/Messkonzept-Copilot> (personal, public, home); `turing` = the Turing submission mirror. `main` is pushed to both after every merge; both at the latest merge commit (named in HANDOFF.md). Turing's initial commit incl. their brief `AE.CAP_afa.md` was pushed to `origin` on 24.11.2026 with the user's OK.
+- **Repos:** `origin` = <https://github.com/qamran/Messkonzept-Copilot> (personal, public, home); `turing` = the Turing submission mirror. `main` is pushed to both after every merge; both at the latest merge commit (named in `internal/HANDOFF.md`). Turing's initial commit incl. their brief `AE.CAP_afa.md` was pushed to `origin` on 24.11.2026 with the user's OK.
 - **Ticket workflow (ADR 005):** GitHub Issues + sub-issues on a public Projects board (`Backlog → Ready → In progress → Testing → Done`); `MKC-<n>` keys in titles, branches and commits; the Turing repo as a code-only mirror with no issues and no token, the README linking the board (ADR 005 option (c), decision 35); tickets, sub-issues and PRs assigned to `qamran` (decision 33); the development agent continues without asking and stops only for genuine decisions (decision 36); rules for both agents in `AGENTS.md`; one branch per ticket; the **development agent (Opus 5.5)** builds and moves tickets to Testing, the **review agent (Fable)** reviews, merges after green CI and closes; started in-session with "next ticket". **Parallel lanes (decision 61, ADR 005 amendment):** a coordinator, a test agent and a development agent per lane, a review agent per PR after green checks; tickets that can run in parallel are built now regardless of phase; PRs merge as soon as they are ready; Phase 7 code may reach production before the Phase 6 release, and the release notes say which parts are unused; `scripts/pre_pr.sh` runs CI's exact commands before every PR.
 - **Not used:** hupe1980/mako, in any form.
 - **Wave 11 decisions (142–163, all used):**
@@ -348,7 +348,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 273–275 | lane C, timing-sensitive tests (MKC-538) | 16 |
 | 276–278 | lane R, README and docs (MKC-44); held, not started | 16 |
 | 279–281 | lane G, light CI and the full suite on a label (MKC-570) | 16 |
-| 282– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
+| 282 | the coordinator, HANDOFF.md outside git (MKC-585) | 16 |
+| 283– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
 
 ## Open items
 
@@ -1355,3 +1356,8 @@ User choices:
 - **Known limits (row 279, ruling G-570-18):** some spellings of a dependency the selector can't see (listed in row 279); the backstop is `backend-full` before every review. The review notes (loose `backend` job pins in `check_workflows.py`, `tests/test_cli_output_helper.py` reading two test files by path, three selector lines with the round 1 wording) are comments on #572.
 - **Mutation pass:** none (interim rule T-1, now decision 281).
 - **LLM spend (MKC-570):** EUR 0 (no model call). No migration, no new dependency.
+
+## HANDOFF.md outside git (MKC-585)
+
+- **Change (decision 282; the user, 07.12.2026):** the coordinator's restart file is `internal/HANDOFF.md` (gitignored), updated without a PR; the repo has no `HANDOFF.md`. `check_handoff.py`, `pr_docs_report.py` and `check_readme.py` no longer read it, and the tests that only checked it are gone. A docs-only PR gets no `full-tests` label and no review agent; the coordinator merges it after green required checks. The planned CI fast path is not built.
+- **LLM spend (MKC-585):** EUR 0 (no model call). No migration, no new dependency.

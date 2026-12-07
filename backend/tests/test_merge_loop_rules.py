@@ -88,7 +88,6 @@ def test_the_review_checklist_keeps_lane_prs_off_the_status_doc() -> None:
 
 @pytest.fixture
 def root(tmp_path: Path) -> Path:
-    shutil.copy(ROOT / "HANDOFF.md", tmp_path / "HANDOFF.md")
     shutil.copytree(ROOT / "handoff", tmp_path / "handoff")
     (tmp_path / STATUS).parent.mkdir(parents=True)
     shutil.copy(ROOT / STATUS, tmp_path / STATUS)
