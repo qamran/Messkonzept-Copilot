@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view, public demo and eval report page
 
-**Last updated:** 07.12.2026, 09:33
+**Last updated:** 07.12.2026, 09:35
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-536 (`#536`, eval report page follow-ups)
 
-- **State:** `In progress`, assigned to `qamran`. Red tests committed by the test agent: red head `ea40e6a` (counts below; `python scripts/commit_report.py origin/main`: `ea40e6a 385 lines`, to disclose in the PR body). Next: the development agent.
+- **State:** `In progress`, assigned to `qamran`; sub-issues `#557` to `#560` `In progress`. Red tests by the test agent: red head `ea40e6a` (`python scripts/commit_report.py origin/main`: `ea40e6a 385 lines`, the only commit over 200 lines, to disclose in the PR body). The development agent's red tests for F-16-4 and F-16-6 (`8e6faea`), the build (`dcd37ff` to `37a5995`) and the docs (`c4a4ba2`): ready for mutation. Not pushed; no gate run yet. Next: the test agent's mutation pass (about 15 mutants, F-16-3).
 - **Scope (the issue, PR #531 review notes 1 and 4, ruling F10; the issue comment, PR #533 review note 4):** (1) regressions against the previous run and a link to the improvement log `eval/iterations.md` (decision 55); (2) a "Model mode" row (scripted, replay, live), so the committed E4 report (scripted, `openrouter:a/cheap`) does not read like a provider run; (3) E3's metrics (nested per operator) and E6's rows (no `metrics`, rows in `cases`) in their real shape, not "Metrics none"; (4) a committed `e7_embed` report (MKC-58) is shown. Interfaces: `frontend/src/lib/evalReports.ts`, `frontend/src/pages/EvalReportsPage.tsx`. Test: vitest, red first for each item.
 
 #### Coordinator rulings (lane brief MKC-536, 07.12.2026)
@@ -589,10 +589,11 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. MKC-536: the development agent builds on the red tests (red head `ea40e6a`, the rulings' red tests in this file); then the test agent's mutation pass (about 15 mutants, F-16-3).
+1. MKC-536: the test agent's mutation pass (about 15 mutants, F-16-3) on the new logic in `frontend/src/lib/evalReports.ts` (`previousReport`, `regressions`, `modelMode`, `operatorMetrics`, `caseRows`) and `frontend/src/pages/EvalReportsPage.tsx` (`Metrics`, `Regressions`, `heading`, the `e7_embed` entry, the log link); then the gate when the coordinator grants the slot.
 
 ## Recent log
 
+- **07.12.2026 09:35** Development agent (MKC-536): ready for mutation. The seven report test files: `Test Files  7 passed (7)`, `Tests  71 passed (71)`; full `npx vitest run --testTimeout=60000`: `Test Files  122 passed (122)`, `Tests  726 passed (726)`; `npm run typecheck`, `npx eslint .` and `npm run build` exit 0; markdownlint on the four touched docs: `Summary: 0 error(s)`. No test agent test changed.
 - **07.12.2026 09:33** Development agent (MKC-536): decisions 264 to 266, the backlog's MKC-536 entry and the runbook's eval report page section.
 - **07.12.2026 09:30** Development agent (MKC-536): regressions against the previous run of the same split and the improvement-log link (MKC-536.1) (`Tests  71 passed (71)` on the seven report test files).
 - **07.12.2026 09:30** Development agent (MKC-536): E3's metrics per operator and E6's cases as rows (MKC-536.3) (`Tests  10 failed | 61 passed (71)` on the seven report test files).
