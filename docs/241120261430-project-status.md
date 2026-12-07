@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 07.12.2026, 15:02
+**Last updated:** 07.12.2026, 15:11
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -152,7 +152,7 @@ This is the living status document. It is updated whenever a decision is made or
   - tests run selected while building: `scripts/select_tests.py` picks the changed tests and every test that depends on a changed `mkc` module; a shared file selects the full suite, docs only none; CI's `backend` job and `scripts/pre_pr.sh` run that selection (decision 279)
   - when a PR is ready for review, the coordinator adds the label `full-tests`; CI's `backend-full` job runs the whole suite on the head, on every later push while the label stays on, and on every push to `main`; the review starts only when it passed on the head (decision 280)
   - no mutation pass and no separate docs-drift pass in the build flow; the review agent checks the docs against the head; mutation passes move to MKC-572 (decision 281, replaces 162 and the drift pass of 114)
-  - MKC-572 (#572: pre-eval hardening before MKC-365: repeated full suites under load, mutation passes on the code that turns runs into numbers, coverage, smoke tests and a go/no-go) carries the review notes of MKC-538, MKC-535, MKC-537 and MKC-570 as comments
+  - MKC-572 (#572: pre-eval hardening before MKC-365: repeated full suites under load, mutation passes on the code that turns runs into numbers, coverage, smoke tests and a go/no-go) carries as comments the review notes of MKC-535, MKC-538 and MKC-570 and the flaky test from MKC-537's loaded full run
 
 ## Key documents
 
@@ -1275,7 +1275,7 @@ User choices:
 
 ## Wave 16 (coordinator issue MKC-525)
 
-- **State (07.12.2026):** five lanes at once (decision 200; the user, 07.12.2026): A2 MKC-535, F MKC-536, A MKC-537, H MKC-548 and C MKC-538, every branch cut from `main` `2699504`. Lane R (MKC-44) did not start: it runs only on the user's word. All five merged after a Fable review PASS: MKC-536 (PR #573), MKC-535 (PR #574), MKC-548 (PR #571), MKC-538 (PR #575) and MKC-537 (PR #576); their sections follow. MKC-570 (lane G, opened mid-wave) merged after three review rounds; its section follows too. Decisions 261–275 and 279–281 (272 not used; 276–278 held for MKC-44). MKC-548 needed two review rounds; the other five lane tickets passed in round 1. MKC-507 (wave 15) merged in this wave.
+- **State (07.12.2026):** five lanes at once (decision 200; the user, 07.12.2026): A2 MKC-535, F MKC-536, A MKC-537, H MKC-548 and C MKC-538, every branch cut from `main` `2699504`. Lane R (MKC-44) did not start: it runs only on the user's word. All five merged after a Fable review PASS: MKC-536 (PR #573), MKC-535 (PR #574), MKC-548 (PR #571), MKC-538 (PR #575) and MKC-537 (PR #576); their sections follow. MKC-570 (lane G, opened mid-wave) merged after three review rounds; its section follows too. Decisions 261–275 and 279–281 (272 not used; 276–278 held for MKC-44). MKC-548 needed two review rounds; the other four lane tickets passed in round 1. MKC-507 (wave 15) merged in this wave.
 - **Coordinator PR (waves 15 and 16):** PR #581 (closes #525) opened 12:25; review round 1 FAIL (comment 7480982845: `HANDOFF.md` still said no PR was open), round 2 PASS (Fable, comment 7481260666); merged 12:57 as `1111741` and deployed (`ci` run 47815137401 on `main`: `success`; `cd` run 47815137568: `backend` gate approved 13:10:04, `frontend` 13:11:28, all jobs `success`; production `/api/version` reports `1111741`, `/health` 200).
 - **Testing rules of 07.12.2026:** the user's interim rules T-1 to T-4 applied from mid-wave; MKC-570 made them AGENTS.md rules ("Where we are"). Lanes A2 and F had finished their mutation passes before them; lane A's pass was stopped; lane H had none (one check script, ruling H-16-4) and lane C none (T-1). The gates after the rules were selected gates; CI's `backend` job ran the full suite on every PR.
 - **Merge turns (decision 200 (4)):** each merge made the next open PRs conflict in design section 18 and the backlog. The coordinator merged `main` into MKC-535 (`cf347ab6`), MKC-548 (`eab66505`), MKC-538 (`d868e59e`, `7ad9024d`) and MKC-537 (`03f99b99`, `2a8bbc38`, `6e7a3faa`), and the reviewer re-checked each merge before the merge to `main`.
