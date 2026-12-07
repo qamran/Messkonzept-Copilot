@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 07.12.2026, 09:29
+**Last updated:** 07.12.2026, 09:31
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -16,13 +16,13 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-538` (`#538`), timing-sensitive tests under load (wave 16): the deadline file's busy-pool test and the Langfuse generation test must not depend on the machine's speed. The test agent's red tests are committed (see "Red tests (MKC-538)"); the development agent is building (see "Development (MKC-538)"), sub-issues #555 (MKC-538.1, the deadline tests) and #556 (MKC-538.2, the Langfuse span), both `In progress`; next: the fixes, the docs, a short mutation pass on the span fix, then the C-16-7 load proof and the gate when the coordinator grants the slot. No live call, no migration.
+- `MKC-538` (`#538`), timing-sensitive tests under load (wave 16): the deadline file's busy-pool test and the Langfuse generation test must not depend on the machine's speed. The test agent's red tests are committed (see "Red tests (MKC-538)"); the development agent is building (see "Development (MKC-538)"), sub-issues #555 (MKC-538.1, the deadline tests) and #556 (MKC-538.2, the Langfuse span), both `In progress`; the fixes and the docs are committed; next: the test agent's short mutation pass on the span fix, then the C-16-7 load proof and the gate when the coordinator grants the slot. No live call, no migration.
 
 ### Coordinator rulings (lane brief MKC-538, 07.12.2026)
 
 Wave 16 shared lane brief, copied without local paths. Coordinator issue: MKC-525 (#525) until the wave 16 coordinator issue opens. Five lanes run at the same time (A2, F, A, H, C). Lane C: MKC-538 (#538), worktree `<lanes>/lane-c`, branch `mkc-538-timing-tests` cut from `main` `2699504`, lane DB `mkc_lane_c`, decision block 273–275 (276–278 are held for lane R). Mark unused numbers of the block "not used" in design section 18. No paid model calls anywhere in this wave.
 
-#### Rules (all lanes; AGENTS.md wins on anything not said here)
+#### Rules (all lanes; AGENTS.md wins on anything not said here) (MKC-538)
 
 1. Read `AGENTS.md`, the lane file, the ticket and its comments (`gh issue view <n> -R qamran/Messkonzept-Copilot --comments`) and the design rows it names.
 2. The lane file is the only restart file the lane writes. Switch its header to the new ticket in the first commit; copy the brief's rules and the lane's rulings into it; update it in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
@@ -37,14 +37,14 @@ Wave 16 shared lane brief, copied without local paths. Coordinator issue: MKC-52
 11. Docs: plain English, short sentences. A changed decision updates design section 18 (the lane's block), the matching ADR, the runbook if behaviour it describes changes, and the backlog's entry for the ticket (its criteria synced with the amended issue).
 12. Shared files this wave: `backend/src/mkc/config.py` and `.env.example`: lane A only (MKC-537). `mkc/harness/registry.py`: lane A2 may change only the `extract_text` description text. Design section 18: append the rows at the end in number order. Everything else: only the files the lane's grants name.
 
-#### Roles and order (decision 162)
+#### Roles and order (decision 162) (MKC-538)
 
 1. Test agent: red acceptance tests for every success criterion and scope item, run and seen failing for the right reason, committed, the red head and counts recorded here. Never production code.
 2. Development agent: sub-issues only if the ticket has more than one separable item (otherwise "no sub-issues" with the reason here and in the PR body), each on the board, linked, assigned to `qamran`, `In progress`. Builds test-first until the red tests are green; changes a test agent's test only with a reason kept for the PR body. Updates docs and this file, then reports "ready for mutation" (or "ready for gate" when the lane has no mutation pass).
 3. Test agent, mutation pass: about 20 hand mutants on the new production logic; gap tests for survivors that matter; tried/killed/survived recorded here; commit.
 4. Development agent, when the coordinator grants the gate slot: docs-fresh pass; `bash scripts/pre_pr.sh` once; PR body from the template into a draft file; `python scripts/pr_docs_report.py --body <file>`; both exit 0, then push, `gh pr create` (assignee `qamran`), ticket and sub-issues to `Testing`. Then one more lane-file commit recording the push, the PR opening time (GitHub `createdAt`) and `Testing`, the docs-only gate on it, push, body update and `python scripts/pr_docs_report.py --pr <n>`. Report the PR number, head and the gate's pytest line.
 
-#### Standing rules learned in wave 14 (all lanes)
+#### Standing rules learned in wave 14 (all lanes) (MKC-538)
 
 12. No local path in any committed file or PR body. Name the board helper only as "the coordinator's board helper (scratchpad `board.sh`)". `uv sync` prints the repo folder URL-encoded: before saving a PR body run the coordinator's body scrub (scratchpad `scrub.py`) on it and make sure it prints `left: 0`.
 13. Code that scores or reports a run checks how the run ended: a run stopped by a step, cost or wall limit, or by `model_unavailable`, is never scored as if it finished; the test agent writes a red test where a limit stops the run (PR #522 F1).
@@ -92,6 +92,8 @@ Wave 16 shared lane brief, copied without local paths. Coordinator issue: MKC-52
 - MKC-538.1 fix (decision 273): no deadline test bounds the request's wall time any more. Each checks facts that hold at any machine speed: the route answered while the hanging call still hung (`Gate.ended == 0`; a route that waited on the call answers only after the hold ends), the pool's answer to each request (the `Slots` spy on `mkc.rag.answer._slots`), the calls the fakes saw (`Gate.wait_held`, bounded, after the response). `HANG` 5 s → 30 s (C-16-6: only a cap; on a busy machine the busy-pool requests together outlasted 5 s and a capped fake freed its slot). The hanging guard test uses its own 2 s deadline (`GUARD_DEADLINE`) so the worker reaches the first guard before the deadline even on a busy machine; nothing times it. The busy pool's "at once" request uses a deadline of `2 * HANG`, so waiting for a slot or for the deadline would let a hold end first. The all-calls test asserts `unavailable` and fewer guard decisions than a full search. Deadline file and its gaps file: "27 passed in 47.21s". One hand check: the route waiting on the call (`future.result()` without timeout) fails the hanging embedding test (`the route answered only after the hanging embedding ended`, `assert 1 == 0`); reverted.
 - MKC-538.2 red (C-16-5): `test_the_span_lasts_exactly_the_call_s_latency` (model, tool and retrieval records, the span build slowed by 0.05 s) asserts the exported span lasts exactly `840 * 1_000_000` ns; `test_a_span_that_does_not_record_still_ends` (tracing disabled, a `NonRecordingSpan` with no start time) guards the fix's fallback and is green before it. The Langfuse file: "4 failed, 8 passed in 1.93s" (the three new duration cases and the test agent's busy-machine test).
 - MKC-538.2 fix (decision 274): `LangfuseSink.send` ends each span at its own start time (the OpenTelemetry span's `start_time`, read through `_started_ns`) plus `latency_ms`, not at `time.time_ns()` read after the SDK built the span; a span the SDK does not record has no start time and falls back to now. The named test's bound is exact (`duration_ms == 840`). `tests/observability/`: "32 passed in 4.89s"; ruff, ruff format and mypy clean on the module.
+- Docs: design rows 273 (the deadline tests) and 274 (the span end) appended at the end of section 18; 275 not used. The backlog had no MKC-538 entry on this branch's base (the coordinator's wave 15 branch adds it): the entry is copied from that branch with the wave 16 rulings and an "As built" block, so a merge of `main` conflicts there and the coordinator keeps one copy. The three wave 16 rule headings of this file carry "(MKC-538)" so markdownlint's MD024 (duplicate headings, already failing at the red head) passes.
+- Not in scope, same flake class (question for the coordinator): `tests/rag/test_legal_reasons_deadline_gaps.py` still bounds wall time in `test_the_route_waits_the_deadline_and_no_longer` (`deadline - 0.1 <= elapsed < deadline + 0.9`, the whole request) and `test_every_accepted_search_starts_and_a_refused_one_never_runs` (`elapsed < 1.5`).
 
 ### MKC-58 (merged, PR #533, merge commit `d69bb53`)
 
