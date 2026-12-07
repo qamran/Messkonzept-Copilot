@@ -48,19 +48,28 @@ TERMS = [
     "gh pr checks",
     "test_single_migration_head",
     "worktree",
-    # MKC-309, decision 114: stale docs are caught before review
+    # MKC-309, decision 114: stale docs are caught before review (MKC-570, decision 281: no
+    # separate docs-drift pass; the review agent checks the docs against the head)
     "docs-fresh pass",
-    "docs-drift pass",
     "scripts/pr_docs_report.py",
+    # MKC-570, decisions 279 and 280: selected tests while building, the full suite on the
+    # review label and on main
+    "select_tests.py",
+    "PRE_PR_FULL=1",
+    "backend-full",
+    "full-tests",
     # MKC-396, decision 142: the faster merge loop
     "only when GitHub reports a conflict",
     "docs-only gate",
 ]
 
 # MKC-309.2: each role's bullet under "## Roles" names its own pass (case-insensitive).
+# MKC-570 (decisions 280, 281): the coordinator's docs-drift pass is gone; it adds the
+# `full-tests` label, and the review agent checks the docs against the head.
 ROLE_RULES = {
-    "- **Coordinator": "docs-drift pass",
+    "- **Coordinator": "full-tests",
     "- **Development agent": "docs-fresh pass",
+    "- **Review agent": "against the head",
 }
 
 # MKC-334, decision 131: ticket-flow step 4 named the PR-naming step. MKC-396 (decision
