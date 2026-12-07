@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 07.12.2026, 10:45
+**Last updated:** 07.12.2026, 10:46
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -16,7 +16,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-538` (`#538`), timing-sensitive tests under load (wave 16): no test may depend on the machine's speed or on how long the run is. The test agent's red tests are committed (see "Red tests (MKC-538)"); the development agent is building (see "Development (MKC-538)"), sub-issues #555 (MKC-538.1, the deadline tests, with the C-16-8 gaps-file and `found` tests and the C-16-12 guard test), #556 (MKC-538.2, the Langfuse span) and #569 (MKC-538.3, the not-yet-valid token, C-16-10); no mutation pass (T-1). C-16-11 is committed; next: the C-16-12 red test and fix, the C-16-14 load proof, the selected gate and the PR.
+- `MKC-538` (`#538`), timing-sensitive tests under load (wave 16): no test may depend on the machine's speed or on how long the run is. The test agent's red tests are committed (see "Red tests (MKC-538)"); the development agent is building (see "Development (MKC-538)"), sub-issues #555 (MKC-538.1, the deadline tests, with the C-16-8 gaps-file and `found` tests and the C-16-12 guard test), #556 (MKC-538.2, the Langfuse span) and #569 (MKC-538.3, the not-yet-valid token, C-16-10); no mutation pass (T-1). C-16-11 and the C-16-12 red test are committed; next: the C-16-12 fix, the C-16-14 load proof, the selected gate and the PR.
 
 ### Coordinator rulings (lane brief MKC-538, 07.12.2026)
 
@@ -113,6 +113,7 @@ Wave 16 shared lane brief, copied without local paths. Coordinator issue: MKC-52
 - Not in scope, same flake class (questions for the coordinator): `test_legal_reasons_deadline_gaps.py::test_a_search_that_outlives_its_deadline_stops_asking` (0.4 s guard decisions under a 0.6 s deadline, exactly 2 asked: a slow worker start leaves room for only one); the tests in other `tests/rag` files that expect `found` under the default 6 s deadline (`test_legal_reasons_api.py`, `test_legal_reasons_never_fail.py`, `test_legal_excerpt.py`, `test_why_policy.py` and others).
 - Check run on the head (both deadline files, their importers `test_why_prompt_first.py` and `test_why_prompt_first_mutation_gaps.py`, and `tests/api/test_auth.py`): "82 passed in 150.44s (0:02:30)". `ruff check .` "All checks passed!", `ruff format --check .` "791 files already formatted", `mypy` "Success: no issues found in 144 source files"; every `scripts/check_*.py` exits 0; markdownlint-cli2 0.18.1 on the backlog, the design doc and this file: "Summary: 0 error(s)"; the test files that read the changed docs: "342 passed, 2 deselected in 137.26s (0:02:17)". The two deadline files now take about 98 s (was 47 s): seven `found` wrappers each sleep 6.5 s.
 - C-16-11 (test change only): the seven `found` wrappers no longer sleep. Each records the deadline every search of its test is given (`record_deadlines`, a spy on `legal_reasons_within` in `mkc.rag.answer` and `mkc.advisor.api`) and asserts each is above `BUSY_SEARCH` (6.5 s, what a busy machine's search may take; the C-16-8 red run slowed the search by that much for real). The failed-submit test's refused calls (no search runs) now also pass `FOUND_DEADLINE`. Both deadline files: "36 passed in 56.13s" (98.49 s before). Hand check, reverted: the search-within-the-deadline test back at `"3"` fails its wrapper (`deadlines [3.0]: a busy machine outlasts them`).
+- C-16-12 red: `test_legal_reasons_deadline_gaps.py::test_the_outliving_search_test_holds_on_a_busy_machine` runs `test_a_search_that_outlives_its_deadline_stops_asking` with the search slowed by `BUSY_START` (0.3 s, before `find_legal_reasons`, inside the deadline). `-k outliv`: "1 failed, 1 passed, 16 deselected in 8.98s": only one 0.4 s guard decision fits into the 0.6 s deadline after the late start, so `wait_for(... guard.calls >= 2 ...)` is `False`.
 
 ### MKC-58 (merged, PR #533, merge commit `d69bb53`)
 

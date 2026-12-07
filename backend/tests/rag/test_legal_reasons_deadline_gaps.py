@@ -309,6 +309,26 @@ def test_a_search_that_outlives_its_deadline_stops_asking(app: WhyApp) -> None:
     assert guard.calls == 2, f"{guard.calls} guard decisions; the third came after the deadline"
 
 
+BUSY_START = 0.3
+"""MKC-538 (ruling C-16-12): how much later a busy machine's worker reaches its first guard
+decision (the session, the concepts, the retrieval), inside the deadline."""
+
+
+def test_the_outliving_search_test_holds_on_a_busy_machine(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-538 (ruling C-16-12): the test that a search past its deadline stops asking checks
+    the deadline, not how fast the worker starts. Red while it counts the guard decisions that
+    fit into the deadline after a start of unknown length."""
+    import mkc.rag.answer
+    from tests.busy_machine import run_as_test, slow_down
+
+    with monkeypatch.context() as busy:
+        slowed = slow_down(busy, mkc.rag.answer, "find_legal_reasons", BUSY_START)
+        run_as_test(test_a_search_that_outlives_its_deadline_stops_asking, request)
+    assert slowed, "the busy machine slowed the worker's start"
+
+
 # --- the worker's own session -----------------------------------------------------------------
 
 
