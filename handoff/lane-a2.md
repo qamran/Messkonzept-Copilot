@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 07.12.2026, 10:21
+**Last updated:** 07.12.2026, 10:28
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -19,7 +19,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-535` (`#535`): `In progress`, assigned to `qamran`. Red head `d1bac66` (test agent; see "Red tests (MKC-535)"). Development agent: sub-issues `#561` (MKC-535.1, items 1 and 4), `#562` (MKC-535.2, item 2), `#563` (MKC-535.3, item 3), `#564` (MKC-535.4, item 5), each linked to `#535`, assigned to `qamran`, `In progress`. Items 1 to 5 built; decisions 261 to 263. Ruling A2-16-8 (the "no set yet" line in `mkc/eval/e3.py`): built (red test, code, design row 262, backlog, runbook). Ready for mutation (the head is the commit that carries this line). Nothing pushed, no gate.
+- `MKC-535` (`#535`): `In progress`, assigned to `qamran`. Red head `d1bac66` (test agent; see "Red tests (MKC-535)"). Development agent: sub-issues `#561` (MKC-535.1, items 1 and 4), `#562` (MKC-535.2, item 2), `#563` (MKC-535.3, item 3), `#564` (MKC-535.4, item 5), each linked to `#535`, assigned to `qamran`, `In progress`. Items 1 to 5 built; decisions 261 to 263. Ruling A2-16-8 (the "no set yet" line in `mkc/eval/e3.py`): built (red test, code, design row 262, backlog, runbook). Mutation pass done (test agent, 16 mutants, see "Mutation pass (MKC-535)"); ready for the gate. Nothing pushed, no gate.
 
 ## Coordinator rulings (lane brief MKC-535, 07.12.2026)
 
@@ -96,13 +96,38 @@ Earlier questions, both answered by rulings A2-16-4 (item 3) and A2-16-5 (the wi
 1. Item 3: `tests/eval/test_e3_sets.py` (MKC-39) pins `OPERATORS == ("stromnetz-berlin", "sachsennetze")` and loads `eval/e3/<operator>.yaml` for each; there is no `new-netz.yaml`, and about 25 NEW Netz scenarios would need facts that come with MKC-365. Adding `new-netz` needs a ruling: a set file now, the repo-set tests limited to the operators with a file, or item 3 closed with a reason (then the red test changes, with the reason in the PR body).
 2. Item 4 and the wiring of item 1 need grants in `operations.py` beyond `_page_text`: A2-16-1 names only `_page_text` there, but the operator has to reach `read_region` (from `_validate`) and `_page_text` (from `read_diagram`), and a memo of the operator per document hash would sit in `DocumentOps`. Carrying the operator id on `ToolEnv` instead needs `mkc/harness/tools.py` and its construction sites (`loop.py`, `revise.py`, `drafts.py`, `api/review.py`, `e4_langgraph.py`), all outside A2-16-1. Which may the development agent change?
 
+## Mutation pass (MKC-535)
+
+Test agent, on the code head `72ead6c` (ruling A2-16-3). Each mutant applied by hand in the working tree, the relevant tests run, the file restored; none committed. Extraction mutants ran `test_new_netz_reader_lookup.py`, `test_new_netz_followups.py`, `test_new_netz_text.py`, `test_validate_draft.py`, `test_read_diagram.py`, `test_diagram_mutants.py` and `test_extract_tools.py` (baseline with the E3 files below: `162 passed in 20.88s`); E3 mutants ran `test_e3_no_set.py`, `test_e3_sets.py`, `test_e3_runner.py`, `test_e3_not_run_drafted.py` and `test_e3_cli.py`.
+
+Tried 16, killed 13, survived 3; all three killed by the gap tests in the new `backend/tests/extraction/test_new_netz_reader_mutants.py` (`3 passed in 1.13s`; `ruff check` and `ruff format --check` clean). Survivors left: none.
+
+- M1 `_reader` does not store the found operator: killed (`test_a_found_operator_is_remembered_per_document`).
+- M2 `_reader` remembers a miss: killed (`test_a_miss_is_not_remembered`).
+- M3 one memo key for every hash: killed (`test_a_miss_is_not_remembered`).
+- M4 `with_vision` drops the memo: killed (`test_a_copy_with_vision_shares_the_lookup`).
+- M5 `with_vision` copies the memo instead of sharing it: survived (the test looked up through the original first). Gap test `test_the_original_uses_what_its_copy_looked_up`: killed (`1 failed, 106 passed`).
+- M6 an unknown hash falls back to the NEW Netz reader: killed (`test_an_unknown_document_is_checked_with_berlins_reading`).
+- M7 `read_region` ignores the reader (`read_page`): killed (`test_check_draft_takes_a_new_netz_regions_codes_from_its_reader`).
+- M8 `read_region` passes no bbox to the reader (whole page): survived (every test's region holds the whole column). Gap test `test_read_region_reads_the_stated_codes_of_its_bbox_only` (the region cut left of the column has no stated code): killed (`1 failed, 104 passed`).
+- M9 `_page_text` ignores the reader: killed (`test_read_diagram_finds_no_footnote_on_a_new_netz_page`).
+- M10 `_page_text` passes no bbox to the reader: survived (same reason as M8). Gap test `test_page_text_reads_the_footnotes_of_its_bbox_only`: killed (`1 failed, 105 passed`).
+- M11 `OPERATORS` without `new-netz`: killed (`test_e3_sets.py::test_the_repo_has_one_sound_set_per_operator`).
+- M12 `run_e3`'s `operators` default `()`: killed (`test_every_configured_operator_without_a_set_is_no_set_yet`).
+- M13 `no_set` sorted instead of in the configured order: killed (same test).
+- M14 `no_set` from the operators with metrics instead of with sets: killed (`test_a_set_without_an_approved_record_stays_not_run`).
+- M15 no "no set yet" note: killed (`test_every_configured_operator_without_a_set_is_no_set_yet`).
+- M16 the report's `no_set` always empty: killed (same test).
+
+Not mutated: the `read_page` defaults of `read_region` and `_page_text` (every production caller passes the reader, so a changed default is equivalent there).
+
 ## Next steps
 
-1. Test agent: mutation pass (about 10 mutants) on the new logic (`DocumentOps._reader` and its memo, `with_vision`, `read_region`'s and `_page_text`'s reader, `OPERATORS`, and the "no set yet" logic in `mkc/eval/e3.py`: `run_e3`'s `operators` default and `no_set`, its note and the report's `no_set`).
-2. Development agent, when the coordinator grants the gate slot (after the coordinator merges `main`): docs-fresh pass, gate, push, PR, `#535` to `Testing` when the coordinator grants the gate slot.
+1. Development agent, when the coordinator grants the gate slot (after the coordinator merges `main`): docs-fresh pass (including the A2-16-9 runbook bullet in "Advisor evaluation, E3", next to "Not run operators", naming `no_set`), gate, PR body (the gap test file is new, no red test changed by the test agent), push, PR, `#535` and its sub-issues to `Testing`.
 
 ## Recent log
 
+- **07.12.2026 10:28** Test agent: mutation pass (ruling A2-16-3) on `72ead6c`: 16 tried, 13 killed, 3 survived (M5 `with_vision` copying the memo, M8 and M10 the readers given no bbox); gap tests in the new `test_new_netz_reader_mutants.py` kill all three; survivors left: none; no bug found. Next: the gate.
 - **07.12.2026 10:21** Development agent: ruling A2-16-8, docs; ready for mutation. Design row 262 names `run_e3`'s `operators`, the report's `no_set` and its note, and the new test file; backlog MKC-535: `mkc.eval.e3` in the interfaces, the "As built" line names `no_set`; runbook, NEW Netz "E3" bullet: `new-netz` under `no_set`. No existing test changed. `markdownlint-cli2@0.18.1` on the four files: `0 error(s)`; every `scripts/check_*.py` exit 0; `test_mkc56_docs.py`: `6 passed in 0.16s`.
 - **07.12.2026 10:21** Development agent: ruling A2-16-8 (`#563`), the code. `run_e3` takes `operators` (default `e3_sets.OPERATORS`) and sets `E3Result.no_set` to the configured operators no given set is for, in the configured order; `e3_report` carries `no_set` and a note `<operator>: no set yet, ...` per operator (the `.md` shows the notes). `mkc/cli.py` unchanged. `tests/eval`: `861 passed, 3 skipped in 181.45s (0:03:01)`; `mypy src`: `Success: no issues found in 144 source files`; `ruff check .`: `All checks passed!`; `ruff format --check .`: `793 files already formatted`.
 - **07.12.2026 10:17** Development agent: ruling A2-16-8 (`#563`), red first. New `tests/eval/test_e3_no_set.py`: `run_e3(..., operators=...)` defaulting to `e3_sets.OPERATORS`, `result.no_set` in the configured order, `report["no_set"]` and one "no set yet" note per operator; such an operator has no metrics, set size, cases, `not_run` or `not_run_counts` entry; a set without an approved record stays `not_run`; `mkc eval e3` (unchanged) writes the line into the JSON and the `.md`. The synthetic `musterstadt-netz` set only; the repo's `eval/e3/` is not read. Red: `6 failed in 3.00s`, on `AttributeError: 'E3Result' object has no attribute 'no_set'`, `TypeError: run_e3() got an unexpected keyword argument 'operators'` (four) and `KeyError: 'no_set'`.
