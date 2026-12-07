@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 07.12.2026, 09:49
+**Last updated:** 07.12.2026, 09:56
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-548` (`#548`), the G-17 follow-ups from PR #539 (rows 249 (5) and 250 (4)). `#548` is In progress and assigned to `qamran`. The test agent's red tests are committed, red head `38afd8f` ("Red tests (MKC-548, test agent)" below). No mutation pass (ruling H-16-4). Code and docs are done ("As built (MKC-548, development agent)" below); ready for the gate when the coordinator grants the slot.
+- `MKC-548` (`#548`), the G-17 follow-ups from PR #539 (rows 249 (5) and 250 (4)). `#548` is In progress and assigned to `qamran`. The test agent's red tests are committed, red head `38afd8f` ("Red tests (MKC-548, test agent)" below). No mutation pass (ruling H-16-4). Code and docs were done at `3ebbcf9`; a fail-open of the reader found after that is being fixed red-first ("As built (MKC-548, development agent)" below).
 - `MKC-35` (`#35`) is done: PR #518 was merged on 06.12.2026 at 18:31 (merge commit `053c821`, GitHub `mergedAt` 17:31:58Z). Its record is under "Done: MKC-35 (PR #518)" below.
 - `MKC-486` (`#486`) is done: PR #503 was merged on 06.12.2026 at 09:10 (merge commit `64a81bb`, GitHub `mergedAt` 08:10:26Z). Its record is under "Done: MKC-486 (PR #503)" below.
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
@@ -69,6 +69,7 @@ Lane rulings:
 - Docs: rows 270 (scalars, H-16-1, H-16-5, H-16-7) and 271 (tags, fail closed, H-16-2) appended at the end of design section 18, 272 marked not used; rows 249 (5) and 250 (4) point to them (before their test lists); the runbook's "CI eval gate (MKC-35)" section has the scope 3 line ("Other PRs that touch `ci.yml`"); the backlog has a `### MKC-548` entry before "Coverage check" (it had none) with the issue's criteria, the rulings and the sub-issues; the script's docstring names MKC-548. `test_docs_548.py` with `test_docs_520.py`: "11 passed in 0.16s"; markdownlint on the four changed docs: "Summary: 0 error(s)".
 - Commits over 200 lines (disclose in the PR body; `git show --stat`): `4995752` (red tests, 233 insertions, 2 deletions) and `7220397` (the reader, 258 insertions and 23 deletions with this file).
 - State: code and docs done, no mutation pass (H-16-4). Ready for the gate; the development agent does not run it or push until the coordinator grants lane H the gate slot.
+- Fail-open found after `3ebbcf9` (a review of the reader, checked with PyYAML): a plain value that starts on the line after its key (`name:` then `Eval` then `'gate`) or goes on over a line inside a flow (`{A: b` then `'c}`) has a stray quote on its continuation line; the reader took that line as structure, opened a quoted scalar at the quote and closed it on the next real quoted key, so `'if': false` after it was not refused. Red tests in `backend/tests/test_workflow_checks_548_dev.py`: "4 failed, 20 passed in 3.02s" (the gate-step and top-level refusals, and two accept cases: a next-line plain value with `? c *d &e !f`, a flow plain value over two lines with `*c 'd`; the flow refusal passes already as the stray quote never closes there, kept as a guard).
 
 ### Red tests (MKC-548, test agent)
 

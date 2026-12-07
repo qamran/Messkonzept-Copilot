@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tests.test_workflow_checks_520 import _new_problems, _replace, _with_job
+from tests.test_workflow_checks_520 import JOB, _new_problems, _replace, _with_job
 
 FRONTEND = "  frontend:\n"
 LINT_STEP = "      - run: npm run lint\n"
@@ -151,3 +151,49 @@ def test_a_tagged_quoted_key_is_refused(tmp_path: Path) -> None:
     text = _job_key('    env:\n      !!str "A": b\n')
     assert _frontend(text)["env"] == {"A": "b"}
     assert _new_problems(tmp_path, text)
+
+
+# --- a plain value that starts on the line after its key, or goes on inside a flow -----------
+# A stray quote on a continuation line is text. A reader that took that line as structure
+# would open a quoted scalar there and close it on the next real quoted key, so it would never
+# see that key (found after the first build; red first).
+
+GATE_NAME = "      - name: Eval gate\n"
+
+
+def test_a_quoted_key_after_a_next_line_plain_value_with_a_quote_is_refused(
+    tmp_path: Path,
+) -> None:
+    text = _replace(
+        _with_job(),
+        GATE_NAME,
+        "      - name:\n          Eval\n          'gate\n        'if': false\n",
+    )
+    steps = yaml.safe_load(text)["jobs"][JOB]["steps"]
+    assert any(s.get("name") == "Eval 'gate" and s.get("if") is False for s in steps)
+    assert _new_problems(tmp_path, text)
+
+
+def test_a_top_level_quoted_key_after_a_next_line_plain_value_is_refused(tmp_path: Path) -> None:
+    top = "env:\n  NOTE:\n    a\n    'b\n'defaults':\n  run:\n    shell: sh\n"
+    text = _replace(_with_job(), "\njobs:\n", f"\n{top}\njobs:\n")
+    assert yaml.safe_load(text)["defaults"] == {"run": {"shell": "sh"}}
+    assert _new_problems(tmp_path, text)
+
+
+def test_a_quoted_key_after_a_flow_plain_value_over_two_lines_is_refused(tmp_path: Path) -> None:
+    text = _job_key("    env: {A: b\n      'c}\n    'if': false\n")
+    assert _frontend(text)["env"] == {"A": "b 'c"} and _frontend(text)["if"] is False
+    assert _new_problems(tmp_path, text)
+
+
+def test_a_next_line_plain_value_with_key_like_text_is_accepted(tmp_path: Path) -> None:
+    text = _job_key("    env:\n      A:\n        b\n        ? c *d &e !f\n")
+    assert _frontend(text)["env"] == {"A": "b ? c *d &e !f"}
+    assert _new_problems(tmp_path, text) == []
+
+
+def test_a_flow_plain_value_over_two_lines_is_accepted(tmp_path: Path) -> None:
+    text = _job_key("    env: {A: b\n      *c 'd}\n")
+    assert _frontend(text)["env"] == {"A": "b *c 'd"}
+    assert _new_problems(tmp_path, text) == []
