@@ -62,13 +62,18 @@ RUNTIME_FROM = re.compile(r"^FROM\s+.*\s+AS\s+runtime\s*$", re.I | re.M)
 # (`--help` and `--version` print and exit). Matched by the name before any `=`.
 SIMULATE_FLAGS = {"--dry-run", "-s", "--simulate", "--just-print", "--no-act", "--recon",
                   "-d", "--download-only", "--print-uris", "--assume-no", "--no-download",
-                  "--trivial-only", "-h", "--help", "-v", "--version"}
+                  "--trivial-only", "-h", "--help", "-v", "--version",
+                  # MKC-507 (G-20): the `download` option itself (any sense, any value) and
+                  # `--fix-missing` / `-m` / `--ignore-missing`, which with no download make the
+                  # upgrade a silent no-op. Fail closed.
+                  "--download", "--fix-missing", "-m", "--ignore-missing"}
 # apt-get options that take the next word as their value (`-o X`, `--option X`).
 VALUE_OPTIONS = {"-o", "--option", "-c", "--config-file", "-t", "--target-release",
                  "--default-release", "-a", "--host-architecture"}
 # A `-o` setting that can make the run install nothing, refused whatever its value.
 NO_INSTALL_SETTINGS = {"apt::get::simulate", "apt::get::download-only", "apt::get::assume-no",
-                       "apt::get::trivial-only", "apt::get::download", "apt::get::print-uris"}
+                       "apt::get::trivial-only", "apt::get::download", "apt::get::print-uris",
+                       "apt::get::fix-missing"}
 UPGRADES = {"upgrade", "dist-upgrade", "full-upgrade"}
 # MKC-507: a plain shell assignment `NAME=value` before the upgrade (or after `env`).
 ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
@@ -182,8 +187,9 @@ def _refused_flag(flag: str) -> bool:
     # option may be a short letter (`--yes-s` is `-s`). The sense is whatever comes before the
     # first dash (`with`, `enable`, `yes`, `true`, `on`, `1`, ... and the negating `no`,
     # `without`, `disable`, `false`, `off`, `0`), so any word there on a refused flag is
-    # refused, the negating ones too (`--no-simulate`): fail closed.
-    prefix = re.match(r"--[^-]+-(.+)$", name)
+    # refused, the negating ones too (`--no-simulate`): fail closed. The word may be empty
+    # (G-19): apt skips to the first dash after `--`, so `---s` is `-s`.
+    prefix = re.match(r"--[^-]*-(.+)$", name)
     return bool(prefix) and bool({f"--{prefix[1]}", f"-{prefix[1]}"} & SIMULATE_FLAGS)
 
 
