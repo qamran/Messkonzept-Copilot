@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 16: MKC-570 light CI and local tests; MKC-507, MKC-520, MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 12:42
+**Last updated:** 07.12.2026, 12:45
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -92,6 +92,7 @@ Red run (test agent, 07.12.2026; red commits `d22cba21`, `9ee210d6`, `b4a1b2c3`,
 
 ## Recent log (MKC-570)
 
+- **07.12.2026 12:45** Development agent: the gate (MKC-570.3): `pre_pr.sh` runs the selector (step "backend: select tests", its summary line in the log; tier B behind `--tier-b`; `PRE_PR_FULL=1` the full suite; a docs-only gate carries the selector line), `check_pre_pr.py` (CI's selected-tests steps exempt; the selector and `PRE_PR_FULL` required; `backend-full` commands copied), `pr_docs_report.py` (the mark; G-570-4 merge head), the `PRE_PR_FULL` trap in `tests/test_pre_pr.py`. The 8 selected modules plus `test_workflow_checks_570.py`: `335 passed, 7 deselected in 516.85s (0:08:36)`.
 - **07.12.2026 12:42** Development agent: design rows 279–281 (selected tests; `backend-full` and the label; no mutation or drift pass) with back-pointers in rows 114 and 162, the ADR 005 amendment, the runbook section "Selected tests and the full suite (MKC-570)" and the backlog's `### MKC-570` entry. Every `scripts/check_*.py` exits 0; markdownlint 0 errors on the changed files.
 - **07.12.2026 12:42** Development agent: AGENTS.md (roles, ticket flow steps 4 and 5, "Tests first", Pipelining and "Agents per lane", merge queue, the review checklist: no mutation pass, no separate docs-drift pass, the `full-tests` label, `backend-full` green on the head) and `check_agents.py` (the drift-pass term replaced, G-570-9). `test_docs_570.py`, `test_check_agents_570.py`, `test_agents_hook_and_pr_step.py`, `test_merge_loop_rules.py`: `60 passed`.
 - **07.12.2026 12:37** Development agent: red test for the `check_agents.py` term swap (G-570-9, `test_check_agents_570.py`): `3 failed, 1 passed` (no drift-pass term; the review agent checks the docs against the head; the coordinator adds `full-tests`). The gate work (MKC-570.3) is in the tree, its tests running.

@@ -14,7 +14,14 @@ Checks, for the non-merge commits in BASE..HEAD:
   `--pr N`, a body `gh` can't read is a failure, never a skip, MKC-334.1):
   - it names the head commit and every non-merge commit of the branch (7-character sha);
   - every pytest summary line in it (`=== 2420 passed, 5 skipped ... in 225.42s ===`)
-    carries the counts of the gate run on the head (the summary file `pre_pr.sh` writes).
+    carries the counts of the gate run on the head (the summary file `pre_pr.sh` writes);
+  - MKC-570: when the gate ran only the selected tests, its log has the selector's line
+    (`select_tests: selected <n> test modules: <reason>`); the summary keeps it as
+    `select`, and the body must carry it as printed (the mark). With 0 selected the gate
+    has no pytest line, and the body needs none;
+  - MKC-570 (ruling G-570-4): when HEAD is the coordinator's merge of `main` whose first
+    parent is the branch's last non-merge commit, the body may name that commit as the
+    head, and a gate summary of that commit counts.
 - **Restart file** (`handoff/lane-*.md` the branch changed, else `HANDOFF.md`), when the
   branch changed a non-Markdown file:
   - the last commit that changed it is not older than the last commit that changed a
@@ -69,6 +76,8 @@ STAMP = re.compile(r"^\*\*Last updated:\*\* (\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2})",
 STAMP_SLACK = timedelta(minutes=10)  # decision 131: `date`, then the commit
 LOG_ENTRY = re.compile(r"^- \*\*(\d{2}\.\d{2}\.\d{4} \d{2}:\d{2})\*\*")
 CARRIED = re.compile(r"^pytest carried forward from the green gate at ([0-9a-f]{7,40})\s*$", re.M)
+# MKC-570: the selector's summary line, the mark of a gate that ran only the selected tests.
+SELECTED = re.compile(r"^select_tests: selected (\d+) test modules?\b.*$", re.M)
 LANE_FILE = re.compile(r"handoff/lane-[\w-]+\.md")
 
 
@@ -99,6 +108,10 @@ def write_summary(log: Path, summary: Path) -> None:
     if carried:  # MKC-396: a docs-only gate carries the last green gate's line forward
         data["carried_from"] = carried.group(1)
         note = f" (carried from {carried.group(1)[:7]}, docs only since)"
+    marks = [m.group(0).strip() for m in SELECTED.finditer(text.replace("\r", ""))]
+    if marks:  # MKC-570: a selected run; the body carries the selector's line as the mark
+        data["select"] = marks[-1]
+        note += f"; {marks[-1]}"
     summary.write_text(json.dumps(data), encoding="utf-8")
     print(f"gate summary: head {head[:7]}, pytest {data['pytest']}{note}")
 
@@ -152,20 +165,38 @@ def open_pr_body(pr: int) -> tuple[str | None, str | None]:
     return body, None
 
 
+def heads(shas: list[str]) -> list[str]:
+    """HEAD, and (MKC-570, ruling G-570-4) when HEAD is the coordinator's merge of `main`
+    whose first parent is the branch's last non-merge commit, that commit too: the body
+    and the gate summary may name it."""
+    head, *parents = git("rev-list", "--parents", "-n", "1", "HEAD").split()
+    if len(parents) > 1 and shas and parents[0] == shas[-1]:
+        return [head, parents[0]]
+    return [head]
+
+
 def body_problems(body: str, shas: list[str], summary: Path) -> list[str]:
     found: list[str] = []
-    head = git("rev-parse", "HEAD").strip()
-    if head[:7] not in body:
-        found.append(f"PR body: does not name the head commit {head[:7]}")
+    named = heads(shas)
+    head = named[0]
+    if not any(h[:7] in body for h in named):
+        also = f" (or the last branch commit {named[1][:7]})" if len(named) > 1 else ""
+        found.append(f"PR body: does not name the head commit {head[:7]}{also}")
     found += [f"PR body: does not list the branch commit {s[:7]}" for s in shas if s[:7] not in body]
     lines = pytest_counts(body)
     try:
         data = json.loads(summary.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         data = {}
-    if data.get("head") != head:
+    mark = data.get("select")
+    if data.get("head") not in named:
         found.append(f"no gate summary for the head {head[:7]}: run bash scripts/pre_pr.sh")
-    elif not lines:
+        return found
+    if mark and mark not in body:
+        found.append(f"PR body: the gate ran the selected tests; carry its line '{mark}' "
+                     "(select_tests: the mark of a selected run)")
+    none_selected = bool(mark) and re.match(r"select_tests: selected 0 test", mark) is not None
+    if not lines and not (none_selected and data.get("pytest") is None):
         found.append("PR body: no pytest summary line (copy it from the gate's output)")
     else:
         found += [
