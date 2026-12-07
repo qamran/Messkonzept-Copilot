@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 05:30
+**Last updated:** 07.12.2026, 05:51
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -67,6 +67,14 @@ Coordinator answers to the development agent (07.12.2026, after head `67ae7948`)
 - D-57-16. Granted: the MKC-49 runbook line ("Load the two laws with `--source` until then") made complete.
 - D-57-17. The three BNetzA sources not loading is pre-existing; the coordinator notes it for MKC-365's corpus load; the runbook's statement stays.
 
+Coordinator rulings after review round 1 (07.12.2026; PR #547 comment 7472119206):
+
+- D-57-18 (finding 1). The law-name match after the reference is a whole word too ("§ 3 EEG-Umlage" and "§ 14a EnWG-Novelle" stay bare), so row 256 (1) is true; tests for those.
+- D-57-19 (finding 2 and note 2). Every error while fetching or parsing a source names it: any `httpx.HTTPError` (incl. `DecodingError`) and a malformed URL's `ValueError` become a `CorpusFetchError` with the source id, so `mkc corpus load` prints its "nothing written" line instead of a traceback.
+- D-57-20 (note 1). Refuse userinfo and a non-default port on a listed host, also as a redirect target, as the operator fetcher does (decision 78).
+- D-57-21 (notes 4, 7). Add the reviewer's other bare forms to row 256's limits; in the lane file, strike or clearly mark the old lines that list `eeg-3` as chosen.
+- This adds production logic: the test agent runs a short mutation pass (about 8) before the push; the gate slot comes after lane A.
+
 ### Sub-issues (MKC-57, development agent)
 
 Three separable items, all assigned to `qamran`, on the board `In progress`, linked to `#57`: `MKC-57.1` (`#541`), the sources, layouts and fetch errors (D-57-2, D-57-3, D-57-9, D-57-10, D-57-12); `MKC-57.2` (`#542`), a law name scopes the paragraph reference (D-57-11); `MKC-57.3` (`#543`), the licence notes, the decision rows and `rerank_strict`'s docstring (D-57-4, D-57-5, D-57-8).
@@ -78,7 +86,7 @@ Note (development agent): ruling D-57-12 supersedes the lines below that list `e
 Checked on 07.12.2026 with WebSearch and WebFetch; nothing was downloaded into the repo.
 
 - **Chosen: EEG passages from gesetze-im-internet.de**, one source per paragraph page, as `enwg-14a` (the same host, layout `law` and fetch path as EnWG and MsbG):
-  - `eeg-3`: § 3 Begriffsbestimmungen. One text with a definitions list 1 to 51, some numbers lettered (3a, 7a, …), about 16,000 characters, no numbered Absätze.
+  - ~~`eeg-3`: § 3 Begriffsbestimmungen. One text with a definitions list 1 to 51, some numbers lettered (3a, 7a, …), about 16,000 characters, no numbered Absätze.~~ **Left out by ruling D-57-12** (its quoted terms do not fit decision 193).
   - `eeg-9`: § 9 Technische Vorgaben. Absätze (1), (2), (2a), (3) to (5), (6) and (7) "(weggefallen)", (8); numbered lists inside.
   - `eeg-10a`: § 10a Messstellenbetrieb; Übergangsregelung für Steckersolargeräte. Absätze (1) to (3).
   - `eeg-21`: § 21 Einspeisevergütung und Mieterstromzuschlag. Absätze (1) to (4).
@@ -96,7 +104,7 @@ Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_
 
 Four commits: `cfa7556` (sources; 225 insertions: over 200 lines, to be disclosed in the PR body), `4cd9ce5` (fetch; 233 insertions: over 200 lines, to be disclosed), `01c43e9` (load), then the red head (docs and this record).
 
-- `backend/tests/rag/test_corpus_57_sources.py` (D-57-2, D-57-3; 25 tests, 13 red). Red: each of `eeg-3`, `eeg-9`, `eeg-10a`, `eeg-21`, `eeg-21b`, `eeg-24`, `eeg-48` is in the file with its `https://www.gesetze-im-internet.de/eeg_2014/__<n>.html` URL, `law`, `official`, `layout: law`, a title naming "EEG" and the paragraph (7); `load_sources` returns them with `layout == "law"` (1); every entry states its layout (`law` for a law, `sections` otherwise) (1); every URL's host is on `ALLOWED_HOSTS`, which holds `www.gesetze-im-internet.de` (1) and no BDEW host (1); an entry without `layout` takes its type's (1); a stated layout is kept and used by `layout_for` (1). Green guards: no BDEW or edi@energy source in the file (1); the six sources before MKC-57 unchanged field by field (6); their chunking layout unchanged (1); an unknown layout (`pdf`, `Law`, empty, `html`) refused (4; green today only because `layout` is an unknown key).
+- `backend/tests/rag/test_corpus_57_sources.py` (D-57-2, D-57-3; 25 tests, 13 red). Red: each of ~~`eeg-3`~~ (left out by ruling D-57-12), `eeg-9`, `eeg-10a`, `eeg-21`, `eeg-21b`, `eeg-24`, `eeg-48` is in the file with its `https://www.gesetze-im-internet.de/eeg_2014/__<n>.html` URL, `law`, `official`, `layout: law`, a title naming "EEG" and the paragraph (7); `load_sources` returns them with `layout == "law"` (1); every entry states its layout (`law` for a law, `sections` otherwise) (1); every URL's host is on `ALLOWED_HOSTS`, which holds `www.gesetze-im-internet.de` (1) and no BDEW host (1); an entry without `layout` takes its type's (1); a stated layout is kept and used by `layout_for` (1). Green guards: no BDEW or edi@energy source in the file (1); the six sources before MKC-57 unchanged field by field (6); their chunking layout unchanged (1); an unknown layout (`pdf`, `Law`, empty, `html`) refused (4; green today only because `layout` is an unknown key).
 - `backend/tests/rag/test_corpus_57_fetch.py` (D-57-3; 11 tests, 10 red). Red: synthetic pages shaped like EEG § 9 (lettered Absatz `(2a)`, `(6) (weggefallen)`, a list), § 24 (an unnumbered Absatz between (2) and (3)) and § 3 (one definitions list, no Absatz number), fetched with the committed source over a fake transport and chunked with `layout_for`, give `§ 9 Abs. 1`, `§ 9 Abs. 2`, `§ 9 Abs. 2a`, `§ 9 Abs. 6`; `§ 24 Abs. 1` to `3`; `§ 3`, each chunk starting with the heading line and carrying the source id (3), the unnumbered Absatz stays in `§ 24 Abs. 2` and "§ 9 Absatz 1" in a sentence is no boundary (1), the definitions paragraph is one chunk with every definition (1) (red only because the entries are missing; the chunker already does this); an unlisted host is refused with a `CorpusFetchError` naming the source and no request sent (1); an HTTP 404 (1), a page with no paragraphs (1) and a transport error (`httpx.ConnectError`, `httpx.ReadTimeout`) (2) each give a `CorpusFetchError` naming the source id. Green guard: an allow-listed host is fetched (1).
 - `backend/tests/rag/test_corpus_57_load.py` (D-57-3; 7 tests, 6 red). `mkc corpus load` over the real `http_fetcher` with a fake transport and the fake embedder. Red: a failed `eeg-10a` (no paragraphs, HTTP 500, a connection error) exits 1, the output names `eeg-10a` and says "nothing written", no row is stored (3); a failed reload of `eeg-10a` exits 1, names it, and the earlier copy stays (3). Green guard: `eeg-10a` loads with `§ 10a Abs. 1` to `3` (1).
 - `backend/tests/rag/test_corpus_57_docs.py` (D-57-4, D-57-5; 12 tests, 11 red). Red: a runbook section whose level-two heading names MKC-57 names every source id of the file in backticks (6 today, one per source; the EEG ids join once they are in the file), names the seven EEG ids (1), the terms page `https://www.gesetze-im-internet.de/hinweise.html` and "chunks and citations" (1), BDEW and edi@energy (1); ADR 004 names MKC-57 (1); `rerank_strict`'s docstring says "Raises the call's error", not "Raises the call's `ModelError`" (1). Green guard: `rerank_strict` raises a `RuntimeError` of the call as it is (1).
@@ -107,7 +115,7 @@ Four commits: `cfa7556` (sources; 225 insertions: over 200 lines, to be disclose
 - `http_fetcher()(source)` refuses a host off `ALLOWED_HOSTS` with a `CorpusFetchError` before any request. Every `CorpusFetchError` it raises names `source.id`; an `httpx.TransportError` becomes one.
 - `mkc corpus load`: a failed source exits 1, its output names the source id and contains "nothing written"; one transaction, so an earlier copy stays.
 - An entry may state `layout: law | sections`; `CorpusSource.layout` carries it; without it, a law is `law` and any other type `sections`; any other value is a `CorpusSourceError`. Every committed entry states it. `mkc.rag.loader.layout_for(source)` returns `source.layout`.
-- The EEG source ids, URLs and the `law` layout as listed under "Source findings (MKC-57, test agent)". Titles name "EEG" and the paragraph; the version text is free.
+- The EEG source ids, URLs and the `law` layout as listed under "Source findings (MKC-57, test agent)". Titles name "EEG" and the paragraph; the version text is free. Superseded for `eeg-3`: left out by ruling D-57-12.
 - The runbook section: a level-two heading naming `MKC-57`, the ids in backticks, the terms URL, "chunks and citations", "BDEW" and "edi@energy".
 - Not pinned: whether a failed source stops the whole run or is skipped (today one transaction; the tests only pin that nothing of the failed source is stored and an earlier copy stays); the design rows from 255 and the backlog entry (the development agent's).
 
@@ -843,10 +851,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-57: PR #547 is open (`Testing`); next CI, the coordinator's docs-drift pass and the Fable review; findings go back to the development agent.
+1. MKC-57: review round 1 fixes (rulings D-57-18 to D-57-21), test-first; then the test agent's short mutation pass (about 8); then the gate (slot after lane A), push, body update, review round 2.
 
 ## Recent log
 
+- **07.12.2026 05:51** Development agent: MKC-57: review round 1 FAIL (PR #547 comment 7472119206; `#57` back to `In progress`); rulings D-57-18 to D-57-21 copied; the old lines listing `eeg-3` as chosen struck. Red tests `backend/tests/rag/test_corpus_57_review_fixes.py` (D-57-18 to D-57-20): `14 failed, 8 passed`. Next: the fixes.
 - **07.12.2026 05:30** Development agent: MKC-57: the coordinator's docs-drift pass on PR #547 found one line: design row 79 lacked the full stop before "Extended by decision 256"; fixed (text only). Next: the docs-only gate, push, body update, `--pr`.
 - **07.12.2026 05:27** Development agent: MKC-57: the docs-only gate on `cf72f01` passed (pytest carried from `41b7aba`); the PR body checked with `--body` (exit 0; scrub `left: 0`); pushed; PR #547 opened 07.12.2026 05:27 (GitHub `createdAt` 2026-12-07T04:27:03Z), assignee `qamran`, `Closes #57`; `#57` and `#541` to `#543` to `Testing`; `pr_docs_report.py --pr 547`: exit 0. Next: CI, the coordinator's docs-drift pass, the review.
 - **07.12.2026 05:25** Development agent: MKC-57: the full gate `bash scripts/pre_pr.sh` on `41b7aba`: the first run failed (exit 1) on one timing check, `tests/observability/test_langfuse.py::test_model_call_is_a_generation_in_the_run_s_trace` (`assert 855.6641 < 850`, a span's wall-clock duration; not this branch's code; the file then gave `7 passed` three times alone): `1 failed, 4953 passed, 10 skipped, 32 deselected, 7 warnings`. The second run on the same head passed (exit 0): `4954 passed, 10 skipped, 32 deselected, 7 warnings in 837.78s (0:13:57)`. Commits over 200 lines (the gate's count): `cfa7556` (227) and `4cd9ce5` (234), both the test agent's red tests. Next: the docs-only gate on this record, the PR body checked with `--body`, push, PR, `Testing`.
