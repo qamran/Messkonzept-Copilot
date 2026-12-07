@@ -61,6 +61,7 @@ Lane rulings:
 
 - Sub-issues (two separable items): `MKC-548.1` (`#567`, scope 1: no scalar value read as keys) and `MKC-548.2` (`#568`, scope 2: tagged keys; with the scope 3 runbook line). Both linked to `#548`, assigned to `qamran`, In progress.
 - Red tests of the development agent (rulings H-16-5, H-16-6): `backend/tests/test_workflow_checks_548_dev.py` ("10 failed, 9 passed in 1.76s": the `echo '{"a":1}'` one-liner and other one-line plain values, a plain value continued on a deeper line, a quoted value over several lines, a quoted value with `, !b` in a flow mapping, a block scalar sequence entry, a block with an indentation indicator, a tag on a value and a tagged quoted key; the guards that pass are a fake `b: |` header inside a quoted value, a doubled single quote, a quoted key on a later line of a flow mapping, an alias after a comma, a key after a block sequence entry and after a `|2` block) and `backend/tests/test_docs_548.py` ("5 failed in 0.30s": rows 270, 271, 272, the pointers in rows 249 and 250, the runbook line).
+- Changed test of an earlier ticket (ruling H-16-7; reason for the PR body): `_gate_defaults` in `backend/tests/test_workflow_checks_520_r2.py` replaced the first `defaults: run: working-directory: backend` block in `ci.yml`, which is the `backend` job's (line 44), not the gate job's; its cases passed only because G-17 read the whole file. It now changes the gate job's own block through `_gate_variant` (as `test_workflow_checks_548_refuse.py` does): "18 passed in 1.75s".
 
 ### Red tests (MKC-548, test agent)
 
