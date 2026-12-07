@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 07.12.2026, 09:16
+**Last updated:** 07.12.2026, 09:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -19,7 +19,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-535` (`#535`): `In progress`, assigned to `qamran`. Test agent: red acceptance tests written (see "Red tests (MKC-535)"); red head recorded in the log. Next: the development agent.
+- `MKC-535` (`#535`): `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `1de45a0` (see "Red tests (MKC-535)"); red run `6 failed, 196 passed`. Next: the development agent.
 
 ## Coordinator rulings (lane brief MKC-535, 07.12.2026)
 
@@ -90,6 +90,7 @@ Red run, the new file plus the neighbouring suites (`test_new_netz*.py`, `test_v
 
 ## Recent log
 
+- **07.12.2026 09:17** Test agent: red head `1de45a0` recorded (red tests and lane file in one commit, 345 lines added: over 200, to disclose in the PR body). Stopped; the development agent is next. Nothing pushed.
 - **07.12.2026 09:16** Test agent: header switched to MKC-535 (branch `mkc-535-new-netz-followups` from `main` `2699504`), the lane brief's rules and rulings A2-16-1 to A2-16-3 copied, MKC-56 moved to Done (PR #534 merged as `98ef66b`, 07.12.2026 02:04). Red tests `test_new_netz_followups.py`: `6 failed, 196 passed in 76.33s (0:01:16)` with the neighbouring suites; only the new red tests fail. Two questions for the coordinator (items 3 and 4).
 - **07.12.2026 01:41** Development agent: docs-only gate at `c283407`: exit 0, `pre-PR gate: all steps passed` (pytest carried from `ec7f06e`). Body checked with `pr_docs_report.py --body` (exit 0) and the body scrub (`left: 0`). Pushed `mkc-56-new-netz` at `c283407`; PR opened (createdAt `2026-12-07T00:40:37Z`, 01:40 CET), assignee `qamran`, `Closes #56`; `#56` to `Testing` with the coordinator's board helper. Next: this commit's docs-only gate, push, body update, `--pr` check.
 - **07.12.2026 01:38** Development agent: `scripts/pre_pr.sh` at `ec7f06e` (after the merge of `main`), first run: exit 1, `pre-PR gate FAILED: backend: pytest`, `1 failed, 4773 passed, 7 skipped, 32 deselected, 7 warnings in 834.16s (0:13:54)`; the failure `tests/observability/test_langfuse.py::test_model_call_is_a_generation_in_the_run_s_trace` (`assert 855.7353 < 850`, a span-duration bound, under load from the other lanes); alone it gave `7 passed in 0.86s` three times. Second run, unchanged tree: exit 0, `pre-PR gate: all steps passed`, pytest `4774 passed, 7 skipped, 32 deselected, 7 warnings in 815.44s (0:13:35)`; 14 commits in `origin/main..HEAD`, over 200 lines `2dec9cd` (354), `00dc634` (495), `4275a67` (271), `1bbf957` (280). Next: docs-only gate on this commit, push, PR (`Closes #56`), `#56` to `Testing`.
