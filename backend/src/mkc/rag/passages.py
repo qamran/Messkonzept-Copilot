@@ -32,7 +32,7 @@ class QuotedPassage(BaseModel):
     excerpt: str
     """MKC-394 (decision 191): the sentences that best match the query the passage was found
     with, at most `mkc.rag.excerpt.MAX_EXCERPT_CHARS` characters; `quote` itself when that
-    fits."""
+    fits; `""` when `quote` is blank (empty or whitespace only; MKC-490, decision 210)."""
     guard: Guard
 
 

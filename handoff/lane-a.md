@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 04:52
+**Last updated:** 07.12.2026, 04:53
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -1090,6 +1090,7 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 
 ## Recent log
 
+- **07.12.2026 04:53** Development agent (MKC-508.3): `mkc.rag.chunking.is_heading(line)` added (the chunker's heading rule, public; the chunker's own block code unchanged, ruling A-508-3); `excerpt.py` imports it and no private name; `_is_end`'s docstring and row 212 (1) say the stretches share at most a bounded part (review note 1); `QuotedPassage.excerpt` names a blank quote (`""`); row 211 points to MKC-508 (ruling A-508-10). `tests/rag` `-k "excerpt or chunk"`: `113 passed, 366 deselected`. Next: the docs (rows 258–260, back-pointers on 204 and 205, the runbook, the backlog).
 - **07.12.2026 04:52** Development agent (MKC-508.2): `_released_on_error` keeps the original error when the release fails (an `Exception` from `_sessions()` or `release_lease`): the release's error goes to stderr and onto the original as a note, then the original is raised again. `tests/test_cli_release_error_508.py` with the inline-lease, resume-lease and MKC-487 resume tests: `49 passed`. Next: the excerpt (MKC-508.3).
 - **07.12.2026 04:51** Development agent (MKC-508.1): `report.py` built (items 1, 2 and 4): `_remove_placed` tries a held placed file 3 times (0.2 s apart), then leaves it and logs a WARNING naming it; `_place` removes nothing once the last file (the `.json`) is linked to our temporary (`os.path.samefile`); `_remove_stale` removes the suite's temporaries of this write's endings older than `STALE_TEMP_SECONDS` (one hour). The report tests (`-k report` under `tests/eval`): `4 failed, 107 passed, 3 skipped`, the 4 being the docs checks. Next: the CLI release (MKC-508.2).
 - **07.12.2026 04:50** Development agent (MKC-508): rulings A-508-6 to A-508-10 copied; sub-issues MKC-508.1 (#544), MKC-508.2 (#545), MKC-508.3 (#546) created, linked to #508, assigned to `qamran`, `In progress`; own red tests for the rulings (`test_report_rulings_508.py`): `6 failed, 2 passed`. Next: the build.

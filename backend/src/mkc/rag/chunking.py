@@ -54,6 +54,15 @@ class _Block:
     lines: list[str]
 
 
+def is_heading(line: str) -> bool:
+    """Whether `line` has a chunk heading's shape: a `law` paragraph heading (`§ 9 ...`,
+    `§§ 7 bis 9 ...`) or a `sections` heading (`2.1 ...`) of at most `_SECTION_MAX_LINE`
+    characters, the patterns the chunker splits on (MKC-508; used by `mkc.rag.excerpt`)."""
+    if _PARAGRAPH.match(line):
+        return True
+    return len(line) <= _SECTION_MAX_LINE and _SECTION.match(line) is not None
+
+
 def _clean(line: str) -> str:
     return " ".join(line.split())
 
