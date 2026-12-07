@@ -20,7 +20,7 @@ PINS = [
     ("**Restart files.**", "decision 282"),
     ("- **Coordinator", "docs-only PR"),
     ("- **Review agent", "docs-only PR"),
-    ("5. When the PR", "docs-only PR"),
+    ("5. When a code PR", "docs-only PR"),
     ("- **The coordinator's own changes**", "docs-only PR"),
     ("- **The coordinator's own changes**", "no review agent"),
 ]

@@ -81,9 +81,14 @@ STEP_4_GONE = "PR #<n>"
 # MKC-396, decision 142: each bullet (by its start) names its rule (case-sensitive).
 BULLET_RULES = {
     "- **Merge queue:**": ["only when GitHub reports a conflict", "migration", "uv.lock"],
-    "- **Coordinator": ["`ci` run on `main`"],
+    "- **Coordinator": ["`ci` run on `main`", "docs-only PR"],
     "  - Status doc": ["coordinator only", "Lanes never edit the status doc"],
     "- [ ] **Docs updated:**": ["touches no status-doc line"],
+    # MKC-585, decision 282: HANDOFF.md outside git; docs-only PRs get no label and no review
+    "**Restart files.**": ["internal/HANDOFF.md", "decision 282"],
+    "- **Review agent": ["docs-only PR"],
+    "5. When a code PR": ["docs-only PR"],
+    "- **The coordinator's own changes**": ["docs-only PR", "no review agent"],
 }
 
 # MKC-334, decision 131 (5): the installed commit-msg hook is a hand-written shell hook; an
