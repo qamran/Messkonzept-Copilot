@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 07.12.2026, 09:20
+**Last updated:** 07.12.2026, 09:21
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -19,7 +19,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-535` (`#535`): `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, guards strengthened after a self-check (see "Red tests (MKC-535)"); the red head is recorded in the log. Next: the development agent.
+- `MKC-535` (`#535`): `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `d1bac66` (red tests in `1de45a0` and `d1bac66`; see "Red tests (MKC-535)"); red run `6 failed, 197 passed`. Next: the development agent.
 
 ## Coordinator rulings (lane brief MKC-535, 07.12.2026)
 
@@ -93,6 +93,7 @@ Red run, the new file plus the neighbouring suites (`test_new_netz*.py`, `test_v
 
 ## Recent log
 
+- **07.12.2026 09:21** Test agent: red head `d1bac66` recorded. Commits: `1de45a0` (345 lines added: over 200, to disclose in the PR body), `92af374`, `d1bac66`. Stopped; the development agent is next, after the coordinator's answers to the two questions. Nothing pushed.
 - **07.12.2026 09:20** Test agent: self-check of the red tests. The label guard used `Z1`, which the column's formula also prints; it now uses `Z 5`, printed only in the diagram. New guard: `read_diagram` on the `new-netz` document still backs an unlabelled inverter without a marker by the page text. Simulated switches (scratch plugins, nothing committed): the three item 1 red tests pass with the readers' codes and footnotes dropped; the two guards fail with the text cut to the NEW Netz fields. Red run with the neighbouring suites: `6 failed, 197 passed in 22.89s`. PR #534's review verdict checked: `verdict: PASS`.
 - **07.12.2026 09:17** Test agent: red head `1de45a0` recorded (red tests and lane file in one commit, 345 lines added: over 200, to disclose in the PR body). Stopped; the development agent is next. Nothing pushed.
 - **07.12.2026 09:16** Test agent: header switched to MKC-535 (branch `mkc-535-new-netz-followups` from `main` `2699504`), the lane brief's rules and rulings A2-16-1 to A2-16-3 copied, MKC-56 moved to Done (PR #534 merged as `98ef66b`, 07.12.2026 02:04). Red tests `test_new_netz_followups.py`: `6 failed, 196 passed in 76.33s (0:01:16)` with the neighbouring suites; only the new red tests fail. Two questions for the coordinator (items 3 and 4).
