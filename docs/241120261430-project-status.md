@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 07.12.2026, 12:17
+**Last updated:** 07.12.2026, 12:24
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -1331,7 +1331,7 @@ User choices:
 
 ## Empty data-path settings (MKC-537)
 
-- **State (07.12.2026):** done (lane A, wave 16): PR #576 merged 12:07 as `af5b16f` (`ci` run 47806943119 and `cd` run 47806943053 on `main`); branch `mkc-537-empty-file-setting`, sub-issues MKC-537.1 (#565) and MKC-537.2 (#566); decisions 267–269, none unused. The coordinator merged `main` into the branch at `03f99b99`, `2a8bbc38` and `6e7a3faa`. Review PASS in round 1 (Fable, comment 7479822650), re-checked after the last merge (comment 7480068183).
+- **State (07.12.2026):** done (lane A, wave 16): PR #576 merged 12:07 as `af5b16f` and deployed (`ci` run 47806943119 on `main`: `success`; `cd` run 47806943053: `backend` gate approved 12:19:20, `frontend` 12:20:21, all jobs `success`; production `/api/version` reports `af5b16f`); branch `mkc-537-empty-file-setting`, sub-issues MKC-537.1 (#565) and MKC-537.2 (#566); decisions 267–269, none unused. The coordinator merged `main` into the branch at `03f99b99`, `2a8bbc38` and `6e7a3faa`. Review PASS in round 1 (Fable, comment 7479822650), re-checked after the last merge (comment 7480068183).
 - **What changed:**
   - `mkc.config.data_path` decides all six data-path settings the Dockerfile sets: a set value wins; empty or unset gives the repo file when it is there, else the image's path; each setting is read in one resolver, and the defaults of `load_rules_file()`, `mkc gold split --out`, `mkc gold draft --split-file` and `export_items` go through it too (decision 267, amends 237)
   - an interrupted link's own `.md` is removed when it is ours (decision 268, amends 258 (2)); the clean-up's retry stays on `PermissionError` (row 258 says why)
