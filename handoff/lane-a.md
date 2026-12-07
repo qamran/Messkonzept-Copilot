@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 02:00
+**Last updated:** 07.12.2026, 03:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -985,6 +985,8 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 42. Next: `test_e4_langgraph_mutation_gaps.py` into CI's tier B step and the gate's line (the coordinator's call), then the gate when the coordinator grants the slot.
 
 ## Recent log
+
+- **07.12.2026 03:36** Development agent (MKC-55): the gate slot is lane A's. The coordinator merged `main` (PRs #531, #533, #534) into the branch (`b733c27`): `pyproject.toml` keeps both extras (`langgraph-arm`, `local-embeddings`), `uv.lock` regenerated, the runbook's sections and rows 243 to 248 kept in order. Checked here: every resolved doc hunk against `main` is this lane's own text; `uv sync --locked` and `uv lock --check` pass; CI's export (`--all-groups`) and the image's (`--no-dev`) name no `langgraph`, `sentence-transformers`, `torch` or `ormsgpack` (0 lines each); pip-audit 2.10.1 on CI's export: "No known vulnerabilities found". Next: one full gate.
 
 - **07.12.2026 02:00** Development agent (MKC-55): ruling A-55-18 built: the mutation gap file is in CI's tier B step, the gate's mirror, `TIER_B`, row 248 and the runbook. The new tier B line: `38 passed`; `test_e4_langgraph_ci.py` and the docs tests `7 passed`; `check_pre_pr.py` and `check_workflows.py` pass. Next: wait for the gate slot (the coordinator merges `main` first), then gate once.
 
