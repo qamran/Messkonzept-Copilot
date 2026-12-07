@@ -1,17 +1,92 @@
-# Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
+# Lane G: process tickets (wave 16: MKC-570 light CI and local tests; MKC-507, MKC-520, MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 10:46
+**Last updated:** 07.12.2026, 11:57
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-507` (#507, upgrade rule follow-ups from PR #504's review round 2; after `MKC-520`, merged); wave 15, coordinator issue MKC-525 (#525)
-- **Branch and worktree:** `mkc-507-upgrade-rule-gaps` in `mkc-lanes/lane-g`, cut from `main` `c059dea`; lane DB `mkc_lane_g`
-- **Owns (ruling G-4):** `scripts/check_containers.py` and its tests, the runbook, design section 18 rows from 252 (and amendments to 213 and 214), the backlog's MKC-507 entry, this file. No Dockerfile change (the tests use synthetic Dockerfile text).
-- **Decision numbers:** 252–254 for MKC-507 (design section 18); unused ones are marked "not used"
-- **Status doc:** never edited by a lane (decision 142); facts for the coordinator go in a section "For the status doc (MKC-507)" under MKC-507 (the development agent adds it)
-- **MKC-520:** merged (PR #539, 07.12.2026 05:59, as `c059dea`); its state moved to "MKC-520 history" below. **MKC-60:** merged (PR #517, 06.12.2026 17:03, as `77b7d25`); see "MKC-60 history".
+- **Tickets, in order:** `MKC-570` (#570, light CI and local tests, the full suite on the review label `full-tests` and on `main`; after `MKC-548`, merged); wave 16, coordinator issue MKC-525 (#525)
+- **Branch and worktree:** `mkc-570-light-ci-full-label` in `mkc-lanes/lane-g`, cut from `main` `ecbb033`; lane DB `mkc_lane_g`
+- **Owns (ruling G-570-1):** `scripts/select_tests.py` (new), `scripts/pre_pr.sh`, `.github/workflows/ci.yml` (`backend` job, new `backend-full` job only), `scripts/check_pre_pr.py`, `scripts/check_workflows.py`, `scripts/pr_docs_report.py`, their tests, `backend/tests/test_pre_pr.py`, AGENTS.md (roles, ticket flow steps 4 and 5, "Tests first", the "Agents per lane" line, review checklist), design rows 279–281 plus back-pointers in 114 and 162, the ADR 005 amendment, the runbook, the backlog's MKC-570 entry, this file
+- **Decision numbers:** 279–281 for MKC-570 (design section 18); unused ones are marked "not used"
+- **Status doc:** never edited by a lane (decision 142); facts for the coordinator go in a section "For the status doc (MKC-570)" under MKC-570 (the development agent adds it)
+- **MKC-507:** merged (PR #554, 07.12.2026 11:05, as `f5b7802`); its state moved to "MKC-507 history" below. **MKC-520:** merged (PR #539, 07.12.2026 05:59, as `c059dea`); see "MKC-520 history".
 
-## Coordinator rulings (lane brief MKC-507, 07.12.2026)
+## Coordinator rulings (lane brief MKC-570, 07.12.2026)
+
+Rules for all lanes (`AGENTS.md` wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket (`gh issue view 570 -R qamran/Messkonzept-Copilot --comments`) and the design rows it names.
+2. This file is the lane's only restart file. Switch its header to the new ticket in the first commit (tickets line, branch and worktree, owns, decision numbers); copy the brief's rules and the lane's rulings here. Update it in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted; another one goes to the coordinator first.
+5. Commits: `MKC-<n>: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them). Check the owner is `qamran/` (not `qamra/`). Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: from `<worktree>\backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest <paths> -q -p no:cacheprovider`. Run only the tests needed. Never set `PRE_PR_FULL=1` (it makes `tests/test_pre_pr.py` fail; this ticket fixes that trap).
+8. Gates: see the interim testing rules below (T-3, T-4): selected gates need no slot; the full `pre_pr.sh` is no longer run in wave 16.
+9. Board: each agent moves only its own ticket and sub-issues; assign everything to `qamran`. Board helper: the coordinator's board helper (`internal/waves/board.sh`).
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (this lane's block), the matching ADR if any, the runbook if behaviour it describes changes, and the backlog's entry for the ticket (sync its criteria with the amended issue).
+12. Shared files this wave: `backend/src/mkc/config.py` and `.env.example`: lane A only (MKC-537). Design section 18: append rows at the end in number order. Everything else: only the files the grants name.
+
+Standing rules learned in waves 14 and 15:
+
+- **No local path in any committed file or PR body.** No Windows path (the user folder, the temp folder, the repo folder) in this file, a doc or a PR body. `uv sync` prints the repo folder URL-encoded (`%20` for the space): before saving a PR body, run the coordinator's body scrub (`internal/waves/scrub.py`) on it and make sure it prints `left: 0`.
+- **Code that scores or reports a run checks how the run ended.** A run stopped by a step, cost or wall limit, or by `model_unavailable`, is never scored as if it finished.
+- **After every gate:** one lane-file commit recording the gate's pytest line, the push and the next step; then the docs-only gate, push, body update and `--pr <n>`.
+- **The coordinator merges `main` into the branch right before the gate** when other PRs merged meanwhile (decision 200 (4)). Never merge `main` yourself; gate once after the merge.
+- Every merge to `main` makes open PRs conflict in design section 18: write rows at the end of section 18 in number order. The last commit before a push records the push, the PR and `Testing`. PR bodies take line counts from the gate's output, never from memory.
+
+Interim testing rules (the user, 07.12.2026: "we are wasting way too much time on testing"; until MKC-570 lands them in AGENTS.md):
+
+- **T-1.** No mutation pass (decision 162 suspended). The red acceptance tests and the review are the proof. Check that no test writes to repo data.
+- **T-2.** No separate drift pass. The Fable review checks the docs against the head as part of its checklist.
+- **T-3.** Selected local gate instead of `bash scripts/pre_pr.sh`, from the worktree root: (1) `cd backend && uv sync && uv run ruff check . && uv run ruff format --check . && uv run mypy src` (backend changed only); (2) `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest <selected> -q -p no:cacheprovider`: the test files the branch changed plus every test module that imports a changed `src/mkc` module (none selected: say so); (3) frontend changed: `npm ci`, `npm run typecheck`, `npx eslint .`, `npx vitest run`, `npm run build` in `frontend`; (4) every `scripts/check_*.py` exits 0, `npx markdownlint-cli2@0.18.1` on the changed `.md` files, the commit check as `pre_pr.sh` runs it, `python scripts/pr_docs_report.py --base origin/main`; (5) PR body: the selected pytest line marked "selected tests (interim rule 07.12.2026); the full suite is CI's `backend` job"; skip `pr_docs_report.py --body/--pr` and say so in the body.
+- **T-4.** Selected gates are light, so they need no gate slot; the full `pre_pr.sh` is no longer run in wave 16.
+
+Lane G rulings for MKC-570 (decisions 279–281):
+
+- **G-570-1.** Scope: issue #570 as written, items 1–6 (and its comment). Grants: as "Owns" above.
+- **G-570-2.** `backend-full` is not a required check (a skipped required job counts as passed on GitHub); the review agent requires it green on the head. On `main` it always runs; `cd` keeps waiting for the whole `ci` run.
+- **G-570-3.** The selector errs toward running more: unknown or unparsable import → full suite. It prints the selected modules count and the reason.
+- **G-570-4.** `pr_docs_report.py`: also accept a coordinator merge-of-`main` commit as the head when the body names the lane's last non-merge commit (PR #571/#574 note).
+- **G-570-5.** No mutation pass (T-1). Selected gate (T-3) for this ticket; CI runs the full suite until this ticket's own change lands.
+
+## In progress
+
+### MKC-570 (`#570`; red tests by the test agent, red commits in the log below)
+
+Red acceptance tests (test agent), five new files under `backend/tests/`:
+
+- `test_select_tests_570.py`: the selector on a synthetic tree (a leaf module, transitive imports, package `__init__`, relative imports, an import inside a function, a literal `importlib.import_module`, a changed test, a changed helper, a test imported by another test, a deleted test, every shared file, docs only, fail closed) plus the real tree (a leaf module gives a strict subset; `config.py` and `db/models.py` give the full suite), standard library only, and the CLI (files, git diff, working tree, an unreadable base).
+- `test_workflow_checks_570.py`: the `backend` job runs the selector, has no `uv run pytest -v` step and checks out with `fetch-depth: 0`; `backend-full` exists with exactly the pinned `if:`, runs `uv run pytest -v` (no selector), no `continue-on-error`; `pull_request` lists `labeled`; `publish` needs `backend-full`; `paths` filters stay refused.
+- `test_pre_pr_570.py`: `check_pre_pr.py` refuses a gate without the selector or without `PRE_PR_FULL`; the gate (stubs, the real selector through a `python3` stub) runs only the selected tests, none for docs only, the full suite for a shared file, `PRE_PR_FULL=1` or an empty selector output, and prints the selector's summary line; the trap: `tests/test_pre_pr.py -k docs_only` passes with `PRE_PR_FULL=1` in the environment.
+- `test_pr_docs_report_570.py`: a selected run's body carries the selector's line (the mark), 0 selected needs no pytest line, a full run needs no mark; G-570-4 (a merge head named by the last lane commit, with that commit's summary).
+- `test_docs_570.py`: AGENTS.md (no mutation pass, no drift pass, docs against the head, `full-tests`, `backend-full` green on the head and a skipped one is no pass, "Tests first" names `select_tests.py` and `PRE_PR_FULL=1`), rows 279–281 (naming MKC-570), back-pointers in rows 114 and 162, ADR 005, the runbook, the backlog's `### MKC-570` entry.
+
+Pinned interfaces (the development agent may change one only with a reason in the PR body):
+
+- `scripts/select_tests.py`, standard library only. `select(changed: list[str], root: Path) -> Selection`; `changed` are paths from the repo root (as `git diff` prints them), `root` is the repo root. `Selection.full` (bool), `Selection.tests` (sorted posix paths relative to `backend/`, such as `tests/sub/test_deep.py`; empty when `full`), `Selection.reason` (for a full suite it names the file that caused it, the unparsable file or the unknown `mkc` import).
+- CLI: `python scripts/select_tests.py [--root ROOT] [--base BASE] [FILE ...]`. With FILEs they are the changed list; without, `git diff --name-only --no-renames BASE...HEAD` plus the working tree and untracked files (BASE defaults to `origin/main`). Exit 0. stdout: `ALL` alone for the full suite, else one test path per line, nothing for none. stderr: one summary line, `select_tests: full suite: <reason>` or `select_tests: selected <n> test modules: <reason>` (n may be 0). A git failure or an unreadable base selects the full suite.
+- Rules: a changed `backend/src/mkc` module selects every test module that imports it directly or through `mkc` modules (an import of `mkc.a.b` also runs `mkc/a/__init__.py`; `from pkg import name` is the submodule when `pkg/name.py` exists; relative imports, imports inside a function and a literal `importlib.import_module("mkc....")` count). A changed test module selects itself and its importers; a changed helper under `tests/` selects its importers. A test with `importlib.import_module(<not a literal>)` is selected for any `mkc` change. Shared files (full suite): any `conftest.py`, `backend/pyproject.toml`, `backend/uv.lock`, `backend/migrations/**`, `mkc/config.py`, `mkc/db/models.py`, `scripts/pre_pr.sh`, `scripts/select_tests.py`, `.github/workflows/ci.yml`. Only `.md` outside `backend/` selects nothing. Fail closed: a file that does not parse (test or `mkc` module), an `mkc` import that resolves to no file, a non-Python file under `backend/` (such as `backend/prompts/*.md`) and a script under `scripts/` select the full suite. A deleted file is never printed.
+- The gate calls the selector through `python3` (a path ending `select_tests.py`) with its BASE, runs `uv run pytest` on the selected paths, no pytest when none is selected, and the full `uv run pytest -v` when the selector prints `ALL`, prints nothing or fails, or when `PRE_PR_FULL=1`. Its output carries the selector's summary line. `check_pre_pr.py` refuses a gate without `select_tests` or without `PRE_PR_FULL` (a problem naming each).
+- `ci.yml`: `backend-full`'s job-level `if:` is exactly `github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'full-tests')` (bare or in `${{ }}`). A refusal names the job in quotes (`'backend'` with `select_tests` or `fetch-depth`; `'backend-full'`; `'publish'` with `backend-full`); a missing `labeled` type gives a problem naming `labeled`.
+- `pr_docs_report.py`: the mark is the selector's summary line as the gate printed it into its log; when the log has `select_tests: selected <n> test modules`, the body must carry that line (a missing one fails naming `select_tests`); with 0 selected, a body with the mark and no pytest line passes. G-570-4: when HEAD is a merge commit whose first parent is the last non-merge commit, the body may name that commit as the head, and a summary of that commit counts.
+
+Existing tests the build will touch (expected; reasons go in the PR body): `tests/eval/test_e4_langgraph_ci.py` (orders the tier B line after `uv run pytest -v` in the `backend` job's commands), `tests/test_workflow_checks_60.py` (anchors on `- run: uv run pytest -v` in `ci.yml`), `tests/test_pre_pr.py` (its `_run_gate_in` spreads `os.environ`: the trap; its gate repo has no `origin/main`, so the selector falls back to the full suite there). `scripts/check_agents.py` requires "docs-drift pass" in the Coordinator bullet (`ROLE_RULES`) and in `TERMS`: the pins accept a sentence that says "no docs-drift pass", so it can stay; if the wording drops the term, `check_agents.py` needs a grant (question to the coordinator).
+
+Red run: recorded by the last red commit (the docs pins).
+
+## Next steps
+
+1. MKC-570: the development agent builds to the pinned interfaces until the red tests are green (no mutation pass, T-1), then the docs, then the selected gate (T-3).
+
+## Recent log (MKC-570)
+
+- **07.12.2026 11:57** Test agent: lane file switched to MKC-570; red tests for the selector (`test_select_tests_570.py`).
+
+## MKC-507 history (wave 15/16; PR #554 merged 07.12.2026 11:05 as `f5b7802`)
+
+### Coordinator rulings (lane brief MKC-507, 07.12.2026)
 
 Rules for all lanes (`AGENTS.md` wins on anything not said here):
 
@@ -62,9 +137,9 @@ The coordinator's rulings after review round 1 (PR #554 FAIL, comment 7474307611
 - **G-20 (F3).** Every option that turns off downloading is refused: any sense word on `download` (with, without, enable, disable, true, false, on, off, 1, 0, yes, no), `--download=<anything>`, and `--fix-missing` / `-m` on the upgrade line. Fail closed; list it in row 213 (4).
 - **G-21 (note 2).** G-11 reads `APT_CONFIG` after shell quote removal, so `APT_'CONFIG'` and `APT_"CONFIG"` are refused too.
 
-## In progress
+### In progress
 
-### MKC-507 (`#507`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed; PR #554 review round 1 FAIL, fixed; review round 2 FAIL, G-23 built at `fe8aa926`; round 2 fixes pushed; review round 3 FAIL (R3-1), G-24 built at `759b1643`; the head is the one after this lane-file commit)
+#### MKC-507 (`#507`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed; PR #554 review round 1 FAIL, fixed; review round 2 FAIL, G-23 built at `fe8aa926`; round 2 fixes pushed; review round 3 FAIL (R3-1), G-24 built at `759b1643`; the head is the one after this lane-file commit)
 
 #### Review round 1 (MKC-507, PR #554)
 
@@ -183,7 +258,7 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 
 - Docs-only gate on `7e14dcaa` passed (pytest line carried from `6d80e7e`); the PR body passed `pr_docs_report.py --body` and the scrub (`left: 0`). Pushed `7e14dcaa` with `-u origin`; the PR opened at 07:31 (GitHub `createdAt` 06:31:17Z), assignee `qamran`; `pr_docs_report.py --pr` exit 0. #507 and #550 to #553 set to `Testing`. CI's `ci` run created 06:31:20Z.
 
-## Next steps
+### Next steps
 
 1. MKC-507: round 1 built and the docs updated (development agent); #507, #550, #552 and #553 went back to `In progress` after the FAIL and are in `Testing` again (step 2).
 2. Mutation pass on the fix done (22 mutants, 4 survivors closed by gap tests). Full gate on `8953edc1` passed (`== 5418 passed, 10 skipped, 32 deselected, 7 warnings in 1059.44s (0:17:39) ===`); `main` unchanged (`26995043`), no merge. Docs-only gate on `3c9992f2` passed; pushed; the PR body updated (a "Review round 1" section, the mutation summary, both gates), scrub `left: 0`, `pr_docs_report.py --pr` exit 0; #507, #550, #552 and #553 in `Testing`.
