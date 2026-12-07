@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 04:21
+**Last updated:** 07.12.2026, 04:25
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: red acceptance tests committed (four commits; see "Red tests (MKC-57)": `40 failed, 15 passed`). Development agent: started; three sub-issues (see "Sub-issues (MKC-57, development agent)"); building test-first (see "Built (MKC-57, development agent)").
+- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: red acceptance tests committed (four commits; see "Red tests (MKC-57)": `40 failed, 15 passed`). Development agent: three sub-issues (see "Sub-issues (MKC-57, development agent)"); built, every red test green, two of the test agent's files changed for ruling D-57-12 (see "Built (MKC-57, development agent)"). Next: the test agent's mutation pass (about 20 mutants, D-57-7), then the gate when the coordinator grants the slot.
 
 ### Coordinator rulings (lane brief MKC-57, 07.12.2026)
 
@@ -113,6 +113,11 @@ Four commits: `cfa7556` (sources; 225 insertions: over 200 lines, to be disclose
 - D-57-11 built: at the red-test commit `test_reference_law_scope.py` gave `18 failed, 5 passed`. `mkc.rag.retriever`: `LAW_SOURCES` (`EEG` → `eeg`, `EnWG` → `enwg`, `MsbG` → `msbg`; a source belongs to a law when its id is the stem or starts with "<stem>-"), `ParagraphRef` and `paragraph_refs(query)` (the law named right before the `§`, or right after the reference, after an Absatz, Satz or Nummer; case-insensitive; a name inside a word, "EEG-Umlage", "EEGs", is none; the one before wins). The reference query joins `corpus_document` and adds the scoped patterns (`<id stem>\n§ n`, `… Abs. %`); the bare predicate and its order are unchanged; a scoped named Absatz is lifted only within its law. Two of my ordering tests were rewritten during the build to read the reference side's own order (`_reference_ranking`): through `retrieve` the RRF scores of the two Absätze tie (1/61 + 1/62 both ways). The legal-reasons query needed no change: a record has at least one meter, so its purpose words always stand between the titles and the `§ 14a` part (a green guard pins it). Now: `23 passed`; `tests/rag tests/eval` without the docs tests: `1333 passed, 20 deselected, 4 warnings in 167.93s (0:02:47)`.
 - D-57-5: `rerank_strict`'s docstring says it "Raises the call's error as it is" (a `ModelError` or any other exception); text only.
 - Docs (D-57-4, D-57-8, D-57-11): the runbook's new section "Broader RAG corpus (MKC-57)" (what is stored, the allow-list, the layout, a failed source, a licence note per source id with the terms page `https://www.gesetze-im-internet.de/hinweise.html`, `eeg-3`, BDEW guides and edi@energy documents left out with the consent option, the law-scoped references); design section 18 rows 255 (the corpus) and 256 (the law scope), 257 "not used"; ADR 004's "Deferred" line and an MKC-57 bullet; the backlog's MKC-57 entry ("Wave 15 scope" and "As built"). `test_corpus_57_docs.py`: `18 passed`.
+- **Ready for mutation** at the head of this commit's parent `fa7c25ea`. The four red files: `61 passed in 6.90s`; `test_corpus_57_rollback.py` and `test_reference_law_scope.py`: `26 passed in 4.68s`; `tests/rag tests/eval`: `1351 passed, 2 deselected, 4 warnings in 171.89s (0:02:51)`; `ruff check .` "All checks passed!", `ruff format --check .` "764 files already formatted", `mypy` "Success: no issues found in 143 source files". No commit over 200 lines (largest: `75461591`, 188). `git diff 655cd707 --stat` on the four red files: `test_corpus_57_fetch.py` 12 lines and `test_corpus_57_sources.py` 21 lines changed (29 insertions, 4 deletions), both for ruling D-57-12. No live call, no migration, no dependency, no Dockerfile change.
+
+### For the status doc (MKC-57)
+
+- MKC-57 (lane D, wave 15, decisions 255 and 256; sub-issues MKC-57.1 to MKC-57.3, `#541` to `#543`): six EEG 2023 paragraphs (`eeg-9`, `eeg-10a`, `eeg-21`, `eeg-21b`, `eeg-24`, `eeg-48`) in the sources file, every entry with its `layout`; `eeg-3` left out (its quoted definitions do not fit decision 193); BDEW guides and edi@energy documents left out (no licence grant; the user may ask BDEW for written consent); the fetcher checks `ALLOWED_HOSTS` before any request and names the source in every error; a law named with a paragraph ("§ 3 EEG", "MsbG § 3") scopes the retriever's reference side; `rerank_strict`'s docstring fixed. The live load and the E7 re-run are MKC-365's. No live call, no spend, no migration, no new dependency.
 
 ### MKC-521 (wave 15, merged as `5d8e317`, PR #532, 07.12.2026 03:44)
 
