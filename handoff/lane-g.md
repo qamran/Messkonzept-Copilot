@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 05:06
+**Last updated:** 07.12.2026, 05:10
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -74,7 +74,7 @@ The coordinator's rulings after review round 1 (PR #539 FAIL, comment 7470197169
 
 The coordinator's ruling after review round 2 (PR #539 FAIL, comment 7471393017, finding R2-1, 07.12.2026); red tests first from the reviewer's probes:
 
-- **G-17 (R2-1).** End the whack-a-mole with a blunt fail-closed rule: in `restore-test.yml` and in `ci.yml`, refuse ANY quoted mapping key anywhere on a line (`"x":` or `'x':` as a key, not inside a quoted value), ANY `? ` complex-key line and ANY YAML anchor (`&name`) or alias (`*name`). Our workflows use none of these, so the real files keep passing (check). Rows 249 and 250 say exactly this. Also notes 1–2 (log order, "Next steps"). Then a very short mutation pass (about 5 on the new rule) and the full gate (the slot after lane D).
+- **G-17 (R2-1).** End the whack-a-mole with a blunt fail-closed rule: in `restore-test.yml` and in `ci.yml`, refuse ANY quoted mapping key anywhere on a line (`"x":` or `'x':` as a key, not inside a quoted value), ANY `?` complex-key line and ANY YAML anchor (`&name`) or alias (`*name`). Our workflows use none of these, so the real files keep passing (check). Rows 249 and 250 say exactly this. Also notes 1–2 (log order, "Next steps"). Then a very short mutation pass (about 5 on the new rule) and the full gate (the slot after lane D).
 
 ## In progress
 
@@ -105,7 +105,7 @@ The coordinator's ruling after review round 2 (PR #539 FAIL, comment 7471393017,
 
 #### For the status doc (MKC-520)
 
-- `scripts/check_workflows.py` refuses the known false passes of the restore test (exact script command, the read link only in that step's `env:`, no `shell:`, a cron that fires every month) and of the eval gate job (no `needs:`, no `shell:` incl. a workflow-level default; one step runs exactly the documented gate command, so no `|`, `set +e` or `set +o errexit` on it, G-12 and G-13). Both read fail-closed: quoted keys and step layouts the text reader can't read are refused (G-14); a continued cron line is refused (G-15). Decisions 249–251. No workflow file changed. LLM spend (MKC-520): EUR 0 (no model call).
+- `scripts/check_workflows.py` refuses the known false passes of the restore test (exact script command, the read link only in that step's `env:`, no `shell:`, a cron that fires every month) and of the eval gate job (no `needs:`, no `shell:` incl. a workflow-level default; one step runs exactly the documented gate command, so no `|`, `set +e` or `set +o errexit` on it, G-12 and G-13). Both read fail-closed: step layouts the text reader can't read (G-14), and anywhere in `ci.yml` and `restore-test.yml` a quoted mapping key, a `?` complex key and any anchor or alias (G-17), are refused; a continued cron line is refused (G-15). Decisions 249–251. No workflow file changed. LLM spend (MKC-520): EUR 0 (no model call).
 - The runbook says how a 60-day quiet spell disables the monthly restore test silently, how to see it (`disabled_inactivity`) and how to re-enable it.
 
 #### Mutation pass (MKC-520, test agent, ruling G-5)
@@ -153,8 +153,8 @@ Hand mutants on `7a19fe48`'s new logic in `scripts/check_workflows.py` (the exac
 
 ## Next steps
 
-1. MKC-520: review round 1 FAIL (03:49); rulings G-13 to G-16 built and green at `7a19fe48`, docs at the head; the test agent's mutation pass on it is done (14 tried, 3 killed, 11 survived: 8 closed by gap tests, 3 equivalent).
-2. Full gate passed on `89facdd0` (`4966 passed`, see the log); next: the docs-only gate, push, the PR #539 body, `--pr 539`; then CI, the drift pass and review round 2.
+1. MKC-520: review round 2 FAIL (05:05, R2-1); ruling G-17 built and green at the head, docs updated; "ready for mutation".
+2. The test agent's very short mutation pass (about 5) on the G-17 rule; then, when lane G gets the slot after lane D: docs-fresh pass, the full gate, the lane-file commit, the docs-only gate, push, the PR #539 body (a "Review round 2" section), `--pr 539`, #520 to `Testing`.
 
 ## MKC-60 history (wave 14; PR #517 merged 06.12.2026 17:03 as `77b7d25`)
 
@@ -880,7 +880,10 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
-- **07.12.2026 05:06** Development agent (MKC-520): review round 2 FAIL (comment 7471393017): F1–F4 closed, one new finding R2-1 (quoted keys after `{` or `,`, `? ` keys and anchors/aliases hide `shell:`/`needs:`/`defaults:`). Ruling G-17 copied. Red tests `backend/tests/test_workflow_checks_520_r2.py` from the reviewer's probes: `15 failed, 3 passed in 1.58s` (the 3 passing are guards: shell text and a quoted value with a colon are not refused). Not pushed.
+- **07.12.2026 05:10** Development agent (MKC-520): G-17 built (`scripts/check_workflows.py`: `QUOTED_KEY` now also after `{` or `,` and after `? `, `COMPLEX_KEY`, `ANCHOR_OR_ALIAS`, in `_unread_yaml_problems`, run on the whole of `restore-test.yml` and of `ci.yml` (named under the gate job); the job-level quoted-key check folded into it); `python scripts/check_workflows.py` exits 0 on the real files; `tests/test_workflow_checks_*.py`, `tests/test_restore_test_60*.py`, `tests/test_docs_520.py`: `325 passed, 7 deselected in 27.13s`. Rows 249 and 250, the backlog's rulings line, "For the status doc" and "Next steps" updated; the 01:32 log entry moved to its place (notes 1 and 2). Not pushed; ready for the test agent's short mutation pass.
+- **07.12.2026 05:06** Development agent (MKC-520): review round 2 FAIL (comment 7471393017): F1–F4 closed, one new finding R2-1 (quoted keys after `{` or `,`, `?` complex keys and anchors/aliases hide `shell:`/`needs:`/`defaults:`). Ruling G-17 copied. Red tests `backend/tests/test_workflow_checks_520_r2.py` from the reviewer's probes: `15 failed, 3 passed in 1.58s` (the 3 passing are guards: shell text and a quoted value with a colon are not refused). Not pushed.
+- **07.12.2026 05:05** Review round 2 (Fable): FAIL, comment 7471393017 (04:05:00Z): F1–F4 closed; R2-1 open.
+- **07.12.2026 04:51** Development agent (MKC-520): after the docs-only gate on `e0069dbb` (exit 0): pushed; the PR #539 body updated (head, 24 commits, the merge `13ba83aa`, the gate output); `pr_docs_report.py --pr 539` exit 0; #520 in `Testing`; GitHub: `MERGEABLE`.
 - **07.12.2026 04:50** Development agent (MKC-520): the full gate on `89facdd0` passed: `=== 4966 passed, 10 skipped, 32 deselected, 7 warnings in 834.57s (0:13:54) ===`, `pre-PR gate: all steps passed`; commits over 200 lines: `3705193` 372 lines (disclosed). Next: the docs-only gate on this commit, push, the PR #539 body, `--pr 539`.
 - **07.12.2026 04:34** Development agent (MKC-520): the coordinator merged `main` (PR #540) as `13ba83aa` (04:33:56); section 18's new rows conflicted and were kept in number order (246–248, then 249–251). Checked: rows 221, 228, 229, 249, 250 and 251 byte-equal to `5b148940`, every row 243–251 has its four cell bars, no conflict marker. A full gate runs again (other lanes' code came in). Not pushed.
 - **07.12.2026 04:32** Development agent (MKC-520): the full gate on `0ecd57ee` passed: `=== 4943 passed, 7 skipped, 32 deselected, 7 warnings in 836.03s (0:13:56) ====`, `pre-PR gate: all steps passed`; commits over 200 lines: `3705193` 372 lines (disclosed). Next: the docs-only gate on this commit, push, the PR #539 body ("Review round 1" section), `--pr 539`, #520 to `Testing`.
@@ -897,10 +900,10 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 - **07.12.2026 02:59** Development agent (MKC-520): the full gate on `20310927`: `=== 4853 passed, 7 skipped, 32 deselected, 7 warnings in 822.70s (0:13:42) ====`; `5253c2af` (02:59:55) records it; the docs-only gate on it exit 0.
 - **07.12.2026 02:44** Development agent (MKC-520): `20310927` (02:44:52): docs-fresh pass (the backlog names G-9 to G-12, rows 249 and 250 the gap file), markdownlint fixes in this file.
 - **07.12.2026 02:43** The coordinator merged `main` (PR #534) as `9b414a13` (02:43:42), no conflicts.
+- **07.12.2026 01:32** Test agent (MKC-520): mutation pass on `88339953`: 20 tried, 17 killed, 3 survived (M3, M13c, M18); gap tests in `backend/tests/test_workflow_checks_520_mutation.py`; `260 passed in 12.56s`. Not pushed.
 - **07.12.2026 01:24** Development agent (MKC-520): `88339953` (01:24:53): G-12 (`set +e`, `set +o errexit` in the gate step) red then green; rulings G-9 to G-12 copied; `270 passed, 7 deselected in 22.76s`.
 - **07.12.2026 01:21** Development agent (MKC-520): `41a0cb9d` (01:19:11) a red test for a cron in non-ASCII digits, `3d2ac664` (01:21:51) the fix (`[0-9]`) and row 229 naming decision 249; `473 passed, 7 deselected in 129.81s` on every test file that reads the edited docs.
 - **07.12.2026 01:16** Development agent (MKC-520): `062dbcd8` (01:11:29) red tests for G-6, G-8 and continuation lines (`19 failed, 4 passed in 1.31s`), `eab850e7` (01:13:59) the check rules (items 1, 2, 4), `f07830c1` (01:16:21) the runbook (items 3, 5), rows 249–251 and the backlog; the three MKC-520 files `65 passed in 3.49s`.
-- **07.12.2026 01:32** Test agent (MKC-520): mutation pass on `88339953`: 20 tried, 17 killed, 3 survived (M3, M13c, M18); gap tests in `backend/tests/test_workflow_checks_520_mutation.py`; `260 passed in 12.56s`. Not pushed.
 - **07.12.2026 01:06** Test agent (MKC-520): red head `37051936` (01:06:34); the red run on it: `36 failed, 6 passed in 2.33s`. Not pushed.
 - **07.12.2026 01:06** Test agent (MKC-520): this file's header switched to MKC-520 (MKC-60 moved to history: PR #517 merged 06.12.2026 17:03 as `77b7d25`), the lane brief's rules and rulings G-1 to G-5 copied; red tests written: `backend/tests/test_workflow_checks_520.py` (items 1, 2, 4) and `backend/tests/test_docs_520.py` (items 3, 5), `36 failed, 6 passed in 2.14s`. Not pushed.
 - **06.12.2026 15:25** Test agent (MKC-60): red head `9e14f522` (15:24:55); the red run on it: `51 failed, 3 passed, 5 errors in 2.48s`. Not pushed.

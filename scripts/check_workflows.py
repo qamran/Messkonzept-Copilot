@@ -62,8 +62,10 @@
   job's `defaults` or in the workflow's top-level `defaults`, ruling G-6); exactly one step
   runs exactly GATE_COMMAND, on its `run:` line or alone in a `run: |` block (ruling G-13: no
   `|| true`, pipe, `set +e`, `if`, `!`, `&` or second command). Fail-closed reading (G-14):
-  a quoted key, a step with two spaces after its dash, a flow-style step or steps at the
-  `steps:` key's own indent are refused in the job, since the step reader can't read them.
+  a step with two spaces after its dash, a flow-style step or steps at the `steps:` key's
+  own indent are refused in the job, since the step reader can't read them; and anywhere in
+  `ci.yml` (G-17) a quoted mapping key (also after `{` or `,`), a `? ` complex key and any
+  anchor or alias are refused, since a top-level `defaults` or an alias can reach the job.
 - MKC-60 (decision 229): `.github/workflows/restore-test.yml`, the monthly restore test,
   exists and is the one other workflow that may read a secret, and only
   `MKC_BACKUP_READ_URL`, written `${{ secrets.MKC_BACKUP_READ_URL }}` as the value of a key
@@ -77,8 +79,9 @@
   `if: always()`. The general rules (read-only permissions, pinned actions) apply too.
   MKC-520 (decision 249): that step's `run:` is exactly `bash scripts/restore_test.sh`, with
   no continuation line (no `exit 0`, `| cat` or a second command using the read link); no
-  `shell:` override and no quoted key anywhere in the file, and no step layout the reader
-  can't read (G-14); the cron fires every month (rulings G-8, G-9): one number each for the
+  `shell:` override anywhere in the file, no step layout the reader can't read (G-14), and
+  no quoted mapping key, `? ` complex key, anchor or alias anywhere in the file (G-17); the
+  cron fires every month (rulings G-8, G-9): one number each for the
   minute (0-59), the hour (0-23) and the day of the month (1-28), the month `*` or `1-12`,
   the weekday `*`, with no continuation line (G-15).
 
@@ -183,10 +186,17 @@ SHELL_KEY = re.compile(r"\bshell\s*:")
 TOP_DEFAULTS = re.compile(r"^defaults:([^\n]*)\n((?:[ \t]+[^\n]*\n|[ \t]*\n)*)", re.MULTILINE)
 # MKC-520 (ruling G-13): the gate step's whole command, nothing before or after it.
 GATE_COMMAND = 'uv run mkc eval gate --base origin/main --event "$GITHUB_EVENT_PATH"'
-# Layouts the step reader does not read (ruling G-14), so they fail closed: a quoted key
-# (`"run":`, `'shell':`), two or more spaces after a step's dash, a flow-style step
-# (`- {run: ...}`), steps at the `steps:` key's own indent, a flow-style `steps: [...]`.
-QUOTED_KEY = re.compile(r"""^[ \t]*(?:-[ \t]+)?(["'])[^"'\n]*\1[ \t]*:""", re.MULTILINE)
+# YAML spellings the text reader can't see (ruling G-17), refused anywhere in `ci.yml` and
+# `restore-test.yml`: a quoted mapping key (`"shell":`, `'needs':`) at a line's start, after
+# `- ` or `? `, or after `{` or `,` in a flow mapping (a colon inside a quoted value is not a
+# key); a `? ` complex-key line; an anchor (`&name`) or an alias (`*name`).
+QUOTED_KEY = re.compile(
+    r"""(?:^[ \t]*(?:[-?][ \t]+)?|[{,][ \t]*)(["'])[^"'\n]*\1[ \t]*:""", re.MULTILINE)
+COMPLEX_KEY = re.compile(r"^[ \t]*(?:-[ \t]+)?\?(?:[ \t]|$)", re.MULTILINE)
+ANCHOR_OR_ALIAS = re.compile(r"(?:^|[ \t\[{,])[&*][A-Za-z0-9_][A-Za-z0-9_.-]*", re.MULTILINE)
+# Layouts the step reader does not read (ruling G-14), so they fail closed: two or more
+# spaces after a step's dash, a flow-style step (`- {run: ...}`), steps at the `steps:`
+# key's own indent, a flow-style `steps: [...]`.
 UNREAD_STEPS = re.compile(r"^[ \t]*-[ \t]{2,}\S|^[ \t]*-[ \t]*\{|^    - |^    steps:[ \t]*\S",
                           re.MULTILINE)
 PUBLISH_GUARD = (
@@ -290,8 +300,7 @@ def restore_problems(root: Path = ROOT) -> list[str]:
                      "not in the workflow's top-level env")
     if re.search(r"\bcontinue-on-error\b", text):
         found.append(f"{rel}: no 'continue-on-error': a failed restore must fail the run")
-    if QUOTED_KEY.search(text):
-        found.append(f"{rel}: no quoted key ('\"shell\":'): the check reads plain keys only")
+    found += [f"{rel}: {p}" for p in _unread_yaml_problems(text)]
     if SHELL_KEY.search(text):
         found.append(f"{rel}: no 'shell:' override (step, job or workflow 'defaults'): "
                      f"{RESTORE_SCRIPT} runs in GitHub's default 'bash -e'")
@@ -432,11 +441,23 @@ def _run_command(step: str) -> str | None:
 def _layout_problems(text: str) -> list[str]:
     """Layouts the step reader does not read, refused so a rule can't fail open (G-14)."""
     found = []
-    if QUOTED_KEY.search(text):
-        found.append("no quoted key ('\"run\":', '\"shell\":'): the check reads plain keys only")
     if UNREAD_STEPS.search(text):
         found.append("write each step as '      - key: value' (one space after the dash, block "
                      "style, steps indented under 'steps:'): the check reads that layout only")
+    return found
+
+
+def _unread_yaml_problems(text: str) -> list[str]:
+    """YAML spellings a text rule can't see, refused in the whole file (ruling G-17)."""
+    found = []
+    if QUOTED_KEY.search(text):
+        found.append("no quoted key ('\"shell\":', also after '{' or ','): the check reads "
+                     "plain keys only")
+    if COMPLEX_KEY.search(text):
+        found.append("no '? ' complex key: the check reads plain 'key:' lines only")
+    if ANCHOR_OR_ALIAS.search(text):
+        found.append("no YAML anchor ('&name') or alias ('*name'): the check reads each key "
+                     "where it is written")
     return found
 
 
@@ -705,6 +726,8 @@ def eval_gate_problems(text: str) -> list[str]:
     if EVAL_GATE not in ci_jobs(text):
         return found
     where = f"{CI.as_posix()}: job '{EVAL_GATE}'"
+    # The whole file: a top-level `defaults` or an alias elsewhere can reach the gate job.
+    found += [f"{where} (anywhere in the file): {p}" for p in _unread_yaml_problems(code)]
     if re.search(r"^    if:", job, re.MULTILINE):
         found.append(f"{where}: must always run (no job-level 'if:'), it is a required check")
     if any(re.search(r"^      (?:- |  )if:", step, re.MULTILINE) for step in _steps(job)):
