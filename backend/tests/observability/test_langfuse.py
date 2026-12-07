@@ -63,16 +63,17 @@ def test_model_call_is_a_generation_in_the_run_s_trace(
     assert not any(key.startswith((ATTR + "input", ATTR + "output")) for key in found)
 
 
-BUSY_SPAN_BUILD = 0.05
+BUSY_SPAN_BUILD = 0.3
 """MKC-538: how long a busy machine takes between the SDK starting the span and the sink
-reading the clock for its end (a local gate under load measured 855.7 ms for 840 ms)."""
+reading the clock for its end. A local gate under load measured 855.7 ms for 840 ms; 0.3 s
+is far above that, so a slightly wider bound cannot pass it."""
 
 
 def test_the_generation_test_holds_on_a_busy_machine(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """MKC-538 (ruling C-16-1): the span-duration check measures the sink, not the machine.
-    Red while it bounds the time the SDK takes to build the span (`assert 89x < 850`)."""
+    Red while it bounds the time the SDK takes to build the span (`assert 114x < 850`)."""
     from tests.busy_machine import run_as_test, slow_down
 
     built = slow_down(monkeypatch, Langfuse, "start_observation", BUSY_SPAN_BUILD, after=True)

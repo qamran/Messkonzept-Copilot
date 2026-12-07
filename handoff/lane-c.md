@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 07.12.2026, 09:09
+**Last updated:** 07.12.2026, 09:15
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -67,14 +67,16 @@ Wave 16 shared lane brief, copied without local paths. Coordinator issue: MKC-52
 
 "Red" here means the flake, reproduced on purpose. Each acceptance test runs a named test in-process, with its fixtures, on a simulated busy machine (a fixed delay in one seam, no real CPU load). It passes only when the named test measures the logic, not the machine. The shared helper is `backend/tests/busy_machine.py`: `slow_down` wraps one attribute with a sleep before or after the real call and counts the calls; `run_as_test` resolves a test's fixtures by name with `request.getfixturevalue`. Command, from `backend/`:
 
-`DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_c uv run pytest tests/rag/test_legal_reasons_deadline.py tests/observability/test_langfuse.py -q -p no:cacheprovider` gives "2 failed, 18 passed in 12.28s".
+`DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_c uv run pytest tests/rag/test_legal_reasons_deadline.py tests/observability/test_langfuse.py -q -p no:cacheprovider` gives "2 failed, 18 passed in 32.41s" (first red commit `1b46c03`, with a 0.05 s span delay: "2 failed, 18 passed in 12.28s").
 
-- Item 1 (deadline): `tests/rag/test_legal_reasons_deadline.py::test_the_busy_pool_test_holds_on_a_busy_machine` runs `test_a_busy_pool_answers_unavailable_at_once_and_recovers` with `mkc.advisor.api.recommend_site` slowed by 1.6 s (`BUSY_RECOMMENDATION`). The recommendation runs outside the legal reasons' deadline; 1.6 s is above `SLACK` and above the 1.5 s "at once" bound. Red: `AssertionError: 2.22s with a 0.5s deadline` (`assert 2.219000000040978 < (0.5 + 1.0)`), the CI failure's shape. The delay is undone before the `gate` teardown polls.
-- Item 2 (Langfuse): `tests/observability/test_langfuse.py::test_the_generation_test_holds_on_a_busy_machine` runs `test_model_call_is_a_generation_in_the_run_s_trace` with `Langfuse.start_observation` slowed by 0.05 s after the real call (`BUSY_SPAN_BUILD`: the gap between the SDK starting the span and the sink reading the clock for its end). Red: `assert 890.294 < 850`, the local gate failure's shape (`855.7353 < 850`).
+- Item 1 (deadline): `tests/rag/test_legal_reasons_deadline.py::test_the_busy_pool_test_holds_on_a_busy_machine` runs `test_a_busy_pool_answers_unavailable_at_once_and_recovers` with `mkc.advisor.api.recommend_site` slowed by 1.6 s (`BUSY_RECOMMENDATION`). The recommendation runs outside the legal reasons' deadline; 1.6 s is above `SLACK` and above the 1.5 s "at once" bound. Red: `AssertionError: 2.38s with a 0.5s deadline` (`assert 2.375 < (0.5 + 1.0)`), the CI failure's shape. The delay is undone before the `gate` teardown polls.
+- Item 2 (Langfuse): `tests/observability/test_langfuse.py::test_the_generation_test_holds_on_a_busy_machine` runs `test_model_call_is_a_generation_in_the_run_s_trace` with `Langfuse.start_observation` slowed by 0.3 s after the real call (`BUSY_SPAN_BUILD`: the gap between the SDK starting the span and the sink reading the clock for its end; the second red commit raised it from 0.05 s, so a slightly wider bound cannot pass it). Red: `assert 1143.6559 < 850`, the local gate failure's shape (`855.7353 < 850`).
 - Each acceptance test also asserts that the slowed seam was reached, so a renamed seam cannot pass it by accident.
+- Control: with both delays set to 0.0 (not committed), the two acceptance tests give "2 passed in 4.04s": the delay alone makes them red.
+- Real load, seen once (other lanes' tests running, no load started by this lane): the same command failed, unaided, `test_a_busy_pool_answers_unavailable_at_once_and_recovers` (`4.89s with a 0.5s deadline`) and the sibling `test_a_hanging_guard_decision_gives_the_recommendation_on_time` (`1.70s with a 0.5s deadline`). The sibling is not named in the issue (question for the coordinator).
 - Unchanged and green: the two named tests on an idle machine and every other test in both files (before the red commit, the two named tests alone: "2 passed in 30.89s").
 - Note for the development agent: with 1.6 s per request, the busy-pool loop (up to three requests) can outlast `HANG` (5 s), and a hung fake then times out and frees its slot. `HANG` is only a cap (the `gate` fixture releases the fakes), so the fix may need to raise it.
-- Limit: a fixed injected delay cannot tell a load-independent check from a bound wide enough for 1.6 s or 50 ms. The review checks the fix against C-16-1 (a fake clock, an event or a bound on the logic; a wider bound only with its reason in the row).
+- Limit: a fixed injected delay cannot tell a load-independent check from a bound wide enough for 1.6 s or 0.3 s. The review checks the fix against C-16-1 (a fake clock, an event or a bound on the logic; a wider bound only with its reason in the row).
 
 ### MKC-58 (merged, PR #533, merge commit `d69bb53`)
 
@@ -803,6 +805,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **07.12.2026 09:15** Test agent (MKC-538): second red commit: the span delay raised to 0.3 s; "2 failed, 18 passed in 32.41s" (`2.38s with a 0.5s deadline`; `1143.6559 < 850`); zero-delay control "2 passed in 4.04s"; under other lanes' load the named busy-pool test and its hanging-guard sibling failed unaided once. Not pushed.
 - **07.12.2026 09:09** Test agent (MKC-538): red tests committed (header switched to MKC-538, wave 16 rules and rulings copied): "2 failed, 18 passed in 12.28s"; the two failures are the named tests on a simulated busy machine (`2.22s with a 0.5s deadline`; `890.294 < 850`). No real load started. Not pushed.
 
 - **06.12.2026 23:59** Test agent (MKC-58): mutation pass on head `282c385c`: 27 hand mutants; run 1 killed 16, survived 11; with the new `backend/tests/eval/test_e7_embed_mutation_gaps.py` ("13 passed in 8.14s") all 27 killed. No production code changed. Test set with the gap file: "95 passed, 4 warnings in 16.95s". Not pushed.
