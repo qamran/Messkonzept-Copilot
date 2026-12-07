@@ -1503,11 +1503,11 @@ Coordinator tickets that change how the agents work, not the product.
 - **Goal:** NEW Netz pages are read with their own layout everywhere, before MKC-365's NEW Netz run.
 - **Scope (PR #534 review comment 7468524677, notes 1, 2 and 7; ruling A2-12):** (1) `validate.read_region` and `operations._page_text` still read `new-netz` pages with the Berlin layout; use the operator's reader there too; (2) the `extract_text` tool description does not mention `formulas`; (3) `mkc.eval.e3_sets.OPERATORS` lists two operators; (4) `extract_text` looks the operator up per uncached call; consider the operator id on `ToolEnv`; (5) the synthetic fixture's explanation lines copy no printed text word for word.
 - **Depends on:** MKC-56 (done). Lane A2, wave 16, with the coordinator's grant for lane A's files.
-- **Interfaces:** `mkc.extraction.validate`, `mkc.extraction.operations`, `mkc.harness.registry`, `mkc.eval.e3_sets`, `backend/tests/extraction/new_netz_pdf.py`.
+- **Interfaces:** `mkc.extraction.validate`, `mkc.extraction.operations`, `mkc.harness.registry`, `mkc.eval.e3_sets`, `mkc.eval.e3`, `backend/tests/extraction/new_netz_pdf.py`.
 - **Test:** red first for items 1–4.
 - **Success criteria:**
   - [ ] Items 1–5 done, or each closed with a reason.
-- **As built (MKC-535, wave 16, decisions 261 to 263; sub-issues MKC-535.1 to 535.4):** (1, 4) `DocumentOps` looks a document's operator up once per hash and hands its reader to `extract_text`, `validate.read_region` (stated codes) and `_page_text` (footnotes); an unknown hash falls back to `read_page`; `ToolEnv` unchanged (ruling A2-16-5). (2) The `extract_text` description names the formulas. (3) `OPERATORS` lists all three operators; the MKC-39 repo-set tests check the operators with a set file (NEW Netz's comes with MKC-365). (5) Every explanation line of the fixture is reworded in our own words, since the check would need the printed text.
+- **As built (MKC-535, wave 16, decisions 261 to 263; sub-issues MKC-535.1 to 535.4):** (1, 4) `DocumentOps` looks a document's operator up once per hash and hands its reader to `extract_text`, `validate.read_region` (stated codes) and `_page_text` (footnotes); an unknown hash falls back to `read_page`; `ToolEnv` unchanged (ruling A2-16-5). (2) The `extract_text` description names the formulas. (3) `OPERATORS` lists all three operators; the MKC-39 repo-set tests check the operators with a set file (NEW Netz's comes with MKC-365); the E3 report names each configured operator without a set as "no set yet" (`no_set`), not an error and not a score (ruling A2-16-8). (5) Every explanation line of the fixture is reworded in our own words, since the check would need the printed text.
 
 ## Coverage check (spec → tickets)
 
