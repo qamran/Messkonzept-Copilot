@@ -14,8 +14,8 @@ pages of 842 x 595 pt; fetched once to a scratch folder, never committed):
   blank line between paragraphs). On MK 6 it starts at 110 pt, beside the title. After
   `Die Energiemengen berechnen sich wie folgt:` come the printed formulas, one per line; a
   formula can wrap (after `=`, after a minus, or before the `=`), and MK 7 puts a blank line
-  between its formulas. A paragraph without `=` after the formulas (`Hinweis: ...`, `Um den
-  Anspruch ...`) is explanation again.
+  between its formulas. A paragraph without `=` after the formulas (a `Hinweis: ...` or a closing
+  remark) is explanation again.
 - The diagram fills the left two thirds: meter labels (`Z 1`, `Z 2`), `Netzanschluss`,
   `< Eigentumsgrenze`, `G`, notes. Its labels often sit level with an explanation or formula
   line, so pdfplumber's text lines merge them (`optional Bezug = Bezug Z1`).
@@ -24,7 +24,10 @@ pages of 842 x 595 pt; fetched once to a scratch folder, never committed):
   x = 33.5 pt, y = 512.7 pt (7.9 pt type).
 - No LBS code and no licence clause is printed.
 
-No PDF file is committed: the PDF is built by hand with `make_landscape_pdf`. Umlauts are
+No PDF file is committed: the PDF is built by hand with `make_landscape_pdf`. The column's
+explanation lines and the diagram's note are our own wording (MKC-535, decision 263); only the
+layout, the titles, the formulas and the printed cues the reader matches (the heading, the VBEW
+reference, the note and the formula header) follow the catalogue. Umlauts are
 Latin-1 (the fixture's Helvetica uses WinAnsiEncoding); the real minus sign is written `-`.
 """
 
@@ -138,12 +141,12 @@ MK0 = Concept(
     x=107.8,
     blocks=[
         [
-            "Da durch die NEW Netz bei Neuanlagen nur noch",
-            "moderne Messeinrichtungen (mME) eingesetzt",
-            "werden, werden alle Zähler als",
-            "Zwei-Energierichtungszähler ausgeliefert.",
+            "Bei neuen Anlagen baut die NEW Netz nur noch",
+            "moderne Messeinrichtungen (mME) ein; jeder",
+            "Zähler kommt daher als Zähler für beide",
+            "Energierichtungen.",
         ],
-        ["Es erfolgt aber nur die Abrechnung des", "Bezugslaufwerks."],
+        ["Abgerechnet wird trotzdem nur das", "Bezugszählwerk."],
     ],
 )
 MK1 = Concept(
@@ -152,7 +155,7 @@ MK1 = Concept(
     vbew="MK A1",
     x=70.8,
     blocks=[
-        ["Alle Zähler werden als Zwei-Energierichtungszähler", "ausgeliefert."],
+        ["Jeder Zähler kommt als Zähler für beide", "Energierichtungen."],
         [
             FORMULA_HEADER,
             "Bezug der allgemeinen Verbrauchseinrichtungen =",
@@ -162,8 +165,8 @@ MK1 = Concept(
         ],
         [
             "Hinweis:",
-            "Auf Basis der BGH-Entscheidung besteht",
-            "jederzeit die bilanzielle Zuordnungspflicht.",
+            "Nach einem Urteil des BGH gilt stets die",
+            "Pflicht zur bilanziellen Zuordnung.",
         ],
     ],
 )
@@ -173,7 +176,7 @@ MK2 = Concept(
     vbew="MK A2",
     x=63.0,
     blocks=[
-        ["Messkonzept 2 kann nur angewendet werden, wenn", "die Mengen nicht benötigt werden."],
+        ["MK 2 gilt nur, wenn diese Mengen für", "nichts anderes gebraucht werden."],
         [FORMULA_HEADER, "Bezug = Bezug Z1", "Einspeisung = Einspeisung Z1"],
     ],
 )
@@ -181,14 +184,14 @@ MK2A = Concept(
     "2a",
     "Überschusseinspeisung mit Erzeugungsmessung",
     vbew="MK A3",
-    blocks=[["Alle Zähler werden als Zwei-Energierichtungszähler", "ausgeliefert."]],
+    blocks=[["Jeder Zähler misst beide", "Energierichtungen."]],
 )
 MK5 = Concept(
     "5",
     "Kaufmännisch-bilanzielle Weitergabe gemäß § 11 Abs. 2 EEG",
     vbew="MK A3",
     blocks=[
-        ["Messkonzept 5 wird nur im Ausnahmefall angewendet,", "wenn Messkonzept 1 nicht geht."],
+        ["MK 5 ist eine Ausnahme und gilt nur, wenn", "MK 1 nicht möglich ist."],
         [
             FORMULA_HEADER,
             "Bezug = Bezug Z1 + Erzeugung Z2 - Einspeisung Z1",
@@ -204,10 +207,10 @@ MK6 = Concept(
     top=110.2,  # beside the title, above the note
     blocks=[
         [
-            "Bei der NEW Netz werden bei Neuanlagen nur noch",
-            "moderne Messeinrichtungen (mME) eingesetzt.",
+            "Neue Anlagen bekommen bei der NEW Netz nur",
+            "noch moderne Messeinrichtungen (mME).",
         ],
-        ["Messkonzept 6 wird angewendet, wenn zwei", "Erzeugungsanlagen betrieben werden."],
+        ["MK 6 gilt für Kunden mit zwei", "Erzeugungsanlagen."],
         [
             FORMULA_HEADER,
             "Bezug = Bezug Z1",
@@ -217,14 +220,14 @@ MK6 = Concept(
             "Selbstverbrauch = Erzeugung - Einspeisung",
         ],
         [
-            "Um den Anspruch auf Einspeisevergütung für die",
-            "Erzeugungsanlage nicht zu verlieren, sind",
-            "Energieflussrichtungssensoren (EnFluRi) nötig.",
+            "Damit die Anlage ihre Einspeisevergütung",
+            "behält, braucht es Sensoren für die",
+            "Energieflussrichtung (EnFluRi).",
         ],
     ],
     labels=[
-        Text(406.3, 318.0, "Die abgebildete Zähler-", 8.8),
-        Text(406.3, 328.6, "Konstellation zeigt den Messaufbau.", 8.8),
+        Text(406.3, 318.0, "Die abgebildete Skizze zeigt", 8.8),
+        Text(406.3, 328.6, "nur, wie die Zähler sitzen.", 8.8),
         Text(222.5, 502.8, "Neue Anlage Bestandsanlage", 10.6),  # level with the page number
     ],
 )
@@ -236,7 +239,7 @@ MK7 = Concept(
     x=55.3,
     top=150.1,
     blocks=[
-        ["Messkonzept 7 wird angewendet, wenn zwei", "Erzeugungsanlagen betrieben werden."],
+        ["MK 7 gilt, wenn eine zweite Erzeugungsanlage", "dazukommt."],
         [
             FORMULA_HEADER,
             "Bezug = Bezug Z1",
@@ -258,8 +261,8 @@ MK8 = Concept(
     top=150.1,
     blocks=[
         [
-            "Für den Bezug der Wärmepumpe über Z1 und",
-            "des Haushalts über Z2 sind zwei Verträge nötig.",
+            "Wärmepumpe (über Z1) und Haushalt (über Z2)",
+            "brauchen je einen eigenen Vertrag.",
         ],
         [
             FORMULA_HEADER,
@@ -280,8 +283,8 @@ MK8A = Concept(
     top=150.1,
     blocks=[
         [
-            "Für den Bezug der Ladeeinrichtung über Z1 und",
-            "des Haushalts über Z2 sind zwei Verträge nötig.",
+            "Ladeeinrichtung (über Z1) und Haushalt",
+            "(über Z2) brauchen je einen eigenen Vertrag.",
         ],
         [FORMULA_HEADER, "Entnahme Haushalt = Z2"],
     ],
@@ -296,8 +299,8 @@ MK8B = Concept(
     top=150.1,
     blocks=[
         [
-            "Für den Bezug über Z1, Z2 und Z3 sind drei",
-            "separate Stromlieferverträge zu vereinbaren.",
+            "Z1, Z2 und Z3 brauchen je einen eigenen",
+            "Stromliefervertrag.",
         ],
         [
             FORMULA_HEADER,

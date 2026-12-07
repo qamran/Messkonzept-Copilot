@@ -111,25 +111,23 @@ def test_the_title_holds_neither_heading_nor_note_nor_page_number(texts: dict[st
 
 def test_the_explanation_paragraphs_are_the_applications(texts: dict[str, Any]) -> None:
     assert texts["0"].fields.applications == [
-        "Da durch die NEW Netz bei Neuanlagen nur noch moderne Messeinrichtungen (mME)"
-        " eingesetzt werden, werden alle Zähler als Zwei-Energierichtungszähler ausgeliefert.",
-        "Es erfolgt aber nur die Abrechnung des Bezugslaufwerks.",
+        "Bei neuen Anlagen baut die NEW Netz nur noch moderne Messeinrichtungen (mME) ein;"
+        " jeder Zähler kommt daher als Zähler für beide Energierichtungen.",
+        "Abgerechnet wird trotzdem nur das Bezugszählwerk.",
     ]
     assert texts["2"].fields.applications == [
-        "Messkonzept 2 kann nur angewendet werden, wenn die Mengen nicht benötigt werden."
+        "MK 2 gilt nur, wenn diese Mengen für nichts anderes gebraucht werden."
     ]
     assert texts["8a"].fields.applications == [
         NOTE,
-        "Für den Bezug der Ladeeinrichtung über Z1 und des Haushalts über Z2 sind zwei"
-        " Verträge nötig.",
+        "Ladeeinrichtung (über Z1) und Haushalt (über Z2) brauchen je einen eigenen Vertrag.",
     ]
 
 
 def test_a_paragraph_after_the_formulas_is_explanation_again(texts: dict[str, Any]) -> None:
     assert texts["1"].fields.applications == [
-        "Alle Zähler werden als Zwei-Energierichtungszähler ausgeliefert.",
-        "Hinweis: Auf Basis der BGH-Entscheidung besteht jederzeit die bilanzielle"
-        " Zuordnungspflicht.",
+        "Jeder Zähler kommt als Zähler für beide Energierichtungen.",
+        "Hinweis: Nach einem Urteil des BGH gilt stets die Pflicht zur bilanziellen Zuordnung.",
     ]
 
 
@@ -141,11 +139,10 @@ def test_mk6_explanation_beside_title_and_note_and_after_the_formulas(
     ]  # the diagram's own note (x = 406 pt) is not pinned either way
     assert applications == [
         NOTE,
-        "Bei der NEW Netz werden bei Neuanlagen nur noch moderne Messeinrichtungen (mME)"
-        " eingesetzt.",
-        "Messkonzept 6 wird angewendet, wenn zwei Erzeugungsanlagen betrieben werden.",
-        "Um den Anspruch auf Einspeisevergütung für die Erzeugungsanlage nicht zu verlieren,"
-        " sind Energieflussrichtungssensoren (EnFluRi) nötig.",
+        "Neue Anlagen bekommen bei der NEW Netz nur noch moderne Messeinrichtungen (mME).",
+        "MK 6 gilt für Kunden mit zwei Erzeugungsanlagen.",
+        "Damit die Anlage ihre Einspeisevergütung behält, braucht es Sensoren für die"
+        " Energieflussrichtung (EnFluRi).",
     ]
 
 

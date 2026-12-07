@@ -1,17 +1,210 @@
-# Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
+# Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 05:46
+**Last updated:** 07.12.2026, 10:46
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
+
+- **Tickets, in order:** `MKC-507` (#507, upgrade rule follow-ups from PR #504's review round 2; after `MKC-520`, merged); wave 15, coordinator issue MKC-525 (#525)
+- **Branch and worktree:** `mkc-507-upgrade-rule-gaps` in `mkc-lanes/lane-g`, cut from `main` `c059dea`; lane DB `mkc_lane_g`
+- **Owns (ruling G-4):** `scripts/check_containers.py` and its tests, the runbook, design section 18 rows from 252 (and amendments to 213 and 214), the backlog's MKC-507 entry, this file. No Dockerfile change (the tests use synthetic Dockerfile text).
+- **Decision numbers:** 252–254 for MKC-507 (design section 18); unused ones are marked "not used"
+- **Status doc:** never edited by a lane (decision 142); facts for the coordinator go in a section "For the status doc (MKC-507)" under MKC-507 (the development agent adds it)
+- **MKC-520:** merged (PR #539, 07.12.2026 05:59, as `c059dea`); its state moved to "MKC-520 history" below. **MKC-60:** merged (PR #517, 06.12.2026 17:03, as `77b7d25`); see "MKC-60 history".
+
+## Coordinator rulings (lane brief MKC-507, 07.12.2026)
+
+Rules for all lanes (`AGENTS.md` wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket (`gh issue view 507 -R qamran/Messkonzept-Copilot`) and the design rows it names.
+2. This file is the lane's only restart file. Switch its header to the new ticket in the first commit (tickets line, branch and worktree, owns, decision numbers); copy the brief's rules and the lane's rulings here. Update it in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted; another one goes to the coordinator first.
+5. Commits: `MKC-<n>: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them). Check the owner is `qamran/` (not `qamra/`). Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: from `<worktree>\backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest <paths> -q -p no:cacheprovider`. Run only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1` (it makes `tests/test_pre_pr.py` fail).
+8. The gate queues (PC memory): never run `bash scripts/pre_pr.sh` until the coordinator says this lane holds the gate slot. A docs-only gate (only `.md` outside `backend/` changed since the last fully passing gate) needs no slot.
+9. Board: each agent moves only its own ticket and sub-issues; assign everything to `qamran`. Board helper: the coordinator's board helper (scratchpad `board.sh`).
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (this lane's block), the matching ADR if any, the runbook if behaviour it describes changes, and the backlog's entry for the ticket (sync its criteria with the amended issue).
+12. Shared files this wave (append-only, one block per lane with a comment naming the ticket): `backend/src/mkc/config.py` and `.env.example` (A, H, M, D, G may each append one block); `backend/src/mkc/cli.py` (A, H, M only); `models.yaml` and the `Role` literal in `mkc/models/types.py` (D only). The coordinator resolves the expected text conflicts at merge time (decision 200 (4)).
+
+Roles and order (decision 162):
+
+1. Test agent: red acceptance tests for every success criterion (and each scope item), run and seen failing for the right reason, committed (one red commit if it fits); the red head and the failing/passing counts in this file. Never production code. Final report: red head, counts, the exact test command, any question.
+2. Development agent: sub-issues in the ticket format only if the ticket has more than one separable item (otherwise "no sub-issues" with the reason here and in the PR body), each on the board, linked to the parent, assigned to `qamran`, `In progress`. Builds test-first in atomic commits until the test agent's tests are green; changes a test agent's test only with a reason (kept for the PR body). Updates docs and this file. Then stops and reports "ready for mutation".
+3. Test agent, mutation pass: about 10 hand mutants (G-5); gap tests for survivors that matter; tried/killed/survived recorded here; commit.
+4. Development agent, when the coordinator grants the gate slot: docs-fresh pass; `bash scripts/pre_pr.sh` once; PR body from `.github/pull_request_template.md` into a draft file; `python scripts/pr_docs_report.py --body <file>`; both exit 0 → push, `gh pr create` (assignee `qamran`), ticket to `Testing`. Then one lane-file commit recording the push, the PR opening time (GitHub `createdAt`) and `Testing`, the docs-only gate on it, push, body update and `python scripts/pr_docs_report.py --pr <n>`.
+
+Standing rules learned in wave 14:
+
+- **No local path in any committed file or PR body.** No Windows path (the user folder, the temp folder, the repo folder) in this file, a doc or a PR body. `uv sync` prints the repo folder URL-encoded (`%20` for the space): before saving a PR body, run the coordinator's body scrub (scratchpad `scrub.py`) on it and make sure it prints `left: 0`.
+- **Code that scores or reports a run checks how the run ended.** A run stopped by a step, cost or wall limit, or by `model_unavailable`, is never scored as if it finished.
+- **After every gate:** one lane-file commit recording the gate's pytest line, the push and the next step; then the docs-only gate, push, body update and `--pr <n>`. The drift pass flags a lane file that lags its head.
+- **The coordinator merges `main` into the branch right before the gate** when other PRs merged meanwhile (decision 200 (4)). Never merge `main` yourself; gate once after the merge.
+- **Mutation pass:** about 20 mutants (10 for a small ticket), as before (decision 162). The test agent's red tests stay unchanged unless a reason goes in the PR body.
+
+Lane G rulings for MKC-507 (decisions 252–254):
+
+- **G-3.** MKC-507 (after MKC-520 merges, a new branch from `main`): items 1–4 of the upgrade rule (`scripts/check_containers.py`): refuse each listed false pass or list it with a reason in row 213 (4); accept `DEBIAN_FRONTEND=noninteractive apt-get upgrade -y` and `env … apt-get upgrade -y`. Red tests first.
+- **G-4.** Grants: `scripts/check_workflows.py`, `scripts/check_containers.py` and their tests, the runbook, design rows from 249 (and amendments to 213, 221, 228, 229), the backlog's MKC-520/507 entries, this file. No workflow file change unless a check's new rule finds a real violation (then ask the coordinator).
+- **G-5.** Mutation pass: about 10 mutants each (MKC-520 touches one check script, so a short pass of about 10 is enough; MKC-507 likewise).
+- **G-6.** Sense prefixes: refuse as a group. Any apt sense prefix (`--with-`, `--enable-`, `--yes-`, and the short `--yes-<letter>` forms) on any option the upgrade rule already treats as a no-op (simulate, dry-run, no-act, just-print, recon, download-only and their short letters) is refused.
+- **G-7.** `--no-<opt>` and `--disable-<opt>` on those options: refuse (fail closed, the project's pattern); list them in row 213 (4) as deliberate refusals.
+- **G-8.** An `APT_CONFIG=…` prefix (bare or through `env`) on the upgrade: refuse; take it out of row 213 (4)'s known limits.
+- **G-9.** `env …` covers only `env` followed by plain `NAME=value` assignments. Any `env` option (`-i`, `-u`, `--`, others) is refused. Accepted prefixes: `DEBIAN_FRONTEND=noninteractive` and other plain assignments except `APT_CONFIG`. A prefix on `apt-get install` keeps today's behaviour; the upgrade rule does not widen to install.
+- **G-10.** Line continuations: join the way Docker does (the backslash and newline go, the next line's leading whitespace stays). An indented next line therefore starts a new word.
+- **G-11** (07.12.2026, after the development agent's report): any `APT_CONFIG` in the runtime stage is refused: an `ENV APT_CONFIG` or `ARG APT_CONFIG` line; `export APT_CONFIG=…` anywhere in a `RUN`; an `APT_CONFIG=` assignment anywhere in a `RUN`. Red test first; row 213 (4) drops the narrower known limit. The coordinator also accepted refusing every sense word (row 252) and accepting `env` with no assignment (row 254).
+
+The coordinator's rulings after review round 1 (PR #554 FAIL, comment 7474307611, 07.12.2026 07:51); red tests first for each:
+
+- **G-18 (F1, F4, note 1).** In the apt `RUN`, after the join and the comment cut, any unquoted shell control text other than `&&` is refused: `||`, `|`, `;`, a single `&`, `(`, `)`, a backtick and `$(`. Quoted text stays accepted. Redirections (`<`, `>`) stay accepted. If the head Dockerfile uses any of these, stop and report (it does not).
+- **G-19 (F2).** The empty sense word is refused: `---<flag>` on any refused flag (`---simulate`, `---s`, `---recon`, `---d`).
+- **G-20 (F3).** Every option that turns off downloading is refused: any sense word on `download` (with, without, enable, disable, true, false, on, off, 1, 0, yes, no), `--download=<anything>`, and `--fix-missing` / `-m` on the upgrade line. Fail closed; list it in row 213 (4).
+- **G-21 (note 2).** G-11 reads `APT_CONFIG` after shell quote removal, so `APT_'CONFIG'` and `APT_"CONFIG"` are refused too.
+
+## In progress
+
+### MKC-507 (`#507`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed; PR #554 review round 1 FAIL, fixed; review round 2 FAIL, G-23 built at `fe8aa926`; round 2 fixes pushed; review round 3 FAIL (R3-1), G-24 built at `759b1643`; the head is the one after this lane-file commit)
+
+#### Review round 1 (MKC-507, PR #554)
+
+- **07.12.2026 07:51** (GitHub 06:51:34Z) Review agent (Fable): FAIL on head `53d4fbd5`, comment 7474307611. F1: an operator glued to an assignment prefix (`A=1|| apt-get upgrade -y`, `env A=1||`, `A=1 env B=2||`, `A=1|true`) is taken as a plain assignment and the skipped upgrade passes. F2: the empty sense word (`---simulate`, `---s`, `---recon`, `---d`) passes. F3: the other negating spellings of `download` (`--without-download`, `--download=no`, ...) pass, silent with `--fix-missing` or `-m`. F4: a comment inside a backtick substitution hides the steps. Notes: the upgrade's own tail (`|| true`, `| cat`, `&`) is not read; G-11 reads `APT_CONFIG` as written. The coordinator ruled G-18 to G-21 (above).
+- **Red tests (test agent):** `backend/tests/test_check_containers_507_review.py`, same fixture as `test_check_containers_507.py` (the head Dockerfile with its apt `RUN` replaced; a refusal is a problem line containing `upgrade`, or `APT_CONFIG` for G-21; an accepted form is `[]`).
+  - G-18 (red): F1's prefixes and `A=1;`, `A=1&`, `A=$(false)`, a backtick value; the upgrade's tail (`|| true`, `| cat`, `&`, also with a prefix, `&>/dev/null`); `|| true` or a pipe on the update or the install; `$(` and a backtick as their own command; F4's backtick comment (three layouts); a backtick or `$(` comment inside double quotes (the shell still expands them there; see the question below).
+  - G-18 controls (green today, refused for another reason, must stay refused): `-y||true`, `-y|cat`, `-y; true`, `-y;true`, `;` and `&` between commands, the two subshells, `true || apt-get update`.
+  - G-18 guards (green): quoted `|`, `||`, `;`, `&`, `(x)`, `'$(x)'` and a backtick in single quotes; a quoted prefix value (`A='x|y'`); redirections (`>`, `2>`, `<`, `>>`, `> log 2>&1`, `A=1>/dev/null`); control text in a comment after the last command and in a Dockerfile comment line; control text in another runtime `RUN`; the head and its apt `RUN` (no G-18 text in it).
+  - Ordinary layouts the reviewer saw pass (green): the continuation and comment layouts, `#` inside words, `--with-new-pkgs`, `--no-install-recommends`, `--allow-downgrades`, `-o Dpkg::Options::=...`, prefixes.
+  - G-19 (red): `---` on every refused flag (`---simulate`, `---s`, `---recon`, `---d`, `---dry-run`, ..., `---simulate=true`, `---SIMULATE`).
+  - G-20 (red): every sense word on `download`, `--download=<anything>` (also empty), F3's silent pairs, `--fix-missing` and `-m` alone and before the sub-command. Controls (green): `--no-download`, `-o APT::Get::Download=false`.
+  - G-21 (red): `RUN export APT_'CONFIG'`, `APT_"CONFIG"`, `APT_\CONFIG`, `'APT_'CONFIG`, `APT_''CONFIG`, `ENV APT_"CONFIG"`, `ENV APT_'CONFIG'`, with another variable, and inside the apt `RUN`. Guards (green): `MY_APT_CONFIG_DIR`, `APT_CONFIG_DIR`, `DEBIAN_FRONTEND`.
+  - **The test agent's readings beyond the rulings' letter (for the coordinator to confirm):** `2>&1` stays accepted (a redirection) while `&>/dev/null` is refused (dash reads `&` then `>`); a backtick or `$(` inside double quotes is refused (the shell expands them, so a `#` there hides the rest of the `RUN`, as in F4); G-20 also covers `--ignore-missing`, `--yes-m`, `--with-fix-missing` and `-o APT::Get::Fix-Missing=true` (not checked with apt).
+  - **Red run:** `80 failed, 72 passed`. Every failure is an empty problem list (the check not yet refusing); no anchor assertion, no exception. With a rough G-18 patch (scratch only) the other container test files stayed green, so no earlier accepted case uses G-18 text.
+  - **Command:** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_check_containers_507_review.py -q -p no:cacheprovider`. The other container test files: `213 passed`; `python scripts/check_containers.py` exits 0 on the head.
+
+#### Red tests (MKC-507, test agent)
+
+- `backend/tests/test_check_containers_507.py`. Each case replaces the head Dockerfile's apt `RUN` in a tmp copy (the anchor and the replacement are asserted to be in the written text) and runs `check_containers.backend_problems`; a refusal is a problem line containing `upgrade`, an accepted form is `[]`.
+  - Item 1 (red): `apt-get upgrade -y` with `--with-simulate`, `--enable-simulate`, `--yes-simulate`, `--yes-s` is refused.
+  - Item 2 (red): a continuation inside a word is joined as Docker joins it (backslash and newline removed, nothing added): `--simu\` + `late`, `-\` + `s`, and `-o APT::Get::Simu\` + `late=true` (each next line at column 0) are refused. Control (green): the same layout with `--simulate` unsplit is refused.
+  - Item 3 (red): a shell comment inside the `RUN` (`apt-get update # refresh \`, `apt-get upgrade -y # security fixes \`, `apt-get update #refresh \`, each followed by the `&&` lines) is refused. Guard (green): a whole-line Dockerfile comment between the continuation lines passes (Docker drops it).
+  - Item 4 and G-3 (red): `DEBIAN_FRONTEND=noninteractive apt-get upgrade -y`, `env DEBIAN_FRONTEND=noninteractive apt-get upgrade -y` and `DEBIAN_FRONTEND=noninteractive apt-get -y dist-upgrade` pass. Guards (green today for a different reason, the first word is not `apt-get`; they must stay refused once prefixes are accepted): the prefixed upgrade with `-s`, `--simulate` or `-o APT::Get::Simulate=true`, a prefixed `apt-get install -y upgrade`, `echo DEBIAN_FRONTEND=noninteractive apt-get upgrade -y`, `env DEBIAN_FRONTEND=noninteractive echo apt-get upgrade -y`.
+  - Guards (green): the head Dockerfile and the plain `apt-get upgrade -y` pass.
+- **Not pinned by the red tests (answered by the coordinator's rulings G-6 to G-10; the development agent pins them in `backend/tests/test_check_containers_507_dev.py`):** the other sense-prefix spellings (`--with-dry-run`, `--enable-download-only`, `--yes-d`, ...), `--no-simulate`/`--disable-simulate`, an `APT_CONFIG=...` prefix, `env` options (`-i`, `-u`, `--`), a prefixed `apt-get install`, and a split word whose next line is indented.
+- **Red run:** `13 failed, 10 passed in 0.37s`. Every failure is the check not yet refusing (an empty problem list) or, for item 4, the one `upgrade` problem line on an accepted form; no anchor assertion, no exception. Passing (10): the guards and the control. The existing container tests (`test_check_containers_494.py`, `_494_dev`, `_497`, `_497_dev`, `test_mutation_gaps_494.py`) stay green: `116 passed in 0.94s`.
+- **Command:** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_check_containers_507.py -q -p no:cacheprovider`. `uv run ruff check` and `ruff format --check` on the file pass.
+
+#### Pinned interfaces (MKC-507; the development agent may change one with a reason in the PR body)
+
+- `check_containers.backend_problems(root)`; a refused upgrade gives a problem line containing `upgrade`; an accepted one gives `[]`.
+- The head `backend/Dockerfile` stays unchanged and passes.
+
+#### Sub-issues (MKC-507, development agent)
+
+- Created, assigned to `qamran`, linked to #507 and set to `In progress`: #550 MKC-507.1 (sense prefixes, item 1, G-6, G-7), #551 MKC-507.2 (Docker-style join, item 2, G-10), #552 MKC-507.3 (a shell comment cuts the `RUN`, item 3), #553 MKC-507.4 (an environment prefix on the upgrade, item 4, G-3, G-8, G-9).
+
+#### Built (MKC-507, development agent)
+
+- **Item 2, #551 (G-10):** `_lines` keeps a continuation line's leading whitespace (an instruction's first line still loses it), drops blank continuation lines and every comment line; `_join_continuations` removes the backslash and newline and adds nothing. Own tests in `backend/tests/test_check_containers_507_dev.py`: an indented next line starts a new word (`upgrade\` with an indented `-y` passes; `--simulate\` with an indented `-q` is refused) and a comment line inside a split word is dropped. A join that only glued the lines (indent dropped) failed both indent tests (`2 failed, 2 passed`), so they guard the kept indent.
+- **Item 3, #552:** `_without_shell_comment` cuts the joined `RUN` at the first `#` that starts a word (at the start, or after a blank, `;`, `&`, `|`, `(`, `)`, `<`, `>`) outside quotes and not after a backslash, before the `&&` split. Own tests: a comment after the last command passes (it was refused before, red), a `#` inside single or double quotes is not a comment, `lists/*#x` is one word (refused), and `&&# refresh` cuts the `RUN`. Later: an escaped quote opens no quoted text (`echo \" # \"` is cut, refused) and an escaped blank is part of a word (`echo a\ #b` passes; red before the fix); a blank continuation line is dropped (pinned).
+- **Item 1, #550 (G-6, G-7):** `_refused_flag` also refuses `--<sense>-<rest>` (the sense is any word before the first dash, as apt reads it: `with`, `enable`, `yes`, `true`, `on`, `1` and the negating `no`, `without`, `disable`, `false`, `off`, `0`; the name lowercased and cut at `=` first) when `--<rest>` or `-<rest>` is a refused flag. A first version took only the six words of G-6 and G-7; `--true-simulate`, `--on-s`, `--off-simulate`, `--1-simulate`, `--0-d` and `--anything-dry-run` passed it (red), so the sense is now any word (the development agent's choice beyond G-6/G-7, fail closed; accepted by the coordinator, row 252 kept as written). Own tests: the other spellings refused (`--with-dry-run`, `--enable-download-only`, `--yes-d`, `--YES-SIMULATE`, `--no-simulate`, `--disable-simulate`, `--without-simulate`, ...); `--with-new-pkgs`, `--no-install-recommends` and `--yes-y` still pass.
+- **Item 4, #553 (G-3, G-8, G-9):** `_is_upgrade` reads the upgrade after `_without_env_prefix`: plain `NAME=value` assignments, then optionally `env` and more assignments, are skipped; an `env` option stays as the first word (so the upgrade fails); any `APT_CONFIG` assignment refuses it. `env` with no assignment is accepted (it changes nothing; accepted by the coordinator, pinned in row 254). The update and install steps take no prefix (G-9). Own tests: accepted prefixes (`LC_ALL=C`, two assignments, `env` with assignments, a quoted assignment, `env` alone), refused ones (`APT_CONFIG` bare and through `env`, `env -i`, `-u`, `--`, `--ignore-environment`, an option after an assignment, `OPTS=-y apt-get upgrade`), and a prefixed install still refused. `APT_CONFIG` set by `ENV` or `export` was left as a known limit, then closed by ruling G-11 (below).
+- **G-11:** `APT_CONFIG_LINE` (an `ENV`, `ARG` or `RUN` instruction, in any case, naming `APT_CONFIG`) on the joined runtime stage gives `the runtime stage must not set APT_CONFIG`. Red tests in `backend/tests/test_check_containers_507_g11.py` (`13 failed, 3 passed` before the code): `ENV` (both forms, with another variable, on a continuation line, lowercase `env`), `ARG` with and without a value, `RUN export`, `export` and an assignment inside the apt `RUN`, a later `RUN`; guards: the builder stage and a comment line pass, the head passes. Row 254 (2) and row 213 (4) updated, the backlog's line too.
+- **Docs:** design rows 252 (item 1), 253 (items 2 and 3) and 254 (item 4); row 213 (4) loses the `APT_CONFIG` limit and lists the G-7 deliberate refusals, the Docker-style join and the accepted prefix; row 214 says a continuation line is not a `FROM`; the runbook's "Image scan and security updates" section has a line on editing the apt `RUN`; the backlog's MKC-507 entry has an "As built" line. ADR 002 (line on the apt `RUN`'s shape) stays true; no change. No Dockerfile or workflow change; `python scripts/check_containers.py` exits 0 on the head.
+- **Test changes:** none to the test agent's file; the development agent's cases are in `backend/tests/test_check_containers_507_dev.py` and `backend/tests/test_check_containers_507_g11.py`; the mutation pass's gap tests in `backend/tests/test_check_containers_507_mutation.py`. Rows 253 and 254 name the gap file (its tests pin the join, the comment reader and `ASSIGNMENT`); row 252 has no gap test.
+- **Container tests:** `tests/test_check_containers_494.py`, `_494_dev`, `_497`, `_497_dev`, `_507`, `_507_dev` and `tests/test_mutation_gaps_494.py`: `207 passed in 1.51s` (with `_507_g11`).
+
+#### Mutation pass (MKC-507, test agent, ruling G-5)
+
+Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one at a time: apply, run every container test file (`tests/test_check_containers_494.py`, `_494_dev`, `_497`, `_497_dev`, `_507`, `_507_dev`, `_507_g11`, `tests/test_mutation_gaps_494.py`), restore the original bytes; no mutant was committed (`git status` clean after the run). Baseline on the real code: `207 passed in 1.42s`.
+
+- **Tried 20, killed 14, survived 6** (before the gap tests).
+- Killed: M1 `_join_continuations` adds a space; M2 `_lines` strips a continuation line's indent; M3 `_lines` keeps a blank continuation line; M5 a comment starts a word only after a blank (not after `;`, `&`, `|`, ...); M6 no comment cut in `_run_commands`; M7 an escaped character starts a word; M10 the sense branch checks long names only (no `--yes-s`); M11 a fixed list of senses (`with`, `enable`, `yes`); M12 no sense branch; M14 `env` options skipped; M17 `APT_CONFIG_LINE` on `ENV` only; M18 `APT_CONFIG_LINE` case-sensitive; M19 `APT_CONFIG_LINE` on the unjoined stage; M20 `APT_CONFIG_LINE` needs `APT_CONFIG=`.
+- Survived and closed by gap tests (4): M4 a continuation seen only when the backslash ends the line (`\` plus a trailing blank then a blank line: the over-refusal of a layout Docker accepts); M8 a backslash inside double quotes escapes nothing (`echo "\"\"" # note` then the apt commands passed: a false pass); M9 quotes ignored by the comment reader (`echo "see # below"` refused: an over-refusal); M13 `ASSIGNMENT` takes any word with `=` (`1X=y apt-get upgrade -y`, `a.b=1 ...`, `-x=1 ...` passed: the shell runs that word as the command).
+- Survived, equivalent (2): M15 (an `APT_CONFIG` prefix no longer refused by `_without_env_prefix`) and M16 (the name checked only before `env`): any `RUN` naming `APT_CONFIG` is refused by G-11's `APT_CONFIG_LINE` anyway, so `backend_problems` gives a problem either way. The prefix check is a second guard. No gap test.
+- **Gap tests** (`backend/tests/test_check_containers_507_mutation.py`, 6 tests, green on the real code; each checked red on its mutant: M4, M8, M9 and M13 each `1 failed`).
+- **Runs on the real code** from `backend/`: the gap file alone `6 passed in 0.20s`; every container test file with the gap file: `213 passed in 1.42s`; the mutation run again with the gap file: 18 of 20 killed, M15 and M16 `213 passed` (equivalent); `python scripts/check_containers.py` exits 0; ruff check and format pass on the gap file.
+- **No bug found** in production code. No production file changed.
+
+#### Review round 1 (MKC-507, PR #554 FAIL, comment 7474307611; rulings G-18 to G-22)
+
+- **Rulings (the coordinator, 07.12.2026):** G-18 (F1, F4, note 1): in the apt `RUN`, after the join and the comment cut, any unquoted shell control text other than `&&` is refused (`||`, `|`, `;`, a single `&`, `(`, `)`, a backtick, `$(`); quoted text and redirections stay accepted. G-19 (F2): the empty sense word (`---<flag>`) is refused. G-20 (F3): every option that turns off downloading is refused (any sense word on `download`, `--download=<anything>`, `--fix-missing` / `-m`), listed in row 213 (4). G-21 (note 2): G-11 reads `APT_CONFIG` after shell quote removal. G-22: a backtick or `$(` inside double quotes is refused; `2>&1` accepted, `&>` refused; `--ignore-missing`, `--yes-m`, `--with-fix-missing`, `-o APT::Get::Fix-Missing=true` refused.
+- **Red tests (test agent, `96361f9b`):** `backend/tests/test_check_containers_507_review.py`, `80 failed, 72 passed`; unchanged by the development agent.
+- **Built (development agent):** G-19 and G-20 in `_refused_flag` and the flag and setting sets (`22473cae`); G-18 as `_shell_control`, which leaves a `RUN` with control text out of `_run_commands` (`a9526240`); G-21 as quote and backslash removal before `APT_CONFIG_LINE` (`18575fab`). Docs: rows 252 (G-19, G-20), 253 (3) (G-18, G-22, the backtick comment), 254 (the G-18 prefix, G-21), row 213 (4) (G-18 refuses the control forms; the G-20 deliberate refusals), the runbook line, the backlog's "As built" line, the module docstring.
+- **Mutation pass on the round 1 fixes (test agent, on `b03616d2`):** hand mutants in `scripts/check_containers.py` on `_shell_control` and its use in `_run_commands`, the empty-sense pattern, the new `SIMULATE_FLAGS` and `NO_INSTALL_SETTINGS` entries and the quote removal before `APT_CONFIG_LINE`; one at a time, every container test file run, the original bytes restored (`git status` showed only the gap file). Baseline: `365 passed`.
+  - **Tried 22, killed 18, survived 4, equivalent 0** (before the gap tests).
+  - Killed: M2 no backtick or `$(` seen inside double quotes; M5 no `2>&1` removal; M6 no `&&` removal; M7 backtick not control; M8 `;` not control; M9 `|` not control; M10 `&` not control; M11 `(` `)` not control; M12 control read before the comment cut; M13 empty sense word not taken (`--[^-]+-`); M14 `--download` dropped; M15 `--fix-missing` dropped; M16 `-m` dropped; M17 `--ignore-missing` dropped; M18 `apt::get::fix-missing` dropped; M19 quote removal drops only `'`; M20 quote removal keeps backslashes; M22 single-quoted text seen.
+  - Survived and closed by gap tests (4), all in `_shell_control`: M1 a single quote never closes (`echo 'x'` then `apt-get upgrade -y || true` passed: a false pass); M3 no backslash escape inside double quotes (`echo "\"" || true "\""` passed: a false pass); M4 no backslash escape outside quotes (`echo \' || true \'` passed, a false pass, and `echo a\;b` was refused, an over-refusal); M21 any `$` inside double quotes taken as a substitution (`echo "$HOME"`, `"${PATH}"`, `"$#"` refused: an over-refusal).
+  - **Gap tests** (appended to `backend/tests/test_check_containers_507_mutation.py`, 5 tests, 9 cases, green on the real code): with them every mutant is killed (M1 `1 failed`, M3 `1 failed`, M4 `4 failed`, M21 `3 failed`). Gap file alone `15 passed`; every container test file `374 passed`; `python scripts/check_containers.py` exits 0; ruff check and format pass. No bug found in production code; no production file changed.
+
+#### Review round 2 (MKC-507, PR #554 FAIL, comment 7475720833; ruling G-23)
+
+- **07.12.2026 09:03** (GitHub 08:03:27Z) Review agent (Fable): FAIL on head `8b9263d4`, one finding, R2-1: `_shell_control` drops quoted and escaped text before it removes `&&` and the `[n]>&n` redirections, so a single `&` split from another by quoted or escaped text reads as one operator. `apt-get update &""& true`, `&''&`, `&\ &` and `>'/dev/null'&2>&1` (then the upgrade, `wait`, the install, the `rm`) pass at the head; in dash the update runs in the background and the upgrade installs nothing. Note 2: `A=1&""& apt-get upgrade -y` passes. Note 3: `apt-get upgrade -y >'f'&1` passes. F1 to F4 and round 1's notes 1 and 2 closed.
+- **Ruling G-23 (the coordinator):** `_shell_control` reads operators as they stand in the RUN's raw text, tracking quotes and escapes in one pass: two `&` are `&&` only when adjacent there; a `[n]>&n` / `[n]<&n` redirection only when its characters are adjacent there. Quoted or escaped text between two control characters keeps them apart. Row 253 (3) and the runbook line state this. A short mutation pass (about 8) after the fix.
+- **Red tests (test agent):** `backend/tests/test_check_containers_507_review2.py`, same fixture as the other MKC-507 files.
+  - Red (14): in the update step, followed by the upgrade, `wait`, the install and the `rm`: `&""&`, `&''&`, `&\ &`, `>'/dev/null'&2>&1`, `>"/dev/null"&2>&1`, `>""&1`, `2>''&1`, `<''&0`; note 2: `A=1&""&` and `A=1&''&` before the upgrade; note 3 and the upgrade's tail: `>'f'&1`, `>""&1`, `&""& true`, `&""&` then `wait`.
+  - Controls (green, refused today for another reason, must stay refused): `|""|`, `& ""&`, `&"">/dev/null`, `>\/dev/null&2>&1`.
+  - Guards (green): the head; adjacent `&&` (multi-line and one line); `&\` + `&` at column 0 (Docker joins it to `&&`); `2>&1`, `>/dev/null 2>&1` on the upgrade and on the update, `>&2`, `<&0`; a quoted or escaped `&` (`echo "&"`, `echo 'a&b'`, `echo \&\&`, `>\&1` to a file named `&1`).
+  - **Not pinned:** a quoted `"&&"` as plain text (`echo "&&"`, `echo '&&'`) is refused today, before and after G-18: the `&&` split cuts the quoted string, so that RUN is not read as the apt RUN (MKC-494's quote check). Pinning it as accepted would be a new rule; question for the coordinator.
+  - **Red run:** `14 failed, 17 passed`. Every failure is an empty problem list; no anchor assertion, no exception. Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_check_containers_507_review2.py -q -p no:cacheprovider`.
+
+#### Built, review round 2 (MKC-507, development agent)
+
+- **G-23 (`fe8aa926`):** `_shell_control` keeps each quote, quoted character, backslash and escaped character as a plain `x` (a backtick or `$(` in double quotes stays a backtick), so no two control characters join across them. Review 2 file `31 passed`; every container test file `405 passed`. Docs: row 253 (3), the runbook line, the backlog's "As built" line. The coordinator's answer to the open question: a quoted `"&&"` as plain text stays refused (MKC-494's quote handling unchanged). Corrected after review round 3 (note 1, G-25): not for every spelling; an escaped quote inside double quotes can hide an `&&` from the quote count, a known limit in row 213 (4).
+
+#### Mutation pass on G-23 (MKC-507, test agent, on `03a889e9`)
+
+- Hand mutants on the placeholder handling in `_shell_control` (`fe8aa926`), one at a time; every container test file run (with the review 2 file); the original bytes restored (`git status` clean after the run). Baseline: `405 passed`.
+- **Tried 10, killed 4, survived 6: 5 equivalent, 1 that does not matter.** No gap test.
+- Killed: P6 no placeholder for a backslash outside quotes nor for the escaped character (`1 failed`); P7 no placeholder for an opening quote nor inside single quotes (`6 failed`); P8 no placeholder for an opening quote nor inside double quotes (`7 failed`); P9 the placeholder is `&` (`7 failed`).
+- Equivalent (5), each `405 passed`: P1 no placeholder for the escaped character; P2 none inside single quotes; P3 none for an opening quote; P4 none for a backslash outside quotes; P5 none inside double quotes (substitutions only). Each separation is made twice: a backslash and the character it escapes, or the opening quote and the quoted text or closing quote, each leave an `x`, so dropping one of the two never puts two control characters side by side. The paired mutants P6 to P8 drop both and are killed.
+- Survived, does not matter (1): P10 the backslash's placeholder is a digit (`405 passed`). A placeholder can never make an `&`, so it can't create `&&` (true for the placeholder, but the deleted `[n]>&n` redirection did join two `&` into `&&`: review round 3, R3-1, fixed by G-24); a digit can only complete `[n]>&` into a dup (`>&\1` is accepted, which the shell also reads as `>&1`; `>&\` then a blank is accepted, which stops the build with a bad file descriptor). No false pass, so no gap test.
+- Seen on the real code: `>&\1` (an escaped digit after `>&`) is refused, though the shell reads it as `>&1`. A harmless over-refusal; not pinned.
+
+#### Review round 3 (MKC-507, PR #554 FAIL, comment 7477872452; rulings G-24, G-25)
+
+- **07.12.2026 10:37** (GitHub 09:37:05Z) Review agent (Fable): FAIL on head `79ef771a`, one finding, R3-1: `_shell_control` deletes each `[n]>&n` / `[n]<&n` redirection before it removes `&&`, so two `&` with a redirection between them read as `&&`. `apt-get update &>&1& true` (and `&2>&1&`, `&<&0&`, `&0<&0&`, `&1>&2&`, `&2>&1>&2&`, `&>&1&>&1&>&1&`, `&>&1&true`, the backslash-newline splits, `A=1&>&1& apt-get upgrade -y`, `apt-get upgrade -y &>&1& true`) passed; in a container the update ran in the background and the upgrade upgraded nothing. Notes 1 to 5 non-blocking.
+- **Rulings (the coordinator, wave 16 brief), copied as written:**
+  - G-24. R3-1: a redirection (`[n]>&n`, `[n]<&n`) between two `&` must keep them apart: replace it with a space instead of deleting it (or an equivalent minimal change). Red tests first for every R3-1 spelling (the reviewer's list, the backslash-newline split, `A=1&>&1& apt-get upgrade -y`, `apt-get upgrade -y &>&1& true`); fix row 253 (3), the runbook line and the lane file's G-23 mutation note.
+  - G-25. Scope stop (the user's "too much time on testing"): round 4 checks only R3-1 and regressions. Round 3 notes 1 (escaped quotes inside an `echo`), 3 (`SHELL ["/bin/true"]`) and 4 (redirection words read as apt's words) go into row 213 (4)'s known limits in one sentence each; note 2 (`<&-` over-refusal) gets one line in row 253 (3). The check guards our own Dockerfile against mistakes, not an attacker. The PR body's "a quoted `"&&"` ... stays refused" and the docstring's `echo` sentence are reworded to be true.
+  - Interim testing rules T-1 to T-4 apply (no mutation pass, selected gate).
+- **Red tests:** `backend/tests/test_check_containers_507_review3.py` (`61575a62`): 14 red (8 update spellings, 2 continuation splits, 4 on the upgrade), 6 round 3 controls and 10 guards green. Red run: `14 failed, 16 passed in 2.14s`, every failure an empty problem list.
+- **Built (`759b1643`):** `_shell_control` turns each redirection into a space, not nothing. Review 3 file `30 passed`; every container test file `435 passed in 14.13s`; `python scripts/check_containers.py` exits 0. The module docstring's `echo` sentence names the escaped-quote limit.
+- **Docs:** row 253 (3) (G-24 and the `<&-` over-refusal), row 213 (4) (notes 1, 3 and 4, one sentence each), the runbook line, the backlog's "As built" line, this file's G-23 notes above. No mutation pass (T-1).
+
+#### For the status doc (MKC-507)
+
+- The upgrade rule (decisions 252–254): sense prefixes on a refused apt flag are refused (`--yes-s`, `--with-simulate`; `--no-simulate` too, fail closed); continuation lines are joined as Docker joins them; a shell comment ends the apt `RUN`; `DEBIAN_FRONTEND=noninteractive apt-get upgrade -y` and `env ... apt-get upgrade -y` pass, while an `env` option is refused; the apt `RUN` holds no shell control text but `&&`; the empty sense word and every no-download option (`--download`, `--fix-missing`, `-m`) are refused; and any `APT_CONFIG` in the runtime stage (also quoted) (`ENV`, `ARG`, `export`, an assignment in a `RUN`) is refused (ruling G-11). Mutation pass: 20 mutants, 14 killed, 4 survivors closed by gap tests, 2 equivalent. All four items of PR #504's round 2 notes are handled in code. No live call, no spend.
+
+#### Gate (MKC-507, development agent)
+
+- The coordinator merged `main` (`26995043`: MKC-508 and MKC-57) into the branch as `6d80e7ed`; no conflict in this lane's files. Design section 18 runs 251, 252–254 (this lane), 255–260 (main); rows 211–212 from main, 213–214 from this branch.
+- Full gate on `6d80e7ed`: `=== 5257 passed, 10 skipped, 32 deselected, 7 warnings in 844.51s (0:14:04) ===`, `pre-PR gate: all steps passed`.
+- Docs-fresh pass: rows 253 and 254 and the backlog's "As built" line name the gap file; the backlog line has the mutation summary; the runbook line names G-11; this file's item 1 and item 4 lines record the coordinator's acceptance.
+
+- Docs-only gate on `7e14dcaa` passed (pytest line carried from `6d80e7e`); the PR body passed `pr_docs_report.py --body` and the scrub (`left: 0`). Pushed `7e14dcaa` with `-u origin`; the PR opened at 07:31 (GitHub `createdAt` 06:31:17Z), assignee `qamran`; `pr_docs_report.py --pr` exit 0. #507 and #550 to #553 set to `Testing`. CI's `ci` run created 06:31:20Z.
+
+## Next steps
+
+1. MKC-507: round 1 built and the docs updated (development agent); #507, #550, #552 and #553 went back to `In progress` after the FAIL and are in `Testing` again (step 2).
+2. Mutation pass on the fix done (22 mutants, 4 survivors closed by gap tests). Full gate on `8953edc1` passed (`== 5418 passed, 10 skipped, 32 deselected, 7 warnings in 1059.44s (0:17:39) ===`); `main` unchanged (`26995043`), no merge. Docs-only gate on `3c9992f2` passed; pushed; the PR body updated (a "Review round 1" section, the mutation summary, both gates), scrub `left: 0`, `pr_docs_report.py --pr` exit 0; #507, #550, #552 and #553 in `Testing`.
+3. Review round 2 (Fable): FAIL at 09:03 (R2-1); ruling G-23; red tests in `backend/tests/test_check_containers_507_review2.py`.
+4. G-23 built (`fe8aa926`) and the docs updated; #507 and #552 back to `In progress`. Mutation pass on G-23 done (`3f0d3dd1`). Full gate on `1ec65f4a` passed (`== 5449 passed, 10 skipped, 32 deselected, 7 warnings in 1485.36s (0:24:45) ===`, LangGraph tier B `38 passed in 61.50s (0:01:01)`); `main` unchanged (`26995043`). Docs-only gate on `1066f0e9` passed; pushed; the PR body updated (a "Review round 2" section, the G-23 mutation result, both gates), scrub `left: 0`, `pr_docs_report.py --pr` exit 0; #507 and #552 in `Testing`.
+5. The coordinator's drift pass on `3ab8380e` (docs-only gate passed there) found three stale lines (FOUND): the PR body's line count for `96361f9` (now 569, the gate's count) and two lines of this file; fixed in this lane-file commit, docs-only gate on its head, pushed, PR body updated. #507 stays `Testing`.
+6. Review round 3 (Fable): FAIL at 10:37 (R3-1); rulings G-24 and G-25; red tests `61575a62`, fix `759b1643`, docs updated.
+7. Selected gate (T-3) on `6d14b057` passed; pushed `2610d5ce`; the PR body updated (a "Review round 3" section, the selected gate; scrub `left: 0`). This lane-file commit pushed too, the body's head moved to it.
+8. Next: review round 4 (R3-1 and regressions only, G-25) once `gh pr checks` is green on the head.
+
+## MKC-520 history (wave 15; PR #539 merged 07.12.2026 05:59 as `c059dea`)
+
+The lane file's header while MKC-520 ran:
 
 - **Tickets, in order:** `MKC-520` (#520, workflow check gaps and the scheduled-run alert; PRs #517 and #518 follow-ups) → `MKC-507` (#507, after MKC-520 merges, a new branch from `main`); wave 15, coordinator issue MKC-525 (#525)
 - **Branch and worktree:** `mkc-520-workflow-check-gaps` in `mkc-lanes/lane-g`, cut from `main` `ba8e90f`; lane DB `mkc_lane_g`
 - **Owns (ruling G-4):** `scripts/check_workflows.py` and `scripts/check_containers.py` and their tests, the runbook, design section 18 rows from 249 (and amendments to 213, 221, 228, 229), the backlog's MKC-520 and MKC-507 entries, this file. No workflow file change unless a check's new rule finds a real violation (then ask the coordinator).
 - **Decision numbers:** 249–251 for MKC-520, 252–254 for MKC-507 (design section 18); unused ones are marked "not used"
 - **Status doc:** never edited by a lane (decision 142); facts for the coordinator go in a section "For the status doc (MKC-520)" under MKC-520 (the development agent adds it)
-- **MKC-60:** merged (PR #517, 06.12.2026 17:03, as `77b7d25`); its state moved to "MKC-60 history" below.
 
-## Coordinator rulings (lane brief MKC-520, 07.12.2026)
+### Coordinator rulings (lane brief MKC-520, 07.12.2026)
 
 Rules for all lanes (`AGENTS.md` wins on anything not said here):
 
@@ -76,11 +269,11 @@ The coordinator's ruling after review round 2 (PR #539 FAIL, comment 7471393017,
 
 - **G-17 (R2-1).** End the whack-a-mole with a blunt fail-closed rule: in `restore-test.yml` and in `ci.yml`, refuse ANY quoted mapping key anywhere on a line (`"x":` or `'x':` as a key, not inside a quoted value), ANY `?` complex-key line and ANY YAML anchor (`&name`) or alias (`*name`). Our workflows use none of these, so the real files keep passing (check). Rows 249 and 250 say exactly this. Also notes 1–2 (log order, "Next steps"). Then a very short mutation pass (about 5 on the new rule) and the full gate (the slot after lane D).
 
-## In progress
+### In progress (MKC-520, then)
 
-### MKC-520 (`#520`, `In progress` after review round 1 FAIL, PR #539; red head `37051936`; built at `88339953`; mutation pass done; round 1 fixes `7a19fe48`, their mutation pass done)
+#### MKC-520 (`#520`, `In progress` after review round 1 FAIL, PR #539; red head `37051936`; built at `88339953`; mutation pass done; round 1 fixes `7a19fe48`, their mutation pass done)
 
-#### Red tests (MKC-520, test agent)
+##### Red tests (MKC-520, test agent)
 
 - `backend/tests/test_workflow_checks_520.py` (items 1, 2 and 4). Each variant asserts its anchor is in the head's text, then mutates a tmp copy of `.github/` and runs `check_workflows.problems`.
   - Item 1, the script step (`restore_problems`): the step must run exactly `bash scripts/restore_test.sh`; refused (a problem naming `restore-test.yml`): a `run: |` block ending in `exit 0` or `true` after the script, `set +e` then the script then `exit 0`, `| cat`, `| tee restore.log`, a second command reading `"$MKC_BACKUP_READ_URL"` as a shell variable after the script, before it, and joined with `&&`.
@@ -93,7 +286,7 @@ The coordinator's ruling after review round 2 (PR #539 FAIL, comment 7471393017,
 - **Red commit:** `37051936` (01:06:34; the two test files and this file; 358 insertions, 14 deletions, over 200 lines: disclose in the PR body). The red run on it: `36 failed, 6 passed in 2.33s`.
 - **Command:** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_workflow_checks_520.py tests/test_docs_520.py -q -p no:cacheprovider`. `uv run ruff check` and `ruff format --check` on both files pass.
 
-#### Development (MKC-520, development agent)
+##### Development (MKC-520, development agent)
 
 - **No sub-issues:** items 1, 2 and 4 are rules in one check script (`scripts/check_workflows.py`) with shared tests, items 3 and 5 are lines in one runbook section and design row 228; none ships or is reviewed alone (the PR body says so).
 - **Development agent's red tests** (`backend/tests/test_workflow_checks_520_dev.py`, for G-6, G-8 and gaps found while building): a workflow-level `defaults: run: shell:` in `ci.yml` (block and flow style) is refused naming `'eval-gate'`; a gate line continued on the next line with `|| true` is refused; the cron (G-8, read as: minute, hour and day one number each, the day 1–28, the month `*` or `1-12`, the weekday `*`) refuses `0 0 29 * *`, `0 0 30 * *`, `0 0 31 * *`, a weekday (`17 5 3 * 1`, `17 5 3 * 1-5`, `17 5 * * 1`), a daily `17 5 * * *`, a month restriction (`17 5 3 2 *`, `17 5 3 1-6 *`), a list or a step (`17 5 1,15 * *`, `*/5 5 3 * *`, `17 */2 3 * *`); `17 5 28 * *`, `0 0 1 1-12 *`, `59 23 3 * *` pass; the script line continued on the next line (`&& curl ...`) is refused; a `shell:` override on the restore step, job `defaults` or workflow `defaults` is refused. Red run (01:11): `19 failed, 4 passed in 1.31s`.
@@ -103,12 +296,12 @@ The coordinator's ruling after review round 2 (PR #539 FAIL, comment 7471393017,
 - **G-12 (01:24):** red tests in the `_dev` file (`set +e` and `set +o errexit` in a `run: |` gate block; a block with only the gate passes): `2 failed, 25 passed in 1.43s`, each failing on an empty problem list. Then `ERREXIT_OFF` (also `set -u +e`, `set +eu`; not `set -e`, `set +x`, `set +o nounset`) refuses it in the gate step's command. Row 250 (4) and the rulings on rows 249 and 250 updated. Run (01:24) of `tests/test_workflow_checks_*.py`, `tests/test_restore_test_60*.py`, `tests/test_docs_520.py`: `270 passed, 7 deselected in 22.76s`; ruff clean; `python scripts/check_workflows.py` exits 0. Red test and fix in one commit (the coordinator asked for one small commit).
 - **The test agent's red tests are unchanged** (`test_workflow_checks_520.py`, `test_docs_520.py` as in `37051936`). The pinned interfaces hold; one addition: a `run: |` block holding only `bash scripts/restore_test.sh` is accepted as the same command.
 
-#### For the status doc (MKC-520)
+##### For the status doc (MKC-520)
 
 - `scripts/check_workflows.py` refuses the known false passes of the restore test (exact script command, the read link only in that step's `env:`, no `shell:`, a cron that fires every month) and of the eval gate job (no `needs:`, no `shell:` incl. a workflow-level default; one step runs exactly the documented gate command, so no `|`, `set +e` or `set +o errexit` on it, G-12 and G-13). Both read fail-closed: step layouts the text reader can't read (G-14), and anywhere in `ci.yml` and `restore-test.yml` a quoted mapping key, a `?` complex key and any anchor or alias (G-17), are refused; a continued cron line is refused (G-15). Decisions 249–251. No workflow file changed. LLM spend (MKC-520): EUR 0 (no model call).
 - The runbook says how a 60-day quiet spell disables the monthly restore test silently, how to see it (`disabled_inactivity`) and how to re-enable it.
 
-#### Mutation pass (MKC-520, test agent, ruling G-5)
+##### Mutation pass (MKC-520, test agent, ruling G-5)
 
 Hand mutants on the build head `88339953`, in `scripts/check_workflows.py`, one at a time: apply, run every `tests/test_workflow_checks_*.py` file plus `tests/test_docs_520.py` and `tests/test_restore_test_60_dev.py`, restore the original bytes; no mutant was committed (`git status` clean after each run). Baseline on the real code: `250 passed in 11.06s`.
 
@@ -119,7 +312,7 @@ Hand mutants on the build head `88339953`, in `scripts/check_workflows.py`, one 
 - **Runs on the real code** from `backend/`: the gap file alone `10 passed in 0.74s`; every `tests/test_workflow_checks_*.py` file plus `tests/test_docs_520.py` and `tests/test_restore_test_60_dev.py`: `260 passed in 12.56s`; `python scripts/check_workflows.py` exits 0; ruff check and format pass on the gap file.
 - **No bug found** in production code. No production file changed.
 
-#### Gate and PR (MKC-520, development agent)
+##### Gate and PR (MKC-520, development agent)
 
 - **Merge of `main`:** the coordinator merged `main` (PR #534) into the branch as `9b414a13` (07.12.2026 02:43:42), no conflicts.
 - **Docs-fresh pass (02:44; markdownlint on this file then fixed a duplicate "In progress" heading in the MKC-60 history and a double blank line):** every doc line the branch touched re-read against the head. Fixed: the backlog's MKC-520 rulings line now names G-9 to G-12; rows 249 and 250 name the mutation pass's gap file `test_workflow_checks_520_mutation.py`. The rest matches the code: the runbook section (items 3 and 5), rows 221, 228, 229, 249–251, this file.
@@ -134,7 +327,7 @@ Hand mutants on the build head `88339953`, in `scripts/check_workflows.py`, one 
 - **Round 1 built** (`scripts/check_workflows.py`, regex, not PyYAML: CI's `docs` job runs the check scripts with the runner's own `python3` and installs no package, so PyYAML is not sure to be there, and changing `ci.yml` is outside the lane): `GATE_COMMAND` (G-13; exactly one step runs it, on its `run:` line or alone in a `run: |` block; replaces the `|` rule and `ERREXIT_OFF`); `_layout_problems` (G-14: a quoted key, two or more spaces after a step's dash, a flow-style step, steps at the `steps:` key's indent, a flow `steps: [...]`; in the gate job and in each restore job; quoted keys anywhere in `restore-test.yml`); a cron line with a deeper next line is refused (G-15). Run (03:56) of `tests/test_workflow_checks_*.py`, `tests/test_restore_test_60*.py`, `tests/test_docs_520.py`: `299 passed, 7 deselected in 24.39s`; ruff clean; `python scripts/check_workflows.py` exits 0.
 - **A test agent's test changed (reason for the PR body):** `test_errexit_left_on_passes` in `test_workflow_checks_520_mutation.py` asserted that `set -eu`, `set -x` or `set -o pipefail` before the gate pass. G-13 makes the gate command exact, so any line before it is refused; the test is now `test_any_set_line_before_the_gate_is_refused`, and the file's docstring says so.
 
-#### Mutation pass after review round 1 (MKC-520, test agent, ruling G-5)
+##### Mutation pass after review round 1 (MKC-520, test agent, ruling G-5)
 
 Hand mutants on `7a19fe48`'s new logic in `scripts/check_workflows.py` (the exact gate command, the fail-closed layout checks, the cron continuation rule), one at a time: apply, run every `tests/test_workflow_checks_*.py` file (the MKC-520 files, `_520_r1` and `_520_mutation` included) plus `tests/test_docs_520.py` and `tests/test_restore_test_60_dev.py`, restore the original bytes; no mutant was committed (`git status` clean after each run). Baseline on the real code: `279 passed in 13.47s`.
 
@@ -145,7 +338,7 @@ Hand mutants on `7a19fe48`'s new logic in `scripts/check_workflows.py` (the exac
 - **Runs on the real code** from `backend/`: the gap file alone `8 passed in 1.06s`; every `tests/test_workflow_checks_*.py` file plus `tests/test_docs_520.py` and `tests/test_restore_test_60_dev.py`: `287 passed in 15.06s`; `python scripts/check_workflows.py` exits 0; ruff check and format pass on the gap file.
 - **No bug found** in production code. No production file changed.
 
-#### Mutation pass after review round 2 (MKC-520, test agent, ruling G-5)
+##### Mutation pass after review round 2 (MKC-520, test agent, ruling G-5)
 
 Hand mutants on `bc7f4809`'s G-17 rule in `scripts/check_workflows.py` (`QUOTED_KEY`, `COMPLEX_KEY`, `ANCHOR_OR_ALIAS`, `_unread_yaml_problems` over the whole of both files), one at a time: apply, run every `tests/test_workflow_checks_*.py` file plus `tests/test_docs_520.py` and `tests/test_restore_test_60_dev.py`, restore the original bytes; no mutant was committed. Baseline on the real code: `305 passed in 14.78s`.
 
@@ -155,13 +348,13 @@ Hand mutants on `bc7f4809`'s G-17 rule in `scripts/check_workflows.py` (`QUOTED_
 - **Runs on the real code** from `backend/`: the gap file alone `2 passed in 0.78s`; every `tests/test_workflow_checks_*.py` file plus `tests/test_docs_520.py` and `tests/test_restore_test_60_dev.py`: `307 passed in 14.77s`; `python scripts/check_workflows.py` exits 0; ruff check and format pass on the gap file.
 - **No bug found** in production code. No production file changed.
 
-#### Pinned interfaces (MKC-520; the development agent may change one with a reason in the PR body)
+##### Pinned interfaces (MKC-520; the development agent may change one with a reason in the PR body)
 
 - Every refusal of the restore workflow names `restore-test.yml`; a cron refusal also contains `cron`. Every refusal of the gate job names `'eval-gate'`.
 - The restore script step's `run:` is exactly `bash scripts/restore_test.sh` (the head's form); the secret only in that step's `env:`.
 - The head's workflows stay unchanged and pass.
 
-## Next steps
+### Next steps at the time (MKC-520)
 
 1. MKC-520: review round 2 FAIL (05:05, R2-1); ruling G-17 built and green at the head, docs updated; the test agent's mutation pass on it is done (7 tried, 5 killed, 2 survived, both closed by gap tests).
 2. Full gate passed on `0b192569` (`4986 passed`, see the log); next: the docs-only gate, push, the PR #539 body, `--pr 539`, #520 to `Testing`; then CI, the drift pass and review round 3.
@@ -890,6 +1083,30 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 10:46** Development agent (MKC-507): pushed `2610d5ce`; PR #554 body updated (head, commit list, "Review round 3" section, the selected gate's output with the interim-rule note, the quoted `"&&"` line reworded; scrub `left: 0`). Next: review round 4.
+- **07.12.2026 10:44** Development agent (MKC-507): selected gate (interim rule T-3) on `6d14b057`: backend `ruff check` `All checks passed!`, `ruff format --check` `797 files already formatted`, `mypy src` `Success: no issues found in 144 source files`; selected tests (every `test_check_containers_*.py` and `test_mutation_gaps_494.py`, the only modules that import `check_containers`) `435 passed in 10.69s`; every `scripts/check_*.py` exit 0; markdownlint on the branch's changed `.md` files `Summary: 0 error(s)`; commit check exit 0 (`33 commits`, `2887b01` and `96361f9` over 200 lines, disclosed); `pr_docs_report.py --base origin/main` exit 0. `main` unchanged (`26995043`). Next: push, PR body.
+- **07.12.2026 10:42** Development agent (MKC-507): review round 3 (FAIL, R3-1): red tests `61575a62` (`14 failed, 16 passed in 2.14s`); G-24 built `759b1643` (`435 passed in 14.13s` on every container test file); docs for G-24 and G-25 (rows 253 (3) and 213 (4), the runbook line, the backlog line, this file). Next: selected gate, push.
+- **07.12.2026 10:07** Development agent (MKC-507): docs-only gate on `1066f0e9` passed; pushed `1066f0e9`; PR body updated (review round 2 section, G-23 mutation result, both gates; scrub `left: 0`; `pr_docs_report.py --pr` exit 0); #507 and #552 in `Testing`. Next: review round 3.
+- **07.12.2026 10:05** Development agent (MKC-507): full gate on `1ec65f4a`: `== 5449 passed, 10 skipped, 32 deselected, 7 warnings in 1485.36s (0:24:45) ===`, LangGraph tier B `38 passed in 61.50s (0:01:01)`, markdownlint `Summary: 0 error(s)`, `pre-PR gate: all steps passed`. Next: docs-only gate, push, PR body update.
+- **07.12.2026 09:38** Development agent (MKC-507): lane G holds the gate slot; `main` unchanged (`26995043`). Full gate on `3f0d3dd1`: pytest `== 5449 passed, 10 skipped, 32 deselected, 7 warnings in 1102.90s (0:18:22) ===`, LangGraph tier B `38 passed in 55.84s`, but `pre-PR gate FAILED: docs: markdownlint` (MD038 on this file's G-23 mutation record, a code span with a trailing blank). Fixed here; docs-fresh pass: the backlog's round 2 sentence has the G-23 mutation result; row 253 (3) and the runbook line match the head. Next: the full gate again on this commit (code changed since the last fully passing gate).
+- **07.12.2026 09:17** Test agent (MKC-507): mutation pass on G-23's placeholders (`03a889e9`): 10 tried, 4 killed, 5 equivalent (each separation is made twice), 1 survivor that does not matter (P10); no gap test. Container tests `405 passed`. No production change. Not pushed.
+- **07.12.2026 09:10** Development agent (MKC-507): review round 2 docs: row 253 (3) and the runbook line say how operators are read (G-23); the backlog's "As built" line and this file's "Review round 2" section. Ready for the test agent's short mutation pass.
+- **07.12.2026 09:10** Development agent (MKC-507): review round 2: G-23 built (`_shell_control` keeps a quote, a quoted character, a backslash and an escaped character as a plain `x` instead of dropping them, so operators are read as they stand: `&""&` is a single `&`); `test_check_containers_507_review2.py` `14 failed, 17 passed` before, `31 passed` after; every container test file `405 passed`.
+- **07.12.2026 09:07** Test agent (MKC-507): red tests for G-23 (review round 2, FAIL at 09:03, R2-1) in `backend/tests/test_check_containers_507_review2.py`: `14 failed, 17 passed`, each failure an empty problem list. No production change. Not pushed.
+- **07.12.2026 08:39** Development agent (MKC-507): docs-only gate on `3c9992f2` passed; pushed `3c9992f2`; PR body updated (review round 1 section, mutation summary, both gates; scrub `left: 0`; `pr_docs_report.py --pr` exit 0); #507, #550, #552 and #553 in `Testing`. Next: review round 2.
+- **07.12.2026 08:37** Development agent (MKC-507): lane G holds the gate slot; `main` unchanged (`26995043`). Full gate on `8953edc1`: `== 5418 passed, 10 skipped, 32 deselected, 7 warnings in 1059.44s (0:17:39) ===`, LangGraph tier B `38 passed in 64.36s (0:01:04)`, `pre-PR gate: all steps passed`; the gate lists `96361f9` at 569 lines (disclosed in the PR). Docs-fresh pass: the backlog's round 1 sentence has the mutation summary; rows 252 to 254 and the runbook line match the head. Next: docs-only gate, push, PR body update.
+- **07.12.2026 08:16** Test agent (MKC-507): mutation pass on the round 1 fixes (`b03616d2`): 22 tried, 18 killed, 4 survived (M1, M3, M4, M21 in `_shell_control`), each closed by a gap test in `backend/tests/test_check_containers_507_mutation.py`; every container test file `374 passed`. No production change. Not pushed.
+- **07.12.2026 08:05** Development agent (MKC-507): review round 1 docs: rows 252 (G-19, G-20), 253 (3) (G-18, G-22), 254 (G-18 prefix, G-21), row 213 (4), the runbook line, the backlog's "As built" line and the module docstring; #507, #550, #552 and #553 set to `In progress`. Ready for the test agent's mutation pass.
+- **07.12.2026 08:04** Development agent (MKC-507): review round 1: G-21 built (G-11's check reads the runtime stage after quote and backslash removal, so `APT_'CONFIG'` is the name); review file `152 passed`, every container test file `365 passed`.
+- **07.12.2026 08:03** Development agent (MKC-507): review round 1: G-18 built (`_shell_control`: a RUN with unquoted `||`, `|`, `;`, a single `&`, `(`, `)`, a backtick or `$(` is not read as the apt RUN; a backtick or `$(` in double quotes counts, `2>&1` does not, `&>` does, G-22); review file `9 failed, 143 passed` (G-21 left), earlier container tests `213 passed in 1.66s`.
+- **07.12.2026 08:02** Development agent (MKC-507): review round 1: G-19 and G-20 built (`_refused_flag`'s sense word may be empty; `--download`, `--fix-missing`, `-m`, `--ignore-missing` and `APT::Get::Fix-Missing` refused); the review file's G-19/G-20 tests pass, earlier container tests `213 passed in 1.58s`.
+- **07.12.2026 07:31** Development agent (MKC-507): docs-only gate on `7e14dcaa` passed; pushed; the PR opened at 07:31 (assignee `qamran`); `pr_docs_report.py --pr` exit 0; #507 and #550 to #553 in `Testing`. Next: docs-only gate on this commit, push, body update.
+- **07.12.2026 07:28** Development agent (MKC-507): lane G holds the gate slot; the coordinator merged `main` (`26995043`) as `6d80e7ed`. Full gate on `6d80e7ed`: `=== 5257 passed, 10 skipped, 32 deselected, 7 warnings in 844.51s (0:14:04) ===`. Docs-fresh pass: rows 253 and 254, the backlog line and the runbook line updated (gap file, mutation summary, G-11). Next: the docs-only gate, PR, `Testing`.
+- **07.12.2026 06:35** Test agent (MKC-507): mutation pass on `dbbf4528`: 20 tried, 14 killed, 6 survived (M4, M8, M9, M13 closed by gap tests in `backend/tests/test_check_containers_507_mutation.py`; M15, M16 equivalent through G-11's `APT_CONFIG_LINE`); container tests with the gap file `213 passed in 1.42s`. No production change. Not pushed.
+- **07.12.2026 06:29** Development agent (MKC-507): ruling G-11 built: any `ENV`, `ARG` or `RUN` of the runtime stage naming `APT_CONFIG` fails; red tests in `test_check_containers_507_g11.py` first (`13 failed, 3 passed`), then green; rows 213 (4) and 254 (2), the backlog line and this file updated. Container tests `207 passed in 1.51s`; the head Dockerfile passes. Not pushed; ready for mutation.
+- **07.12.2026 06:26** Development agent (MKC-507): after a self-review: the sense prefix is any word before the first dash (`--true-simulate`, `--on-s` passed the six-word list); the shell-comment scan keeps an escaped blank inside a word; tests pin a blank continuation line and an escaped quote; row 213 (4) keeps `APT_CONFIG` set by `ENV` or `export` as a known limit. Container tests `191 passed in 1.12s`. Not pushed; ready for mutation.
+- **07.12.2026 06:20** Development agent (MKC-507): sub-issues #550 to #553 created, linked to #507 and set to `In progress`; items 1–4 built test-first (`_lines`/`_join_continuations` Docker-style join, `_without_shell_comment`, the sense-prefix branch of `_refused_flag`, `_without_env_prefix`); own tests in `test_check_containers_507_dev.py`; rows 252–254, the row 213 (4) and 214 amendments, the runbook line and the backlog entry written. Container tests `182 passed in 1.20s`. Not pushed.
+- **07.12.2026 06:06** Test agent (MKC-507): header switched to MKC-507 (branch `mkc-507-upgrade-rule-gaps` from `main` `c059dea`, decisions 252–254); MKC-520 moved to its history (PR #539 merged 05:59 as `c059dea`). Red tests `backend/tests/test_check_containers_507.py` (items 1–4, G-3): `13 failed, 10 passed in 0.37s`; the existing container tests `116 passed in 0.94s`. Not pushed.
 - **07.12.2026 05:46** Development agent (MKC-520): the full gate on `0b192569` passed: `=== 4986 passed, 10 skipped, 32 deselected, 7 warnings in 857.72s (0:14:17) ===`, `pre-PR gate: all steps passed`; commits over 200 lines: `3705193` 372 lines (disclosed). Next: the docs-only gate on this commit, push, the PR #539 body ("Review round 2"), `--pr 539`, #520 to `Testing`.
 - **07.12.2026 05:29** Development agent (MKC-520): lane G holds the gate slot; `main` unchanged (`cfcc1bf`), no merge. Docs-fresh pass: rows 249 and 250 now name the round 2 test files (`test_workflow_checks_520_r2.py`, `test_workflow_checks_520_r2_mutation.py`), and row 249 (5) loses a code span with a trailing space (markdownlint MD038); markdownlint fix in the round 2 mutation record (a code span with a trailing space); the rest matches the head. Next: the full gate.
 - **07.12.2026 05:15** Test agent (MKC-520): mutation pass on the G-17 rule (`bc7f4809`): 7 tried, 5 killed, 2 survived (R3, R4), both closed by gap tests in `backend/tests/test_workflow_checks_520_r2_mutation.py`; `307 passed in 14.77s`. Not pushed.

@@ -11,7 +11,9 @@ cross-check is a sound one. A set check validates the file, like `mkc.eval.e8_se
 Pinned interface, `mkc.eval.e3_sets`:
 
 - `SETS_DIR` is the repo's `eval/e3/`; one file per operator, `<operator>.yaml`;
-  `OPERATORS == ("stromnetz-berlin", "sachsennetze")`.
+  `OPERATORS` is every operator of `operators.yaml` (MKC-535, ruling A2-16-4). The repo-set
+  tests check the operators that have a set file; Berlin and SachsenNetze must have one, NEW
+  Netz's comes with MKC-365.
 - The file: `set: e3`, `operator: <id>`, `scenarios: [...]`. One scenario: `id`, `split`
   (`dev` or `test`), `text` (the synthetic site description, German), `facts` (the
   `SiteFacts` fields without `operator_id`), `expected` (`concept`: the concept number as
@@ -46,7 +48,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 GOLD_SPLIT = ROOT / "backend" / "data" / "gold_split.yaml"
-OPERATORS = ("stromnetz-berlin", "sachsennetze")
+WITH_SETS = ("stromnetz-berlin", "sachsennetze")
+"""The operators whose set file is committed (MKC-39); NEW Netz's comes with MKC-365."""
 
 
 def _sets() -> ModuleType:
@@ -380,10 +383,19 @@ def test_disagreements_are_the_unverified_drafted_scenarios_whose_check_differs(
 
 
 def _repo_sets() -> dict[str, Any]:
+    """The committed set of each operator that has one (MKC-535, ruling A2-16-4)."""
+    from mkc.extraction.operators import load_operators
+
     sets = _sets()
-    assert sets.OPERATORS == OPERATORS
+    assert set(sets.OPERATORS) == set(load_operators())
     assert sets.SETS_DIR == ROOT / "eval" / "e3"
-    return {op: sets.load_set(sets.SETS_DIR / f"{op}.yaml") for op in OPERATORS}
+    found = {
+        op: sets.load_set(sets.SETS_DIR / f"{op}.yaml")
+        for op in sets.OPERATORS
+        if (sets.SETS_DIR / f"{op}.yaml").is_file()
+    }
+    assert set(WITH_SETS) <= set(found), sorted(found)
+    return found
 
 
 def _gold_keys() -> set[str]:

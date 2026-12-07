@@ -139,8 +139,8 @@ def _placeholder(ticket: str) -> Any:
 
 
 ITEM_TOOLS: tuple[Tool, ...] = (
-    Tool("extract_text", "Title, applications, footnotes and stated LBS codes of one concept"
-         " region.", TextArgs,
+    Tool("extract_text", "Title, applications, footnotes, stated LBS codes and, where the"
+         " operator prints them, the formulas of one concept region.", TextArgs,
          _placeholder("MKC-22"), side_effect=False, deterministic=True, cacheable=True),
     Tool("extract_tables", "Rows of the document's meter-tech or LBS table.", TablesArgs,
          _placeholder("MKC-22"), side_effect=False, deterministic=True, cacheable=True),
