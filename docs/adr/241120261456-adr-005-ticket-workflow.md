@@ -45,7 +45,7 @@ Issue numbers in the two repos would diverge if both held issues.
 - **Stable keys:** every ticket gets a key `MKC-<n>`, used in the issue title, the branch name (`mkc-<n>-<slug>`) and every commit message.
   - Commit format: `MKC-<n>: <summary>` with a trailer `Refs: qamran/Messkonzept-Copilot#<issue>`.
   - This stays unambiguous across both repos.
-- **Turing mirror: option (c), code only.** The Turing repo receives the same commits as the home repo (`main` is pushed to both remotes) but no issues. The README in the repo root links to the public board, the issue list, the design doc, the ADRs and HANDOFF.md, so reviewers of either repo find the tickets. *(Changed 24.11.2026 by user decision in MKC-2; first decision was option (a), an issue-mirror Action.)*
+- **Turing mirror: option (c), code only.** The Turing repo receives the same commits as the home repo (`main` is pushed to both remotes) but no issues. The README in the repo root links to the public board, the issue list, the design doc and the ADRs (and HANDOFF.md until MKC-585, decision 282, moved it out of git), so reviewers of either repo find the tickets. *(Changed 24.11.2026 by user decision in MKC-2; first decision was option (a), an issue-mirror Action.)*
 - **Trigger:** in-session to start ("next ticket"). A loop or schedule may come later. Once started, the development agent goes on to the next ticket or step without asking the user for permission; it stops only for a genuine decision (scope or design choices, user-only setup tasks). *(Added 24.11.2026 at the user's request.)*
 - **Agent instructions:** `AGENTS.md` (repo root) holds these rules for both agents, including the review agent's checklist; `CLAUDE.md` is one line importing it (MKC-3).
 - **Roles:**

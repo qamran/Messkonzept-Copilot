@@ -570,7 +570,7 @@ def _dated_branch(repo: Path, restart: str, stale: str | None, second_stamp: str
 @pytest.mark.parametrize(
     ("restart", "stale"),
     [(LANE, LANE), (NOTES, NOTES), (NOTES, STATUS)],
-    ids=["lane-file", "handoff", "status-doc-coordinator"],
+    ids=["lane-file", "coordinator-doc", "status-doc-coordinator"],
 )
 def test_a_stale_last_updated_line_fails(repo: Path, restart: str, stale: str) -> None:
     """MKC-334 (5): the file changed on 03.12. 11:00, its line still says 02.12. 10:00."""
