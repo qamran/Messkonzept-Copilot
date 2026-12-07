@@ -20,7 +20,7 @@ from typing import Literal
 
 import yaml
 
-from mkc.config import get_settings
+from mkc.config import data_path, get_settings
 
 Side = Literal["dev", "test"]
 
@@ -104,9 +104,10 @@ def dump_split(split: GoldSplit) -> str:
     return HEADER + text
 
 
-def load_split(path: Path = GOLD_SPLIT_FILE) -> GoldSplit:
-    """Read a split file. Raises `ValueError` when a key is on both sides or a pin is not
-    in dev."""
+def load_split(path: Path | None = None) -> GoldSplit:
+    """Read a split file (default: `split_path()`, MKC-537). Raises `ValueError` when a key is
+    on both sides or a pin is not in dev."""
+    path = split_path() if path is None else path
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     dev = [str(k) for k in data.get("dev") or []]
     test = [str(k) for k in data.get("test") or []]
@@ -123,6 +124,6 @@ def load_split(path: Path = GOLD_SPLIT_FILE) -> GoldSplit:
 
 
 def split_path() -> Path:
-    """The split file `MKC_GOLD_SPLIT_FILE` names (the image's copy), else the committed one
-    next to the source (MKC-29: the review screen's blind mode reads it)."""
-    return Path(get_settings().gold_split_file or GOLD_SPLIT_FILE)
+    """The split file `MKC_GOLD_SPLIT_FILE` names, else the committed one next to the source,
+    else the image's (MKC-29: the review screen's blind mode reads it; MKC-537, decision 267)."""
+    return data_path(get_settings().gold_split_file, GOLD_SPLIT_FILE, "MKC_GOLD_SPLIT_FILE")

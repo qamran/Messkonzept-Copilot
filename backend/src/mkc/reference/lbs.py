@@ -19,7 +19,7 @@ from typing import Any
 
 import yaml
 
-from mkc.config import get_settings
+from mkc.config import data_path, get_settings
 
 DEFAULT_PATH = Path(__file__).resolve().parents[3] / "data" / "lbs_structures.yaml"
 """The repo file. In the image the package sits in the venv, so this path points to nothing
@@ -178,11 +178,12 @@ def _structure(raw: Any, where: str) -> LbsStructure:
 
 
 def lbs_path() -> Path:
-    """The Codeliste file: `MKC_LBS_FILE`, else the repo file (MKC-523, decision 237).
+    """The Codeliste file: `MKC_LBS_FILE`, else the repo file, else the image's (MKC-523,
+    decision 237; MKC-537, decision 267: an empty value counts as unset).
 
     The one resolver every reader uses. A file named by the setting that is not there is an
     error when it is read (`FileNotFoundError`), never a fallback to the repo file."""
-    return Path(get_settings().lbs_file or DEFAULT_PATH)
+    return data_path(get_settings().lbs_file, DEFAULT_PATH, "MKC_LBS_FILE")
 
 
 def load_lbs(path: Path | None = None) -> list[LbsStructure]:

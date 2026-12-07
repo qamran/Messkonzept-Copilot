@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
-from mkc.config import get_settings
+from mkc.config import data_path, get_settings
 
 DEFAULT_PATH = Path(__file__).resolve().parents[3] / "data" / "operators.yaml"
 FIELDS = ("id", "name", "voltage_level", "url", "allowed_hosts")
@@ -31,7 +31,8 @@ class OperatorConfig:
 
 
 def operators_path() -> Path:
-    return Path(get_settings().operators_file or DEFAULT_PATH)
+    """`MKC_OPERATORS_FILE`, else the repo file, else the image's (MKC-537, decision 267)."""
+    return data_path(get_settings().operators_file, DEFAULT_PATH, "MKC_OPERATORS_FILE")
 
 
 def load_operators(path: Path | None = None) -> dict[str, OperatorConfig]:

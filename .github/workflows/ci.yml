@@ -261,7 +261,7 @@ jobs:
         working-directory: backend
         env:
           MKC_TEST_IMAGE: mkc-backend:smoke
-        run: uv run pytest -v tests/reference/test_lbs_in_image.py tests/extraction/test_image_operators.py
+        run: uv run pytest -v tests/reference/test_lbs_in_image.py tests/extraction/test_image_operators.py tests/test_empty_file_settings_in_image_537.py
 
   # MKC-9.4: lint the Helm chart, then install it on a throwaway kind cluster and check
   # /health, /api/version (this commit), the worker probe and a clean SIGTERM stop.

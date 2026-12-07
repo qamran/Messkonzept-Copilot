@@ -50,7 +50,6 @@ import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import Future
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -65,6 +64,7 @@ from mkc.advisor.match import Concept, load_concepts
 from mkc.config import get_settings
 from mkc.decision.client import DecisionClient
 from mkc.decision.wiring import guard_text
+from mkc.extraction.diagram import prompts_dir
 from mkc.models.client import ModelClient
 from mkc.models.types import Message
 from mkc.rag.embeddings import QueryEmbedder
@@ -99,7 +99,6 @@ FLAGGED_NOTE = (
 """Written before a flagged passage's wrapper in the prompt (never inside it)."""
 
 PROMPT_VERSION = "ask_why.v1"
-DEFAULT_PROMPTS_DIR = Path(__file__).resolve().parents[3] / "prompts"
 
 _LINK = re.compile(r"https?://[^\s<>\"'\])]+")
 _TRAILING = ".,;:!?"
@@ -481,7 +480,7 @@ class Prompt:
 def load_prompt(version: str = PROMPT_VERSION) -> Prompt:
     """The prompt file's "System" and "Instruction" sections (`MKC_PROMPTS_DIR`). Raises
     `PromptUnavailableError` when the file cannot be read or lacks a section."""
-    folder = Path(get_settings().prompts_dir or DEFAULT_PROMPTS_DIR)
+    folder = prompts_dir()
     try:
         content = (folder / f"{version}.md").read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as error:
