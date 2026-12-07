@@ -25,6 +25,11 @@ dependencies = [
     "uvicorn>=0.32",
 ]
 
+[project.optional-dependencies]
+# MKC-58 (lane C, decision 245): a local multilingual embedding model for E7's comparison.
+# Only `uv sync --extra local-embeddings` installs it; the image and CI do not (ruling C-8).
+local-embeddings = ["sentence-transformers==6.3.0"]
+
 [project.scripts]
 mkc-worker = "mkc.worker.main:run"
 mkc-worker-health = "mkc.worker.health:main"
