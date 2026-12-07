@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 03:55
+**Last updated:** 07.12.2026, 03:58
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: header switched to MKC-57; source search done (see "Source findings (MKC-57, test agent)"); next the red acceptance tests.
+- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: header switched to MKC-57; source search done (see "Source findings (MKC-57, test agent)"); red acceptance tests being committed.
 
 ### Coordinator rulings (lane brief MKC-57, 07.12.2026)
 
@@ -765,6 +765,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **07.12.2026 03:58** Test agent: MKC-57: red tests, part 1: `backend/tests/rag/test_corpus_57_sources.py` (the EEG entries, `layout`, `ALLOWED_HOSTS`, the sources before MKC-57 unchanged).
 - **07.12.2026 03:55** Test agent: MKC-57: header switched to MKC-57 (branch `mkc-57-broader-corpus` from `5d8e317`, decisions 255–257, grants D-57-6); the brief's rules and rulings D-57-1 to D-57-7 copied; MKC-521 moved to history. Source search: EEG §§ 3, 9, 10a, 21, 21b, 24, 48 chosen; BDEW guides and edi@energy documents left out (no licence grant; see "Source findings (MKC-57, test agent)").
 - **07.12.2026 03:44** Review agent (Fable): PR #532 review round 2 PASS; merged as `5d8e317` (GitHub `mergedAt` 2026-12-07T02:44:50Z).
 - **07.12.2026 03:35** Review agent (Fable): PR #532 review round 1 FAIL (comment 7469966025, GitHub 02:35:23Z): code, tests, docs and both merges sound; finding 1 is this file only ("Next steps" named MKC-59's review, no MKC-521 log entries, no "For the status doc (MKC-521)" section). Notes: `rerank_strict`'s docstring (waits for MKC-57); `_Rerank.called` written before its test (disclosed). Fixed in this file (text only, a docs-only gate); then `#521` back to `Testing`.
