@@ -29,7 +29,9 @@
   (`-i`, `-u`, `--`) or an `APT_CONFIG` assignment fails. The other steps take no prefix.
   MKC-507 (G-11, G-21): an `ENV`, `ARG` or `RUN` of the runtime stage that names `APT_CONFIG`
   (read after the shell's quote removal) fails.
-  An `echo` of the text, an upgrade in a `RUN` of its own, an upgrade in the builder only,
+  An upgrade only inside one quoted `echo` argument fails (an escaped `\"` inside double quotes
+  can still hide it: a known limit, design row 213 (4)); an upgrade in a `RUN` of its own, an
+  upgrade in the builder only,
   `apt-get install -y upgrade`, or a Dockerfile without the `AS runtime` marker fails.
 - MKC-497: the runtime stage is the Dockerfile's last stage (no `FROM` after it, indented or not):
   the last stage is the image that is built, scanned and pushed.
@@ -154,7 +156,8 @@ def _shell_control(command: str) -> bool:
     G-23: operators are read as they stand in the raw text, in one pass. A quote, a quoted
     character, a backslash and the character it escapes each become a plain `x`, so they keep
     the characters around them apart: `&""&`, `&\\ &` and `>'f'&1` hold a single `&`. Two `&`
-    are `&&` only when adjacent, and `[n]>&n` / `[n]<&n` only when its characters are.
+    are `&&` only when adjacent, and `[n]>&n` / `[n]<&n` only when its characters are. G-24: a
+    redirection between two `&` keeps them apart too, so `&>&1&` holds two single `&`.
     """
     seen: list[str] = []
     quote = ""
@@ -180,7 +183,8 @@ def _shell_control(command: str) -> bool:
             seen.append("x")
         else:
             seen.append(char)
-    text = re.sub(r"\d*[<>]&\d+", "", "".join(seen)).replace("&&", "")
+    # A redirection becomes a space, so it keeps an `&` on each side apart (G-24).
+    text = re.sub(r"\d*[<>]&\d+", " ", "".join(seen)).replace("&&", "")
     return any(c in text for c in "|;&()`")
 
 
