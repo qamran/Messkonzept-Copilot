@@ -304,6 +304,28 @@ def test_a_busy_pool_answers_unavailable_at_once_and_recovers(
     assert status == "found", "the released slots serve again"
 
 
+BUSY_RECOMMENDATION = 1.6
+"""MKC-538: how much longer the recommendation itself (rules, catalogue, test DB) takes on a
+busy machine; above `SLACK` and above the "at once" bound, as on CI (PR #534's first run:
+`1.69s with a 0.5s deadline`)."""
+
+
+def test_the_busy_pool_test_holds_on_a_busy_machine(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MKC-538 (ruling C-16-1): the busy-pool test measures the deadline and the pool, not
+    the machine. A busy machine slows the recommendation, which runs outside the legal
+    reasons' deadline; the test must still pass. Red while it bounds the whole request's
+    wall time (`2.1xs with a 0.5s deadline`)."""
+    import mkc.advisor.api
+    from tests.busy_machine import run_as_test, slow_down
+
+    with monkeypatch.context() as busy:
+        slowed = slow_down(busy, mkc.advisor.api, "recommend_site", BUSY_RECOMMENDATION)
+        run_as_test(test_a_busy_pool_answers_unavailable_at_once_and_recovers, request)
+    assert slowed, "the busy machine slowed the recommendation"
+
+
 # --- the session ----------------------------------------------------------------------------
 
 

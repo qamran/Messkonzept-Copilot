@@ -1,19 +1,82 @@
 # Lane C: Decision layer
 
-**Last updated:** 07.12.2026, 02:42
+**Last updated:** 07.12.2026, 09:09
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-46` (merged, PR #195) → `MKC-47` (merged, PR #255) → `MKC-48` (merged, PR #359) → `MKC-355` (merged, PR #429, `df72f06`) → `MKC-440` (merged, PR #451, `7a78596`) → `MKC-452` (merged, PR #464, `26469cd`) → `MKC-58` (now, wave 15)
-- **Branch and worktree:** `mkc-58-embedding-comparison` in `mkc-lanes/lane-c`, cut from `main` `4046b9c`; lane DB `mkc_lane_c`
+- **Tickets, in order:** `MKC-46` (merged, PR #195) → `MKC-47` (merged, PR #255) → `MKC-48` (merged, PR #359) → `MKC-355` (merged, PR #429, `df72f06`) → `MKC-440` (merged, PR #451, `7a78596`) → `MKC-452` (merged, PR #464, `26469cd`) → `MKC-58` (merged, PR #533, `d69bb53`) → `MKC-538` (now, wave 16)
+- **Branch and worktree:** `mkc-538-timing-tests` in `mkc-lanes/lane-c`, cut from `main` `2699504`; lane DB `mkc_lane_c`
+- **Owns (MKC-538, wave 16 brief, ruling C-16-3):** the named test files (`backend/tests/rag/test_legal_reasons_deadline.py`, `backend/tests/observability/test_langfuse.py`) and their fixtures only, plus a test helper both share (`backend/tests/busy_machine.py`); design section 18 rows from 273; the backlog's MKC-538 entry; this file. Tests only: a production change is asked first.
 - **Owns (MKC-58, wave 15 brief, ruling C-4):** the local provider block in `mkc/models/`; a new module (e.g. `mkc/eval/e7_embed.py`) rather than large edits in `e7.py` (lane D edits it too); the `e7` command's options in `cli.py` (append); the optional dependency group after the coordinator's go; tests; design section 18 rows from 243; ADR 004 (a pending note); the runbook; the backlog's MKC-58 entry; this file.
 - **Owns (MKC-452, wave 12 brief):** `backend/src/mkc/api/eval_sets.py`; new test files under `backend/tests/` (or the existing E8 form test files for added cases); the runbook's E8 form section; the backlog's MKC-452 entry; design section 18 rows 177–178 if used; this file.
 - **Owns (MKC-440, wave 12 brief):** `backend/src/mkc/api/eval_sets.py` (the answer write only); its tests (`backend/tests/` E8 form tests, new files welcome); this file; the backlog's MKC-440 entry; design section 18 for decisions 169–170. The four set files under `eval/e8/` stay byte-for-byte unchanged. The earlier tickets' grants follow.
 - **Owns (MKC-355, wave 11 brief):** `mkc.eval.e8_sets` (additive changes only); a new `backend/src/mkc/api/eval_sets.py`; one `include_router` line in `app.py`; one append block each in `config.py` and `.env.example`; a new page under `frontend/src/pages/` with `frontend/src/lib/evalSets.ts`, one route line and one nav link; tests in `backend/tests/eval/` and the frontend test files.
 - **Owns:** `mkc/decision/` and `tests/decision/`; in `mkc/models/providers.py`, new imports at the top (`cast`, `httpx2`, `langchain_core.decisions`, `TypeSafeClassifier`, `JsonValue`) plus, at the end, the constant `OPENROUTER_SYSTEM_ONE_BASE`, the subclass `_OpenRouterDecisionModel` and `build_decision_model`; one appended block each in `config.py` and `.env.example`. MKC-48 (coordinator's brief, wave 9): a new `mkc/eval/e8.py` and helpers named `e8_*`, their tests, `eval/` data for E8; `mkc/eval/runner.py`, `metrics.py`, `report.py` (lane A's MKC-31) only by appending, named in the PR body; the N4 fix in `mkc/models/replay.py` and `client.py` (ruling 7); in `providers.py`, `Callable` in the top import and `decision_http_client` after `classify_decision_error`; in lane B's `mkc/advisor/facts.py`, the three band reads of `apply_decisions`; the bands file's `COPY` and `ENV` lines in `backend/Dockerfile`; an appended `mkc eval e8` block at the end of `cli.py`
-- **Decision numbers:** 68–70 (wave 1; 70 not used), 96–98 (MKC-47), 124–126 (MKC-48), 149–151 (MKC-355), 169–170 (MKC-440), 177–178 (MKC-452), 243–245 (MKC-58)
+- **Decision numbers:** 68–70 (wave 1; 70 not used), 96–98 (MKC-47), 124–126 (MKC-48), 149–151 (MKC-355), 169–170 (MKC-440), 177–178 (MKC-452), 243–245 (MKC-58), 273–275 (MKC-538)
 
 ## In progress
+
+- `MKC-538` (`#538`), timing-sensitive tests under load (wave 16): the deadline file's busy-pool test and the Langfuse generation test must not depend on the machine's speed. The test agent's red tests are committed (see "Red tests (MKC-538)"); next: the development agent makes the two named tests load-independent until the red tests pass, then the C-16-2 proof under load. No live call, no migration, no production change without asking.
+
+### Coordinator rulings (lane brief MKC-538, 07.12.2026)
+
+Wave 16 shared lane brief, copied without local paths. Coordinator issue: MKC-525 (#525) until the wave 16 coordinator issue opens. Five lanes run at the same time (A2, F, A, H, C). Lane C: MKC-538 (#538), worktree `<lanes>/lane-c`, branch `mkc-538-timing-tests` cut from `main` `2699504`, lane DB `mkc_lane_c`, decision block 273–275 (276–278 are held for lane R). Mark unused numbers of the block "not used" in design section 18. No paid model calls anywhere in this wave.
+
+#### Rules (all lanes; AGENTS.md wins on anything not said here)
+
+1. Read `AGENTS.md`, the lane file, the ticket and its comments (`gh issue view <n> -R qamran/Messkonzept-Copilot --comments`) and the design rows it names.
+2. The lane file is the only restart file the lane writes. Switch its header to the new ticket in the first commit; copy the brief's rules and the lane's rulings into it; update it in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc, another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted; another one goes to the coordinator first.
+5. Commits: `MKC-<n>: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them). Check the `Refs:` owner is `qamran/`. Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: from the worktree's `backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_c uv run pytest <paths> -q -p no:cacheprovider`. Run only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1`.
+8. The gate queues: never run `bash scripts/pre_pr.sh` until the coordinator says this lane holds the gate slot. A docs-only gate needs no slot.
+9. Board: each agent moves only its own ticket and sub-issues; assign everything to `qamran`; use the coordinator's board helper (scratchpad `board.sh`).
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (the lane's block), the matching ADR, the runbook if behaviour it describes changes, and the backlog's entry for the ticket (its criteria synced with the amended issue).
+12. Shared files this wave: `backend/src/mkc/config.py` and `.env.example`: lane A only (MKC-537). `mkc/harness/registry.py`: lane A2 may change only the `extract_text` description text. Design section 18: append the rows at the end in number order. Everything else: only the files the lane's grants name.
+
+#### Roles and order (decision 162)
+
+1. Test agent: red acceptance tests for every success criterion and scope item, run and seen failing for the right reason, committed, the red head and counts recorded here. Never production code.
+2. Development agent: sub-issues only if the ticket has more than one separable item (otherwise "no sub-issues" with the reason here and in the PR body), each on the board, linked, assigned to `qamran`, `In progress`. Builds test-first until the red tests are green; changes a test agent's test only with a reason kept for the PR body. Updates docs and this file, then reports "ready for mutation" (or "ready for gate" when the lane has no mutation pass).
+3. Test agent, mutation pass: about 20 hand mutants on the new production logic; gap tests for survivors that matter; tried/killed/survived recorded here; commit.
+4. Development agent, when the coordinator grants the gate slot: docs-fresh pass; `bash scripts/pre_pr.sh` once; PR body from the template into a draft file; `python scripts/pr_docs_report.py --body <file>`; both exit 0, then push, `gh pr create` (assignee `qamran`), ticket and sub-issues to `Testing`. Then one more lane-file commit recording the push, the PR opening time (GitHub `createdAt`) and `Testing`, the docs-only gate on it, push, body update and `python scripts/pr_docs_report.py --pr <n>`. Report the PR number, head and the gate's pytest line.
+
+#### Standing rules learned in wave 14 (all lanes)
+
+12. No local path in any committed file or PR body. Name the board helper only as "the coordinator's board helper (scratchpad `board.sh`)". `uv sync` prints the repo folder URL-encoded: before saving a PR body run the coordinator's body scrub (scratchpad `scrub.py`) on it and make sure it prints `left: 0`.
+13. Code that scores or reports a run checks how the run ended: a run stopped by a step, cost or wall limit, or by `model_unavailable`, is never scored as if it finished; the test agent writes a red test where a limit stops the run (PR #522 F1).
+14. After every gate: one lane-file commit recording the gate's pytest line, the push and the next step; then the docs-only gate, push, body update and `--pr <n>`. The drift pass flags a lane file that lags its head.
+15. The coordinator merges `main` into the branch right before the gate when other PRs merged meanwhile (decision 200 (4)). Never merge `main` yourself; gate once after the merge.
+16. Mutation pass: about 20 mutants (10 for a small ticket) (decision 162). The test agent's red tests stay unchanged unless a reason goes in the PR body.
+
+#### Lane rulings (wave 16)
+
+- 17. Every merge to `main` makes open PRs conflict in design section 18. Write the rows at the end of section 18 in number order; the coordinator resolves the conflict when it merges `main` in.
+- 18. The last commit before a push records the push, the PR and `Testing`; the drift pass flags a lane file that names an older head as "the" head.
+- 19. PR bodies take line counts from the gate's output, never from memory.
+- C-16-1. Scope: the issue's tests (the legal-reasons deadline test, the Langfuse span-duration test, and any other the issue lists). Fix the test, not the product, unless the product has a real timing bug (then stop and ask). Prefer an injected or fake clock over wider bounds; a wider bound needs its reason in the row.
+- C-16-2. Proof: each fixed test passes 20 runs in a row while the machine is loaded (for example, run it while `python -c "while True: pass"` runs in 4 processes); record the command and counts here. Kill the load processes afterwards.
+- C-16-3. Grants: the named test files and their fixtures only, plus a test helper if two tests share it; design rows from 273, the backlog's MKC-538 entry, `handoff/lane-c.md`. Tests only: no mutation pass (decision 162); if production code changes, ask first.
+
+### Red tests (MKC-538)
+
+**Red head:** the commit that adds this section (the last commit that touches the tests).
+
+"Red" here means the flake, reproduced on purpose. Each acceptance test runs a named test in-process, with its fixtures, on a simulated busy machine (a fixed delay in one seam, no real CPU load). It passes only when the named test measures the logic, not the machine. The shared helper is `backend/tests/busy_machine.py`: `slow_down` wraps one attribute with a sleep before or after the real call and counts the calls; `run_as_test` resolves a test's fixtures by name with `request.getfixturevalue`. Command, from `backend/`:
+
+`DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_c uv run pytest tests/rag/test_legal_reasons_deadline.py tests/observability/test_langfuse.py -q -p no:cacheprovider` gives "2 failed, 18 passed in 12.28s".
+
+- Item 1 (deadline): `tests/rag/test_legal_reasons_deadline.py::test_the_busy_pool_test_holds_on_a_busy_machine` runs `test_a_busy_pool_answers_unavailable_at_once_and_recovers` with `mkc.advisor.api.recommend_site` slowed by 1.6 s (`BUSY_RECOMMENDATION`). The recommendation runs outside the legal reasons' deadline; 1.6 s is above `SLACK` and above the 1.5 s "at once" bound. Red: `AssertionError: 2.22s with a 0.5s deadline` (`assert 2.219000000040978 < (0.5 + 1.0)`), the CI failure's shape. The delay is undone before the `gate` teardown polls.
+- Item 2 (Langfuse): `tests/observability/test_langfuse.py::test_the_generation_test_holds_on_a_busy_machine` runs `test_model_call_is_a_generation_in_the_run_s_trace` with `Langfuse.start_observation` slowed by 0.05 s after the real call (`BUSY_SPAN_BUILD`: the gap between the SDK starting the span and the sink reading the clock for its end). Red: `assert 890.294 < 850`, the local gate failure's shape (`855.7353 < 850`).
+- Each acceptance test also asserts that the slowed seam was reached, so a renamed seam cannot pass it by accident.
+- Unchanged and green: the two named tests on an idle machine and every other test in both files (before the red commit, the two named tests alone: "2 passed in 30.89s").
+- Note for the development agent: with 1.6 s per request, the busy-pool loop (up to three requests) can outlast `HANG` (5 s), and a hung fake then times out and frees its slot. `HANG` is only a cap (the `gate` fixture releases the fakes), so the fix may need to raise it.
+- Limit: a fixed injected delay cannot tell a load-independent check from a bound wide enough for 1.6 s or 50 ms. The review checks the fix against C-16-1 (a fake clock, an event or a bound on the logic; a wider bound only with its reason in the row).
+
+### MKC-58 (merged, PR #533, merge commit `d69bb53`)
 
 - `MKC-58` (`#58`), embedding-model comparison (feature 80; wave 15 scope): a local multilingual embedding model through `EmbeddingClient` from an optional extra the image and CI do not install, and E7's comparison with one arm per embedding model, tested with fakes. The test agent's red tests are committed, red head `9028cba` (see "Red tests (MKC-58)"); the development agent's build is done (see "Development (MKC-58)"); the test agent's mutation pass is done (see "Mutation pass (MKC-58)": 27 mutants, all killed); pushed, PR #533 open, #58, #528 and #529 in `Testing`; PR #533 conflicted with `main` after PR #531, so the coordinator merged `main` again (see "Gate and PR (MKC-58)"); review PASS (Fable, PR comment 7468630995), not merged yet; PR #534 merged, so the coordinator merged `main` a third time; the full gate passed on `c5bb1ad` (see "Gate and PR (MKC-58)"); next: the docs-only gate on this commit, the push, the body update and `--pr 533`, then the merge. No live call, no migration; the extra entered `pyproject.toml` and `uv.lock` on the coordinator's go (C-8).
 
@@ -726,7 +789,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. MKC-58: the gate, when the coordinator grants the slot (the development agent); built and mutation-tested.
+1. MKC-538: the development agent makes the two named tests load-independent (red tests in "Red tests (MKC-538)"), then the C-16-2 proof under load; no mutation pass (C-16-3). MKC-58 merged as `d69bb53` (PR #533).
 1. Done (MKC-452 merged as `26469cd`, PR #464), kept for the record: MKC-452: the review agent (Fable) on the open PR. MKC-440 merged on 04.12.2026 as `7a78596` (PR #451). MKC-355 merged on 03.12.2026 as `df72f06` (PR #429); MKC-440 is its follow-up for the duplicate `verified` key.
 2. Done (MKC-48 merged as `004a612`), kept for the record: MKC-48: PR #359; review round 1 FAIL (two stale doc lines, note N1), fixes in this round; then the re-check. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. MKC-317's two facts have their `stated` items (`6baaabe`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
@@ -739,6 +802,8 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 3. Answered (ruling 2), closed: `get_decision_client` gives None when `get_model_client` is replaced on the app and it is not, so a route test that fakes the model client can never build a provider through the decisions, even with a key exported (`test_a_route_test_with_a_key_exported_builds_no_provider`). Why not the suggested design (the decision client over the request's model client): MKC-36's `test_api.py:91` and `test_api_errors.py:39` assert the fake model is called once, which a decision call on the same client breaks.
 
 ## Recent log
+
+- **07.12.2026 09:09** Test agent (MKC-538): red tests committed (header switched to MKC-538, wave 16 rules and rulings copied): "2 failed, 18 passed in 12.28s"; the two failures are the named tests on a simulated busy machine (`2.22s with a 0.5s deadline`; `890.294 < 850`). No real load started. Not pushed.
 
 - **06.12.2026 23:59** Test agent (MKC-58): mutation pass on head `282c385c`: 27 hand mutants; run 1 killed 16, survived 11; with the new `backend/tests/eval/test_e7_embed_mutation_gaps.py` ("13 passed in 8.14s") all 27 killed. No production code changed. Test set with the gap file: "95 passed, 4 warnings in 16.95s". Not pushed.
 
