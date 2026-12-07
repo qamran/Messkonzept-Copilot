@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 07.12.2026, 12:24
+**Last updated:** 07.12.2026, 15:11
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -147,13 +147,12 @@ This is the living status document. It is updated whenever a decision is made or
 - **Decision 200** (coordinator, wave 13; the user's choice of 05.12.2026 19:33): full throttle. Up to five parallel lanes again, replacing the one-ticket-at-a-time rule of 03.12.2026; local gates queue one at a time; reviews and merges stay one at a time, each deployed. At each merge turn the coordinator merges `main` into the next PR (the lanes' rows in design section 18 and the backlog conflict), keeps both sides in number order, reruns the full gate there and updates the body. In ADR 005; AGENTS.md never stated one ticket at a time, so it is unchanged.
 - **Wave 14 done (06.12.2026; coordinator issue MKC-511 #511):** five lanes at once (decision 200): MKC-60 (lane G, PR #517, decisions 228–230), MKC-54 (new lane M, PR #516, 222–224), MKC-35 (lane H, PR #518, 219–221), MKC-59 (lane D, PR #519, 225–226) and MKC-34 (lane A, PR #522, 216–218), each merged after a docs-drift pass and a Fable review PASS, and deployed. Decisions 216–230 used, 227 not used. `eval-gate` is a required check on `main` since 06.12.2026 18:32:50. The restore test's read link and secret are in place; its first run passed. Follow-ups MKC-520 (from PRs #517 and #518), MKC-521 (from PR #519) and MKC-523 (from this coordinator PR: the image's LBS readers and the empty `lbs_structure`); review notes for the live run added to MKC-365. No live model call in the wave; spend EUR 0. Details: section "Wave 14 (coordinator issue MKC-511)" and the ticket sections after it. **Next:** wave 15 per the backlog's "Roadmap by wave".
 - **Wave 15 done (06.–07.12.2026; coordinator issue MKC-525 #525):** five lanes at once (decision 200). Eleven tickets merged after a Fable review PASS (each after a docs-drift pass until the testing rules of 07.12.2026), and deployed: MKC-526 (lane-only, PR #527), MKC-523 (lane A, PR #530, decisions 237–238), MKC-42 (lane F, PR #531, 234–236), MKC-56 code part (lane A2, PR #534, 231–233), MKC-58 (lane C, PR #533, 243–245), MKC-521 (lane D, PR #532, 240), MKC-55 (lane A, PR #540, 246–248), MKC-520 (lane G, PR #539, 249–251), MKC-508 (lane A, PR #549, 258–260), MKC-57 (lane D, PR #547, 255–256) and MKC-507 (lane G, PR #554, 252–254, after four review rounds; merged during wave 16). Decisions 231–260 used; 239, 241, 242 and 257 not used. Follow-ups MKC-535 to MKC-538 and MKC-548. No live model call in the wave; spend EUR 0. Details: section "Wave 15 (coordinator issue MKC-525)" and the ticket sections after it.
-- **Wave 16 done (07.12.2026; coordinator issue MKC-525 #525, one coordinator PR with wave 15):** five lanes at once (decision 200): MKC-536 (lane F, PR #573, decisions 264–266), MKC-535 (lane A2, PR #574, 261–263), MKC-548 (lane H, PR #571, 270–271), MKC-538 (lane C, PR #575, 273–275) and MKC-537 (lane A, PR #576, 267–269), each merged after a Fable review PASS. Decisions 261–275 used, 272 not used; 276–278 held for lane R (MKC-44, not started: it runs only on the user's word) and 279–281 for MKC-570. No live model call in the wave; spend EUR 0. Details: section "Wave 16 (coordinator issue MKC-525)" and the ticket sections after it. **Next:** MKC-570 (lane G), then MKC-572; wave 17 (the live run) on the user's go and budget.
-- **Testing rules (the user, 07.12.2026: "we are wasting way too much time on testing"):** interim rules for every open lane, until MKC-570 puts them in AGENTS.md:
-  - T-1: no mutation pass (decision 162 suspended); the red acceptance tests and the review are the proof
-  - T-2: no separate docs-drift pass (decision 114's pass); the Fable review checks the docs against the head
-  - T-3: a selected local gate instead of `scripts/pre_pr.sh`: lint, format and mypy when the backend changed; the changed test files plus every test module that imports a changed `mkc` module; the frontend checks when the frontend changed; every check script, markdownlint on the changed `.md` files, the commit check and `pr_docs_report.py --base origin/main`; the full suite is CI's `backend` job
-  - T-4: a selected gate needs no gate slot
-  - new tickets: MKC-570 (#570, lane G, decisions 279–281: CI runs the selected tests on a PR push; a `backend-full` job runs the whole suite on a PR labelled `full-tests` and on every push to `main`; no mutation or drift pass in the build) and MKC-572 (#572: pre-eval hardening before MKC-365: repeated full suites under load, mutation passes on the code that turns runs into numbers, coverage, smoke tests and a go/no-go); the label `full-tests` exists
+- **Wave 16 done (07.12.2026; coordinator issue MKC-525 #525, one coordinator PR with wave 15):** five lanes at once (decision 200): MKC-536 (lane F, PR #573, decisions 264–266), MKC-535 (lane A2, PR #574, 261–263), MKC-548 (lane H, PR #571, 270–271), MKC-538 (lane C, PR #575, 273–275) and MKC-537 (lane A, PR #576, 267–269), each merged after a Fable review PASS. MKC-570 (lane G, PR #582, decisions 279–281) merged after three review rounds. The coordinator PR #581 (closes #525) merged 12:57 as `1111741` and deployed. Decisions 261–275 and 279–281 used, 272 not used; 276–278 held for lane R (MKC-44, not started: it runs only on the user's word). No live model call in the wave; spend EUR 0. Details: section "Wave 16 (coordinator issue MKC-525)" and the ticket sections after it. **Next:** MKC-572 (pre-eval hardening); wave 17 (the live run) on the user's go and budget; MKC-44 only on the user's word.
+- **Testing rules (the user, 07.12.2026: "we are wasting way too much time on testing"; AGENTS.md since MKC-570, decisions 279–281):** the interim rules T-1 to T-4 of that morning are now the rules:
+  - tests run selected while building: `scripts/select_tests.py` picks the changed tests and every test that depends on a changed `mkc` module; a shared file selects the full suite, docs only none; CI's `backend` job and `scripts/pre_pr.sh` run that selection (decision 279)
+  - when a PR is ready for review, the coordinator adds the label `full-tests`; CI's `backend-full` job runs the whole suite on the head, on every later push while the label stays on, and on every push to `main`; the review starts only when it passed on the head (decision 280)
+  - no mutation pass and no separate docs-drift pass in the build flow; the review agent checks the docs against the head; mutation passes move to MKC-572 (decision 281, replaces 162 and the drift pass of 114)
+  - MKC-572 (#572: pre-eval hardening before MKC-365: repeated full suites under load, mutation passes on the code that turns runs into numbers, coverage, smoke tests and a go/no-go) carries as comments the review notes of MKC-535, MKC-538 and MKC-570 and the flaky test from MKC-537's loaded full run
 
 ## Key documents
 
@@ -173,7 +172,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of decision numbers 1–275, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257 and 272 not used, is in design doc section 18)
+## Decisions so far (summary; the full log of decision numbers 1–281, 276–278 held for MKC-44, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257 and 272 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -248,12 +247,13 @@ This is the living status document. It is updated whenever a decision is made or
   - upgrade rule (252–254, amend 195, 213 and 214): a sense prefix on a refused apt flag is refused, and every option that turns off downloading; the apt `RUN` is read as Docker and the shell read it (continuation lines, comments, no control text but `&&`); plain `NAME=value` assignments may come before the upgrade, `APT_CONFIG` never
   - broader corpus (255–256): six EEG paragraphs; BDEW guides and edi@energy documents left out (no licence grant); a law named with a paragraph scopes the reference side
   - report writer (258–260, amend 204 and 205): the clean-up never loses a report or an error; stale temporaries are removed after one hour; a failing release keeps the command's error
-- **Wave 16 decisions (261–275; 272 not used):**
+- **Wave 16 decisions (261–275 and 279–281; 272 not used; 276–278 held for MKC-44):**
   - NEW Netz follow-ups (261–263): the operator's page reader on every path, looked up once per document; E3 lists every configured operator, and one without a set file is "no set yet"; the synthetic fixture in our own words
   - eval report page (264–266, amends 235): regressions against the previous report of the same suite and split, and the improvement-log link; the model mode as written; E3 and E6 in their real shape, and the embedding comparison
   - data-path settings (267–269, amend 237 and 258): an empty or unset setting keeps the image's path, for all six settings, decided in one place; no orphan `.md` after an interrupt inside its own link; `.env.example` keeps the six empty lines with a comment
   - workflow check G-17 (270–271, amend 249 and 250): no scalar value is read as keys; a tag on any node, and text the reader can't read, are refused (fail closed)
   - timing tests (273–275, refines 59): tests check events and counts, not the machine's speed; a Langfuse span lasts exactly the call's latency; a test's time claims are relative to the moment it builds its token
+  - light CI (279–281, replace 162 and the drift pass of 114): the selected tests while building, on a PR push and in the gate; the full suite in `backend-full` on the label `full-tests` and on `main`, green on the head before a review; no mutation pass and no separate drift pass in the build flow
 - **Budgets:** LLM €20–30; user verification 10–12 h.
 - **Feature list:** 82 features across Phases 0–8, plus a deferred list. **Phase 6 is the submittable release;** RAG and the decision layer follow in Phase 7.
 
@@ -347,7 +347,7 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 270–272 | lane H, G-17 workflow check follow-ups (MKC-548); 272 not used | 16 |
 | 273–275 | lane C, timing-sensitive tests (MKC-538) | 16 |
 | 276–278 | lane R, README and docs (MKC-44); held, not started | 16 |
-| 279–281 | lane G, light CI and the full suite on a label (MKC-570); held for its rows | 16 |
+| 279–281 | lane G, light CI and the full suite on a label (MKC-570) | 16 |
 | 282– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
 
 ## Open items
@@ -1275,13 +1275,14 @@ User choices:
 
 ## Wave 16 (coordinator issue MKC-525)
 
-- **State (07.12.2026):** five lanes at once (decision 200; the user, 07.12.2026): A2 MKC-535, F MKC-536, A MKC-537, H MKC-548 and C MKC-538, every branch cut from `main` `2699504`. Lane R (MKC-44) did not start: it runs only on the user's word. All five merged after a Fable review PASS: MKC-536 (PR #573), MKC-535 (PR #574), MKC-548 (PR #571), MKC-538 (PR #575) and MKC-537 (PR #576); their sections follow. Decisions 261–275 (272 not used). MKC-548 needed two review rounds; the others passed in round 1. MKC-507 (wave 15) merged in this wave. One coordinator PR closes waves 15 and 16 (#525).
-- **Testing rules of 07.12.2026:** the user's interim rules T-1 to T-4 ("Where we are") applied from mid-wave. Lanes A2 and F had finished their mutation passes before them; lane A's pass was stopped; lane H had none (one check script, ruling H-16-4) and lane C none (T-1). The gates after the rules were selected gates; CI's `backend` job ran the full suite on every PR.
+- **State (07.12.2026):** five lanes at once (decision 200; the user, 07.12.2026): A2 MKC-535, F MKC-536, A MKC-537, H MKC-548 and C MKC-538, every branch cut from `main` `2699504`. Lane R (MKC-44) did not start: it runs only on the user's word. All five merged after a Fable review PASS: MKC-536 (PR #573), MKC-535 (PR #574), MKC-548 (PR #571), MKC-538 (PR #575) and MKC-537 (PR #576); their sections follow. MKC-570 (lane G, opened mid-wave) merged after three review rounds; its section follows too. Decisions 261–275 and 279–281 (272 not used; 276–278 held for MKC-44). MKC-548 needed two review rounds; the other four lane tickets passed in round 1. MKC-507 (wave 15) merged in this wave.
+- **Coordinator PR (waves 15 and 16):** PR #581 (closes #525) opened 12:25; review round 1 FAIL (comment 7480982845: `HANDOFF.md` still said no PR was open), round 2 PASS (Fable, comment 7481260666); merged 12:57 as `1111741` and deployed (`ci` run 47815137401 on `main`: `success`; `cd` run 47815137568: `backend` gate approved 13:10:04, `frontend` 13:11:28, all jobs `success`; production `/api/version` reports `1111741`, `/health` 200).
+- **Testing rules of 07.12.2026:** the user's interim rules T-1 to T-4 applied from mid-wave; MKC-570 made them AGENTS.md rules ("Where we are"). Lanes A2 and F had finished their mutation passes before them; lane A's pass was stopped; lane H had none (one check script, ruling H-16-4) and lane C none (T-1). The gates after the rules were selected gates; CI's `backend` job ran the full suite on every PR.
 - **Merge turns (decision 200 (4)):** each merge made the next open PRs conflict in design section 18 and the backlog. The coordinator merged `main` into MKC-535 (`cf347ab6`), MKC-548 (`eab66505`), MKC-538 (`d868e59e`, `7ad9024d`) and MKC-537 (`03f99b99`, `2a8bbc38`, `6e7a3faa`), and the reviewer re-checked each merge before the merge to `main`.
-- **Board:** a sweep on 07.12.2026 moved 35 closed issues that were not `Done` to `Done` (MKC-30, 31, 37, 38 and their sub-issues, 264–295, 307, 313 and 315). Rule from now on: every merge closes its sub-issues (`Closes` names only the parent) and moves the ticket and all of them to `Done`.
+- **Board:** a sweep on 07.12.2026 moved 35 closed issues that were not `Done` to `Done` (MKC-30, 31, 37, 38 and their sub-issues, 264–295, 307, 313 and 315); a second sweep that day, after MKC-570's deploy, moved 17 merged PR cards (no status or `Testing`) to `Done`. Rule from now on: every merge closes its sub-issues (`Closes` names only the parent) and moves the ticket and all of them to `Done`.
 - **Notes carried to MKC-572:** the four `tests/rag` files that expect `found` under the 6 s default (ruling C-16-13); MKC-538's review note 1 (`GUARD_DEADLINE` 2 s still depends on the machine's speed); `test_a_hung_search_does_not_hold_the_interpreters_exit`, which failed once in MKC-537's loaded full run and passes alone; MKC-535's note 4 (the report page shows only the cap and not-run notes, so E3's "no set yet" may not show). MKC-537's review notes 1 (a whitespace-only `MKC_*_FILE` counts as set) and 6 (`extraction/draft.py`'s `SCHEMA_FILE` default) have no ticket yet.
 - **LLM spend (wave 16):** EUR 0 (no live model call).
-- **Next:** MKC-570, then MKC-572; wave 17 on the user's go and budget.
+- **Next:** MKC-572, then wave 17 on the user's go and budget.
 
 ## Eval report page follow-ups (MKC-536)
 
@@ -1340,3 +1341,17 @@ User choices:
 - **Gate:** full suite (the branch changes `mkc/config.py`) on `20232b1`: `1 failed, 5216 passed, 22 skipped, 32 deselected, 7 warnings`; the one failure, `test_a_hung_search_does_not_hold_the_interpreters_exit`, ran with other lanes on the PC and passes alone (`2 passed`); it goes to MKC-572.
 - **Mutation pass:** stopped under interim rule T-1.
 - **LLM spend (MKC-537):** EUR 0 (no model call). No migration, no new dependency.
+
+## Light CI and the full suite on a label (MKC-570)
+
+- **State (07.12.2026):** done (lane G, wave 16): PR #582 merged 14:41 as `9888d1b` and deployed (`ci` run 47833284820 on `main`: `success`, `backend-full` included; `cd` run 47833284862: `backend` gate approved 14:53:13, `frontend` 14:54:19, all jobs `success`; production `/api/version` reports `9888d1b`, `/health` 200); branch `mkc-570-light-ci-full-label`, cut from `main` `ecbb033`; sub-issues MKC-570.1 to 570.4 (#577–#580); decisions 279–281, none unused. The coordinator merged `main` into the branch at `ec719a4f` and added the label `full-tests`. Review round 1 FAIL (Fable, comment 7482511750: findings F1–F6, rulings G-570-11 to G-570-17), round 2 FAIL (comment 7483437785: the docs promised more detection than the selector has; ruling G-570-18, docs only), round 3 PASS (comment 7483860979) on `13bd3d6f` (`ci` run 47830792940: `success`, `backend-full` included).
+- **What changed:**
+  - `scripts/select_tests.py` (new, standard library only) reads the import graph of `backend/src/mkc`, `backend/tests` and `scripts/` and selects the changed tests and every test that depends on a changed module, through imports or by naming it in its text; a shared file, a deleted `.py` file or a non-Python file outside the docs and `frontend/` selects the full suite; only `.md` files outside `backend/`, or `frontend/` files, select none (decision 279)
+  - CI's `backend` job runs the selection on a PR and only lint and mypy on `main`; the new job `backend-full` runs the whole suite on a PR labelled `full-tests` and on every push to `main`; `publish` needs it; it is not a required check, so the review agent requires it green on the head (decision 280)
+  - `scripts/pre_pr.sh` runs the same selection and prints the selector's line; `PRE_PR_FULL=1` forces the full suite; `pr_docs_report.py` requires the selector's line in a selected run's body and accepts the coordinator's two-parent merge of `main` as the head (decisions 279 and 280)
+  - AGENTS.md: no mutation pass and no separate docs-drift pass in the build flow; the coordinator adds `full-tests` when a PR is ready; the review agent checks the docs against the head; `scripts/check_agents.py` follows (decision 281)
+  - design rows 279–281 (with back-pointers in 114 and 162), the ADR 005 amendment and the runbook section "Selected tests and the full suite (MKC-570)"
+- **Gate:** full suite (shared files changed) on `19dc46a6`: `5845 passed, 10 skipped, 32 deselected, 7 warnings`; after round 1, the local selected tests: `760 passed`; after round 2 (docs only): `111 passed`. CI's `backend-full` passed on the review head.
+- **Known limits (row 279, ruling G-570-18):** some spellings of a dependency the selector can't see (listed in row 279); the backstop is `backend-full` before every review. The review notes (loose `backend` job pins in `check_workflows.py`, `tests/test_cli_output_helper.py` reading two test files by path, three selector lines with the round 1 wording) are comments on #572.
+- **Mutation pass:** none (interim rule T-1, now decision 281).
+- **LLM spend (MKC-570):** EUR 0 (no model call). No migration, no new dependency.
