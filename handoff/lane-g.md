@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 10:05
+**Last updated:** 07.12.2026, 10:07
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -177,7 +177,8 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 1. MKC-507: round 1 built and the docs updated (development agent); #507, #550, #552 and #553 went back to `In progress` after the FAIL and are in `Testing` again (step 2).
 2. Mutation pass on the fix done (22 mutants, 4 survivors closed by gap tests). Full gate on `8953edc1` passed (`== 5418 passed, 10 skipped, 32 deselected, 7 warnings in 1059.44s (0:17:39) ===`); `main` unchanged (`26995043`), no merge. Docs-only gate on `3c9992f2` passed; pushed; the PR body updated (a "Review round 1" section, the mutation summary, both gates), scrub `left: 0`, `pr_docs_report.py --pr` exit 0; #507, #550, #552 and #553 in `Testing`.
 3. Review round 2 (Fable): FAIL at 09:03 (R2-1); ruling G-23; red tests in `backend/tests/test_check_containers_507_review2.py`.
-4. G-23 built (`fe8aa926`) and the docs updated; #507 and #552 back to `In progress`. Mutation pass on G-23 done (`3f0d3dd1`). Full gate on `1ec65f4a` passed (`== 5449 passed, 10 skipped, 32 deselected, 7 warnings in 1485.36s (0:24:45) ===`, LangGraph tier B `38 passed in 61.50s (0:01:01)`); `main` unchanged (`26995043`). Next: docs-only gate on this commit, push, PR body update (a "Review round 2" section), `pr_docs_report.py --pr`, `Testing` for #507 and #552.
+4. G-23 built (`fe8aa926`) and the docs updated; #507 and #552 back to `In progress`. Mutation pass on G-23 done (`3f0d3dd1`). Full gate on `1ec65f4a` passed (`== 5449 passed, 10 skipped, 32 deselected, 7 warnings in 1485.36s (0:24:45) ===`, LangGraph tier B `38 passed in 61.50s (0:01:01)`); `main` unchanged (`26995043`). Docs-only gate on `1066f0e9` passed; pushed; the PR body updated (a "Review round 2" section, the G-23 mutation result, both gates), scrub `left: 0`, `pr_docs_report.py --pr` exit 0; #507 and #552 in `Testing`.
+5. Next: review round 3 (Fable) once `gh pr checks` is green, after the coordinator's drift pass.
 5. The test agent's mutation pass on G-23 done (10 mutants, no survivor that matters, no gap test). Next: the gate when the coordinator grants the slot, push, PR body update (a "Review round 2" section), `Testing`.
 
 ## MKC-520 history (wave 15; PR #539 merged 07.12.2026 05:59 as `c059dea`)
@@ -1069,6 +1070,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 10:07** Development agent (MKC-507): docs-only gate on `1066f0e9` passed; pushed `1066f0e9`; PR body updated (review round 2 section, G-23 mutation result, both gates; scrub `left: 0`; `pr_docs_report.py --pr` exit 0); #507 and #552 in `Testing`. Next: review round 3.
 - **07.12.2026 10:05** Development agent (MKC-507): full gate on `1ec65f4a`: `== 5449 passed, 10 skipped, 32 deselected, 7 warnings in 1485.36s (0:24:45) ===`, LangGraph tier B `38 passed in 61.50s (0:01:01)`, markdownlint `Summary: 0 error(s)`, `pre-PR gate: all steps passed`. Next: docs-only gate, push, PR body update.
 - **07.12.2026 09:38** Development agent (MKC-507): lane G holds the gate slot; `main` unchanged (`26995043`). Full gate on `3f0d3dd1`: pytest `== 5449 passed, 10 skipped, 32 deselected, 7 warnings in 1102.90s (0:18:22) ===`, LangGraph tier B `38 passed in 55.84s`, but `pre-PR gate FAILED: docs: markdownlint` (MD038 on this file's G-23 mutation record, a code span with a trailing blank). Fixed here; docs-fresh pass: the backlog's round 2 sentence has the G-23 mutation result; row 253 (3) and the runbook line match the head. Next: the full gate again on this commit (code changed since the last fully passing gate).
 - **07.12.2026 09:17** Test agent (MKC-507): mutation pass on G-23's placeholders (`03a889e9`): 10 tried, 4 killed, 5 equivalent (each separation is made twice), 1 survivor that does not matter (P10); no gap test. Container tests `405 passed`. No production change. Not pushed.
