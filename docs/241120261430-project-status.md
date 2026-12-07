@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 07.12.2026, 20:22
+**Last updated:** 07.12.2026, 21:29
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -1366,15 +1366,15 @@ User choices:
 ## Pre-eval hardening (MKC-572)
 
 - **What ran (decision 283; the user, 07.12.2026):** sub-issues MKC-572.1 to 572.7 (#587 to #593). No model call; spend EUR 0. No migration, no new dependency.
-- **Full suites:** a baseline with coverage on `06e11f0` (four agents working beside it): `5961 passed, 22 skipped, 32 deselected, 7 warnings in 1425.96s (0:23:45)`. The one loaded run (ruling K-572-6: one busy process per core; the pre-PR gate with the full suite, on the final head): `6061 passed, 22 skipped, 32 deselected, 7 warnings in 6746.49s (1:52:26)`. CI's `backend-full` on the PR is the CI full run.
+- **Full suites:** a baseline with coverage on `06e11f0` (four agents working beside it): `5961 passed, 22 skipped, 32 deselected, 7 warnings in 1425.96s (0:23:45)`. The one loaded run (ruling K-572-6: one busy process per core; the pre-PR gate with the full suite, on `4fec8ab`; only three Markdown files changed after it): `6061 passed, 22 skipped, 32 deselected, 7 warnings in 6746.49s (1:52:26)`. CI's `backend-full` on the PR is the CI full run.
 - **Mutation passes (hand mutants, tried / killed by the existing tests / survived; every survivor that matters has a gap test):**
   - E1–E9 scoring: 32 / 26 / 6; 5 that matter (E3 top-1 with two concepts, E4 limit-stopped case passing, three E9 rate denominators); 1 accepted (E6 latency floored, under 1 ms, scored nowhere).
-  - Report writer (`report.py`): 27 / 11 / 16; 15 that matter (the Markdown body was mostly unpinned: precision, missing values, yes/no, set sizes, order); 1 accepted.
-  - CI eval gate (`gate.py`, `gate_e1.py`): 34 / 29 / 5; 1 that matters (a failing gate's first line said `passed`); 4 accepted.
+  - Report writer (`report.py`): 27 / 11 / 16; 15 that matter (the Markdown body was mostly unpinned: precision, missing values, yes/no, set sizes, order); 1 accepted: R09 (`run_spend_eur` is always a non-empty string from `runner._money`, so the line is never hidden).
+  - CI eval gate (`gate.py`, `gate_e1.py`): 34 / 29 / 5; 1 that matters (a failing gate's first line said `passed`); 4 accepted: G25 (a GitHub event's `pull_request` is an object or absent, never another value), E03 (`score_e1` reads drafts only by gold key, so extra drafts are never scored), E06 (`save_draft` upserts on document hash and concept key, so an item has at most one draft row), E07 (the order of `run_drafts` never reaches the gate, as scoring goes through the gold).
   - Citation check: 34 / 33 / 1 (a citation to an earlier page than the record's was accepted).
   - LBS inference and validation: 31 / 27 / 4 (a second fitting LBS candidate was lost; a fitting inferred code hid the warning on a stated code that does not fit; two reply-parsing details).
 - **Coverage (baseline, `pytest-cov`, no new dependency):** 97 % in total; `mkc/eval` 93.6 % (160 of its 198 missing lines are tier B `e4_langgraph.py`, run in CI's LangGraph step), `mkc/extraction/validate*` 99.4 %, `mkc/advisor` 98.7 %, `mkc/rag` 98.5 %. 52 gap tests cover the reachable lines; left with a reason: tier B, factory seams the tests replace, one defensive branch, CLI printing.
-- **Flaky tests:** the four `tests/rag` files that expected `found` under the 6 s default deadline, two more in `test_why_mutation_gaps.py`, the hung-search exit test (a 20 s bound) and `GUARD_DEADLINE` are fixed (decision 283 (3)); each changed file passed 5 of 5 runs under load (16 busy processes).
+- **Flaky tests:** the four `tests/rag` files that expected `found` under the 6 s default deadline, two more in `test_why_mutation_gaps.py`, the hung-search exit test (a 20 s bound) and `GUARD_DEADLINE` are fixed (decision 283 (3)). Six changed files passed 5 of 5 runs each under load (16 busy processes): `test_legal_excerpt.py`, `test_legal_reasons_api.py`, `test_legal_reasons_never_fail.py`, `test_why_policy.py`, `test_legal_reasons_pool_bounds.py`, `test_legal_reasons_deadline.py`. `test_why_mutation_gaps.py` got the same fixture line later, proven by its red test (`deadlines [6.0]`) and green after; it had no loaded runs of its own and passed in the loaded full run.
 - **Bug found and fixed:** the eval report page dropped E3's "no set yet" note (`incomplete()` in `frontend/src/lib/evalReports.ts`), so a partial E3 report looked complete; one line, test first.
 - **Check scripts:** `check_workflows.py` pins the `backend` job's selected-tests step and refuses test-skipping settings; `select_tests.py` follows a test read by path (the PR #582 review notes).
 - **Smoke and restore:** the restore drill passed (`restore-test.yml` run 47864085036: dump `nightly/mkc-20261207T023002Z.sql.gz`, `messkonzept` 19 rows, the minimums met). The Compose and kind smoke tests, the image tests and the frontend build and tests are CI's `image`, `kind` and `frontend` jobs on the PR head; the frontend suite also ran locally (`741 passed`).
