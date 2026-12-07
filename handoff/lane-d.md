@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 03:59
+**Last updated:** 07.12.2026, 04:00
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: header switched to MKC-57; source search done (see "Source findings (MKC-57, test agent)"); red acceptance tests being committed.
+- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: red acceptance tests committed (four commits; see "Red tests (MKC-57)": `40 failed, 15 passed`). Next: the development agent builds until they are green.
 
 ### Coordinator rulings (lane brief MKC-57, 07.12.2026)
 
@@ -67,6 +67,27 @@ Checked on 07.12.2026 with WebSearch and WebFetch; nothing was downloaded into t
   - Terms page: `https://www.gesetze-im-internet.de/hinweise.html`. It allows deep links ("ausdrücklich erlaubt"), offers XML for automated processing and calls the consolidated texts "nicht amtliche Texte". It does not itself cite § 5 UrhG; the `official` class rests on § 5 UrhG for laws (the sources file's comment), not on that page.
 - **Left out: BDEW guides.** Example checked: the Anwendungshilfe "Identifikatoren in der Marktkommunikation", Version 1.2 of 07.02.2025, a public PDF at `https://www.bdew.de/media/documents/AWH_Identifikatoren-in-der-Marktkommunikation_Version.1.2.pdf` (no login). The PDF carries no licence grant. `https://www.bdew.de/impressum/` says the site's content is protected and any use beyond the statutory cases needs the rights holder's consent. Storing chunks and quoting them in answers is such a use, so the guides are left out without a written consent. Also, the fetcher reads no PDFs yet.
 - **Left out: edi@energy documents.** Since 01.09.2025 they are on `https://www.bdew-mako.de/` (named on `https://www.bdew.de/service/edi-at-energy-dokumente/`). That site is a script-only page: its terms page (`https://www.bdew-mako.de/nutzungsbedingungen`) shows no readable text without a browser, so its terms could not be checked. Copies attached to BNetzA notices (for example the API-Guideline 1.0b of 01.04.2026, Mitteilung Nr. 56, on `www.bundesnetzagentur.de`) name "Autor: BDEW" and carry no licence statement; their disclaimer keeps a paid publication of the Word file open. Left out for the same reason as the BDEW guides; they are also PDFs (format specifications, far from the advisor's questions).
+
+### Red tests (MKC-57)
+
+Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_d uv run pytest tests/rag/test_corpus_57_sources.py tests/rag/test_corpus_57_fetch.py tests/rag/test_corpus_57_load.py tests/rag/test_corpus_57_docs.py -q -p no:cacheprovider`. At the red head: `40 failed, 15 passed in 3.49s`. Neighbours unchanged (`tests/rag/test_corpus_sources.py test_sources_unit.py test_fetch_unit.py test_loader_unit.py test_corpus_loader.py test_chunking.py test_chunking_unit.py test_corpus_cli.py test_cli_unit.py test_sources_path_unit.py test_rerank.py`): `93 passed in 4.67s`. `ruff check` and `ruff format --check` clean on the four files; `mypy` reports six red-phase errors in `test_corpus_57_sources.py` (`ALLOWED_HOSTS` and `CorpusSource.layout` do not exist yet), gone once they do.
+
+Four commits: `cfa7556` (sources; 225 insertions: over 200 lines, to be disclosed in the PR body), `4cd9ce5` (fetch; 233 insertions: over 200 lines, to be disclosed), `01c43e9` (load), then the red head (docs and this record).
+
+- `backend/tests/rag/test_corpus_57_sources.py` (D-57-2, D-57-3; 25 tests, 13 red). Red: each of `eeg-3`, `eeg-9`, `eeg-10a`, `eeg-21`, `eeg-21b`, `eeg-24`, `eeg-48` is in the file with its `https://www.gesetze-im-internet.de/eeg_2014/__<n>.html` URL, `law`, `official`, `layout: law`, a title naming "EEG" and the paragraph (7); `load_sources` returns them with `layout == "law"` (1); every entry states its layout (`law` for a law, `sections` otherwise) (1); every URL's host is on `ALLOWED_HOSTS`, which holds `www.gesetze-im-internet.de` (1) and no BDEW host (1); an entry without `layout` takes its type's (1); a stated layout is kept and used by `layout_for` (1). Green guards: no BDEW or edi@energy source in the file (1); the six sources before MKC-57 unchanged field by field (6); their chunking layout unchanged (1); an unknown layout (`pdf`, `Law`, empty, `html`) refused (4; green today only because `layout` is an unknown key).
+- `backend/tests/rag/test_corpus_57_fetch.py` (D-57-3; 11 tests, 10 red). Red: synthetic pages shaped like EEG § 9 (lettered Absatz `(2a)`, `(6) (weggefallen)`, a list), § 24 (an unnumbered Absatz between (2) and (3)) and § 3 (one definitions list, no Absatz number), fetched with the committed source over a fake transport and chunked with `layout_for`, give `§ 9 Abs. 1`, `§ 9 Abs. 2`, `§ 9 Abs. 2a`, `§ 9 Abs. 6`; `§ 24 Abs. 1` to `3`; `§ 3`, each chunk starting with the heading line and carrying the source id (3), the unnumbered Absatz stays in `§ 24 Abs. 2` and "§ 9 Absatz 1" in a sentence is no boundary (1), the definitions paragraph is one chunk with every definition (1) (red only because the entries are missing; the chunker already does this); an unlisted host is refused with a `CorpusFetchError` naming the source and no request sent (1); an HTTP 404 (1), a page with no paragraphs (1) and a transport error (`httpx.ConnectError`, `httpx.ReadTimeout`) (2) each give a `CorpusFetchError` naming the source id. Green guard: an allow-listed host is fetched (1).
+- `backend/tests/rag/test_corpus_57_load.py` (D-57-3; 7 tests, 6 red). `mkc corpus load` over the real `http_fetcher` with a fake transport and the fake embedder. Red: a failed `eeg-10a` (no paragraphs, HTTP 500, a connection error) exits 1, the output names `eeg-10a` and says "nothing written", no row is stored (3); a failed reload of `eeg-10a` exits 1, names it, and the earlier copy stays (3). Green guard: `eeg-10a` loads with `§ 10a Abs. 1` to `3` (1).
+- `backend/tests/rag/test_corpus_57_docs.py` (D-57-4, D-57-5; 12 tests, 11 red). Red: a runbook section whose level-two heading names MKC-57 names every source id of the file in backticks (6 today, one per source; the EEG ids join once they are in the file), names the seven EEG ids (1), the terms page `https://www.gesetze-im-internet.de/hinweise.html` and "chunks and citations" (1), BDEW and edi@energy (1); ADR 004 names MKC-57 (1); `rerank_strict`'s docstring says "Raises the call's error", not "Raises the call's `ModelError`" (1). Green guard: `rerank_strict` raises a `RuntimeError` of the call as it is (1).
+
+### Pinned interfaces (MKC-57)
+
+- `mkc.rag.sources.ALLOWED_HOSTS`: a collection of host names (compared lower-case); every URL of the committed file is on it; no `bdew.de` or `bdew-mako.de` host. `load_sources` is not pinned to check it (the old fixtures use `example.org`).
+- `http_fetcher()(source)` refuses a host off `ALLOWED_HOSTS` with a `CorpusFetchError` before any request. Every `CorpusFetchError` it raises names `source.id`; an `httpx.TransportError` becomes one.
+- `mkc corpus load`: a failed source exits 1, its output names the source id and contains "nothing written"; one transaction, so an earlier copy stays.
+- An entry may state `layout: law | sections`; `CorpusSource.layout` carries it; without it, a law is `law` and any other type `sections`; any other value is a `CorpusSourceError`. Every committed entry states it. `mkc.rag.loader.layout_for(source)` returns `source.layout`.
+- The EEG source ids, URLs and the `law` layout as listed under "Source findings (MKC-57, test agent)". Titles name "EEG" and the paragraph; the version text is free.
+- The runbook section: a level-two heading naming `MKC-57`, the ids in backticks, the terms URL, "chunks and citations", "BDEW" and "edi@energy".
+- Not pinned: whether a failed source stops the whole run or is skipped (today one transaction; the tests only pin that nothing of the failed source is stored and an earlier copy stays); the design rows from 255 and the backlog entry (the development agent's).
 
 ### MKC-521 (wave 15, merged as `5d8e317`, PR #532, 07.12.2026 03:44)
 
@@ -760,11 +781,12 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-57: the test agent's red acceptance tests (sources file entries with an allow-listed host and a layout, EEG chunking on synthetic text, a failed fetch or parse reported with nothing stored, the existing sources unchanged, the runbook's licence notes and `rerank_strict`'s docstring).
-2. The development agent builds until the red tests are green; then the mutation pass (about 20 mutants, ruling D-57-7).
+1. MKC-57: the development agent builds until the red tests are green (see "Pinned interfaces (MKC-57)"; the coordinator's answers to the test agent's questions first).
+2. The test agent's mutation pass (about 20 mutants, ruling D-57-7).
 
 ## Recent log
 
+- **07.12.2026 04:00** Test agent: MKC-57: red tests committed (`cfa7556`, `4cd9ce5`, `01c43e9`, red head: the docs tests and this record): `40 failed, 15 passed in 3.49s`; neighbours `93 passed in 4.67s`. See "Red tests (MKC-57)" and "Pinned interfaces (MKC-57)". Next: the development agent.
 - **07.12.2026 03:59** Test agent: MKC-57: red tests, part 3: `backend/tests/rag/test_corpus_57_load.py` (`mkc corpus load`: a failed EEG source is reported by id, nothing written, an earlier copy kept).
 - **07.12.2026 03:59** Test agent: MKC-57: red tests, part 2: `backend/tests/rag/test_corpus_57_fetch.py` (EEG pages chunked and cited; a fetch error names the source; an unlisted host refused before any request).
 - **07.12.2026 03:58** Test agent: MKC-57: red tests, part 1: `backend/tests/rag/test_corpus_57_sources.py` (the EEG entries, `layout`, `ALLOWED_HOSTS`, the sources before MKC-57 unchanged).
