@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 05:10
+**Last updated:** 07.12.2026, 05:15
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -145,6 +145,16 @@ Hand mutants on `7a19fe48`'s new logic in `scripts/check_workflows.py` (the exac
 - **Runs on the real code** from `backend/`: the gap file alone `8 passed in 1.06s`; every `tests/test_workflow_checks_*.py` file plus `tests/test_docs_520.py` and `tests/test_restore_test_60_dev.py`: `287 passed in 15.06s`; `python scripts/check_workflows.py` exits 0; ruff check and format pass on the gap file.
 - **No bug found** in production code. No production file changed.
 
+#### Mutation pass after review round 2 (MKC-520, test agent, ruling G-5)
+
+Hand mutants on `bc7f4809`'s G-17 rule in `scripts/check_workflows.py` (`QUOTED_KEY`, `COMPLEX_KEY`, `ANCHOR_OR_ALIAS`, `_unread_yaml_problems` over the whole of both files), one at a time: apply, run every `tests/test_workflow_checks_*.py` file plus `tests/test_docs_520.py` and `tests/test_restore_test_60_dev.py`, restore the original bytes; no mutant was committed. Baseline on the real code: `305 passed in 14.78s`.
+
+- **Tried 7, killed 5, survived 2** (before the gap tests). Killed: R1 no quoted key after `,`; R2 no quoted key after `- `; R5 any first character after `&`/`*` (the guards `&&`, `2>&1`, `&>` and the repository's workflows fail); R6 the rule over the gate job only in `ci.yml`; R7 the rule over the `restore` job only in `restore-test.yml`.
+- Survived, closed by gap tests (2): R3 `COMPLEX_KEY` without the dash-line form (`- ? if` / `: false`, which PyYAML reads as the step's `if: false`); R4 `ANCHOR_OR_ALIAS` only after a blank (an anchor right after `{`, an alias right after `[`: `{&k A: b, B: [*k]}`).
+- **Gap tests** (`backend/tests/test_workflow_checks_520_r2_mutation.py`, green on the real code, each checked red on its mutant; PyYAML confirms each form).
+- **Runs on the real code** from `backend/`: the gap file alone `2 passed in 0.78s`; every `tests/test_workflow_checks_*.py` file plus `tests/test_docs_520.py` and `tests/test_restore_test_60_dev.py`: `307 passed in 14.77s`; `python scripts/check_workflows.py` exits 0; ruff check and format pass on the gap file.
+- **No bug found** in production code. No production file changed.
+
 #### Pinned interfaces (MKC-520; the development agent may change one with a reason in the PR body)
 
 - Every refusal of the restore workflow names `restore-test.yml`; a cron refusal also contains `cron`. Every refusal of the gate job names `'eval-gate'`.
@@ -153,8 +163,8 @@ Hand mutants on `7a19fe48`'s new logic in `scripts/check_workflows.py` (the exac
 
 ## Next steps
 
-1. MKC-520: review round 2 FAIL (05:05, R2-1); ruling G-17 built and green at the head, docs updated; "ready for mutation".
-2. The test agent's very short mutation pass (about 5) on the G-17 rule; then, when lane G gets the slot after lane D: docs-fresh pass, the full gate, the lane-file commit, the docs-only gate, push, the PR #539 body (a "Review round 2" section), `--pr 539`, #520 to `Testing`.
+1. MKC-520: review round 2 FAIL (05:05, R2-1); ruling G-17 built and green at the head, docs updated; the test agent's mutation pass on it is done (7 tried, 5 killed, 2 survived, both closed by gap tests).
+2. When lane G gets the slot after lane D: docs-fresh pass, the full gate, the lane-file commit, the docs-only gate, push, the PR #539 body (a "Review round 2" section), `--pr 539`, #520 to `Testing`.
 
 ## MKC-60 history (wave 14; PR #517 merged 06.12.2026 17:03 as `77b7d25`)
 
@@ -880,6 +890,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 05:15** Test agent (MKC-520): mutation pass on the G-17 rule (`bc7f4809`): 7 tried, 5 killed, 2 survived (R3, R4), both closed by gap tests in `backend/tests/test_workflow_checks_520_r2_mutation.py`; `307 passed in 14.77s`. Not pushed.
 - **07.12.2026 05:10** Development agent (MKC-520): G-17 built (`scripts/check_workflows.py`: `QUOTED_KEY` now also after `{` or `,` and after a `?` key, `COMPLEX_KEY`, `ANCHOR_OR_ALIAS`, in `_unread_yaml_problems`, run on the whole of `restore-test.yml` and of `ci.yml` (named under the gate job); the job-level quoted-key check folded into it); `python scripts/check_workflows.py` exits 0 on the real files; `tests/test_workflow_checks_*.py`, `tests/test_restore_test_60*.py`, `tests/test_docs_520.py`: `325 passed, 7 deselected in 27.13s`. Rows 249 and 250, the backlog's rulings line, "For the status doc" and "Next steps" updated; the 01:32 log entry moved to its place (notes 1 and 2). Not pushed; ready for the test agent's short mutation pass.
 - **07.12.2026 05:06** Development agent (MKC-520): review round 2 FAIL (comment 7471393017): F1–F4 closed, one new finding R2-1 (quoted keys after `{` or `,`, `?` complex keys and anchors/aliases hide `shell:`/`needs:`/`defaults:`). Ruling G-17 copied. Red tests `backend/tests/test_workflow_checks_520_r2.py` from the reviewer's probes: `15 failed, 3 passed in 1.58s` (the 3 passing are guards: shell text and a quoted value with a colon are not refused). Not pushed.
 - **07.12.2026 05:05** Review round 2 (Fable): FAIL, comment 7471393017 (04:05:00Z): F1–F4 closed; R2-1 open.
