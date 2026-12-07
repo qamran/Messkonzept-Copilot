@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 04:54
+**Last updated:** 07.12.2026, 05:00
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -53,7 +53,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-508 (`#508`, report writer and excerpt follow-ups from PRs #506 and #505)
 
-Test agent, 07.12.2026: header switched to MKC-508; the brief's rules and lane A's rulings A-508-1 to A-508-5 copied below; red acceptance tests committed (`dc63336`: 751 insertions, 8 deletions, over 200 lines, to disclose; tightened in `a3a5906`, the red head; section "Red tests (MKC-508)"; questions 1–4 for the coordinator). The coordinator answered (A-508-6 to A-508-10). Development agent, 07.12.2026: sub-issues #544–#546; own red tests for the rulings; building test-first (section "Development (MKC-508)").
+Test agent, 07.12.2026: header switched to MKC-508; the brief's rules and lane A's rulings A-508-1 to A-508-5 copied below; red acceptance tests committed (`dc63336`: 751 insertions, 8 deletions, over 200 lines, to disclose; tightened in `a3a5906`, the red head; section "Red tests (MKC-508)"; questions 1–4 for the coordinator). The coordinator answered (A-508-6 to A-508-10). Development agent, 07.12.2026: sub-issues #544–#546; own red tests for the rulings; built test-first, **ready for mutation** (section "Development (MKC-508)"). Next: the test agent's mutation pass (about 15 mutants, ruling A-508-5).
 
 #### Coordinator rulings (lane brief MKC-508, 07.12.2026)
 
@@ -146,6 +146,11 @@ The coordinator answered questions 1–5 with rulings A-508-6 to A-508-10 (above
 
 - **Sub-issues:** the ticket has three separable parts, so three sub-issues, each on the board `In progress`, linked to #508 and assigned to `qamran`: MKC-508.1 (#544, the report writer: items 1, 2, 4 and 5), MKC-508.2 (#545, the release in `_released_on_error`: item 3), MKC-508.3 (#546, the excerpt: PR #505 notes 1–3).
 - **Own red tests (rulings A-508-6 to A-508-9):** `backend/tests/eval/test_report_rulings_508.py`, 8 tests in a new file (the test agent's files stay unchanged): the `.md` stays after an interrupt once the `.json` is ours (also inside the `.json`'s link), but goes when the `.json`'s name is another process's; a freed file is removed by the retry; a file held all along is tried 3 times (2 pauses) and named in one WARNING record; `STALE_TEMP_SECONDS` is one hour, with 59 and 61 minutes as the boundary; a suite whose name starts with this one's (`e3x`) keeps its temporaries. Red run: `6 failed, 2 passed in 4.25s` (the 2 are guards: the interrupt with a foreign `.json`, the `e3x` suite).
+- **As built:** `mkc/eval/report.py`: `_remove_placed` (`REMOVE_TRIES` 3, `REMOVE_PAUSE_SECONDS` 0.2, then a WARNING on logger `mkc.eval.report` naming the left file; only `PermissionError` is retried), `_place` keeps everything once the last file in `order` is linked to our temporary (`_ours`, `os.path.samefile`), `_remove_stale` (`STALE_TEMP_SECONDS` one hour, wall clock against `st_mtime`, the suite and this write's endings matched whole; any `OSError` skipped). `mkc/cli.py` `_released_on_error`: a release `Exception` goes to stderr and onto the original as a note; the original is raised again. `mkc/rag/chunking.py`: public `is_heading` (the block code unchanged); `excerpt.py` uses it; `passages.py` docstring. Decisions 258–260; back-pointers on 204, 205, 211; row 212 reworded; the runbook (four report lines); the backlog entry.
+- **Test-agent tests:** unchanged (`git diff a3a5906 HEAD` on the four files is empty).
+- **Runs (head `51f9b2f` plus this commit; from `backend`):** the five MKC-508 files: `53 passed in 1.35s`; `tests/eval tests/rag` with the inline-lease, resume-lease and MKC-487 resume tests: `1371 passed, 3 skipped, 2 deselected, 4 warnings in 212.00s` (the 3 skips need the `langgraph-arm` extra); `ruff check .` all passed; `ruff format --check .` 772 files formatted; `mypy` no issues in 144 source files; `scripts/check_*.py` exit 0; markdownlint 0 errors.
+- **Commits over 200 lines:** only the test agent's `dc63336` (751 insertions, 8 deletions).
+- **Merge note:** rows 258–260 follow row 248 on this branch (rows 249–257 are other lanes', not yet on `main`): a text conflict in section 18 is expected at merge.
 
 ### MKC-55 (`#55`, LangGraph comparison arm for E4; merged, kept for reference)
 
@@ -1086,10 +1091,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 46. Done: the docs-only gate, push, the body update; the review (verdict PASS).
 47. Done: PR #540 merged (merge commit `cfcc1bf`, mergedAt 2026-12-07T03:29:39Z, 04:29 CET).
 48. Done: MKC-508 red acceptance tests (test agent, 07.12.2026; section "Red tests (MKC-508)").
-49. In progress: the MKC-508 development agent (sub-issues #544–#546, the build test-first, docs), then the mutation pass (about 15 mutants, ruling A-508-5).
+49. Done: the MKC-508 build (development agent, sub-issues #544–#546, docs; ready for mutation).
+50. Next: the MKC-508 mutation pass (test agent, about 15 mutants, ruling A-508-5), then the gate when the coordinator grants the slot.
 
 ## Recent log
 
+- **07.12.2026 05:00** Development agent (MKC-508): the runbook's held-file and orphan lines and row 258 corrected (a file left by a held reader sits next to another process's `.json`; no later write removes an orphan `.md`). Full runs recorded in "Development (MKC-508)". **Ready for mutation.** Nothing pushed. Next: the test agent's mutation pass.
 - **07.12.2026 04:54** Development agent (MKC-508.1, docs): design rows 258 (held placed file, complete report), 259 (stale temporaries, one hour, same suite) and 260 (a failing release keeps the error); back-pointers on rows 204 and 205 (ruling A-508-10); the runbook's report lines (hard links and the file system, a held file, an orphan `.md`, stale temporaries); the backlog's MKC-508 entry (sub-issues, as built). `tests/eval/test_report_docs_508.py` and `tests/rag/test_excerpt_followups_508.py`: `27 passed`; `scripts/check_*.py` all exit 0; markdownlint on the four files: 0 errors. Next: the full MKC-508 run and the report to the coordinator.
 - **07.12.2026 04:53** Development agent (MKC-508.3): `mkc.rag.chunking.is_heading(line)` added (the chunker's heading rule, public; the chunker's own block code unchanged, ruling A-508-3); `excerpt.py` imports it and no private name; `_is_end`'s docstring and row 212 (1) say the stretches share at most a bounded part (review note 1); `QuotedPassage.excerpt` names a blank quote (`""`); row 211 points to MKC-508 (ruling A-508-10). `tests/rag` `-k "excerpt or chunk"`: `113 passed, 366 deselected`. Next: the docs (rows 258–260, back-pointers on 204 and 205, the runbook, the backlog).
 - **07.12.2026 04:52** Development agent (MKC-508.2): `_released_on_error` keeps the original error when the release fails (an `Exception` from `_sessions()` or `release_lease`): the release's error goes to stderr and onto the original as a note, then the original is raised again. `tests/test_cli_release_error_508.py` with the inline-lease, resume-lease and MKC-487 resume tests: `49 passed`. Next: the excerpt (MKC-508.3).
