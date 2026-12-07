@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 16: MKC-570 light CI and local tests; MKC-507, MKC-520, MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 11:58
+**Last updated:** 07.12.2026, 12:01
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -74,7 +74,7 @@ Pinned interfaces (the development agent may change one only with a reason in th
 
 Existing tests the build will touch (expected; reasons go in the PR body): `tests/eval/test_e4_langgraph_ci.py` (orders the tier B line after `uv run pytest -v` in the `backend` job's commands), `tests/test_workflow_checks_60.py` (anchors on `- run: uv run pytest -v` in `ci.yml`), `tests/test_pre_pr.py` (its `_run_gate_in` spreads `os.environ`: the trap; its gate repo has no `origin/main`, so the selector falls back to the full suite there). `scripts/check_agents.py` requires "docs-drift pass" in the Coordinator bullet (`ROLE_RULES`) and in `TERMS`: the pins accept a sentence that says "no docs-drift pass", so it can stay; if the wording drops the term, `check_agents.py` needs a grant (question to the coordinator).
 
-Red run: recorded by the last red commit (the docs pins).
+Red run (test agent, 07.12.2026; red commits `d22cba21`, `9ee210d6`, `b4a1b2c3` and the docs-pins commit that adds this line, the red head): from `backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_select_tests_570.py tests/test_workflow_checks_570.py tests/test_pre_pr_570.py tests/test_pr_docs_report_570.py tests/test_docs_570.py -q -p no:cacheprovider` gave `43 failed, 10 passed, 43 errors in 92.46s (0:01:32)`. Per file: selector `7 failed, 38 errors` (the errors: the fixture's "scripts/select_tests.py is missing"); workflow `18 failed, 4 passed`; gate `4 failed, 1 passed, 5 errors` (the errors: the repo fixture's "scripts/select_tests.py is missing"); report `3 failed, 5 passed`; docs `11 failed`. The 10 passing are guards that must stay green: the pinned `backend-full` accepted (bare and in `${{ }}`), the head passes every workflow check, a `paths` filter refused, the head gate passes `check_pre_pr.py`, and in the report a marked selected line passes, 0 selected without the mark fails, a full run needs no mark, a merge head with an older summary fails, a non-merge head must still be named.
 
 ## Next steps
 
@@ -82,6 +82,7 @@ Red run: recorded by the last red commit (the docs pins).
 
 ## Recent log (MKC-570)
 
+- **07.12.2026 12:01** Test agent: red tests for the docs (`test_docs_570.py`); red run recorded under MKC-570 (`43 failed, 10 passed, 43 errors`). Next: the development agent.
 - **07.12.2026 11:58** Test agent: red tests for the gate, `check_pre_pr.py`, the `PRE_PR_FULL` trap and `pr_docs_report.py` (`test_pre_pr_570.py`, `test_pr_docs_report_570.py`).
 - **07.12.2026 11:57** Test agent: red tests for the `ci.yml` rules (`test_workflow_checks_570.py`).
 - **07.12.2026 11:57** Test agent: lane file switched to MKC-570; red tests for the selector (`test_select_tests_570.py`).
