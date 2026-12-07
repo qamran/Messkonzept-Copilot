@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 08:16
+**Last updated:** 07.12.2026, 08:37
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -151,7 +151,7 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 ## Next steps
 
 1. MKC-507: round 1 built and the docs updated (development agent); #507, #550, #552 and #553 back to `In progress`.
-2. Mutation pass on the fix done (22 mutants, 4 survivors closed by gap tests). Next: the gate when the coordinator grants the slot, push, PR body update and `pr_docs_report.py --pr`.
+2. Mutation pass on the fix done (22 mutants, 4 survivors closed by gap tests). Full gate on `8953edc1` passed (`== 5418 passed, 10 skipped, 32 deselected, 7 warnings in 1059.44s (0:17:39) ===`); `main` unchanged (`26995043`), no merge. Next: docs-only gate on this commit, push, PR body update (a "Review round 1" section), `pr_docs_report.py --pr`, `Testing` for #507, #550, #552 and #553.
 3. Then the coordinator's drift pass and review round 2 (Fable) once `gh pr checks` is green.
 
 ## MKC-520 history (wave 15; PR #539 merged 07.12.2026 05:59 as `c059dea`)
@@ -1043,6 +1043,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 08:37** Development agent (MKC-507): lane G holds the gate slot; `main` unchanged (`26995043`). Full gate on `8953edc1`: `== 5418 passed, 10 skipped, 32 deselected, 7 warnings in 1059.44s (0:17:39) ===`, LangGraph tier B `38 passed in 64.36s (0:01:04)`, `pre-PR gate: all steps passed`; the gate lists `96361f9` at 569 lines (disclosed in the PR). Docs-fresh pass: the backlog's round 1 sentence has the mutation summary; rows 252 to 254 and the runbook line match the head. Next: docs-only gate, push, PR body update.
 - **07.12.2026 08:16** Test agent (MKC-507): mutation pass on the round 1 fixes (`b03616d2`): 22 tried, 18 killed, 4 survived (M1, M3, M4, M21 in `_shell_control`), each closed by a gap test in `backend/tests/test_check_containers_507_mutation.py`; every container test file `374 passed`. No production change. Not pushed.
 - **07.12.2026 08:05** Development agent (MKC-507): review round 1 docs: rows 252 (G-19, G-20), 253 (3) (G-18, G-22), 254 (G-18 prefix, G-21), row 213 (4), the runbook line, the backlog's "As built" line and the module docstring; #507, #550, #552 and #553 set to `In progress`. Ready for the test agent's mutation pass.
 - **07.12.2026 08:04** Development agent (MKC-507): review round 1: G-21 built (G-11's check reads the runtime stage after quote and backslash removal, so `APT_'CONFIG'` is the name); review file `152 passed`, every container test file `365 passed`.
