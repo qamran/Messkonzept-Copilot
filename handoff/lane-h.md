@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 07.12.2026, 09:19
+**Last updated:** 07.12.2026, 09:20
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -61,6 +61,7 @@ Command (from `backend/`, lane DB): `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1
   - Tagged keys (red): `!!str needs:`, a verbatim `!<tag:yaml.org,2002:str> needs:`, `!!str if:` on the gate job and on the gate step, a top-level `!!str defaults:`, a tagged key in another job, after a dash and in a flow mapping, a local tag `!x needs:`; in the restore test a tagged job key, `!!str if:` on the script step and a top-level `!!str defaults:`. PyYAML reads each as the key (asserted).
   - Guards (green): `!!str shell:` and `!!str continue-on-error:` on the restore step stay refused (other rules read them); a `!` that is no tag on a key (`${{ !cancelled() }}`, `!=`, a quoted `'!!str b'` value) and `!` text inside a block (`if ! grep`, `[ ! -f x ]`, a heredoc `!!str a: b` line) are accepted.
 - `backend/tests/test_workflow_checks_548_refuse.py` (guards, ruling H-16-1: every PR #539 form stays refused): "64 passed in 4.81s". 43 `ci.yml` forms (round 1 F1: the gate step in an unread layout; F2: quoted `needs`, `shell`, `if`, `continue-on-error`, a quoted job name, flow `defaults`; F3: every masking form and a second or misnamed gate step, an alias `run: *g`; round 2 R2-1: quoted keys after `{` or `,`, top-level `"defaults":`, a flow mapping over several lines, `? needs`, `? shell`, `? defaults`, `defaults: *d` with the anchor in another job or after `jobs:`, a quoted key in another job) and 21 restore forms (round 1 command, shell and two-space dash; F2; F4 cron continuations, folded, quoted key, flow item, second item; R2-1 flow `defaults`, alias, `? shell`, `? if`). Each parses with PyYAML. Gate-job edits change the gate job's own `defaults` (the r2 file's `_gate_defaults` edits the first matching block, which is `dependency-scan`'s; still refused, as G-17 reads the whole file).
+- `backend/tests/test_workflow_checks_548_boundary.py` (rulings H-16-1 and H-16-2: where a block starts and ends): "3 failed, 22 passed in 1.95s". A quoted key, `? ` key, alias or tagged key on the header line (`"run": |`, `run: &c |`, `!!str run: |`, `? |-` as the key), right after the gate's or the restore script's block, after a blank line, at the step's key indent after a `- run: |` dash line, a job key after the block, after a value that only looks like a header (`name: Eval gate |`, `"Eval gate: |"`, `run: echo a |`, a `|` in a comment), after an empty block, and at the top level after a top-level block. PyYAML reads each as the key (asserted). Red: the three tagged cases (gate step, top-level `defaults`, restore step). Throwaway check, reverted (`git status` clean after it): a naive narrowing that skips every line deeper than a line ending in `|` or `>` makes the accept tests pass but fails four of these guards (the dash line, the empty block, `name: Eval gate |`, `run: echo a |`).
 - Every other workflow-check test file (14 files, unchanged): "281 passed in 12.13s". `ruff check` and `ruff format --check` on the new files: clean.
 
 ## Done: MKC-35 (PR #518)
@@ -505,6 +506,7 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Recent log
 
+- **07.12.2026 09:20** Test agent (MKC-548): guards and reds `test_workflow_checks_548_boundary.py` (keys at a block's start and end): "3 failed, 22 passed in 1.95s" (the three tagged cases red). Not pushed.
 - **07.12.2026 09:19** Test agent (MKC-548): guards `test_workflow_checks_548_refuse.py` (every PR #539 form: F1 to F4, round 1 restore forms, R2-1): "64 passed in 4.81s". Not pushed.
 - **07.12.2026 09:19** Test agent (MKC-548): header switched to MKC-548, the lane brief's rules and rulings H-16-1 to H-16-4 copied in, MKC-35 moved under "Done" (PR #518, merged 18:31). Red tests `test_workflow_checks_548.py` (block scalars read as text, tagged keys refused): "64 failed, 13 passed in 7.38s". Not pushed.
 - **06.12.2026 16:10** Test agent (MKC-35): M39 (the skip ahead of "not armed") killed by a red test ("1 failed, 130 passed"); totals now 39 tried, 27 killed and 12 survived before the gap tests, 36 killed and 3 survived after them. The answers heading names H8 to H15. The twelve files at `4872905`: "131 passed in 6.45s". Not pushed.
