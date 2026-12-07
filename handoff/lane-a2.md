@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 07.12.2026, 09:34
+**Last updated:** 07.12.2026, 09:35
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -99,6 +99,7 @@ Both answered by rulings A2-16-4 (item 3) and A2-16-5 (the wiring).
 
 ## Recent log
 
+- **07.12.2026 09:35** Development agent: item 2 (`#562`). The `extract_text` description in `registry.py` names the formulas ("Title, applications, footnotes, stated LBS codes and, where the operator prints them, the formulas of one concept region."); arguments and flags unchanged. No committed replay file holds the old description (the replay key hashes tool descriptions). `test_new_netz_followups.py` and `tests/harness/test_registry.py`: `1 failed, 26 passed in 26.90s`; the failure is the item 3 red test.
 - **07.12.2026 09:34** Development agent: items 1 and 4 (`#561`). `DocumentOps._reader(env)` gives the page reader of the document's operator from `TEXT_READERS`, the operator remembered per document hash in `_operator_ids` (a miss is not kept; the `with_vision` copy shares the dict); `extract_text`, `_validate` (through `validate.read_region(pdf, task, reader)`) and `read_diagram` (through `_page_text(pdf, task, reader)`) use it. The region's lines still come from `page_lines` (diagram labels kept); only the stated codes and the footnotes come from the reader. `ToolEnv` unchanged. Scratch flip (not committed): with the miss path returning the NEW Netz reader, the three fallback guards fail (`3 failed, 2 passed`). `tests/extraction tests/gold tests/harness tests/eval/test_e3_sets.py tests/review`: `2 failed, 1220 passed, 4 skipped, 8 deselected, 2 warnings in 134.32s (0:02:14)`; the two failures are the item 2 and 3 red tests. ruff and mypy clean on the two files.
 - **07.12.2026 09:27** Development agent: rulings A2-16-4 to A2-16-7 copied. Sub-issues `#561` to `#564` created, linked to `#535`, assigned to `qamran`, `In progress` with the coordinator's board helper. Own red tests for ruling A2-16-5, `test_new_netz_reader_lookup.py`: `2 failed, 3 passed in 3.58s`; the two red ones fail on the session count (`4 sessions for two documents`, `2 sessions: the copy looked the operator up`); the three green ones are guards (an unknown hash keeps Berlin's reading on the validate and diagram paths; a miss is not remembered).
 - **07.12.2026 09:21** Test agent: red head `d1bac66` recorded. Commits: `1de45a0` (345 lines added: over 200, to disclose in the PR body), `92af374`, `d1bac66`. Stopped; the development agent is next, after the coordinator's answers to the two questions. Nothing pushed.
