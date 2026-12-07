@@ -1102,6 +1102,8 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 
 - **Scope:** feature 78.
 - **Operator (the user, 06.12.2026; replaces the earlier SWKN Karlsruhe choice, see issue #56):** NEW Netz (Mönchengladbach), "Zulässige Messkonzepte", Stand 10.09.2025 (11 pages: a cover and 10 concepts, one per page; full text layer). It prints no LBS codes, so every code is inferred and shown as inferred. Code part in wave 15 (lane A2, no live call); the live extraction in wave 17.
+- **Wave 15 scope, code part (the coordinator, 06.12.2026):** NEW Netz in the allow-list and `operators.yaml`, its segmenter (one concept per page) and text-field layout, tested on synthetic PDFs built in the tests (no PDF in the repo); licence handling documented (runbook and design row). Extraction, approval, gold and evaluation (live) move to MKC-365 (wave 17).
+- **As built (MKC-56, wave 15, decisions 231 to 233; no sub-issues: one operator's layout):** operator `new-netz` with the dated URL (a new edition is a config change); `segment_new_netz` in `SEGMENTERS`; `read_new_netz` behind `extract_text` (title with the VBEW reference, the note and the column's paragraphs as applications, printed formulas in the new optional `TextFields.formulas`); NEW Netz's ten keys in `gold_split.yaml`; licence handling in the runbook and decision 233.
 - **Success criteria:**
   - [ ] A third catalogue (e.g. VBEW-based) loaded at runtime, extracted, approved and evaluated
   - [ ] Licence handling documented
