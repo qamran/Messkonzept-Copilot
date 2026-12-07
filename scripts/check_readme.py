@@ -1,7 +1,7 @@
 """Check that README.md links to the places reviewers of either repo need (ADR 005, option (c)).
 
 The Turing repo is a code-only mirror with no issues, so the README must point to the
-home repo's board and issue list, plus the design doc, the ADRs and HANDOFF.md.
+home repo's board and issue list, plus the design doc and the ADRs (MKC-585: HANDOFF.md is outside git).
 
 Usage: python scripts/check_readme.py  (exit code 0 = ok, 1 = problems)
 """
@@ -16,7 +16,6 @@ REQUIRED_LINKS = [
     "https://github.com/qamran/Messkonzept-Copilot/issues",
     "docs/superpowers/specs/241120261330-messkonzept-copilot-design.md",
     "docs/adr/",
-    "HANDOFF.md",
 ]
 
 
