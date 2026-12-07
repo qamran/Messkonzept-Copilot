@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 04:50
+**Last updated:** 07.12.2026, 05:06
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -71,6 +71,10 @@ The coordinator's rulings after review round 1 (PR #539 FAIL, comment 7470197169
 - **G-15 (F4).** A cron line with a continuation is refused.
 - **G-16 (notes 1, 2).** Bring "Recent log" and "Next steps" up to date (build, merges, gates, push, PR, this FAIL, times from git and GitHub); add the errexit rule (G-12) to row 221's amendment and to "For the status doc".
 - This adds production logic: the test agent runs a short mutation pass (about 10) before the push. No gate until the coordinator grants the slot.
+
+The coordinator's ruling after review round 2 (PR #539 FAIL, comment 7471393017, finding R2-1, 07.12.2026); red tests first from the reviewer's probes:
+
+- **G-17 (R2-1).** End the whack-a-mole with a blunt fail-closed rule: in `restore-test.yml` and in `ci.yml`, refuse ANY quoted mapping key anywhere on a line (`"x":` or `'x':` as a key, not inside a quoted value), ANY `? ` complex-key line and ANY YAML anchor (`&name`) or alias (`*name`). Our workflows use none of these, so the real files keep passing (check). Rows 249 and 250 say exactly this. Also notes 1–2 (log order, "Next steps"). Then a very short mutation pass (about 5 on the new rule) and the full gate (the slot after lane D).
 
 ## In progress
 
@@ -876,6 +880,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 05:06** Development agent (MKC-520): review round 2 FAIL (comment 7471393017): F1–F4 closed, one new finding R2-1 (quoted keys after `{` or `,`, `? ` keys and anchors/aliases hide `shell:`/`needs:`/`defaults:`). Ruling G-17 copied. Red tests `backend/tests/test_workflow_checks_520_r2.py` from the reviewer's probes: `15 failed, 3 passed in 1.58s` (the 3 passing are guards: shell text and a quoted value with a colon are not refused). Not pushed.
 - **07.12.2026 04:50** Development agent (MKC-520): the full gate on `89facdd0` passed: `=== 4966 passed, 10 skipped, 32 deselected, 7 warnings in 834.57s (0:13:54) ===`, `pre-PR gate: all steps passed`; commits over 200 lines: `3705193` 372 lines (disclosed). Next: the docs-only gate on this commit, push, the PR #539 body, `--pr 539`.
 - **07.12.2026 04:34** Development agent (MKC-520): the coordinator merged `main` (PR #540) as `13ba83aa` (04:33:56); section 18's new rows conflicted and were kept in number order (246–248, then 249–251). Checked: rows 221, 228, 229, 249, 250 and 251 byte-equal to `5b148940`, every row 243–251 has its four cell bars, no conflict marker. A full gate runs again (other lanes' code came in). Not pushed.
 - **07.12.2026 04:32** Development agent (MKC-520): the full gate on `0ecd57ee` passed: `=== 4943 passed, 7 skipped, 32 deselected, 7 warnings in 836.03s (0:13:56) ====`, `pre-PR gate: all steps passed`; commits over 200 lines: `3705193` 372 lines (disclosed). Next: the docs-only gate on this commit, push, the PR #539 body ("Review round 1" section), `--pr 539`, #520 to `Testing`.
