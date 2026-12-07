@@ -223,3 +223,27 @@ def test_prefixed_install_keeps_todays_refusal(tmp_path):
     install = "DEBIAN_FRONTEND=noninteractive " + INSTALL
     found = _problems_with_run(tmp_path, _run(UPDATE, "apt-get upgrade -y", install, CLEAN))
     assert _upgrade_problems(found), found
+
+
+# --- G-10 and item 3: blank continuation lines and backslash escapes ------------------------
+
+
+def test_blank_continuation_line_is_dropped(tmp_path):
+    # Docker skips an empty line inside a continuation, so the RUN goes on after it.
+    apt_run = (
+        f"RUN {UPDATE} \\\n    && apt-get upgrade -y \\\n\n    && {INSTALL} \\\n    && {CLEAN}\n"
+    )
+    assert _problems_with_run(tmp_path, apt_run) == []
+
+
+def test_escaped_quote_does_not_hide_a_comment(tmp_path):
+    # `\"` is a plain character, so `#` after it starts a comment that hides the upgrade.
+    apt_run = _run(UPDATE, 'echo \\" # \\"', "apt-get upgrade -y", INSTALL, CLEAN)
+    found = _problems_with_run(tmp_path, apt_run)
+    assert _upgrade_problems(found), found
+
+
+def test_hash_after_an_escaped_blank_is_not_a_comment(tmp_path):
+    # `a\ #b` is one word for the shell, so nothing is cut.
+    apt_run = _run(UPDATE, "echo a\\ #b", "apt-get upgrade -y", INSTALL, CLEAN)
+    assert _problems_with_run(tmp_path, apt_run) == []

@@ -103,13 +103,15 @@ def _without_shell_comment(command: str) -> str:
     After the join a `RUN` is one shell line, so a `#` that starts a word (at the start or after
     a blank or an operator) outside quotes hides everything after it: `apt-get update # x \\`
     then `&& apt-get upgrade -y` runs only the update. A `#` inside quotes, inside a word or
-    after a backslash is not a comment.
+    after a backslash is not a comment; an escaped blank or quote is part of a word (`a\\ #b`).
     """
     quote = ""
     escaped = False
+    word_start = True
     for index, char in enumerate(command):
         if escaped:
             escaped = False
+            word_start = False  # an escaped character is part of a word (`a\ #b`)
         elif quote:
             if char == quote:
                 quote = ""
@@ -117,10 +119,14 @@ def _without_shell_comment(command: str) -> str:
                 escaped = True
         elif char == "\\":
             escaped = True
+            word_start = False
         elif char in "\"'":
             quote = char
-        elif char == "#" and (index == 0 or command[index - 1] in " \t;&|()<>"):
+            word_start = False
+        elif char == "#" and word_start:
             return command[:index]
+        else:
+            word_start = char in " \t;&|()<>"
     return command
 
 
