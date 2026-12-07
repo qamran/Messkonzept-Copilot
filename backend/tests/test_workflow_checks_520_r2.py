@@ -81,9 +81,9 @@ def test_an_alias_in_the_restore_test_is_refused(tmp_path: Path) -> None:
 
 
 def _gate_defaults(new: str) -> str:
-    text = _with_job()
-    assert GATE_DEFAULTS in text
-    return text.replace(GATE_DEFAULTS, new, 1)
+    """Change the gate job's own `defaults` (MKC-548, ruling H-16-7): the first matching
+    block in the file is the `backend` job's, not the gate job's."""
+    return _gate_variant(GATE_DEFAULTS, new)
 
 
 CI_CASES = {
