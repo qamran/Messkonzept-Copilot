@@ -1,12 +1,13 @@
-"""Check HANDOFF.md and the lane handoff files that agents rely on after a session restart.
+"""Check the lane handoff files that agents rely on after a session restart.
 
-- HANDOFF.md (the coordinator's file): its sections and `**Last updated:**`.
+- The coordinator's HANDOFF.md is not checked: it lives in the gitignored `internal/`
+  folder, outside git (MKC-585).
 - handoff/TEMPLATE.md and every handoff/lane-*.md (MKC-168.2, decision 61): a
   `**Last updated:**` line and the sections In progress, Next steps and Recent log.
   No lane files is valid (no lane running).
 - The status doc (MKC-396, decision 142): its ticket sections (a `## ` heading that names
   `MKC-<n>`) carry no temporary state: "in review", "for review", "under review",
-  "waiting", "waits", "pending", "awaiting". State lives in HANDOFF.md and the lane files.
+  "waiting", "waits", "pending", "awaiting". State lives in the restart files.
   Backticked identifiers (`pending_approval`) are not state.
 
 Usage: python scripts/check_handoff.py  (exit code 0 = ok, 1 = problems)
@@ -17,17 +18,6 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
-
-SECTIONS = [
-    "## Read this first",
-    "## Current state",
-    "## Lanes",
-    "## In progress",
-    "## Next steps",
-    "## Blocked / waiting on user",
-    "## Recent log",
-    "## Key links",
-]
 
 LANE_SECTIONS = [
     "## In progress",
@@ -70,14 +60,13 @@ def state_problems(root: Path = ROOT) -> list[str]:
         if match:
             found.append(
                 f"{STATUS}:{number}: temporary state '{match.group(0)}' in a ticket section "
-                f"(state goes in HANDOFF.md or the lane file): {line.strip()}"
+                f"(state goes in a restart file): {line.strip()}"
             )
     return found
 
 
 def problems(root: Path = ROOT) -> list[str]:
-    found = _check(root / "HANDOFF.md", "HANDOFF.md", SECTIONS)
-    found += _check(root / "handoff" / "TEMPLATE.md", "handoff/TEMPLATE.md", LANE_SECTIONS)
+    found = _check(root / "handoff" / "TEMPLATE.md", "handoff/TEMPLATE.md", LANE_SECTIONS)
     for lane in sorted((root / "handoff").glob("lane-*.md")):
         found += _check(lane, f"handoff/{lane.name}", LANE_SECTIONS)
     return found + state_problems(root)

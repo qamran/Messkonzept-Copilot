@@ -22,8 +22,9 @@ Checks, for the non-merge commits in BASE..HEAD:
   - MKC-570 (rulings G-570-4, G-570-14): when HEAD is the coordinator's merge of `main`
     (exactly two parents: the branch's last non-merge commit, then an ancestor of BASE),
     the body may name its first parent as the head, and a gate summary of it counts.
-- **Restart file** (`handoff/lane-*.md` the branch changed, else `HANDOFF.md`), when the
-  branch changed a non-Markdown file:
+- **Restart file** (each `handoff/lane-*.md` the branch changed), when the branch changed
+  a non-Markdown file. A branch with no lane file is the coordinator's, whose restart
+  file is outside git (MKC-585), so nothing is checked:
   - the last commit that changed it is not older than the last commit that changed a
     non-Markdown file; a commit that touches only `uv.lock` or migrations is exempt (the
     coordinator's `uv lock` and migration re-chain on a lane branch; all or nothing, so a
@@ -34,7 +35,7 @@ Checks, for the non-merge commits in BASE..HEAD:
 - **"Last updated" lines** (MKC-334.3, decision 131), on every branch: each Markdown file
   the branch changed that has a `**Last updated:** dd.MM.yyyy, HH:mm` line carries a time
   no older than the last branch commit that changed it, less 10 minutes.
-- **Written times** (MKC-305, decision 132), on every branch: in `HANDOFF.md`,
+- **Written times** (MKC-305, decision 132), on every branch: in
   `handoff/lane-*.md` and the status doc (not `handoff/TEMPLATE.md`), each
   `**Last updated:**` line and `- **dd.MM.yyyy HH:MM**` log entry, as it stands at the
   head, is no later than the committer time (its own offset, minute precision) of the
@@ -238,13 +239,10 @@ def restart_problems(base: str, history: list[tuple[str, list[str]]]) -> list[st
     found: list[str] = []
     touched = {f for _, files in history for f in files}
     lanes = sorted(f for f in touched if LANE_FILE.fullmatch(f))
-    candidates = lanes or (["HANDOFF.md"] if "HANDOFF.md" in touched else [])
     branch = git("rev-parse", "--abbrev-ref", "HEAD").strip()
     match = BRANCH.match(branch)
     key = f"MKC-{match.group(1)}" if match else None
-    if not candidates:
-        found.append("restart file: the branch changed code but no handoff/lane-*.md or HANDOFF.md")
-    for path in candidates:
+    for path in lanes:
         last = max(i for i, (_, files) in enumerate(history) if path in files)
         if last < code[-1]:
             sha = history[code[-1]][0][:7]
@@ -290,7 +288,7 @@ def stamp_problems(base: str, history: list[tuple[str, list[str]]]) -> list[str]
 
 def is_logged(path: str) -> bool:
     """The files whose written times the late check covers (MKC-305; not the template)."""
-    return path in ("HANDOFF.md", STATUS) or re.fullmatch(r"handoff/lane-[\w-]+\.md", path) is not None
+    return path == STATUS or re.fullmatch(r"handoff/lane-[\w-]+\.md", path) is not None
 
 
 def blamed_lines(base: str, path: str) -> list[tuple[str, int, str]]:
