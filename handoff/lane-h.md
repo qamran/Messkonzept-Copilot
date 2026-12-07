@@ -1,21 +1,70 @@
 # Lane H: Safeguards
 
-**Last updated:** 06.12.2026, 18:16
+**Last updated:** 07.12.2026, 09:19
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-33` (done) → `MKC-437` (done) → `MKC-486` (done) → `MKC-35` (in progress)
-- **Branch and worktree:** `mkc-35-ci-eval-gate` in `mkc-lanes/lane-h`, cut from `main` `6fa24d6`
-- **Owns (MKC-35, ruling H6 below):** `.github/workflows/ci.yml` (the new `eval-gate` job only); `scripts/check_workflows.py` and its tests (only for the new job); a new gate module `backend/src/mkc/eval/gate.py` (and its suite, `backend/src/mkc/eval/gate_e1.py`) and its `gate` command in the eval sub-app of `backend/src/mkc/cli.py`; `eval/gate/`; new test files under `backend/tests/`; one block in `backend/src/mkc/config.py` and `.env.example`; the runbook (append); design section 18 rows from 219; the backlog's MKC-35 entry; this file.
-- **Decision numbers:** 219–221 (MKC-35; unused ones marked "not used"); MKC-486 used 201, MKC-437 used 179–181, MKC-33 used 158–160
+- **Tickets, in order:** `MKC-33` (done) → `MKC-437` (done) → `MKC-486` (done) → `MKC-35` (done) → `MKC-548` (in progress)
+- **Branch and worktree:** `mkc-548-g17-followups` in `mkc-lanes/lane-h`, cut from `main` `2699504`
+- **Owns (MKC-548, ruling H-16-3 below):** `scripts/check_workflows.py` and its tests; the amendments of design rows 249 and 250 and rows from 270; the runbook (one line on other PRs that touch `ci.yml`); the backlog's MKC-548 entry; this file. No workflow file change unless the new rule finds a real violation (then stop and ask).
+- **Decision numbers:** 270–272 (MKC-548; unused ones marked "not used"); MKC-35 used 219–221, MKC-486 used 201, MKC-437 used 179–181, MKC-33 used 158–160
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 
-- `MKC-35` (`#35`), the CI eval gate (feature 50, decision 55). `#35` is Testing and assigned to `qamran`; PR #518 opened on 06.12.2026 at 17:16 (GitHub `createdAt` 16:16:34Z), assigned to `qamran`. The test agent's red tests are committed ("Red tests (MKC-35)" below); the development agent's build is complete; the test agent's mutation pass is done ("Mutation pass (MKC-35)" below: 39 tried, 36 killed, 3 survived, none that matters). Ruling H16 (a step-level `if:` is refused) is built at `053572b`. The coordinator merged `main` in twice: `fffadfb` (PR #517) and `666fac5` (PR #516, MKC-54). Current full gate on `29593ce` (after `666fac5`): "4516 passed, 5 skipped, 31 deselected, 7 warnings in 774.97s (0:12:54)", "pre-PR gate: all steps passed"; `29593ce` is pushed. Next: the coordinator's drift check and the Fable review.
+- `MKC-548` (`#548`), the G-17 follow-ups from PR #539 (rows 249 (5) and 250 (4)). `#548` is In progress and assigned to `qamran`. The test agent's red tests are being written ("Red tests (MKC-548, test agent)" below). No mutation pass (ruling H-16-4).
+- `MKC-35` (`#35`) is done: PR #518 was merged on 06.12.2026 at 18:31 (merge commit `053c821`, GitHub `mergedAt` 17:31:58Z). Its record is under "Done: MKC-35 (PR #518)" below.
 - `MKC-486` (`#486`) is done: PR #503 was merged on 06.12.2026 at 09:10 (merge commit `64a81bb`, GitHub `mergedAt` 08:10:26Z). Its record is under "Done: MKC-486 (PR #503)" below.
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
 - `MKC-33` (`#33`) is done: PR #435 was merged on 04.12.2026 at 01:34 (merge commit `5e565b0`). Its record is under "Done: MKC-33" below.
+
+### Coordinator rulings (lane brief MKC-548, 07.12.2026)
+
+Rules (all lanes; AGENTS.md wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket (`gh issue view 548 -R qamran/Messkonzept-Copilot`, with its comments) and the design rows it names.
+2. This file is the only restart file lane H writes. Its header names the current ticket (tickets line, branch and worktree, owns, decision numbers); it is updated in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted; another one goes to the coordinator first.
+5. Commits: `MKC-<n>: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them). Check the `Refs:` owner is `qamran/` (not `qamra/`). Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_h uv run pytest <paths> -q -p no:cacheprovider`. Run only the tests you need; the full suite runs in the gate. Never set `PRE_PR_FULL=1`.
+8. Never run `bash scripts/pre_pr.sh` until the coordinator says lane H holds the gate slot. A docs-only gate (only `.md` outside `backend/` changed since the last fully passing gate) needs no slot.
+9. Board: each agent moves only its own ticket and sub-issues; assign everything to `qamran`. Board helper: the coordinator's board helper (scratchpad `board.sh`), `board.sh <issue> "<Status>"`.
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (block 270–272), the matching ADR if any, the runbook if behaviour it describes changes, and the backlog's entry for MKC-548 (sync its criteria with the amended issue).
+12. Shared files this wave: `backend/src/mkc/config.py` and `.env.example` are lane A's (MKC-537); `mkc/harness/registry.py`: lane A2 only (the `extract_text` description). Design section 18: append rows at the end in number order. Everything else: only the files this lane's grants name.
+13. No local path in any committed file or PR body (no user folder, `AppData` or repo folder). `uv sync` prints the repo folder URL-encoded: before saving a PR body, run the coordinator's body scrub (scratchpad `scrub.py`) on it and make sure it prints `left: 0`.
+14. Code that scores or reports a run checks how the run ended: a run stopped by a step, cost or wall limit, or by `model_unavailable`, is never scored as if it finished.
+15. After every gate: one lane-file commit recording the gate's pytest line, the push and the next step; then the docs-only gate, push, body update and `python scripts/pr_docs_report.py --pr <n>`.
+16. The coordinator merges `main` into the branch right before the gate when other PRs merged meanwhile (decision 200 (4)); never merge `main` yourself; gate once after the merge.
+17. Every merge to `main` makes open PRs conflict in design section 18: write rows at the end of section 18 in number order; the coordinator resolves the conflict when it merges `main` in.
+18. The last commit before a push records the push, the PR and `Testing`; the drift pass flags a lane file that names an older head as "the" head.
+19. PR bodies take line counts from the gate's output, never from memory.
+
+Roles and order (decision 162): the test agent (red tests, counts and red head in this file), then the development agent (sub-issues only if the ticket has more than one separable item, otherwise "no sub-issues" with the reason; build until green; docs; this file; "ready for gate", as this lane has no mutation pass), then, when granted the gate slot, the development agent's docs-fresh pass, `bash scripts/pre_pr.sh` once, the PR body draft checked with `python scripts/pr_docs_report.py --body <file>`, push, `gh pr create` assigned to `qamran`, `Testing`; then one lane-file commit recording the push and the PR's `createdAt`, the docs-only gate, push, body update and `python scripts/pr_docs_report.py --pr <n>`.
+
+Lane rulings:
+
+- H-16-1. Scope 1: narrow G-17 to the YAML structure. Text inside a `run:` block scalar (and inside any block scalar value) is not read as keys. Every R2-1 and F1–F4 form from PR #539 stays refused; the reviewer's examples (JSON payload, Python dict, a block line starting `"a": 1` or `? `, a glob `ls *tmp`) are accepted inside `run:`.
+- H-16-2. Scope 2: tagged keys (`!!str needs:`, a top-level `!!str defaults:`). No live GitHub test is possible here, so fail closed: refuse a tag on any mapping key in `ci.yml` and `restore-test.yml`, outside block scalars, and say so in the row.
+- H-16-3. Scope 3 (other PRs touching `ci.yml`): one line in the runbook. Grants: `scripts/check_workflows.py` and its tests, rows 249 and 250 amendments and rows from 270, runbook, backlog's MKC-548 entry, `handoff/lane-h.md`. No workflow file change unless the new rule finds a real violation (then stop and ask).
+- H-16-4. One check script only: no mutation pass (decision 162). The test agent writes the refuse and accept lists broadly instead (every PR #539 form, every reviewer example).
+
+### Red tests (MKC-548, test agent)
+
+Command (from `backend/`, lane DB): `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_h uv run pytest tests/test_workflow_checks_548.py tests/test_workflow_checks_548_refuse.py tests/test_workflow_checks_548_boundary.py -q -p no:cacheprovider`
+
+- `backend/tests/test_workflow_checks_548.py` (scope 1 and scope 2, rulings H-16-1 and H-16-2): "64 failed, 13 passed in 7.38s" on its own.
+  - Accept (red): 11 kinds of ordinary shell text that G-17 hits (the reviewer's JSON payload, Python dict, a heredoc line starting `"a": 1`, `'a': 1` or `- "x": 1`, a `? ` line, `- ? x`, the glob `ls *tmp`, a `case` glob `*abc)`, a `jq` filter, JSON after a comma) inside a block scalar: in another job's `run:`, in another step of the gate job, in a job's `env:` block value, and in the restore test's clean-up step; every block style (`|`, `|-`, `|+`, `>`, `>-`, `|` with a comment); a blank line inside the block. Each must add no problem at all. Today they fail only on G-17's three messages (quoted key, `? ` key, anchor or alias): checked on all 44 place cases.
+  - The one-line plain `run: ls *tmp` (the reviewer's own probe; valid YAML) is a separate red test, `test_a_one_line_plain_run_with_a_glob_is_accepted`: H-16-1 names block scalars, so it is a question for the coordinator.
+  - Tagged keys (red): `!!str needs:`, a verbatim `!<tag:yaml.org,2002:str> needs:`, `!!str if:` on the gate job and on the gate step, a top-level `!!str defaults:`, a tagged key in another job, after a dash and in a flow mapping, a local tag `!x needs:`; in the restore test a tagged job key, `!!str if:` on the script step and a top-level `!!str defaults:`. PyYAML reads each as the key (asserted).
+  - Guards (green): `!!str shell:` and `!!str continue-on-error:` on the restore step stay refused (other rules read them); a `!` that is no tag on a key (`${{ !cancelled() }}`, `!=`, a quoted `'!!str b'` value) and `!` text inside a block (`if ! grep`, `[ ! -f x ]`, a heredoc `!!str a: b` line) are accepted.
+- Every other workflow-check test file (14 files, unchanged): "281 passed in 12.13s". `ruff check` and `ruff format --check` on the new files: clean.
+
+## Done: MKC-35 (PR #518)
+
+PR #518 was merged on 06.12.2026 at 18:31 (merge commit `053c821`, GitHub `mergedAt` 17:31:58Z).
 
 ### Coordinator rulings (lane brief MKC-35, 06.12.2026)
 
@@ -451,10 +500,11 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Next steps
 
-1. MKC-35: when the coordinator grants the gate slot, the development agent's docs-fresh pass, `bash scripts/pre_pr.sh` once, the PR body draft checked with `python scripts/pr_docs_report.py --body <file>`, push, the PR assigned to `qamran`, `#35` to Testing.
+1. MKC-548: the test agent commits the red tests and records the red head; then the development agent builds H-16-1 and H-16-2 in `scripts/check_workflows.py` until the red tests are green (no mutation pass), updates rows 249, 250 and 270 on, the runbook line (H-16-3) and the backlog entry, and reports "ready for gate".
 
 ## Recent log
 
+- **07.12.2026 09:19** Test agent (MKC-548): header switched to MKC-548, the lane brief's rules and rulings H-16-1 to H-16-4 copied in, MKC-35 moved under "Done" (PR #518, merged 18:31). Red tests `test_workflow_checks_548.py` (block scalars read as text, tagged keys refused): "64 failed, 13 passed in 7.38s". Not pushed.
 - **06.12.2026 16:10** Test agent (MKC-35): M39 (the skip ahead of "not armed") killed by a red test ("1 failed, 130 passed"); totals now 39 tried, 27 killed and 12 survived before the gap tests, 36 killed and 3 survived after them. The answers heading names H8 to H15. The twelve files at `4872905`: "131 passed in 6.45s". Not pushed.
 - **06.12.2026 16:07** Test agent (MKC-35): mutation pass on `acaeac2`, 38 tried; 26 killed, 12 survived before the gap tests; 35 killed, 3 survived after them (M26, M27 equivalent; M33 stricter, a note for the coordinator). Gap tests in `test_gate_mutation_gaps.py`, `test_workflow_checks_eval_gate_gaps.py` and one in `test_gate_cli_default.py`; the twelve files: "131 passed in 5.56s". Rulings H13 to H15 copied in. Not pushed.
 - **06.12.2026 15:28** Test agent (MKC-35): red head `ad1bddd` recorded; at it, all six files: "82 failed in 3.75s". Not pushed.
