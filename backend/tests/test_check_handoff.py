@@ -1,4 +1,5 @@
-"""MKC-168.2: `scripts/check_handoff.py` checks HANDOFF.md and every lane file."""
+"""MKC-168.2: `scripts/check_handoff.py` checks every lane file (MKC-585: HANDOFF.md is
+outside git)."""
 
 import re
 import shutil
@@ -21,7 +22,6 @@ assert TEMPLATE_STAMP, "handoff/TEMPLATE.md has no stamp"
 
 @pytest.fixture
 def root(tmp_path: Path) -> Path:
-    shutil.copy(ROOT / "HANDOFF.md", tmp_path / "HANDOFF.md")
     shutil.copytree(ROOT / "handoff", tmp_path / "handoff")
     status = "docs/241120261430-project-status.md"  # MKC-396 (4): its state words
     (tmp_path / "docs").mkdir()
@@ -61,7 +61,7 @@ def test_the_template_must_exist(root: Path) -> None:
     assert "handoff/TEMPLATE.md: file missing" in check_handoff.problems(root)
 
 
-def test_handoff_must_list_the_lanes(root: Path) -> None:
-    text = (root / "HANDOFF.md").read_text(encoding="utf-8")
-    (root / "HANDOFF.md").write_text(text.replace("## Lanes", "## Other"), encoding="utf-8")
-    assert "HANDOFF.md: missing section '## Lanes'" in check_handoff.problems(root)
+def test_handoff_md_is_not_needed(root: Path) -> None:
+    """MKC-585: the coordinator's HANDOFF.md lives in the gitignored internal/ folder."""
+    assert not (root / "HANDOFF.md").exists()
+    assert check_handoff.problems(root) == []

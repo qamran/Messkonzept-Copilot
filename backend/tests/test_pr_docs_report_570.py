@@ -47,7 +47,6 @@ def repo(tmp_path: Path) -> Path:
     for rel, text in {STATUS: "# Status\n", BACKLOG: "# Backlog\n", LANE: "# Lane X\n"}.items():
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(text, encoding="utf-8")
-    (root / "HANDOFF.md").write_text("# HANDOFF\n", encoding="utf-8")
     _git(root, "add", ".")
     _git(root, "commit", "-q", "-m", "base")
     _git(root, "tag", "base")

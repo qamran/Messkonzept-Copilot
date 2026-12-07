@@ -15,6 +15,7 @@ REPORT = ROOT / "scripts" / "pr_docs_report.py"
 STATUS = "docs/241120261430-project-status.md"
 BACKLOG = "docs/superpowers/plans/241120261500-ticket-backlog.md"
 LANE = "handoff/lane-x.md"
+NOTES = "docs/notes.md"  # MKC-585: a coordinator doc; HANDOFF.md is outside git
 COUNTS = "2 passed, 1 skipped, 3 warnings"
 PYTEST_LINE = f"=== {COUNTS} in 12.34s (0:00:12) ==="
 
@@ -35,7 +36,6 @@ def repo(tmp_path: Path) -> Path:
     for rel, text in {STATUS: "# Status\n", BACKLOG: "# Backlog\n", LANE: "# Lane X\n"}.items():
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(text, encoding="utf-8")
-    (root / "HANDOFF.md").write_text("# HANDOFF\n", encoding="utf-8")
     _git(root, "add", ".")
     _git(root, "commit", "-q", "-m", "base")
     _git(root, "tag", "base")
@@ -235,18 +235,13 @@ def test_code_and_lane_file_in_one_commit_pass(repo: Path) -> None:
     assert code == 0, out
 
 
-def test_a_code_branch_without_a_restart_file_fails(repo: Path) -> None:
+def test_a_code_branch_without_a_lane_file_passes(repo: Path) -> None:
+    """MKC-585: the coordinator's restart file is outside git, so a code branch without a
+    lane file (the coordinator's) needs no restart file in the repo."""
     _commit(repo, "MKC-42: code", {"backend/a.py": "x = 1\n", STATUS: "MKC-42 line\n"})
     code, out = _report(repo)
-    assert code == 1, out
-    assert "restart file" in out
-
-
-def test_the_coordinator_restart_file_is_handoff(repo: Path) -> None:
-    _commit(repo, "MKC-42: code", {"scripts/c.py": "z = 3\n"})
-    _commit(repo, "MKC-42: log", {"HANDOFF.md": "MKC-42 log\n", STATUS: "MKC-42 line\n"})
-    code, out = _report(repo)
     assert code == 0, out
+    assert "restart file" not in out, out
 
 
 def test_a_docs_only_branch_passes(repo: Path) -> None:
@@ -300,7 +295,7 @@ def test_a_lane_branch_without_a_status_doc_line_passes(repo: Path) -> None:
 def test_a_coordinator_branch_without_a_status_doc_line_only_warns(repo: Path) -> None:
     """MKC-396 (2): "the status doc names the ticket" is a warning, never a failure."""
     _commit(repo, "MKC-42: code", {"scripts/c.py": "z = 3\n"})
-    _commit(repo, "MKC-42: log", {"HANDOFF.md": "MKC-42 log\n", BACKLOG: "### MKC-42\n"})
+    _commit(repo, "MKC-42: log", {NOTES: "MKC-42 log\n", BACKLOG: "### MKC-42\n"})
     code, out = _report(repo)
     assert code == 0, out
     assert "warning" in out.lower() and STATUS in out, out
@@ -344,7 +339,7 @@ def test_a_status_doc_change_from_a_merge_of_main_passes(repo: Path) -> None:
 
 def test_a_coordinator_branch_may_touch_the_status_doc(repo: Path) -> None:
     _commit(repo, "MKC-42: code", {"scripts/c.py": "z = 3\n"})
-    _commit(repo, "MKC-42: log", {"HANDOFF.md": "MKC-42 log\n", STATUS: "- MKC-42 line\n"})
+    _commit(repo, "MKC-42: log", {NOTES: "MKC-42 log\n", STATUS: "- MKC-42 line\n"})
     code, out = _report(repo)
     assert code == 0, out
 
@@ -542,7 +537,7 @@ def _dated_branch(repo: Path, restart: str, stale: str | None, second_stamp: str
     updates every "Last updated" line to `second_stamp`, except in `stale`."""
 
     def status(text: str) -> dict[str, str]:
-        return {STATUS: text} if restart == "HANDOFF.md" else {}
+        return {STATUS: text} if restart == NOTES else {}
 
     _dated_commit(
         repo,
@@ -551,7 +546,7 @@ def _dated_branch(repo: Path, restart: str, stale: str | None, second_stamp: str
             "backend/a.py": "x = 1\n",
             restart: _doc("Restart", "02.12.2026, 10:00", "MKC-42 in progress, PR #7.\n"),
             BACKLOG: "# Backlog\n### MKC-42: thing\n",
-            # MKC-396 (2): only the coordinator's branch (HANDOFF.md) writes the status doc
+            # MKC-396 (2): only the coordinator's branch (no lane file) writes the status doc
             **status(_doc("Status", "02.12.2026, 10:00", "- **MKC-42:** a thing.\n")),
         },
         FIRST,
@@ -574,7 +569,7 @@ def _dated_branch(repo: Path, restart: str, stale: str | None, second_stamp: str
 
 @pytest.mark.parametrize(
     ("restart", "stale"),
-    [(LANE, LANE), ("HANDOFF.md", "HANDOFF.md"), ("HANDOFF.md", STATUS)],
+    [(LANE, LANE), (NOTES, NOTES), (NOTES, STATUS)],
     ids=["lane-file", "handoff", "status-doc-coordinator"],
 )
 def test_a_stale_last_updated_line_fails(repo: Path, restart: str, stale: str) -> None:
@@ -587,7 +582,7 @@ def test_a_stale_last_updated_line_fails(repo: Path, restart: str, stale: str) -
 
 
 @pytest.mark.parametrize("second_stamp", ["03.12.2026, 11:00", "03.12.2026, 10:59"])
-@pytest.mark.parametrize("restart", [LANE, "HANDOFF.md"])
+@pytest.mark.parametrize("restart", [LANE, NOTES])
 def test_a_current_last_updated_line_passes(repo: Path, restart: str, second_stamp: str) -> None:
     """The time is taken with `date` just before the commit: the same minute, or one before."""
     _dated_branch(repo, restart, None, second_stamp)
@@ -631,18 +626,18 @@ def test_a_stale_last_updated_line_fails_on_a_docs_only_branch(repo: Path) -> No
     _dated_commit(
         repo,
         "MKC-42: log",
-        {"HANDOFF.md": _doc("Handoff", "02.12.2026, 10:00", "MKC-42.\n")},
+        {NOTES: _doc("Handoff", "02.12.2026, 10:00", "MKC-42.\n")},
         FIRST,
     )
     _dated_commit(
         repo,
         "MKC-42: log again",
-        {"HANDOFF.md": _doc("Handoff", "02.12.2026, 10:00", "MKC-42.\nMore.\n")},
+        {NOTES: _doc("Handoff", "02.12.2026, 10:00", "MKC-42.\nMore.\n")},
         SECOND,
     )
     code, out = _report(repo)
     assert code == 1, out
-    assert "HANDOFF.md" in out, out
+    assert NOTES in out, out
     assert "Last updated" in out, out
 
 
@@ -706,7 +701,7 @@ def test_the_stamp_tolerance_is_ten_minutes_of_wall_clock_time(
     repo: Path, stamp: str, expected: int
 ) -> None:
     """The commit is at 11:00:00 local time (+01:00): 10:50 is the oldest stamp that passes."""
-    _dated_commit(repo, "MKC-42: log", {"HANDOFF.md": _doc("Handoff", stamp, "MKC-42.\n")}, EDGE)
+    _dated_commit(repo, "MKC-42: log", {NOTES: _doc("Handoff", stamp, "MKC-42.\n")}, EDGE)
     code, out = _report(repo)
     assert code == expected, out
 
@@ -729,7 +724,7 @@ def test_a_deleted_markdown_file_is_not_read(repo: Path) -> None:
 # "Last updated" line also stays within MKC-334's 10 minutes, so only the late side fails.
 
 LATE_COMMIT = "2026-12-03T11:00:30+01:00"
-LATE_PATHS = [LANE, "HANDOFF.md", STATUS]
+LATE_PATHS = [LANE, STATUS]
 
 
 def _logged(title: str, stamp: str, entries: list[str]) -> str:
@@ -831,13 +826,13 @@ def test_an_entry_the_branch_did_not_add_is_not_checked(repo: Path) -> None:
     _dated_commit(
         repo,
         "MKC-41: log",
-        {"HANDOFF.md": _logged("Handoff", "03.12.2026, 11:05", [old])},
+        {NOTES: _logged("Handoff", "03.12.2026, 11:05", [old])},
         LATE_COMMIT,
     )
     _git(repo, "tag", "-f", "base")
     _git(repo, "checkout", "-q", "-B", "mkc-42-thing", "main")
     new = _logged("Handoff", "03.12.2026, 11:02", ["- **03.12.2026 11:02** MKC-42 started.", old])
-    _dated_commit(repo, "MKC-42: log", {"HANDOFF.md": new}, "2026-12-03T11:02:30+01:00")
+    _dated_commit(repo, "MKC-42: log", {NOTES: new}, "2026-12-03T11:02:30+01:00")
     code, out = _report(repo)
     assert code == 0, out
 
@@ -855,7 +850,7 @@ def test_a_merge_of_main_is_ignored(repo: Path) -> None:
     )
     _git(repo, "checkout", "-q", "main")
     late = _logged("Handoff", "03.12.2026, 11:05", ["- **03.12.2026 11:05** Late on main."])
-    _dated_commit(repo, "MKC-41: log", {"HANDOFF.md": late}, LATE_COMMIT)
+    _dated_commit(repo, "MKC-41: log", {NOTES: late}, LATE_COMMIT)
     _git(repo, "checkout", "-q", "mkc-42-thing")
     when = "2026-12-03T11:02:00+01:00"
     env = {**os.environ, "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when}
@@ -907,9 +902,9 @@ def test_a_late_line_corrected_by_a_later_commit_passes(repo: Path) -> None:
 # Mutation pass (test agent): gap tests for the late check.
 
 
-@pytest.mark.parametrize("path", ["handoff/TEMPLATE.md", "docs/notes.md"])
+@pytest.mark.parametrize("path", ["handoff/TEMPLATE.md", NOTES, "HANDOFF.md"])
 def test_a_late_stamp_outside_the_logged_files_is_not_checked(repo: Path, path: str) -> None:
-    """MKC-305 ruling 3 and the scope: only `HANDOFF.md`, `handoff/lane-*.md` and the status
+    """MKC-305 ruling 3 and the scope: only `handoff/lane-*.md` and the status
     doc. An 11:01 stamp and entry at 11:00:30 in the template or another doc pass."""
     text = _logged("Doc", "03.12.2026, 11:01", ["- **03.12.2026 11:01** MKC-42 started."])
     _dated_commit(repo, "MKC-42: notes", {path: text}, LATE_COMMIT)
