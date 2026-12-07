@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 09:37
+**Last updated:** 07.12.2026, 09:42
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -54,7 +54,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-537 (`#537`, an empty file setting overrides the image's path)
 
-Test agent, 07.12.2026: header switched to MKC-537; the brief's rules and lane A's rulings A-16-1 to A-16-4 copied below; red acceptance tests committed (`3bd7d1c`: 538 insertions, 8 deletions, over 200 lines, to disclose; the one-place scan refined in `f98d304`, the red head; section "Red tests (MKC-537)"; questions 1–7 for the coordinator). The coordinator answered (A-16-5 to A-16-9, copied below). Development agent, 07.12.2026: sub-issues #565 and #566; building test-first (section "Development (MKC-537)").
+Test agent, 07.12.2026: header switched to MKC-537; the brief's rules and lane A's rulings A-16-1 to A-16-4 copied below; red acceptance tests committed (`3bd7d1c`: 538 insertions, 8 deletions, over 200 lines, to disclose; the one-place scan refined in `f98d304`, the red head; section "Red tests (MKC-537)"; questions 1–7 for the coordinator). The coordinator answered (A-16-5 to A-16-9, copied below). Development agent, 07.12.2026: sub-issues #565 and #566; built test-first, **ready for mutation** (section "Development (MKC-537)"). Next: the test agent's mutation pass, then the gate when the coordinator grants the slot.
 
 #### Coordinator rulings (lane brief MKC-537, 07.12.2026)
 
@@ -155,6 +155,8 @@ Sub-issues (board `In progress`, assigned to `qamran`, linked to #537): MKC-537.
 - CI (ruling A-16-7): the `image` job's "Image tests" step also runs `tests/test_empty_file_settings_in_image_537.py` (one line). `python scripts/check_workflows.py`: exit 0.
 - Report notes (#566, ruling A-16-3; decision 268): note 1, the module docstring's sentence now reads "Each report names its model ids, ..." in its own paragraph; note 2, fixed in code: `_place` notes the index of the file it is linking (`linking`), and when an error or interrupt lands before the report is complete, that file is removed with the placed ones if `_ours` (samefile with its temporary) confirms it; another process's file stays (guard test green). The runbook's orphan line stays for a hard kill and adds that an interrupt inside the `.md`'s own link leaves none. Note 3: no code change; the reason is in row 258's back-pointer (a held file on Windows gives `PermissionError`, WinError 32; no test could show another `OSError`, so any other is raised as before).
 - Docs: design section 18 rows 267 (the six settings, one place; `MKC_CORPUS_SOURCES_FILE` stays out, A-16-8), 268 (note 2 and note 1) and 269 (`.env.example`, A-16-5), appended after row 260; back-pointers in rows 237 (MKC-537 note) and 258 (note 3's reason); row 239 stays "not used". Runbook: a paragraph in "The Codeliste file and `lbs_structure`" names the six settings and says an empty value keeps the image's path; the orphan `.md` line adds the interrupt case. Backlog: a new MKC-537 entry after MKC-526, the criteria synced with the issue and its comment.
+- Result, from `backend`: the red-test command above plus `tests/test_data_path_537.py`: `45 passed, 12 skipped in 29.48s` (the 12 are the image tests, CI only, A-16-9). Neighbours (`tests/reference tests/decision tests/gold tests/advisor tests/eval tests/extraction tests/rag tests/test_config.py tests/test_cli*.py` plus the MKC-537 files): `2953 passed, 6 skipped, 13 deselected, 6 warnings in 435.91s (0:07:15)`. `ruff check`, `ruff format --check`, `mypy src/mkc` clean; `check_handoff.py`, `check_secret_hygiene.py`, `check_workflows.py`, `check_agents.py` exit 0. Not the gate.
+- New logic for the mutation pass: `mkc.config.data_path` (the three branches) and `IMAGE_PATHS`; each resolver's field, repo default and name passed to it (`lbs_path`, `operators_path`, `rules_path`, `split_path`, `diagram.prompts_dir`, `thresholds.bands_path`); `load_split()`'s default; `_bands_path`; the prompt loaders of `e3_judge` and `rag.answer`; `cli.py`'s `--pin` path; `report._place`'s `linking` index and the interrupted file's removal.
 
 ### MKC-508 (`#508`, report writer and excerpt follow-ups from PRs #506 and #505; merged, kept for reference)
 
