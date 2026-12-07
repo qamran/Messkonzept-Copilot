@@ -19,9 +19,9 @@ Checks, for the non-merge commits in BASE..HEAD:
     (`select_tests: selected <n> test modules: <reason>`); the summary keeps it as
     `select`, and the body must carry it as printed (the mark). With 0 selected the gate
     has no pytest line, and the body needs none;
-  - MKC-570 (ruling G-570-4): when HEAD is the coordinator's merge of `main` whose first
-    parent is the branch's last non-merge commit, the body may name that commit as the
-    head, and a gate summary of that commit counts.
+  - MKC-570 (rulings G-570-4, G-570-14): when HEAD is the coordinator's merge of `main`
+    (exactly two parents: the branch's last non-merge commit, then an ancestor of BASE),
+    the body may name its first parent as the head, and a gate summary of it counts.
 - **Restart file** (`handoff/lane-*.md` the branch changed, else `HANDOFF.md`), when the
   branch changed a non-Markdown file:
   - the last commit that changed it is not older than the last commit that changed a
@@ -165,19 +165,25 @@ def open_pr_body(pr: int) -> tuple[str | None, str | None]:
     return body, None
 
 
-def heads(shas: list[str]) -> list[str]:
-    """HEAD, and (MKC-570, ruling G-570-4) when HEAD is the coordinator's merge of `main`
-    whose first parent is the branch's last non-merge commit, that commit too: the body
-    and the gate summary may name it."""
+def heads(shas: list[str], base: str) -> list[str]:
+    """HEAD, and (MKC-570, rulings G-570-4 and G-570-14) when HEAD is the coordinator's merge
+    of `main` its first parent too: the body and the gate summary may name it. That merge has
+    exactly two parents, the first the branch's last non-merge commit and the second an
+    ancestor of BASE (a side branch or an octopus merge brings in commits no gate saw)."""
     head, *parents = git("rev-list", "--parents", "-n", "1", "HEAD").split()
-    if len(parents) > 1 and shas and parents[0] == shas[-1]:
-        return [head, parents[0]]
-    return [head]
+    if len(parents) != 2 or not shas or parents[0] != shas[-1]:
+        return [head]
+    on_base = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", parents[1], base], capture_output=True
+    )
+    return [head, parents[0]] if on_base.returncode == 0 else [head]
 
 
-def body_problems(body: str, shas: list[str], summary: Path) -> list[str]:
+def body_problems(
+    body: str, shas: list[str], summary: Path, base: str = "origin/main"
+) -> list[str]:
     found: list[str] = []
-    named = heads(shas)
+    named = heads(shas, base)
     head = named[0]
     if not any(h[:7] in body for h in named):
         also = f" (or the last branch commit {named[1][:7]})" if len(named) > 1 else ""
@@ -362,7 +368,7 @@ def main(argv: list[str]) -> int:
         body, why = open_pr_body(pr)
         found += [why] if why else []
     if body is not None:
-        found += body_problems(body, [sha for sha, _ in history], summary)
+        found += body_problems(body, [sha for sha, _ in history], summary, args.base)
     elif not pr:
         print("no PR body (no --body, no --pr): body checks skipped")
     found += status_writer_problems(history)
