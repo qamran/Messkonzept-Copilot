@@ -183,6 +183,10 @@ CI_TAGS: dict[str, tuple[Callable[[], str], Callable[[dict], bool]]] = {
         ),
         lambda d: d["jobs"][JOB]["needs"] == ["backend"],
     ),
+    "gate-job-needs-bare-tag": (
+        lambda: _replace(_with_job(), GATE_HEAD, GATE_HEAD + "    ! needs: [backend]\n"),
+        lambda d: d["jobs"][JOB]["needs"] == ["backend"],
+    ),
     "gate-job-if": (
         lambda: _replace(_with_job(), GATE_HEAD, GATE_HEAD + "    !!str if: false\n"),
         lambda d: d["jobs"][JOB]["if"] is False,
@@ -272,6 +276,37 @@ def test_a_tagged_key_another_rule_reads_stays_refused(tmp_path: Path, line: str
     ],
 )
 def test_a_bang_that_is_no_tag_on_a_key_is_accepted(tmp_path: Path, extra: str) -> None:
+    text = _replace(_with_job(), FRONTEND, FRONTEND + extra)
+    yaml.safe_load(text)
+    assert _new_problems(tmp_path, text) == []
+
+
+# --- guards: what G-17 accepts outside block scalars today stays accepted ---------------------
+
+
+@pytest.mark.parametrize(
+    "run",
+    ["echo a && echo b", "ls 2>&1", "ls &> out.txt", "sleep 1 &", "ls *.py", "ls src/*.py **/x"],
+)
+def test_a_one_line_run_g17_accepts_today_stays_accepted(tmp_path: Path, run: str) -> None:
+    text = _replace(_with_job(), LINT_STEP, f"      - run: {run}\n" + LINT_STEP)
+    assert run in _runs(text)
+    assert _new_problems(tmp_path, text) == []
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}\n",
+        "    env:\n      A: ${{ 2 * 3 }}\n",
+        '    env:\n      A: "x: y"\n',
+        '    strategy:\n      matrix:\n        os: ["a", "b"]\n',
+        "    env: {A: \"x: y\", B: 'c'}\n",
+    ],
+)
+def test_flow_and_expression_text_g17_accepts_today_stays_accepted(
+    tmp_path: Path, extra: str
+) -> None:
     text = _replace(_with_job(), FRONTEND, FRONTEND + extra)
     yaml.safe_load(text)
     assert _new_problems(tmp_path, text) == []
