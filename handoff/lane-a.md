@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 03:36
+**Last updated:** 07.12.2026, 03:53
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -52,7 +52,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-55 (`#55`, LangGraph comparison arm for E4)
 
-Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (`19efdbb`, 986 insertions, 10 deletions: over 200 lines, to disclose; the rule-13 test on the default arms in `cf1cc79`, the red head; section "Red tests (MKC-55)"; open questions 1–5). The coordinator answered (A-55-8 to A-55-12, below). Development agent, 07.12.2026: built test-first, **ready for mutation** (section "Development (MKC-55)"). Test agent, 07.12.2026: mutation pass on `7fb6719` done (section "Mutation pass (MKC-55)": 32 tried, 22 killed and 9 survived in the first run (one artifact rewritten as M27b); with 17 gap tests 32 killed). Next: the tier B gap file in CI's tier B step (the development agent, the coordinator's call), then the gate when the coordinator grants the slot.
+Test agent, 07.12.2026: header switched to MKC-55; the brief's rules and lane A's rulings A-55-1–A-55-7 copied below; red acceptance tests committed (`19efdbb`, 986 insertions, 10 deletions: over 200 lines, to disclose; the rule-13 test on the default arms in `cf1cc79`, the red head; section "Red tests (MKC-55)"; open questions 1–5). The coordinator answered (A-55-8 to A-55-12, below). Development agent, 07.12.2026: built test-first, **ready for mutation** (section "Development (MKC-55)"). Test agent, 07.12.2026: mutation pass on `7fb6719` done (section "Mutation pass (MKC-55)": 32 tried, 22 killed and 9 survived in the first run (one artifact rewritten as M27b); with 17 gap tests 32 killed). Development agent: the gap file added to CI's tier B step (A-55-18, `5cf90ee`); after the coordinator's merge of `main` (`b733c27`), one full gate on `b91a6fe` (exit 0). Next: the push, the PR, `Testing`.
 
 #### Coordinator rulings (lane brief MKC-55, 07.12.2026)
 
@@ -982,9 +982,13 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 39. Done: the coordinator's answers A-55-8 to A-55-12 (section "Coordinator answers (MKC-55, 07.12.2026)").
 40. Done: the MKC-55 development agent's build, CI step and docs (no sub-issues; section "Development (MKC-55)").
 41. Done: the test agent's mutation pass (32 tried, 32 killed with the gap tests; section "Mutation pass (MKC-55)").
-42. Next: `test_e4_langgraph_mutation_gaps.py` into CI's tier B step and the gate's line (the coordinator's call), then the gate when the coordinator grants the slot.
+42. Done: ruling A-55-18 built (`5cf90ee`): the gap file in CI's tier B step and the gate's line.
+43. Done: `main` merged in by the coordinator (`b733c27`, PRs #531, #533, #534); one full gate on `b91a6fe` (exit 0, `4833 passed, 10 skipped, 32 deselected, 7 warnings in 857.65s (0:14:17)`).
+44. Next: the docs-only gate, the push, the PR (`Closes #55`, assignee `qamran`), #55 to `Testing`; then the drift check and the review.
 
 ## Recent log
+
+- **07.12.2026 03:53** Development agent (MKC-55): one full gate on `b91a6fe`: exit 0, `4833 passed, 10 skipped, 32 deselected, 7 warnings in 857.65s (0:14:17)`; its tier B step `38 passed in 44.00s` (the 3 tier B modules are among the 10 skipped of the main run). Commits over 200 lines as the gate lists them: `19efdbb` 996, `0de9eaa` 418, `4433455` 263. Next: the docs-only gate on this commit, the push, the PR (`Closes #55`), #55 to `Testing`.
 
 - **07.12.2026 03:36** Development agent (MKC-55): the gate slot is lane A's. The coordinator merged `main` (PRs #531, #533, #534) into the branch (`b733c27`): `pyproject.toml` keeps both extras (`langgraph-arm`, `local-embeddings`), `uv.lock` regenerated, the runbook's sections and rows 243 to 248 kept in order. Checked here: every resolved doc hunk against `main` is this lane's own text; `uv sync --locked` and `uv lock --check` pass; CI's export (`--all-groups`) and the image's (`--no-dev`) name no `langgraph`, `sentence-transformers`, `torch` or `ormsgpack` (0 lines each); pip-audit 2.10.1 on CI's export: "No known vulnerabilities found". Next: one full gate.
 
