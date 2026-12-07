@@ -227,9 +227,19 @@ def _env_lines() -> list[str]:
 
 @pytest.mark.parametrize("name", SETTINGS)
 def test_env_example_assigns_no_image_path_setting(name: str) -> None:
-    """A `.env` copied from `.env.example` must not hand the container this name."""
-    active = [line for line in _env_lines() if re.match(rf"\s*{name}\s*=", line)]
-    assert not active, f".env.example assigns {name}: {active}"
+    """A `.env` copied from `.env.example` hands the container only a harmless empty value.
+
+    Changed by the development agent (ruling A-16-5, which changes A-16-2): the `NAME=`
+    lines stay, so `scripts/check_secret_hygiene.py` stays as it is; an empty value counts as
+    unset, and the comment line just above each says to leave it empty."""
+    lines = _env_lines()
+    active = [i for i, line in enumerate(lines) if re.match(rf"\s*{name}\s*=", line)]
+    assert len(active) == 1, f".env.example assigns {name} {len(active)} times"
+    assert lines[active[0]].strip() == f"{name}=", f"not empty: {lines[active[0]]}"
+    above = lines[active[0] - 1]
+    assert re.fullmatch(
+        r"# Leave (it|these) empty to use the image's paths? \(MKC-537\)\.?", above
+    ), f"no MKC-537 comment line above {name}: {above!r}"
 
 
 def test_env_example_says_to_leave_them_unset() -> None:
