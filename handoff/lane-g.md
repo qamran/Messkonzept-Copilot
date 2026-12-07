@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 03:33
+**Last updated:** 07.12.2026, 03:52
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -64,6 +64,14 @@ The coordinator's answers to the development agent's questions (07.12.2026):
 - **G-11.** The block form with only the script line is fine.
 - **G-12.** Refuse `set +e` (and `set +o errexit`) in the gate step's `run:` too, red test first, and update row 250; `; true` then stays out of scope with its reason intact.
 
+The coordinator's rulings after review round 1 (PR #539 FAIL, comment 7470197169, 07.12.2026); red tests first for each:
+
+- **G-13 (F1, F3).** The gate step's command is exact, as decision 249 does for the restore step: the `run:` is exactly the documented `mkc eval gate …` command (a block with only that line allowed); anything else is refused. Update row 250 and drop "no known false pass" claims the code does not back.
+- **G-14 (F1, F2).** Read fail-closed: a gate job step or restore step in a layout the check does not understand (extra spaces after `-`, a flow-style step, steps at the key's own indent, quoted keys) is a problem, not a pass. Quoted keys count like plain ones or are refused outright. PyYAML if the scripts can import it in the gate and CI, else regex; say which in the row.
+- **G-15 (F4).** A cron line with a continuation is refused.
+- **G-16 (notes 1, 2).** Bring "Recent log" and "Next steps" up to date (build, merges, gates, push, PR, this FAIL, times from git and GitHub); add the errexit rule (G-12) to row 221's amendment and to "For the status doc".
+- This adds production logic: the test agent runs a short mutation pass (about 10) before the push. No gate until the coordinator grants the slot.
+
 ## In progress
 
 ### MKC-520 (`#520`, `Testing`, PR #539; red head `37051936`; built at `88339953`; mutation pass done)
@@ -117,6 +125,8 @@ Hand mutants on the build head `88339953`, in `scripts/check_workflows.py`, one 
 - **Second merge of `main`:** PR #539 conflicted with `main` after PR #533 merged (no CI ran). The coordinator merged `main` (PR #533) as `d4400447` (07.12.2026 03:07:39); design section 18's new rows conflicted and both were kept in number order (243–245, then 249–251). Checked (03:18): rows 221, 228, 229, 249, 250 and 251 are byte-equal to `49b7bf28`, every row of 221–251 has its four cell bars, no conflict marker left. The merge brings #533's backend code, so a full gate runs again (lane G holds the gate slot).
 - **Full gate after the merge:** `bash scripts/pre_pr.sh` on `08256564`, exit 0, every step passed: `=== 4889 passed, 7 skipped, 32 deselected, 7 warnings in 808.01s (0:13:28) ====`. Commits over 200 lines: `3705193` 372 lines (disclosed).
 - **Next:** this commit, the docs-only gate on it, push, PR body update (head, commits, both merges, gate output), `--pr 539`; then CI, the drift pass and the review (Fable).
+- **Review round 1: FAIL** (Fable, comment 7470197169): F1 the gate's `|| true` passes in layouts `_run_command` does not read; F2 quoted keys pass `needs:` and `shell:`; F3 rows 249 and 250 claim "no known false pass" though `&& …; true`, `if`, `!`, `&`, `$(…)`, `trap`, `shopt -uo errexit` pass; F4 a cron continuation line is not read. #520 back to `In progress`.
+- **Round 1 red tests** (`backend/tests/test_workflow_checks_520_r1.py`, G-13 to G-15): `17 failed, 2 passed in 1.99s` (03:52); every failure an empty problem list; the 2 passing are the guards (the exact gate command alone in a `run: |` or `run: |-` block).
 
 #### Pinned interfaces (MKC-520; the development agent may change one with a reason in the PR body)
 
