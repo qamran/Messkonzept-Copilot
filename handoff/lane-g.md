@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 08:40
+**Last updated:** 07.12.2026, 09:07
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -136,6 +136,17 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
   - Survived and closed by gap tests (4), all in `_shell_control`: M1 a single quote never closes (`echo 'x'` then `apt-get upgrade -y || true` passed: a false pass); M3 no backslash escape inside double quotes (`echo "\"" || true "\""` passed: a false pass); M4 no backslash escape outside quotes (`echo \' || true \'` passed, a false pass, and `echo a\;b` was refused, an over-refusal); M21 any `$` inside double quotes taken as a substitution (`echo "$HOME"`, `"${PATH}"`, `"$#"` refused: an over-refusal).
   - **Gap tests** (appended to `backend/tests/test_check_containers_507_mutation.py`, 5 tests, 9 cases, green on the real code): with them every mutant is killed (M1 `1 failed`, M3 `1 failed`, M4 `4 failed`, M21 `3 failed`). Gap file alone `15 passed`; every container test file `374 passed`; `python scripts/check_containers.py` exits 0; ruff check and format pass. No bug found in production code; no production file changed.
 
+#### Review round 2 (MKC-507, PR #554 FAIL, comment 7475720833; ruling G-23)
+
+- **07.12.2026 09:03** (GitHub 08:03:27Z) Review agent (Fable): FAIL on head `8b9263d4`, one finding, R2-1: `_shell_control` drops quoted and escaped text before it removes `&&` and the `[n]>&n` redirections, so a single `&` split from another by quoted or escaped text reads as one operator. `apt-get update &""& true`, `&''&`, `&\ &` and `>'/dev/null'&2>&1` (then the upgrade, `wait`, the install, the `rm`) pass at the head; in dash the update runs in the background and the upgrade installs nothing. Note 2: `A=1&""& apt-get upgrade -y` passes. Note 3: `apt-get upgrade -y >'f'&1` passes. F1 to F4 and round 1's notes 1 and 2 closed.
+- **Ruling G-23 (the coordinator):** `_shell_control` reads operators as they stand in the RUN's raw text, tracking quotes and escapes in one pass: two `&` are `&&` only when adjacent there; a `[n]>&n` / `[n]<&n` redirection only when its characters are adjacent there. Quoted or escaped text between two control characters keeps them apart. Row 253 (3) and the runbook line state this. A short mutation pass (about 8) after the fix.
+- **Red tests (test agent):** `backend/tests/test_check_containers_507_review2.py`, same fixture as the other MKC-507 files.
+  - Red (14): in the update step, followed by the upgrade, `wait`, the install and the `rm`: `&""&`, `&''&`, `&\ &`, `>'/dev/null'&2>&1`, `>"/dev/null"&2>&1`, `>""&1`, `2>''&1`, `<''&0`; note 2: `A=1&""&` and `A=1&''&` before the upgrade; note 3 and the upgrade's tail: `>'f'&1`, `>""&1`, `&""& true`, `&""&` then `wait`.
+  - Controls (green, refused today for another reason, must stay refused): `|""|`, `& ""&`, `&"">/dev/null`, `>\/dev/null&2>&1`.
+  - Guards (green): the head; adjacent `&&` (multi-line and one line); `&\` + `&` at column 0 (Docker joins it to `&&`); `2>&1`, `>/dev/null 2>&1` on the upgrade and on the update, `>&2`, `<&0`; a quoted or escaped `&` (`echo "&"`, `echo 'a&b'`, `echo \&\&`, `>\&1` to a file named `&1`).
+  - **Not pinned:** a quoted `"&&"` as plain text (`echo "&&"`, `echo '&&'`) is refused today, before and after G-18: the `&&` split cuts the quoted string, so that RUN is not read as the apt RUN (MKC-494's quote check). Pinning it as accepted would be a new rule; question for the coordinator.
+  - **Red run:** `14 failed, 17 passed`. Every failure is an empty problem list; no anchor assertion, no exception. Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_check_containers_507_review2.py -q -p no:cacheprovider`.
+
 #### For the status doc (MKC-507)
 
 - The upgrade rule (decisions 252–254): sense prefixes on a refused apt flag are refused (`--yes-s`, `--with-simulate`; `--no-simulate` too, fail closed); continuation lines are joined as Docker joins them; a shell comment ends the apt `RUN`; `DEBIAN_FRONTEND=noninteractive apt-get upgrade -y` and `env ... apt-get upgrade -y` pass, while an `env` option is refused; the apt `RUN` holds no shell control text but `&&`; the empty sense word and every no-download option (`--download`, `--fix-missing`, `-m`) are refused; and any `APT_CONFIG` in the runtime stage (also quoted) (`ENV`, `ARG`, `export`, an assignment in a `RUN`) is refused (ruling G-11). Mutation pass: 20 mutants, 14 killed, 4 survivors closed by gap tests, 2 equivalent. All four items of PR #504's round 2 notes are handled in code. No live call, no spend.
@@ -152,7 +163,8 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 
 1. MKC-507: round 1 built and the docs updated (development agent); #507, #550, #552 and #553 went back to `In progress` after the FAIL and are in `Testing` again (step 2).
 2. Mutation pass on the fix done (22 mutants, 4 survivors closed by gap tests). Full gate on `8953edc1` passed (`== 5418 passed, 10 skipped, 32 deselected, 7 warnings in 1059.44s (0:17:39) ===`); `main` unchanged (`26995043`), no merge. Docs-only gate on `3c9992f2` passed; pushed; the PR body updated (a "Review round 1" section, the mutation summary, both gates), scrub `left: 0`, `pr_docs_report.py --pr` exit 0; #507, #550, #552 and #553 in `Testing`.
-3. Next: review round 2 (Fable) once `gh pr checks` is green, after the coordinator's drift pass.
+3. Review round 2 (Fable): FAIL at 09:03 (R2-1); ruling G-23; red tests in `backend/tests/test_check_containers_507_review2.py`.
+4. Next: the development agent makes them green (G-23), updates row 253 (3) and the runbook line; then the test agent's short mutation pass (about 8), the gate when the coordinator grants the slot, push, PR body update, review round 3.
 
 ## MKC-520 history (wave 15; PR #539 merged 07.12.2026 05:59 as `c059dea`)
 
@@ -1043,6 +1055,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 09:07** Test agent (MKC-507): red tests for G-23 (review round 2, FAIL at 09:03, R2-1) in `backend/tests/test_check_containers_507_review2.py`: `14 failed, 17 passed`, each failure an empty problem list. No production change. Not pushed.
 - **07.12.2026 08:39** Development agent (MKC-507): docs-only gate on `3c9992f2` passed; pushed `3c9992f2`; PR body updated (review round 1 section, mutation summary, both gates; scrub `left: 0`; `pr_docs_report.py --pr` exit 0); #507, #550, #552 and #553 in `Testing`. Next: review round 2.
 - **07.12.2026 08:37** Development agent (MKC-507): lane G holds the gate slot; `main` unchanged (`26995043`). Full gate on `8953edc1`: `== 5418 passed, 10 skipped, 32 deselected, 7 warnings in 1059.44s (0:17:39) ===`, LangGraph tier B `38 passed in 64.36s (0:01:04)`, `pre-PR gate: all steps passed`; the gate lists `96361f9` at 569 lines (disclosed in the PR). Docs-fresh pass: the backlog's round 1 sentence has the mutation summary; rows 252 to 254 and the runbook line match the head. Next: docs-only gate, push, PR body update.
 - **07.12.2026 08:16** Test agent (MKC-507): mutation pass on the round 1 fixes (`b03616d2`): 22 tried, 18 killed, 4 survived (M1, M3, M4, M21 in `_shell_control`), each closed by a gap test in `backend/tests/test_check_containers_507_mutation.py`; every container test file `374 passed`. No production change. Not pushed.
