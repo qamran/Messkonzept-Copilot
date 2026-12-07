@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 05:52
+**Last updated:** 07.12.2026, 05:53
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -159,6 +159,7 @@ Twenty-nine hand mutants at `29ff6cc` (ruling D-57-7: about 20) on the new logic
 - `mkc.rag.fetch.http_fetcher()(source)`: every `CorpusFetchError` reads `<source id>: <reason>` (raised once; the inner messages carry no id); an `httpx.TransportError` becomes `<source id>: <class>: <message>`.
 - `mkc.rag.retriever.LAW_SOURCES: dict[str, str]` (`EEG` → `eeg`, `EnWG` → `enwg`, `MsbG` → `msbg`); `ParagraphRef(law, number, absatz)`; `paragraph_refs(query) -> list[ParagraphRef]`; `_reference_ranking(session, query)` (tests read its order).
 - Review round 1 fixes (D-57-18 to D-57-20): `paragraph_refs` matches a law's name as a whole word on both sides (`(?<![\w-])` before, `(?![\w-])` after: "§ 3 EEG-Umlage", "§ 14a EnWG-Novelle", "Alt-EEG § 3" name no law; "§ 3 EEG." and "(§ 14a EnWG)" still do). The fetcher's `_checked_host(url)` refuses a URL that does not parse, a non-https scheme, userinfo (never echoing the URL) and a port other than 443, before the first request and for every redirect target; `fetch` wraps every `httpx.HTTPError` and `httpx.InvalidURL` as `<source id>: <class>: <message>`. `test_corpus_57_review_fixes.py`: `22 passed`; with the fetch, load, rollback, gap, reference and CLI neighbours: `102 passed in 7.58s`.
+- Review round 1 docs (D-57-18 to D-57-21): row 255 (5) names the URL checks (D-57-20) and every `httpx.HTTPError` (D-57-19); row 256 (1) the whole word on both sides, (3) the limits "for example" with the reviewer's forms (each checked with `paragraph_refs`: all bare; the second reference of "§ 9, § 10a EEG" scoped); both rows name `test_corpus_57_review_fixes.py` and the new rulings. The runbook's allow-list, failed-source and law-scope lines follow; its terms-page sentence says consolidated texts in general are "nicht amtliche Texte" (review note 6). markdownlint: 0 errors.
 
 ### MKC-521 (wave 15, merged as `5d8e317`, PR #532, 07.12.2026 03:44)
 
