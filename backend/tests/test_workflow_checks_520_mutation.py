@@ -6,6 +6,9 @@
 - M13c and M18 (survived): `ERREXIT_OFF` also catches `+e` combined with other flags
   (`set +eu`, `set +ex`) and after another flag (`set -u +e`, `set -x +o errexit`); only
   `set +e` and `set +o errexit` were tested.
+
+After review round 1 (ruling G-13) the gate step's command is exact, which replaces
+`ERREXIT_OFF`: these forms stay refused, and so does any other `set` line before the gate.
 """
 
 from pathlib import Path
@@ -59,9 +62,10 @@ def test_errexit_off_with_other_flags_is_refused(tmp_path: Path, off: str) -> No
     assert any(f"'{JOB}'" in p and "set" in p for p in found), f"{off}: {found}"
 
 
+# Changed by the development agent after review round 1 (ruling G-13): the gate step's
+# command is exact, so any `set` line before it is refused, even one that leaves errexit on.
 @pytest.mark.parametrize("on", ["set -eu", "set -x", "set -o pipefail"])
-def test_errexit_left_on_passes(tmp_path: Path, on: str) -> None:
+def test_any_set_line_before_the_gate_is_refused(tmp_path: Path, on: str) -> None:
     block = f"        run: |\n          {on}\n          {GATE_COMMAND}\n"
-    assert not [
-        p for p in _new_problems(tmp_path, _gate_variant(GATE_RUN, block)) if f"'{JOB}'" in p
-    ]
+    found = _new_problems(tmp_path, _gate_variant(GATE_RUN, block))
+    assert any(f"'{JOB}'" in p for p in found), f"{on}: {found}"

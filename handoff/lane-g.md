@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 03:52
+**Last updated:** 07.12.2026, 03:56
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -127,6 +127,8 @@ Hand mutants on the build head `88339953`, in `scripts/check_workflows.py`, one 
 - **Next:** this commit, the docs-only gate on it, push, PR body update (head, commits, both merges, gate output), `--pr 539`; then CI, the drift pass and the review (Fable).
 - **Review round 1: FAIL** (Fable, comment 7470197169): F1 the gate's `|| true` passes in layouts `_run_command` does not read; F2 quoted keys pass `needs:` and `shell:`; F3 rows 249 and 250 claim "no known false pass" though `&& …; true`, `if`, `!`, `&`, `$(…)`, `trap`, `shopt -uo errexit` pass; F4 a cron continuation line is not read. #520 back to `In progress`.
 - **Round 1 red tests** (`backend/tests/test_workflow_checks_520_r1.py`, G-13 to G-15): `17 failed, 2 passed in 1.99s` (03:52); every failure an empty problem list; the 2 passing are the guards (the exact gate command alone in a `run: |` or `run: |-` block).
+- **Round 1 built** (`scripts/check_workflows.py`, regex, not PyYAML: CI's `docs` job runs the check scripts with the runner's own `python3` and installs no package, so PyYAML is not sure to be there, and changing `ci.yml` is outside the lane): `GATE_COMMAND` (G-13; exactly one step runs it, on its `run:` line or alone in a `run: |` block; replaces the `|` rule and `ERREXIT_OFF`); `_layout_problems` (G-14: a quoted key, two or more spaces after a step's dash, a flow-style step, steps at the `steps:` key's indent, a flow `steps: [...]`; in the gate job and in each restore job; quoted keys anywhere in `restore-test.yml`); a cron line with a deeper next line is refused (G-15). Run (03:56) of `tests/test_workflow_checks_*.py`, `tests/test_restore_test_60*.py`, `tests/test_docs_520.py`: `299 passed, 7 deselected in 24.39s`; ruff clean; `python scripts/check_workflows.py` exits 0.
+- **A test agent's test changed (reason for the PR body):** `test_errexit_left_on_passes` in `test_workflow_checks_520_mutation.py` asserted that `set -eu`, `set -x` or `set -o pipefail` before the gate pass. G-13 makes the gate command exact, so any line before it is refused; the test is now `test_any_set_line_before_the_gate_is_refused`, and the file's docstring says so.
 
 #### Pinned interfaces (MKC-520; the development agent may change one with a reason in the PR body)
 
