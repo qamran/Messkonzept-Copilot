@@ -16,8 +16,8 @@
   `upgrade`, `dist-upgrade` or `full-upgrade`, with the word `-y`, none of `--dry-run`, `-s`,
   `--simulate`, `--just-print`, `--no-act`, `--recon`, `-d`, `--download-only`, `--print-uris`,
   `--assume-no`, `--no-download`, `--trivial-only`, `-h`, `--help`, `-v`, `--version` (also with
-  `=value`) or any of them behind a sense prefix (`--with-`, `--without-`, `--enable-`,
-  `--disable-`, `--yes-`, `--no-`; `--yes-s`, `--no-simulate`, MKC-507), no cluster of short
+  `=value`) or any of them behind apt's sense prefix (any word and a dash: `--with-`, `--yes-`,
+  `--true-`, `--no-`; `--yes-s`, `--no-simulate`, MKC-507), no cluster of short
   flags (`-qs`), and no `-o`/`--option` setting of `APT::Get::`
   `Simulate`, `Download-Only`, `Assume-No`, `Trivial-Only`, `Download` or `Print-URIs` (any value).
   MKC-507: the upgrade may start with plain `NAME=value` assignments, optionally through `env`
@@ -170,9 +170,11 @@ def _refused_flag(flag: str) -> bool:
     if name in SIMULATE_FLAGS or (not name.startswith("--") and len(name) > 2):
         return True
     # MKC-507 (G-6, G-7): apt reads `--<sense>-<option>` as the option set on or off, and the
-    # option may be a short letter (`--yes-s` is `-s`). Every sense prefix on a refused flag is
-    # refused, also the negating ones (`--no-simulate`, `--disable-d`): fail closed.
-    prefix = re.match(r"--(?:with|without|enable|disable|yes|no)-(.+)$", name)
+    # option may be a short letter (`--yes-s` is `-s`). The sense is whatever comes before the
+    # first dash (`with`, `enable`, `yes`, `true`, `on`, `1`, ... and the negating `no`,
+    # `without`, `disable`, `false`, `off`, `0`), so any word there on a refused flag is
+    # refused, the negating ones too (`--no-simulate`): fail closed.
+    prefix = re.match(r"--[^-]+-(.+)$", name)
     return bool(prefix) and bool({f"--{prefix[1]}", f"-{prefix[1]}"} & SIMULATE_FLAGS)
 
 

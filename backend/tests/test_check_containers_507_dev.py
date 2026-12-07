@@ -155,6 +155,13 @@ def test_comment_right_after_an_operator_cuts_the_run(tmp_path):
         "--without-simulate",
         "--no-s",
         "--disable-download-only",
+        # apt reads any word before the first dash as the sense (true, on, off, 1, ...).
+        "--true-simulate",
+        "--on-s",
+        "--off-simulate",
+        "--1-simulate",
+        "--0-d",
+        "--anything-dry-run",
     ],
 )
 def test_sense_prefixed_refused_flag_fails(tmp_path, flag):
