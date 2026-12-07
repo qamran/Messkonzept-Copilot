@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 07.12.2026, 02:28
+**Last updated:** 07.12.2026, 02:42
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -15,7 +15,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-58` (`#58`), embedding-model comparison (feature 80; wave 15 scope): a local multilingual embedding model through `EmbeddingClient` from an optional extra the image and CI do not install, and E7's comparison with one arm per embedding model, tested with fakes. The test agent's red tests are committed, red head `9028cba` (see "Red tests (MKC-58)"); the development agent's build is done (see "Development (MKC-58)"); the test agent's mutation pass is done (see "Mutation pass (MKC-58)": 27 mutants, all killed); pushed, PR #533 open, #58, #528 and #529 in `Testing`; PR #533 conflicted with `main` after PR #531, so the coordinator merged `main` again (see "Gate and PR (MKC-58)"); review PASS (Fable, PR comment 7468630995), not merged yet; PR #534 merged, so the coordinator merged `main` a third time (see "Gate and PR (MKC-58)"); next: the full gate, the push and the body update. No live call, no migration; the extra entered `pyproject.toml` and `uv.lock` on the coordinator's go (C-8).
+- `MKC-58` (`#58`), embedding-model comparison (feature 80; wave 15 scope): a local multilingual embedding model through `EmbeddingClient` from an optional extra the image and CI do not install, and E7's comparison with one arm per embedding model, tested with fakes. The test agent's red tests are committed, red head `9028cba` (see "Red tests (MKC-58)"); the development agent's build is done (see "Development (MKC-58)"); the test agent's mutation pass is done (see "Mutation pass (MKC-58)": 27 mutants, all killed); pushed, PR #533 open, #58, #528 and #529 in `Testing`; PR #533 conflicted with `main` after PR #531, so the coordinator merged `main` again (see "Gate and PR (MKC-58)"); review PASS (Fable, PR comment 7468630995), not merged yet; PR #534 merged, so the coordinator merged `main` a third time; the full gate passed on `c5bb1ad` (see "Gate and PR (MKC-58)"); next: the docs-only gate on this commit, the push, the body update and `--pr 533`, then the merge. No live call, no migration; the extra entered `pyproject.toml` and `uv.lock` on the coordinator's go (C-8).
 
 ### Coordinator rulings (lane brief MKC-58, 06.12.2026)
 
@@ -133,6 +133,7 @@ Three new files; no existing test changed (the E7 fixtures of `tests/eval/e7_fix
 - **Full gate** (`bash scripts/pre_pr.sh`, on `d66fd96`, after the merge): exit 0, "pre-PR gate: all steps passed"; pytest "4743 passed, 7 skipped, 31 deselected, 7 warnings in 766.65s (0:12:46)". Next: this commit, the docs-only gate on it, the push, the body update and `--pr 533`.
 - **Review:** PASS by the Fable review agent (PR comment 7468630995); not merged yet.
 - **07.12.2026 02:06** (committer time of `1c1fc73d`): PR #534 merged, so the coordinator merged `main` (PR #534) into the branch; the runbook's appended sections conflicted (both kept). Checked after the merge: `git diff origin/main` on the runbook, the design doc, ADR 004 and the backlog holds only MKC-58's own lines (the runbook section "Embedding-model comparison (MKC-58)", now last after MKC-56's; rows 243 to 245 after rows 231 to 239; the ADR 004 lines; the backlog entry); no other lane's line moved. A full gate is next.
+- **Full gate** (`bash scripts/pre_pr.sh`, on `c5bb1ad`, after the third merge): exit 0, "pre-PR gate: all steps passed"; pytest "4810 passed, 7 skipped, 32 deselected, 7 warnings in 777.85s (0:12:57)". Next: this commit, the docs-only gate on it, the push, the body update and `--pr 533`.
 
 ### MKC-452 (merged, PR #464, merge commit `26469cd`)
 
