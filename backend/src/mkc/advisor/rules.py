@@ -28,7 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from mkc.config import get_settings
+from mkc.config import data_path, get_settings
 from mkc.db.models import AdvisorRule
 from mkc.extraction.draft import ComponentKind, Purpose
 from mkc.reference.lbs import lbs_path as lbs_path
@@ -50,8 +50,9 @@ class _Strict(BaseModel):
 
 
 def rules_path() -> Path:
-    """The drafted rows' file: `MKC_RULES_FILE`, else `RULES_FILE` (the image sets it)."""
-    return Path(get_settings().rules_file or RULES_FILE)
+    """The drafted rows' file: `MKC_RULES_FILE`, else `RULES_FILE`, else the image's
+    (MKC-537, decision 267)."""
+    return data_path(get_settings().rules_file, RULES_FILE, "MKC_RULES_FILE")
 
 
 @cache

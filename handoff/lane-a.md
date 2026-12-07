@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 09:21
+**Last updated:** 07.12.2026, 09:36
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -54,7 +54,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-537 (`#537`, an empty file setting overrides the image's path)
 
-Test agent, 07.12.2026: header switched to MKC-537; the brief's rules and lane A's rulings A-16-1 to A-16-4 copied below; red acceptance tests committed (`3bd7d1c`: 538 insertions, 8 deletions, over 200 lines, to disclose; the one-place scan refined in the next commit, the red head; section "Red tests (MKC-537)"; questions 1–7 for the coordinator). Next: the coordinator's answers, then the development agent.
+Test agent, 07.12.2026: header switched to MKC-537; the brief's rules and lane A's rulings A-16-1 to A-16-4 copied below; red acceptance tests committed (`3bd7d1c`: 538 insertions, 8 deletions, over 200 lines, to disclose; the one-place scan refined in `f98d304`, the red head; section "Red tests (MKC-537)"; questions 1–7 for the coordinator). The coordinator answered (A-16-5 to A-16-9, copied below). Development agent, 07.12.2026: sub-issues #565 and #566; building test-first (section "Development (MKC-537)").
 
 #### Coordinator rulings (lane brief MKC-537, 07.12.2026)
 
@@ -102,6 +102,11 @@ Lane A rulings (MKC-537, decisions 267–269):
 - A-16-2. `.env.example`: drop the empty assignments or comment them out with a line saying "leave unset to use the image's path". Grants: `config.py` and `.env.example` (append/edit only the lines for these settings, comment naming MKC-537), the resolvers, `mkc/eval/report.py` (the three notes only), Compose and k8s manifests only if a test shows they need it, design rows from 267 (and back-pointers in 237–239, 258), runbook, backlog, `handoff/lane-a.md`.
 - A-16-3. Note 2 (orphan `.md` after an interrupt inside its own `os.link`): fix it if a small change does it safely, else keep the runbook line and list the reason in the row. Note 3: retry every `OSError` the clean-up can raise on Windows only if a test can show one; otherwise state the reason in row 258's back-pointer.
 - A-16-4. Mutation pass about 15 mutants.
+- A-16-5 (after the red tests `f98d304`; Q1, changes A-16-2). Keep the six `NAME=` lines in `.env.example` (so `check_secret_hygiene.py` stays as it is); add above them one comment line: "Leave these empty to use the image's paths (MKC-537)". The fix makes an empty value count as unset, so an empty line is harmless. `test_env_example_assigns_no_image_path_setting` changes to pin the comment line and the harmless empty value; reason in the PR body.
+- A-16-6 (Q2). Granted, only to route the read through the shared resolver: `eval/e3_judge.py`, `extraction/diagram.py`, `rag/answer.py` (prompts dir), `cli.py` near line 555 and `decision/thresholds.py` (decision bands file). No other change in those files.
+- A-16-7 (Q3). Granted: the one-line change in `.github/workflows/ci.yml` that adds the new image test file to the `image` step's list. Nothing else in `ci.yml`; run `python scripts/check_workflows.py` after.
+- A-16-8 (Q4, Q5, Q7). Six settings, as the Dockerfile's `ENV` lines say. `MKC_CORPUS_SOURCES_FILE` stays out (it already falls back); one line in the row says so. Unset behaves like empty in the image layout: confirmed.
+- A-16-9 (Q6). No local image build. CI's `image` job runs the image tests on the PR head; the simulated image tests carry the red proof.
 
 #### Red tests (MKC-537; test agent, 07.12.2026; red tests `3bd7d1c`, the red head is the commit after it)
 
@@ -139,6 +144,12 @@ Note 3: no test could show another `OSError` from a held file on Windows (it giv
 5. **Unset in the image layout.** `test_an_unset_value_in_the_image_gives_the_image_path_too` pins that "unset" and "empty" behave the same everywhere, so with neither set and no repo file the reader uses the image's path. Confirm that reading of A-16-1.
 6. **The image tests were never run.** As for MKC-523 (red in a built image of `main`), can the coordinator run `tests/test_empty_file_settings_in_image_537.py` against an image of `main` to see them red? The test agent builds no image.
 7. **Six settings, not four.** The issue names four; the tests cover all six Dockerfile settings (`MKC_GOLD_SPLIT_FILE` and `MKC_DECISION_BANDS_FILE` too), which pulls in `.env.example` lines and `mkc/decision/` code (lane C's MKC-48). Confirm the six.
+
+#### Development (MKC-537; development agent, 07.12.2026)
+
+Sub-issues (board `In progress`, assigned to `qamran`, linked to #537): MKC-537.1 (#565, the six settings: one place, `.env.example`, CI's image step, docs) and MKC-537.2 (#566, the report writer's three notes).
+
+- `mkc.config.data_path(value, repo_default, name)` decides all six settings (decision 267): a set value wins, also when nothing is there (decision 237); an empty or unset value gives the repo file or folder when it exists, else `mkc.config.IMAGE_PATHS[name]` (the Dockerfile's `ENV` paths). `lbs_path`, `operators_path`, `rules_path`, `split_path` and `diagram.prompts_dir` call it; `load_split()` with no argument now uses `split_path()` (it used the repo file, so the reader red test failed after the resolver was fixed). Own tests: `tests/test_data_path_537.py` (5: `IMAGE_PATHS` equals the Dockerfile's, a set value wins, empty gives the repo file or folder, else the image's path).
 
 ### MKC-508 (`#508`, report writer and excerpt follow-ups from PRs #506 and #505; merged, kept for reference)
 

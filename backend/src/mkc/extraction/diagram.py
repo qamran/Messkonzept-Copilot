@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from mkc.config import get_settings
+from mkc.config import data_path, get_settings
 from mkc.db.models import Draft, Item, SourceDocument
 from mkc.extraction.draft import ComponentKind, Direction, Purpose
 from mkc.extraction.legend import Legend, fold
@@ -68,8 +68,9 @@ class SchemaViolation(ValueError):
 
 
 def prompts_dir() -> Path:
-    """The prompts folder: the setting `prompts_dir`, else `backend/prompts`."""
-    return Path(get_settings().prompts_dir or DEFAULT_PROMPTS_DIR)
+    """The prompts folder: `MKC_PROMPTS_DIR`, else `backend/prompts`, else the image's. The
+    one reader of the setting: every prompt loader uses it (MKC-537, decision 267)."""
+    return data_path(get_settings().prompts_dir, DEFAULT_PROMPTS_DIR, "MKC_PROMPTS_DIR")
 
 
 @dataclass(frozen=True)
