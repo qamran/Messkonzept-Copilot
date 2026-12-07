@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 03:18
+**Last updated:** 07.12.2026, 03:33
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -115,7 +115,8 @@ Hand mutants on the build head `88339953`, in `scripts/check_workflows.py`, one 
 - **Docs-only gate** on `5253c2af`, exit 0 (pytest carried from `2031092`). Pushed `5253c2af`; PR #539 opened 07.12.2026 03:01 (GitHub `createdAt` 02:01:12Z), `Closes #520`, assignee `qamran`; #520 moved to `Testing`; `python scripts/pr_docs_report.py --pr 539` exit 0.
 - **Follow-up:** `49b7bf28` pushed with the docs-only gate (exit 0) and the body updated; `--pr 539` exit 0.
 - **Second merge of `main`:** PR #539 conflicted with `main` after PR #533 merged (no CI ran). The coordinator merged `main` (PR #533) as `d4400447` (07.12.2026 03:07:39); design section 18's new rows conflicted and both were kept in number order (243–245, then 249–251). Checked (03:18): rows 221, 228, 229, 249, 250 and 251 are byte-equal to `49b7bf28`, every row of 221–251 has its four cell bars, no conflict marker left. The merge brings #533's backend code, so a full gate runs again (lane G holds the gate slot).
-- **Next:** the full gate, the lane-file commit recording it, the docs-only gate, push, PR body update, `--pr 539`.
+- **Full gate after the merge:** `bash scripts/pre_pr.sh` on `08256564`, exit 0, every step passed: `=== 4889 passed, 7 skipped, 32 deselected, 7 warnings in 808.01s (0:13:28) ====`. Commits over 200 lines: `3705193` 372 lines (disclosed).
+- **Next:** this commit, the docs-only gate on it, push, PR body update (head, commits, both merges, gate output), `--pr 539`; then CI, the drift pass and the review (Fable).
 
 #### Pinned interfaces (MKC-520; the development agent may change one with a reason in the PR body)
 
