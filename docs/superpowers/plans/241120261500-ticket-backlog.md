@@ -1093,6 +1093,8 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 ### MKC-55: LangGraph comparison arm for E4
 
 - **Scope:** feature 77.
+- **Wave 15 scope (the coordinator, 06.12.2026; the user's rule of minimal live calls):** the LangGraph port (new dependency `langgraph`, allowed only in this ticket) and E4's third arm are built and tested on replay and fakes; the live E4 run of the arm moves to MKC-365. Findings in ADR 001 from the build (structure, checkpointer, lines of code, what the harness does that the graph needs extra code for); the measured comparison is added after MKC-365.
+- **As built (MKC-55, lane A, 07.12.2026; decisions 246 to 248):** `mkc/eval/e4_langgraph.py` (the graph, LangGraph's in-memory saver), `run_e4(..., langgraph=True)` and `mkc eval e4 --langgraph`; `langgraph==1.2.25` in the optional extra `langgraph-arm`, which the image and CI's sync do not install; the tests that need it run in one more CI step with `uv run --with`.
 - **Success criteria:**
   - [ ] The extraction item loop ported to LangGraph with its checkpointer
   - [ ] E4 run as a third arm

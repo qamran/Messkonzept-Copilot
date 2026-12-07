@@ -29,6 +29,16 @@ returned (MKC-436 item 2, decision 171). A `BaseException` such as Ctrl-C still 
 Each run is created leased to this process, so a worker on the same database can't take it
 and run it without the fault plan (PR #167 finding 5). All arms share the items' record
 keys: run E4 on a database of its own (runbook).
+
+With `langgraph=True` (MKC-55, decisions 246-247) every plan also runs a third arm, the item
+loop ported to LangGraph (`mkc.eval.e4_langgraph`), with full mode's tools and durable
+queue; its run is stored with mode `full` and reported as `langgraph`. One in-memory
+LangGraph saver serves both processes of that arm, so its resume after a simulated kill
+comes from the checkpoints the first process wrote (a real process death would lose them).
+`report["loops"]` names the arms the run plans; an arm left out is also in `not_run`.
+
+A run stopped by a limit (`run_state` `stopped`) never passes its case, whose `note` names
+the stop reason, and no overhead is computed from a stopped no-fault run (standing rule 13).
 """
 
 import csv
@@ -45,6 +55,7 @@ from sqlalchemy import func, select, tuple_
 from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.db.models import Approval, Draft, Item, Run, RunLog
+from mkc.eval import e4_langgraph
 from mkc.eval.report import report_files, write_files
 from mkc.harness.baseline import RunMemory
 from mkc.harness.faults import FaultInjector, FaultPlan, InjectedKill
@@ -60,6 +71,16 @@ from mkc.worker.lease import release_lease
 
 NO_FAULTS = "no_faults"
 """The plan every E4 run needs: the overhead is measured on it."""
+
+LANGGRAPH = "langgraph"
+"""The third arm's name in the report (MKC-55): the item loop as a LangGraph graph."""
+
+LOOPS: Mapping[str, str] = {
+    HarnessMode.FULL.value: "the harness loop (full mode)",
+    HarnessMode.BASELINE.value: "the simple loop (baseline mode)",
+    LANGGRAPH: "the LangGraph graph (MKC-55, the item loop ported to LangGraph)",
+}
+"""Each arm's name in the report (`report["loops"]`), in the order the arms run."""
 
 CHART_COLUMNS: tuple[str, ...] = (
     "arm",
@@ -151,8 +172,10 @@ def run_e4(
     model_mode: str | None = None,
     notes: Sequence[str] = (),
     max_eur: float | None = None,
+    langgraph: bool = False,
 ) -> dict[str, Any]:
-    """Run every plan in `full` and `baseline` and return the report (plain JSON values).
+    """Run every plan in `full` and `baseline` (and, with `langgraph`, in the LangGraph arm)
+    and return the report (plain JSON values).
 
     `make_client(tracers)` builds the model client of one process; the runner passes its
     `run_log` tracer and its meter. `model_mode` is read from the calls unless the caller
@@ -162,33 +185,38 @@ def run_e4(
     The no-fault arm runs first. With `max_eur`, no arm starts once the arms so far have cost
     that much (their `cost_eur`, whatever the model mode); the arms not run are named in
     `not_run`, and without both no-fault arms the overhead is None. An arm that fails with an
-    `Exception` other than `InjectedKill` is named in `failed`; no arm starts after it."""
+    `Exception` other than `InjectedKill` is named in `failed`; no arm starts after it.
+    With `langgraph` and no LangGraph installed, `LangGraphMissing` is raised before any
+    run."""
     if NO_FAULTS not in plans:
         raise ValueError(f"E4 needs the plan {NO_FAULTS!r}: the overhead is measured on it")
     if not items:
         raise ValueError("E4 needs at least one item")
     if max_eur is not None and max_eur <= 0:
         raise ValueError("max_eur must be above 0")
+    if langgraph:
+        e4_langgraph.require_langgraph()  # before any run
+    loops = [m.value for m in HarnessMode] + ([LANGGRAPH] if langgraph else [])
     tracer, meter = Tracer(sessions), _Meter()
     arms: dict[str, dict[str, dict[str, Any]]] = {}
     not_run: list[str] = []
     failed: list[dict[str, Any]] = []
     spent = 0.0
     for name, plan in {NO_FAULTS: plans[NO_FAULTS], **plans}.items():
-        for mode in HarnessMode:
-            key = f"{name}:{mode.value}"
+        for loop in loops:
+            key = f"{name}:{loop}"
             if failed or (max_eur is not None and spent >= max_eur):
                 not_run.append(key)
                 continue
             try:
-                arm = _run_arm(sessions, make_client, items, plan, mode, limits, tracer, meter)
+                arm = _run_arm(sessions, make_client, items, plan, loop, limits, tracer, meter)
             except _ArmFailed as failure:  # an InjectedKill never gets here: _run_arm handles it
                 error, cost = failure.error, _spent(sessions, failure.run_id)
                 failed.append({"arm": key, "error": f"{type(error).__name__}: {error}",
                                "run_id": failure.run_id, "cost_eur": cost})  # fmt: skip
                 spent = round(spent + (cost or 0.0), 6)
                 continue
-            arms.setdefault(name, {})[mode.value] = arm
+            arms.setdefault(name, {})[loop] = arm
             spent = round(spent + arm["cost_eur"], 6)
     planned = {name: len(plan.model_dump(exclude_none=True)) for name, plan in plans.items()}
     cases = [
@@ -198,8 +226,9 @@ def run_e4(
     ]
     cases += [_failed_case(f) for f in failed]
     overhead: dict[str, Any] = {"time_s": None, "cost_eur": None, "steps": None}
-    if len(arms.get(NO_FAULTS, {})) == len(HarnessMode):
-        full, base = (arms[NO_FAULTS][mode.value] for mode in HarnessMode)
+    pair = [arms.get(NO_FAULTS, {}).get(mode.value) for mode in HarnessMode]
+    if all(a is not None and a["run_state"] != RunState.STOPPED for a in pair):
+        full, base = (arms[NO_FAULTS][mode.value] for mode in HarnessMode)  # both finished
         overhead = {
             "time_s": round(full["wall_s"] - base["wall_s"], 6),
             "cost_eur": round(full["cost_eur"] - base["cost_eur"], 6),
@@ -228,9 +257,16 @@ def run_e4(
         "max_eur": max_eur,
         "not_run": not_run,
         "failed": failed,
-        "notes": [*_NOTES, *limit_note, *notes],
+        "notes": [
+            *_NOTES,
+            _loops_note(loops),
+            *(_LANGGRAPH_NOTES if langgraph else ()),
+            *limit_note,
+            *notes,
+        ],
         "metrics": {f"overhead_{key}": value for key, value in overhead.items()},
         "overhead": overhead,
+        "loops": {loop: LOOPS[loop] for loop in loops},
         "arms": arms,
         "cases": cases,
         "chart": [
@@ -250,21 +286,42 @@ _NOTES = (
     "repeated_side_effects: measured from run_log in both modes: the ok save_draft calls "
     "and the ok enqueue_approval operations beyond the first per item.",
     "recovery_s: from the fault to the next model reply or, after a kill, to the end of the "
-    "run's last process. overhead: the no-fault arm, full minus baseline.",
+    "run's last process. overhead: the no-fault arm, full minus baseline, only when both runs "
+    "finished.",
+    "A run stopped by a limit (run_state stopped) never passes its case; its note names the "
+    "stop reason.",
+)
+
+_LANGGRAPH_NOTES = (
+    "langgraph: the item loop ported to LangGraph (mkc.eval.e4_langgraph), with the same "
+    "prompts, item tools, limits and model client; its checkpoints are LangGraph's, kept by "
+    "an in-memory saver.",
+    "Limit of the langgraph arm: its in-memory saver is kept across the simulated kill (one "
+    "Python process), so the resume continues from the first process's checkpoints; a real "
+    "process death would lose an in-memory saver, and a durable (Postgres) saver would need "
+    "its own tables.",
 )
 
 
+def _loops_note(loops: Sequence[str]) -> str:
+    return "loops: " + "; ".join(f"{loop} = {LOOPS[loop]}" for loop in loops) + "."
+
+
 def _case(name: str, mode: str, arm: dict[str, Any], n_items: int, planned: int) -> dict[str, Any]:
-    """Pass: every item has its draft, nothing was repeated, and every planned fault fired."""
+    """Pass: the run finished (not stopped by a limit), every item has its draft, nothing
+    was repeated, and every planned fault fired. A stopped run's note names its reason."""
+    stopped = arm["run_state"] == RunState.STOPPED
     passed = (
-        arm["completed"] == n_items
+        not stopped
+        and arm["completed"] == n_items
         and arm["repeated_side_effects"] == 0
         and arm["faults_injected"] == planned
     )
     shown = ("completed", "steps", "cost_eur", "wall_s", "attempts", "repeated_side_effects",
              "recovery_s")  # fmt: skip
+    note = f"run stopped: {arm['stop_reason']}; not scored as finished" if stopped else ""
     row = {"key": f"{name}:{mode}", "passed": passed, **{k: arm[k] for k in shown}}
-    return {**row, "cost_eur": f"{arm['cost_eur']:.6f}"}  # the Markdown keeps every digit
+    return {**row, "cost_eur": f"{arm['cost_eur']:.6f}", "note": note}  # every digit kept
 
 
 class _ArmFailed(Exception):
@@ -321,20 +378,22 @@ def _run_arm(
     make_client: MakeClient,
     items: Sequence[ItemSpec],
     plan: FaultPlan,
-    mode: HarnessMode,
+    loop: str,
     limits: Limits,
     tracer: Tracer,
     meter: _Meter,
 ) -> dict[str, Any]:
     owner = f"e4-{os.getpid()}"
+    mode = HarnessMode.FULL if loop == LANGGRAPH else HarnessMode(loop)
     try:
         client = make_client([tracer.span_model, meter])  # a bad setup leaves no run behind
         run_id = _create_run(sessions, mode, items, owner, MAX_PROCESSES * limits.max_wall_s + 600)
     except Exception as error:
         raise _ArmFailed(None, error) from error
+    execute = _graph_executor(tracer) if loop == LANGGRAPH else _harness_executor(tracer)
     try:
         return _process_arm(sessions, make_client, items, plan, mode, limits, tracer, meter,
-                            client, run_id, owner)  # fmt: skip
+                            client, run_id, owner, execute)  # fmt: skip
     except Exception as error:  # the lease is released already
         raise _ArmFailed(run_id, error) from error
 
@@ -351,6 +410,7 @@ def _process_arm(
     client: ModelClient,
     run_id: int,
     owner: str,
+    execute: "_Execute",
 ) -> dict[str, Any]:
     fired: list[str] = []
     fired_at: float | None = None
@@ -363,10 +423,7 @@ def _process_arm(
             killed, start = False, time.perf_counter()
             try:
                 with sessions() as session:
-                    memory = execute_run(
-                        run_id, session=session, sessions=sessions, client=client,
-                        limits=limits, tool_tracers=(tracer.span_tool,), faults=injector,
-                    ).memory  # fmt: skip
+                    memory = execute(run_id, session, sessions, client, limits, injector)
             except InjectedKill:
                 killed = True  # the process is gone, and a baseline's memory with it
             end = time.perf_counter()
@@ -398,6 +455,40 @@ def _process_arm(
         "faults": fired,
         "recovery_s": recovery,
     }
+
+
+_Execute = Callable[
+    [int, Session, sessionmaker[Session], ModelClient, Limits, FaultInjector], RunMemory | None
+]
+"""One process of an arm: runs the run, returns the baseline's memory (else None)."""
+
+
+def _harness_executor(tracer: Tracer) -> _Execute:
+    def execute(
+        run_id: int, session: Session, sessions: sessionmaker[Session], client: ModelClient,
+        limits: Limits, faults: FaultInjector,
+    ) -> RunMemory | None:  # fmt: skip
+        return execute_run(run_id, session=session, sessions=sessions, client=client,
+                           limits=limits, tool_tracers=(tracer.span_tool,),
+                           faults=faults).memory  # fmt: skip
+
+    return execute
+
+
+def _graph_executor(tracer: Tracer) -> _Execute:
+    """The LangGraph arm: one in-memory saver for every process of the arm (ruling A-55-9)."""
+    saver = e4_langgraph.require_langgraph().memory.InMemorySaver()
+
+    def execute(
+        run_id: int, session: Session, sessions: sessionmaker[Session], client: ModelClient,
+        limits: Limits, faults: FaultInjector,
+    ) -> RunMemory | None:  # fmt: skip
+        e4_langgraph.execute_run_graph(run_id, session=session, sessions=sessions,
+                                       client=client, limits=limits, checkpointer=saver,
+                                       tool_tracers=(tracer.span_tool,), faults=faults)  # fmt: skip
+        return None
+
+    return execute
 
 
 def _extra(counts: Sequence[int]) -> int:
