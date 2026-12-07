@@ -1,6 +1,6 @@
 # Lane H: Safeguards
 
-**Last updated:** 07.12.2026, 10:04
+**Last updated:** 07.12.2026, 10:16
 
 Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only lane H's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-548` (`#548`), the G-17 follow-ups from PR #539 (rows 249 (5) and 250 (4)). `#548` is In progress and assigned to `qamran`. The test agent's red tests are committed, red head `38afd8f` ("Red tests (MKC-548, test agent)" below). No mutation pass (ruling H-16-4). Code and docs are done ("As built (MKC-548, development agent)" below; a fail-open found after `3ebbcf9` was fixed red-first in `de64f15` and `dd114a7`); ready for the gate when the coordinator grants lane H the slot.
+- `MKC-548` (`#548`), the G-17 follow-ups from PR #539 (rows 249 (5) and 250 (4)). `#548` is In progress and assigned to `qamran`. The test agent's red tests are committed, red head `38afd8f` ("Red tests (MKC-548, test agent)" below). No mutation pass (ruling H-16-4). Code and docs are done ("As built (MKC-548, development agent)" below; a fail-open found after `3ebbcf9` was fixed red-first in `de64f15` and `dd114a7`); the coordinator granted lane H the gate slot at 10:16 (`main` still `2699504`, no merge needed); the docs-fresh pass is done (row 270 names the `unread` node that starts with an indicator; the backlog entry has an "As built" line). Next: the gate, the push and the PR.
 - `MKC-35` (`#35`) is done: PR #518 was merged on 06.12.2026 at 18:31 (merge commit `053c821`, GitHub `mergedAt` 17:31:58Z). Its record is under "Done: MKC-35 (PR #518)" below.
 - `MKC-486` (`#486`) is done: PR #503 was merged on 06.12.2026 at 09:10 (merge commit `64a81bb`, GitHub `mergedAt` 08:10:26Z). Its record is under "Done: MKC-486 (PR #503)" below.
 - `MKC-437` (`#437`) is done: PR #468 was merged on 04.12.2026 at 20:28 (merge commit `6ef9973`). Its record is under "Done: MKC-437 (PR #468)" below.
@@ -69,7 +69,7 @@ Lane rulings:
 - Docs: rows 270 (scalars, H-16-1, H-16-5, H-16-7) and 271 (tags, fail closed, H-16-2) appended at the end of design section 18, 272 marked not used; rows 249 (5) and 250 (4) point to them (before their test lists); the runbook's "CI eval gate (MKC-35)" section has the scope 3 line ("Other PRs that touch `ci.yml`"); the backlog has a `### MKC-548` entry before "Coverage check" (it had none) with the issue's criteria, the rulings and the sub-issues; the script's docstring names MKC-548. `test_docs_548.py` with `test_docs_520.py`: "11 passed in 0.16s"; markdownlint on the four changed docs: "Summary: 0 error(s)".
 - Commits over 200 lines (disclose in the PR body; `git show --stat`): `4995752` (red tests, 233 insertions, 2 deletions) and `7220397` (the reader, 258 insertions and 23 deletions with this file).
 - Row 270 now says how a next-line value and a flow plain scalar go on, and that a node with no owner is refused; the claim "never passes a key" is gone from the row and the reader's docstring (the probes' counts are above). `test_docs_548.py` with `test_docs_520.py`: "11 passed in 0.14s"; markdownlint on the design doc and this file: "Summary: 0 error(s)".
-- State: code and docs done, no mutation pass (H-16-4). Ready for the gate; the development agent does not run it or push until the coordinator grants lane H the gate slot.
+- State: code and docs done, no mutation pass (H-16-4). The coordinator granted lane H the gate slot at 10:16.
 - Fail-open found after `3ebbcf9` (a review of the reader, checked with PyYAML): a plain value that starts on the line after its key (`name:` then `Eval` then `'gate`) or goes on over a line inside a flow (`{A: b` then `'c}`) has a stray quote on its continuation line; the reader took that line as structure, opened a quoted scalar at the quote and closed it on the next real quoted key, so `'if': false` after it was not refused. Red tests in `backend/tests/test_workflow_checks_548_dev.py`: "4 failed, 20 passed in 3.02s" (the gate-step and top-level refusals, and two accept cases: a next-line plain value with `? c *d &e !f`, a flow plain value over two lines with `*c 'd`; the flow refusal passes already as the stray quote never closes there, kept as a guard). Fix: `_nodes` returns the column still waiting for a node at a line's end (a key, a dash, `?`, a colon or a property), and a node that is no key at the next line's start takes it as its owner; `_flow` carries a plain scalar that reaches a line's end over to the next line. Probes after the fix (scratchpad, not committed): the differential run on the three workflows with lines that open a quote under an empty value added to its pool: "tried 15000, valid 1464, fail-open 0, over-refused 0"; a focused run of short documents built from `a:`, a lone dash, `a: &x`, `? a`, flow openers and stray quotes, `*f`, `}`: "valid 8305 fail-open 0 unread-on-valid 4368" (every `unread` one a document that is one scalar).
 
 ### Red tests (MKC-548, test agent)
@@ -526,10 +526,12 @@ The test agent's three questions are answered (rulings above). Candidates for fo
 
 ## Next steps
 
-1. MKC-548: the development agent builds H-16-1 and H-16-2 in `scripts/check_workflows.py` until the red tests at `38afd8f` are green (no mutation pass), updates rows 249, 250 and 270 on, the runbook line (H-16-3) and the backlog entry, and reports "ready for gate". The coordinator answers the one-line plain glob question ("Red tests (MKC-548, test agent)").
+1. MKC-548: the development agent runs `bash scripts/pre_pr.sh` once on this head, checks the PR body with `python scripts/pr_docs_report.py --body <file>`, pushes, opens the PR (assigned to `qamran`) and moves `#548`, `#567` and `#568` to `Testing`; then one lane-file commit records the push, the PR's `createdAt`, `Testing` and the gate's pytest line, the docs-only gate on it, the push and `python scripts/pr_docs_report.py --pr <n>`.
+2. Then the coordinator's docs-drift pass and the review.
 
 ## Recent log
 
+- **07.12.2026 10:16** Development agent (MKC-548): the coordinator granted the gate slot. Docs-fresh pass: row 270 (3) now names the `unread` node that starts with `,`, `]`, `}`, `%`, `@` or a backtick (as `UNREAD_YAML` does); the backlog's MKC-548 entry has an "As built" line; this file's next steps name the gate. Not pushed.
 - **07.12.2026 09:26** Test agent (MKC-548): red head `38afd8f` recorded; at it, the three files: "68 failed, 110 passed in 13.31s"; the 17 other workflow-check files: "281 passed in 11.85s". Not pushed.
 - **07.12.2026 09:25** Test agent (MKC-548): red case for a bare `! needs:` tag and green guards for what G-17 accepts outside blocks today, in `test_workflow_checks_548.py`: "65 failed, 24 passed in 7.49s". Lane file: 17 other workflow-check files (not 14), the r2 helper edits the `backend` job's `defaults`, no code span with a trailing space (MD038). Not pushed.
 - **07.12.2026 09:21** Test agent (MKC-548): red head `34660b6` recorded; at it, the three files: "67 failed, 99 passed in 12.25s"; the 17 other workflow-check files: "281 passed in 10.33s". Not pushed.

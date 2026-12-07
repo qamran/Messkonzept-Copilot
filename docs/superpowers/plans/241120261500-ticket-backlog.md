@@ -1507,6 +1507,7 @@ Coordinator tickets that change how the agents work, not the product.
 - **Interfaces:** `scripts/check_workflows.py` (`_YamlReader`, `_unread_yaml_problems`), design rows 249 and 250 (amended) and 270–271 (272 not used), the runbook's "CI eval gate (MKC-35)" section.
 - **Test:** red first: `backend/tests/test_workflow_checks_548.py`, `backend/tests/test_workflow_checks_548_refuse.py`, `backend/tests/test_workflow_checks_548_boundary.py`, `backend/tests/test_workflow_checks_548_dev.py`, `backend/tests/test_docs_548.py`.
 - **Sub-issues:** MKC-548.1 (#567, no scalar value read as keys), MKC-548.2 (#568, tagged keys and the runbook line).
+- **As built (decisions 270, 271):** `_YamlReader` skips the text of every scalar (block, quoted, plain, with continuation lines) and refuses, outside it, a quoted key, a `?` key or a flow collection as a key, an anchor or alias, a tag on any node, and text it can't read; no workflow file changed; no mutation pass (H-16-4).
 - **Success criteria:**
   - [ ] Each item in scope 1 is accepted inside a `run:` script, or is listed with a reason in row 250.
   - [ ] Every form that R2-1 and F1–F4 refuse is still refused.
