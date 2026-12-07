@@ -1,6 +1,6 @@
 # Lane F: Catalogue, comparison view, public demo and eval report page
 
-**Last updated:** 07.12.2026, 09:35
+**Last updated:** 07.12.2026, 09:37
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Tim
 
 ### MKC-536 (`#536`, eval report page follow-ups)
 
-- **State:** `In progress`, assigned to `qamran`; sub-issues `#557` to `#560` `In progress`. Red tests by the test agent: red head `ea40e6a` (`python scripts/commit_report.py origin/main`: `ea40e6a 385 lines`, the only commit over 200 lines, to disclose in the PR body). The development agent's red tests for F-16-4 and F-16-6 (`8e6faea`), the build (`dcd37ff` to `37a5995`) and the docs (`c4a4ba2`): ready for mutation. Not pushed; no gate run yet. Next: the test agent's mutation pass (about 15 mutants, F-16-3).
+- **State:** `In progress`, assigned to `qamran`; sub-issues `#557` to `#560` `In progress`. Red tests by the test agent: red head `ea40e6a` (`python scripts/commit_report.py origin/main`: `ea40e6a 385 lines`, the only commit over 200 lines, to disclose in the PR body). The development agent's red tests for F-16-4 and F-16-6 (`8e6faea`), the build (`dcd37ff` to `37a5995`) the docs (`c4a4ba2`) and a guard test with row 264's wording (this commit): ready for mutation. Not pushed; no gate run yet. Next: the test agent's mutation pass (about 15 mutants, F-16-3).
 - **Scope (the issue, PR #531 review notes 1 and 4, ruling F10; the issue comment, PR #533 review note 4):** (1) regressions against the previous run and a link to the improvement log `eval/iterations.md` (decision 55); (2) a "Model mode" row (scripted, replay, live), so the committed E4 report (scripted, `openrouter:a/cheap`) does not read like a provider run; (3) E3's metrics (nested per operator) and E6's rows (no `metrics`, rows in `cases`) in their real shape, not "Metrics none"; (4) a committed `e7_embed` report (MKC-58) is shown. Interfaces: `frontend/src/lib/evalReports.ts`, `frontend/src/pages/EvalReportsPage.tsx`. Test: vitest, red first for each item.
 
 #### Coordinator rulings (lane brief MKC-536, 07.12.2026)
@@ -107,7 +107,7 @@ The ticket's four items are separable (each its own row or region and its own he
 
 #### Red tests for rulings F-16-4 and F-16-6 (development agent, MKC-536)
 
-- `frontend/src/pages/EvalReportsPage.rulings536.test.tsx` (8): F-16-4: "Model mode not recorded" for no mode field (E1), for null `model_mode` and `mode`, and for a mode that is not text; `mode` when `model_mode` is null; `record` as written. F-16-6: a report of another split is never the previous run ("No previous report" naming the `test` split); dev, test, dev compares the two dev reports; E4 (split `n/a`) says "No previous report" with no split named. A new file: the test agent's files stay unchanged.
+- `frontend/src/pages/EvalReportsPage.rulings536.test.tsx` (8, then 9): F-16-4: "Model mode not recorded" for no mode field (E1), for null `model_mode` and `mode`, and for a mode that is not text; `mode` when `model_mode` is null; `record` as written. F-16-6: a report of another split is never the previous run ("No previous report" naming the `test` split); dev, test, dev compares the two dev reports; E4 (split `n/a`) says "No previous report" with no split named. Added after the build (a guard, green on `37a5995`): a key that passed before and now has no `passed` field is listed. A new file: the test agent's files stay unchanged.
 - Red run (`npx vitest run src/pages/EvalReportsPage.rulings536.test.tsx`): `Tests  8 failed (8)`: no "Model mode" and no "Regressions" row yet.
 
 #### Built (development agent, MKC-536)
@@ -115,7 +115,7 @@ The ticket's four items are separable (each its own row or region and its own he
 - MKC-536.4 (`#560`, F-16-7): `e7_embed` in the list of suites shown only with a report, after E7; `heading()` heads a suite without a number by its name alone ("Embedding comparison"), so the `^E7\b` lookups stay unambiguous.
 - MKC-536.2 (`#558`, F-16-4): `modelMode(report)` in the loader: `model_mode`, else `mode`, when it is non-empty text; otherwise null, shown as "Model mode not recorded". A "Model mode" row after the models.
 - MKC-536.3 (`#559`): `operatorMetrics(metrics)` (E3: per operator its scalars, a nested object such as `judge` as `judge.<score>`, null as `n/a`, lists left out) and `caseRows(report)` (E6: key, status, accuracy, `n/a` for null; cases without a text key skipped). The page's `Metrics` picks by suite: E6 its cases as `li` rows, E3 its operators, every other suite its scalar metrics as before (nested values still hidden, MKC-42).
-- MKC-536.1 (`#557`, F-16-5, F-16-6): `previousReport(reports, latest)` (the newest report strictly older than the suite's latest, of the same suite and split) and `regressions(previous, current)` (keys that passed before and are present but not passing now, in the order of the current report, as `mkc.eval.report.regressions`; cases without a text key skipped). A "Regressions" row: "against `file`: `keys`" or "none"; without a previous report "No previous report of the `split` split.", or "No previous report." when the split is `n/a`. One "Improvement log" link in the page's intro to `eval/iterations.md` on `main` on GitHub.
+- MKC-536.1 (`#557`, F-16-5, F-16-6): `previousReport(reports, latest)` (the newest report strictly older than the suite's latest, of the same suite and split) and `regressions(previous, current)` (keys that passed before and are present but not passing now, in the order of the current report, as `mkc.eval.report.regressions`; a case now without `passed` counts as not passing; cases without a text key skipped). A "Regressions" row: "against `file`: `keys`" or "none"; without a previous report "No previous report of the `split` split.", or "No previous report." when the split is `n/a`. One "Improvement log" link in the page's intro to `eval/iterations.md` on `main` on GitHub.
 - Docs: design rows 264 (regressions and the log link), 265 (the model mode) and 266 (E3 and E6 shapes, `e7_embed`), all three used, appended at the end of section 18; feature 60 points at them; the backlog's MKC-536 entry (the issue comment's item 4, rulings F-16-4 to F-16-7, sub-issues, "As built"); the runbook's "Eval report page" section (model mode, regressions, shapes, `e7_embed` in the listed suites). No ADR names the page, so none changes. No test agent test changed.
 
 ## MKC-42 history (merged, PR #531)
@@ -593,6 +593,7 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Recent log
 
+- **07.12.2026 09:37** Development agent (MKC-536): a guard test (a key that passed before and now has no `passed` field is a regression); row 264 says so, row 266 amends decision 235; sub-issue `#559` names `caseRows(report)`. The seven report test files: `Test Files  7 passed (7)`, `Tests  72 passed (72)`; `npm run typecheck`, `npx eslint .` and `npm run build` exit 0.
 - **07.12.2026 09:35** Development agent (MKC-536): ready for mutation. The seven report test files: `Test Files  7 passed (7)`, `Tests  71 passed (71)`; full `npx vitest run --testTimeout=60000`: `Test Files  122 passed (122)`, `Tests  726 passed (726)`; `npm run typecheck`, `npx eslint .` and `npm run build` exit 0; markdownlint on the four touched docs: `Summary: 0 error(s)`. No test agent test changed.
 - **07.12.2026 09:33** Development agent (MKC-536): decisions 264 to 266, the backlog's MKC-536 entry and the runbook's eval report page section.
 - **07.12.2026 09:30** Development agent (MKC-536): regressions against the previous run of the same split and the improvement-log link (MKC-536.1) (`Tests  71 passed (71)` on the seven report test files).

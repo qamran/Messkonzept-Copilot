@@ -81,6 +81,15 @@ describe('EvalReportsPage: the previous run is of the same split (ruling F-16-6)
     expect(regressions).not.toContain('031220260900-e1.json')
   })
 
+  it('lists a key that passed before and now has no passed field (no result is not a pass)', () => {
+    const previous = variant(E1, '011220262233-e1.json', { cases: [pass('stromnetz-berlin:1'), pass('stromnetz-berlin:2')] })
+    const current = variant(E1, '041220261000-e1.json', { cases: [{ key: 'stromnetz-berlin:1' }, pass('stromnetz-berlin:2')] })
+    show(previous, current)
+    const regressions = row(region('E1'), 'Regressions')
+    expect(regressions).toContain('stromnetz-berlin:1')
+    expect(regressions).not.toContain('stromnetz-berlin:2')
+  })
+
   it('names no split for a report whose split is n/a (E4)', () => {
     show(E4)
     expect(row(region('E4'), 'Regressions')).toMatch(/^Regressions\s*No previous report\.?$/)
