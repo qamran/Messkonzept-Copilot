@@ -66,6 +66,10 @@
   own indent are refused in the job, since the step reader can't read them; and anywhere in
   `ci.yml` (G-17) a quoted mapping key (also after `{` or `,`), a `? ` complex key and any
   anchor or alias are refused, since a top-level `defaults` or an alias can reach the job.
+  MKC-548 (decisions 270, 271): G-17 reads the YAML structure (`_YamlReader`, standard
+  library only), so the text of a scalar (a `run: |` script, a plain `run: ls *tmp`, a
+  quoted value) is never read as keys; a tag on any node outside a scalar is refused too
+  (fail closed: how GitHub reads a tagged key is not tested).
 - MKC-60 (decision 229): `.github/workflows/restore-test.yml`, the monthly restore test,
   exists and is the one other workflow that may read a secret, and only
   `MKC_BACKUP_READ_URL`, written `${{ secrets.MKC_BACKUP_READ_URL }}` as the value of a key
@@ -80,7 +84,8 @@
   MKC-520 (decision 249): that step's `run:` is exactly `bash scripts/restore_test.sh`, with
   no continuation line (no `exit 0`, `| cat` or a second command using the read link); no
   `shell:` override anywhere in the file, no step layout the reader can't read (G-14), and
-  no quoted mapping key, `? ` complex key, anchor or alias anywhere in the file (G-17); the
+  no quoted mapping key, `? ` complex key, anchor, alias or tag outside a scalar's text
+  anywhere in the file (G-17, read from the YAML structure since MKC-548); the
   cron fires every month (rulings G-8, G-9): one number each for the
   minute (0-59), the hour (0-23) and the day of the month (1-28), the month `*` or `1-12`,
   the weekday `*`, with no continuation line (G-15).
@@ -187,13 +192,20 @@ TOP_DEFAULTS = re.compile(r"^defaults:([^\n]*)\n((?:[ \t]+[^\n]*\n|[ \t]*\n)*)",
 # MKC-520 (ruling G-13): the gate step's whole command, nothing before or after it.
 GATE_COMMAND = 'uv run mkc eval gate --base origin/main --event "$GITHUB_EVENT_PATH"'
 # YAML spellings the text reader can't see (ruling G-17), refused anywhere in `ci.yml` and
-# `restore-test.yml`: a quoted mapping key (`"shell":`, `'needs':`) at a line's start, after
-# `- ` or `? `, or after `{` or `,` in a flow mapping (a colon inside a quoted value is not a
-# key); a `? ` complex-key line; an anchor (`&name`) or an alias (`*name`).
-QUOTED_KEY = re.compile(
-    r"""(?:^[ \t]*(?:[-?][ \t]+)?|[{,][ \t]*)(["'])[^"'\n]*\1[ \t]*:""", re.MULTILINE)
-COMPLEX_KEY = re.compile(r"^[ \t]*(?:-[ \t]+)?\?(?:[ \t]|$)", re.MULTILINE)
-ANCHOR_OR_ALIAS = re.compile(r"(?:^|[ \t\[{,])[&*][A-Za-z0-9_][A-Za-z0-9_.-]*", re.MULTILINE)
+# `restore-test.yml` outside a scalar's text (MKC-548, rulings H-16-1, H-16-2, H-16-5).
+# `_YamlReader` names each one it finds by its kind.
+UNREAD_YAML = {
+    "quoted": "no quoted key ('\"shell\":', also after '{' or ','): the check reads plain keys "
+              "only",
+    "complex": "no '? ' complex key (nor a flow collection as a key): the check reads plain "
+               "'key:' lines only",
+    "anchor": "no YAML anchor ('&name') or alias ('*name'): the check reads each key where it "
+              "is written",
+    "tag": "no YAML tag ('!!str needs:', '!x', '!'): the check reads untagged keys only, and "
+           "how GitHub reads a tagged key is not tested (fail closed)",
+    "unread": "YAML the check can't read (an unclosed quote or bracket, a directive, a tab "
+              "indent, or a node starting with ',', ']', '}', '%', '@' or '`')",
+}
 # Layouts the step reader does not read (ruling G-14), so they fail closed: two or more
 # spaces after a step's dash, a flow-style step (`- {run: ...}`), steps at the `steps:`
 # key's own indent, a flow-style `steps: [...]`.
@@ -291,7 +303,8 @@ def restore_problems(root: Path = ROOT) -> list[str]:
     path = root / RESTORE
     if not path.is_file():
         return [f"{rel}: file missing (the monthly restore test, MKC-60)"]
-    text = _strip_comments(path.read_text(encoding="utf-8"))
+    raw = path.read_text(encoding="utf-8")
+    text = _strip_comments(raw)
     found = [f"{rel}: {p}" for p in _restore_trigger_problems(text)]
     found += [f"{rel}: {p}" for p in _restore_secret_problems(text)]
     in_jobs = sum(len(SECRETS.findall(job_text(text, job))) for job in ci_jobs(text))
@@ -300,7 +313,7 @@ def restore_problems(root: Path = ROOT) -> list[str]:
                      "not in the workflow's top-level env")
     if re.search(r"\bcontinue-on-error\b", text):
         found.append(f"{rel}: no 'continue-on-error': a failed restore must fail the run")
-    found += [f"{rel}: {p}" for p in _unread_yaml_problems(text)]
+    found += [f"{rel}: {p}" for p in _unread_yaml_problems(raw)]
     if SHELL_KEY.search(text):
         found.append(f"{rel}: no 'shell:' override (step, job or workflow 'defaults'): "
                      f"{RESTORE_SCRIPT} runs in GitHub's default 'bash -e'")
@@ -448,17 +461,235 @@ def _layout_problems(text: str) -> list[str]:
 
 
 def _unread_yaml_problems(text: str) -> list[str]:
-    """YAML spellings a text rule can't see, refused in the whole file (ruling G-17)."""
-    found = []
-    if QUOTED_KEY.search(text):
-        found.append("no quoted key ('\"shell\":', also after '{' or ','): the check reads "
-                     "plain keys only")
-    if COMPLEX_KEY.search(text):
-        found.append("no '? ' complex key: the check reads plain 'key:' lines only")
-    if ANCHOR_OR_ALIAS.search(text):
-        found.append("no YAML anchor ('&name') or alias ('*name'): the check reads each key "
-                     "where it is written")
-    return found
+    """YAML spellings a text rule can't see, refused in the whole file (ruling G-17).
+
+    Read from the YAML structure (MKC-548): the text of a scalar (a `run: |` script, a plain
+    `run: ls *tmp`, a quoted value) is never read as keys. Pass the file's raw text.
+    """
+    kinds = _YamlReader(text).read()
+    return [message for kind, message in UNREAD_YAML.items() if kind in kinds]
+
+
+TOKEN_KINDS = {"!": "tag", "&": "anchor", "*": "anchor"}
+
+
+class _YamlReader:
+    """A workflow's YAML structure, read with the standard library (MKC-548).
+
+    It walks the text as YAML does and skips the text of every scalar: a block scalar's lines
+    (`|`, `>`, with their indicators), a quoted scalar (over several lines too) and a plain
+    scalar (with its deeper continuation lines). In what is left, the structure, it notes the
+    spellings the text rules can't see (the kinds of `UNREAD_YAML`): a quoted key, a `? ` key
+    or a flow collection as a key, an anchor or alias, a tag on any node, and text it can't
+    read. A block or plain scalar ends at the first line not deeper than the column of its
+    key (after a `- `, the key's column, not the dash's). When in doubt it reads a line as
+    structure, so a mistake refuses text; it never passes a key.
+    """
+
+    def __init__(self, text: str) -> None:
+        self.lines = text.splitlines()
+        self.found: set[str] = set()
+
+    def read(self) -> set[str]:
+        number = 0
+        while number < len(self.lines):
+            line = self.lines[number]
+            content = line.lstrip(" ")
+            if not content.strip() or content.startswith("#"):
+                number += 1
+            elif content.startswith("\t"):
+                self.found.add("unread")
+                number += 1
+            elif re.match(r"(?:---|\.\.\.)(?:[ \t]|$)", line):
+                number = self._nodes(number, 3, -1)
+            else:
+                indent = len(line) - len(content)
+                number = self._nodes(number, indent, indent)
+        return self.found
+
+    def _nodes(self, number: int, col: int, owner: int) -> int:
+        """Read the nodes of one block line from `col` on; return the next line to read.
+
+        `owner` is the column of the key or indicator that owns the next node: its block or
+        plain scalar goes on over the lines deeper than that column.
+        """
+        in_value = False
+        while True:
+            line = self.lines[number]
+            col = _skip_blanks(line, col)
+            if col >= len(line) or line[col] == "#":
+                return number + 1
+            char, after = line[col], line[col + 1:col + 2]
+            if char in "-?:" and after in ("", " ", "\t"):
+                if char == "?":
+                    self.found.add("complex")
+                owner, col, in_value = col, col + 1, False
+            elif char in TOKEN_KINDS:
+                self.found.add(TOKEN_KINDS[char])
+                col = _token_end(line, col, flow=False)
+            elif char in "|>":
+                return self._block_scalar(number, col, owner)
+            elif char in "\"'[{":
+                start = number
+                end = self._quoted(number, col) if char in "\"'" else self._flow(number, col)
+                if end is None:
+                    return len(self.lines)
+                number, end_col = end
+                line = self.lines[number]
+                colon = _skip_blanks(line, end_col)
+                if line[colon:colon + 1] == ":":
+                    self.found.add("quoted" if char in "\"'" else "complex")
+                    owner = col if number == start else owner
+                    end_col, in_value = colon + 1, True
+                col = end_col
+            elif char in ",]}%@`":
+                self.found.add("unread")
+                return number + 1
+            else:
+                end, key = _plain_end(line, col, in_value)
+                if key:
+                    owner, col, in_value = col, end + 1, True
+                elif end < len(line):
+                    return number + 1
+                else:
+                    return self._continued(number + 1, owner)
+
+    def _block_scalar(self, number: int, col: int, owner: int) -> int:
+        """Skip a block scalar's lines; return the first line after it."""
+        header = re.match(r"[|>]([1-9+-]*)(?:[ \t]+#.*|[ \t]*)$", self.lines[number][col:])
+        if not header:
+            self.found.add("unread")
+            return number + 1
+        digits = [d for d in header.group(1) if d.isdigit()]
+        indent = owner + int(digits[0]) if digits else None
+        number += 1
+        while number < len(self.lines):
+            line = self.lines[number]
+            content = line.lstrip(" ")
+            if content.strip():
+                deep = len(line) - len(content)
+                if indent is None:
+                    if deep <= owner:
+                        return number
+                    indent = deep
+                if deep < indent:
+                    return number
+            number += 1
+        return number
+
+    def _continued(self, number: int, owner: int) -> int:
+        """Skip a plain scalar's deeper continuation lines; return the first line after."""
+        while number < len(self.lines):
+            line = self.lines[number]
+            content = line.lstrip(" ")
+            if content.strip():
+                if len(line) - len(content) <= owner or content.startswith("#"):
+                    return number
+                if re.search(r"[ \t]#", content):
+                    return number + 1
+            number += 1
+        return number
+
+    def _quoted(self, number: int, col: int) -> tuple[int, int] | None:
+        """The line and column after the quoted scalar at `col`; None when it never closes."""
+        quote, col = self.lines[number][col], col + 1
+        while number < len(self.lines):
+            line = self.lines[number]
+            while col < len(line):
+                escaped = line[col] == "\\" if quote == '"' else line.startswith("''", col)
+                if escaped:
+                    col += 2
+                elif line[col] == quote:
+                    return number, col + 1
+                else:
+                    col += 1
+            number, col = number + 1, 0
+        self.found.add("unread")
+        return None
+
+    def _flow(self, number: int, col: int) -> tuple[int, int] | None:
+        """The line and column after the flow collection at `col`; None when it never closes."""
+        depth = 0
+        while number < len(self.lines):
+            line = self.lines[number]
+            while col < len(line):
+                char, after = line[col], line[col + 1:col + 2]
+                if char in " \t,":
+                    col += 1
+                elif char == "#" and (col == 0 or line[col - 1] in " \t"):
+                    break
+                elif char in "[{]}":
+                    depth, col = depth + (1 if char in "[{" else -1), col + 1
+                    if depth == 0:
+                        return number, col
+                elif char in "?:" and (after == "" or after in " \t,[]{}"):
+                    if char == "?":
+                        self.found.add("complex")
+                    col += 1
+                elif char in TOKEN_KINDS:
+                    self.found.add(TOKEN_KINDS[char])
+                    col = _token_end(line, col, flow=True)
+                elif char in "\"'":
+                    end = self._quoted(number, col)
+                    if end is None:
+                        return None
+                    number, col = end
+                    line = self.lines[number]
+                    colon = _skip_blanks(line, col)
+                    if line[colon:colon + 1] == ":":
+                        self.found.add("quoted")
+                elif char in "|>%@`":
+                    self.found.add("unread")
+                    col += 1
+                else:
+                    col = _flow_plain_end(line, col)
+            number, col = number + 1, 0
+        self.found.add("unread")
+        return None
+
+
+def _skip_blanks(line: str, col: int) -> int:
+    while col < len(line) and line[col] in " \t":
+        col += 1
+    return col
+
+
+def _token_end(line: str, col: int, flow: bool) -> int:
+    """Where a tag, anchor or alias token ends (a verbatim tag `!<...>` at its `>`)."""
+    if line.startswith("!<", col):
+        close = line.find(">", col)
+        return len(line) if close == -1 else close + 1
+    stops = " \t,[]{}" if flow else " \t"
+    col += 1
+    while col < len(line) and line[col] not in stops:
+        col += 1
+    return col
+
+
+def _plain_end(line: str, col: int, in_value: bool) -> tuple[int, bool]:
+    """Where a plain scalar in a block line ends, and whether it is a key (`key: `).
+
+    A value (after `key: `) runs to a comment or the line's end: no scalar value is read as
+    a key (ruling H-16-5).
+    """
+    for index in range(col + 1, len(line)):
+        char = line[index]
+        if char == "#" and line[index - 1] in " \t":
+            return index, False
+        if char == ":" and not in_value and line[index + 1:index + 2] in ("", " ", "\t"):
+            return index, True
+    return len(line), False
+
+
+def _flow_plain_end(line: str, col: int) -> int:
+    """Where a plain scalar inside a flow collection ends."""
+    for index in range(col + 1, len(line)):
+        char, after = line[index], line[index + 1:index + 2]
+        if char in ",[]{}" or (char == "#" and line[index - 1] in " \t"):
+            return index
+        if char == ":" and (after == "" or after in " \t,[]{}"):
+            return index
+    return len(line)
 
 
 def _removes_download(step: str) -> bool:
@@ -727,7 +958,7 @@ def eval_gate_problems(text: str) -> list[str]:
         return found
     where = f"{CI.as_posix()}: job '{EVAL_GATE}'"
     # The whole file: a top-level `defaults` or an alias elsewhere can reach the gate job.
-    found += [f"{where} (anywhere in the file): {p}" for p in _unread_yaml_problems(code)]
+    found += [f"{where} (anywhere in the file): {p}" for p in _unread_yaml_problems(text)]
     if re.search(r"^    if:", job, re.MULTILINE):
         found.append(f"{where}: must always run (no job-level 'if:'), it is a required check")
     if any(re.search(r"^      (?:- |  )if:", step, re.MULTILINE) for step in _steps(job)):
