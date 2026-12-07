@@ -7,6 +7,8 @@
   (`LAW_SOURCES`); "msbgneu" or "eegx" is no MsbG or EEG source.
 - M27: a transport error's report keeps the error's own text ("connection refused"), not
   only its class.
+- R9 (the short pass on the review round 1 fixes): a URL httpx will not build is an
+  `httpx.InvalidURL`, outside `httpx.HTTPError`; it still names the source.
 """
 
 import httpx
@@ -98,3 +100,30 @@ def test_a_source_belongs_to_a_law_only_by_its_stem_and_a_hyphen(
 
     with Session(corpus_engine) as session:
         assert [stems[i] for i in _reference_ranking(session, query)] == expected
+
+
+# --- review round 1 fixes (rulings D-57-19 and D-57-20), the short pass at `a23301e` -----
+
+
+def test_a_url_httpx_will_not_build_names_the_source_and_sends_nothing() -> None:
+    """R9: a URL that passes the host checks but that httpx refuses to build (a control
+    character in the path) is an `httpx.InvalidURL`, which is no `httpx.HTTPError`; it still
+    becomes a `CorpusFetchError` naming the source."""
+    from mkc.rag.fetch import CorpusFetchError, http_fetcher
+
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, content=b"", headers={"content-type": "text/plain"})
+
+    source = CorpusSource(
+        id="eeg-test", title="EEG § 99 (synthetisch)", source_type=SourceType.LAW,
+        url="https://www.gesetze-im-internet.de/eeg_2014/__9\x00.html", version="2026",
+        licence=LicenceClass.OFFICIAL,
+    )  # fmt: skip
+    fetch = http_fetcher(client=httpx.Client(transport=httpx.MockTransport(handler)))
+    with pytest.raises(CorpusFetchError, match="eeg-test") as error:
+        fetch(source)
+    assert "InvalidURL" in str(error.value)
+    assert seen == []

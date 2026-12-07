@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 05:54
+**Last updated:** 07.12.2026, 05:58
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: red acceptance tests committed (four commits; see "Red tests (MKC-57)": `40 failed, 15 passed`). Development agent: three sub-issues (`#541` to `#543`); built, every red test green, two of the test agent's files changed for ruling D-57-12 (see "Built (MKC-57, development agent)"). Test agent: mutation pass done (29 mutants, 24 killed, 4 by the gap tests, 1 equivalent). The coordinator merged `main` (PR #540) at `017698e` and granted the gate slot. The full gate passed on `41b7aba` (`4954 passed, 10 skipped, 32 deselected, 7 warnings in 837.78s (0:13:57)`). PR #547 opened 07.12.2026 05:27; `#57` and `#541` to `#543` in `Testing`. Next: CI and the review.
+- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: red acceptance tests committed (four commits; see "Red tests (MKC-57)": `40 failed, 15 passed`). Development agent: three sub-issues (`#541` to `#543`); built, every red test green, two of the test agent's files changed for ruling D-57-12 (see "Built (MKC-57, development agent)"). Test agent: mutation pass done (29 mutants, 24 killed, 4 by the gap tests, 1 equivalent). The coordinator merged `main` (PR #540) at `017698e` and granted the gate slot. The full gate passed on `41b7aba` (`4954 passed, 10 skipped, 32 deselected, 7 warnings in 837.78s (0:13:57)`). PR #547 opened 07.12.2026 05:27; `#57` and `#541` to `#543` in `Testing`. Next: CI and the review. Test agent: short mutation pass on the review round 1 fixes at `a23301e` (13 mutants: 11 killed, 1 killed only by a new gap test, 1 equivalent; see "Mutation pass (MKC-57, review round 1 fixes)").
 
 ### Coordinator rulings (lane brief MKC-57, 07.12.2026)
 
@@ -148,6 +148,15 @@ Twenty-nine hand mutants at `29ff6cc` (ruling D-57-7: about 20) on the new logic
 - Gap tests: `backend/tests/rag/test_corpus_57_mutation_gaps.py` (7 tests, green on the built code: `7 passed in 1.79s`). With each of M14, M18, M25 and M27 applied, the set with the gap file fails (`1 failed` each with `-x`). `ruff check`, `ruff format --check` and `mypy` clean on it.
 - All twenty files together: `206 passed in 12.31s`. The test agent's red files at the red head `655cd70`: `test_corpus_57_load.py` and `test_corpus_57_docs.py` unchanged; `test_corpus_57_sources.py` and `test_corpus_57_fetch.py` changed by the development agent for ruling D-57-12 (`eeg-3` dropped; reason recorded under "Built (MKC-57, development agent)", for the PR body).
 - No bug found in the production code.
+
+### Mutation pass (MKC-57, review round 1 fixes)
+
+Thirteen hand mutants at `a23301e` (the coordinator: about 8) on the review round 1 fixes (rulings D-57-18 to D-57-20): `_checked_host` and its use on redirects, the wider `except` in `http_fetcher`, and the two lookarounds of `_PARAGRAPH_REF`. Same method as above. Files run per mutant (all in `tests/rag`): `test_corpus_57_review_fixes.py`, the four red files, `test_corpus_57_rollback.py`, `test_corpus_57_mutation_gaps.py`, `test_reference_law_scope.py`, `test_reference_side.py`, `test_fetch_unit.py`, `test_retriever.py`, `test_retriever_unit.py`. Baseline: `170 passed in 11.02s`.
+
+- Killed (11 by the existing tests): R1 the https check removed; R2 the userinfo check removed; R4 the port check removed; R5 port 8443 allowed; R6 a URL that does not parse not caught (a `ValueError` escapes); R7 a redirect target checked by host only (userinfo or another port followed); R8 the `except` back to `httpx.TransportError` (a decoding error escapes); R10 the lookbehind without `-` ("Alt-EEG § 3" scoped); R11 the lookahead without `-` ("§ 3 EEG-Umlage" scoped); R12 the lookbehind removed; R13 `_fetch` reading the host without `_checked_host`.
+- Survived, then killed by a gap test (1): R9 `httpx.InvalidURL` dropped from the `except` (a URL that passes the host checks but that httpx will not build, a control character in the path, escaped as it is; `InvalidURL` is no `httpx.HTTPError`). Gap test: `test_a_url_httpx_will_not_build_names_the_source_and_sends_nothing` in `backend/tests/rag/test_corpus_57_mutation_gaps.py` (green on the code; the file `8 passed in 1.35s`; with R9 applied `1 failed` with `-x`).
+- Equivalent (1): R3 the `"@" in parts.netloc` clause dropped: with an `@` in the netloc `urlsplit` always gives a username (`''` for `https://@host/`), so the `username is not None` test already refuses it.
+- All twelve files together with the new gap test: `171 passed in 9.14s`. `ruff check`, `ruff format --check` and `mypy` clean on the gap file. No bug found.
 
 ### For the status doc (MKC-57)
 
@@ -853,10 +862,11 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Next steps
 
-1. MKC-57: the test agent's short mutation pass (about 8) on the review round 1 fixes; then the gate (slot after lane A), push, body update, review round 2.
+1. MKC-57: the gate (slot after lane A), push, body update, review round 2.
 
 ## Recent log
 
+- **07.12.2026 05:58** Test agent: MKC-57: short mutation pass on the review round 1 fixes at `a23301e`: 13 mutants, 11 killed by the existing tests, 1 (R9, `httpx.InvalidURL`) by a new gap test, 1 equivalent (R3); twelve files `171 passed in 9.14s`; no bug found. Next: the gate.
 - **07.12.2026 05:54** Development agent: MKC-57: review round 1 fixes built (`8281011` red, `e9b7e24` code, `c7428b1` docs); `tests/rag`: `570 passed, 2 deselected, 4 warnings in 55.66s`; ruff, format and mypy clean. Ready for the test agent's short mutation pass (about 8) on `_checked_host`, the wider `except` in `fetch` and the whole-word lookarounds in `_PARAGRAPH_REF`.
 - **07.12.2026 05:51** Development agent: MKC-57: review round 1 FAIL (PR #547 comment 7472119206; `#57` back to `In progress`); rulings D-57-18 to D-57-21 copied; the old lines listing `eeg-3` as chosen struck. Red tests `backend/tests/rag/test_corpus_57_review_fixes.py` (D-57-18 to D-57-20): `14 failed, 8 passed`. Next: the fixes.
 - **07.12.2026 05:30** Development agent: MKC-57: the coordinator's docs-drift pass on PR #547 found one line: design row 79 lacked the full stop before "Extended by decision 256"; fixed (text only). Next: the docs-only gate, push, body update, `--pr`.
