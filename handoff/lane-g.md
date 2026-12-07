@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 01:13
+**Last updated:** 07.12.2026, 01:16
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -79,6 +79,13 @@ The coordinator's answers to the test agent's questions (07.12.2026):
 - **No sub-issues:** items 1, 2 and 4 are rules in one check script (`scripts/check_workflows.py`) with shared tests, items 3 and 5 are lines in one runbook section and design row 228; none ships or is reviewed alone (the PR body says so).
 - **Development agent's red tests** (`backend/tests/test_workflow_checks_520_dev.py`, for G-6, G-8 and gaps found while building): a workflow-level `defaults: run: shell:` in `ci.yml` (block and flow style) is refused naming `'eval-gate'`; a gate line continued on the next line with `|| true` is refused; the cron (G-8, read as: minute, hour and day one number each, the day 1–28, the month `*` or `1-12`, the weekday `*`) refuses `0 0 29 * *`, `0 0 30 * *`, `0 0 31 * *`, a weekday (`17 5 3 * 1`, `17 5 3 * 1-5`, `17 5 * * 1`), a daily `17 5 * * *`, a month restriction (`17 5 3 2 *`, `17 5 3 1-6 *`), a list or a step (`17 5 1,15 * *`, `*/5 5 3 * *`, `17 */2 3 * *`); `17 5 28 * *`, `0 0 1 1-12 *`, `59 23 3 * *` pass; the script line continued on the next line (`&& curl ...`) is refused; a `shell:` override on the restore step, job `defaults` or workflow `defaults` is refused. Red run (01:11): `19 failed, 4 passed in 1.31s`.
 - **Items 1, 2, 4 built** (`scripts/check_workflows.py`): `_run_command` reads a step's whole `run:` (a block scalar, or a plain scalar with its deeper continuation lines); the restore script step must run exactly `bash scripts/restore_test.sh`; no `shell:` anywhere in `restore-test.yml`; the read link only in the script step's `env:` (not the job's, not another step's); `_monthly_cron_problem` (G-8); the gate job: no `needs:`, no `shell:` (step, job or top-level `defaults`, G-6), no `|` in the gate's command. The old "must not be masked" rule is replaced by the exact-command rule. Run (01:13) on the three MKC-520 files: `6 failed, 59 passed in 3.13s` (the 6 are the docs tests, items 3 and 5, next). `tests/test_workflow_checks_*.py` and `tests/test_restore_test_60*.py`: `260 passed, 7 deselected in 19.41s`. `python scripts/check_workflows.py` exits 0 on the head's workflows.
+- **Items 3 and 5 (docs):** the runbook's "Restore test (monthly, MKC-60)" section gains "When the schedule stops" (GitHub's 60 days, quoted from "Disabling and enabling a workflow", <https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows>, and the REST `state` values from "REST API endpoints for workflows", <https://docs.github.com/en/rest/actions/workflows>, both fetched 07.12.2026; what to watch with `gh workflow list --all`; re-enable with `gh workflow enable restore-test.yml` or **Enable workflow**, then one run by hand); its "What the log shows" line names `restored <n> bytes in <s> s`. Design rows: 249 (restore check, items 1, 2, G-8), 250 (gate job, item 4, G-6, G-7), 251 (the disabled schedule, item 3); notes on 221, 228 ((5) bytes, (6) the disabled schedule) and 229. All three numbers used. Backlog MKC-520 entry: rulings G-6 to G-8 and the rows. Run (01:16) on the three MKC-520 files: `65 passed in 3.49s`. `check_runbook`, `check_handoff`, `check_text_files`, `check_lanes`, `check_secret_hygiene`, `check_agents` exit 0.
+- **The test agent's red tests are unchanged** (`test_workflow_checks_520.py`, `test_docs_520.py` as in `37051936`). The pinned interfaces hold; one addition: a `run: |` block holding only `bash scripts/restore_test.sh` is accepted as the same command.
+
+#### For the status doc (MKC-520)
+
+- `scripts/check_workflows.py` refuses the known false passes of the restore test (exact script command, the read link only in that step's `env:`, no `shell:`, a cron that fires every month) and of the eval gate job (no `needs:`, no `shell:` incl. a workflow-level default, no `|` on the gate's `run:`). Decisions 249–251. No workflow file changed. LLM spend (MKC-520): EUR 0 (no model call).
+- The runbook says how a 60-day quiet spell disables the monthly restore test silently, how to see it (`disabled_inactivity`) and how to re-enable it.
 
 #### Pinned interfaces (MKC-520; the development agent may change one with a reason in the PR body)
 
@@ -88,7 +95,8 @@ The coordinator's answers to the test agent's questions (07.12.2026):
 
 ## Next steps
 
-1. MKC-520: the development agent builds items 1–5 until the red tests are green, then "ready for mutation".
+1. MKC-520: built and green; "ready for mutation". The test agent's mutation pass (about 10 mutants, G-5) on `scripts/check_workflows.py`.
+2. Then, when the coordinator grants the gate slot: docs-fresh pass, `bash scripts/pre_pr.sh` once, PR body, push, PR, #520 to `Testing`.
 
 ## MKC-60 history (wave 14; PR #517 merged 06.12.2026 17:03 as `77b7d25`)
 
