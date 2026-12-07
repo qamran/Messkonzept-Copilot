@@ -12,12 +12,16 @@ order. Fewer than two candidates need no call.
 
 Two layers (decision 226):
 
-- `rerank_strict` raises the call's `ModelError` (a reply that does not fit the schema is one
-  too). E7 uses it: a transient error or a bad reply falls back and is counted by reason, a
-  replay miss or a setup error stops the run (ruling D13).
-- `rerank` never raises a `ModelError`: it logs one warning naming the error's class (never
-  the query, which a message could quote) and gives the hybrid order back. The product path
-  uses it, so a failed rerank never fails the answer.
+- `rerank_strict` raises the call's error (a reply that does not fit the schema is a
+  `ModelError`). E7 uses it: a transient error, a bad reply or any other exception falls back
+  and is counted by reason (`transient`, `bad_reply`, `unclassified`; decision 240), a replay
+  miss or a setup error stops the run (ruling D13).
+- `rerank` never raises from the call: any exception (a `ModelError`, a provider error the
+  client does not classify, a bug) logs one warning naming the error's class (never the query
+  or the message, which could quote it) and gives the hybrid order back, as `screen()` and
+  `find_legal_reasons` do (decision 240, MKC-521). The product path uses it, so a failed
+  rerank never fails the answer. A missing prompt is not a call error: it is read before the
+  call and still raises.
 
 Where it sits (decision 225): `mkc.rag.answer.answer_why_sourced`, with `MKC_RAG_RERANK` on,
 fetches a pool of `MKC_RAG_RERANK_POOL` candidates (at least k), reranks them, cuts the result
@@ -97,10 +101,14 @@ def rerank(
     client: ModelClient,
     prompt: Prompt | None = None,
 ) -> list[RetrievedChunk]:
-    """`rerank_strict`, except that a `ModelError` gives `chunks` back in their hybrid order,
-    with one warning naming the error's class only."""
+    """`rerank_strict`, except that any exception of the call gives `chunks` back in their
+    hybrid order, with one warning naming the error's class only (decision 240)."""
+    if len(chunks) < 2:
+        return list(chunks)
+    prompt = load_prompt(RERANK_PROMPT) if prompt is None else prompt
     try:
         return rerank_strict(query, chunks, client=client, prompt=prompt)
-    except ModelError as error:
+    except Exception as error:
+        # The class only: a provider message can quote the query.
         log.warning("rerank failed, the hybrid order is kept: %s", type(error).__name__)
         return list(chunks)

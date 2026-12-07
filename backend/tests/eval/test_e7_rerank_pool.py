@@ -9,7 +9,8 @@ fallbacks and its prompt check. The development agent's red tests, next to the t
   whole pool and 1 with a pool of 5, where chunk 6 is not a candidate.
 - D10, amended by D13: a `TransientModelError` of the reranker, or a reply that does not fit
   the schema (any other plain `ModelError`), keeps that question's hybrid order and is counted
-  by reason (`rerank_fallbacks`: `transient`, `bad_reply`; and a note); only a setup error
+  by reason (`rerank_fallbacks`: `transient`, `bad_reply`, and since MKC-521 `unclassified`;
+  and a note); only a setup error
   (`ModelConfigError`) or a replay miss stops the run, and `mkc eval e7 --rerank` exits 1
   with no report.
 - D12: `mkc eval e7 --rerank` without the `rerank.v1` prompt exits 1 before any spend (no
@@ -166,14 +167,14 @@ def test_a_transient_error_or_a_bad_reply_falls_back_and_is_counted(
 
     result = _run(e7_session, questions_file, dim, Failing(error))
     report = e7.e7_report(result)
-    expected = {"transient": 0, "bad_reply": 0} | {reason: 1}
+    expected = {"transient": 0, "bad_reply": 0, "unclassified": 0} | {reason: 1}
     assert report["rerank_fallbacks"] == expected
     for k in e7.K_VALUES:
         for name in ("precision", "recall"):
             key = f"{name}@{k}"
             assert report["metrics"][f"reranked.{key}"] == report["metrics"][f"hybrid.{key}"]
             assert report["metrics"][f"rerank_delta.{key}"] == 0
-    counted = f"transient {expected['transient']}, bad_reply {expected['bad_reply']}"
+    counted = ", ".join(f"{r} {expected[r]}" for r in ("transient", "bad_reply", "unclassified"))
     assert any(f"kept the hybrid order: {counted}." in n for n in report["notes"])
 
 
@@ -183,7 +184,7 @@ def test_no_fallback_is_counted_as_zero(
     from mkc.eval import e7
 
     report = e7.e7_report(_run(e7_session, questions_file, dim, SixFirst()))
-    assert report["rerank_fallbacks"] == {"transient": 0, "bad_reply": 0}
+    assert report["rerank_fallbacks"] == {"transient": 0, "bad_reply": 0, "unclassified": 0}
 
 
 def test_without_a_reranker_there_is_no_fallback_count(
@@ -264,7 +265,8 @@ def test_the_command_counts_a_fallback_by_reason(
     assert result.exit_code == 0, result.output
     (json_path,) = out.glob("*-e7.json")
     report = json.loads(json_path.read_text(encoding="utf-8"))
-    assert report["rerank_fallbacks"] == {"transient": 0, "bad_reply": 0} | {reason: 1}
+    zero = {"transient": 0, "bad_reply": 0, "unclassified": 0}
+    assert report["rerank_fallbacks"] == zero | {reason: 1}
     assert "rerank.v1" in report["prompt_versions"]
 
 
