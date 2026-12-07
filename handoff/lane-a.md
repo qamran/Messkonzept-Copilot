@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 06:06
+**Last updated:** 07.12.2026, 06:24
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -53,7 +53,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ### MKC-508 (`#508`, report writer and excerpt follow-ups from PRs #506 and #505)
 
-Test agent, 07.12.2026: header switched to MKC-508; the brief's rules and lane A's rulings A-508-1 to A-508-5 copied below; red acceptance tests committed (`dc63336`: 751 insertions, 8 deletions, over 200 lines, to disclose; tightened in `a3a5906`, the red head; section "Red tests (MKC-508)"; questions 1–4 for the coordinator). The coordinator answered (A-508-6 to A-508-10). Development agent, 07.12.2026: sub-issues #544–#546; own red tests for the rulings; built test-first, **ready for mutation** (section "Development (MKC-508)"). Test agent, 07.12.2026: mutation pass on `554c722` done (section "Mutation pass (MKC-508)": 26 tried, 20 killed and 6 survived in the first run; with 4 gap tests 25 killed, 1 equivalent). Development agent: the coordinator granted the gate slot (`main` still `cfcc1bf`, no merge needed); docs-fresh pass; one full gate on `168924d`, exit 0 (`4917 passed, 10 skipped, 32 deselected, 7 warnings`). Docs-only gate on `22fba2d`, exit 0; pushed, the PR opened 06:05 CET (`createdAt` 2026-12-07T05:05:43Z); #508 and #544–#546 `Testing`. Next: the coordinator's drift pass and the review.
+Test agent, 07.12.2026: header switched to MKC-508; the brief's rules and lane A's rulings A-508-1 to A-508-5 copied below; red acceptance tests committed (`dc63336`: 751 insertions, 8 deletions, over 200 lines, to disclose; tightened in `a3a5906`, the red head; section "Red tests (MKC-508)"; questions 1–4 for the coordinator). The coordinator answered (A-508-6 to A-508-10). Development agent, 07.12.2026: sub-issues #544–#546; own red tests for the rulings; built test-first, **ready for mutation** (section "Development (MKC-508)"). Test agent, 07.12.2026: mutation pass on `554c722` done (section "Mutation pass (MKC-508)": 26 tried, 20 killed and 6 survived in the first run; with 4 gap tests 25 killed, 1 equivalent). Development agent: the coordinator granted the gate slot (`main` still `cfcc1bf`, no merge needed); docs-fresh pass; one full gate on `168924d`, exit 0 (`4917 passed, 10 skipped, 32 deselected, 7 warnings`). Docs-only gate on `22fba2d`, exit 0; pushed, the PR opened 06:05 CET (`createdAt` 2026-12-07T05:05:43Z); #508 and #544–#546 `Testing`. PR #549 conflicted with `main` (MKC-520 merged as `c059dea`), so the coordinator merged `main` into the branch (`bc6ba7d`); design section 18 now has rows 249–251 (MKC-520) before this ticket's rows 258–260. One full gate on `bc6ba7d`, exit 0 (`5043 passed, 10 skipped, 32 deselected, 7 warnings`). Next: the docs-only gate on this commit, the push, the body update, then CI, the drift pass and the review.
 
 #### Coordinator rulings (lane brief MKC-508, 07.12.2026)
 
@@ -1106,10 +1106,12 @@ Open questions (MKC-34, development agent; answered by rulings A12–A15, 06.12.
 50. Done: the MKC-508 mutation pass (26 tried, 25 killed with the gap tests, 1 equivalent; section "Mutation pass (MKC-508)").
 51. Done: one full gate on `168924d`, exit 0.
 52. Done: the docs-only gate on `22fba2d` (exit 0), the push, the PR opened 06:05 CET; #508 and #544–#546 `Testing`.
-53. Next: the coordinator's drift pass, then the review (Fable).
+53. Done: the coordinator's merge of `main` (MKC-520, `bc6ba7d`; rows 249–251 now before 258–260) and one full gate on it, exit 0.
+54. Next: the docs-only gate, the push and the body update; then CI, the drift pass and the review (Fable).
 
 ## Recent log
 
+- **07.12.2026 06:24** Development agent (MKC-508): the coordinator merged `main` (MKC-520, `c059dea`) into the branch as `bc6ba7d` after PR #549 conflicted; design section 18 now runs 248, 249–251 (MKC-520), 258–260 (this ticket). One full gate on `bc6ba7d`: exit 0, pytest `5043 passed, 10 skipped, 32 deselected, 7 warnings in 841.00s`, tier B `38 passed`; commits over 200 lines: `dc63336` 759 lines. Next: the docs-only gate on this commit, the push and the body update.
 - **07.12.2026 06:06** Development agent (MKC-508): docs-only gate on `22fba2d`, exit 0 (pytest carried from `168924d`); the PR body checked with `pr_docs_report.py --body` (exit 0, scrub `left: 0`); pushed; the PR opened 06:05 CET (`createdAt` 2026-12-07T05:05:43Z), assigned to `qamran`; `pr_docs_report.py --pr` exit 0; #508 and #544–#546 `Testing`. Next: the docs-only gate on this commit, the push and the body update, then the drift pass and the review.
 - **07.12.2026 06:04** Development agent (MKC-508): gate slot granted; docs-fresh pass (every doc line the branch touched against the head; markdownlint on this file, the runbook, the backlog and the design doc: 0 errors). One full gate on `168924d`: exit 0, pytest `4917 passed, 10 skipped, 32 deselected, 7 warnings in 836.75s`, tier B `38 passed in 45.56s`; commits over 200 lines: `dc63336` 759 lines (the test agent's red tests). Next: the docs-only gate, the push and the PR.
 - **07.12.2026 05:11** Test agent (MKC-508): mutation pass on `554c722`: 26 tried, 20 killed, 6 survived; gap tests `test_report_mutation_gaps_508.py` and `test_cli_release_error_508_mutation_gaps.py` (`4 passed`); with them 25 killed, M14 equivalent. No real bug. Ready for gate.
