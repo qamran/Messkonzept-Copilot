@@ -55,6 +55,10 @@ jobs:
       - run: uv run mypy
       # On Linux the POSIX-only SIGTERM worker test runs too; no test may be skipped here.
       - run: uv run pytest -v
+      # MKC-55 (ruling A-55-8): tier B, the LangGraph arm's tests, skip in the run above (no
+      # extra is synced); here they run with the extra's pin as an ephemeral overlay, and fail
+      # instead of skipping. Keep the pin equal to `langgraph-arm` in pyproject.toml.
+      - run: MKC_TEST_LANGGRAPH=1 uv run --with langgraph==1.2.25 pytest tests/eval/test_e4_langgraph_arm.py tests/eval/test_e4_langgraph_e4.py -q
 
   frontend:
     runs-on: ubuntu-24.04

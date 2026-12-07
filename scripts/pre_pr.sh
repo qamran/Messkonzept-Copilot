@@ -112,6 +112,11 @@ backend_pytest() {
   cd "$ROOT/backend" || return 1
   uv run pytest -v
 }
+# MKC-55 (ruling A-55-8): CI's tier B step, the LangGraph arm's tests with the extra's pin.
+backend_pytest_langgraph() {
+  cd "$ROOT/backend" || return 1
+  MKC_TEST_LANGGRAPH=1 uv run --with langgraph==1.2.25 pytest tests/eval/test_e4_langgraph_arm.py tests/eval/test_e4_langgraph_e4.py -q
+}
 
 # ---- CI job `docs` (repo root) ----
 docs_markdownlint() {
@@ -162,6 +167,7 @@ else
   step "backend: ruff format --check" backend_format
   step "backend: mypy" backend_mypy
   step "backend: pytest" backend_pytest
+  step "backend: pytest, LangGraph arm (tier B)" backend_pytest_langgraph
 fi
 step "docs: markdownlint" docs_markdownlint
 step "docs: check scripts" docs_check_scripts
