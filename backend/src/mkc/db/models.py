@@ -53,7 +53,8 @@ class BackupRun(Base):
 class LbsStructureRow(Base):
     """One Lokationsbündelstruktur from the BDEW Codeliste (MKC-12): reference data.
 
-    Loaded by `mkc-load-lbs` from backend/data/lbs_structures.yaml. `objects` is the list of
+    Loaded by `mkc-load-lbs` from the file `lbs_path()` names (MKC-523). No code reads the
+    table yet, so it stays empty in production (decision 50). `objects` is the list of
     object positions; `source` is the document URL with the page; `version` names the edition.
     """
 
