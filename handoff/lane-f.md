@@ -1,18 +1,97 @@
 # Lane F: Catalogue, comparison view, public demo and eval report page
 
-**Last updated:** 07.12.2026, 00:49
+**Last updated:** 07.12.2026, 09:16
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-41` (catalogue and comparison view, feature 59; done, PR #330), `MKC-43` (public read-only demo, feature 61; done, PR #428), `MKC-438` (public demo follow-ups; done, PR #472), `MKC-485` (per-visitor rate limit and limiter follow-ups; done, PR #498), `MKC-42` (eval report page, feature 60; wave 15)
-- **Branch and worktree:** `mkc-42-eval-report-page` in `mkc-lanes/lane-f`, cut from `main` `4046b9c`; lane DB `mkc_lane_f`
-- **Owns (MKC-42, ruling F4):** `frontend/src/` (a new page, its route and nav link, components, `src/lib/` helpers), the frontend tests, design section 18 rows from 234, the runbook (append), the backlog's MKC-42 entry, this file
-- **Decision numbers:** 234 to 236 (MKC-42; unused numbers marked "not used"); MKC-485 used 197 to 199; MKC-438 used 182 to 184; MKC-43 used 155 to 157; MKC-41 used 118 and 119, 120 not used
+- **Tickets, in order:** `MKC-41` (catalogue and comparison view, feature 59; done, PR #330), `MKC-43` (public read-only demo, feature 61; done, PR #428), `MKC-438` (public demo follow-ups; done, PR #472), `MKC-485` (per-visitor rate limit and limiter follow-ups; done, PR #498), `MKC-42` (eval report page, feature 60; done, PR #531), `MKC-536` (eval report page follow-ups; wave 16)
+- **Branch and worktree:** `mkc-536-report-page-followups` in `mkc-lanes/lane-f`, cut from `main` `2699504`; lane DB `mkc_lane_f`
+- **Owns (MKC-536, ruling F-16-1):** the eval report page and its components and tests in `frontend/`, the backend report reader or API it uses (read-only of the report writer's format; no change to `report.py`'s writing, which lane A touches), design section 18 rows from 264, the backlog's MKC-536 entry, this file
+- **Decision numbers:** 264 to 266 (MKC-536; unused numbers marked "not used"); MKC-42 used 234 to 236; MKC-485 used 197 to 199; MKC-438 used 182 to 184; MKC-43 used 155 to 157; MKC-41 used 118 and 119, 120 not used
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 
+### MKC-536 (`#536`, eval report page follow-ups)
+
+- **State:** `In progress`, assigned to `qamran`. Red tests committed by the test agent (this commit is the red head; counts below). Next: the development agent.
+- **Scope (the issue, PR #531 review notes 1 and 4, ruling F10; the issue comment, PR #533 review note 4):** (1) regressions against the previous run and a link to the improvement log `eval/iterations.md` (decision 55); (2) a "Model mode" row (scripted, replay, live), so the committed E4 report (scripted, `openrouter:a/cheap`) does not read like a provider run; (3) E3's metrics (nested per operator) and E6's rows (no `metrics`, rows in `cases`) in their real shape, not "Metrics none"; (4) a committed `e7_embed` report (MKC-58) is shown. Interfaces: `frontend/src/lib/evalReports.ts`, `frontend/src/pages/EvalReportsPage.tsx`. Test: vitest, red first for each item.
+
+#### Coordinator rulings (lane brief MKC-536, 07.12.2026)
+
+Rules (all lanes; AGENTS.md wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket and its comments (`gh issue view 536 -R qamran/Messkonzept-Copilot --comments`) and the design rows it names.
+2. This file is the lane's only restart file. Its header names the ticket, branch and worktree, what the lane owns and the decision numbers; the brief's rules and the lane's rulings are copied here. Update it in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted; another one goes to the coordinator first.
+5. Commits: `MKC-536: <summary>`, a short body, then `Refs: qamran/Messkonzept-Copilot#536` (or a sub-issue) directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them). Check the `Refs:` owner is `qamran/` (not `qamra/`). Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`). If a commit fails on the hook, stop and tell the coordinator. Never `--no-verify`.
+7. Tests: backend from the worktree's `backend` with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_f uv run pytest <paths> -q -p no:cacheprovider`; frontend from `frontend` with `npx vitest run <paths>`. Run only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1`.
+8. The gate queues: never run `bash scripts/pre_pr.sh` until the coordinator says this lane holds the gate slot. A docs-only gate (only `.md` outside `backend/` changed since the last fully passing gate) needs no slot.
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran`, through the coordinator's board helper (scratchpad `board.sh`).
+10. Questions go to the coordinator in the final report; never to the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (this lane's block), the matching ADR if any, the runbook if behaviour it describes changes, and the backlog's MKC-536 entry (its criteria synced with the amended issue).
+12. Shared files this wave: `backend/src/mkc/config.py` and `.env.example` are lane A's (MKC-537); `mkc/harness/registry.py` only lane A2's `extract_text` description. Design section 18: rows appended at the end in number order. Everything else: only the files the grants name.
+
+Roles and order (decision 162): the test agent's red tests (red head and counts here); the development agent (sub-issues only if the ticket splits into separable items, else "no sub-issues" with the reason here and in the PR body; builds test-first until the red tests are green; changes a test agent's test only with a reason for the PR body; then "ready for mutation"); the test agent's mutation pass (tried, killed, survived recorded here); the development agent, once the coordinator grants the gate slot: docs-fresh pass, `bash scripts/pre_pr.sh` once, the PR body from `.github/pull_request_template.md` checked with `python scripts/pr_docs_report.py --body <file>`, push, `gh pr create` (assignee `qamran`), the ticket to `Testing`; then one lane-file commit recording the push, the PR's `createdAt` and `Testing`, the docs-only gate, push, the body updated and `python scripts/pr_docs_report.py --pr <n>`.
+
+Standing rules (numbered as in the brief):
+
+12. No local path in any committed file or PR body (no user folder, no `AppData`, no repo folder). `uv sync` prints the repo folder URL-encoded: run the coordinator's `scrub.py` on a PR body before saving it; it must print `left: 0`.
+13. Code that scores or reports a run checks how the run ended: a run stopped by a step, cost or wall limit, or by `model_unavailable`, is never scored as if it finished; the test agent writes a red test where a limit stops the run.
+14. After every gate: one lane-file commit recording the gate's pytest line, the push and the next step; then the docs-only gate, push, body update and `--pr <n>`.
+15. The coordinator merges `main` into the branch right before the gate when other PRs merged meanwhile. Never merge `main` here; gate once after the merge.
+16. Mutation pass: about 20 mutants (10 for a small ticket); this lane about 15 (F-16-3). The test agent's red tests stay unchanged unless a reason goes in the PR body.
+17. Every merge to `main` makes open PRs conflict in design section 18: rows go at the end of section 18 in number order; the coordinator resolves the conflict when it merges `main` in.
+18. The last commit before a push records the push, the PR and `Testing`; the drift pass flags a lane file that names an older head as "the" head.
+19. PR bodies take line counts from the gate's output, never from memory.
+
+Lane F rulings:
+
+- **F-16-1.** Scope: the issue's items (regressions against the previous run plus the link to `eval/iterations.md`, a "Model mode" row, the E3 metrics and any other listed item). Grants: the eval report page and its components and tests in `frontend/`, the backend report reader or API it uses (`mkc/eval/` report reading, read-only of the report writer's format; no change to `report.py`'s writing, which lane A touches), design rows from 264, the backlog's MKC-536 entry, this file.
+- **F-16-2.** "Previous run" is the previous committed report of the same suite; with none, the page says so (no error). A run whose mode is not `live` is labelled as such, never shown like a provider run.
+- **F-16-3.** Mutation pass: about 15 mutants.
+
+#### Red tests (MKC-536)
+
+Test agent, 07.12.2026. Frontend only: the issue's interfaces are the two frontend files, and ruling F1 (MKC-42) keeps the page off the backend. Every test drives `EvalReportsPage({ reports })`; no new export is pinned, so `npm run typecheck` stays green. The MKC-42 fixtures and test files are unchanged.
+
+- `frontend/src/test/evalReportFollowupFixtures.ts`: `E3_REAL` (`e3_report` with the real `metrics` of `e3._metrics`: per operator, `judge` null for one and the four rubric scores for the other; `mode` `replay`) and `E7_EMBED` (`e7_embed_report`: two embedding models, metrics named `<model>.precision@1` and `<model>.recall@5`, spend null).
+- `frontend/src/pages/EvalReportsPage.followups.test.tsx` (17 tests):
+  - Item 1 (7): the "Regressions" row lists a key that passed in the previous report and fails now, and names that report's file; a key failing before too, gone now, new and failing, or still passing is not listed; the previous report is the one just before the latest, not an older one; "none" with a previous report and no regression; "No previous report" with one report, no error; a case a limit stopped (`step_limit`) that passed before is a regression, next to "Stopped by a limit 1" (standing rule 13); cases without `passed` (E6) give "none"; a link named "Improvement log" whose `href` ends in `eval/iterations.md`.
+  - Item 2 (4): a "Model mode" row: E4 `scripted` (`model_mode`); E6 `replay`, `live+replay` and `none` as written; E3 and E8 from their `mode` key; a report with neither (E1, E9, E7) never shows "Model mode live" (a guard, green today).
+  - Item 3 (3): E3's Metrics row is not "none" and shows each operator's values in order (`top1_concept 0.75` under `stromnetz-berlin`, `0.4` under `sachsennetze`, `lbs 0.917`, the judge's `4.2`); the MKC-42 E3 fixture (empty metrics) still renders cleanly (a guard, green today); E6 shows a row per case (a `tr`, `li` or `role="row"` element) with its key, status and accuracy (`ran` and `0.8`; `max_eur` and `n/a`), and no "Metrics none".
+  - Item 4 (3): an `e7_embed` report is shown in a region `aria-labelledby="eval-e7_embed"` whose heading names "embed", with both models, `<model>.recall@5 0.813` and the date; the order is E1 to E6, E7, `e7_embed`, E8, E9, the gate; without a report no `e7_embed` region, and an unknown suite (`e99`) is still left out (F11; a guard, green today).
+
+Red run (07.12.2026, from `frontend`):
+
+- `npx vitest run src/pages/EvalReportsPage.followups.test.tsx`: `Tests  14 failed | 3 passed (17)`. The 3 that pass are the guards above. The reasons: no element with the text "Regressions" or "Model mode" (no rows yet); no "No previous report" text; no link named "Improvement log"; E3's Metrics row is `Metricsnone`; E6's region has "Metrics none"; no `eval-e7_embed` region (the page lists only fixed suites).
+- `npx vitest run src/lib/evalReports.test.ts src/pages/EvalReports`: `Test Files  1 failed | 5 passed (6)`, `Tests  14 failed | 49 passed (63)`: the MKC-42 tests stay green.
+- `npx vitest run --testTimeout=60000`: `Test Files  1 failed | 120 passed (121)`, `Tests  14 failed | 704 passed (718)`: no other test fails. With the default timeout, under the load of the other lanes, unrelated review and runs page tests timed out (`Test timed out in 5000ms`) and pass alone (`Tests  25 passed (25)` for the four files that failed first).
+- `npm run typecheck` exits 0; `eslint` on the two new files exits 0.
+
+#### Pinned interfaces (MKC-536)
+
+- `EvalReportsPage({ reports })` unchanged. A row is its label and its value in one parent element (like the page's `Row`); the tests read the parent's text of the element whose whole text is the label: "Regressions", "Model mode", "Metrics". Exactly one such label per suite region.
+- "Regressions": the previous report's file name and the regressed keys, or "none"; a suite with one report says "No previous report" (any case).
+- A link named "Improvement log" (any case), `href` ending in `eval/iterations.md` (the host is the development agent's).
+- "Model mode": `model_mode`, else `mode`, as written.
+- E6's cases: each key in an element of its own inside a `tr`, an `li` or a `role="row"` element that also holds the status and the accuracy (`n/a` for null).
+- `e7_embed`: a `<section aria-labelledby="eval-e7_embed">`, its heading naming "embed"; listed only with a report, after E7.
+
+#### Questions for the coordinator (MKC-536)
+
+1. A report with no mode field (E1, E2, E5, E7, E9 and the committed E1 and E9): what should the "Model mode" row say ("n/a", "not recorded", or no row)? The tests pin only that it never says `live`. And does `record` count as a provider run (it calls the provider)?
+2. The improvement-log link: the GitHub page of `eval/iterations.md` on `main`, or a page served by the frontend? The tests pin only the `href`'s end.
+3. "Previous run": the previous report of the same suite (ruling F-16-2), whatever its split? An E1 dev report followed by an E1 test report would compare different case sets. The tests use one split.
+4. `e7_embed`: listed only with a report (like E7, as pinned), and its label (for example "E7 embeddings")? A label that starts with "E7 " makes the existing MKC-42 lookups by `^E7\b` ambiguous when both are shown, so the new tests find it by its `aria-labelledby` id.
+
+## MKC-42 history (merged, PR #531)
+
 ### MKC-42 (`#42`, eval report page)
+
+- **Merged:** PR #531 merged 07.12.2026 00:57:39 CET (GitHub `mergedAt` 23:57:39Z).
 
 - **State:** `Testing`, assigned to `qamran`; PR #531, review PASS (comment 7467062592), `main` merged in (`36bd13a`), full gate green on `7f5fb0d` (`4707 passed, 7 skipped, 31 deselected, 7 warnings`). Red tests `ad29cc3` to `fbf5d42` (red head `fbf5d42`); built test-first in `39ccc2d` to `0775655` with the F7 and F9 red tests (`ba3ba3f`); no sub-issues (below). Mutation pass done on `a023bfd` (`6eb03d2`): 33 tried, 31 killed after one gap test, 2 survived (1 E, 1 NE). Next: the docs-only gate, the push, the body update.
 - **Scope:** the issue's success criterion (E1 to E6 with set sizes, split, model ids, spend and date) and its "Wave 15 scope" line (the coordinator, 06.12.2026): the page is built from the committed `eval/reports/*.json`, read at frontend build time; behind the same sign-in as the review pages; each suite's latest report, and a line when a suite has no report yet (E6 and the gate have none until MKC-365); vitest on report fixtures.
@@ -479,10 +558,11 @@ Test agent, 03.12.2026, on the development commits' riskiest logic (`backend/src
 
 ## Next steps
 
-1. MKC-42: the review passed (comment 7467062592); `main` merged in (`36bd13a`); the full gate on `7f5fb0d` green. Next: the docs-only gate, the push and the body update; then the merge of the PR.
+1. MKC-536: the development agent builds on the red tests (this commit is the red head); then the test agent's mutation pass (about 15 mutants, F-16-3).
 
 ## Recent log
 
+- **07.12.2026 09:16** Test agent (MKC-536): lane file switched to MKC-536 (branch `mkc-536-report-page-followups` from `main` `2699504`, decisions 264 to 266); the brief's rules and rulings F-16-1 to F-16-3 copied; MKC-42 moved to its history (PR #531 merged). Red tests committed: `EvalReportsPage.followups.test.tsx` `Tests  14 failed | 3 passed (17)`; full `npx vitest run --testTimeout=60000`: `Tests  14 failed | 704 passed (718)`. Four questions for the coordinator.
 - **07.12.2026 00:49** Development agent (MKC-42): `bash scripts/pre_pr.sh` on `7f5fb0d` (after the merge of `main`): "pre-PR gate: all steps passed" (`4707 passed, 7 skipped, 31 deselected, 7 warnings`). Next: the docs-only gate, the push, the body update.
 - **07.12.2026 00:35** Development agent (MKC-42): the review agent's verdict on PR #531: PASS (comment 7467062592), not merged yet. The coordinator merged `main` (PRs #527, #530) into the branch: `36bd13a` (07.12.2026 00:25; append-only conflicts in design section 18, rows 234 to 239 in order, and the runbook, both sections kept). Next: the full gate.
 - **07.12.2026 00:15** Development agent (MKC-42): docs-only gate on `7fc605f`: "pre-PR gate: all steps passed" (pytest carried from `361956c`); `python scripts/pr_docs_report.py --body` exit 0; `7fc605f` pushed; PR #531 opened (GitHub `createdAt` 23:14:58Z, 07.12.2026 00:14:58 CET; assignee `qamran`); `--pr 531` exit 0; `#42` to `Testing`.
