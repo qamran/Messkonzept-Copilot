@@ -1543,7 +1543,7 @@ Coordinator tickets that change how the agents work, not the product.
 ### MKC-548: G-17 workflow check follow-ups from PR #539
 
 - **Goal:** the G-17 rule of `scripts/check_workflows.py` (rows 249 (5) and 250 (4)) does not refuse ordinary shell text inside `run:` scripts, and tagged keys are decided.
-- **Scope (PR #539 round 3 review comment 7472275659):** (1) a JSON payload, a Python dict, a block line starting with `"a": 1` or `? `, and a glob like `ls *tmp` inside any `ci.yml` job's `run:` are refused as the gate job's quoted key; limit the rule to text outside `run:` blocks, or name the job and state the limit in row 250 (4); (2) tagged keys (`!!str needs:`) pass; refuse them if GitHub Actions loads them.
+- **Scope (PR #539 round 3 review comment 7472275659):** (1) a JSON payload, a Python dict, a block line starting with `"a": 1` or with a `?` and a space, and a glob like `ls *tmp` inside any `ci.yml` job's `run:` are refused as the gate job's quoted key; limit the rule to text outside `run:` blocks, or name the job and state the limit in row 250 (4); (2) tagged keys (`!!str needs:`) pass; refuse them if GitHub Actions loads them.
 - **Depends on:** MKC-520 (done). Lane G, wave 16.
 - **Test:** red first, with synthetic workflow text.
 - **Success criteria:**
