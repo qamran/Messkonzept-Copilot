@@ -64,7 +64,7 @@ The coordinator's rulings after review round 1 (PR #554 FAIL, comment 7474307611
 
 ## In progress
 
-### MKC-507 (`#507`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed; PR #554 review round 1 FAIL; round 1 red tests committed)
+### MKC-507 (`#507`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed; PR #554 review round 1 FAIL, fixed; review round 2 FAIL, G-23 built at `fe8aa926`)
 
 #### Review round 1 (MKC-507, PR #554)
 
@@ -147,6 +147,10 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
   - **Not pinned:** a quoted `"&&"` as plain text (`echo "&&"`, `echo '&&'`) is refused today, before and after G-18: the `&&` split cuts the quoted string, so that RUN is not read as the apt RUN (MKC-494's quote check). Pinning it as accepted would be a new rule; question for the coordinator.
   - **Red run:** `14 failed, 17 passed`. Every failure is an empty problem list; no anchor assertion, no exception. Command: from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_check_containers_507_review2.py -q -p no:cacheprovider`.
 
+#### Built, review round 2 (MKC-507, development agent)
+
+- **G-23 (`fe8aa926`):** `_shell_control` keeps each quote, quoted character, backslash and escaped character as a plain `x` (a backtick or `$(` in double quotes stays a backtick), so no two control characters join across them. Review 2 file `31 passed`; every container test file `405 passed`. Docs: row 253 (3), the runbook line, the backlog's "As built" line. The coordinator's answer to the open question: a quoted `"&&"` as plain text stays refused (MKC-494's quote handling unchanged).
+
 #### For the status doc (MKC-507)
 
 - The upgrade rule (decisions 252–254): sense prefixes on a refused apt flag are refused (`--yes-s`, `--with-simulate`; `--no-simulate` too, fail closed); continuation lines are joined as Docker joins them; a shell comment ends the apt `RUN`; `DEBIAN_FRONTEND=noninteractive apt-get upgrade -y` and `env ... apt-get upgrade -y` pass, while an `env` option is refused; the apt `RUN` holds no shell control text but `&&`; the empty sense word and every no-download option (`--download`, `--fix-missing`, `-m`) are refused; and any `APT_CONFIG` in the runtime stage (also quoted) (`ENV`, `ARG`, `export`, an assignment in a `RUN`) is refused (ruling G-11). Mutation pass: 20 mutants, 14 killed, 4 survivors closed by gap tests, 2 equivalent. All four items of PR #504's round 2 notes are handled in code. No live call, no spend.
@@ -164,6 +168,7 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 1. MKC-507: round 1 built and the docs updated (development agent); #507, #550, #552 and #553 went back to `In progress` after the FAIL and are in `Testing` again (step 2).
 2. Mutation pass on the fix done (22 mutants, 4 survivors closed by gap tests). Full gate on `8953edc1` passed (`== 5418 passed, 10 skipped, 32 deselected, 7 warnings in 1059.44s (0:17:39) ===`); `main` unchanged (`26995043`), no merge. Docs-only gate on `3c9992f2` passed; pushed; the PR body updated (a "Review round 1" section, the mutation summary, both gates), scrub `left: 0`, `pr_docs_report.py --pr` exit 0; #507, #550, #552 and #553 in `Testing`.
 3. Review round 2 (Fable): FAIL at 09:03 (R2-1); ruling G-23; red tests in `backend/tests/test_check_containers_507_review2.py`.
+4. G-23 built (`fe8aa926`) and the docs updated; #507 and #552 back to `In progress`. Next: the test agent's short mutation pass (about 8 mutants), then the gate when the coordinator grants the slot, push, PR body update (a "Review round 2" section), `Testing`.
 4. Next: the development agent makes them green (G-23), updates row 253 (3) and the runbook line; then the test agent's short mutation pass (about 8), the gate when the coordinator grants the slot, push, PR body update, review round 3.
 
 ## MKC-520 history (wave 15; PR #539 merged 07.12.2026 05:59 as `c059dea`)
@@ -1055,6 +1060,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 09:10** Development agent (MKC-507): review round 2 docs: row 253 (3) and the runbook line say how operators are read (G-23); the backlog's "As built" line and this file's "Review round 2" section. Ready for the test agent's short mutation pass.
 - **07.12.2026 09:10** Development agent (MKC-507): review round 2: G-23 built (`_shell_control` keeps a quote, a quoted character, a backslash and an escaped character as a plain `x` instead of dropping them, so operators are read as they stand: `&""&` is a single `&`); `test_check_containers_507_review2.py` `14 failed, 17 passed` before, `31 passed` after; every container test file `405 passed`.
 - **07.12.2026 09:07** Test agent (MKC-507): red tests for G-23 (review round 2, FAIL at 09:03, R2-1) in `backend/tests/test_check_containers_507_review2.py`: `14 failed, 17 passed`, each failure an empty problem list. No production change. Not pushed.
 - **07.12.2026 08:39** Development agent (MKC-507): docs-only gate on `3c9992f2` passed; pushed `3c9992f2`; PR body updated (review round 1 section, mutation summary, both gates; scrub `left: 0`; `pr_docs_report.py --pr` exit 0); #507, #550, #552 and #553 in `Testing`. Next: review round 2.
