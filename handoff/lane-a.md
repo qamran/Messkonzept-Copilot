@@ -1,16 +1,16 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 06:24
+**Last updated:** 07.12.2026, 09:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436` → `MKC-457` → `MKC-487` → `MKC-34` → `MKC-523` → `MKC-55` → `MKC-508`
-- **Branch and worktree:** `mkc-508-report-excerpt-followups` (worktree `mkc-lanes/lane-a`, cut from `main` `cfcc1bf`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
-- **MKC-508 (wave 15):** the report writer's and the excerpt's follow-ups from PRs #506 and #505 (review comments 7455585109 notes 1–5 and 7455032971 notes 1–3): each item done in code with a red test first, or closed with a reason here and in the PR body. Wave 15 coordinator issue: MKC-525. No live model call, no migration (head `0021`), no new dependency. The coordinator rulings are copied in "MKC-508" under "In progress".
-- **Owns (MKC-508 grants, ruling A-508-4):** `backend/src/mkc/eval/report.py`, `backend/src/mkc/cli.py` (`_released_on_error` only), `backend/src/mkc/rag/chunking.py` (the public `is_heading` wrapper only), `backend/src/mkc/rag/excerpt.py`, `backend/src/mkc/rag/passages.py` (ruling A-508-3: no change to the retriever or the sources, lane D's MKC-57), tests, design section 18 rows from 258 (and the wording fix on row 212), the runbook, the backlog's MKC-508 entry, this file.
-- **Decision numbers:** 258–260 (wave 15, MKC-508; unused ones are marked "not used"; 246–248 used by MKC-55, 237–239 used by MKC-523, 216–218 used by MKC-34, 204–206 used by MKC-487, 174–176 used by MKC-457, 171–173 by MKC-436, 143–145 by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
+- **Tickets, in order:** `MKC-21` → `MKC-22` → `MKC-23` → `MKC-25` → `MKC-26` → `MKC-28` → `MKC-29` → `MKC-30` → `MKC-31` → `MKC-288` → `MKC-32` → `MKC-436` → `MKC-457` → `MKC-487` → `MKC-34` → `MKC-523` → `MKC-55` → `MKC-508` → `MKC-537`
+- **Branch and worktree:** `mkc-537-empty-file-setting` (worktree `mkc-lanes/lane-a`, cut from `main` `2699504`); lane DB `mkc_lane_a` (never dropped; the tests make their own throwaway databases)
+- **MKC-537 (wave 16):** an empty `MKC_*_FILE` / `MKC_PROMPTS_DIR` value never sends a reader back to a path that does not exist in the image (PR #530 review comment 7466822464, note 1), plus the three report-writer notes from the PR #549 review (issue comment). Wave 16; coordinator issue MKC-525 until the wave 16 coordinator issue opens. No live model call, no migration (head `0021`), no new dependency. The coordinator rulings are copied in "MKC-537" under "In progress".
+- **Owns (MKC-537 grants, ruling A-16-2):** `backend/src/mkc/config.py` and `.env.example` (only the lines of these settings, with a comment naming MKC-537), the resolvers, `backend/src/mkc/eval/report.py` (the three notes only), the Compose and k8s manifests only if a test shows they need it, tests, design section 18 rows from 267 (and back-pointers in 237–239 and 258), the runbook, the backlog's MKC-537 entry, this file.
+- **Decision numbers:** 267–269 (wave 16, MKC-537; unused ones are marked "not used"; 258–260 used by MKC-508, 246–248 used by MKC-55, 237–239 used by MKC-523, 216–218 used by MKC-34, 204–206 used by MKC-487, 174–176 used by MKC-457, 171–173 by MKC-436, 143–145 by MKC-32, 139–141 by MKC-288, 105–107 by MKC-31, 102–104 by MKC-30, 99–101 by MKC-29, 93–95 by MKC-28, 90–92 by MKC-26, 85–87 by MKC-25, 82–84 by MKC-23, 76–78 by MKC-22, 62–64 by MKC-21)
 - **Status doc:** never edited by a lane (decision 142); the facts for the coordinator's status-doc section go in this file.
-- **Earlier waves:** MKC-55 (wave 15) decisions 246–248, no live call; MKC-523 (wave 15) decisions 237–239, no live call; MKC-34 (wave 14) decisions 216–218, no live call; MKC-487 (wave 13) decisions 204–206, no live call; MKC-457 (wave 12) decisions 174–176, no live call; MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
+- **Earlier waves:** MKC-508 (wave 15) decisions 258–260, no live call; MKC-55 (wave 15) decisions 246–248, no live call; MKC-523 (wave 15) decisions 237–239, no live call; MKC-34 (wave 14) decisions 216–218, no live call; MKC-487 (wave 13) decisions 204–206, no live call; MKC-457 (wave 12) decisions 174–176, no live call; MKC-436 (wave 12) decisions 171–173, no live call; MKC-32 (wave 11) decisions 143–145, no live call; MKC-288 (wave 10) decisions 139–141, no live call; MKC-31 (wave 8) decisions 105–107; MKC-30 (wave 7) 102–104; MKC-29 (wave 6) 99–101, spent EUR 0; MKC-28 spent EUR 0.020025 of its €1.00 (2 live calls).
 
 ## Done
 
@@ -31,6 +31,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 - `MKC-34` (`#34`): merged with PR #522 (merge commit `e24df22`, mergedAt 2026-12-06T20:54:06Z, 21:54 CET). Its rulings, red tests, development notes and mutation passes stay below under "MKC-34" for reference.
 - `MKC-523` (`#523`): merged with PR #530 (merge commit `b5b047f`, mergedAt 2026-12-06T23:23:28Z, 07.12.2026 00:23 CET) after review round 1 FAIL (comment 7466822464, ruling A-10) and round 2 PASS. Its rulings, red tests, development notes and mutation pass stay below under "MKC-523" for reference.
 - `MKC-55` (`#55`): merged with PR #540 (merge commit `cfcc1bf`, mergedAt 2026-12-07T03:29:39Z, 04:29 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-55" for reference.
+- `MKC-508` (`#508`): merged with PR #549 (merge commit `cfb1146`, mergedAt 2026-12-07T05:38:13Z, 06:38 CET). Its rulings, red tests, development notes and mutation pass stay below under "MKC-508" for reference.
 
 ### Mutation pass (MKC-25; test agent, 30.11.2026, head `58df98f`)
 
@@ -51,7 +52,91 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-### MKC-508 (`#508`, report writer and excerpt follow-ups from PRs #506 and #505)
+### MKC-537 (`#537`, an empty file setting overrides the image's path)
+
+Test agent, 07.12.2026: header switched to MKC-537; the brief's rules and lane A's rulings A-16-1 to A-16-4 copied below; red acceptance tests committed (section "Red tests (MKC-537)"; questions 1–5 for the coordinator). Next: the coordinator's answers, then the development agent.
+
+#### Coordinator rulings (lane brief MKC-537, 07.12.2026)
+
+Wave 16: five lanes at once (A2, F, A, H, C; lane R later, only on the user's word). Coordinator issue MKC-525 until the wave 16 coordinator issue opens. Lane A: MKC-537; branch `mkc-537-empty-file-setting` cut from `main` `2699504` (MKC-507 and the wave 15 coordinator PR merge meanwhile; the coordinator merges `main` in before the gate); lane DB `mkc_lane_a`; decision block 267–269 (unused numbers marked "not used" in design section 18; 276–278 are held for lane R). Run `uv sync` in `backend` first. No paid model calls anywhere in this wave. Read the issue and its comments (`gh issue view 537 -R qamran/Messkonzept-Copilot --comments`).
+
+Rules (all lanes; `AGENTS.md` wins on anything not said here):
+
+1. Read `AGENTS.md`, this file, the ticket and the design rows it names.
+2. This file is the only restart file the lane writes. Header switched to the new ticket in the first commit (tickets line, branch and worktree, owns, decision numbers); the brief's rules and the lane's rulings copied here; updated in every commit. Times from `date` just before the commit, never estimated; numbers copied from tool output.
+3. Never edit `HANDOFF.md`, the status doc (`docs/241120261430-project-status.md`), another lane's package or another lane's file.
+4. No live model calls. No migration (head `0021`). No new dependency beyond the ones granted (none for MKC-537); another one goes to the coordinator first.
+5. Commits: `MKC-537: <summary>`, short body, then `Refs: qamran/Messkonzept-Copilot#<issue or sub-issue>` directly above the `Co-Authored-By:` and `Claude-Session:` lines (no blank line between them); the `Refs:` owner is `qamran/` (not `qamra/`). Atomic, under 200 lines where possible (a bigger one is disclosed in the PR body).
+6. Hook trap: never run `pre-commit install` (any `--hook-type commit-msg`); if a commit fails on the hook, stop and tell the coordinator; never `--no-verify`.
+7. Tests: from `<worktree>\backend`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest <paths> -q -p no:cacheprovider`. Only the tests needed; the full suite runs in the gate. Never set `PRE_PR_FULL=1` (it makes `tests/test_pre_pr.py` fail).
+8. The gate queues (PC memory): never run `bash scripts/pre_pr.sh` until the coordinator says the lane holds the gate slot. A docs-only gate (only `.md` outside `backend/` changed since the last fully passing gate) needs no slot.
+9. Board: each agent moves only its own ticket and sub-issues; everything assigned to `qamran` (the coordinator's board helper (scratchpad `board.sh`) adds an issue to the board and sets its Status).
+10. Questions go to the coordinator in the final report; never ask the user.
+11. Docs: plain English, short sentences. A changed decision updates design section 18 (block 267–269), the matching ADR if any, the runbook if the behaviour it describes changes, and the backlog's MKC-537 entry (its criteria synced with the amended issue).
+12. Shared files this wave: `backend/src/mkc/config.py` and `.env.example`: lane A only (MKC-537). `mkc/harness/registry.py`: lane A2 may change only the `extract_text` description text. Design section 18: rows appended at the end in number order. Everything else: only the files the lane's grants name.
+
+Standing rules learned in wave 14 (all lanes):
+
+12. No local path in any committed file or PR body (no user folder, temp folder or repo folder). The board helper is named only as "the coordinator's board helper (scratchpad `board.sh`)". `uv sync` prints the repo folder URL-encoded: before saving a PR body, run the coordinator's scrub script on it and make sure it prints `left: 0`.
+13. Code that scores or reports a run checks how the run ended. A run stopped by a step, cost or wall limit, or by `model_unavailable`, is never scored as if it finished; the test agent writes a red test where a limit stops the run (PR #522 F1).
+14. After every gate: one lane-file commit recording the gate's pytest line, the push and the next step; then the docs-only gate, push, body update and `--pr <n>`. The drift pass flags a lane file that lags its head.
+15. The coordinator merges `main` into the branch right before the gate when other PRs merged meanwhile (decision 200 (4)). Never merge `main` yourself; gate once after the merge.
+16. Mutation pass: about 20 mutants (10 for a small ticket), as before (decision 162). The test agent's red tests stay unchanged unless a reason goes in the PR body.
+
+Wave 15 lessons that apply now:
+
+17. Every merge to `main` makes open PRs conflict in design section 18. Rows go at the end of section 18 in number order; the coordinator resolves the conflict when it merges `main` in.
+18. The last commit before a push records the push, the PR and `Testing`; the drift pass flags a lane file that names an older head as "the" head.
+19. PR bodies take line counts from the gate's output, never from memory.
+
+Roles and order (decision 162):
+
+1. Test agent: red acceptance tests for every success criterion (and each scope item), run and seen failing for the right reason, committed (one red commit if it fits); the red head and the failing/passing counts recorded here. Never production code. Final report: red head, counts, the exact test command, any question.
+2. Development agent: sub-issues in the ticket format only if the ticket has more than one separable item (otherwise "no sub-issues" with the reason here and in the PR body), each added to the board, linked to the parent (`gh api` sub-issues endpoint), assigned to `qamran`, `In progress`. Builds test-first in atomic commits until the test agent's tests are green; changes a test agent's test only with a reason (kept for the PR body). Updates docs and this file. Then stops and reports "ready for mutation".
+3. Test agent, mutation pass: about 15 mutants (A-16-4) on the new production logic; gap tests for survivors that matter; tried/killed/survived recorded here; committed.
+4. Development agent, when the coordinator grants the gate slot: docs-fresh pass (every doc line the branch touched, this file and the PR body draft against the head); `bash scripts/pre_pr.sh` once; PR body from `.github/pull_request_template.md` (Closes #537, the key, head commit, every commit, the criteria with evidence, the gate output as it is with the PC folder path replaced by `<repo>`, test-agent test changes with reasons, commits over 200 lines, any new dependency) into a draft file; `python scripts/pr_docs_report.py --body <file>`; both exit 0: push, `gh pr create` (assignee `qamran`), ticket and sub-issues to `Testing`. Then one more commit to this file recording the push, the PR opening time (GitHub `createdAt`) and `Testing`, the docs-only gate on it, push, body update and `python scripts/pr_docs_report.py --pr <n>`. Report the PR number, head and the gate's pytest line.
+
+Lane A rulings (MKC-537, decisions 267–269):
+
+- A-16-1. Scope: the issue's items plus the three report-writer notes in the issue comment (PR #549 review). An empty `MKC_*_FILE` / `MKC_PROMPTS_DIR` value counts as unset and the image's path wins; decide it in one place (the resolver or the settings validator), with a test per setting.
+- A-16-2. `.env.example`: drop the empty assignments or comment them out with a line saying "leave unset to use the image's path". Grants: `config.py` and `.env.example` (append/edit only the lines for these settings, comment naming MKC-537), the resolvers, `mkc/eval/report.py` (the three notes only), Compose and k8s manifests only if a test shows they need it, design rows from 267 (and back-pointers in 237–239, 258), runbook, backlog, `handoff/lane-a.md`.
+- A-16-3. Note 2 (orphan `.md` after an interrupt inside its own `os.link`): fix it if a small change does it safely, else keep the runbook line and list the reason in the row. Note 3: retry every `OSError` the clean-up can raise on Windows only if a test can show one; otherwise state the reason in row 258's back-pointer.
+- A-16-4. Mutation pass about 15 mutants.
+
+#### Red tests (MKC-537; test agent, 07.12.2026, red head: the commit that adds this section)
+
+Command, from `backend`: `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_a uv run pytest tests/test_empty_file_settings_537.py tests/test_empty_file_settings_in_image_537.py tests/test_empty_file_settings_docs_537.py tests/eval/test_report_notes_537.py -q -p no:cacheprovider`. Result on the red commit: `26 failed, 14 passed, 12 skipped`. The 12 skipped are the image tests (`MKC_TEST_IMAGE` names no built image here). `ruff check`, `ruff format --check` and `mypy` pass on the four files.
+
+The six settings are the Dockerfile's `ENV MKC_*_FILE` / `MKC_*_DIR` lines (the tests read them from the Dockerfile): `MKC_OPERATORS_FILE`, `MKC_PROMPTS_DIR`, `MKC_GOLD_SPLIT_FILE`, `MKC_RULES_FILE`, `MKC_LBS_FILE`, `MKC_DECISION_BANDS_FILE`. The issue names four; the criterion's `MKC_*_FILE` covers the other two as well.
+
+How the image is simulated without Docker (`tests/test_empty_file_settings_537.py`): `src/mkc` is copied to `<tmp>/.venv/lib/python3.12/site-packages/mkc`, so every `parents[3]` default points to `<tmp>/.venv/lib/python3.12/data` (or `.../prompts`), where nothing is, as in the image. A child Python imports that copy first (`PYTHONPATH`; the test checks `mkc.__file__`) with the variable set to the empty string. The tests assert the outcome only: the resolver returns, or the reader reads, the Dockerfile's path. Readers' reads are recorded by a spy on `Path.read_text`/`read_bytes`/`open` that refuses each read, so no file is needed.
+
+Red (26), each failing for the right reason (the empty value resolves into the venv-like folder, e.g. `.../.venv/lib/python3.12/data/lbs_structures.yaml`):
+
+- `test_an_empty_value_in_the_image_gives_the_image_path` [5: `lbs_path`, `operators_path`, `rules_path`, `split_path`, `prompts_dir`] → criterion "no empty value can override the image's path", one per resolver.
+- `test_an_empty_value_in_the_image_makes_the_reader_read_the_image_path` [7: `load_lbs`, `load_operators`, `load_split`, `load_bands` (`mkc.decision.thresholds`), and the three prompt readers `mkc.extraction.diagram.load_prompt`, `mkc.eval.e3_judge.load_prompt`, `mkc.rag.answer.load_prompt`] → the same criterion per reader (the bands file has no public resolver; the prompts folder is read in three modules).
+- `test_an_unset_value_in_the_image_gives_the_image_path_too` → "empty counts as unset" (A-16-1): unset in the image layout lands on the image path too.
+- `test_each_setting_is_read_in_one_place` → A-16-1 "decide it in one place": each of the six fields is read (`.<field>`) at exactly one place in `src/mkc` outside `config.py`. Today: `prompts_dir` in `eval/e3_judge.py:49`, `extraction/diagram.py:72`, `rag/answer.py:484`; `decision_bands_file` in `cli.py:555` (the `--pin` path of `mkc eval e8`) and `decision/thresholds.py:79`.
+- `test_env_example_assigns_no_image_path_setting` [6] → A-16-2: `.env.example` has no active `NAME=` line for the six (dropped or commented out).
+- `tests/test_empty_file_settings_docs_537.py` [4]: rows 267–269 name MKC-537 or "not used" (row 267 does not exist yet); one of rows 237–239 names MKC-537; row 258 names MKC-537 (note 3's reason, A-16-3); a runbook line names MKC-537, "empty", "image" and one of the settings.
+- `tests/eval/test_report_notes_537.py::test_the_model_ids_sentence_names_the_report` → note 1: the docstring's model-ids sentence does not start with a pronoun and names the report (today: "It names its model ids, ...").
+- `tests/eval/test_report_notes_537.py::test_an_interrupt_inside_the_markdown_link_leaves_no_orphan` → note 2: `os.link` makes the `.md` link and then a `KeyboardInterrupt` lands; today the `.md` stays (it was never noted as placed). A-16-3 lets the development agent keep the runbook line instead; then this test changes, with the reason in the PR body.
+
+Guards (14 passed, green now): the Dockerfile sets exactly these six (1); a non-empty value still wins in the image layout, also when the file is not there (5); in the repo an empty value still gives the repo file, which exists (5); `.env.example` says "leave unset to use the image's path" when it comments a line out (1, passes while nothing is commented); an interrupt inside the `.md`'s link when the name is another process's file leaves that file (1); on Windows a held file refuses removal with `PermissionError` (1, note 3: the error `_remove_placed` already retries).
+
+Skipped (12): `tests/test_empty_file_settings_in_image_537.py`, the issue's literal test (`docker run -e NAME= ...` on the built image, the same readers and child script): 5 resolvers and 7 readers. They run only with `MKC_TEST_IMAGE` (CI's `image` job).
+
+Note 3: no test could show another `OSError` from a held file on Windows (it gives `PermissionError`, WinError 32), so per A-16-3 no retry test; the reason goes into row 258's back-pointer (pinned by `test_row_258_points_to_mkc_537`).
+
+#### Open questions (MKC-537, test agent; for the coordinator)
+
+1. **`.env.example` and `scripts/check_secret_hygiene.py`.** The hygiene check (CI's `docs` job) wants an active `NAME=` line for every `Settings` field and reports `missing MKC_LBS_FILE` when the line is dropped or commented out. A-16-2 needs that script changed (an exemption for the six), and it is not in the grants. Grant it, or change A-16-2?
+2. **One place, outside lane A's files.** `test_each_setting_is_read_in_one_place` needs `rag/answer.py` (lane D) to use the shared prompts resolver, and `cli.py:555` and `decision/thresholds.py` (lane C's MKC-48 code) to share one bands resolver. Grant those edits (the resolver call only)?
+3. **The image tests in CI.** The `image` job lists its test files by name (`ci.yml`, step "Image tests"), so `tests/test_empty_file_settings_in_image_537.py` runs in CI only if the step names it. `ci.yml` is not in the grants (lane H's G-17 checks it). Grant the one-line step change, or does the coordinator add it?
+4. **`MKC_CORPUS_SOURCES_FILE`.** The image ships the file but sets no `ENV` for it; `rag.sources.sources_path()` already falls back to the image's file when the repo file is missing. Not covered by these tests (it already does what A-16-1 asks); its pattern (repo file if it exists, else the image's path) is one way to meet the red tests.
+5. **Unset in the image layout.** `test_an_unset_value_in_the_image_gives_the_image_path_too` pins that "unset" and "empty" behave the same everywhere, so with neither set and no repo file the reader uses the image's path. Confirm that reading of A-16-1.
+
+### MKC-508 (`#508`, report writer and excerpt follow-ups from PRs #506 and #505; merged, kept for reference)
 
 Test agent, 07.12.2026: header switched to MKC-508; the brief's rules and lane A's rulings A-508-1 to A-508-5 copied below; red acceptance tests committed (`dc63336`: 751 insertions, 8 deletions, over 200 lines, to disclose; tightened in `a3a5906`, the red head; section "Red tests (MKC-508)"; questions 1–4 for the coordinator). The coordinator answered (A-508-6 to A-508-10). Development agent, 07.12.2026: sub-issues #544–#546; own red tests for the rulings; built test-first, **ready for mutation** (section "Development (MKC-508)"). Test agent, 07.12.2026: mutation pass on `554c722` done (section "Mutation pass (MKC-508)": 26 tried, 20 killed and 6 survived in the first run; with 4 gap tests 25 killed, 1 equivalent). Development agent: the coordinator granted the gate slot (`main` still `cfcc1bf`, no merge needed); docs-fresh pass; one full gate on `168924d`, exit 0 (`4917 passed, 10 skipped, 32 deselected, 7 warnings`). Docs-only gate on `22fba2d`, exit 0; pushed, the PR opened 06:05 CET (`createdAt` 2026-12-07T05:05:43Z); #508 and #544–#546 `Testing`. PR #549 conflicted with `main` (MKC-520 merged as `c059dea`), so the coordinator merged `main` into the branch (`bc6ba7d`); design section 18 now has rows 249–251 (MKC-520) before this ticket's rows 258–260. One full gate on `bc6ba7d`, exit 0 (`5043 passed, 10 skipped, 32 deselected, 7 warnings`). Next: the docs-only gate on this commit, the push, the body update, then CI, the drift pass and the review.
 
