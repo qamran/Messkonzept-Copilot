@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 07:28
+**Last updated:** 07.12.2026, 07:31
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -57,7 +57,7 @@ Lane G rulings for MKC-507 (decisions 252–254):
 
 ## In progress
 
-### MKC-507 (`#507`, `In progress`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed)
+### MKC-507 (`#507`, `Testing`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed; pushed, PR open)
 
 #### Red tests (MKC-507, test agent)
 
@@ -113,10 +113,12 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 - Full gate on `6d80e7ed`: `=== 5257 passed, 10 skipped, 32 deselected, 7 warnings in 844.51s (0:14:04) ===`, `pre-PR gate: all steps passed`.
 - Docs-fresh pass: rows 253 and 254 and the backlog's "As built" line name the gap file; the backlog line has the mutation summary; the runbook line names G-11; this file's item 1 and item 4 lines record the coordinator's acceptance.
 
+- Docs-only gate on `7e14dcaa` passed (pytest line carried from `6d80e7e`); the PR body passed `pr_docs_report.py --body` and the scrub (`left: 0`). Pushed `7e14dcaa` with `-u origin`; the PR opened at 07:31 (GitHub `createdAt` 06:31:17Z), assignee `qamran`; `pr_docs_report.py --pr` exit 0. #507 and #550 to #553 set to `Testing`. CI's `ci` run created 06:31:20Z.
+
 ## Next steps
 
-1. MKC-507: docs-only gate on this commit, PR body, push, PR (assignee `qamran`), `Testing` for #507 and #550 to #553.
-2. Then one lane-file commit recording the push, the PR and `Testing`; docs-only gate, push, body update, `--pr <n>`.
+1. MKC-507: docs-only gate on this commit, push, update the PR body (head, commit list, gate output), `pr_docs_report.py --pr`.
+2. Then the coordinator's drift pass and the review (Fable) once `gh pr checks` is green.
 
 ## MKC-520 history (wave 15; PR #539 merged 07.12.2026 05:59 as `c059dea`)
 
@@ -1007,6 +1009,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 07:31** Development agent (MKC-507): docs-only gate on `7e14dcaa` passed; pushed; the PR opened at 07:31 (assignee `qamran`); `pr_docs_report.py --pr` exit 0; #507 and #550 to #553 in `Testing`. Next: docs-only gate on this commit, push, body update.
 - **07.12.2026 07:28** Development agent (MKC-507): lane G holds the gate slot; the coordinator merged `main` (`26995043`) as `6d80e7ed`. Full gate on `6d80e7ed`: `=== 5257 passed, 10 skipped, 32 deselected, 7 warnings in 844.51s (0:14:04) ===`. Docs-fresh pass: rows 253 and 254, the backlog line and the runbook line updated (gap file, mutation summary, G-11). Next: the docs-only gate, PR, `Testing`.
 - **07.12.2026 06:35** Test agent (MKC-507): mutation pass on `dbbf4528`: 20 tried, 14 killed, 6 survived (M4, M8, M9, M13 closed by gap tests in `backend/tests/test_check_containers_507_mutation.py`; M15, M16 equivalent through G-11's `APT_CONFIG_LINE`); container tests with the gap file `213 passed in 1.42s`. No production change. Not pushed.
 - **07.12.2026 06:29** Development agent (MKC-507): ruling G-11 built: any `ENV`, `ARG` or `RUN` of the runtime stage naming `APT_CONFIG` fails; red tests in `test_check_containers_507_g11.py` first (`13 failed, 3 passed`), then green; rows 213 (4) and 254 (2), the backlog line and this file updated. Container tests `207 passed in 1.51s`; the head Dockerfile passes. Not pushed; ready for mutation.
