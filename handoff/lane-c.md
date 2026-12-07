@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 07.12.2026, 11:23
+**Last updated:** 07.12.2026, 11:24
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -16,7 +16,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-538` (`#538`), timing-sensitive tests under load (wave 16): no test may depend on the machine's speed or on how long the run is. The test agent's red tests are committed (see "Red tests (MKC-538)"); the development agent is building (see "Development (MKC-538)"), sub-issues #555 (MKC-538.1, the deadline tests, with the C-16-8 gaps-file and `found` tests and the C-16-12 guard test), #556 (MKC-538.2, the Langfuse span) and #569 (MKC-538.3, the not-yet-valid token, C-16-10); no mutation pass (T-1). C-16-11 and C-16-12 are committed, the C-16-14 load proof and the selected gate are green; next: the PR.
+- `MKC-538` (`#538`), timing-sensitive tests under load (wave 16): no test may depend on the machine's speed or on how long the run is. The test agent's red tests are committed (see "Red tests (MKC-538)"); the development agent is building (see "Development (MKC-538)"), sub-issues #555 (MKC-538.1, the deadline tests, with the C-16-8 gaps-file and `found` tests and the C-16-12 guard test), #556 (MKC-538.2, the Langfuse span) and #569 (MKC-538.3, the not-yet-valid token, C-16-10); no mutation pass (T-1). C-16-11 and C-16-12 are committed, the C-16-14 load proof and the selected gate are green; PR #575 is open, all four issues in `Testing`; next: the Fable review.
 
 ### Coordinator rulings (lane brief MKC-538, 07.12.2026)
 
@@ -117,6 +117,7 @@ Wave 16 shared lane brief, copied without local paths. Coordinator issue: MKC-52
 - C-16-12 fix (decision 273 item 8): `test_a_search_that_outlives_its_deadline_stops_asking` runs under a real deadline of `FOUND_DEADLINE`; the first guard decision moves the answer module's clock (`LateClock`, its `time` replaced) past the deadline; the test waits until the worker gave its slot back (`FreedSlots`) and expects exactly one guard decision. `-k outliv`: "2 passed, 16 deselected in 5.59s". Hand check, reverted: without `_check(until)` in `_screen` it fails (`assert 'found' == 'unavailable'`). Row 273 item (8) and the backlog entry updated (C-16-11 to C-16-14).
 - C-16-14 load proof (`nproc` = 16 busy processes, `python -c "while True: pass"`, killed by PID afterwards; none left): 5 runs of each fixed test file from `backend` with `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_c uv run pytest <file> -q -p no:cacheprovider`. `tests/rag/test_legal_reasons_deadline.py` 5 of 5 green ("19 passed" each, 152.26 s to 234.73 s); `tests/rag/test_legal_reasons_deadline_gaps.py` 5 of 5 ("18 passed" each, 64.59 s to 112.29 s); `tests/observability/test_langfuse.py` 5 of 5 ("12 passed" each, 6.43 s to 8.88 s); `tests/api/test_auth.py` 5 of 5 ("38 passed" each, 10.69 s to 23.42 s).
 - Selected gate (T-3) on `8b3ed8e9`: `uv sync`; `ruff check .` "All checks passed!"; `ruff format --check .` "791 files already formatted"; `mypy src` "Success: no issues found in 144 source files". Selected tests (the changed test files, the importers of the deadline file and of `LangfuseSink`, and every importer of `tests/runs/desk.py`): "139 passed in 77.35s (0:01:17)". Both deadline files alone: "37 passed in 57.76s" (47.21 s before the C-16-8 work, 98.49 s with the 6.5 s sleeps). The commit check (`scripts/commit_report.py origin/main`): 18 commits, none over 200 lines.
+- **07.12.2026 11:24** (GitHub `createdAt` 2026-12-07T10:24:27Z): branch pushed at `4cd55dda`, PR #575 opened (`Closes #538`, assignee `qamran`); #538, #555, #556 and #569 moved to `Testing`. The body carries the selected gate's pytest line (interim rule T-3); `pr_docs_report.py --body/--pr` skipped (they expect a full-gate summary).
 
 ### MKC-58 (merged, PR #533, merge commit `d69bb53`)
 
@@ -831,7 +832,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Next steps
 
-1. MKC-538: the selected gate is green and the load proof done (C-16-14); next: the PR body (selected pytest line, T-3 step 5), push, `gh pr create`, #538, #555, #556 and #569 to `Testing`, then one lane-file commit recording the push and the PR's `createdAt`, push and body update. MKC-58 merged as `d69bb53` (PR #533).
+1. MKC-538: PR #575 open (`Closes #538`, assigned `qamran`); #538, #555, #556 and #569 in `Testing`. Next: the Fable review (T-2: no separate drift pass). MKC-58 merged as `d69bb53` (PR #533).
 1. Done (MKC-452 merged as `26469cd`, PR #464), kept for the record: MKC-452: the review agent (Fable) on the open PR. MKC-440 merged on 04.12.2026 as `7a78596` (PR #451). MKC-355 merged on 03.12.2026 as `df72f06` (PR #429); MKC-440 is its follow-up for the duplicate `verified` key.
 2. Done (MKC-48 merged as `004a612`), kept for the record: MKC-48: PR #359; review round 1 FAIL (two stale doc lines, note N1), fixes in this round; then the re-check. The live run, the real tuning and the user's verification of the sets (MKC-355) wait for the final eval. MKC-317's two facts have their `stated` items (`6baaabe`).
 2. Lane A's MKC-29: call `guard_extracted_text`, `triage_pages` and `review_priority` (status doc, "Decision layer wiring (MKC-47)").
@@ -845,6 +846,7 @@ The re-check of survivors 3, 9, 10 and 11 against `8beb8c8` printed "killed" for
 
 ## Recent log
 
+- **07.12.2026 11:24** Development agent (MKC-538): PR #575 opened at `4cd55dda` (GitHub `createdAt` 2026-12-07T10:24:27Z); #538, #555, #556, #569 to `Testing`.
 - **07.12.2026 11:23** Development agent (MKC-538): C-16-11 and C-16-12 committed; C-16-14 load proof 5 of 5 green for each of the four files; selected gate green ("139 passed in 77.35s (0:01:17)"). Not pushed.
 - **07.12.2026 10:31** Development agent (MKC-538): C-16-8 and C-16-10 red tests, fixes and docs committed (sub-issue #569 created). Coordinator: no mutation pass (T-1); ready for gate. Not pushed.
 - **07.12.2026 09:15** Test agent (MKC-538): red head `030404e` recorded. Not pushed.
