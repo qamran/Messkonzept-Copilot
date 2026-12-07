@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 09:10
+**Last updated:** 07.12.2026, 09:17
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -151,6 +151,15 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 
 - **G-23 (`fe8aa926`):** `_shell_control` keeps each quote, quoted character, backslash and escaped character as a plain `x` (a backtick or `$(` in double quotes stays a backtick), so no two control characters join across them. Review 2 file `31 passed`; every container test file `405 passed`. Docs: row 253 (3), the runbook line, the backlog's "As built" line. The coordinator's answer to the open question: a quoted `"&&"` as plain text stays refused (MKC-494's quote handling unchanged).
 
+#### Mutation pass on G-23 (MKC-507, test agent, on `03a889e9`)
+
+- Hand mutants on the placeholder handling in `_shell_control` (`fe8aa926`), one at a time; every container test file run (with the review 2 file); the original bytes restored (`git status` clean after the run). Baseline: `405 passed`.
+- **Tried 10, killed 4, survived 6: 5 equivalent, 1 that does not matter.** No gap test.
+- Killed: P6 no placeholder for a backslash outside quotes nor for the escaped character (`1 failed`); P7 no placeholder for an opening quote nor inside single quotes (`6 failed`); P8 no placeholder for an opening quote nor inside double quotes (`7 failed`); P9 the placeholder is `&` (`7 failed`).
+- Equivalent (5), each `405 passed`: P1 no placeholder for the escaped character; P2 none inside single quotes; P3 none for an opening quote; P4 none for a backslash outside quotes; P5 none inside double quotes (substitutions only). Each separation is made twice: a backslash and the character it escapes, or the opening quote and the quoted text or closing quote, each leave an `x`, so dropping one of the two never puts two control characters side by side. The paired mutants P6 to P8 drop both and are killed.
+- Survived, does not matter (1): P10 the backslash's placeholder is a digit (`405 passed`). A placeholder can never make an `&`, so it can't create `&&`; a digit can only complete `[n]>&` into a dup (`>&\1` is accepted, which the shell also reads as `>&1`; `>&\ ` is accepted, which stops the build with a bad file descriptor). No false pass, so no gap test.
+- Seen on the real code: `>&\1` (an escaped digit after `>&`) is refused, though the shell reads it as `>&1`. A harmless over-refusal; not pinned.
+
 #### For the status doc (MKC-507)
 
 - The upgrade rule (decisions 252–254): sense prefixes on a refused apt flag are refused (`--yes-s`, `--with-simulate`; `--no-simulate` too, fail closed); continuation lines are joined as Docker joins them; a shell comment ends the apt `RUN`; `DEBIAN_FRONTEND=noninteractive apt-get upgrade -y` and `env ... apt-get upgrade -y` pass, while an `env` option is refused; the apt `RUN` holds no shell control text but `&&`; the empty sense word and every no-download option (`--download`, `--fix-missing`, `-m`) are refused; and any `APT_CONFIG` in the runtime stage (also quoted) (`ENV`, `ARG`, `export`, an assignment in a `RUN`) is refused (ruling G-11). Mutation pass: 20 mutants, 14 killed, 4 survivors closed by gap tests, 2 equivalent. All four items of PR #504's round 2 notes are handled in code. No live call, no spend.
@@ -168,8 +177,8 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 1. MKC-507: round 1 built and the docs updated (development agent); #507, #550, #552 and #553 went back to `In progress` after the FAIL and are in `Testing` again (step 2).
 2. Mutation pass on the fix done (22 mutants, 4 survivors closed by gap tests). Full gate on `8953edc1` passed (`== 5418 passed, 10 skipped, 32 deselected, 7 warnings in 1059.44s (0:17:39) ===`); `main` unchanged (`26995043`), no merge. Docs-only gate on `3c9992f2` passed; pushed; the PR body updated (a "Review round 1" section, the mutation summary, both gates), scrub `left: 0`, `pr_docs_report.py --pr` exit 0; #507, #550, #552 and #553 in `Testing`.
 3. Review round 2 (Fable): FAIL at 09:03 (R2-1); ruling G-23; red tests in `backend/tests/test_check_containers_507_review2.py`.
-4. G-23 built (`fe8aa926`) and the docs updated; #507 and #552 back to `In progress`. Next: the test agent's short mutation pass (about 8 mutants), then the gate when the coordinator grants the slot, push, PR body update (a "Review round 2" section), `Testing`.
-4. Next: the development agent makes them green (G-23), updates row 253 (3) and the runbook line; then the test agent's short mutation pass (about 8), the gate when the coordinator grants the slot, push, PR body update, review round 3.
+4. G-23 built (`fe8aa926`) and the docs updated; #507 and #552 back to `In progress`.
+5. The test agent's mutation pass on G-23 done (10 mutants, no survivor that matters, no gap test). Next: the gate when the coordinator grants the slot, push, PR body update (a "Review round 2" section), `Testing`.
 
 ## MKC-520 history (wave 15; PR #539 merged 07.12.2026 05:59 as `c059dea`)
 
@@ -1060,6 +1069,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 09:17** Test agent (MKC-507): mutation pass on G-23's placeholders (`03a889e9`): 10 tried, 4 killed, 5 equivalent (each separation is made twice), 1 survivor that does not matter (P10); no gap test. Container tests `405 passed`. No production change. Not pushed.
 - **07.12.2026 09:10** Development agent (MKC-507): review round 2 docs: row 253 (3) and the runbook line say how operators are read (G-23); the backlog's "As built" line and this file's "Review round 2" section. Ready for the test agent's short mutation pass.
 - **07.12.2026 09:10** Development agent (MKC-507): review round 2: G-23 built (`_shell_control` keeps a quote, a quoted character, a backslash and an escaped character as a plain `x` instead of dropping them, so operators are read as they stand: `&""&` is a single `&`); `test_check_containers_507_review2.py` `14 failed, 17 passed` before, `31 passed` after; every container test file `405 passed`.
 - **07.12.2026 09:07** Test agent (MKC-507): red tests for G-23 (review round 2, FAIL at 09:03, R2-1) in `backend/tests/test_check_containers_507_review2.py`: `14 failed, 17 passed`, each failure an empty problem list. No production change. Not pushed.
