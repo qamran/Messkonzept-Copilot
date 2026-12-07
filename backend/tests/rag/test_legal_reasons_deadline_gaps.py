@@ -289,24 +289,69 @@ def test_a_search_past_its_deadline_asks_no_guard_decision(app: WhyApp) -> None:
     assert guard.calls == 0, "no guard decision after the deadline"
 
 
-def test_a_search_that_outlives_its_deadline_stops_asking(app: WhyApp) -> None:
-    """Guard decisions of 0.4 s under a 0.6 s deadline: the first two start before it, the
-    third would start after it and is never asked, even though nobody waits any more."""
-    from mkc.rag.answer import legal_reasons_within
+class LateClock:
+    """MKC-538 (ruling C-16-12): the answer module's `time`, its `monotonic` moved on by
+    `offset`, so a test can let the deadline pass on the search's own clock."""
 
-    guard = CountingGuard(seconds=0.4)
+    def __init__(self) -> None:
+        self.offset = 0.0
+
+    def monotonic(self) -> float:
+        return time.monotonic() + self.offset
+
+
+class FreedSlots:
+    """MKC-538: wraps the pool's semaphore (`mkc.rag.answer._slots`); `freed` is set once a
+    search gave its slot back, that is, once the worker finished."""
+
+    def __init__(self, real: Any) -> None:
+        self.real = real
+        self.freed = threading.Event()
+
+    def acquire(self, blocking: bool = True, timeout: float | None = None) -> bool:
+        got: bool = self.real.acquire(blocking, timeout)
+        return got
+
+    def release(self) -> None:
+        self.real.release()
+        self.freed.set()
+
+
+def test_a_search_that_outlives_its_deadline_stops_asking(
+    app: WhyApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first guard decision runs past the deadline; the second is never asked, although
+    the search has more passages to screen: the worker checks the deadline itself before each
+    guard decision (nobody cancels it). MKC-538 (ruling C-16-12): the deadline passes on the
+    search's own clock (the first guard moves it past), not after a worker start of unknown
+    length; the real deadline is `FOUND_DEADLINE`, so even a slow start reaches the first
+    guard."""
+    import mkc.rag.answer
+    from mkc.rag.answer import legal_reasons_within
+    from tests.decision.fakes import noul
+
+    clock = LateClock()
+    monkeypatch.setattr(mkc.rag.answer, "time", clock)
+    slots = FreedSlots(mkc.rag.answer._slots)
+    monkeypatch.setattr(mkc.rag.answer, "_slots", slots)
+    calls: list[int] = []
+
+    def answer(*_args: Any) -> Any:
+        calls.append(1)
+        clock.offset += 2 * FOUND_DEADLINE
+        return noul(0.005)
+
     legal = legal_reasons_within(
         app.engine,
         SITE_FACTS,
         embedder=ScriptedEmbedder(app.dim),
-        decisions=decisions(guard),
-        deadline=0.6,
+        decisions=decisions(answer),
+        deadline=FOUND_DEADLINE,
     )
-    assert legal.status == "unavailable"
-    assert wait_for(lambda: guard.running == 0 and guard.calls >= 2, timeout=3.0)
-    time.sleep(0.3)
 
-    assert guard.calls == 2, f"{guard.calls} guard decisions; the third came after the deadline"
+    assert legal.status == "unavailable"
+    assert slots.freed.wait(HANG), "the worker finished"
+    assert len(calls) == 1, f"{len(calls)} guard decisions; the second came after the deadline"
 
 
 BUSY_START = 0.3
