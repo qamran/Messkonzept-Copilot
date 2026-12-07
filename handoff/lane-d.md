@@ -765,6 +765,7 @@ By hand, one mutant at a time, each reverted with `git checkout -- <file>`, none
 
 ## Recent log
 
+- **07.12.2026 03:59** Test agent: MKC-57: red tests, part 3: `backend/tests/rag/test_corpus_57_load.py` (`mkc corpus load`: a failed EEG source is reported by id, nothing written, an earlier copy kept).
 - **07.12.2026 03:59** Test agent: MKC-57: red tests, part 2: `backend/tests/rag/test_corpus_57_fetch.py` (EEG pages chunked and cited; a fetch error names the source; an unlisted host refused before any request).
 - **07.12.2026 03:58** Test agent: MKC-57: red tests, part 1: `backend/tests/rag/test_corpus_57_sources.py` (the EEG entries, `layout`, `ALLOWED_HOSTS`, the sources before MKC-57 unchanged).
 - **07.12.2026 03:55** Test agent: MKC-57: header switched to MKC-57 (branch `mkc-57-broader-corpus` from `5d8e317`, decisions 255–257, grants D-57-6); the brief's rules and rulings D-57-1 to D-57-7 copied; MKC-521 moved to history. Source search: EEG §§ 3, 9, 10a, 21, 21b, 24, 48 chosen; BDEW guides and edi@energy documents left out (no licence grant; see "Source findings (MKC-57, test agent)").
