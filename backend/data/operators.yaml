@@ -17,3 +17,11 @@ operators:
     # Niederspannung", 09/2025 edition, 9 landscape pages, 11 concepts (decision 74).
     url: https://www.sachsen-netze.de/dam/jcr:d69c0bbc-3e02-4c41-8967-7050e6b3e3ad/Standard-Messkonzepte.pdf
     allowed_hosts: [www.sachsen-netze.de]
+  - id: new-netz
+    name: NEW Netz GmbH
+    voltage_level: NS
+    # Mönchengladbach. "Zulässige Messkonzepte", Stand 10.09.2025, 11 landscape pages: a cover and
+    # one concept per page (MK 0 to 8b). Checked by MKC-56 (lane A2, decision 231). The URL
+    # carries the edition date: a new edition is a config change here (runbook).
+    url: https://www.new-netz.de/mediathek/2025-09-10__Messkonzepte-NEW%20Netz.pdf
+    allowed_hosts: [www.new-netz.de]

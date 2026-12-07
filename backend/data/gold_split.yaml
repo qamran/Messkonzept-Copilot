@@ -7,6 +7,11 @@ pinned_dev:
 - stromnetz-berlin:11
 - stromnetz-berlin:12
 dev:
+- new-netz:0
+- new-netz:2a
+- new-netz:5
+- new-netz:6
+- new-netz:8
 - sachsennetze:2-2
 - sachsennetze:2-2a
 - sachsennetze:2-3
@@ -27,6 +32,11 @@ dev:
 - stromnetz-berlin:11.1
 - stromnetz-berlin:12
 test:
+- new-netz:1
+- new-netz:2
+- new-netz:7
+- new-netz:8a
+- new-netz:8b
 - sachsennetze:2-1
 - sachsennetze:2-1a
 - sachsennetze:2-3b
