@@ -1498,6 +1498,17 @@ Coordinator tickets that change how the agents work, not the product.
 - **Success criteria:**
   - [ ] Neither lane file names a local path.
 
+### MKC-537: An empty MKC_*_FILE setting overrides the image's path
+
+- **Goal:** an empty file-path setting never sends a resolver back to a path that does not exist in the image.
+- **Scope (PR #530 review comment 7466822464, note 1):** an empty `MKC_*_FILE` / `MKC_PROMPTS_DIR` value from Compose's `env_file` or the pods' secret replaces the image's `ENV` and sends the reader to the repo default, a venv path that does not exist in the image. **Also (issue comment, PR #549 review notes 1–3):** the report module's model-ids sentence; an orphan `.md` after an interrupt inside its own `os.link`; whether `_remove_placed` retries other `OSError`s. Lane A, wave 16; rulings A-16-1 to A-16-9: all six settings the Dockerfile sets, decided in one place; `.env.example` keeps the empty lines with a comment; `MKC_CORPUS_SOURCES_FILE` stays out. Sub-issues MKC-537.1 (#565, the settings), MKC-537.2 (#566, the report notes). As built (decisions 267–269): `mkc.config.data_path` decides all six (a set value wins; empty or unset gives the repo file when it is there, else the image's path); each setting is read in one resolver; an interrupted link's own `.md` is removed when it is ours; the retry stays on `PermissionError` (row 258).
+- **Depends on:** MKC-523 (done), MKC-508 (done).
+- **Interfaces:** `mkc.config` (`data_path`, `IMAGE_PATHS`), the six resolvers, `.env.example`, CI's `image` step, `mkc.eval.report`, the runbook.
+- **Test:** red first: an empty value in the environment of a process whose image sets the variable (a simulated image layout, and the built image in CI's `image` job).
+- **Success criteria:**
+  - [ ] No empty `MKC_*_FILE`/`MKC_PROMPTS_DIR` value can override the image's path; a test pins it.
+  - [ ] The three report-writer notes are done or closed with a reason.
+
 ## Coverage check (spec → tickets)
 
 | Spec features | Tickets |
