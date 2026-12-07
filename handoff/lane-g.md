@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 01:06
+**Last updated:** 07.12.2026, 01:11
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -51,6 +51,12 @@ Lane G rulings (MKC-520 then MKC-507; decisions 249–251 for MKC-520, 252–254
 - **G-4.** Grants: `scripts/check_workflows.py`, `scripts/check_containers.py` and their tests, the runbook, design rows from 249 (and amendments to 213, 221, 228, 229), the backlog's MKC-520/507 entries, this file. No workflow file change unless a check's new rule finds a real violation (then ask the coordinator).
 - **G-5.** Mutation pass: about 10 mutants each (MKC-520 touches one check script, so a short pass of about 10 is enough; MKC-507 likewise).
 
+The coordinator's answers to the test agent's questions (07.12.2026):
+
+- **G-6.** Yes: also refuse a workflow-level `defaults: run: shell:` in `ci.yml` (it applies to the gate job); a red test first.
+- **G-7.** The scope of item 4 is right: `|| true`, `|| exit 0`, `|| :`, `| tee`; not `; true`.
+- **G-8.** The restore cron must fire every month: day-of-month 1–28 and weekday `*` (the MKC-60 pin); a cron like `0 0 31 * *` or one that restricts the weekday is refused; red tests first.
+
 ## In progress
 
 ### MKC-520 (`#520`, `In progress`; red head `37051936`)
@@ -67,6 +73,11 @@ Lane G rulings (MKC-520 then MKC-507; decisions 249–251 for MKC-520, 252–254
 - **Red run:** `36 failed, 6 passed in 2.14s` (the two files). Every failure is the check (or doc) not yet refusing (or naming) the case: an empty problem list or a missing doc phrase; no anchor assertion, no exception. Passing (6): the guards. The other `check_workflows` test files plus `tests/test_restore_test_60_dev.py` stay green: `181 passed in 12.25s`.
 - **Red commit:** `37051936` (01:06:34; the two test files and this file; 358 insertions, 14 deletions, over 200 lines: disclose in the PR body). The red run on it: `36 failed, 6 passed in 2.33s`.
 - **Command:** from `backend/`, `DATABASE_URL=postgresql://mkc:mkc@127.0.0.1:5433/mkc_lane_g uv run pytest tests/test_workflow_checks_520.py tests/test_docs_520.py -q -p no:cacheprovider`. `uv run ruff check` and `ruff format --check` on both files pass.
+
+#### Development (MKC-520, development agent)
+
+- **No sub-issues:** items 1, 2 and 4 are rules in one check script (`scripts/check_workflows.py`) with shared tests, items 3 and 5 are lines in one runbook section and design row 228; none ships or is reviewed alone (the PR body says so).
+- **Development agent's red tests** (`backend/tests/test_workflow_checks_520_dev.py`, for G-6, G-8 and gaps found while building): a workflow-level `defaults: run: shell:` in `ci.yml` (block and flow style) is refused naming `'eval-gate'`; a gate line continued on the next line with `|| true` is refused; the cron (G-8, read as: minute, hour and day one number each, the day 1–28, the month `*` or `1-12`, the weekday `*`) refuses `0 0 29 * *`, `0 0 30 * *`, `0 0 31 * *`, a weekday (`17 5 3 * 1`, `17 5 3 * 1-5`, `17 5 * * 1`), a daily `17 5 * * *`, a month restriction (`17 5 3 2 *`, `17 5 3 1-6 *`), a list or a step (`17 5 1,15 * *`, `*/5 5 3 * *`, `17 */2 3 * *`); `17 5 28 * *`, `0 0 1 1-12 *`, `59 23 3 * *` pass; the script line continued on the next line (`&& curl ...`) is refused; a `shell:` override on the restore step, job `defaults` or workflow `defaults` is refused. Red run (01:11): `19 failed, 4 passed in 1.31s`.
 
 #### Pinned interfaces (MKC-520; the development agent may change one with a reason in the PR body)
 
