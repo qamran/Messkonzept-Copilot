@@ -1,6 +1,6 @@
 # Lane C: Decision layer
 
-**Last updated:** 07.12.2026, 00:51
+**Last updated:** 07.12.2026, 01:06
 
 Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times are local time (CET) from git and GitHub, never estimated.
 
@@ -15,7 +15,7 @@ Only lane C's agents write this file; the coordinator keeps `HANDOFF.md`. Times 
 
 ## In progress
 
-- `MKC-58` (`#58`), embedding-model comparison (feature 80; wave 15 scope): a local multilingual embedding model through `EmbeddingClient` from an optional extra the image and CI do not install, and E7's comparison with one arm per embedding model, tested with fakes. The test agent's red tests are committed, red head `9028cba` (see "Red tests (MKC-58)"); the development agent's build is done (see "Development (MKC-58)"); the test agent's mutation pass is done (see "Mutation pass (MKC-58)": 27 mutants, all killed); the coordinator merged `main` and granted the gate slot (see "Gate and PR (MKC-58)"); next: the full gate, the push and the PR. No live call, no migration; the extra entered `pyproject.toml` and `uv.lock` on the coordinator's go (C-8).
+- `MKC-58` (`#58`), embedding-model comparison (feature 80; wave 15 scope): a local multilingual embedding model through `EmbeddingClient` from an optional extra the image and CI do not install, and E7's comparison with one arm per embedding model, tested with fakes. The test agent's red tests are committed, red head `9028cba` (see "Red tests (MKC-58)"); the development agent's build is done (see "Development (MKC-58)"); the test agent's mutation pass is done (see "Mutation pass (MKC-58)": 27 mutants, all killed); the full gate passed on `82c348e` (see "Gate and PR (MKC-58)"); next: the docs-only gate on this commit, the push, the PR, and #58, #528 and #529 to `Testing`. No live call, no migration; the extra entered `pyproject.toml` and `uv.lock` on the coordinator's go (C-8).
 
 ### Coordinator rulings (lane brief MKC-58, 06.12.2026)
 
@@ -124,7 +124,8 @@ Three new files; no existing test changed (the E7 fixtures of `tests/eval/e7_fix
 ### Gate and PR (MKC-58)
 
 - **07.12.2026 00:50** (committer time of `5ce1ab27`): the coordinator merged `main` (PRs #527 and #530) into the branch, after the mutation pass (`6c68af20`). Append-only conflicts in design section 18 (rows 237 to 239, then 243 to 245) and the runbook (both sections kept). The coordinator granted lane C the gate slot.
-- **Docs-fresh pass** on the merged head: rows 243 to 245 follow row 239; the runbook's MKC-58 section is the last one, after MKC-523's; the backlog's MKC-58 entry names the ticket on its changed line; markdownlint on the lane file found one code span with a trailing space in the mutation section (MD038), reworded. No claim in the touched docs differs from the code at the head (no production code changed after `2f1e026`).
+- **Docs-fresh pass** on the merged head: rows 243 to 245 follow row 239; the runbook's MKC-58 section is the last one, after MKC-523's; the backlog's MKC-58 entry names the ticket on its changed line; markdownlint on the lane file found one code span with a trailing space in the mutation section (MD038), reworded. No claim in the touched docs differs from the code at the head (no lane C production code changed after `2f1e026`).
+- **Full gate** (`bash scripts/pre_pr.sh`, on `82c348e`): exit 0, "pre-PR gate: all steps passed"; pytest "4743 passed, 7 skipped, 31 deselected, 7 warnings in 802.46s (0:13:22)". Commits over 200 lines as the gate lists them: `68f60be` 509, `6e1c111` 634, `3bb3876` 284, `6c68af2` 263. Next: this commit, the docs-only gate on it, the push and the PR.
 
 ### MKC-452 (merged, PR #464, merge commit `26469cd`)
 
