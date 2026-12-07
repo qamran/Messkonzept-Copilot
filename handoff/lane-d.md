@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 04:20
+**Last updated:** 07.12.2026, 04:21
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -112,6 +112,7 @@ Four commits: `cfa7556` (sources; 225 insertions: over 200 lines, to be disclose
 - D-57-11 red tests: `backend/tests/rag/test_reference_law_scope.py` (three laws and a synthetic one sharing paragraph numbers; the forms "§ 3 EEG", "MsbG § 3", "§ 14a EnWG", a citation tail "§ 9 Abs. 2 Satz 1 Nr. 3 EEG", lower case, a named law with no such paragraph (0 hits), a bare reference unchanged, the named Absatz first within the law, `paragraph_refs`, `LAW_SOURCES` against the file, and a concept title ending in a law name before the legal-reasons query's `§ 14a` part). Before the code: red as expected (the counts in the next entry).
 - D-57-11 built: at the red-test commit `test_reference_law_scope.py` gave `18 failed, 5 passed`. `mkc.rag.retriever`: `LAW_SOURCES` (`EEG` → `eeg`, `EnWG` → `enwg`, `MsbG` → `msbg`; a source belongs to a law when its id is the stem or starts with "<stem>-"), `ParagraphRef` and `paragraph_refs(query)` (the law named right before the `§`, or right after the reference, after an Absatz, Satz or Nummer; case-insensitive; a name inside a word, "EEG-Umlage", "EEGs", is none; the one before wins). The reference query joins `corpus_document` and adds the scoped patterns (`<id stem>\n§ n`, `… Abs. %`); the bare predicate and its order are unchanged; a scoped named Absatz is lifted only within its law. Two of my ordering tests were rewritten during the build to read the reference side's own order (`_reference_ranking`): through `retrieve` the RRF scores of the two Absätze tie (1/61 + 1/62 both ways). The legal-reasons query needed no change: a record has at least one meter, so its purpose words always stand between the titles and the `§ 14a` part (a green guard pins it). Now: `23 passed`; `tests/rag tests/eval` without the docs tests: `1333 passed, 20 deselected, 4 warnings in 167.93s (0:02:47)`.
 - D-57-5: `rerank_strict`'s docstring says it "Raises the call's error as it is" (a `ModelError` or any other exception); text only.
+- Docs (D-57-4, D-57-8, D-57-11): the runbook's new section "Broader RAG corpus (MKC-57)" (what is stored, the allow-list, the layout, a failed source, a licence note per source id with the terms page `https://www.gesetze-im-internet.de/hinweise.html`, `eeg-3`, BDEW guides and edi@energy documents left out with the consent option, the law-scoped references); design section 18 rows 255 (the corpus) and 256 (the law scope), 257 "not used"; ADR 004's "Deferred" line and an MKC-57 bullet; the backlog's MKC-57 entry ("Wave 15 scope" and "As built"). `test_corpus_57_docs.py`: `18 passed`.
 
 ### MKC-521 (wave 15, merged as `5d8e317`, PR #532, 07.12.2026 03:44)
 
