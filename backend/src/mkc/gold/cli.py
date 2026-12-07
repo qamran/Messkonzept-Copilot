@@ -36,7 +36,7 @@ from mkc.gold.draft import draft_concept, ensure_independent
 from mkc.gold.exchange import GoldFileError, export_items, import_items
 from mkc.gold.facts import FactsOnlyError
 from mkc.gold.second import load_second_opinions
-from mkc.gold.split import GOLD_SPLIT_FILE, concept_key, dump_split, load_split, split_keys
+from mkc.gold.split import concept_key, dump_split, load_split, split_keys, split_path
 from mkc.gold.store import VerifiedItem, store_gold_draft
 from mkc.models.client import ModelClient
 from mkc.models.config import DEFAULT_MODELS_FILE, ModelsConfig, load_models_config
@@ -61,7 +61,7 @@ def _sessions() -> sessionmaker[Session]:
 @gold_app.command()
 def split(
     keys: Annotated[Path, typer.Option("--keys", help="YAML list of concept keys.")],
-    out: Annotated[Path, typer.Option("--out", help="The split file.")] = GOLD_SPLIT_FILE,
+    out: Annotated[Path | None, typer.Option("--out", help="The split file.")] = None,
     pin_dev: Annotated[
         list[str] | None, typer.Option("--pin-dev", help="A key that must be in dev.")
     ] = None,
@@ -77,6 +77,7 @@ def split(
         text = dump_split(split_keys(listed, pinned_dev=pin_dev or []))
     except ValueError as error:
         raise _fail(str(error), 2) from error
+    out = split_path() if out is None else out  # MKC-537
     out.write_bytes(text.encode("utf-8"))  # LF on every platform
     typer.echo(f"{out}: {len(set(listed))} keys")
 
@@ -152,7 +153,7 @@ def draft(
     image: Annotated[bool, typer.Option(help="Send the rendered region too.")] = True,
     dpi: Annotated[int, typer.Option(min=72, max=300)] = 150,
     max_eur: Annotated[float, typer.Option("--max-eur", help="Stop at this spend.")] = 0.5,
-    split_file: Annotated[Path, typer.Option("--split-file")] = GOLD_SPLIT_FILE,
+    split_file: Annotated[Path | None, typer.Option("--split-file")] = None,
 ) -> None:
     """Draft concepts of --operator with the gold_draft role and store them, unverified.
 
@@ -162,6 +163,7 @@ def draft(
         raise _fail("give exactly one of --key and --side", 2)
     if operator not in SEGMENTERS:
         raise _fail(f"no segmenter for operator {operator!r}", 2)
+    split_file = split_path() if split_file is None else split_file  # MKC-537
     wanted, sides = _wanted(operator, key, side, include_pinned, split_file)
     settings = get_settings()
     try:

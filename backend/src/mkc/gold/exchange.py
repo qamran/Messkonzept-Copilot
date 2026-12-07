@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from mkc.db.models import GoldItem
 from mkc.extraction.draft import MesskonzeptDraft
 from mkc.gold.facts import facts_only_problems
-from mkc.gold.split import GOLD_SPLIT_FILE, load_split
+from mkc.gold.split import load_split, split_path
 
 KIND = "concept"
 
@@ -88,10 +88,12 @@ def export_items(
     *,
     blind: bool = False,
     keys: Sequence[str] | None = None,
-    split_file: Path = GOLD_SPLIT_FILE,
+    split_file: Path | None = None,
 ) -> dict[str, Any]:
     """The export document. Raises `GoldFileError` when a payload is not facts only, or a
-    blind key has neither a drafted item nor a side in the split file."""
+    blind key has neither a drafted item nor a side in the split file (default:
+    `split_path()`, MKC-537)."""
+    split_file = split_path() if split_file is None else split_file
     if blind:
         if not keys:
             raise GoldFileError(["a blind export needs the keys to label (--key)"])

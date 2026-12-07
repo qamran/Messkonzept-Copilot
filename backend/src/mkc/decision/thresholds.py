@@ -71,12 +71,16 @@ _HEADER = (
 )
 
 
-def _bands_path(path: Path | None) -> Path:
-    if path is not None:
-        return path
-    from mkc.config import Settings  # read at call time, so a changed setting applies at once
+def bands_path() -> Path:
+    """`MKC_DECISION_BANDS_FILE`, else `BANDS_FILE`, else the image's: the one reader of the
+    setting, also for `mkc eval e8 --pin` (MKC-537, decision 267)."""
+    from mkc.config import Settings, data_path  # read at call time: a changed setting applies
 
-    return Path(Settings().decision_bands_file or BANDS_FILE)
+    return data_path(Settings().decision_bands_file, BANDS_FILE, "MKC_DECISION_BANDS_FILE")
+
+
+def _bands_path(path: Path | None) -> Path:
+    return bands_path() if path is None else path
 
 
 def _read(path: Path) -> dict[str, Any]:

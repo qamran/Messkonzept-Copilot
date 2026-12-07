@@ -1441,6 +1441,7 @@ Coordinator tickets that change how the agents work, not the product.
 - **Test:** red first for each item handled in code.
 - **Success criteria:**
   - [ ] Items 1–4 done or each listed with a reason.
+- **As built (decisions 252 to 254; sub-issues #550 to #553):** all four items are handled in code, none only listed. (1) Every sense prefix (`--<word>-`, as apt reads it: `--with-`, `--yes-`, `--true-`, `--no-`, ...) on a refused flag or short letter is refused; the negating ones are deliberate refusals in row 213 (4) (decision 252). (2) Continuation lines are joined as Docker joins them: nothing is added and a continuation line keeps its indent (decision 253 (1)). (3) The shell's comment, an unquoted `#` that starts a word, ends the `RUN` (decision 253 (2)). (4) Plain `NAME=value` assignments, optionally through `env`, may come before the upgrade; an `env` option or `APT_CONFIG` is refused, and the other steps take no prefix (decision 254); any `ENV`, `ARG` or `RUN` of the runtime stage that names `APT_CONFIG` is refused (ruling G-11, decision 254 (2)). MKC-507 mutation pass by the test agent before the first push (decision 162): 20 mutants, 14 killed, 4 survivors closed by gap tests in `backend/tests/test_check_containers_507_mutation.py`, 2 equivalent (M15, M16: G-11's rule covers them). MKC-507 review round 1 (PR #554, FAIL; rulings G-18 to G-22): the apt `RUN` holds no unquoted shell control text but `&&` (decision 253 (3)), so a prefix with an operator, `\|\| true` and a comment in a backtick are refused; the empty sense word (`---s`) and every option that turns off downloading (`--download` in any form, `--fix-missing`, `-m`, `--ignore-missing`) are refused (decision 252); `APT_CONFIG` is read after quote removal (decision 254 (2)). Red tests: `backend/tests/test_check_containers_507_review.py`. Mutation pass on the round 1 fixes: 22 mutants, 18 killed, 4 survivors (in `_shell_control`) closed by gap tests in `backend/tests/test_check_containers_507_mutation.py`. MKC-507 review round 2 (PR #554, FAIL, R2-1; ruling G-23): operators are read as they stand in the `RUN`'s text, so a single `&` split by quoted or escaped text (`&""&`, `>'f'&1`) is refused (decision 253 (3)). Red tests: `backend/tests/test_check_containers_507_review2.py`. Mutation pass on G-23: 10 mutants, 4 killed, 5 equivalent, 1 that does not matter; no gap test. MKC-507 review round 3 (PR #554, FAIL, R3-1; rulings G-24 and G-25): a redirection between two `&` keeps them apart, so `&>&1&` is two single `&` and is refused (decision 253 (3)); three older open spellings are listed in row 213 (4). Red tests: `backend/tests/test_check_containers_507_review3.py`. No mutation pass (interim rule of 07.12.2026).
 
 ### MKC-508: Report writer and excerpt follow-ups from PRs #505 and #506
 
@@ -1508,50 +1509,65 @@ Coordinator tickets that change how the agents work, not the product.
 - **Goal:** NEW Netz pages are read with their own layout everywhere, before MKC-365's NEW Netz run.
 - **Scope (PR #534 review comment 7468524677, notes 1, 2 and 7; ruling A2-12):** (1) `validate.read_region` and `operations._page_text` still read `new-netz` pages with the Berlin layout; use the operator's reader there too; (2) the `extract_text` tool description does not mention `formulas`; (3) `mkc.eval.e3_sets.OPERATORS` lists two operators; (4) `extract_text` looks the operator up per uncached call; consider the operator id on `ToolEnv`; (5) the synthetic fixture's explanation lines copy no printed text word for word.
 - **Depends on:** MKC-56 (done). Lane A2, wave 16, with the coordinator's grant for lane A's files.
-- **Interfaces:** `mkc.extraction.validate`, `mkc.extraction.operations`, `mkc.harness.registry`, `mkc.eval.e3_sets`, `backend/tests/extraction/new_netz_pdf.py`.
+- **Interfaces:** `mkc.extraction.validate`, `mkc.extraction.operations`, `mkc.harness.registry`, `mkc.eval.e3_sets`, `mkc.eval.e3`, `backend/tests/extraction/new_netz_pdf.py`.
 - **Test:** red first for items 1–4.
 - **Success criteria:**
   - [ ] Items 1–5 done, or each closed with a reason.
+- **As built (MKC-535, wave 16, decisions 261 to 263; sub-issues MKC-535.1 to 535.4):** (1, 4) `DocumentOps` looks a document's operator up once per hash and hands its reader to `extract_text`, `validate.read_region` (stated codes) and `_page_text` (footnotes); an unknown hash falls back to `read_page`; `ToolEnv` unchanged (ruling A2-16-5). (2) The `extract_text` description names the formulas. (3) `OPERATORS` lists all three operators; the MKC-39 repo-set tests check the operators with a set file (NEW Netz's comes with MKC-365); the E3 report names each configured operator without a set as "no set yet" (`no_set`), not an error and not a score (ruling A2-16-8). (5) Every explanation line of the fixture is reworded in our own words, since the check would need the printed text.
 
 ### MKC-536: Eval report page follow-ups from PR #531
 
 - **Goal:** the eval report page tells a real run from a scripted one and shows every suite's metrics.
-- **Scope (PR #531 review comment 7467062592, notes 1 and 4; ruling F10):** (1) regressions against the previous run and a link to `eval/iterations.md` (decision 55; MKC-42's old second criterion); (2) a "Model mode" row (`model_mode`); (3) E3's nested metrics and E6's rows in `cases` in their real shape.
-- **Depends on:** MKC-42 (done). Lane F, wave 16.
+- **Scope (PR #531 review comment 7467062592, notes 1 and 4; ruling F10):** (1) regressions against the previous run and a link to `eval/iterations.md` (decision 55; MKC-42's old second criterion); (2) a "Model mode" row (`model_mode`); (3) E3's nested metrics and E6's rows in `cases` in their real shape. **Also (the issue comment, PR #533 review note 4):** (4) a committed `e7_embed` report (MKC-58) is shown.
+- **Rulings (MKC-536, the coordinator, 07.12.2026):** F-16-4: the model mode as written (`record` included); none or null shows "not recorded", never `live`; F-16-5: the link points to `eval/iterations.md` on `main` on GitHub; F-16-6: the previous run is of the same suite and the same split, and without one the page says "No previous report", naming the split; F-16-7: `e7_embed` only with a report, labelled "Embedding comparison", after E7.
+- **Depends on:** MKC-42 (done). Lane F, wave 16; sub-issues MKC-536.1 (#557, item 1), MKC-536.2 (#558, item 2), MKC-536.3 (#559, item 3), MKC-536.4 (#560, item 4).
 - **Interfaces:** `frontend/src/lib/evalReports.ts`, `frontend/src/pages/EvalReportsPage.tsx`.
 - **Test:** vitest, red first for each item.
 - **Success criteria:**
-  - [ ] Items 1–3 done.
+  - [ ] Items 1–4 done (the issue comment of 07.12.2026: item 4 is the `e7_embed` report).
+- **As built (MKC-536, decisions 264 to 266):** each suite's report has a "Regressions" row against the previous report of the same suite and split (its file and the keys that passed there and fail now, or "none"; "No previous report" naming the split otherwise) and a "Model mode" row (`model_mode`, else `mode`, else "not recorded"); the page's intro links the improvement log. E3's metrics show per operator (the judge's scores as `judge.<score>`), E6's cases as rows with key, status and accuracy. An `e7_embed` report shows as "Embedding comparison" after E7. Tests: `src/pages/EvalReportsPage.followups.test.tsx`, `EvalReportsPage.rulings536.test.tsx`, `EvalReportsPage.mutation536.test.tsx`, `src/lib/evalReports.mutation536.test.ts`.
 
-### MKC-537: An empty `MKC_*_FILE` setting overrides the image's path
+### MKC-537: An empty MKC_*_FILE setting overrides the image's path
 
 - **Goal:** an empty file-path setting never sends a resolver back to a path that does not exist in the image.
-- **Scope (PR #530 review comment 7466822464, note 1):** `.env.example` has `MKC_LBS_FILE=` (and `MKC_OPERATORS_FILE`, `MKC_RULES_FILE`, `MKC_PROMPTS_DIR`); an empty value from a copied `.env` or the secret overrides the image's `ENV`. Not in the issue, for the same lane (PR #549's untracked review notes): `report.py`'s module docstring ("It" now follows the MKC-508 paragraph); an interrupt inside the `.md`'s own `os.link` can leave an orphan `.md` (the runbook covers it); `_remove_placed` retries only `PermissionError`. Fix each or close it with a reason in the PR body.
-- **Depends on:** MKC-523, MKC-508 (done). Lane A, wave 16.
-- **Interfaces:** `mkc.config.Settings` (the four settings), `.env.example`, the runbook; for the PR #549 notes `mkc.eval.report`.
-- **Test:** red first: an empty value in the environment of a process whose image sets the variable.
+- **Scope (PR #530 review comment 7466822464, note 1):** an empty `MKC_*_FILE` / `MKC_PROMPTS_DIR` value from Compose's `env_file` or the pods' secret replaces the image's `ENV` and sends the reader to the repo default, a venv path that does not exist in the image. **Also (issue comment, PR #549 review notes 1–3):** the report module's model-ids sentence; an orphan `.md` after an interrupt inside its own `os.link`; whether `_remove_placed` retries other `OSError`s. Lane A, wave 16; rulings A-16-1 to A-16-9 and A-16-11: all six settings the Dockerfile sets, decided in one place; `.env.example` keeps the empty lines with a comment; `MKC_CORPUS_SOURCES_FILE` stays out. Sub-issues MKC-537.1 (#565, the settings), MKC-537.2 (#566, the report notes). As built (decisions 267–269): `mkc.config.data_path` decides all six (a set value wins; empty or unset gives the repo file when it is there, else the image's path); each setting is read in one resolver, and the defaults of `load_rules_file()`, `mkc gold split --out`, `mkc gold draft --split-file` and `export_items` go through it too (A-16-11); an interrupted link's own `.md` is removed when it is ours; the retry stays on `PermissionError` (row 258).
+- **Depends on:** MKC-523 (done), MKC-508 (done).
+- **Interfaces:** `mkc.config` (`data_path`, `IMAGE_PATHS`), the six resolvers, `.env.example`, CI's `image` step, `mkc.eval.report`, the runbook.
+- **Test:** red first: an empty value in the environment of a process whose image sets the variable (a simulated image layout, and the built image in CI's `image` job).
 - **Success criteria:**
   - [ ] No empty `MKC_*_FILE`/`MKC_PROMPTS_DIR` value can override the image's path; a test pins it.
+  - [ ] The three report-writer notes are done or closed with a reason.
 
 ### MKC-538: Timing-sensitive tests under load
 
 - **Goal:** no test fails because the machine is busy.
 - **Scope (wave 15 gates and CI):** `tests/rag/test_legal_reasons_deadline.py::test_a_busy_pool_answers_unavailable_at_once_and_recovers` failed once on CI (1.69 s against a 1.5 s bound); `tests/observability/test_langfuse.py::test_model_call_is_a_generation_in_the_run_s_trace` failed once in a local gate under load (a span-duration bound). Make each independent of wall-clock load, as MKC-448 did.
-- **Depends on:** none. Lane G, wave 16, after MKC-548.
+- **Depends on:** none. Lane C, wave 16.
 - **Interfaces:** the two test files; production code only if a seam for a clock is needed.
 - **Test:** each test stays green under a CPU-load harness.
 - **Success criteria:**
   - [ ] Both tests are load-independent.
+- **Rulings (wave 16, the coordinator, 07.12.2026):** built in lane C. C-16-4: the three other elapsed-bound tests of the deadline file (the hanging embedding, the hanging guard, all calls together) are in scope. C-16-5: a small product fix: a Langfuse span's duration equals the call's `latency_ms`. C-16-6: `HANG` may rise. C-16-8: the two wall-time bounds of `tests/rag/test_legal_reasons_deadline_gaps.py` and the tests of both deadline files that expect `found` under a 3 s or 6 s deadline are in scope. C-16-10: `tests/api/test_auth.py`'s not-yet-valid case read its `nbf` at collection and is in scope. C-16-11: the deadline files must not get slower. C-16-12: the outliving-search test is in scope. C-16-13: other `found` tests go to MKC-572. C-16-14: the load proof is 5 runs of each fixed test file. C-16-2 and C-16-7, as changed by C-16-14: each fixed test file passes 5 runs in a row with one busy process per core.
+- **As built (decisions 273 to 275; sub-issues #555 `MKC-538.1`, #556 `MKC-538.2` and #569 `MKC-538.3`):**
+  - The four deadline tests check events and counts, not wall time: the route answered while the hanging fake still hung, the pool's answer per request (a spy on the slots), the calls the fakes saw. `HANG` is 60 s.
+  - The gaps file's route test checks the timeout the route gives the search and a lower bound on its own wait; its full-pool test checks the slots spy; every test that expects `found` runs under a 120 s deadline (nothing hangs there).
+  - The test that a search past its deadline stops asking lets the deadline pass on the search's own clock (C-16-12). The other `tests/rag` files that expect `found` under the 6 s default go to MKC-572 (C-16-13).
+  - The invalid-claims cases of `tests/api/test_auth.py` build their time claims from the moment the token is built.
+  - `LangfuseSink.send` ends each span at its own start time plus `latency_ms`; the generation test's duration is exactly 840 ms.
+  - Busy-machine tests (`tests/busy_machine.py`) run each named test with one seam slowed: the recommendation by 1.6 s, the worker's start by 0.3 s, the span's build by 0.3 s; the `found` tests check that every search's deadline is above 6.5 s, with no sleep (C-16-11); the auth cases run with both clocks 130 s later.
 
 ### MKC-548: G-17 workflow check follow-ups from PR #539
 
-- **Goal:** the G-17 rule of `scripts/check_workflows.py` (rows 249 (5) and 250 (4)) does not refuse ordinary shell text inside `run:` scripts, and tagged keys are decided.
-- **Scope (PR #539 round 3 review comment 7472275659):** (1) a JSON payload, a Python dict, a block line starting with `"a": 1` or with a `?` and a space, and a glob like `ls *tmp` inside any `ci.yml` job's `run:` are refused as the gate job's quoted key; limit the rule to text outside `run:` blocks, or name the job and state the limit in row 250 (4); (2) tagged keys (`!!str needs:`) pass; refuse them if GitHub Actions loads them.
-- **Depends on:** MKC-520 (done). Lane G, wave 16.
-- **Interfaces:** `scripts/check_workflows.py` and its tests, design rows 249 (5) and 250 (4).
-- **Test:** red first, with synthetic workflow text.
+- **Goal:** the G-17 rule of `scripts/check_workflows.py` (MKC-520, rows 249 (5) and 250 (4)) does not refuse ordinary shell text inside `run:` scripts, and tagged keys are handled.
+- **Scope (non-blocking notes of the round 3 review of PR #539, comment 7472275659):** (1) G-17 refuses a JSON payload, a Python dict, a block line starting `"a": 1` or `?` and a glob like `ls *tmp` inside any `ci.yml` job's `run:` script; accept them, or name the job and state the limit in row 250 (4); (2) tagged keys (`!!str needs: [backend]` on the gate job, a top-level `!!str defaults:` with `shell: sh`) pass the check; refuse them if GitHub Actions loads them, as for R2-1; (3) other PRs that touch `ci.yml` can fail this check after an update from `main`. Lane H, wave 16.
+- **Rulings (MKC-548, the coordinator, 07.12.2026):** H-16-1: G-17 reads the YAML structure: text inside a block scalar is not read as keys, every R2-1 and F1–F4 form stays refused; H-16-2: no live GitHub test is possible, so a tag on any mapping key is refused (fail closed), outside block scalars; H-16-3: scope 3 is one runbook line; H-16-4: one check script, no mutation pass; H-16-5: no scalar value is read as keys, block or plain one-line (`run: ls *tmp`, `run: echo '{"a":1}'`); H-16-6: a docs test pins the scope 3 runbook line and the tag row; H-16-7: the MKC-520 helper `_gate_defaults` changes the gate job's own `defaults`. H-16-8: all fail closed: a tag on any node, a value too (it widens H-16-2's "any mapping key" to any node); the `unread` refusal (an unclosed quote or bracket, a directive, a tab indent, a node starting with `,`, `]`, `}`, `%`, `@` or a backtick, a node with no key above it); a flow collection used as a key.
+- **Depends on:** MKC-520 (done).
+- **Interfaces:** `scripts/check_workflows.py` (`_YamlReader`, `_unread_yaml_problems`), design rows 249 and 250 (amended) and 270–271 (272 not used), the runbook's "CI eval gate (MKC-35)" section.
+- **Test:** red first: `backend/tests/test_workflow_checks_548.py`, `backend/tests/test_workflow_checks_548_refuse.py`, `backend/tests/test_workflow_checks_548_boundary.py`, `backend/tests/test_workflow_checks_548_dev.py`, `backend/tests/test_docs_548.py`.
+- **Sub-issues:** MKC-548.1 (#567, no scalar value read as keys), MKC-548.2 (#568, tagged keys and the runbook line).
+- **As built (decisions 270, 271):** `_YamlReader` skips the text of every scalar (block, quoted, plain, with continuation lines) and refuses, outside it, a quoted key, a `?` key or a flow collection as a key, an anchor or alias, a tag on any node, and text it can't read; no workflow file changed; no mutation pass (H-16-4).
 - **Success criteria:**
-  - [ ] Each form in item 1 is accepted inside a `run:` script, or listed with a reason in row 250.
+  - [ ] Each item in scope 1 is accepted inside a `run:` script, or is listed with a reason in row 250.
   - [ ] Every form that R2-1 and F1–F4 refuse is still refused.
   - [ ] Tagged keys are refused, or listed with the evidence that GitHub ignores them.
 
