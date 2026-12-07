@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 07.12.2026, 01:38
+**Last updated:** 07.12.2026, 01:41
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -18,7 +18,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-56` (`#56`), code part: `In progress`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `f262f22` (red tests in `2dec9cd`, `00dc634`, `4275a67`, fixture fix `f262f22`); red run `36 failed, 1 deselected, 17 errors` (see "Red tests (MKC-56)" and the log). Development agent: built and green at `eb3edcd`. Test agent: mutation pass done (29 mutants, 27 killed, 2 survived; see "Mutation pass (MKC-56)"); ready for the gate. No sub-issues: the code part is one feature (one operator's layout: config, segmenter, text reader, wiring and docs), none of it separable.
+- `MKC-56` (`#56`), code part: `Testing`, assigned to `qamran`. Test agent: red acceptance tests committed, red head `f262f22` (red tests in `2dec9cd`, `00dc634`, `4275a67`, fixture fix `f262f22`); red run `36 failed, 1 deselected, 17 errors` (see "Red tests (MKC-56)" and the log). Development agent: built and green at `eb3edcd`. Test agent: mutation pass done (29 mutants, 27 killed, 2 survived; see "Mutation pass (MKC-56)"). Gate passed at `ec7f06e`; branch pushed at `c283407`, PR opened (createdAt `2026-12-07T00:40:37Z`, 01:40 CET), assigned to `qamran`, `Closes #56`; `#56` set to `Testing`. Next: review (Fable) once `gh pr checks` is green. No sub-issues: the code part is one feature (one operator's layout: config, segmenter, text reader, wiring and docs), none of it separable.
 
 ## Coordinator rulings (lane brief MKC-56, 06.12.2026)
 
@@ -106,10 +106,12 @@ Each test imports `mkc.extraction.new_netz` inside the test, so a missing module
 ## Next steps
 
 1. Done: the test agent's mutation pass (27 of 29 killed).
-2. Development agent (gate slot granted, 07.12.2026): docs-fresh pass, `scripts/pre_pr.sh`, PR body (`Closes #56`: the live part is MKC-365's, the issue's wave 15 scope line; test changes with reasons: `test_new_netz_text.py` per A2-10, `test_extract_args.py` stub per A2-11; commits over 200 lines), push, PR, `#56` to `Testing`.
+2. Done: gate, push, PR, `#56` to `Testing`.
+3. Review agent (Fable) once `gh pr checks` is green; a FAIL comes back to the development agent.
 
 ## Recent log
 
+- **07.12.2026 01:41** Development agent: docs-only gate at `c283407`: exit 0, `pre-PR gate: all steps passed` (pytest carried from `ec7f06e`). Body checked with `pr_docs_report.py --body` (exit 0) and the body scrub (`left: 0`). Pushed `mkc-56-new-netz` at `c283407`; PR opened (createdAt `2026-12-07T00:40:37Z`, 01:40 CET), assignee `qamran`, `Closes #56`; `#56` to `Testing` with the coordinator's board helper. Next: this commit's docs-only gate, push, body update, `--pr` check.
 - **07.12.2026 01:38** Development agent: `scripts/pre_pr.sh` at `ec7f06e` (after the merge of `main`), first run: exit 1, `pre-PR gate FAILED: backend: pytest`, `1 failed, 4773 passed, 7 skipped, 32 deselected, 7 warnings in 834.16s (0:13:54)`; the failure `tests/observability/test_langfuse.py::test_model_call_is_a_generation_in_the_run_s_trace` (`assert 855.7353 < 850`, a span-duration bound, under load from the other lanes); alone it gave `7 passed in 0.86s` three times. Second run, unchanged tree: exit 0, `pre-PR gate: all steps passed`, pytest `4774 passed, 7 skipped, 32 deselected, 7 warnings in 815.44s (0:13:35)`; 14 commits in `origin/main..HEAD`, over 200 lines `2dec9cd` (354), `00dc634` (495), `4275a67` (271), `1bbf957` (280). Next: docs-only gate on this commit, push, PR (`Closes #56`), `#56` to `Testing`.
 - **07.12.2026 01:08** Development agent: the coordinator granted the gate slot and merged `main` (PRs #527, #530, #531) into the branch as `769522c` (not pushed; append-only conflicts in design section 18, rows 231 to 239 in order, and the runbook, both sections kept). #530 changed `mkc.reference.lbs` (`load_lbs()` resolves `MKC_LBS_FILE`); no conflict with lane A2's files. Docs-fresh pass at the merge: rows 231 to 233, the runbook section "NEW Netz, the third operator (MKC-56)", the allow-list line and the backlog's MKC-56 lines match the code (`TEXT_READERS` and `extract_text` in `operations.py` unchanged by the merge). The PR closes #56 (the coordinator: the issue's wave 15 scope line moves the live part to MKC-365).
 - **07.12.2026 00:04** Test agent: rulings A2-11 and A2-12 copied. Mutation pass on `eb3edcd`: 29 mutants, 17 killed in the first run; new tests `test_new_netz_mutants.py` kill 10 of the 12 survivors; final 27 killed, 2 survived (not pinned on purpose). `89 passed in 5.11s` on the lane tests with the new file. Nothing pushed; ready for the gate.
