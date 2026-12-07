@@ -82,6 +82,7 @@ Red run: recorded by the last red commit (the docs pins).
 
 ## Recent log (MKC-570)
 
+- **07.12.2026 11:57** Test agent: red tests for the `ci.yml` rules (`test_workflow_checks_570.py`).
 - **07.12.2026 11:57** Test agent: lane file switched to MKC-570; red tests for the selector (`test_select_tests_570.py`).
 
 ## MKC-507 history (wave 15/16; PR #554 merged 07.12.2026 11:05 as `f5b7802`)
@@ -137,7 +138,7 @@ The coordinator's rulings after review round 1 (PR #554 FAIL, comment 7474307611
 - **G-20 (F3).** Every option that turns off downloading is refused: any sense word on `download` (with, without, enable, disable, true, false, on, off, 1, 0, yes, no), `--download=<anything>`, and `--fix-missing` / `-m` on the upgrade line. Fail closed; list it in row 213 (4).
 - **G-21 (note 2).** G-11 reads `APT_CONFIG` after shell quote removal, so `APT_'CONFIG'` and `APT_"CONFIG"` are refused too.
 
-### In progress
+### MKC-507 state at the merge (review round 4 PASS, comment 7478534057)
 
 #### MKC-507 (`#507`; red head `2887b013`; built at `dbbf4528`; mutation pass done at `a4c20466`; `main` merged as `6d80e7ed`; full gate passed; PR #554 review round 1 FAIL, fixed; review round 2 FAIL, G-23 built at `fe8aa926`; round 2 fixes pushed; review round 3 FAIL (R3-1), G-24 built at `759b1643`; the head is the one after this lane-file commit)
 
@@ -258,7 +259,7 @@ Hand mutants on the build head `dbbf4528`, in `scripts/check_containers.py`, one
 
 - Docs-only gate on `7e14dcaa` passed (pytest line carried from `6d80e7e`); the PR body passed `pr_docs_report.py --body` and the scrub (`left: 0`). Pushed `7e14dcaa` with `-u origin`; the PR opened at 07:31 (GitHub `createdAt` 06:31:17Z), assignee `qamran`; `pr_docs_report.py --pr` exit 0. #507 and #550 to #553 set to `Testing`. CI's `ci` run created 06:31:20Z.
 
-### Next steps
+### Next steps at the time (MKC-507)
 
 1. MKC-507: round 1 built and the docs updated (development agent); #507, #550, #552 and #553 went back to `In progress` after the FAIL and are in `Testing` again (step 2).
 2. Mutation pass on the fix done (22 mutants, 4 survivors closed by gap tests). Full gate on `8953edc1` passed (`== 5418 passed, 10 skipped, 32 deselected, 7 warnings in 1059.44s (0:17:39) ===`); `main` unchanged (`26995043`), no merge. Docs-only gate on `3c9992f2` passed; pushed; the PR body updated (a "Review round 1" section, the mutation summary, both gates), scrub `left: 0`, `pr_docs_report.py --pr` exit 0; #507, #550, #552 and #553 in `Testing`.
