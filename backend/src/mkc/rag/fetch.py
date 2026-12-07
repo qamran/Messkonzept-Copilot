@@ -1,6 +1,10 @@
 """The HTTP fetcher of `mkc corpus load` (MKC-49.6): a source's URL → its plain text.
 
-- Only the URL in the sources file is fetched, over https; a redirect may not leave the host.
+- Only the URL in the sources file is fetched, over https, and only from a host on
+  `mkc.rag.sources.ALLOWED_HOSTS` (checked before any request, MKC-57); a redirect may not
+  leave the host.
+- Every `CorpusFetchError` names the source's id, a transport error (a refused connection,
+  a timeout) included, so `mkc corpus load` reports which source failed (MKC-57).
 - Law pages of gesetze-im-internet.de become one line per paragraph heading and one line per
   Absatz, the layout `mkc.rag.chunking` splits (`law`). Footnotes and the table of contents
   are left out.
@@ -17,7 +21,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
-from mkc.rag.sources import CorpusSource
+from mkc.rag.sources import ALLOWED_HOSTS, CorpusSource
 
 MAX_BYTES = 20_000_000
 """The largest body read; the full MsbG page is about 0.3 MB."""
@@ -139,16 +143,26 @@ def http_fetcher(*, client: httpx.Client | None = None) -> Callable[[CorpusSourc
     http = client or httpx.Client(timeout=TIMEOUT_SECONDS, follow_redirects=False)
 
     def fetch(source: CorpusSource) -> str:
-        body, content_type = _get(http, source.url)
-        kind = content_type.split(";")[0].strip().lower()
-        if body.startswith(b"%PDF") or kind == "application/pdf":
-            raise CorpusFetchError(
-                f"{source.id}: PDF sources are not supported yet; load the others with --source"
-            )
-        if kind == "text/html":
-            return law_text(_decode(body, content_type))
-        if kind == "text/plain":
-            return _decode(body, content_type)
-        raise CorpusFetchError(f"{source.id}: cannot read content type {kind or 'none'!r}")
+        try:
+            return _fetch(http, source)
+        except CorpusFetchError as error:
+            raise CorpusFetchError(f"{source.id}: {error}") from error
+        except httpx.TransportError as error:
+            raise CorpusFetchError(f"{source.id}: {type(error).__name__}: {error}") from error
 
     return fetch
+
+
+def _fetch(http: httpx.Client, source: CorpusSource) -> str:
+    host = (urlsplit(source.url).hostname or "").lower()
+    if host not in ALLOWED_HOSTS:
+        raise CorpusFetchError(f"host {host or 'none'!r} is not on the allow-list: {source.url}")
+    body, content_type = _get(http, source.url)
+    kind = content_type.split(";")[0].strip().lower()
+    if body.startswith(b"%PDF") or kind == "application/pdf":
+        raise CorpusFetchError("PDF sources are not supported yet; load the others with --source")
+    if kind == "text/html":
+        return law_text(_decode(body, content_type))
+    if kind == "text/plain":
+        return _decode(body, content_type)
+    raise CorpusFetchError(f"cannot read content type {kind or 'none'!r}")

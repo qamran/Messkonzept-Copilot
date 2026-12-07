@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 04:10
+**Last updated:** 07.12.2026, 04:11
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -107,6 +107,7 @@ Four commits: `cfa7556` (sources; 225 insertions: over 200 lines, to be disclose
 - `mkc.rag.sources`: `ALLOWED_HOSTS` (the three hosts of the file, lower-case; no BDEW host; D-57-9); an entry may state `layout: law | sections` (pydantic refuses any other value); `CorpusSource.layout` (None for a source built by hand) and `default_layout(type)`; `load_sources` always sets the layout. `mkc.rag.loader.layout_for` returns the source's layout, else its type's.
 - `backend/data/corpus_sources.yaml`: every entry states its `layout`; six EEG paragraphs added (`eeg-9`, `eeg-10a`, `eeg-21`, `eeg-21b`, `eeg-24`, `eeg-48`; `law`, `official`, the title "Erneuerbare-Energien-Gesetz (EEG 2023), § n …" as the page names the law). `eeg-3` left out (D-57-12): the real § 3 page (read with WebFetch on 07.12.2026) puts each defined term in quotation marks ("1. „Anlage“ jede Einrichtung …", opening "Im Sinn dieses Gesetzes"), so `defined_terms` (decision 193) finds no term and the list would not rank behind a specific passage as MsbG § 2 does.
 - **Test agent's tests changed (for the PR body; reason: ruling D-57-12, `eeg-3` dropped):** `test_corpus_57_sources.py`: `eeg-3` removed from `EEG`, and a new test that it is not in the file and that `defined_terms` finds no term in a quoted list; `test_corpus_57_fetch.py`: the § 3 page is fetched under a source built in the test (`_eeg`), so the one-chunk definitions case stays covered. `test_corpus_57_docs.py` unchanged (the runbook names `eeg-3` as left out).
+- `mkc.rag.fetch.http_fetcher`: a host off `ALLOWED_HOSTS` is refused before any request; every `CorpusFetchError` is raised once more as `<source id>: <reason>` (the PDF and content-type messages lost their own id, so it is never doubled); an `httpx.TransportError` becomes a `CorpusFetchError` naming the source and the error class. `mkc corpus load` needed no change: its "corpus not loaded, nothing written: …" line now carries the source id.
 
 ### MKC-521 (wave 15, merged as `5d8e317`, PR #532, 07.12.2026 03:44)
 
