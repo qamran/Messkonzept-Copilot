@@ -1,6 +1,6 @@
 # Lane D: RAG
 
-**Last updated:** 07.12.2026, 04:00
+**Last updated:** 07.12.2026, 04:08
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (dec
 
 ## In progress
 
-- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: red acceptance tests committed (four commits; see "Red tests (MKC-57)": `40 failed, 15 passed`). Next: the development agent builds until they are green.
+- `MKC-57` (`#57`), the broader RAG corpus (wave 15 coordinator issue MKC-525; feature 79; the issue's "Wave 15 scope" line: the new sources are added to the sources file with their layouts and chunking and tested on synthetic text; the production load with live embeddings and the E7 re-run are MKC-365's). Test agent: red acceptance tests committed (four commits; see "Red tests (MKC-57)": `40 failed, 15 passed`). Development agent: started; three sub-issues (see "Sub-issues (MKC-57, development agent)"); building test-first (see "Built (MKC-57, development agent)").
 
 ### Coordinator rulings (lane brief MKC-57, 07.12.2026)
 
@@ -51,6 +51,18 @@ Lane D rulings (MKC-57):
 - D-57-6. Grants: `mkc/rag/` (lane D's package), `backend/data/corpus_sources.yaml`, the image's copy of it if the Dockerfile needs a change (ask first), tests, design rows from 255, ADR 004 (the corpus line), the runbook (append), the backlog's MKC-57 entry, this file. No live call (no embedding), no migration.
 - D-57-7. Mutation pass: about 20 mutants.
 
+Coordinator answers to the development agent (07.12.2026, after red head `655cd707`):
+
+- D-57-8. The BDEW guides and edi@energy copies stay out (no licence grant; BDEW's terms need consent). The runbook and the design row say so and name the option: the user may ask BDEW for written consent later.
+- D-57-9. `ALLOWED_HOSTS` in `mkc.rag.sources`, checked at the fetcher before any request, is accepted.
+- D-57-10. `mkc corpus load` keeps its documented behaviour (one transaction for the run; a failed source writes nothing and the earlier copies stay); the tests already pin the failed source; add one test that a failure leaves the other sources' earlier copies intact if not already covered.
+- D-57-11 (the `§ n` ambiguity). Fix it here, red test first: when a query names the law with the paragraph ("§ 3 EEG", "§ 14a EnWG", "MsbG § 3"), the reference match is scoped to that law's sources; a bare "§ 3" keeps today's behaviour. Record it as a decision and in the runbook.
+- D-57-12 (`eeg-3`). Keep it only if the existing definitions-list handling (MKC-394's for MsbG § 2; decisions 191–193) applies to it the same way; otherwise drop `eeg-3` and say why in the row. No new splitting rule (decision 72).
+
+### Sub-issues (MKC-57, development agent)
+
+Three separable items, all assigned to `qamran`, on the board `In progress`, linked to `#57`: `MKC-57.1` (`#541`), the sources, layouts and fetch errors (D-57-2, D-57-3, D-57-9, D-57-10, D-57-12); `MKC-57.2` (`#542`), a law name scopes the paragraph reference (D-57-11); `MKC-57.3` (`#543`), the licence notes, the decision rows and `rerank_strict`'s docstring (D-57-4, D-57-5, D-57-8).
+
 ### Source findings (MKC-57, test agent)
 
 Checked on 07.12.2026 with WebSearch and WebFetch; nothing was downloaded into the repo.
@@ -88,6 +100,10 @@ Four commits: `cfa7556` (sources; 225 insertions: over 200 lines, to be disclose
 - The EEG source ids, URLs and the `law` layout as listed under "Source findings (MKC-57, test agent)". Titles name "EEG" and the paragraph; the version text is free.
 - The runbook section: a level-two heading naming `MKC-57`, the ids in backticks, the terms URL, "chunks and citations", "BDEW" and "edi@energy".
 - Not pinned: whether a failed source stops the whole run or is skipped (today one transaction; the tests only pin that nothing of the failed source is stored and an earlier copy stays); the design rows from 255 and the backlog entry (the development agent's).
+
+### Built (MKC-57, development agent)
+
+- Started: rulings D-57-8 to D-57-12 copied above; sub-issues `#541` to `#543` created.
 
 ### MKC-521 (wave 15, merged as `5d8e317`, PR #532, 07.12.2026 03:44)
 
