@@ -1,0 +1,97 @@
+"""MKC-507, the development agent's own cases: the coordinator's rulings G-6 to G-10 (07.12.2026).
+
+The red tests (`test_check_containers_507.py`) left these spellings open; the rulings settle them:
+
+- G-10 (item 2): continuation lines are joined the way Docker joins them. The backslash and the
+  newline go, nothing is added, and the next line's leading whitespace stays, so an indented next
+  line starts a new word. A whole-line comment between continuation lines is dropped.
+"""
+
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import check_containers  # noqa: E402
+
+APT_RUN = """\
+RUN apt-get update \\
+    && apt-get upgrade -y \\
+    && apt-get install -y --no-install-recommends postgresql-client-17 \\
+    && rm -rf /var/lib/apt/lists/*
+"""
+UPDATE = "apt-get update"
+INSTALL = "apt-get install -y --no-install-recommends postgresql-client-17"
+CLEAN = "rm -rf /var/lib/apt/lists/*"
+
+
+def _run(*commands: str) -> str:
+    return "RUN " + " \\\n    && ".join(commands) + "\n"
+
+
+def _problems_with_run(tmp_path: Path, apt_run: str) -> list[str]:
+    """backend_problems on the head Dockerfile with its apt RUN replaced by `apt_run`."""
+    head = (ROOT / "backend" / "Dockerfile").read_text(encoding="utf-8")
+    assert APT_RUN in head, "the real backend/Dockerfile no longer has the MKC-492 apt RUN"
+    text = head.replace(APT_RUN, apt_run, 1)
+    assert apt_run in text
+    backend = tmp_path / "backend"
+    backend.mkdir()
+    (backend / "Dockerfile").write_text(text, encoding="utf-8")
+    shutil.copy(ROOT / "backend" / ".dockerignore", backend / ".dockerignore")
+    return check_containers.backend_problems(tmp_path)
+
+
+def _upgrade_variant(tmp_path: Path, upgrade: str) -> list[str]:
+    return _problems_with_run(tmp_path, _run(UPDATE, upgrade, INSTALL, CLEAN))
+
+
+def _upgrade_problems(found: list[str]) -> list[str]:
+    return [p for p in found if "upgrade" in p]
+
+
+# --- G-10: the Docker-style join ------------------------------------------------------------
+
+
+def test_indented_next_line_starts_a_new_word(tmp_path):
+    # `upgrade\` + `    -y`: Docker keeps the indent, so the words are `upgrade` and `-y`.
+    apt_run = (
+        f"RUN {UPDATE} \\\n"
+        "    && apt-get upgrade\\\n"
+        "    -y \\\n"
+        f"    && {INSTALL} \\\n"
+        f"    && {CLEAN}\n"
+    )
+    assert _problems_with_run(tmp_path, apt_run) == []
+
+
+def test_indented_next_line_does_not_hide_a_refused_flag(tmp_path):
+    # `--simulate\` + `    -q`: two words, so `--simulate` is still refused (a join that drops
+    # the indent would read `--simulate-q`, an unknown word, and pass).
+    apt_run = (
+        f"RUN {UPDATE} \\\n"
+        "    && apt-get upgrade -y --simulate\\\n"
+        "    -q \\\n"
+        f"    && {INSTALL} \\\n"
+        f"    && {CLEAN}\n"
+    )
+    found = _problems_with_run(tmp_path, apt_run)
+    assert _upgrade_problems(found), found
+
+
+@pytest.mark.parametrize("comment", ["# a note", "    # an indented note"])
+def test_whole_line_comment_inside_a_split_word_is_dropped(tmp_path, comment):
+    # Docker drops the comment line, so `--simu\` + comment + `late` is `--simulate`.
+    apt_run = (
+        f"RUN {UPDATE} \\\n"
+        "    && apt-get upgrade -y --simu\\\n"
+        f"{comment}\n"
+        "late \\\n"
+        f"    && {INSTALL} \\\n"
+        f"    && {CLEAN}\n"
+    )
+    found = _problems_with_run(tmp_path, apt_run)
+    assert _upgrade_problems(found), found

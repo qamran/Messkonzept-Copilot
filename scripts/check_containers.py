@@ -5,7 +5,8 @@
   and uses exec-form commands (so SIGTERM reaches the process).
 - MKC-11.2: the runtime stage installs `postgresql-client-17` (pg_dump for `mkc-backup`).
 - MKC-492/494: the runtime stage (the stage `FROM ... AS runtime`, up to the next `FROM`) takes
-  Debian's security updates. One `RUN` (backslash continuations joined) holds, among its
+  Debian's security updates. One `RUN` (continuation lines joined as Docker joins them: the
+  backslash and newline go, a continuation line keeps its indent, MKC-507) holds, among its
   `&&`-separated commands and in this order: `apt-get update`, an upgrade, the
   `postgresql-client-17` install, and `rm -rf /var/lib/apt/lists/*`. MKC-497: the upgrade is
   `apt-get` (its words shell-unquoted first; long options in any case; `-o X`, `-oX`, `-o=X`,
@@ -81,7 +82,11 @@ def _stage_after_runtime(text: str) -> bool:
 
 
 def _join_continuations(text: str) -> str:
-    return re.sub(r"\\[ \t]*\n", " ", text)
+    """Join continuation lines as Docker does (MKC-507, G-10): the backslash (and any blanks
+    after it) and the newline go and nothing is added. `_lines` keeps a continuation line's
+    leading whitespace, so an indented next line starts a new word and `--simu\\` + `late` is
+    `--simulate`."""
+    return re.sub(r"\\[ \t]*\n", "", text)
 
 
 def _run_commands(stage: str) -> list[list[list[str]]]:
@@ -172,10 +177,22 @@ def _apt_run_ok(commands: list[list[str]]) -> bool:
 
 
 def _lines(text: str) -> str:
-    """The non-comment lines, leading whitespace stripped: Docker ignores it before an
-    instruction, so an indented `FROM` is still a stage (MKC-497, PR #504 review note 1)."""
-    return "\n".join(line.lstrip() for line in text.splitlines()
-                     if not line.lstrip().startswith("#"))
+    """The non-comment lines, as Docker's parser reads them.
+
+    An instruction's first line loses its leading whitespace: Docker ignores it there, so an
+    indented `FROM` is still a stage (MKC-497, PR #504 review note 1). A continuation line (the
+    line before ends with a backslash) keeps it, as Docker does (MKC-507, G-10), and a blank
+    one is dropped. A comment line is dropped everywhere, also between continuation lines.
+    """
+    kept: list[str] = []
+    continued = False
+    for line in text.splitlines():
+        stripped = line.lstrip()
+        if stripped.startswith("#") or (continued and not stripped):
+            continue
+        kept.append(line if continued else stripped)
+        continued = re.search(r"\\[ \t]*$", line) is not None
+    return "\n".join(kept)
 
 
 def _base_problems(rel: str, text: str, min_stages: int) -> list[str]:

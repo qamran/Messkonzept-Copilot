@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-507 upgrade rule follow-ups, after MKC-520 workflow check gaps; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 06:13
+**Last updated:** 07.12.2026, 06:15
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -78,6 +78,10 @@ Lane G rulings for MKC-507 (decisions 252–254):
 #### Sub-issues (MKC-507, development agent)
 
 - Created, assigned to `qamran`, linked to #507 and set to `In progress`: #550 MKC-507.1 (sense prefixes, item 1, G-6, G-7), #551 MKC-507.2 (Docker-style join, item 2, G-10), #552 MKC-507.3 (a shell comment cuts the `RUN`, item 3), #553 MKC-507.4 (an environment prefix on the upgrade, item 4, G-3, G-8, G-9).
+
+#### Built (MKC-507, development agent)
+
+- **Item 2, #551 (G-10):** `_lines` keeps a continuation line's leading whitespace (an instruction's first line still loses it), drops blank continuation lines and every comment line; `_join_continuations` removes the backslash and newline and adds nothing. Own tests in `backend/tests/test_check_containers_507_dev.py`: an indented next line starts a new word (`upgrade\` + `    -y` passes; `--simulate\` + `    -q` is refused) and a comment line inside a split word is dropped. A join that only glued the lines (indent dropped) failed both indent tests (`2 failed, 2 passed`), so they guard the kept indent.
 
 ## Next steps
 
