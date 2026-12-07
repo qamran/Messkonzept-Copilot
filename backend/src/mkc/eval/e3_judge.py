@@ -12,18 +12,16 @@ counts it and goes on.
 
 import json
 import re
-from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from mkc.advisor.explain import Recommendation
-from mkc.config import get_settings
 from mkc.eval.e3_sets import Scenario
+from mkc.extraction.diagram import prompts_dir
 from mkc.models.client import ModelClient
 from mkc.models.types import Message, ModelConfigError, ModelError
 
 PROMPT_VERSION = "e3_judge.v1"
-DEFAULT_PROMPTS_DIR = Path(__file__).resolve().parents[3] / "prompts"
 
 RUBRIC = ("faithfulness", "completeness", "honesty", "clarity")
 """The criteria, each a 1 to 5 score in `Judgement`; the prompt file defines them."""
@@ -46,7 +44,7 @@ class Judgement(BaseModel):
 def load_prompt(version: str = PROMPT_VERSION) -> tuple[str, str]:
     """The prompt file's System and Instruction sections (`MKC_PROMPTS_DIR`); a file that
     cannot be read or lacks a section is a `ModelConfigError`."""
-    folder = Path(get_settings().prompts_dir or DEFAULT_PROMPTS_DIR)
+    folder = prompts_dir()
     try:
         content = (folder / f"{version}.md").read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as error:

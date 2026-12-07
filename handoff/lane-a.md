@@ -1,6 +1,6 @@
 # Lane A: Extraction
 
-**Last updated:** 07.12.2026, 09:36
+**Last updated:** 07.12.2026, 09:37
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -150,6 +150,7 @@ Note 3: no test could show another `OSError` from a held file on Windows (it giv
 Sub-issues (board `In progress`, assigned to `qamran`, linked to #537): MKC-537.1 (#565, the six settings: one place, `.env.example`, CI's image step, docs) and MKC-537.2 (#566, the report writer's three notes).
 
 - `mkc.config.data_path(value, repo_default, name)` decides all six settings (decision 267): a set value wins, also when nothing is there (decision 237); an empty or unset value gives the repo file or folder when it exists, else `mkc.config.IMAGE_PATHS[name]` (the Dockerfile's `ENV` paths). `lbs_path`, `operators_path`, `rules_path`, `split_path` and `diagram.prompts_dir` call it; `load_split()` with no argument now uses `split_path()` (it used the repo file, so the reader red test failed after the resolver was fixed). Own tests: `tests/test_data_path_537.py` (5: `IMAGE_PATHS` equals the Dockerfile's, a set value wins, empty gives the repo file or folder, else the image's path).
+- One reader per setting (ruling A-16-6): the E3 judge's and "ask why"'s prompt loaders call `mkc.extraction.diagram.prompts_dir()` (their own `DEFAULT_PROMPTS_DIR` constants, now unused, are removed, with the unused `Path` and `get_settings` imports); the new `mkc.decision.thresholds.bands_path()` (still a fresh `Settings()`, read at call time) serves `load_bands`, `pin_bands` and `mkc eval e8 --pin` (`cli.py`).
 
 ### MKC-508 (`#508`, report writer and excerpt follow-ups from PRs #506 and #505; merged, kept for reference)
 
