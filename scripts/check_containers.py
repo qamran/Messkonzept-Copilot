@@ -5,8 +5,12 @@
   and uses exec-form commands (so SIGTERM reaches the process).
 - MKC-11.2: the runtime stage installs `postgresql-client-17` (pg_dump for `mkc-backup`).
 - MKC-492/494: the runtime stage (the stage `FROM ... AS runtime`, up to the next `FROM`) takes
-  Debian's security updates. One `RUN` (backslash continuations joined) holds, among its
-  `&&`-separated commands and in this order: `apt-get update`, an upgrade, the
+  Debian's security updates. One `RUN` (continuation lines joined as Docker joins them: the
+  backslash and newline go, a continuation line keeps its indent, MKC-507; the shell's comment,
+  an unquoted `#` that starts a word, ends it; no other unquoted shell control text than `&&`:
+  `||`, `|`, `;`, `&`, `(`, `)`, a backtick or `$(`, MKC-507 G-18) holds, among its
+  `&&`-separated commands and in
+  this order: `apt-get update`, an upgrade, the
   `postgresql-client-17` install, and `rm -rf /var/lib/apt/lists/*`. MKC-497: the upgrade is
   `apt-get` (its words shell-unquoted first; long options in any case; `-o X`, `-oX`, `-o=X`,
   `--option X`, `--option=X` are settings) whose sub-command (the first word that is not an
@@ -14,9 +18,20 @@
   `upgrade`, `dist-upgrade` or `full-upgrade`, with the word `-y`, none of `--dry-run`, `-s`,
   `--simulate`, `--just-print`, `--no-act`, `--recon`, `-d`, `--download-only`, `--print-uris`,
   `--assume-no`, `--no-download`, `--trivial-only`, `-h`, `--help`, `-v`, `--version` (also with
-  `=value`), no cluster of short flags (`-qs`), and no `-o`/`--option` setting of `APT::Get::`
-  `Simulate`, `Download-Only`, `Assume-No`, `Trivial-Only`, `Download` or `Print-URIs` (any value).
-  An `echo` of the text, an upgrade in a `RUN` of its own, an upgrade in the builder only,
+  `=value`), `--download` (any sense or value), `--fix-missing`, `-m`, `--ignore-missing`
+  (G-20), or any of them behind apt's sense prefix (any word, also an empty one, and a dash:
+  `--with-`, `--yes-`, `--true-`, `--no-`, `---`; `--yes-s`, `---s`, MKC-507), no cluster of short
+  flags (`-qs`), and no `-o`/`--option` setting of `APT::Get::`
+  `Simulate`, `Download-Only`, `Assume-No`, `Trivial-Only`, `Download`, `Print-URIs` or
+  `Fix-Missing` (any value).
+  MKC-507: the upgrade may start with plain `NAME=value` assignments, optionally through `env`
+  and more assignments (`DEBIAN_FRONTEND=noninteractive apt-get upgrade -y`); an `env` option
+  (`-i`, `-u`, `--`) or an `APT_CONFIG` assignment fails. The other steps take no prefix.
+  MKC-507 (G-11, G-21): an `ENV`, `ARG` or `RUN` of the runtime stage that names `APT_CONFIG`
+  (read after the shell's quote removal) fails.
+  An upgrade only inside one quoted `echo` argument fails (an escaped `\"` inside double quotes
+  can still hide it: a known limit, design row 213 (4)); an upgrade in a `RUN` of its own, an
+  upgrade in the builder only,
   `apt-get install -y upgrade`, or a Dockerfile without the `AS runtime` marker fails.
 - MKC-497: the runtime stage is the Dockerfile's last stage (no `FROM` after it, indented or not):
   the last stage is the image that is built, scanned and pushed.
@@ -54,14 +69,23 @@ RUNTIME_FROM = re.compile(r"^FROM\s+.*\s+AS\s+runtime\s*$", re.I | re.M)
 # (`--help` and `--version` print and exit). Matched by the name before any `=`.
 SIMULATE_FLAGS = {"--dry-run", "-s", "--simulate", "--just-print", "--no-act", "--recon",
                   "-d", "--download-only", "--print-uris", "--assume-no", "--no-download",
-                  "--trivial-only", "-h", "--help", "-v", "--version"}
+                  "--trivial-only", "-h", "--help", "-v", "--version",
+                  # MKC-507 (G-20): the `download` option itself (any sense, any value) and
+                  # `--fix-missing` / `-m` / `--ignore-missing`, which with no download make the
+                  # upgrade a silent no-op. Fail closed.
+                  "--download", "--fix-missing", "-m", "--ignore-missing"}
 # apt-get options that take the next word as their value (`-o X`, `--option X`).
 VALUE_OPTIONS = {"-o", "--option", "-c", "--config-file", "-t", "--target-release",
                  "--default-release", "-a", "--host-architecture"}
 # A `-o` setting that can make the run install nothing, refused whatever its value.
 NO_INSTALL_SETTINGS = {"apt::get::simulate", "apt::get::download-only", "apt::get::assume-no",
-                       "apt::get::trivial-only", "apt::get::download", "apt::get::print-uris"}
+                       "apt::get::trivial-only", "apt::get::download", "apt::get::print-uris",
+                       "apt::get::fix-missing"}
 UPGRADES = {"upgrade", "dist-upgrade", "full-upgrade"}
+# MKC-507: a plain shell assignment `NAME=value` before the upgrade (or after `env`).
+ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
+# MKC-507 (G-11): an ENV, ARG or RUN instruction (in any case) that names APT_CONFIG.
+APT_CONFIG_LINE = re.compile(r"^(?i:ENV|ARG|RUN)\s.*\bAPT_CONFIG\b", re.M)
 
 
 def _runtime_stage(text: str) -> str | None:
@@ -81,13 +105,98 @@ def _stage_after_runtime(text: str) -> bool:
 
 
 def _join_continuations(text: str) -> str:
-    return re.sub(r"\\[ \t]*\n", " ", text)
+    """Join continuation lines as Docker does (MKC-507, G-10): the backslash (and any blanks
+    after it) and the newline go and nothing is added. `_lines` keeps a continuation line's
+    leading whitespace, so an indented next line starts a new word and `--simu\\` + `late` is
+    `--simulate`."""
+    return re.sub(r"\\[ \t]*\n", "", text)
+
+
+def _without_shell_comment(command: str) -> str:
+    """The text before the shell's comment, if any (MKC-507, item 3).
+
+    After the join a `RUN` is one shell line, so a `#` that starts a word (at the start or after
+    a blank or an operator) outside quotes hides everything after it: `apt-get update # x \\`
+    then `&& apt-get upgrade -y` runs only the update. A `#` inside quotes, inside a word or
+    after a backslash is not a comment; an escaped blank or quote is part of a word (`a\\ #b`).
+    """
+    quote = ""
+    escaped = False
+    word_start = True
+    for index, char in enumerate(command):
+        if escaped:
+            escaped = False
+            word_start = False  # an escaped character is part of a word (`a\ #b`)
+        elif quote:
+            if char == quote:
+                quote = ""
+            elif char == "\\" and quote == '"':
+                escaped = True
+        elif char == "\\":
+            escaped = True
+            word_start = False
+        elif char in "\"'":
+            quote = char
+            word_start = False
+        elif char == "#" and word_start:
+            return command[:index]
+        else:
+            word_start = char in " \t;&|()<>"
+    return command
+
+
+def _shell_control(command: str) -> bool:
+    """True when the command holds unquoted shell control text other than `&&` (MKC-507, G-18).
+
+    `||`, `|`, `;`, a single `&`, `(`, `)`, a backtick and `$(` can skip, background or hide a
+    command (`A=1|| apt-get upgrade -y`, `apt-get upgrade -y || true`, a comment inside a
+    backtick). Single-quoted text and escaped characters are plain; inside double quotes a
+    backtick and `$(` still run (G-22). Redirections stay accepted, `2>&1` too; `&>` is `&`.
+
+    G-23: operators are read as they stand in the raw text, in one pass. A quote, a quoted
+    character, a backslash and the character it escapes each become a plain `x`, so they keep
+    the characters around them apart: `&""&`, `&\\ &` and `>'f'&1` hold a single `&`. Two `&`
+    are `&&` only when adjacent, and `[n]>&n` / `[n]<&n` only when its characters are. G-24: a
+    redirection between two `&` keeps them apart too, so `&>&1&` holds two single `&`.
+    """
+    seen: list[str] = []
+    quote = ""
+    escaped = False
+    for index, char in enumerate(command):
+        if escaped:
+            escaped = False
+            seen.append("x")
+        elif quote == "'":
+            quote = "" if char == "'" else quote
+            seen.append("x")
+        elif quote == '"':
+            if char == '"':
+                quote = ""
+            elif char == "\\":
+                escaped = True
+            seen.append("`" if char == "`" or command.startswith("$(", index) else "x")
+        elif char == "\\":
+            escaped = True
+            seen.append("x")
+        elif char in "\"'":
+            quote = char
+            seen.append("x")
+        else:
+            seen.append(char)
+    # A redirection becomes a space, so it keeps an `&` on each side apart (G-24).
+    text = re.sub(r"\d*[<>]&\d+", " ", "".join(seen)).replace("&&", "")
+    return any(c in text for c in "|;&()`")
 
 
 def _run_commands(stage: str) -> list[list[list[str]]]:
-    """Each RUN of a stage as its `&&`-separated commands, each command as its words."""
+    """Each RUN of a stage as its `&&`-separated commands, each command as its words.
+
+    A RUN with shell control text other than `&&` (G-18) is left out: it can't be the apt RUN.
+    """
     runs = re.findall(r"^RUN\s+(.*)$", _join_continuations(stage), re.I | re.M)
-    return [[cmd.split() for cmd in run.split("&&")] for run in runs]
+    commands = [_without_shell_comment(run) for run in runs]
+    return [[cmd.split() for cmd in run.split("&&")] for run in commands
+            if not _shell_control(run)]
 
 
 def _apt_options(words: list[str]) -> tuple[str | None, list[str], list[str]]:
@@ -127,7 +236,36 @@ def _refused_flag(flag: str) -> bool:
     word of more than one letter is refused (also the harmless `-qq`, `-tstable`).
     """
     name = flag.split("=", 1)[0]
-    return name in SIMULATE_FLAGS or (not name.startswith("--") and len(name) > 2)
+    if name in SIMULATE_FLAGS or (not name.startswith("--") and len(name) > 2):
+        return True
+    # MKC-507 (G-6, G-7): apt reads `--<sense>-<option>` as the option set on or off, and the
+    # option may be a short letter (`--yes-s` is `-s`). The sense is whatever comes before the
+    # first dash (`with`, `enable`, `yes`, `true`, `on`, `1`, ... and the negating `no`,
+    # `without`, `disable`, `false`, `off`, `0`), so any word there on a refused flag is
+    # refused, the negating ones too (`--no-simulate`): fail closed. The word may be empty
+    # (G-19): apt skips to the first dash after `--`, so `---s` is `-s`.
+    prefix = re.match(r"--[^-]*-(.+)$", name)
+    return bool(prefix) and bool({f"--{prefix[1]}", f"-{prefix[1]}"} & SIMULATE_FLAGS)
+
+
+def _without_env_prefix(words: list[str]) -> list[str] | None:
+    """The command after its environment prefix (MKC-507, item 4; G-8, G-9), None if refused.
+
+    The prefix is plain `NAME=value` assignments, then optionally `env` and more plain
+    assignments (`DEBIAN_FRONTEND=noninteractive apt-get ...`, `env A=1 apt-get ...`). An `env`
+    option (`-i`, `-u`, `--`) is not an assignment, so it is left as the command's first word
+    and the upgrade fails. `APT_CONFIG` points apt at another config file, so it is refused.
+    """
+    def after_assignments(index: int) -> int:
+        while index < len(words) and ASSIGNMENT.match(words[index]):
+            index += 1
+        return index
+
+    end = after_assignments(0)
+    if words[end:end + 1] == ["env"]:
+        end = after_assignments(end + 1)
+    names = {word.split("=", 1)[0] for word in words[:end]}
+    return None if "APT_CONFIG" in names else words[end:]
 
 
 def _is_upgrade(words: list[str]) -> bool:
@@ -139,10 +277,10 @@ def _is_upgrade(words: list[str]) -> bool:
     fails.
     """
     try:
-        words = shlex.split(" ".join(words))
+        words = _without_env_prefix(shlex.split(" ".join(words)))
     except ValueError:
         return False
-    if words[:1] != ["apt-get"] or "-y" not in words:
+    if words is None or words[:1] != ["apt-get"] or "-y" not in words:
         return False
     command, settings, flags = _apt_options(words)
     keys = {setting.split("=", 1)[0].lower() for setting in settings}
@@ -172,10 +310,22 @@ def _apt_run_ok(commands: list[list[str]]) -> bool:
 
 
 def _lines(text: str) -> str:
-    """The non-comment lines, leading whitespace stripped: Docker ignores it before an
-    instruction, so an indented `FROM` is still a stage (MKC-497, PR #504 review note 1)."""
-    return "\n".join(line.lstrip() for line in text.splitlines()
-                     if not line.lstrip().startswith("#"))
+    """The non-comment lines, as Docker's parser reads them.
+
+    An instruction's first line loses its leading whitespace: Docker ignores it there, so an
+    indented `FROM` is still a stage (MKC-497, PR #504 review note 1). A continuation line (the
+    line before ends with a backslash) keeps it, as Docker does (MKC-507, G-10), and a blank
+    one is dropped. A comment line is dropped everywhere, also between continuation lines.
+    """
+    kept: list[str] = []
+    continued = False
+    for line in text.splitlines():
+        stripped = line.lstrip()
+        if stripped.startswith("#") or (continued and not stripped):
+            continue
+        kept.append(line if continued else stripped)
+        continued = re.search(r"\\[ \t]*$", line) is not None
+    return "\n".join(kept)
 
 
 def _base_problems(rel: str, text: str, min_stages: int) -> list[str]:
@@ -240,6 +390,14 @@ def backend_problems(root: Path) -> list[str]:
                      "'apt-get upgrade -y' (a real run: no simulate or download-only flag), "
                      "then the postgresql-client-17 install, then 'rm -rf /var/lib/apt/lists/*' "
                      "(Debian's security updates, before the image is scanned)")
+    # MKC-507 (G-11): APT_CONFIG points apt at another config file, which can make the upgrade
+    # simulate; any ENV, ARG or RUN of the runtime stage that names it fails (fail closed).
+    # G-21: read after the shell's quote removal (quotes and backslashes dropped), so
+    # `APT_'CONFIG'` and `APT_\CONFIG` are the name too.
+    unquoted = re.sub(r"[\\'\"]", "", _join_continuations(runtime or ""))
+    if runtime is not None and APT_CONFIG_LINE.search(unquoted):
+        found.append(f"{rel}: the runtime stage must not set APT_CONFIG (ENV, ARG, export or an "
+                     "assignment in a RUN): another apt config can make the upgrade simulate")
     found += _ignore_problems(
         BACKEND_DOCKERIGNORE.as_posix(),
         root / BACKEND_DOCKERIGNORE,

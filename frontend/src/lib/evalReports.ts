@@ -1,7 +1,7 @@
 // MKC-42 (feature 60): the committed eval reports (`eval/reports/*.json`), read at frontend
 // build time through a Vite glob import, so Vercel's build carries them; no backend route
 // (decision 173). The date is the file name's stamp `<ddMMyyyyHHmm[ss]>[-<n>]-<suite>.json`
-// (decisions 55 and 171): the JSON has none. Decisions 234 to 236.
+// (decisions 55 and 171): the JSON has none. Decisions 234 to 236; MKC-536: 264 to 266.
 
 /** One parsed report file: the runner's JSON plus the name's date. */
 export type EvalReport = {
@@ -136,4 +136,85 @@ export function incomplete(report: Record<string, unknown>): Incomplete {
       typeof note === 'string' && (note.startsWith('max_eur ') || /not run/i.test(note)),
   )
   return { notRun, stopped, notes }
+}
+
+// MKC-536 (#536): regressions against the previous run (decision 264), the model mode (decision
+// 265), and E3's and E6's results in their real shape (decision 266).
+
+/**
+ * The report just before `latest` of the same suite AND the same split (ruling F-16-6): the
+ * newest report strictly older than `latest`; none gives `undefined`.
+ */
+export function previousReport(reports: EvalReport[], latest: EvalReport): EvalReport | undefined {
+  let previous: EvalReport | undefined
+  for (const report of reports) {
+    if (report.suite !== latest.suite || report.split !== latest.split) continue
+    if (!newer(latest, report)) continue
+    if (!previous || newer(report, previous)) previous = report
+  }
+  return previous
+}
+
+type Case = { key: string } & Record<string, unknown>
+
+function keyedCases(report: Record<string, unknown>): Case[] {
+  const cases = Array.isArray(report.cases) ? report.cases : []
+  return cases.filter(
+    (c: unknown): c is Case => typeof c === 'object' && c !== null && typeof (c as Case).key === 'string',
+  )
+}
+
+/**
+ * The keys that passed in `previous` and are present but not passing in `current`, in the order
+ * of `current` (`mkc.eval.report.regressions`). A case a limit stopped is not passing.
+ */
+export function regressions(previous: Record<string, unknown>, current: Record<string, unknown>): string[] {
+  const passedBefore = new Set(keyedCases(previous).filter((c) => Boolean(c.passed)).map((c) => c.key))
+  return keyedCases(current)
+    .filter((c) => passedBefore.has(c.key) && !c.passed)
+    .map((c) => c.key)
+}
+
+/**
+ * The run's model mode as written (ruling F-16-4): `model_mode` (E4, E6), else `mode` (E3, E8);
+ * `null` when neither is text, so the page says "not recorded" and never `live`.
+ */
+export function modelMode(report: Record<string, unknown>): string | null {
+  for (const key of ['model_mode', 'mode']) {
+    const value = report[key]
+    if (typeof value === 'string' && value !== '') return value
+  }
+  return null
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/**
+ * E3's `metrics` (`e3._metrics`): per operator, its scalars, then each value of a nested object
+ * (the judge's scores) as `<name>.<score>`; a null judge is `n/a`. Lists are left out.
+ */
+export function operatorMetrics(value: unknown): [string, [string, string][]][] {
+  if (!isObject(value)) return []
+  return Object.entries(value).flatMap(([operator, metrics]) => {
+    if (!isObject(metrics)) return []
+    const entries = Object.entries(metrics).flatMap(([name, v]) => {
+      const text = scalarText(v)
+      if (text !== null) return [[name, text] as [string, string]]
+      return scalarEntries(v).map(([sub, t]) => [`${name}.${sub}`, t] as [string, string])
+    })
+    return [[operator, entries] as [string, [string, string][]]]
+  })
+}
+
+/** One of E6's `cases` (`e6.py`, no `metrics`): its key, status and accuracy (`n/a` for null). */
+export type CaseRow = { key: string; status: string; accuracy: string }
+
+export function caseRows(report: Record<string, unknown>): CaseRow[] {
+  return keyedCases(report).map((c) => ({
+    key: c.key,
+    status: typeof c.status === 'string' ? c.status : 'n/a',
+    accuracy: scalarText(c.accuracy) ?? 'n/a',
+  }))
 }
