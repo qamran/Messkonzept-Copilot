@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 15: MKC-520 workflow check gaps, then MKC-507; MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 01:24
+**Last updated:** 07.12.2026, 01:32
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -66,7 +66,7 @@ The coordinator's answers to the development agent's questions (07.12.2026):
 
 ## In progress
 
-### MKC-520 (`#520`, `In progress`; red head `37051936`)
+### MKC-520 (`#520`, `In progress`; red head `37051936`; built at `88339953`; mutation pass done)
 
 #### Red tests (MKC-520, test agent)
 
@@ -96,6 +96,17 @@ The coordinator's answers to the development agent's questions (07.12.2026):
 - `scripts/check_workflows.py` refuses the known false passes of the restore test (exact script command, the read link only in that step's `env:`, no `shell:`, a cron that fires every month) and of the eval gate job (no `needs:`, no `shell:` incl. a workflow-level default, no `|` on the gate's `run:`). Decisions 249–251. No workflow file changed. LLM spend (MKC-520): EUR 0 (no model call).
 - The runbook says how a 60-day quiet spell disables the monthly restore test silently, how to see it (`disabled_inactivity`) and how to re-enable it.
 
+#### Mutation pass (MKC-520, test agent, ruling G-5)
+
+Hand mutants on the build head `88339953`, in `scripts/check_workflows.py`, one at a time: apply, run every `tests/test_workflow_checks_*.py` file plus `tests/test_docs_520.py` and `tests/test_restore_test_60_dev.py`, restore the original bytes; no mutant was committed (`git status` clean after each run). Baseline on the real code: `250 passed in 11.06s`.
+
+- **Tried 20, killed 17, survived 3** (before the gap tests).
+- Killed: M1 the script step's command only has to start with `bash scripts/restore_test.sh`; M2 a plain `run:` scalar ignores its continuation lines; M4 the day up to 31; M5 any weekday; M6 any month; M7 `\d` instead of `[0-9]` (non-ASCII digits); M8 no lower bound (day 0); M9 the secret in the job-level `env:` allowed; M10 the secret in another step's `env:` allowed; M11 only an inline `needs: [...]` refused; M12 only `||` refused on the gate's `run:`, not `|`; M13 `ERREXIT_OFF` only `set +e`; M13b no `+o errexit` form; M14 the workflow-level `defaults` shell ignored for the gate; M15 no `shell:` refusal in the restore workflow; M16 no errexit refusal; M17 two spaces needed before the flag.
+- Survived: M3 (the continuation reading stops only below indent 8, so a key after `run:` in the same step counts as part of the command): a false refusal of a valid step that lists `run:` before `env:` or another key. M13c (`+e` only on its own: `set +eu`, `set +ex` pass) and M18 (no flag before it: `set -u +e`, `set -x +o errexit` pass): false passes of the errexit rule; the tests had only `set +e` and `set +o errexit`.
+- **Gap tests** (`backend/tests/test_workflow_checks_520_mutation.py`, green on the real code, each checked red on its mutant): a restore step with `env:` after `run:` and one with `timeout-minutes:` after `run:` pass, and a gate step with a key after `run:` gets no new problem (kills M3); `set +eu`, `set +ex`, `set -u +e`, `set -x +o errexit` in the gate step are refused (kill M13c and M18); `set -eu`, `set -x`, `set -o pipefail` pass.
+- **Runs on the real code** from `backend/`: the gap file alone `10 passed in 0.74s`; every `tests/test_workflow_checks_*.py` file plus `tests/test_docs_520.py` and `tests/test_restore_test_60_dev.py`: `260 passed in 12.56s`; `python scripts/check_workflows.py` exits 0; ruff check and format pass on the gap file.
+- **No bug found** in production code. No production file changed.
+
 #### Pinned interfaces (MKC-520; the development agent may change one with a reason in the PR body)
 
 - Every refusal of the restore workflow names `restore-test.yml`; a cron refusal also contains `cron`. Every refusal of the gate job names `'eval-gate'`.
@@ -104,7 +115,7 @@ The coordinator's answers to the development agent's questions (07.12.2026):
 
 ## Next steps
 
-1. MKC-520: built and green; "ready for mutation". The test agent's mutation pass (about 10 mutants, G-5) on `scripts/check_workflows.py`.
+1. MKC-520: built and green; the mutation pass is done (20 tried, 17 killed, 3 survived, all three closed by gap tests).
 2. Then, when the coordinator grants the gate slot: docs-fresh pass, `bash scripts/pre_pr.sh` once, PR body, push, PR, #520 to `Testing`.
 
 ## MKC-60 history (wave 14; PR #517 merged 06.12.2026 17:03 as `77b7d25`)
@@ -832,6 +843,7 @@ The MKC-310 and MKC-360 sections below are their history (wave 10).
 
 ## Recent log
 
+- **07.12.2026 01:32** Test agent (MKC-520): mutation pass on `88339953`: 20 tried, 17 killed, 3 survived (M3, M13c, M18); gap tests in `backend/tests/test_workflow_checks_520_mutation.py`; `260 passed in 12.56s`. Not pushed.
 - **07.12.2026 01:06** Test agent (MKC-520): red head `37051936` (01:06:34); the red run on it: `36 failed, 6 passed in 2.33s`. Not pushed.
 - **07.12.2026 01:06** Test agent (MKC-520): this file's header switched to MKC-520 (MKC-60 moved to history: PR #517 merged 06.12.2026 17:03 as `77b7d25`), the lane brief's rules and rulings G-1 to G-5 copied; red tests written: `backend/tests/test_workflow_checks_520.py` (items 1, 2, 4) and `backend/tests/test_docs_520.py` (items 3, 5), `36 failed, 6 passed in 2.14s`. Not pushed.
 - **06.12.2026 15:25** Test agent (MKC-60): red head `9e14f522` (15:24:55); the red run on it: `51 failed, 3 passed, 5 errors in 2.48s`. Not pushed.
