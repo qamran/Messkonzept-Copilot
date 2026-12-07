@@ -8,12 +8,13 @@ terms), so the page shows a bounded excerpt and keeps the full Absatz (`quote`) 
   it narrows decision 191's "a text that fits is returned unchanged").
 - Any other text of at most `MAX_EXCERPT_CHARS` is its own excerpt, unchanged.
 - Otherwise the Absatz is split into sentences: the text after its first line when that line
-  is a heading in the chunker's shape (`§ 9 ...`, `§§ 7 bis 9 ...`, or a numbered section such
-  as `2.1 ...` of at most 120 characters), else the whole text, first line included (a
-  preamble chunk has no heading line; MKC-490, decision 211). A period ends a sentence only
-  when whitespace and a capital letter, "(", "§" or a quote mark follow, and the word before
-  it is no abbreviation ("Abs.", "Nr.", "z. B.", a single letter) and no list number
-  ("..., 25. Zählpunkt"; "Modul 2. Die ..." does end one).
+  is a heading in the chunker's shape (`mkc.rag.chunking.is_heading`: `§ 9 ...`,
+  `§§ 7 bis 9 ...`, or a numbered section such as `2.1 ...` of at most 120 characters), else
+  the whole text, first line included (a preamble chunk has no heading line; MKC-490,
+  decision 211). A period ends a sentence only when whitespace and a capital letter, "(",
+  "§" or a quote mark follow, and the word before it is no abbreviation ("Abs.", "Nr.",
+  "z. B.", a single letter) and no list number ("..., 25. Zählpunkt"; "Modul 2. Die ..." does
+  end one).
 - Each sentence scores the number of the query's terms it holds (stop words and words under
   `MIN_TERM` characters left out; a word matches a term when it starts with the term less its
   last two letters, for terms of six letters or more, so "getrennter" matches "getrennte").
@@ -26,7 +27,7 @@ terms), so the page shows a bounded excerpt and keeps the full Absatz (`quote`) 
 import re
 from collections.abc import Sequence
 
-from mkc.rag.chunking import _PARAGRAPH, _SECTION, _SECTION_MAX_LINE
+from mkc.rag.chunking import is_heading
 
 MAX_EXCERPT_CHARS = 400
 """The longest excerpt, in characters, joiners and ellipses included."""
@@ -79,8 +80,11 @@ def _is_end(body: str, at: int) -> bool:
     """Whether the mark at `at` ends a sentence (see the module docstring).
 
     Only the text back to the whitespace before the previous word is read, never the whole
-    text before the mark: every mark `_END` finds is followed by whitespace, so the runs read
-    for two marks do not overlap and `sentences` stays linear (MKC-490, decision 212)."""
+    text before the mark. Every mark `_END` finds is followed by whitespace, so the runs read
+    for two marks share at most a bounded stretch (the `_LIST_LEAD` characters before a
+    number, and the word after a number's mark, read again for the month check): each
+    character is read a bounded number of times and `sentences` stays linear (MKC-490,
+    decision 212; wording MKC-508)."""
     if body[at] != ".":
         return True
     word_start = _skip_back(body, at, space=False)
@@ -95,14 +99,6 @@ def _is_end(body: str, at: int) -> bool:
         if following and following.group(1).casefold().strip(",.") in _MONTHS:
             return False
     return True
-
-
-def _is_heading(line: str) -> bool:
-    """Whether `line` has a chunk heading's shape (`mkc.rag.chunking`): a `law` paragraph
-    heading, or a `sections` section heading of at most `_SECTION_MAX_LINE` characters."""
-    if _PARAGRAPH.match(line):
-        return True
-    return len(line) <= _SECTION_MAX_LINE and _SECTION.match(line) is not None
 
 
 def sentences(body: str) -> list[str]:
@@ -173,7 +169,7 @@ def excerpt(text: str, query: str, limit: int = MAX_EXCERPT_CHARS) -> str:
     if len(text) <= limit:
         return text
     first, newline, rest = text.partition("\n")
-    parts = sentences(rest if newline and rest.strip() and _is_heading(first) else text)
+    parts = sentences(rest if newline and rest.strip() and is_heading(first) else text)
     terms = _terms(query)
     scores = [_score(part, terms) for part in parts]
     best = max(scores)
