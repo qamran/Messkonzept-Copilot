@@ -1,6 +1,6 @@
 # Lane G: process tickets (wave 16: MKC-570 light CI and local tests; MKC-507, MKC-520, MKC-60, MKC-497, MKC-494, MKC-492, MKC-448, MKC-402, MKC-439, MKC-431, MKC-391 and wave 10 history below)
 
-**Last updated:** 07.12.2026, 13:57
+**Last updated:** 07.12.2026, 14:01
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -99,7 +99,7 @@ Red run (test agent, 07.12.2026; red commits `d22cba21`, `9ee210d6`, `b4a1b2c3`,
 
 ## Next steps
 
-1. MKC-570: PR open, ticket and sub-issues `Testing`. The coordinator adds the `full-tests` label; the review starts when `backend-full` passed on the head.
+1. MKC-570 review round 1 fixed: push, update the PR body ("Review round 1" section), #570 to `Testing`; the `full-tests` label stays on, so `backend-full` runs on the new head; then review round 2.
 
 ### For the status doc (MKC-570)
 
@@ -109,6 +109,7 @@ Red run (test agent, 07.12.2026; red commits `d22cba21`, `9ee210d6`, `b4a1b2c3`,
 
 ## Recent log (MKC-570)
 
+- **07.12.2026 14:01** Development agent: docs for review round 1: AGENTS.md step 4 (`backend-full` only with the label and on `main`, G-570-15), design rows 279 (rules (2) and (4), the known limit reworded) and 280 (5) (G-570-14), the runbook section, the backlog's "As built". Local tests per G-570-17 (selector, `pr_docs_report`, workflow-check and agents tests): `760 passed in 162.98s (0:02:42)`; every `scripts/check_*.py` exits 0; markdownlint 0 errors. Next: push, body, `Testing`.
 - **07.12.2026 13:57** Development agent: F5 fixed in `scripts/pr_docs_report.py` (G-570-14: the merge head has exactly two parents, the first the last lane commit, the second an ancestor of BASE). `test_pr_docs_report_570_review.py`, `test_pr_docs_report_570.py`, `test_pr_docs_report.py`: `90 passed in 96.56s (0:01:36)`.
 - **07.12.2026 13:57** Development agent: F1–F4 fixed in `scripts/select_tests.py` (G-570-11 any deleted `.py`, G-570-12 any non-Python file outside the docs and frontend: the full suite; G-570-13 text dependencies by dotted name or path, and the `src` scanners plus the always-list on every `mkc` change). Selector tests: `100 passed in 18.77s`. On the real tree `backup.py` now selects 20 test modules (the guards included).
 - **07.12.2026 13:53** Development agent: review round 1 FAIL (PR #582 comment 7482511750, findings F1–F6); rulings G-570-11 to G-570-17 copied in; "Pinned interfaces" brought to the head. Red tests for F1–F5: `test_select_tests_570_review.py`, `test_pr_docs_report_570_review.py`; the cases G-570-11/12 change in `test_select_tests_570.py` (a deleted test) and `test_select_tests_570_rulings.py` (non-Python files): `31 failed, 72 passed in 33.01s`. #570 back to `In progress`.
