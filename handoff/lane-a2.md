@@ -1,6 +1,6 @@
 # Lane A2: SachsenNetze, gold and NEW Netz
 
-**Last updated:** 07.12.2026, 09:36
+**Last updated:** 07.12.2026, 09:39
 
 Only this lane's agents write this file; the coordinator keeps `HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -99,6 +99,7 @@ Both answered by rulings A2-16-4 (item 3) and A2-16-5 (the wiring).
 
 ## Recent log
 
+- **07.12.2026 09:39** Development agent: item 5 (`#564`, ruling A2-16-7). A word-for-word comparison needs the printed catalogue, which the repo must not hold, so every explanation line of the synthetic NEW Netz fixture (`new_netz_pdf.py`, ten concepts) and the MK 6 diagram note are reworded in our own words, with the same number of lines per paragraph; the titles, the formulas and the printed cues the reader matches (heading, VBEW reference, note, formula header) stay. Test change outside the red tests (reason for the PR body): `test_new_netz_text.py` (MKC-56) pins the reworded paragraphs (five expectations). NEW Netz tests (`test_new_netz*.py`, `test_mkc56_docs.py`): `83 passed in 16.06s`. Earlier run of `tests/catalogue tests/eval tests/runs tests/safeguards tests/worker tests/api` on the item 1 code: `1 failed, 1328 passed, 4 skipped, 1 warning in 318.60s (0:05:18)`; the failure `tests/api/test_auth.py::test_invalid_claims_are_401[not-yet-valid]` passed alone (`31 passed in 1.59s`), a timing test outside this ticket.
 - **07.12.2026 09:36** Development agent: item 3 (`#563`). `e3_sets.OPERATORS` lists `new-netz` too (every operator of `operators.yaml`). `tests/eval/test_e3_sets.py`, `test_new_netz_followups.py` and `test_new_netz_reader_lookup.py`: `46 passed in 14.86s`. The E3 runner reads the set files it finds in `eval/e3/` (`mkc eval e3`), so an operator without one is neither an error nor a score today; a "no set yet" line in its report would need `mkc/eval/e3.py` or `mkc/cli.py`, which no grant names (question for the coordinator).
 - **07.12.2026 09:35** Development agent: item 3 (`#563`), red first. Test change outside the red tests (reason for the PR body, ruling A2-16-4): `tests/eval/test_e3_sets.py` (MKC-39) pinned `OPERATORS == ("stromnetz-berlin", "sachsennetze")` and loaded a set file for each; it now pins `set(OPERATORS) == set(load_operators())`, loads the set of each operator that has a file under `eval/e3/`, and still requires Berlin's and SachsenNetze's (`WITH_SETS`); NEW Netz's file comes with MKC-365. Red: `5 failed, 25 passed in 0.84s`, each on the `OPERATORS` assertion.
 - **07.12.2026 09:35** Development agent: item 2 (`#562`). The `extract_text` description in `registry.py` names the formulas ("Title, applications, footnotes, stated LBS codes and, where the operator prints them, the formulas of one concept region."); arguments and flags unchanged. No committed replay file holds the old description (the replay key hashes tool descriptions). `test_new_netz_followups.py` and `tests/harness/test_registry.py`: `1 failed, 26 passed in 26.90s`; the failure is the item 3 red test.
