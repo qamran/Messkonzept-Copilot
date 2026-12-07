@@ -6,6 +6,7 @@ import { AdminPage } from '@/pages/AdminPage'
 import { AdvisorPage } from '@/pages/AdvisorPage'
 import { AdvisorRulesPage } from '@/pages/AdvisorRulesPage'
 import { CataloguePage } from '@/pages/CataloguePage'
+import { EvalReportsPage } from '@/pages/EvalReportsPage'
 import { EvalSetsPage } from '@/pages/EvalSetsPage'
 import { DemoPage } from '@/pages/demo/DemoPage'
 import { HomePage } from '@/pages/HomePage'
@@ -58,6 +59,15 @@ export default function App() {
           element={
             <RequireAdmin>
               <EvalSetsPage />
+            </RequireAdmin>
+          }
+        />
+        {/* MKC-42: the committed eval reports, read at build time; no backend route. */}
+        <Route
+          path="/eval/reports"
+          element={
+            <RequireAdmin>
+              <EvalReportsPage />
             </RequireAdmin>
           }
         />

@@ -31,6 +31,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link to="/eval/sets" className="text-muted-foreground hover:text-foreground">
               Eval sets
             </Link>
+            <Link to="/eval/reports" className="text-muted-foreground hover:text-foreground">
+              Eval reports
+            </Link>
             <Link to="/admin" className="text-muted-foreground hover:text-foreground">
               Admin
             </Link>
