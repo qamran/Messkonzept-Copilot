@@ -117,21 +117,21 @@ describe('the Operators and sources page (MKC-595.15)', () => {
     signIn()
     renderPage()
     expect(await region('NEW Netz GmbH')).toHaveTextContent(/segmenter[^a-z]*yes/i)
-    expect(await region('Musterstadt Netz GmbH')).toHaveTextContent(/segmenter[^a-z]*no\b|no segmenter/i)
+    expect(await region('Musterstadt Netz GmbH')).toHaveTextContent(/segmenter[^a-z]*no|no segmenter/i)
   })
 
   it('shows the records in the catalogue', async () => {
     signIn()
     renderPage()
-    expect(await region('Stromnetz Berlin GmbH')).toHaveTextContent(/records?[^0-9]*4\b|\b4\s*records?/i)
-    expect(await region('NEW Netz GmbH')).toHaveTextContent(/records?[^0-9]*0\b|\b0\s*records?|no records/i)
+    expect(await region('Stromnetz Berlin GmbH')).toHaveTextContent(/records?[^0-9]*4(?!\d)|(?<!\d)4\s*records?/i)
+    expect(await region('NEW Netz GmbH')).toHaveTextContent(/records?[^0-9]*0(?!\d)|(?<!\d)0\s*records?|no records/i)
   })
 
   it('shows the last run, or that there was none', async () => {
     signIn()
     renderPage()
     const berlin = await region('Stromnetz Berlin GmbH')
-    expect(berlin).toHaveTextContent(/run[^0-9]*17\b/i)
+    expect(berlin).toHaveTextContent(/run[^0-9]*17(?!\d)/i)
     expect(berlin).toHaveTextContent(/stopped/i)
     expect(await region('NEW Netz GmbH')).toHaveTextContent(/no run/i)
   })
