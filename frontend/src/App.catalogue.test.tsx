@@ -1,5 +1,5 @@
 import { useAuth, useUser } from '@clerk/react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -67,5 +67,16 @@ describe('the /catalogue route (MKC-41)', () => {
     renderAt('/catalogue') // the home page needs more of Clerk than this mock gives
 
     expect(screen.getByRole('link', { name: 'Catalogue' })).toHaveAttribute('href', '/catalogue')
+  })
+
+  it('keeps the Catalogue link top level, outside the admin menu (MKC-595.3)', () => {
+    signInWithoutAdminRole()
+    renderAt('/catalogue')
+
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: 'Catalogue' })).toHaveAttribute('href', '/catalogue')
+    expect(within(nav).getByRole('link', { name: 'Catalogue' })).toHaveAttribute('aria-current', 'page')
+    // a user without the admin role sees no Admin menu at all
+    expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument()
   })
 })

@@ -1,5 +1,6 @@
 import { useUser } from '@clerk/react'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -86,9 +87,11 @@ describe('the /eval/reports route (MKC-42)', () => {
     expect(screen.queryByRole('heading', PAGE)).not.toBeInTheDocument()
   })
 
-  it('has a navigation link to the eval report page', () => {
+  it('has a navigation link to the eval report page', async () => {
     signIn('admin')
     renderAt('/admin')
+    // MKC-595.3: the admin pages sit in the admin-only Admin menu of the navigation.
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Admin' }))
     expect(screen.getByRole('link', { name: /^eval reports$/i })).toHaveAttribute('href', '/eval/reports')
   })
 })

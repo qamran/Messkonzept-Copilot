@@ -1,5 +1,6 @@
 import { useUser } from '@clerk/react'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -64,9 +65,11 @@ describe('the /eval/sets route (MKC-355)', () => {
     expect(vi.mocked(apiFetch).mock.calls.filter(([p]) => String(p).startsWith('/api/eval'))).toHaveLength(0)
   })
 
-  it('has a navigation link to the eval sets page', () => {
+  it('has a navigation link to the eval sets page', async () => {
     signIn('admin')
     renderAt('/admin')
+    // MKC-595.3: the admin pages sit in the admin-only Admin menu of the navigation.
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Admin' }))
     expect(screen.getByRole('link', { name: /^eval sets$/i })).toHaveAttribute('href', '/eval/sets')
   })
 })
