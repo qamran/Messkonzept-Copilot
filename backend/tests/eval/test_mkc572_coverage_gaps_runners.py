@@ -169,7 +169,12 @@ def test_blank_generated_questions_give_no_relevancy_and_no_embedding() -> None:
     from mkc.eval.e7 import _Judge
 
     class Client:
-        def chat_structured(self, role: str, messages: Any, schema: Any) -> Any:
+        def prompt(self, prompt_id: str) -> Any:
+            from mkc.models.prompt_catalog import default_prompt
+
+            return default_prompt(prompt_id)
+
+        def chat_structured(self, role: str, messages: Any, schema: Any, **_: Any) -> Any:
             return SimpleNamespace(
                 parsed={"questions": ["", "   "], "noncommittal": False},
                 usage=SimpleNamespace(cost_eur=0.002),
