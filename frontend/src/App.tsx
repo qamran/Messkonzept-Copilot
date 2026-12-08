@@ -1,4 +1,3 @@
-import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 
 import { AppShell } from '@/components/AppShell'
@@ -22,27 +21,12 @@ const ADVISOR_OPERATORS = [
   { id: 'sachsennetze', label: 'SachsenNetze' },
 ]
 
-// MKC-595: temporary preview, removed in MKC-595.12. Dev builds only; the lazy import keeps the
-// page out of the production bundle.
-const UiPreviewPage = import.meta.env.DEV ? lazy(() => import('@/pages/dev/UiPreviewPage')) : null
-
 export default function App() {
   return (
     <AppShell>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/sign-in/*" element={<SignInPage />} />
-        {/* MKC-595: temporary preview, removed in MKC-595.12 */}
-        {UiPreviewPage && (
-          <Route
-            path="/dev/ui"
-            element={
-              <Suspense fallback={null}>
-                <UiPreviewPage />
-              </Suspense>
-            }
-          />
-        )}
         <Route
           path="/advisor"
           element={
