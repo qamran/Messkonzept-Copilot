@@ -4,8 +4,10 @@ import { NavLink, useLocation } from 'react-router'
 
 import { cn } from '@/lib/utils'
 
-/** MKC-595.3: the admin pages, in the order of the menu. */
+/** MKC-595.3: the admin pages, in the order of the menu (Review and Runs from 08.12.2026). */
 const ADMIN_PAGES = [
+  { to: '/review', label: 'Review' },
+  { to: '/runs', label: 'Runs' },
   { to: '/eval/sets', label: 'Eval sets' },
   { to: '/eval/reports', label: 'Eval reports' },
   { to: '/advisor/rules', label: 'Advisor rules' },

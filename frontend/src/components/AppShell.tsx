@@ -12,12 +12,11 @@ import { isAdmin } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 
 // MKC-595.3: the top-level pages; Home and Advisor match only their own path (not `/advisor/rules`).
+// Review and Runs are admin pages: they sit in the admin-only Admin menu (the user, 08.12.2026).
 const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/catalogue', label: 'Catalogue', end: false },
   { to: '/advisor', label: 'Advisor', end: true },
-  { to: '/review', label: 'Review', end: false },
-  { to: '/runs', label: 'Runs', end: false },
 ] as const
 
 // MKC-595.12 (item 2): signed out, the top bar shows only the public demo (and "Sign in").
