@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T00:00:00+01:00",
+  "title": "Design System: Messkonzept-Copilot",
+  "extensions": {
+    "colorMeta": {
+      "signal": { "role": "primary", "displayName": "Control Amber", "canonical": "#FFB000" },
+      "signal-ink-light": { "role": "primary", "displayName": "Deep Amber Ink", "canonical": "#754600" },
+      "ground-dark": { "role": "neutral", "displayName": "Night Ground", "canonical": "#0B0E11" },
+      "ground-light": { "role": "neutral", "displayName": "Fog Ground", "canonical": "#E9EDF1" },
+      "raise-dark": { "role": "neutral", "displayName": "Raised Slate", "canonical": "#181D24" },
+      "line-dark": { "role": "neutral", "displayName": "Hairline", "canonical": "#252C35" }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "The page title, one per page." },
+      "label": { "displayName": "Label", "purpose": "Panel headers and table column headers, mono uppercase." },
+      "code": { "displayName": "Code", "purpose": "LBS codes, IDs and counts, tabular numbers." }
+    },
+    "shadows": [],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action of a view.",
+      "html": "<button class=\"ds-btn-primary\">Try the public demo</button>",
+      "css": ".ds-btn-primary { background: var(--signal, #FFB000); color: var(--on-signal, #140F00); border: 1px solid transparent; border-radius: 2px; height: 32px; padding: 0 10px; font: 500 14px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; } .ds-btn-primary:hover { background: var(--signal-hover, #FFC640); } .ds-btn-primary:focus-visible { outline: 3px solid rgba(255,176,0,0.5); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary actions.",
+      "html": "<button class=\"ds-btn-outline\">Open the catalogue</button>",
+      "css": ".ds-btn-outline { background: transparent; color: var(--foreground, #E8EDF2); border: 1px solid var(--control, #66737F); border-radius: 2px; height: 32px; padding: 0 10px; font: 500 14px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; } .ds-btn-outline:hover { background: var(--selected, #1E262F); } .ds-btn-outline:focus-visible { outline: 3px solid rgba(255,176,0,0.5); }"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Every section: raised slate header with a 2 px amber top line and a mono uppercase label.",
+      "html": "<section class=\"ds-panel\"><div class=\"ds-panel-h\">Open work</div><div class=\"ds-panel-b\">3 drafts awaiting approval</div></section>",
+      "css": ".ds-panel { background: var(--card, #11151A); color: var(--foreground, #E8EDF2); border: 1px solid var(--line, #252C35); } .ds-panel-h { background: var(--raise, #181D24); border-top: 2px solid var(--signal-edge, #FFB000); border-bottom: 1px solid var(--line, #252C35); padding: 6px 12px; font: 500 12px 'IBM Plex Mono', monospace; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2, #C3CCD5); } .ds-panel-b { padding: 12px; font: 400 14px 'IBM Plex Sans', system-ui, sans-serif; }"
+    },
+    {
+      "name": "LBS code",
+      "kind": "custom",
+      "refersTo": "lbs-code",
+      "description": "A 13-digit LBS code with its provenance tag; inferred is dashed, never amber.",
+      "html": "<span class=\"ds-lbs\">9992000000042 <span class=\"ds-tag\">stated</span></span> <span class=\"ds-lbs\"><span class=\"ds-inf\">[9992000000133]</span> <span class=\"ds-tag ds-tag-inf\">inferred</span></span>",
+      "css": ".ds-lbs { font: 400 14px 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; color: var(--foreground, #E8EDF2); } .ds-inf { text-decoration: underline dashed; text-underline-offset: 4px; } .ds-tag { border: 1px solid var(--control, #66737F); padding: 0 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-2, #C3CCD5); } .ds-tag-inf { border-style: dashed; color: var(--muted-foreground, #96A3B0); }"
+    },
+    {
+      "name": "Status badge",
+      "kind": "chip",
+      "refersTo": "status-badge-awaiting",
+      "description": "Mono uppercase badge with a leading 8 px mark; shape plus colour.",
+      "html": "<span class=\"ds-badge\"><svg viewBox=\"0 0 8 8\" width=\"8\" height=\"8\"><rect x=\"0.5\" y=\"0.5\" width=\"7\" height=\"7\" fill=\"none\" stroke=\"currentColor\"/></svg>Awaiting</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; background: var(--signal, #FFB000); color: var(--on-signal, #140F00); border: 1px solid var(--signal, #FFB000); font: 500 11px 'IBM Plex Mono', monospace; letter-spacing: 0.05em; text-transform: uppercase; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Control Room",
+    "overview": "A metering operator's control room: slate surfaces stacked in tones, hairline borders, one amber signal that means \"act here\" or \"look here\", and codes set in mono. The UI is a working instrument for people who read LBS codes, page numbers and run states all day. Density is moderate and rows are aligned; nothing floats, glows or tilts.",
+    "keyCharacteristics": [
+      "Tonal slate layers instead of shadows.",
+      "One amber signal, for action and attention only.",
+      "Panels with a raised slate header and a 2 px amber top line.",
+      "Mono for codes, panel headers and table column headers.",
+      "2 px corners everywhere."
+    ],
+    "rules": [
+      { "name": "The One Signal Rule", "body": "Amber marks action or attention, nothing else. It is never decoration and never the \"inferred\" mark.", "section": "colors" },
+      { "name": "The Dashed Inference Rule", "body": "An inferred LBS code is shown in brackets with a dashed underline and a dashed tag. The dashed mark is used for nothing else in the app.", "section": "colors" },
+      { "name": "The Mono Uppercase Rule", "body": "Mono uppercase is for panel headers, table column headers and badges only. Never for body text or buttons.", "section": "typography" },
+      { "name": "The Flat Panel Rule", "body": "Panels never cast shadows; a raised slate header and a hairline do the work.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do put every section in a Panel with the raised header and amber top line.",
+      "Do show an LBS code with `LbsCode`, always with its stated or inferred tag.",
+      "Do check both themes; text pairs stay at 4.5:1 or more.",
+      "Do carry status with shape as well as colour."
+    ],
+    "donts": [
+      "Don't use amber for \"inferred\", for decoration, or for more than the action and attention cues.",
+      "Don't add shadows, gradients, glows or rounded-pill shapes.",
+      "Don't set body text or buttons in mono uppercase.",
+      "Don't use the dashed mark for anything but an inferred code."
+    ]
+  }
+}
