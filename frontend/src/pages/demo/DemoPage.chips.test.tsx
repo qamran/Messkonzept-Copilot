@@ -60,6 +60,22 @@ describe('DemoPage example chips (MKC-595.12)', () => {
     expect(within(region).getByRole('article', { name: `${PREFIX}PV, generation meter not yet known` })).toBeInTheDocument()
   })
 
+  it('starts a shortened chip with a capital letter, the heading unchanged', async () => {
+    serve([
+      { ...MATCH, title: `${PREFIX}a heat pump under Paragraph 14a, Modul 2` },
+      { ...CONDITIONAL, title: `${PREFIX}PV, generation meter not yet known` },
+    ])
+    const { region, group } = await chips()
+
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'A heat pump under Paragraph 14a, Modul 2',
+      'PV, generation meter not yet known',
+    ])
+    expect(
+      within(region).getByRole('heading', { name: `${PREFIX}a heat pump under Paragraph 14a, Modul 2` }),
+    ).toBeInTheDocument()
+  })
+
   it('keeps the full titles when they share no "<prefix>: "', async () => {
     serve([
       { ...MATCH, title: 'Synthetic house in Berlin: PV' },
