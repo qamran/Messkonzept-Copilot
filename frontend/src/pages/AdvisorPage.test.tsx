@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch } from '@/lib/api'
 import type { SiteFacts } from '@/lib/advisor'
+import { chooseOption } from '@/test/chooseOption'
 
 import { AdvisorPage } from './AdvisorPage'
 
@@ -80,7 +81,7 @@ describe('AdvisorPage (MKC-36)', () => {
 
     await describeSite('EFH mit PV, Speicher und Wärmepumpe')
     await userEvent.click(await screen.findByRole('button', { name: /edit/i }))
-    await userEvent.selectOptions(screen.getByLabelText(/Battery inverter/i), 'separate')
+    await chooseOption('Battery inverter', 'separate')
     await userEvent.click(screen.getByRole('button', { name: /confirm/i }))
 
     await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2))

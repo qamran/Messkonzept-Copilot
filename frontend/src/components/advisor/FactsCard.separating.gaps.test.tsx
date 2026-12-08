@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 
 import type { SiteFacts } from '@/lib/advisor'
+import { chooseOption } from '@/test/chooseOption'
 
 import { FactsCard } from './FactsCard'
 
@@ -25,8 +26,8 @@ it('asks no delimitation without an own generation meter', async () => {
   render(<FactsCard facts={FACTS} onConfirm={vi.fn()} />)
   await userEvent.click(screen.getByRole('button', { name: /edit/i }))
 
-  expect(screen.queryByLabelText('Several generation plants')).not.toBeInTheDocument()
-  expect(screen.queryByLabelText('Delimitation measurement')).not.toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: 'Several generation plants' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: 'Delimitation measurement' })).not.toBeInTheDocument()
 })
 
 it('lists a delimitation set to "not stated" as unknown', async () => {
@@ -38,7 +39,7 @@ it('lists a delimitation set to "not stated" as unknown', async () => {
   render(<FactsCard facts={facts} onConfirm={onConfirm} />)
   await userEvent.click(screen.getByRole('button', { name: /edit/i }))
 
-  await userEvent.selectOptions(screen.getByLabelText('Delimitation measurement'), 'not stated')
+  await chooseOption('Delimitation measurement', 'not stated')
   await userEvent.click(screen.getByRole('button', { name: /confirm/i }))
 
   const confirmed = onConfirm.mock.calls[0][0] as SiteFacts

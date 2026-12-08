@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { SiteFacts } from '@/lib/advisor'
+import { chooseOption, expectChosen } from '@/test/chooseOption'
 
 import { FactsCard } from './FactsCard'
 
@@ -10,7 +11,7 @@ import { FactsCard } from './FactsCard'
 // facts (production, 02.12.2026: the read view said "separate inverter" and the form was
 // reported to show "shared").
 //
-// Pinned labels (native selects; an empty value means "not stated", as in MKC-36):
+// Pinned labels (option groups since MKC-595.5; the option "not stated" is an empty value, as in MKC-36):
 // - "PV system": yes / no. "no" sets `pv` to null; "yes" on a site without PV sets
 //   `pv: { kwp: null, feed_in: null, generation_metered: null }`.
 // - "PV feed-in": surplus / full (MKC-36), while there is PV.
@@ -19,8 +20,8 @@ import { FactsCard } from './FactsCard'
 //   `{ present: false, inverter: null }`, not stated `battery: null`.
 // - "Battery inverter": shared / separate (MKC-36), while a battery is present.
 // - §14a devices: a button "Add §14a device" adds `{ type: 'heat_pump', modul14a: null }`;
-//   per device a select "§14a device type" (heat_pump / wallbox / other), the MKC-36 module
-//   select "§14a module (<type label>)" (1 / 2) and a button "Remove §14a device".
+//   per device a group "§14a device type" (heat_pump / wallbox / other), the MKC-36 module
+//   group "§14a module (<type label>)" (1 / 2) and a button "Remove §14a device".
 // - "Further households": a number input (`extra_households`); empty is not stated (null).
 // - `unknown`: a fact given a value leaves `unknown`; a fact set to "not stated" joins it
 //   (`pv.feed_in`, `pv.generation_metered`, `battery.present`, `battery.inverter`,
@@ -69,13 +70,13 @@ describe('FactsCard edit form (MKC-315: every fact the matcher uses)', () => {
   it('starts each field from the facts', async () => {
     await edit(FULL)
 
-    expect(screen.getByLabelText('PV system')).toHaveValue('yes')
-    expect(screen.getByLabelText('PV feed-in')).toHaveValue('surplus')
-    expect(screen.getByLabelText('Own generation meter')).toHaveValue('no')
-    expect(screen.getByLabelText('Battery')).toHaveValue('yes')
-    expect(screen.getByLabelText('Battery inverter')).toHaveValue('separate')
-    expect(screen.getByLabelText('§14a device type')).toHaveValue('heat_pump')
-    expect(screen.getByLabelText(/§14a module/i)).toHaveValue('2')
+    expectChosen('PV system', 'yes')
+    expectChosen('PV feed-in', 'surplus')
+    expectChosen('Own generation meter', 'no')
+    expectChosen('Battery', 'yes')
+    expectChosen('Battery inverter', 'separate')
+    expectChosen('§14a device type', 'Heat pump')
+    expectChosen('§14a module (Heat pump)', '2')
     expect(screen.getByLabelText('Further households')).toHaveValue(0)
   })
 
@@ -88,27 +89,27 @@ describe('FactsCard edit form (MKC-315: every fact the matcher uses)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /edit/i }))
 
-    expect(screen.getByLabelText('Battery inverter')).toHaveValue('separate')
+    expectChosen('Battery inverter', 'separate')
   })
 
   it('starts an unstated fact as not stated', async () => {
     await edit(PRODUCTION)
 
-    expect(screen.getByLabelText('Own generation meter')).toHaveValue('')
+    expectChosen('Own generation meter', 'not stated')
     expect(screen.getByLabelText('Further households')).toHaveValue(null)
   })
 
   it('sets every fact on a site that had none', async () => {
     const onConfirm = await edit(EMPTY)
 
-    await userEvent.selectOptions(screen.getByLabelText('PV system'), 'yes')
-    await userEvent.selectOptions(screen.getByLabelText('PV feed-in'), 'surplus')
-    await userEvent.selectOptions(screen.getByLabelText('Own generation meter'), 'no')
-    await userEvent.selectOptions(screen.getByLabelText('Battery'), 'yes')
-    await userEvent.selectOptions(screen.getByLabelText('Battery inverter'), 'separate')
+    await chooseOption('PV system', 'yes')
+    await chooseOption('PV feed-in', 'surplus')
+    await chooseOption('Own generation meter', 'no')
+    await chooseOption('Battery', 'yes')
+    await chooseOption('Battery inverter', 'separate')
     await userEvent.click(screen.getByRole('button', { name: 'Add §14a device' }))
-    await userEvent.selectOptions(screen.getByLabelText('§14a device type'), 'wallbox')
-    await userEvent.selectOptions(screen.getByLabelText(/§14a module/i), '1')
+    await chooseOption('§14a device type', 'Wallbox')
+    await chooseOption('§14a module (Wallbox)', '1')
     await userEvent.type(screen.getByLabelText('Further households'), '2')
     const confirmed = await confirm(onConfirm)
 
@@ -122,7 +123,7 @@ describe('FactsCard edit form (MKC-315: every fact the matcher uses)', () => {
   it('answers the production questions in the form and takes them out of unknown', async () => {
     const onConfirm = await edit(PRODUCTION)
 
-    await userEvent.selectOptions(screen.getByLabelText('Own generation meter'), 'no')
+    await chooseOption('Own generation meter', 'no')
     await userEvent.type(screen.getByLabelText('Further households'), '0')
     const confirmed = await confirm(onConfirm)
 
@@ -137,8 +138,8 @@ describe('FactsCard edit form (MKC-315: every fact the matcher uses)', () => {
     // battery as unknown while no question asks it: a dead end.
     const onConfirm = await edit({ ...EMPTY, unknown: ['battery.present'] })
 
-    await userEvent.selectOptions(screen.getByLabelText('Battery'), 'yes')
-    await userEvent.selectOptions(screen.getByLabelText('Battery inverter'), 'shared')
+    await chooseOption('Battery', 'yes')
+    await chooseOption('Battery inverter', 'shared')
     const confirmed = await confirm(onConfirm)
 
     expect(confirmed.battery).toEqual({ present: true, inverter: 'shared' })
@@ -148,8 +149,8 @@ describe('FactsCard edit form (MKC-315: every fact the matcher uses)', () => {
   it('lists a fact set to not stated as unknown', async () => {
     const onConfirm = await edit(FULL)
 
-    await userEvent.selectOptions(screen.getByLabelText('Own generation meter'), '')
-    await userEvent.selectOptions(screen.getByLabelText('Battery'), '')
+    await chooseOption('Own generation meter', 'not stated')
+    await chooseOption('Battery', 'not stated')
     await userEvent.clear(screen.getByLabelText('Further households'))
     const confirmed = await confirm(onConfirm)
 
@@ -164,12 +165,12 @@ describe('FactsCard edit form (MKC-315: every fact the matcher uses)', () => {
   it('removes the PV and the battery when the answer is no', async () => {
     const onConfirm = await edit(FULL)
 
-    await userEvent.selectOptions(screen.getByLabelText('PV system'), 'no')
-    await userEvent.selectOptions(screen.getByLabelText('Battery'), 'no')
+    await chooseOption('PV system', 'no')
+    await chooseOption('Battery', 'no')
 
-    expect(screen.queryByLabelText('PV feed-in')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Own generation meter')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Battery inverter')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'PV feed-in' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Own generation meter' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Battery inverter' })).not.toBeInTheDocument()
     const confirmed = await confirm(onConfirm)
     expect(confirmed.pv).toBeNull()
     expect(confirmed.battery).toEqual({ present: false, inverter: null })
@@ -180,7 +181,7 @@ describe('FactsCard edit form (MKC-315: every fact the matcher uses)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove §14a device' }))
 
-    expect(screen.queryByLabelText(/§14a module/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /§14a module/i })).not.toBeInTheDocument()
     const confirmed = await confirm(onConfirm)
     expect(confirmed.sve).toEqual([])
   })

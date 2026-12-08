@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { SiteFacts } from '@/lib/advisor'
+import { chooseOption } from '@/test/chooseOption'
 
 import { FactsCard } from './FactsCard'
 
@@ -39,9 +40,9 @@ describe('FactsCard (MKC-36: confirm or edit the facts)', () => {
     render(<FactsCard facts={FACTS} onConfirm={onConfirm} />)
 
     await userEvent.click(screen.getByRole('button', { name: /edit/i }))
-    await userEvent.selectOptions(screen.getByLabelText(/PV feed-in/i), 'full')
-    await userEvent.selectOptions(screen.getByLabelText(/Battery inverter/i), 'separate')
-    await userEvent.selectOptions(screen.getAllByLabelText(/§14a module/i)[0], '1')
+    await chooseOption('PV feed-in', 'full')
+    await chooseOption('Battery inverter', 'separate')
+    await chooseOption('§14a module (Heat pump)', '1')
     await userEvent.click(screen.getByRole('button', { name: /confirm/i }))
 
     expect(onConfirm).toHaveBeenCalledTimes(1)
@@ -56,8 +57,10 @@ describe('FactsCard (MKC-36: confirm or edit the facts)', () => {
     render(<FactsCard facts={FACTS} onConfirm={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: /edit/i }))
 
-    const select = screen.getAllByLabelText(/§14a module/i)[0]
-    const values = Array.from(select.querySelectorAll('option')).map((o) => o.value)
+    const group = screen.getAllByRole('group', { name: /§14a module/i })[0]
+    const values = within(group)
+      .getAllByRole('radio')
+      .map((radio) => (radio as HTMLInputElement).value)
     expect(values).toContain('1')
     expect(values).toContain('2')
     expect(values).not.toContain('3')
