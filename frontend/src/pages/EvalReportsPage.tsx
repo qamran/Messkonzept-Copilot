@@ -106,12 +106,18 @@ function Regressions({ report, previous }: { report: EvalReport; previous?: Eval
 /** One report's header facts, its metrics, what it did not run (ruling F9) and its regressions. */
 function ReportFacts({ report, previous }: { report: EvalReport; previous?: EvalReport }) {
   const models = Array.isArray(report.models) ? report.models.filter((m) => typeof m === 'string') : []
+  // MKC-595.14 (decision 287): the prompt versions as written, so a report made after a change on
+  // the "Models and prompts" page (`<id>.db<n>`) is told apart from one on the file (`<id>.v<n>`).
+  const versions = Array.isArray(report.prompt_versions)
+    ? report.prompt_versions.filter((v) => typeof v === 'string')
+    : []
   const gaps = incomplete(report)
   const mono = (value: string) => <span className="font-mono">{value}</span>
   const rows: (KeyValueRow | false)[] = [
     { key: 'Date', value: mono(report.date) },
     { key: 'Split', value: mono(report.split) },
     { key: models.length === 1 ? 'Model' : 'Models', value: mono(models.length === 0 ? 'none' : models.join(', ')) },
+    { key: 'Prompt versions', value: mono(versions.length === 0 ? 'none' : versions.join(', ')) },
     { key: 'Model mode', value: modelMode(report) ?? 'not recorded' },
     { key: 'Spend', value: mono(`EUR ${spendText(report.spend_eur)}`) },
     { key: 'Set sizes', value: <Pairs entries={scalarEntries(report.set_sizes)} /> },
