@@ -1,12 +1,15 @@
 import { useId, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { OptionGroup } from '@/components/ui/option-group'
+import { Panel } from '@/components/ui/panel'
 import type { Battery, FactKey, FeedIn, Inverter, Modul14a, Pv, SiteFacts, Sve, SveType } from '@/lib/advisor'
 
 // MKC-36: the extracted facts, to confirm as they are or after an edit (feature 52).
 // MKC-315: the edit form covers every fact the matcher uses.
 // MKC-317: the plant count and the delimitation measurement (nested, as the battery inverter).
+// MKC-595.5: each single choice is an option group (radios); "Further households" stays a
+// number input.
 
 const SVE_LABELS: Record<SveType, string> = {
   heat_pump: 'Heat pump',
@@ -46,7 +49,7 @@ function sveLine(sve: Sve): string {
 
 function FactsView({ facts }: { facts: SiteFacts }) {
   return (
-    <ul className="space-y-1">
+    <ul className="space-y-1 text-sm">
       <li>{pvLine(facts.pv)}</li>
       <li>{batteryLine(facts.battery)}</li>
       {facts.sve.length === 0 ? (
@@ -69,29 +72,14 @@ interface ChoiceProps {
   labels?: Record<string, string>
 }
 
-/** A native select: an empty value means "not stated". */
+/** MKC-595.5: an option group of radios; the option "not stated" is an empty value. */
 function Choice({ label, value, options, onChange, notStated = true, labels }: ChoiceProps) {
-  const id = useId()
-  return (
-    <div className="flex items-center gap-2">
-      <label htmlFor={id} className="w-48">
-        {label}
-      </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="rounded-md border bg-background px-2 py-1"
-      >
-        {notStated && <option value="">{NOT_STATED}</option>}
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {labels?.[option] ?? option}
-          </option>
-        ))}
-      </select>
-    </div>
-  )
+  const name = useId()
+  const choices = [
+    ...(notStated ? [{ value: '', label: NOT_STATED }] : []),
+    ...options.map((option) => ({ value: option, label: labels?.[option] ?? option })),
+  ]
+  return <OptionGroup label={label} name={name} options={choices} value={value} onChange={onChange} />
 }
 
 const NO_PV: Pv = { kwp: null, feed_in: null, generation_metered: null }
@@ -117,7 +105,7 @@ function FactsEdit({ facts, onChange }: { facts: SiteFacts; onChange: (facts: Si
     battery !== null ? yesNo(battery.present) : facts.unknown.includes('battery.present') ? '' : 'no'
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       <Choice
         label="PV system"
         value={pv === null ? 'no' : 'yes'}
@@ -216,7 +204,7 @@ function FactsEdit({ facts, onChange }: { facts: SiteFacts; onChange: (facts: Si
       {facts.sve.map((sve, index) => {
         const change = (item: Sve) => set({ sve: facts.sve.map((old, i) => (i === index ? item : old)) }, [], [])
         return (
-          <div key={index} className="space-y-2 rounded-md border p-2">
+          <div key={index} className="space-y-3 border border-line p-3">
             <Choice
               label="§14a device type"
               value={sve.type}
@@ -248,8 +236,8 @@ function FactsEdit({ facts, onChange }: { facts: SiteFacts; onChange: (facts: Si
       >
         Add §14a device
       </Button>
-      <div className="flex items-center gap-2">
-        <label htmlFor={householdsId} className="w-48">
+      <div className="space-y-1.5">
+        <label htmlFor={householdsId} className="block text-sm font-medium">
           Further households
         </label>
         <input
@@ -264,7 +252,7 @@ function FactsEdit({ facts, onChange }: { facts: SiteFacts; onChange: (facts: Si
             if (text === '') set({ extra_households: null }, ['extra_households'], [])
             else if (Number.isInteger(count) && count >= 0) set({ extra_households: count }, [], ['extra_households'])
           }}
-          className="w-24 rounded-md border bg-background px-2 py-1"
+          className="h-9 w-24 border border-control bg-background px-2 font-mono text-sm tabular-nums"
         />
       </div>
     </div>
@@ -283,35 +271,28 @@ export function FactsCard({ facts, onConfirm }: FactsCardProps) {
 
   if (facts.out_of_scope.length > 0) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Not covered</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="space-y-1">
-            {facts.out_of_scope.map((note) => (
-              <li key={note.reason}>{note.message}</li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
+      <Panel label="Not covered">
+        <ul className="space-y-1">
+          {facts.out_of_scope.map((note) => (
+            <li key={note.reason}>{note.message}</li>
+          ))}
+        </ul>
+      </Panel>
     )
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Site facts</CardTitle>
-      </CardHeader>
-      <CardContent>{editing ? <FactsEdit facts={draft} onChange={setDraft} /> : <FactsView facts={draft} />}</CardContent>
-      <CardFooter className="gap-2">
+    <Panel label="Site facts" bodyClassName="space-y-4 p-4">
+      <p className="text-sm text-muted-foreground">Extracted from the description. Correct them before you ask.</p>
+      {editing ? <FactsEdit facts={draft} onChange={setDraft} /> : <FactsView facts={draft} />}
+      <div className="flex gap-2 border-t border-line pt-3">
         {!editing && (
           <Button variant="outline" onClick={() => setEditing(true)}>
             Edit
           </Button>
         )}
         <Button onClick={() => onConfirm(draft)}>Confirm</Button>
-      </CardFooter>
-    </Card>
+      </div>
+    </Panel>
   )
 }

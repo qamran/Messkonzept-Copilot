@@ -1,10 +1,12 @@
 import { useId, useState, type FormEvent } from 'react'
 
 import { DecisionNotices } from '@/components/advisor/DecisionNotices'
+import { EXAMPLE_SITES, exampleFacts } from '@/components/advisor/exampleSites'
 import { FactsCard } from '@/components/advisor/FactsCard'
 import { RecommendationCard } from '@/components/advisor/RecommendationCard'
 import { WhyPanel } from '@/components/advisor/WhyPanel'
 import { Button } from '@/components/ui/button'
+import { ChipGroup } from '@/components/ui/chip-group'
 import {
   MAX_TEXT_CHARS,
   applyAnswer,
@@ -22,6 +24,8 @@ import {
 // MKC-315: each open question has an answer control. An answer sets the fact on the confirmed
 // facts and re-runs the questions and the recommendation (no extra click); the facts card
 // shows the new facts.
+// MKC-595.5: example sites as chips; a chip fills the description and the facts card with a
+// synthetic site (no request), for the chosen operator.
 
 export interface Operator {
   id: string
@@ -87,6 +91,8 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
   const [text, setText] = useState('')
   const [operator, setOperator] = useState(operators[0]?.id ?? '')
   const [facts, setFacts] = useState<SiteFacts | null>(null)
+  /** The example site the facts came from, while they did. */
+  const [example, setExample] = useState('')
   /** Bumped on each answer: the facts card starts again from the answered facts. */
   const [answers, setAnswers] = useState(0)
   const [questions, setQuestions] = useState<Question[] | null>(null)
@@ -101,6 +107,7 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
     setError(null)
     // Unmounts the card, so a new extraction starts a fresh draft.
     setFacts(null)
+    setExample('')
     setQuestions(null)
     setConfirmed(null)
     setRecommendation(null)
@@ -111,6 +118,20 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
     } finally {
       setBusy(false)
     }
+  }
+
+  function onExample(id: string) {
+    const site = EXAMPLE_SITES.find((item) => item.id === id)
+    if (site === undefined) return
+    setExample(id)
+    setText(site.description)
+    setError(null)
+    setQuestions(null)
+    setConfirmed(null)
+    setRecommendation(null)
+    setFacts(exampleFacts(site, operator))
+    // A new key: the facts card starts again from the example, also after another example.
+    setAnswers((count) => count + 1)
   }
 
   async function onConfirm(site: SiteFacts) {
@@ -158,9 +179,21 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
     }
   }
 
+  const chosenExample = EXAMPLE_SITES.find((site) => site.id === example)
+
   return (
     <section className="space-y-6">
       <h1 className="font-heading text-2xl font-semibold">Site advisor</h1>
+      <div className="space-y-1.5">
+        <ChipGroup
+          label="Start from an example site"
+          name="advisor-example"
+          options={EXAMPLE_SITES.map((site) => ({ value: site.id, label: site.label }))}
+          value={example}
+          onChange={onExample}
+        />
+        {chosenExample !== undefined && <p className="text-sm text-muted-foreground">{chosenExample.title}</p>}
+      </div>
       <form onSubmit={onExtract} className="space-y-3">
         <div className="space-y-1">
           <label htmlFor={textId} className="block font-medium">
@@ -172,7 +205,7 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
             onChange={(event) => setText(event.target.value)}
             rows={4}
             maxLength={MAX_TEXT_CHARS}
-            className="w-full rounded-md border bg-background px-2 py-1"
+            className="w-full border border-control bg-background px-3 py-2 text-sm"
           />
         </div>
         <div className="space-y-1">
@@ -183,7 +216,7 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
             id={operatorId}
             value={operator}
             onChange={(event) => setOperator(event.target.value)}
-            className="rounded-md border bg-background px-2 py-1"
+            className="h-9 border border-control bg-background px-2 text-sm"
           >
             {operators.map((item) => (
               <option key={item.id} value={item.id}>
