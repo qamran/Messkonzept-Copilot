@@ -2,6 +2,9 @@
 
 `MKC_OPERATORS_FILE` names the file; empty means the copy next to the source tree. The image
 installs `mkc` into the venv, so its Dockerfile copies the YAML and sets the variable.
+
+MKC-595.15 (decision 288): each operator may carry its edition facts (`FACTS`); they are read
+apart (`load_operator_facts`), so `OperatorConfig` and its consumers keep the five fields.
 """
 
 from dataclasses import dataclass
@@ -15,6 +18,14 @@ from mkc.config import data_path, get_settings
 
 DEFAULT_PATH = Path(__file__).resolve().parents[3] / "data" / "operators.yaml"
 FIELDS = ("id", "name", "voltage_level", "url", "allowed_hosts")
+FACTS: dict[str, type] = {
+    "edition": str,
+    "pages": int,
+    "concepts": int,
+    "checked_by": str,
+    "note": str,
+}
+"""The optional edition facts of an operator and their types (MKC-595.15)."""
 
 
 class OperatorsFileError(ValueError):
@@ -30,6 +41,17 @@ class OperatorConfig:
     allowed_hosts: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class OperatorFacts:
+    """An operator's edition facts as the file states them; a missing one is None."""
+
+    edition: str | None = None
+    pages: int | None = None
+    concepts: int | None = None
+    checked_by: str | None = None
+    note: str | None = None
+
+
 def operators_path() -> Path:
     """`MKC_OPERATORS_FILE`, else the repo file, else the image's (MKC-537, decision 267)."""
     return data_path(get_settings().operators_file, DEFAULT_PATH, "MKC_OPERATORS_FILE")
@@ -39,17 +61,40 @@ def load_operators(path: Path | None = None) -> dict[str, OperatorConfig]:
     """Every operator of the file by id. Hosts are kept in lower case; each operator's URL
     must be https and on its own `allowed_hosts`."""
     path = path or operators_path()
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    entries = data.get("operators") if isinstance(data, dict) else None
-    if not isinstance(entries, list):
-        raise OperatorsFileError(f"{path}: needs a top-level 'operators' list")
     ops: dict[str, OperatorConfig] = {}
-    for entry in entries:
+    for entry in _entries(path):
         op = _operator(entry)
         if op.id in ops:
             raise OperatorsFileError(f"{path}: operator {op.id!r} listed twice")
         ops[op.id] = op
     return ops
+
+
+def load_operator_facts(path: Path | None = None) -> dict[str, OperatorFacts]:
+    """Every operator's edition facts by id, in file order (the file is checked as
+    `load_operators` checks it). A fact of the wrong type is an `OperatorsFileError`."""
+    path = path or operators_path()
+    load_operators(path)
+    facts: dict[str, OperatorFacts] = {}
+    for entry in _entries(path):
+        ident = str(entry["id"])
+        values: dict[str, Any] = {}
+        for key, kind in FACTS.items():
+            value = entry.get(key)
+            wrong = isinstance(value, bool) or not isinstance(value, kind)
+            if value is not None and wrong:
+                raise OperatorsFileError(f"operator {ident!r}: {key} must be a {kind.__name__}")
+            values[key] = value
+        facts[ident] = OperatorFacts(**values)
+    return facts
+
+
+def _entries(path: Path) -> list[Any]:
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    entries = data.get("operators") if isinstance(data, dict) else None
+    if not isinstance(entries, list):
+        raise OperatorsFileError(f"{path}: needs a top-level 'operators' list")
+    return entries
 
 
 def _operator(entry: Any) -> OperatorConfig:
