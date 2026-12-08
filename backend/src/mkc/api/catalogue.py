@@ -13,6 +13,16 @@ Read-only routes over the approved catalogue (`messkonzept`, MKC-30), for any si
 A record's `document` is its `document_hash` column (as the advisor's citations), its `page`
 the body's `source.page`. The approver (`approved_by`) is never sent.
 
+MKC-595 (the user, 08.12.2026; decision 286 (8)): each concept carries `source_url`, where the
+operator publishes the PDF: the `source_document` row whose `sha256` is the record's document
+(the exact edition), else the allow-list URL of the record's operator (`operators.yaml`; a
+restored or imported database may have no `source_document` row), else null
+(`mkc.extraction.sources`, read once per request).
+`GET /api/catalogue/documents/{document_hash}` (any signed-in user) serves the stored copy of
+a catalogue document as `application/pdf` inline: 422 for a hash that is not 64 lower-case
+hex characters, 404 for a hash no record names (no arbitrary blob is readable) and for a
+document whose PDF is not stored.
+
 A stored body that is not a `MesskonzeptDraft` (decision 141, the PR #330 review note) never
 makes a route answer 500: both list routes leave it out and name it in `invalid` (record id,
 concept key, document; no operator, which can't be read from a bad body), and the detail
@@ -32,7 +42,7 @@ import logging
 from collections import defaultdict
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Response, status
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
@@ -42,7 +52,8 @@ from mkc.api.review import get_blob_store
 from mkc.db.models import Messkonzept
 from mkc.db.session import get_engine
 from mkc.extraction.draft import MesskonzeptDraft
-from mkc.harness.blobs import BlobStore
+from mkc.extraction.sources import source_links
+from mkc.harness.blobs import PREFIX, BlobStore
 from mkc.harness.revise import (
     Revision,
     RevisionRefused,
@@ -69,6 +80,9 @@ class Cited(BaseModel):
     title: str
     document: str
     page: int
+    source_url: str | None
+    """MKC-595: where the operator publishes the document (the exact edition, else the
+    allow-list's URL), or null."""
 
 
 class LbsMark(BaseModel):
@@ -125,6 +139,7 @@ def _records() -> tuple[list[tuple[str, CatalogueConcept]], list[InvalidRecord]]
     whose stored body is invalid (decision 141)."""
     with Session(get_engine()) as session:
         rows = session.scalars(select(Messkonzept).order_by(Messkonzept.id)).all()
+        links = source_links(session, {row.document_hash for row in rows})
     records: list[tuple[str, CatalogueConcept]] = []
     invalid: list[InvalidRecord] = []
     for row in rows:
@@ -142,6 +157,7 @@ def _records() -> tuple[list[tuple[str, CatalogueConcept]], list[InvalidRecord]]
             title=body.title,
             document=row.document_hash,
             page=body.source.page,
+            source_url=links.url(row.document_hash, body.operator),
             lbs=[
                 LbsMark(code=m.code, provenance=m.provenance, condition=m.condition)
                 for m in body.lbs
@@ -188,6 +204,36 @@ def comparison(_user: Reader) -> Comparison:
         rows=[ComparisonRow(code=code, by_operator=dict(rows[code])) for code in sorted(rows)],
         no_lbs=no_lbs,
         invalid=invalid,
+    )
+
+
+DocumentHash = Annotated[str, Path(pattern=r"^[0-9a-f]{64}$")]
+
+
+@router.get("/documents/{document_hash}")
+def document(document_hash: DocumentHash, _user: Reader, store: Store) -> Response:
+    """MKC-595: the stored PDF of a catalogue document, shown inline; only a hash that a
+    catalogue record names (404 otherwise, and when the PDF is not stored)."""
+    with Session(get_engine()) as session:
+        named = session.scalar(
+            select(Messkonzept.id).where(Messkonzept.document_hash == document_hash).limit(1)
+        )
+    if named is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="no catalogue document")
+    try:
+        pdf = store.get(PREFIX + document_hash)
+    except KeyError:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, detail="the document's PDF is not stored"
+        ) from None
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'inline; filename="{document_hash[:12]}.pdf"',
+            "Cache-Control": "private, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 
