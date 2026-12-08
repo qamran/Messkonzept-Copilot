@@ -101,7 +101,8 @@ describe('the Admin menu (MKC-595.3)', () => {
 
   // Changed (the user, 08.12.2026): Review and Runs moved from the main navigation into the menu.
   // MKC-595.14 (issue #609): "Models and prompts" (/admin/models) joins the menu before Admin.
-  it('lists the seven admin pages for an admin, opened by a button', async () => {
+  // MKC-595.15 (issue #610): "Operators and sources" (/operators) follows it, before Admin.
+  it('lists the eight admin menu pages for an admin, opened by a button', async () => {
     signIn('admin')
     answer()
     renderAt()
@@ -124,6 +125,7 @@ describe('the Admin menu (MKC-595.3)', () => {
       ['Eval reports', '/eval/reports'],
       ['Advisor rules', '/advisor/rules'],
       ['Models and prompts', '/admin/models'],
+      ['Operators and sources', '/operators'],
       ['Admin', '/admin'],
     ])
   })
