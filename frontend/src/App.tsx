@@ -11,6 +11,7 @@ import { EvalReportsPage } from '@/pages/EvalReportsPage'
 import { EvalSetsPage } from '@/pages/EvalSetsPage'
 import { DemoPage } from '@/pages/demo/DemoPage'
 import { HomePage } from '@/pages/HomePage'
+import { ModelsPage } from '@/pages/ModelsPage'
 import { ReviewPage } from '@/pages/ReviewPage'
 import { RunsPage } from '@/pages/RunsPage'
 import { SignInPage } from '@/pages/SignInPage'
@@ -50,6 +51,15 @@ export default function App() {
           element={
             <RequireAdmin>
               <AdminPage />
+            </RequireAdmin>
+          }
+        />
+        {/* MKC-595.14 (decision 287): the role models and prompts, edited with a reason. */}
+        <Route
+          path="/admin/models"
+          element={
+            <RequireAdmin>
+              <ModelsPage />
             </RequireAdmin>
           }
         />

@@ -11,6 +11,8 @@ const ADMIN_PAGES = [
   { to: '/eval/sets', label: 'Eval sets' },
   { to: '/eval/reports', label: 'Eval reports' },
   { to: '/advisor/rules', label: 'Advisor rules' },
+  // MKC-595.14 (decision 287): the models and prompts of every paid call.
+  { to: '/admin/models', label: 'Models and prompts' },
   { to: '/admin', label: 'Admin' },
 ] as const
 

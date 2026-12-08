@@ -52,6 +52,7 @@ const ADMIN_AREAS = [
   { to: '/advisor/rules', label: 'Advisor rules', what: 'Verify the rules the two models disagree on' },
   { to: '/eval/sets', label: 'Eval sets', what: 'Answer label disagreements' },
   { to: '/eval/reports', label: 'Eval reports', what: 'Read the committed report of each suite' },
+  { to: '/admin/models', label: 'Models and prompts', what: 'Change the model or the prompt of a role' },
 ] as const
 
 function AdminAreas() {
