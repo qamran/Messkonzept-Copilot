@@ -28,16 +28,33 @@ function navItem(active: boolean): string {
   )
 }
 
+/** MKC-595.11: the public pages carry a status strip in the header (canvas B's public top bar). */
+function publicPage(pathname: string): 'demo' | 'sign-in' | null {
+  if (pathname === '/demo') return 'demo'
+  if (pathname === '/sign-in' || pathname.startsWith('/sign-in/')) return 'sign-in'
+  return null
+}
+
+function StatusCell({ name, value }: { name: string; value: string }) {
+  return (
+    <span className="inline-flex items-center gap-2 bg-card px-3.5 py-2 text-sm whitespace-nowrap text-ink-2">
+      {name} <b className="font-mono font-semibold text-foreground">{value}</b>
+    </span>
+  )
+}
+
 /**
  * Page frame (MKC-595.3, direction B): brand, navigation (with the admin-only Admin menu),
  * theme switch and the Clerk sign-in or user button; the admin-only open-work strip; the page;
  * the footer with the public demo. Pages can show a toast through `useToast`.
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  const { isSignedIn, user } = useUser()
+  const { isLoaded, isSignedIn, user } = useUser()
   const admin = Boolean(isSignedIn) && isAdmin(user?.publicMetadata)
   // MKC-30.17: the review page uses the window's width; MKC-595.3: the others go up to 1440 px.
-  const wide = useLocation().pathname.startsWith('/review')
+  const { pathname } = useLocation()
+  const wide = pathname.startsWith('/review')
+  const publicStatus = publicPage(pathname)
   const frame = wide ? 'mx-auto max-w-[1800px] px-4 sm:px-6' : 'mx-auto max-w-[1440px] px-4 sm:px-6'
   return (
     <ToastProvider>
@@ -60,6 +77,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               ))}
               {admin && <AdminMenu itemClass={navItem} />}
             </nav>
+            {publicStatus && (
+              <div role="group" aria-label="Page status" className="flex flex-wrap gap-px border-x border-line bg-line">
+                {isLoaded && <StatusCell name="Session" value={isSignedIn ? 'signed in' : 'signed out'} />}
+                {publicStatus === 'demo' && <StatusCell name="Model calls" value="none on this page" />}
+              </div>
+            )}
             <div className="flex items-center gap-3">
               <ThemeToggle />
               <Show when="signed-out">
