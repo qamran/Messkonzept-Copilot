@@ -71,7 +71,10 @@ describe('DemoPage examples apart from the catalogue (MKC-438)', () => {
 
     await expectCatalogueAndComparison()
     const region = await screen.findByRole('region', { name: /advisor examples/i })
-    expect(await within(region).findAllByRole('article')).toHaveLength(EXAMPLES.examples.length)
+    // MKC-595.11: the examples are chips, one per example; the chosen one's article shows.
+    const chips = await within(region).findByRole('group', { name: /example site/i })
+    expect(within(chips).getAllByRole('button')).toHaveLength(EXAMPLES.examples.length)
+    expect(within(region).getAllByRole('article')).toHaveLength(1)
     expect(within(region).queryByRole('alert')).not.toBeInTheDocument()
   })
 })
