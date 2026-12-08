@@ -32,7 +32,10 @@ export function RunsPage({ operators }: { operators: Operator[] }) {
   const [usage, setUsage] = useState<Usage | undefined>(undefined)
   const [trace, setTrace] = useState<RunTrace | null>(null)
   const [message, setMessage] = useState<string | null>(null)
-  const [operator, setOperator] = useState(operators[0]?.id ?? '')
+  // MKC-595.15: the operators arrive from the API after the first render, so the chosen one
+  // is the user's choice while it is listed, else the first listed.
+  const [chosen, setOperator] = useState(operators[0]?.id ?? '')
+  const operator = operators.some((o) => o.id === chosen) ? chosen : (operators[0]?.id ?? '')
   const [busy, setBusy] = useState(false)
   const [reloads, setReloads] = useState(0)
   // The start waiting for confirmation (the user's decision, 02.12.2026) and the cost limit

@@ -89,7 +89,10 @@ export function AdvisorPage({ operators }: { operators: Operator[] }) {
   const textId = useId()
   const operatorId = useId()
   const [text, setText] = useState('')
-  const [operator, setOperator] = useState(operators[0]?.id ?? '')
+  // MKC-595.15: the operators arrive from the API after the first render, so the chosen one
+  // is the user's choice while it is listed, else the first listed.
+  const [chosen, setOperator] = useState(operators[0]?.id ?? '')
+  const operator = operators.some((o) => o.id === chosen) ? chosen : (operators[0]?.id ?? '')
   const [facts, setFacts] = useState<SiteFacts | null>(null)
   /** The example site the facts came from, while they did. */
   const [example, setExample] = useState('')

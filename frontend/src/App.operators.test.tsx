@@ -47,6 +47,18 @@ function signIn(role: string | undefined, operators: unknown = OPERATORS) {
     if (path === '/api/operators') return Response.json(operators)
     if (path === '/api/runs' && method === 'POST') return Response.json({ id: 1, state: 'running' }, { status: 201 })
     if (path === '/api/runs/limits') return Response.json({ max_cost_eur: '1.25' })
+    // A well-formed facts answer: the fallback `[]` made the facts card throw after the test.
+    if (path === '/api/advisor/facts') {
+      return Response.json({
+        operator_id: 'beispiel-netz',
+        pv: { kwp: null, feed_in: 'surplus', generation_metered: null },
+        battery: { present: false, inverter: null },
+        sve: [],
+        extra_households: 0,
+        unknown: [],
+        out_of_scope: [],
+      })
+    }
     if (path === '/api/admin/backup-status') {
       return Response.json({ state: 'never', last_run: null, last_success: null, stale: true })
     }
