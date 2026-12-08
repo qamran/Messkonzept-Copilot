@@ -1,4 +1,4 @@
-import { useUser } from '@clerk/react'
+import { useAuth, useUser } from '@clerk/react'
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
@@ -14,6 +14,7 @@ import App from './App'
 // read it, and MKC-43 makes it public), and the navigation links to it as "Catalogue".
 
 vi.mock('@clerk/react', () => ({
+  useAuth: vi.fn(),
   useUser: vi.fn(),
   getToken: vi.fn(async () => null),
   Show: ({ when, children }: { when: string; children: ReactNode }) =>
@@ -24,8 +25,11 @@ vi.mock('@clerk/react', () => ({
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
 
 type UserState = ReturnType<typeof useUser>
+type AuthState = ReturnType<typeof useAuth>
 
 function signInWithoutAdminRole() {
+  // MKC-595: RequireSignIn guards /catalogue and reads useAuth.
+  vi.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true } as unknown as AuthState)
   vi.mocked(useUser).mockReturnValue({
     isLoaded: true,
     isSignedIn: true,
