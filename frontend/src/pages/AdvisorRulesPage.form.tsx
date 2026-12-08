@@ -8,6 +8,8 @@ import { COMPONENT_KINDS, PURPOSES } from '@/lib/messkonzept'
 // MKC-307: the edit mode of the open rule. It appears only on "Edit". Selected LBS codes are
 // chips, the full Codeliste is in a searchable picker, meters and components are compact toggles.
 // The field labels are the MKC-37 ones.
+// MKC-595.10 (canvas B): the same native controls, restyled: square 2 px corners, control
+// borders, amber checkboxes and mono LBS codes.
 
 type YesNo = '' | 'yes' | 'no'
 
@@ -35,7 +37,10 @@ function Field({ label, children }: { label: string; children: (id: string) => R
   )
 }
 
-const INPUT = 'w-full rounded-md border bg-background px-2 py-1 text-sm'
+const INPUT =
+  'min-h-8 w-full rounded-[2px] border border-control bg-background px-2 py-1 text-sm text-foreground caret-signal-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring max-sm:min-h-11'
+
+const OUTLINE = 'rounded-[2px] border-control bg-transparent font-semibold hover:bg-selected dark:border-control dark:bg-transparent'
 
 function Choice(props: { label: string; value: string; options: Array<[string, string]>; onChange: (value: string) => void }) {
   return (
@@ -68,9 +73,9 @@ function Toggles(props: { legend: string; options: Array<[string, string]>; chec
         {props.options.map(([value, text]) => (
           <label
             key={value}
-            className="flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            className="flex min-h-8 cursor-pointer items-center gap-2 rounded-[2px] border border-control px-2.5 text-xs hover:bg-selected has-checked:border-foreground has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-ring max-sm:min-h-11"
           >
-            <input type="checkbox" className="size-3" checked={props.checked.includes(value)} onChange={() => props.onToggle(value)} />
+            <input type="checkbox" className="size-3.5 accent-signal" checked={props.checked.includes(value)} onChange={() => props.onToggle(value)} />
             {text}
           </label>
         ))}
@@ -95,25 +100,27 @@ function LbsCodes({ lbs, selected, onToggle }: { lbs: LbsOption[]; selected: str
       <p className="text-xs font-medium text-muted-foreground">LBS codes</p>
       <ul className="flex flex-wrap gap-1.5">
         {selected.map((code) => (
-          <li key={code} className="flex items-center gap-1 rounded-md border bg-muted px-2 py-0.5 text-xs">
-            <span className="font-medium tabular-nums">{code}</span>
-            <span className="text-muted-foreground">{name(code)}</span>
+          <li key={code} className="flex min-h-7 items-center gap-2 rounded-[2px] border border-control bg-background pl-2 text-xs">
+            <span className="font-mono font-semibold tabular-nums">{code}</span>
+            <span lang="de" className="text-muted-foreground">
+              {name(code)}
+            </span>
             <button
               type="button"
               aria-label={`Remove ${code}`}
               onClick={() => onToggle(code)}
-              className="rounded-sm p-0.5 hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="inline-flex min-h-7 min-w-7 items-center justify-center border-l border-control hover:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 max-sm:min-w-11"
             >
               <X className="size-3" />
             </button>
           </li>
         ))}
       </ul>
-      <Button type="button" variant="outline" size="sm" aria-expanded={open} aria-controls={open ? pickerId : undefined} onClick={() => setOpen(!open)}>
+      <Button type="button" variant="outline" size="sm" className={OUTLINE} aria-expanded={open} aria-controls={open ? pickerId : undefined} onClick={() => setOpen(!open)}>
         <Plus /> Add LBS code
       </Button>
       {open && (
-        <div id={pickerId} className="space-y-2 rounded-md border p-2">
+        <div id={pickerId} className="max-w-xl space-y-2 rounded-[2px] border border-control p-2">
           <label className="block text-xs font-medium text-muted-foreground">
             Search LBS codes
             <input
@@ -126,10 +133,10 @@ function LbsCodes({ lbs, selected, onToggle }: { lbs: LbsOption[]; selected: str
           </label>
           <div className="max-h-48 space-y-0.5 overflow-y-auto">
             {shown.map((o) => (
-              <label key={o.code} className="flex items-start gap-2 rounded px-1 py-0.5 text-xs hover:bg-muted">
-                <input type="checkbox" className="mt-0.5" checked={selected.includes(o.code)} onChange={() => onToggle(o.code)} />
+              <label key={o.code} className="flex items-start gap-2 px-1 py-1 text-xs hover:bg-selected">
+                <input type="checkbox" className="mt-0.5 accent-signal" checked={selected.includes(o.code)} onChange={() => onToggle(o.code)} />
                 <span>
-                  <span className="font-medium tabular-nums">{o.code}</span> {o.bezeichnung}
+                  <span className="font-mono font-semibold tabular-nums">{o.code}</span> {o.bezeichnung}
                 </span>
               </label>
             ))}
@@ -155,7 +162,7 @@ export function RuleFields({ body, lbs, onChange }: { body: RuleBody; lbs: LbsOp
       <Field label="Title">
         {(id) => <input id={id} value={body.title} onChange={(event) => onChange({ ...body, title: event.target.value })} className={INPUT} />}
       </Field>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-3">
         <Choice label="PV" value={yesNo(w.pv)} options={YES_NO} onChange={(v) => setWhen('pv', fromYesNo(v))} />
         <Choice
           label="Feed-in"
