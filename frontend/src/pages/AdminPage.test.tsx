@@ -66,6 +66,8 @@ describe('AdminPage: links to the admin areas (MKC-595.10)', () => {
       ['Advisor rules', '/advisor/rules'],
       ['Eval sets', '/eval/sets'],
       ['Eval reports', '/eval/reports'],
+      // MKC-595.14 (issue #609): the Models and prompts page is an admin area too.
+      ['Models and prompts', '/admin/models'],
     ])
   })
 })
