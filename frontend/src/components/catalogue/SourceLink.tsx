@@ -12,17 +12,22 @@ import { cn } from '@/lib/utils'
 // MKC-595 (the user, 08.12.2026): `compact`, for a row of a list or table: "p. N ↗", named
 // "p. N, operator's PDF" or "p. N, stored PDF" for screen readers (the arrow is hidden).
 
-const LINK =
-  'text-sm text-signal-ink underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring'
+const TONE = 'text-signal-ink hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring'
 
-const COMPACT = 'font-mono text-xs whitespace-nowrap'
+const LINK = `${TONE} text-sm underline underline-offset-2`
+
+// The compact link: sans, small, one style in every list and table; only "p. N" is underlined
+// (not the space before the arrow), so the line does not run across the gaps.
+const COMPACT = `${TONE} text-xs whitespace-nowrap`
 
 /** The compact label: "p. N" and a hidden arrow, then what opens, for screen readers only. */
 function Compact({ page, kind }: { page: number; kind: string }) {
   return (
     <>
-      p. {page}
-      <span aria-hidden="true"> ↗</span>
+      <span className="underline underline-offset-2">p. {page}</span>
+      <span aria-hidden="true" className="ml-0.5">
+        ↗
+      </span>
       <span className="sr-only">, {kind}</span>
     </>
   )
@@ -56,7 +61,7 @@ export function SourceLink({
         target="_blank"
         rel="noopener noreferrer"
         title={title}
-        className={cn(LINK, compact && COMPACT)}
+        className={compact ? COMPACT : LINK}
       >
         {compact ? <Compact page={page} kind="operator's PDF" /> : `Open the operator's PDF, page ${page}`}
       </a>
@@ -89,7 +94,7 @@ export function SourceLink({
       <button
         type="button"
         title={title}
-        className={cn(LINK, 'cursor-pointer', compact && COMPACT)}
+        className={cn(compact ? COMPACT : LINK, 'cursor-pointer')}
         onClick={() => void open()}
       >
         {compact ? <Compact page={page} kind="stored PDF" /> : `Open the stored PDF, page ${page}`}

@@ -132,8 +132,8 @@ function OperatorRail({ entries, current, filtered, onChoose }: {
                 aria-label={`${entry.operator}, ${filtered ? `${entry.shown} of ` : ''}${entry.total} ${entry.total === 1 ? 'record' : 'records'}`}
                 onClick={() => onChoose(entry.operator)}
                 className={cn(
-                  'flex w-full items-baseline gap-2 border-l-2 px-3 py-2 text-left text-sm hover:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent',
-                  chosen ? 'border-signal-edge bg-selected font-medium' : 'border-transparent',
+                  'flex w-full items-baseline gap-2 border-l-2 px-3 py-2.5 text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent',
+                  chosen ? 'border-signal-edge bg-selected font-medium' : 'border-transparent hover:bg-raise',
                 )}
               >
                 <span className="min-w-0 flex-1 break-words">{entry.operator}</span>
@@ -299,8 +299,9 @@ export function CataloguePage({ admin = false }: { admin?: boolean }) {
               )}
             </>
           ) : (
-            <section aria-labelledby={perOperator} className="space-y-3">
-              <h2 id={perOperator} className="font-heading text-lg font-semibold">
+            <section aria-labelledby={perOperator}>
+              {/* Panel headers are the only visible titles, in both views; the name stays for screen readers. */}
+              <h2 id={perOperator} className="sr-only">
                 Concepts per operator
               </h2>
               {rail.length > 0 ? (

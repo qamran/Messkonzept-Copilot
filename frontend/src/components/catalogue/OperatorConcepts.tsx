@@ -67,15 +67,17 @@ interface ItemProps {
 }
 
 function Item({ concept, selected, onSelect, pageLinks }: ItemProps & { concept: CatalogueConcept }) {
+  // The page link follows the record's title, as in a "By LBS code" cell; it sits beside the
+  // record's button, never inside it, above the button's row-wide hit area.
   const link = pageLinks && (
-    <span className="shrink-0 py-2.5 pr-3">
+    <span className="relative z-10 shrink-0 py-2.5 pr-3">
       <SourceLink document={concept.document} page={concept.page} sourceUrl={concept.source_url} compact />
     </span>
   )
   if (!onSelect) {
     return (
       <li className={cn(pageLinks && 'flex items-start')}>
-        <div className="min-w-0 flex-1 px-3 py-2.5">
+        <div className={cn('min-w-0 px-3 py-2.5', !pageLinks && 'flex-1')}>
           <Row concept={concept} pageText={!pageLinks} />
         </div>
         {link}
@@ -83,11 +85,12 @@ function Item({ concept, selected, onSelect, pageLinks }: ItemProps & { concept:
     )
   }
   const current = selected === concept.record_id
-  // The amber left edge marks the chosen record, as in the Advisor rules list.
+  // The amber left edge and the raised fill mark the chosen record, as in the operator rail and
+  // the Advisor rules list.
   return (
     <li
       className={cn(
-        'flex items-start border-l-2 transition-colors',
+        'relative flex items-start border-l-2 transition-colors',
         current ? 'border-signal-edge bg-selected' : 'border-transparent hover:bg-raise',
       )}
     >
@@ -95,7 +98,12 @@ function Item({ concept, selected, onSelect, pageLinks }: ItemProps & { concept:
         type="button"
         aria-pressed={current}
         onClick={() => onSelect(concept)}
-        className="block min-w-0 flex-1 px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className={cn(
+          'block min-w-0 px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+          // With a page link the button keeps its text's width (the link follows the title) and
+          // a row-wide hit area; without one it fills the row.
+          pageLinks ? 'after:absolute after:inset-0' : 'flex-1',
+        )}
       >
         <Row concept={concept} pageText={!pageLinks} />
       </button>
@@ -128,13 +136,17 @@ function Family({
           aria-controls={listId}
           aria-label={`${label}, ${records(concepts.length)}`}
           onClick={onToggle}
-          className="flex w-full items-center gap-2 bg-raise px-3 py-1.5 text-left font-mono text-xs font-medium tracking-wider text-ink-2 uppercase hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          // Sans and sentence case, as the rows: monospace capitals are for panel and column headers.
+          className="flex w-full items-baseline gap-2 bg-raise/50 px-3 py-2 text-left font-medium hover:bg-raise focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
-          <span aria-hidden="true" className={cn('inline-block w-3 text-center transition-transform', open && 'rotate-90')}>
+          <span
+            aria-hidden="true"
+            className={cn('inline-block w-3 text-center text-ink-2 transition-transform', open && 'rotate-90')}
+          >
             ›
           </span>
           {label}
-          <span className="ml-auto font-normal tracking-normal normal-case tabular-nums">{records(concepts.length)}</span>
+          <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">{records(concepts.length)}</span>
         </button>
       </h4>
       <ul id={listId} hidden={!open} className="divide-y divide-line border-t border-line">

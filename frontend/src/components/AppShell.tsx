@@ -37,6 +37,14 @@ function publicPage(pathname: string): 'demo' | 'sign-in' | null {
   return null
 }
 
+// MKC-595 (the user, 08.12.2026): the open-work strip shows only on the admin work pages, not on
+// Home (its own open-work panel), Catalogue, Advisor or the public pages.
+const WORK_PAGES = ['/review', '/runs', '/advisor/rules', '/eval/sets', '/eval/reports', '/admin']
+
+function workPage(pathname: string): boolean {
+  return WORK_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`))
+}
+
 function StatusCell({ name, value }: { name: string; value: string }) {
   return (
     <span className="inline-flex items-center gap-2 bg-card px-3.5 py-2 text-sm whitespace-nowrap text-ink-2">
@@ -47,8 +55,8 @@ function StatusCell({ name, value }: { name: string; value: string }) {
 
 /**
  * Page frame (MKC-595.3, direction B): brand, navigation (with the admin-only Admin menu),
- * theme switch and the Clerk sign-in or user button; the admin-only open-work strip; the page;
- * the footer with the public demo. Pages can show a toast through `useToast`.
+ * theme switch and the Clerk sign-in or user button; the admin-only open-work strip (on the
+ * admin work pages); the page; the footer with the public demo. Pages can show a toast through `useToast`.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const { isLoaded, isSignedIn, user } = useUser()
@@ -99,8 +107,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        {/* MKC-595.12 (item 25): not on Home, whose open-work panel shows the same. */}
-        {admin && pathname !== '/' && <OpenWorkStrip frame={frame} />}
+        {/* MKC-595.12 (item 25), MKC-595 (the user, 08.12.2026): on the admin work pages only. */}
+        {admin && workPage(pathname) && <OpenWorkStrip frame={frame} />}
         <main className={`${frame} w-full flex-1 py-8`}>{children}</main>
         <footer className="border-t border-line">
           <div className={`${frame} flex items-center gap-4 py-4 text-sm text-muted-foreground`}>
