@@ -3,11 +3,13 @@ import type { ReactNode } from 'react'
 import { CodeMark } from '@/components/catalogue/CodeMark'
 import { Panel } from '@/components/ui/panel'
 import { type CatalogueConcept } from '@/lib/catalogue'
+import { compareNumbers } from '@/lib/naturalSort'
 import { cn } from '@/lib/utils'
 
 // MKC-595.7: direction B. One panel per operator, named by the operator; each record a row with
 // its codes as `LbsCode`. With `onSelect` (the Catalogue's Records view) each row is a button
 // that opens the record's detail; without it (the public demo) the rows are plain.
+// MKC-595.12 (item 5): the records in concept number order, as numbers (1, 1.2, 2, ... 11, 11.1).
 
 function Row({ concept }: { concept: CatalogueConcept }) {
   return (
@@ -51,7 +53,7 @@ export function OperatorConcepts({
   return (
     <Panel label={operator} headingLevel={3} right={right} bodyClassName="p-0">
       <ul className="divide-y divide-line text-sm">
-        {concepts.map((concept) => (
+        {[...concepts].sort((a, b) => compareNumbers(a.number, b.number)).map((concept) => (
           <li key={concept.record_id}>
             {onSelect ? (
               <button

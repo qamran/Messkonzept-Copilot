@@ -132,7 +132,8 @@ function ReportFacts({ report, previous }: { report: EvalReport; previous?: Eval
     { key: 'Regressions', value: <Regressions report={report} previous={previous} /> },
     { key: 'File', value: <code className="font-mono">{report.file}</code> },
   ]
-  return <KeyValueTable rows={rows.filter((row): row is KeyValueRow => row !== false)} className="border-b-0" />
+  // MKC-595.12 (item 23): the panel's inner padding, so the keys do not touch its edge.
+  return <KeyValueTable rows={rows.filter((row): row is KeyValueRow => row !== false)} className="border-y-0 px-4" />
 }
 
 /** The big id of a suite: "E1", "Gate"; a suite without a number (`e7_embed`) has none. */
@@ -255,15 +256,16 @@ export function EvalReportsPage({ reports }: { reports?: EvalReport[] }) {
                       aria-pressed={pressed}
                       onClick={() => setSelected(suite)}
                       className={cn(
-                        'grid min-h-15 w-full grid-cols-[64px_minmax(0,1fr)] items-center gap-x-3 px-3 py-2 text-left',
+                        'grid min-h-15 w-full grid-cols-[64px_minmax(0,1fr)] items-center gap-x-3 border-l-2 px-3 py-2 text-left',
                         'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                        pressed ? 'bg-inverse text-inverse-foreground' : 'hover:bg-raise',
+                        // MKC-595.12 (item 22): selected as in the advisor rules list (amber edge, raised fill).
+                        pressed ? 'border-signal-edge bg-selected' : 'border-transparent hover:bg-raise',
                       )}
                     >
                       <span className="font-mono text-[22px] leading-tight font-semibold">{code(suite) ?? '–'}</span>
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="font-semibold">{name}</span>
-                        <span className={cn('text-xs', pressed ? 'text-inverse-foreground' : 'text-muted-foreground')}>
+                        <span className="text-xs text-muted-foreground">
                           {report ? `${report.date} · split ${report.split}` : 'No report yet'}
                         </span>
                       </span>

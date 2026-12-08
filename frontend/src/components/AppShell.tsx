@@ -20,6 +20,9 @@ const NAV = [
   { to: '/runs', label: 'Runs', end: false },
 ] as const
 
+// MKC-595.12 (item 2): signed out, the top bar shows only the public demo (and "Sign in").
+const PUBLIC_NAV = [{ to: '/demo', label: 'Public demo', end: true }] as const
+
 /** A navigation item; the current page gets the signal underline and the full ink. */
 function navItem(active: boolean): string {
   return cn(
@@ -70,7 +73,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               Messkonzept-Copilot
             </Link>
             <nav aria-label="Main" className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1">
-              {NAV.map(({ to, label, end }) => (
+              {/* While Clerk loads, no links: a signed-in user never sees the public nav flash. */}
+              {(!isLoaded ? [] : isSignedIn ? NAV : PUBLIC_NAV).map(({ to, label, end }) => (
                 <NavLink key={to} to={to} end={end} className={({ isActive }) => navItem(isActive)}>
                   {label}
                 </NavLink>
@@ -96,7 +100,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        {admin && <OpenWorkStrip frame={frame} />}
+        {/* MKC-595.12 (item 25): not on Home, whose open-work panel shows the same. */}
+        {admin && pathname !== '/' && <OpenWorkStrip frame={frame} />}
         <main className={`${frame} w-full flex-1 py-8`}>{children}</main>
         <footer className="border-t border-line">
           <div className={`${frame} flex items-center gap-4 py-4 text-sm text-muted-foreground`}>

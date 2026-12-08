@@ -1,7 +1,9 @@
 import { useId } from 'react'
 
+import { RECOMMENDATION_STATUS } from '@/components/advisor/recommendationStatus'
 import { LbsCode } from '@/components/ui/lbs-code'
 import { Panel } from '@/components/ui/panel'
+import { StatusBadge } from '@/components/ui/status-badge'
 import type { Dependency, FactKey, LbsMark, OpenQuestion, Recommendation, RecommendedConcept } from '@/lib/advisor'
 
 // MKC-38 (feature 55, decision 111): the recommendation with its LBS codes (stated or
@@ -13,6 +15,9 @@ import type { Dependency, FactKey, LbsMark, OpenQuestion, Recommendation, Recomm
 // concept each answer leads to.
 // MKC-595.5: a Panel; each code an `LbsCode` (its "<code> (stated|inferred)" text stays for
 // screen readers), and each citation's page as a mono tag.
+// MKC-595.12 (the user's browser check, items 11 to 13): a status badge on top for every outcome
+// (the demo's mapping), the page tag next to each concept's heading, the explanation folded into
+// a "Full explanation" disclosure, and a "none" result's open questions in the demo's dashed box.
 
 const FACT_NAMES: Record<FactKey, string> = {
   'pv.kwp': 'PV size',
@@ -56,11 +61,20 @@ function LbsList({ marks }: { marks: LbsMark[] }) {
   )
 }
 
-function ConceptHeading({ concept }: { concept: RecommendedConcept }) {
+const PAGE_TAG = 'border border-control bg-raise px-1.5 font-mono text-xs font-medium whitespace-nowrap text-foreground'
+
+/** The concept's heading; its cited page as a tag beside it, outside the heading's name. */
+function ConceptHeading({ concept, rec }: { concept: RecommendedConcept; rec: Recommendation }) {
+  const citation = rec.citations.find(
+    (c) => c.record_key === concept.record_key && c.concept_id === concept.concept_id,
+  )
   return (
-    <h3 className="font-medium">
-      Messkonzept {concept.number}: {concept.title}
-    </h3>
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <h3 className="font-medium">
+        Messkonzept {concept.number}: {concept.title}
+      </h3>
+      {citation && <span className={PAGE_TAG}>page {citation.page}</span>}
+    </div>
   )
 }
 
@@ -88,12 +102,14 @@ export function RecommendationCard({ recommendation: rec }: { recommendation: Re
     )
   }
 
+  const status = RECOMMENDATION_STATUS[rec.status]
   return (
     <Panel label="Recommendation" bodyClassName="space-y-4 p-4">
+      <StatusBadge variant={status.variant}>{status.text}</StatusBadge>
       {rec.status === 'none' && <p className="font-medium">No matching concept for this site.</p>}
       {rec.concepts.map((concept) => (
         <article key={concept.record_key} className="space-y-1">
-          <ConceptHeading concept={concept} />
+          <ConceptHeading concept={concept} rec={rec} />
           <LbsList marks={concept.lbs} />
         </article>
       ))}
@@ -104,14 +120,19 @@ export function RecommendationCard({ recommendation: rec }: { recommendation: Re
           </h3>
           {conditional.map((concept) => (
             <article key={concept.record_key} className="space-y-1">
-              <ConceptHeading concept={concept} />
+              <ConceptHeading concept={concept} rec={rec} />
               <p className="text-sm">{condition(concept.depends_on)}</p>
               <LbsList marks={concept.lbs} />
             </article>
           ))}
         </section>
       )}
-      <p className="text-sm">{rec.explanation}</p>
+      <details className="text-sm">
+        <summary className="cursor-pointer font-medium text-ink-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+          Full explanation
+        </summary>
+        <p className="mt-2 max-w-[75ch]">{rec.explanation}</p>
+      </details>
       {rec.citations.length > 0 && (
         <div className="space-y-1">
           <h3 id={citationsId} className="font-medium">
@@ -121,9 +142,7 @@ export function RecommendationCard({ recommendation: rec }: { recommendation: Re
             {rec.citations.map((citation) => (
               <li key={citation.record_key}>
                 {rec.operator_id}, Messkonzept {citation.number},{' '}
-                <span className="border border-control bg-raise px-1.5 font-mono text-xs font-medium whitespace-nowrap text-foreground">
-                  page {citation.page}
-                </span>{' '}
+                <span className={PAGE_TAG}>page {citation.page}</span>{' '}
                 <span className="text-muted-foreground">
                   (document <span title={citation.document}>{citation.document.slice(0, 12)}…</span>)
                 </span>
@@ -137,11 +156,21 @@ export function RecommendationCard({ recommendation: rec }: { recommendation: Re
           <h3 id={questionsId} className="font-medium">
             Open questions
           </h3>
-          <ul aria-labelledby={questionsId} className="list-disc pl-5 text-sm">
+          <ul
+            aria-labelledby={questionsId}
+            className={rec.status === 'none' ? 'space-y-2 text-sm' : 'list-disc pl-5 text-sm'}
+          >
             {rec.questions.map((question, index) => {
               const leads = outcomes(question, rec)
               return (
-                <li key={index}>
+                <li
+                  key={index}
+                  className={
+                    rec.status === 'none'
+                      ? 'border border-dashed border-control bg-raise px-3 py-2 text-ink-2'
+                      : undefined
+                  }
+                >
                   {question.text}
                   {leads !== null && <span className="text-muted-foreground"> ({leads})</span>}
                 </li>

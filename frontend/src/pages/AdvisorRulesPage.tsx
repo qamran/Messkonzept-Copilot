@@ -18,6 +18,8 @@ import {
   type RuleBody,
   type RuleRow,
 } from '@/lib/advisorRules'
+import { formatLocalDateTime } from '@/lib/dateTime'
+import { byLeadingNumber } from '@/lib/naturalSort'
 import { cn } from '@/lib/utils'
 
 import { RuleFields } from './AdvisorRulesPage.form'
@@ -33,6 +35,10 @@ import { RuleFields } from './AdvisorRulesPage.form'
 // MKC-595.10 (canvas B): filter tabs (an `OptionGroup`) over the list, a status badge per rule,
 // the open rule as a panel with its source (page and quote) in a key-value table on a reading
 // surface, and the edit form's native controls restyled. The behaviour is MKC-307's.
+// MKC-595.12 (the user's browser check, items 15 to 20): the rules in concept number order (the
+// number their title starts with, as numbers); the quote in body text; the reading side wider than
+// the drafted rule; the verification time as local "dd.MM.yyyy HH:mm"; the open rule only as tall
+// as its content.
 
 /** The canvas B buttons: the amber primary action and the outlined secondary one. */
 const PRIMARY_BUTTON =
@@ -175,7 +181,7 @@ function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOp
   if (row.status === 'human_verified' && row.verified_at) {
     actions = (
       <p className="text-sm font-medium">
-        Verified by {adminName(row.verified_by, user)} at <time dateTime={row.verified_at}>{row.verified_at}</time>
+        Verified by {adminName(row.verified_by, user)} at <time dateTime={row.verified_at}>{formatLocalDateTime(row.verified_at)}</time>
       </p>
     )
   } else if (editing) {
@@ -213,7 +219,7 @@ function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOp
 
   return (
     <Panel label={row.title} right={<StatusBadge {...statusBadge(row)} />} bodyClassName="flex flex-wrap p-0">
-      <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-3 bg-read p-4 text-read-foreground">
+      <div className="flex min-w-0 flex-[3_1_360px] flex-col gap-3 bg-read p-4 text-read-foreground">
         {citation && (
           <KeyValueTable
             rows={[
@@ -221,7 +227,7 @@ function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOp
               {
                 key: 'Quote',
                 value: (
-                  <blockquote lang="de" className="m-0 max-w-[56ch] text-base leading-relaxed font-medium">
+                  <blockquote lang="de" className="m-0 max-w-[65ch] leading-relaxed">
                     {citation.quote}
                   </blockquote>
                 ),
@@ -235,7 +241,7 @@ function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOp
         <Provenance row={row} me={user} />
       </div>
 
-      <div className="flex min-w-0 flex-[2_1_460px] flex-col gap-4 border-t border-line p-4 min-[860px]:border-t-0 min-[860px]:border-l">
+      <div className="flex min-w-0 flex-[2_1_300px] flex-col gap-4 border-t border-line p-4 min-[860px]:border-t-0 min-[860px]:border-l">
         {editing ? (
           <RuleFields body={body} lbs={lbs} onChange={setBody} />
         ) : (
@@ -418,10 +424,12 @@ export function AdvisorRulesPage() {
     setRows((current) => (current ?? []).map((row) => (row.id === updated.id ? updated : row)))
   }
 
-  const shown = (rows ?? []).filter(
+  // Sorted once, so the list, the "Checked by two models" rows and Previous/Next agree.
+  const sorted = [...(rows ?? [])].sort(byLeadingNumber((row: RuleRow) => row.title))
+  const shown = sorted.filter(
     (row) => row.status === 'needs_review' || reviewed.includes(row.id) || (row.status === 'human_verified' && row.id === pinned),
   )
-  const machine = (rows ?? []).filter((row) => row.status === 'machine_verified')
+  const machine = sorted.filter((row) => row.status === 'machine_verified')
   const index = Math.max(
     0,
     shown.findIndex((row) => row.id === openId),
@@ -444,7 +452,7 @@ export function AdvisorRulesPage() {
       )}
       {rows !== null && shown.length > 0 && <FilterTabs rows={shown} value={filter} onChange={setFilter} />}
       {rows !== null && (
-        <div className="grid gap-4 md:grid-cols-[16rem_minmax(0,1fr)]">
+        <div className="grid items-start gap-4 md:grid-cols-[16rem_minmax(0,1fr)]">
           <aside className="space-y-4">
             {shown.length > 0 ? (
               <RuleList rows={shown} filter={filter} openId={open?.id} onOpen={setOpenId} />

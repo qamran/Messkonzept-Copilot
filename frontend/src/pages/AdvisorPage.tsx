@@ -8,6 +8,7 @@ import { WhyPanel } from '@/components/advisor/WhyPanel'
 import { Button } from '@/components/ui/button'
 import { ChipGroup } from '@/components/ui/chip-group'
 import {
+  advisorErrorMessage,
   MAX_TEXT_CHARS,
   applyAnswer,
   extractFacts,
@@ -32,9 +33,8 @@ export interface Operator {
   label: string
 }
 
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
+// MKC-595.12 (item 10): a 503 reads as "the model is not available"; others name the status.
+const message = advisorErrorMessage
 
 /** The question's options as buttons, or a number input and "Answer" without options. */
 function AnswerControl({

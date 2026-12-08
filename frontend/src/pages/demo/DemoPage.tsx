@@ -1,11 +1,12 @@
 import { useEffect, useId, useState } from 'react'
 
+import { RECOMMENDATION_STATUS } from '@/components/advisor/recommendationStatus'
 import { CodeMark } from '@/components/catalogue/CodeMark'
 import { ComparisonTable } from '@/components/catalogue/ComparisonTable'
 import { OperatorConcepts } from '@/components/catalogue/OperatorConcepts'
 import { ChipGroup } from '@/components/ui/chip-group'
 import { Panel } from '@/components/ui/panel'
-import { StatusBadge, type StatusVariant } from '@/components/ui/status-badge'
+import { StatusBadge } from '@/components/ui/status-badge'
 import type { RecommendedConcept, RecordCitation } from '@/lib/advisor'
 import type { Catalogue, Comparison } from '@/lib/catalogue'
 import {
@@ -30,11 +31,16 @@ const STEPS: { name: string; text: string }[] = [
   { name: 'Advisor', text: 'The advisor matches a site to a concept by fixed rules and cites the PDF page.' },
 ]
 
-const STATUS: Record<DemoExample['recommendation']['status'], { text: string; variant: StatusVariant }> = {
-  match: { text: 'One concept fits', variant: 'done' },
-  ambiguous: { text: 'Several concepts fit', variant: 'needsReview' },
-  conditional: { text: 'Depends on an open answer', variant: 'awaiting' },
-  none: { text: 'No approved concept fits', variant: 'stopped' },
+/**
+ * MKC-595.12 (item 1): the "<prefix>: " every title starts with (e.g. "Synthetic house in
+ * Berlin: "), or "" when there is none, only one title, or a title would be left empty.
+ */
+function sharedPrefix(titles: string[]): string {
+  if (titles.length < 2) return ''
+  const end = titles[0].indexOf(': ')
+  if (end < 0) return ''
+  const prefix = titles[0].slice(0, end + 2)
+  return titles.every((title) => title.startsWith(prefix) && title.length > prefix.length) ? prefix : ''
 }
 
 interface Loaded {
@@ -92,7 +98,7 @@ function Concept({
 function Example({ example }: { example: DemoExample }) {
   const heading = useId()
   const rec = example.recommendation
-  const status = STATUS[rec.status]
+  const status = RECOMMENDATION_STATUS[rec.status]
   return (
     <article aria-labelledby={heading} className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -131,12 +137,13 @@ function Examples({ list }: { list: DemoExample[] }) {
   const [chosen, setChosen] = useState<string | null>(null)
   if (list.length === 0) return <p className="text-sm">No examples yet.</p>
   const example = list.find((x) => x.id === chosen) ?? list[0]
+  const prefix = sharedPrefix(list.map((x) => x.title))
   return (
     <div className="space-y-4">
       <ChipGroup
         label="Start from an example site"
         name="demo-example"
-        options={list.map((x) => ({ value: x.id, label: x.title }))}
+        options={list.map((x) => ({ value: x.id, label: x.title.slice(prefix.length) }))}
         value={example.id}
         onChange={setChosen}
       />

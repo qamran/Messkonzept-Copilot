@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { OptionGroup } from '@/components/ui/option-group'
 import { Panel } from '@/components/ui/panel'
 import { fetchCatalogue, fetchComparison, type Catalogue, type CatalogueConcept, type Comparison } from '@/lib/catalogue'
+import { compareNumbers } from '@/lib/naturalSort'
 import { isAdmin } from '@/lib/roles'
 
 // MKC-41 (feature 59, decisions 118 and 119): the approved catalogue side by side by LBS code,
@@ -24,6 +25,8 @@ import { isAdmin } from '@/lib/roles'
 // MKC-595.7 (direction B): a "By LBS code" / "Records" view switch, a search box and filters
 // (operator, provenance) over the loaded data, and a detail panel for the chosen record with
 // "Revise record" for admins (a link to the record in Review, where revising lives).
+// MKC-595.12 (the user's browser check, item 9): the record detail stays in view while the list
+// scrolls, from the width the two columns start at (md); a tall detail scrolls inside itself.
 
 interface Loaded {
   catalogue: Catalogue
@@ -213,7 +216,9 @@ export function CataloguePage({ admin = false }: { admin?: boolean }) {
               {shown.comparison.no_lbs.length > 0 && (
                 <Panel label="No LBS code" bodyClassName="p-0">
                   <ul className="divide-y divide-line text-sm">
-                    {shown.comparison.no_lbs.map((concept) => (
+                    {[...shown.comparison.no_lbs]
+                      .sort((a, b) => compareNumbers(a.number, b.number))
+                      .map((concept) => (
                       <li key={concept.record_id} className="px-3 py-2.5">
                         <span className="font-medium">Messkonzept {concept.number}</span> {concept.title}{' '}
                         <span className="text-muted-foreground">
@@ -232,7 +237,7 @@ export function CataloguePage({ admin = false }: { admin?: boolean }) {
                 Concepts per operator
               </h2>
               {shown.catalogue.operators.length > 0 ? (
-                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <div className="grid items-start gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                   <div className="space-y-4">
                     {shown.catalogue.operators.map((entry) => (
                       <OperatorConcepts
@@ -245,7 +250,7 @@ export function CataloguePage({ admin = false }: { admin?: boolean }) {
                     ))}
                   </div>
                   {detail ? (
-                    <div className="lg:sticky lg:top-4">
+                    <div className="self-start md:sticky md:top-4 md:max-h-[calc(100svh-2rem)] md:overflow-y-auto">
                       <RecordDetail operator={detail.operator} concept={detail.concept} admin={admin} />
                     </div>
                   ) : (
