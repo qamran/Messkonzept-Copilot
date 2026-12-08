@@ -136,7 +136,7 @@ class Tracer:
                 output_tokens=None if usage is None else usage.output_tokens,
                 cost_eur=None if usage is None else _eur(usage.cost_eur),
                 latency_ms=trace.latency_ms,
-                detail={"role": trace.role, "method": trace.method},
+                detail=_model_detail(trace),
             )
         )
 
@@ -304,3 +304,14 @@ def _cut(text: str | None) -> str | None:
 
 def _eur(value: float) -> Decimal:
     return Decimal(str(value)).quantize(Decimal("0.000001"))
+
+
+def _model_detail(trace: CallTrace) -> dict[str, Any]:
+    """`role` and `method`, and the prompt and model versions when the call names them
+    (MKC-595.14): a trace without them keeps the detail it had."""
+    detail: dict[str, Any] = {"role": trace.role, "method": trace.method}
+    if trace.prompt_version is not None:
+        detail["prompt_version"] = trace.prompt_version
+    if trace.model_version is not None:
+        detail["model_version"] = trace.model_version
+    return detail
