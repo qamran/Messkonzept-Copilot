@@ -7,7 +7,7 @@ import { RequireSignIn } from '@/components/RequireSignIn'
 import { AdminPage } from '@/pages/AdminPage'
 import { AdvisorPage } from '@/pages/AdvisorPage'
 import { AdvisorRulesPage } from '@/pages/AdvisorRulesPage'
-import { CataloguePage } from '@/pages/CataloguePage'
+import { CatalogueRoute } from '@/pages/CataloguePage'
 import { EvalReportsPage } from '@/pages/EvalReportsPage'
 import { EvalSetsPage } from '@/pages/EvalSetsPage'
 import { DemoPage } from '@/pages/demo/DemoPage'
@@ -55,7 +55,7 @@ export default function App() {
           path="/catalogue"
           element={
             <RequireSignIn>
-              <CataloguePage />
+              <CatalogueRoute />
             </RequireSignIn>
           }
         />
