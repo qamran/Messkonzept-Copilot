@@ -113,16 +113,16 @@ export function RunsPage({ operators }: { operators: Operator[] }) {
       <h1 className="font-heading text-2xl font-semibold">Runs</h1>
       <StatusPanel backup={backup} usage={usage} />
       <form
-        className="flex flex-wrap items-end gap-2"
+        className="flex flex-wrap items-end gap-2 border border-line bg-card p-3"
         onSubmit={(event) => {
           event.preventDefault()
           if (operator) askToStart(operator)
         }}
       >
-        <label className="flex flex-col text-sm">
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
           Operator
           <select
-            className="rounded-md border px-2 py-1"
+            className="h-9 min-w-48 rounded-[2px] border border-control bg-background px-2 text-sm font-normal text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
             value={operator}
             onChange={(event) => setOperator(event.target.value)}
           >
@@ -155,7 +155,7 @@ export function RunsPage({ operators }: { operators: Operator[] }) {
         />
       )}
       {message && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-destructive">
           {message}
         </p>
       )}

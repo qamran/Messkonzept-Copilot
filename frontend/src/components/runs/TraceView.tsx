@@ -2,37 +2,42 @@ import { euros, linkTarget, type RunTrace, when } from '@/lib/runs'
 
 // MKC-40 (feature 58): a run's timeline, one entry per `run_log` row (model call attempt,
 // tool call, stop, outage, retrieval), and the link to its trace in Langfuse.
+// MKC-595.8: steps on hairlines, no side stripes; the kind is a mono tag, theme tokens only.
 
 const KIND: Record<string, string> = {
-  model: 'text-blue-800',
-  tool: 'text-emerald-800',
-  stop: 'text-red-800',
-  outage: 'text-amber-800',
+  model: 'border-control text-foreground',
+  tool: 'border-line text-ink-2',
+  stop: 'border-inverse bg-inverse text-inverse-foreground',
+  outage: 'border-signal bg-signal text-on-signal',
 }
 
 export function TraceView({ trace }: { trace: RunTrace }) {
   const link = linkTarget(trace.langfuse_url)
   return (
-    <section aria-label="Trace" className="space-y-2 rounded-lg border p-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-heading text-lg font-semibold">Trace of run {trace.run_id}</h2>
+    <section aria-label="Trace" className="border border-line bg-card text-card-foreground">
+      <div className="panel-header">
+        <h2 className="text-base font-semibold text-foreground">Trace of run {trace.run_id}</h2>
         {link && (
-          <a href={link} target="_blank" rel="noreferrer" className="text-sm underline">
+          <a href={link} target="_blank" rel="noreferrer" className="text-sm underline underline-offset-2">
             Open in Langfuse
           </a>
         )}
       </div>
       {trace.events.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No calls recorded for this run.</p>
+        <p className="p-3 text-sm text-muted-foreground">No calls recorded for this run.</p>
       ) : (
-        <ol className="space-y-1 text-sm">
+        <ol className="divide-y divide-line text-sm">
           {trace.events.map((event, index) => (
-            <li key={index} className="flex flex-wrap gap-x-3 border-l-2 pl-2">
-              <span className="text-muted-foreground">{when(event.at)}</span>
-              <span className={`font-medium ${KIND[event.kind] ?? ''}`}>{event.kind}</span>
-              <span>{event.name}</span>
-              {event.cost_eur !== null && <span>{euros(event.cost_eur)}</span>}
-              {!event.ok && <span className="text-red-700">failed</span>}
+            <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+              <span className="font-mono text-xs text-muted-foreground">{when(event.at)}</span>
+              <span
+                className={`inline-flex h-5 items-center border px-1.5 font-mono text-[11px] font-medium tracking-wider uppercase ${KIND[event.kind] ?? 'border-line text-muted-foreground'}`}
+              >
+                {event.kind}
+              </span>
+              <span className="font-mono">{event.name}</span>
+              {event.cost_eur !== null && <span className="font-mono text-ink-2">{euros(event.cost_eur)}</span>}
+              {!event.ok && <span className="font-medium text-destructive">failed</span>}
             </li>
           ))}
         </ol>
