@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 08.12.2026, 21:13
+**Last updated:** 08.12.2026, 22:35
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -352,7 +352,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 282 | the coordinator, HANDOFF.md outside git (MKC-585) | 16 |
 | 283–285 | the coordinator, pre-eval hardening (MKC-572); 284 and 285 not used | 16 |
 | 286 | the coordinator, UI direction B (MKC-595) | after 16 |
-| 287– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
+| 287 | the coordinator, the Models and prompts page (MKC-595.14) | after 16 |
+| 288– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
 
 ## Open items
 
@@ -1389,4 +1390,5 @@ User choices:
 - **Browser check with the user (08.12.2026):** every page in both themes, on the local stack in replay mode with the 19 Berlin records imported and the rule table synced. 26 changes came out of it and were rechecked in the browser, among them: green outline badges for done, outline secondary buttons, natural number order, the signed-out navigation with only the demo, the open-work strip counting the rules that need review, an advisor status badge for every outcome, and a friendly message when the model is not available. The list is in the plan's "Browser check" section. A second round the same evening: Review and Runs only in the Admin menu, the open-work strip only on the admin work pages, links to the operator's PDF at the cited page (Catalogue, Advisor, demo), a new Records layout in the Catalogue (operator rail, named concept groups, "p. N" links), and a `/` landing page built with Impeccable, with `PRODUCT.md` and `DESIGN.md` (decision 286 (8)–(11)).
 - **Left out on purpose:** canvas parts with no backend data (Undo after approve, a PDF region per field, open-work counts on Admin). The user dropped the follow-up tickets for them, and those for keyboard shortcuts in the review page and for verified rules staying visible after a reload.
 - **Tests:** each sub-issue updated its listed tests first and ran only them, with `tsc -b` and `eslint` (the user's rule for this ticket). The full frontend suite on the wrap-up head: 147 files, 881 tests passed; after the second round (head `4eb583c`): 153 files, 922 tests passed. Vitest's `testTimeout` is 15 s, as the Review form tests hit the 5 s default at random in full runs.
+- **Models and prompts page (MKC-595.14, issue #609; decision 287):** the admin page `/admin/models` shows per role its model, provider, price, version and prompts, every prompt in parts (Fixed and Editable marked), the eval judges, the E6 candidates and the spend against `MKC_LLM_BUDGET_EUR` (default 30). An admin changes a role's model or a prompt's editable part with a reason; each change is an append-only row of `model_setting` (migration `0022`), "Reset to default" adds one that points back to the file. `ModelClient` resolves the newest row, else the files, at each call; traces and eval reports name the model and prompt versions (`<role>.db<n>`, `<id>.db<n>`). The server refuses a change without a price, a `-contributor` model, a judge in the family of the role it judges, an edit of a fixed part or a missing reason (422). The default prompts are sent byte for byte as before, so the replay recordings hold. The local `mkc` database needs `alembic upgrade head` (0022) before a change can be stored; until then the page shows the file defaults. Tests on head `d19e68e`: full backend suite 6186 passed, 28 skipped; full frontend suite 156 files, 938 tests passed. Backend and frontend; no live model call.
 - **Spend:** none (no model call).
