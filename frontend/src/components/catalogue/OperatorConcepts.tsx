@@ -1,36 +1,78 @@
-import { useId } from 'react'
+import type { ReactNode } from 'react'
 
-import { marker, type CatalogueConcept } from '@/lib/catalogue'
+import { CodeMark } from '@/components/catalogue/CodeMark'
+import { Panel } from '@/components/ui/panel'
+import { type CatalogueConcept } from '@/lib/catalogue'
+import { cn } from '@/lib/utils'
+
+// MKC-595.7: direction B. One panel per operator, named by the operator; each record a row with
+// its codes as `LbsCode`. With `onSelect` (the Catalogue's Records view) each row is a button
+// that opens the record's detail; without it (the public demo) the rows are plain.
+
+function Row({ concept }: { concept: CatalogueConcept }) {
+  return (
+    <>
+      <span className="block">
+        <span className="font-medium">Messkonzept {concept.number}</span> {concept.title}{' '}
+        <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">page {concept.page}</span>
+      </span>
+      {concept.lbs.length > 0 ? (
+        <span className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs">
+          {concept.lbs.map((mark, index) => (
+            <span key={`${mark.code}-${index}`} className="inline-flex flex-wrap items-baseline gap-x-1.5">
+              <CodeMark code={mark.code} provenance={mark.provenance} />
+              {mark.condition && <span className="text-ink-2">({mark.condition})</span>}
+            </span>
+          ))}
+        </span>
+      ) : (
+        <span className="mt-1 block text-xs text-muted-foreground">no LBS code</span>
+      )}
+    </>
+  )
+}
 
 /** One operator's approved concepts, each code with its own stated or inferred marker. */
-export function OperatorConcepts({ operator, concepts }: { operator: string; concepts: CatalogueConcept[] }) {
-  const heading = useId()
+export function OperatorConcepts({
+  operator,
+  concepts,
+  selected,
+  onSelect,
+  right,
+}: {
+  operator: string
+  concepts: CatalogueConcept[]
+  /** The chosen record's id, shown pressed. */
+  selected?: number | null
+  /** Makes each row a button that chooses its record. */
+  onSelect?: (concept: CatalogueConcept) => void
+  right?: ReactNode
+}) {
   return (
-    <section aria-labelledby={heading} className="space-y-2">
-      <h3 id={heading} className="font-heading font-semibold">
-        {operator}
-      </h3>
-      <ul className="space-y-2 text-sm">
+    <Panel label={operator} headingLevel={3} right={right} bodyClassName="p-0">
+      <ul className="divide-y divide-line text-sm">
         {concepts.map((concept) => (
           <li key={concept.record_id}>
-            <span className="font-medium">Messkonzept {concept.number}</span> {concept.title}{' '}
-            <span className="text-muted-foreground">page {concept.page}</span>
-            {concept.lbs.length > 0 ? (
-              <span className="block text-xs">
-                {concept.lbs.map((mark, index) => (
-                  <span key={`${mark.code}-${index}`}>
-                    {index > 0 && ', '}
-                    <span className="font-mono">{mark.code}</span> {marker(mark.provenance)}
-                    {mark.condition && ` (${mark.condition})`}
-                  </span>
-                ))}
-              </span>
+            {onSelect ? (
+              <button
+                type="button"
+                aria-pressed={selected === concept.record_id}
+                onClick={() => onSelect(concept)}
+                className={cn(
+                  'block w-full px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                  selected === concept.record_id ? 'bg-selected' : 'hover:bg-raise',
+                )}
+              >
+                <Row concept={concept} />
+              </button>
             ) : (
-              <span className="block text-xs text-muted-foreground">no LBS code</span>
+              <div className="px-3 py-2.5">
+                <Row concept={concept} />
+              </div>
             )}
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   )
 }

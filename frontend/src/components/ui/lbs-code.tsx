@@ -40,14 +40,33 @@ export function LbsCode({ code, provenance, tagAs: Tag = 'span', className }: Lb
           </span>
         )}
       </span>
-      <Tag
-        className={cn(
-          'border bg-transparent px-1 font-mono text-[10px] leading-4 tracking-wider uppercase',
-          inferred ? 'border-dashed border-control text-muted-foreground' : 'border-control text-ink-2',
-        )}
-      >
-        {provenance}
-      </Tag>
+      <LbsTag provenance={provenance} tagAs={Tag} />
     </span>
+  )
+}
+
+export interface LbsTagProps {
+  provenance: LbsProvenance
+  tagAs?: 'span' | 'mark'
+  className?: string
+}
+
+/**
+ * MKC-595.7: the provenance tag of `LbsCode` alone, for a place that shows the code once
+ * elsewhere (a comparison cell under its code's row). Solid for stated, dashed for inferred.
+ */
+export function LbsTag({ provenance, tagAs: Tag = 'span', className }: LbsTagProps) {
+  return (
+    <Tag
+      data-slot="lbs-tag"
+      data-provenance={provenance}
+      className={cn(
+        'border bg-transparent px-1 font-mono text-[10px] leading-4 tracking-wider uppercase',
+        provenance === 'inferred' ? 'border-dashed border-control text-muted-foreground' : 'border-control text-ink-2',
+        className,
+      )}
+    >
+      {provenance}
+    </Tag>
   )
 }
