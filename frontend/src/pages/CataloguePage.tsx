@@ -318,6 +318,7 @@ export function CataloguePage({ admin = false }: { admin?: boolean }) {
                       selected={chosen}
                       onSelect={(concept) => setChosen(concept.record_id)}
                       grouped
+                      named={loaded.catalogue.operators.find((entry) => entry.operator_id === operator)?.concepts}
                       expanded={filtered}
                       pageLinks
                       bodyClassName={`md:overflow-y-auto ${BOUNDED}`}

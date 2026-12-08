@@ -13,10 +13,15 @@ import { cn } from '@/lib/utils'
 // MKC-595.12 (item 5): the records in concept number order, as numbers (1, 1.2, 2, ... 11, 11.1).
 // MKC-595 (the user, 08.12.2026), for the Catalogue only (the demo passes none of these):
 // - `grouped`: the records in Messkonzept families (the number's leading digits: 4.4 in family
-//   4, 11.1 in 11; no leading digits: "Other", last), each family behind a disclosure button
-//   "Family <n>, <k> records". A family starts closed; the chosen record's family starts open;
-//   `expanded` (a search or filter is set) opens them all. A click on a family's button wins
-//   over these defaults until the list is shown anew.
+//   4, 11.1 in 11; no leading digits: "Other", last). A family of two or more records sits
+//   behind a disclosure button named after its base concept, the record numbered exactly as the
+//   family: "Messkonzept 1 · <its title>, <k> records"; without such a record just
+//   "Messkonzept <n>" (a name is never invented); "Other" stays "Other". The base record is
+//   looked up in `named` (the operator's records before any filter), so a filter that hides it
+//   keeps the name. A family of one record has no disclosure: its row is listed in its place.
+//   A family starts closed; the chosen record's family starts open; `expanded` (a search or
+//   filter is set) opens them all. A click on a family's button wins over these defaults until
+//   the list is shown anew. (The user, 08.12.2026: "whats family 1, family 2 for a name".)
 // - `pageLinks`: a "p. N ↗" link beside each record's button (`SourceLink`, compact), never
 //   inside it; it replaces the row's plain "page N".
 // - `bodyClassName`: the list's box, which the Catalogue bounds so the list scrolls inside it.
@@ -114,19 +119,24 @@ function Item({ concept, selected, onSelect, pageLinks }: ItemProps & { concept:
 
 function Family({
   family,
+  base,
   concepts,
   open,
   onToggle,
   itemProps,
 }: {
   family: string
+  /** The family's base concept (numbered exactly as the family), which names it. */
+  base: CatalogueConcept | undefined
   concepts: CatalogueConcept[]
   open: boolean
   onToggle: () => void
   itemProps: ItemProps
 }) {
   const listId = useId()
-  const label = family === OTHER ? OTHER : `Family ${family}`
+  const number = family === OTHER ? OTHER : `Messkonzept ${family}`
+  const title = family === OTHER ? '' : (base?.title.trim() ?? '')
+  const label = title ? `${number} · ${title}` : number
   return (
     <div className="border-b border-line last:border-b-0">
       <h4>
@@ -137,7 +147,7 @@ function Family({
           aria-label={`${label}, ${records(concepts.length)}`}
           onClick={onToggle}
           // Sans and sentence case, as the rows: monospace capitals are for panel and column headers.
-          className="flex w-full items-baseline gap-2 bg-raise/50 px-3 py-2 text-left font-medium hover:bg-raise focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          className="flex w-full items-baseline gap-2 bg-raise/50 px-3 py-2 text-left hover:bg-raise focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <span
             aria-hidden="true"
@@ -145,8 +155,12 @@ function Family({
           >
             ›
           </span>
-          {label}
-          <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">{records(concepts.length)}</span>
+          {/* The number in medium weight and the title plain, as in a record's row. */}
+          <span className="min-w-0">
+            <span className="font-medium">{number}</span>
+            {title && ` · ${title}`}
+          </span>
+          <span className="ml-auto shrink-0 text-xs font-normal text-muted-foreground tabular-nums">{records(concepts.length)}</span>
         </button>
       </h4>
       <ul id={listId} hidden={!open} className="divide-y divide-line border-t border-line">
@@ -164,6 +178,7 @@ export function OperatorConcepts({
   onSelect,
   right,
   grouped = false,
+  named,
   expanded = false,
   pageLinks = false,
   bodyClassName,
@@ -177,6 +192,8 @@ export function OperatorConcepts({
   right?: ReactNode
   /** Groups the records in collapsible Messkonzept families. */
   grouped?: boolean
+  /** The operator's records before any filter, which name the families (default: `concepts`). */
+  named?: CatalogueConcept[]
   /** Opens every family (a search or filter is set). */
   expanded?: boolean
   /** A "p. N ↗" link to the source document beside each record. */
@@ -200,11 +217,22 @@ export function OperatorConcepts({
     )
     body = order.map((family) => {
       const members = families.get(family) ?? []
+      if (members.length === 1) {
+        // A family of one record: its row in its place, no disclosure.
+        return (
+          <ul key={family} className="border-b border-line last:border-b-0">
+            <Item concept={members[0]} {...itemProps} />
+          </ul>
+        )
+      }
+      const base =
+        family === OTHER ? undefined : (named ?? concepts).find((concept) => concept.number.trim() === family)
       const open = toggled[family] ?? (expanded || members.some((concept) => concept.record_id === selected))
       return (
         <Family
           key={family}
           family={family}
+          base={base}
           concepts={members}
           open={open}
           onToggle={() => setToggled((now) => ({ ...now, [family]: !open }))}
