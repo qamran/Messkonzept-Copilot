@@ -128,6 +128,22 @@ describe('the Advisor takes its operators from the API (MKC-595.15)', () => {
     renderAt('/advisor')
     await waitFor(() => expect(optionTexts()).toEqual(['Beispiel Netz AG']))
   })
+
+  it('holds the first loaded operator in its state: the facts request names it', async () => {
+    // A select shows its first option even when its value matches none, so `.value` alone
+    // proves nothing: the request does.
+    signIn(undefined, FICTIONAL_ONLY)
+    renderAt('/advisor')
+    await waitFor(() => expect(optionTexts()).toEqual(['Beispiel Netz AG']))
+    const user = userEvent.setup()
+    await user.type(screen.getByLabelText('Site description'), 'Synthetic house with PV')
+    await user.click(screen.getByRole('button', { name: /extract facts/i }))
+    await waitFor(() => {
+      const facts = vi.mocked(apiFetch).mock.calls.filter(([p]) => p === '/api/advisor/facts')
+      expect(facts).toHaveLength(1)
+      expect(JSON.parse(String(facts[0][1]?.body))).toMatchObject({ operator_id: 'beispiel-netz' })
+    })
+  })
 })
 
 describe('no hard-coded operator list in App (MKC-595.15)', () => {
