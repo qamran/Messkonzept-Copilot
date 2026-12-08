@@ -93,16 +93,16 @@ describe('the Runs page takes its operators from the API (MKC-595.15)', () => {
   })
 
   it('selects the first operator once loaded and starts a run for it', async () => {
-    signIn('admin')
+    signIn('admin', FICTIONAL_ONLY)
     renderAt('/runs')
-    await waitFor(() => expect(operatorSelect().value).toBe('stromnetz-berlin'))
+    await waitFor(() => expect(operatorSelect().value).toBe('beispiel-netz'))
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /start run/i }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /confirm/i }))
     await waitFor(() => {
       const posts = vi.mocked(apiFetch).mock.calls.filter(([p, i]) => p === '/api/runs' && i?.method === 'POST')
       expect(posts).toHaveLength(1)
-      expect(JSON.parse(String(posts[0][1]?.body))).toEqual({ operator: 'stromnetz-berlin' })
+      expect(JSON.parse(String(posts[0][1]?.body))).toEqual({ operator: 'beispiel-netz' })
     })
   })
 
