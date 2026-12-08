@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 08.12.2026, 22:35
+**Last updated:** 08.12.2026, 23:18
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -353,7 +353,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 283–285 | the coordinator, pre-eval hardening (MKC-572); 284 and 285 not used | 16 |
 | 286 | the coordinator, UI direction B (MKC-595) | after 16 |
 | 287 | the coordinator, the Models and prompts page (MKC-595.14) | after 16 |
-| 288– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
+| 288 | the coordinator, the Operators and sources page (MKC-595.15) | after 16 |
+| 289– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
 
 ## Open items
 
@@ -1391,4 +1392,5 @@ User choices:
 - **Left out on purpose:** canvas parts with no backend data (Undo after approve, a PDF region per field, open-work counts on Admin). The user dropped the follow-up tickets for them, and those for keyboard shortcuts in the review page and for verified rules staying visible after a reload.
 - **Tests:** each sub-issue updated its listed tests first and ran only them, with `tsc -b` and `eslint` (the user's rule for this ticket). The full frontend suite on the wrap-up head: 147 files, 881 tests passed; after the second round (head `4eb583c`): 153 files, 922 tests passed. Vitest's `testTimeout` is 15 s, as the Review form tests hit the 5 s default at random in full runs.
 - **Models and prompts page (MKC-595.14, issue #609; decision 287):** the admin page `/admin/models` shows per role its model, provider, price, version and prompts, every prompt in parts (Fixed and Editable marked), the eval judges, the E6 candidates and the spend against `MKC_LLM_BUDGET_EUR` (default 30). An admin changes a role's model or a prompt's editable part with a reason; each change is an append-only row of `model_setting` (migration `0022`), "Reset to default" adds one that points back to the file. `ModelClient` resolves the newest row, else the files, at each call; traces and eval reports name the model and prompt versions (`<role>.db<n>`, `<id>.db<n>`). The server refuses a change without a price, a `-contributor` model, a judge in the family of the role it judges, an edit of a fixed part or a missing reason (422). The default prompts are sent byte for byte as before, so the replay recordings hold. The local `mkc` database needs `alembic upgrade head` (0022) before a change can be stored; until then the page shows the file defaults. Tests on head `d19e68e`: full backend suite 6186 passed, 28 skipped; full frontend suite 156 files, 938 tests passed. Backend and frontend; no live model call.
+- **Operators and sources page (MKC-595.15, issue #610; decision 288):** the page `/operators` (any signed-in user; linked from the Catalogue page and the Admin menu) shows every operator of `operators.yaml` with its PDF link, host, edition, segmenter yes or no, approved records, latest fetched document and last run, from `GET /api/operators` (read only). The edition facts moved from the YAML comments into optional fields (`edition`, `pages`, `concepts`, `checked_by`, `note`). The Runs page offers the operators with a segmenter (NEW Netz included) and the Advisor those with approved records, both from the API; the hard-coded list in `App.tsx` is gone. Adding an operator stays a code PR. Tests on head `f3027c4`: full backend suite 6211 passed, 28 skipped; full frontend suite 159 files, 957 tests passed. Backend and frontend; no live call.
 - **Spend:** none (no model call).
