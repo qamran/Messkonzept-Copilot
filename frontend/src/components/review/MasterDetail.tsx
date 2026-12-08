@@ -2,10 +2,13 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { type ReactNode, useEffect, useId } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { StatusBadge, type StatusVariant } from '@/components/ui/status-badge'
 
 // MKC-30.17 (the user's amendment, 01.12.2026: "one extremely long page"): one item at a time.
 // A list of the items beside the selected one (a select above it on narrow screens), a
 // progress line, Previous/Next and the keys j and k.
+// MKC-595.6 (canvas B): the list is a panel (a raised header with the progress); each row shows
+// its status as a badge, the selected row is filled and edged; no side stripes.
 
 export interface ListItem {
   key: string
@@ -15,6 +18,8 @@ export interface ListItem {
   detail?: string
   status: string
   done: boolean
+  /** MKC-595.6: the status as a badge of this variant; without it, the status is plain text. */
+  variant?: StatusVariant
 }
 
 interface Props {
@@ -54,16 +59,18 @@ export function MasterDetail({ name, items, selected, onSelect, progress, childr
   })
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[16rem_minmax(0,1fr)]">
-      <nav aria-label={name} className="min-w-0 space-y-3 xl:sticky xl:top-4 xl:self-start">
-        <p className="text-sm font-medium">{progress}</p>
-        <div className="max-w-md xl:hidden">
+    <div className="grid gap-4 xl:grid-cols-[16rem_minmax(0,1fr)]">
+      <nav aria-label={name} className="min-w-0 self-start border border-line bg-card xl:sticky xl:top-4">
+        <div className="panel-header">
+          <p className="text-sm font-medium text-ink-2">{progress}</p>
+        </div>
+        <div className="p-2 xl:hidden">
           <label htmlFor={selectId} className="sr-only">
             Item
           </label>
           <select
             id={selectId}
-            className="w-full rounded-md border bg-background px-2.5 py-1.5 text-sm"
+            className="w-full max-w-md rounded-[2px] border border-control bg-background px-2 py-1.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
             value={selected}
             onChange={(event) => onSelect(event.target.value)}
           >
@@ -74,7 +81,7 @@ export function MasterDetail({ name, items, selected, onSelect, progress, childr
             ))}
           </select>
         </div>
-        <ol className="hidden max-h-[calc(100svh-9rem)] space-y-0.5 overflow-y-auto pr-1 xl:block">
+        <ol className="hidden max-h-[calc(100svh-9rem)] space-y-0.5 overflow-y-auto p-1.5 xl:block">
           {items.map((item) => {
             const current = item.key === selected
             return (
@@ -83,18 +90,22 @@ export function MasterDetail({ name, items, selected, onSelect, progress, childr
                   type="button"
                   data-key={item.key}
                   aria-current={current ? 'true' : undefined}
-                  className={`w-full rounded-md border-l-2 px-3 py-2 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/40 ${
-                    current ? 'border-primary bg-muted' : 'border-transparent hover:bg-muted/60'
+                  className={`w-full rounded-[2px] border px-2.5 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
+                    current ? 'border-control bg-selected' : 'border-transparent hover:bg-raise'
                   }`}
                   onClick={() => onSelect(item.key)}
                 >
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="font-semibold">{item.label}</span>
-                    <span className={`text-xs ${item.done ? 'text-muted-foreground' : 'font-medium text-foreground'}`}>
-                      {item.status}
-                    </span>
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate font-semibold">{item.label}</span>
+                    {item.variant ? (
+                      <StatusBadge variant={item.variant} className="h-5 px-1.5 text-[10px]">
+                        {item.status}
+                      </StatusBadge>
+                    ) : (
+                      <span className="font-mono text-xs text-muted-foreground">{item.status}</span>
+                    )}
                   </span>
-                  {item.detail ? <span className="block truncate text-xs text-muted-foreground">{item.detail}</span> : null}
+                  {item.detail ? <span className="mt-0.5 block truncate text-xs text-muted-foreground">{item.detail}</span> : null}
                 </button>
               </li>
             )
@@ -104,11 +115,18 @@ export function MasterDetail({ name, items, selected, onSelect, progress, childr
       <div className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex gap-2">
-            <Button type="button" variant="outline" size="sm" disabled={index <= 0} onClick={() => go(-1)}>
+            <Button type="button" variant="outline" size="sm" className="border-control" disabled={index <= 0} onClick={() => go(-1)}>
               <ChevronLeft aria-hidden="true" />
               Previous
             </Button>
-            <Button type="button" variant="outline" size="sm" disabled={index < 0 || index >= items.length - 1} onClick={() => go(1)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="border-control"
+              disabled={index < 0 || index >= items.length - 1}
+              onClick={() => go(1)}
+            >
               Next
               <ChevronRight aria-hidden="true" />
             </Button>

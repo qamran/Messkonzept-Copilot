@@ -12,6 +12,7 @@ const NEAR_VIEW = '400px'
  * The rendered source region, fetched with the token and shown from an object URL. It loads
  * when the card comes near the view (MKC-30.8), or at once where there is no
  * IntersectionObserver. MKC-30.17: `zoomable` opens it full size (Escape or a click closes it).
+ * MKC-595.6: a hairline edge and 2 px radius; the page render keeps its white paper.
  */
 export function RegionImage({ path, alt, zoomable = false }: { path: string; alt: string; zoomable?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
@@ -70,14 +71,14 @@ export function RegionImage({ path, alt, zoomable = false }: { path: string; alt
   let body
   if (failed) body = <p className="text-sm text-muted-foreground">The source region is not available.</p>
   else if (!src) body = <p className="text-sm text-muted-foreground">Loading the source region…</p>
-  else if (!zoomable) body = <img src={src} alt={alt} className="w-full rounded-md border bg-white" />
+  else if (!zoomable) body = <img src={src} alt={alt} className="w-full rounded-[2px] border border-line bg-white" />
   else {
     body = (
       <div className="relative">
         <img
           src={src}
           alt={alt}
-          className="w-full cursor-zoom-in rounded-md border bg-white"
+          className="w-full cursor-zoom-in rounded-[2px] border border-line bg-white"
           onClick={() => setZoom(true)}
         />
         <Button
@@ -86,7 +87,7 @@ export function RegionImage({ path, alt, zoomable = false }: { path: string; alt
           size="icon-sm"
           aria-label="Open the drawing full size"
           title="Open the drawing full size"
-          className="absolute top-2 right-2 shadow-sm"
+          className="absolute top-2 right-2 border-control shadow-sm"
           onClick={() => setZoom(true)}
         >
           <Maximize2 aria-hidden="true" />

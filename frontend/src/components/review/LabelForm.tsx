@@ -30,9 +30,11 @@ import type { DiffPart } from '@/lib/textDiff'
 // one grid per repeated section with its column headings once, growing textareas for long
 // text, an icon Remove, a short rule line with a "Rule" disclosure, plain second-opinion lines.
 
+// MKC-595.6 (direction B): the controls stay native, restyled: 2 px radius, the control edge,
+// the ground as fill, 32 px tall, an amber-edge focus ring.
 const FIELD =
-  'w-full min-w-0 rounded-md border bg-background px-2.5 py-1.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 aria-[invalid=true]:border-destructive'
-const TEXTAREA = `${FIELD} field-sizing-content min-h-9 resize-none leading-snug`
+  'w-full min-w-0 rounded-[2px] border border-control bg-background px-2 py-1 text-sm text-foreground caret-signal-ink outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 aria-[invalid=true]:border-destructive'
+const TEXTAREA = `${FIELD} field-sizing-content min-h-8 resize-none leading-snug`
 const HEAD = 'gap-2 text-xs font-medium text-muted-foreground'
 /** A small visible label for narrow screens, where the column headings are hidden; its text
  * comes from `data-label`, so the heading row stays the only text of each column. */
@@ -452,14 +454,14 @@ function Section({
   const { isOpen, toggle, id } = useContext(FormContext)
   const open = isOpen(name)
   return (
-    <section className="space-y-3 border-t pt-4 first:border-t-0 first:pt-0" data-section={name}>
+    <section className="space-y-3 border-t border-line pt-4 first:border-t-0 first:pt-0" data-section={name}>
       <div className="flex min-w-0 items-baseline gap-3">
         <h3 className="shrink-0 text-base font-semibold">
           <button
             type="button"
             aria-expanded={open}
             aria-controls={id(`section-${name}`)}
-            className="-ml-1 flex items-center gap-1 rounded-sm px-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+            className="-ml-1 flex items-center gap-1 rounded-[2px] px-1 outline-none hover:bg-raise focus-visible:ring-2 focus-visible:ring-ring/40"
             onClick={() => toggle(name)}
           >
             <ChevronRight
@@ -579,7 +581,7 @@ export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {}, in
             const at = `meters.${i}`
             const name = `Meter ${i + 1}`
             return (
-              <div key={i} className="space-y-2 rounded-md bg-muted/50 p-2">
+              <div key={i} className="space-y-2 rounded-[2px] border border-line bg-raise/60 p-2">
                 <Row path={at} grid={ROW.meters} kind="meters">
                   <Text
                     path={`${at}.label`}
@@ -769,7 +771,7 @@ export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {}, in
           {value.lbs.map((lbs, i) => {
             const name = `LBS ${i + 1}`
             return (
-              <div key={i} className="space-y-2 rounded-md bg-muted/50 p-2">
+              <div key={i} className="space-y-2 rounded-[2px] border border-line bg-raise/60 p-2">
                 <Row path={`lbs.${i}`} grid={ROW.lbs} kind="lbs">
                   <Text
                     path={`lbs.${i}.code`}
@@ -832,7 +834,7 @@ export function LabelForm({ value, onChange, errors, marks = {}, ghosts = {}, in
 
         <details className="text-sm">
           <summary className="w-fit cursor-pointer text-muted-foreground">Show JSON</summary>
-          <pre data-testid="label-json" className="mt-2 overflow-x-auto rounded-md bg-muted p-2 text-xs">
+          <pre data-testid="label-json" className="mt-2 overflow-x-auto rounded-[2px] border border-line bg-raise p-2 font-mono text-xs">
             {JSON.stringify(keyEntry ? withKey(toLabel(value), keyEntry.value) : toLabel(value), null, 2)}
           </pre>
         </details>

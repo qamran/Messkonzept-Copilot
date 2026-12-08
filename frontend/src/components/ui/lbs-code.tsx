@@ -6,6 +6,9 @@ export interface LbsCodeProps {
   /** The 13-character LBS code. */
   code: string
   provenance: LbsProvenance
+  /** MKC-595.6: the tag's element; the review screens render it as a `mark` (the code is marked
+   * as not printed by the operator). A `span` by default. */
+  tagAs?: 'span' | 'mark'
   className?: string
 }
 
@@ -14,7 +17,7 @@ export interface LbsCodeProps {
  * its digits in brackets with a dashed underline and a dashed "inferred" tag; the dashed mark is
  * used for nothing else in the app, and amber is never used for it.
  */
-export function LbsCode({ code, provenance, className }: LbsCodeProps) {
+export function LbsCode({ code, provenance, tagAs: Tag = 'span', className }: LbsCodeProps) {
   const inferred = provenance === 'inferred'
   return (
     <span
@@ -37,14 +40,14 @@ export function LbsCode({ code, provenance, className }: LbsCodeProps) {
           </span>
         )}
       </span>
-      <span
+      <Tag
         className={cn(
-          'border px-1 font-mono text-[10px] leading-4 tracking-wider uppercase',
+          'border bg-transparent px-1 font-mono text-[10px] leading-4 tracking-wider uppercase',
           inferred ? 'border-dashed border-control text-muted-foreground' : 'border-control text-ink-2',
         )}
       >
         {provenance}
-      </span>
+      </Tag>
     </span>
   )
 }

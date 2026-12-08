@@ -4,6 +4,7 @@ import { LbsCodes } from '@/components/review/EntryCard'
 import { LabelForm } from '@/components/review/LabelForm'
 import { MasterDetail } from '@/components/review/MasterDetail'
 import { Button } from '@/components/ui/button'
+import { Panel } from '@/components/ui/panel'
 import {
   type Catalogue,
   fetchCatalogue,
@@ -36,6 +37,7 @@ import { readParam, writeParams } from '@/lib/urlState'
 // beside their list. A record is shown read-only with its earlier bodies; "Revise" opens the label
 // form filled with it (a form, not JSON) and "Save revision" sends the whole body with `If-Match`
 // on the hash that was read. The reviser's submit is the approval; no queue decision is sent.
+// MKC-595.6 (direction B): the record and its earlier bodies sit in `Panel`s; 2 px radius.
 
 const CHANGED = 'This record changed elsewhere since it was loaded; reload the page to see it.'
 
@@ -64,7 +66,7 @@ function NotARecord({ body }: { body: unknown }) {
       <Button type="button" variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen((was) => !was)}>
         {open ? 'Hide the stored JSON' : 'Show the stored JSON'}
       </Button>
-      {open ? <pre className="max-h-96 overflow-auto rounded-md bg-muted p-2 text-xs whitespace-pre-wrap">{JSON.stringify(body, null, 2)}</pre> : null}
+      {open ? <pre className="max-h-96 overflow-auto rounded-[2px] border border-line bg-raise p-2 font-mono text-xs whitespace-pre-wrap">{JSON.stringify(body, null, 2)}</pre> : null}
     </div>
   )
 }
@@ -93,7 +95,7 @@ function Section({ title, items }: { title: string; items: ReactNode[] }) {
   if (items.length === 0) return null
   return (
     <div>
-      <h4 className="text-sm font-medium">{title}</h4>
+      <h4 className="text-xs font-medium tracking-wide text-muted-foreground">{title}</h4>
       <ul className="list-disc pl-5 text-sm">{items}</ul>
     </div>
   )
@@ -160,7 +162,7 @@ function HistoryEntry({ entry }: { entry: RecordHistoryEntry }) {
   const me = useContext(CurrentUser)
   const [open, setOpen] = useState(false)
   return (
-    <li className="space-y-2 rounded-md border p-2">
+    <li className="space-y-2 rounded-[2px] border border-line p-2">
       <span className="block font-medium">{titleOf(entry.body)}</span>
       <span className="block text-muted-foreground">
         Approved by {verifierName(entry.approved_by, me)} on {when(entry.approved_at)}; revised by{' '}
@@ -170,7 +172,7 @@ function HistoryEntry({ entry }: { entry: RecordHistoryEntry }) {
         {open ? 'Hide this body' : 'Show this body'}
       </Button>
       {open ? (
-        <section aria-label={`Earlier body: ${titleOf(entry.body)}`} className="rounded-md bg-muted/40 p-2">
+        <section aria-label={`Earlier body: ${titleOf(entry.body)}`} className="rounded-[2px] border border-line bg-read p-2 text-read-foreground">
           <BodyBoundary>
             <RecordBody body={entry.body} meta />
           </BodyBoundary>
@@ -183,14 +185,13 @@ function HistoryEntry({ entry }: { entry: RecordHistoryEntry }) {
 function History({ history }: { history: RecordHistoryEntry[] }) {
   if (history.length === 0) return <p className="text-sm text-muted-foreground">No earlier bodies.</p>
   return (
-    <div className="space-y-1">
-      <h3 className="font-medium">Earlier bodies</h3>
+    <Panel label="Earlier bodies" headingLevel={3}>
       <ol aria-label="History" className="space-y-1 text-sm">
         {history.map((entry) => (
           <HistoryEntry key={`${entry.body_hash}-${entry.revised_at}`} entry={entry} />
         ))}
       </ol>
-    </div>
+    </Panel>
   )
 }
 
@@ -304,9 +305,9 @@ function RecordCard({ record, onRevised }: { record: Shown; onRevised: (record: 
   }
 
   return (
-    <article className="space-y-4 rounded-xl border bg-card p-3 sm:p-5">
+    <article className="space-y-3">
       <header className="space-y-1">
-        <h2 className="text-lg font-semibold break-words">{titleOf(body)}</h2>
+        <h2 className="text-xl leading-tight font-semibold break-words">{titleOf(body)}</h2>
         <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted-foreground">
           <span>Concept {record.concept_key}</span>
           <span>Page {shown(source.page) || '?'}</span>
@@ -318,47 +319,49 @@ function RecordCard({ record, onRevised }: { record: Shown; onRevised: (record: 
           ) : null}
         </p>
       </header>
-      <BodyBoundary key={record.body_hash}>
-        <RecordBody body={body} invalid={record.invalid} />
-      </BodyBoundary>
-      {form ? (
-        <div className="space-y-4 rounded-lg border p-3">
-          <h3 className="text-base font-semibold">Revise the record</h3>
-          <LabelForm value={form} onChange={setForm} errors={errors} keyEntry={key ? { value: key, onChange: setKey } : undefined} />
-        </div>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-3">
+      <Panel label="Current body" headingLevel={3} bodyClassName="space-y-4 p-3 sm:p-4">
+        <BodyBoundary key={record.body_hash}>
+          <RecordBody body={body} invalid={record.invalid} />
+        </BodyBoundary>
         {form ? (
-          <>
-            <Button type="button" onClick={() => void onSave()} disabled={busy}>
-              Save revision
-            </Button>
-            <Button type="button" variant="outline" onClick={close} disabled={busy}>
-              Cancel
-            </Button>
-          </>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setErrors({})
-              setFindings([])
-              setMessage(null)
-              setForm(toForm(body))
-              setKey(keyed ? keyEntryOf(body, record.concept_key, record.document) : null)
-            }}
-          >
-            Revise
-          </Button>
-        )}
-        {message ? (
-          <p className="text-sm" role="status">
-            {message}
-          </p>
+          <div className="space-y-4 rounded-[2px] border border-control p-3">
+            <h4 className="text-base font-semibold">Revise the record</h4>
+            <LabelForm value={form} onChange={setForm} errors={errors} keyEntry={key ? { value: key, onChange: setKey } : undefined} />
+          </div>
         ) : null}
-      </div>
-      <Findings findings={findings} />
+        <div className="flex flex-wrap items-center gap-3">
+          {form ? (
+            <>
+              <Button type="button" className="border-signal-edge" onClick={() => void onSave()} disabled={busy}>
+                Save revision
+              </Button>
+              <Button type="button" variant="outline" onClick={close} disabled={busy}>
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setErrors({})
+                setFindings([])
+                setMessage(null)
+                setForm(toForm(body))
+                setKey(keyed ? keyEntryOf(body, record.concept_key, record.document) : null)
+              }}
+            >
+              Revise
+            </Button>
+          )}
+          {message ? (
+            <p className="text-sm" role="status">
+              {message}
+            </p>
+          ) : null}
+        </div>
+        <Findings findings={findings} />
+      </Panel>
       {record.invalid ? null : <History history={record.history} />}
     </article>
   )
@@ -469,6 +472,7 @@ export function RecordsPanel() {
           detail: detail ? titleOf(detail.body) : listed.title,
           status: invalid ? 'invalid' : operator,
           done: !invalid,
+          variant: invalid ? ('failed' as const) : undefined,
         }
       })}
       selected={selected}
