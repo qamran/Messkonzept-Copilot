@@ -4,7 +4,16 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch } from '@/lib/api'
-import { chooseOperator, familyButtons, openAllFamilies, openFamily, operatorRail } from '@/test/catalogue'
+import {
+  chooseOperator,
+  familyButton,
+  familyButtons,
+  openAllFamilies,
+  openFamily,
+  operatorRail,
+  recordButton,
+  recordButtons,
+} from '@/test/catalogue'
 import { chooseOption } from '@/test/chooseOption'
 
 import { CataloguePage } from './CataloguePage'
@@ -23,6 +32,12 @@ import { B11, B21, B44, BERLIN, CATALOGUE, COMPARISON, S1, S35, SACHSEN } from '
 //   natural order. Each family has a disclosure button "Family <n>, <k> records" with
 //   aria-expanded. Families start closed; the family of the chosen record is open; under a
 //   search or provenance filter every family is open.
+// - MKC-595 (the user, 08.12.2026: "whats family 1, family 2 for a name"): a family of two or
+//   more records is named after its base concept, the record whose number is the family's number
+//   exactly: "Messkonzept 1 · <its title>", the count beside it ("Messkonzept 1 · <title>,
+//   2 records"). Without such a record, just "Messkonzept 6"; a name is never invented. Under a
+//   filter the base record may be hidden: the name still comes from the operator's full records.
+//   "Other" stays "Other". A family of one record has no disclosure: its row is listed directly.
 // - Each record row carries a page link beside the record button (not inside it): "p. N",
 //   the operator's PDF at #page=N in a new tab, else a button opening the stored copy.
 // - "By LBS code": each entry and each concept without a code carries the same page link.
@@ -53,11 +68,9 @@ async function openRecords(catalogue: unknown = CATALOGUE, comparison: unknown =
   await chooseOption('View', 'Records')
 }
 
-/** The record buttons shown, by number, in the order shown. */
+/** The record buttons shown, by number, in the order shown (group buttons are not records). */
 function shownRecords(): string[] {
-  return screen
-    .queryAllByRole('button', { name: /messkonzept/i })
-    .map((b) => /Messkonzept (\S+)/.exec(b.textContent ?? '')?.[1] ?? '')
+  return recordButtons().map((b) => /Messkonzept (\S+)/.exec(b.textContent ?? '')?.[1] ?? '')
 }
 
 function railButton(operator: string): HTMLElement {
@@ -171,54 +184,120 @@ describe('the Catalogue record families (MKC-595)', () => {
   it('groups the records by family in natural order, closed at the start', async () => {
     await openRecords(FAMILIES, FAMILIES_COMPARISON)
 
+    // only the families of two or more records have a disclosure, named after the base concept
     expect(familyButtons().map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Family 1, 2 records',
-      'Family 2, 1 record',
-      'Family 10, 1 record',
-      'Family 11, 2 records',
-      'Other, 1 record',
+      'Messkonzept 1 · Synthetic 1, 2 records',
+      'Messkonzept 11 · Synthetic 11, 2 records',
     ])
-    expect(screen.getByRole('button', { name: /^Family 11,/ })).toHaveTextContent(/Family 11\s*2 records/)
+    expect(familyButton('11')).toHaveAccessibleName('Messkonzept 11 · Synthetic 11, 2 records')
+    expect(familyButton('11')).toHaveTextContent(/^.?\s*Messkonzept 11 · Synthetic 11\s*2 records$/)
     for (const button of familyButtons()) expect(button).toHaveAttribute('aria-expanded', 'false')
-    expect(shownRecords()).toEqual([])
+    // the families of one record (2, 10, A-2) are rows of their own, in their place
+    expect(shownRecords()).toEqual(['2', '10', 'A-2'])
 
     await openFamily('11')
-    expect(screen.getByRole('button', { name: /^Family 11,/ })).toHaveAttribute('aria-expanded', 'true')
-    expect(shownRecords()).toEqual(['11', '11.1'])
+    expect(familyButton('11')).toHaveAttribute('aria-expanded', 'true')
+    expect(shownRecords()).toEqual(['2', '10', '11', '11.1', 'A-2'])
 
     await openAllFamilies()
     expect(shownRecords()).toEqual(['1', '1.2', '2', '10', '11', '11.1', 'A-2'])
 
-    await userEvent.setup().click(screen.getByRole('button', { name: /^Family 1,/ }))
-    expect(screen.getByRole('button', { name: /^Family 1,/ })).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.setup().click(familyButton('1') as HTMLElement)
+    expect(familyButton('1')).toHaveAttribute('aria-expanded', 'false')
     expect(shownRecords()).toEqual(['2', '10', '11', '11.1', 'A-2'])
+  })
+
+  it('names a family without a base record by its number only, and keeps "Other"', async () => {
+    const named = {
+      operators: [
+        {
+          operator_id: BERLIN,
+          concepts: [
+            { ...concept(31, '6.1', 20), title: 'PV mit Speicher' },
+            { ...concept(32, '6.2', 21), title: 'PV mit Speicher und Wallbox' },
+            { ...concept(33, 'A-2', 50), title: 'Sonder A' },
+            { ...concept(34, 'B-1', 51), title: 'Sonder B' },
+          ],
+        },
+      ],
+    }
+    await openRecords(named, FAMILIES_COMPARISON)
+
+    expect(familyButtons().map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Messkonzept 6, 2 records',
+      'Other, 2 records',
+    ])
+    expect(familyButton('6')).toHaveTextContent(/^.?\s*Messkonzept 6\s*2 records$/)
+    expect(familyButton('Other')).toHaveTextContent(/^.?\s*Other\s*2 records$/)
+  })
+
+  it('names a family after its base record also when a filter hides that record', async () => {
+    const based = {
+      operators: [
+        {
+          operator_id: BERLIN,
+          concepts: [
+            { ...concept(41, '6', 19), title: 'Überschusseinspeisung' },
+            { ...concept(42, '6.1', 20), title: 'PV mit Speicher' },
+            { ...concept(43, '6.2', 21), title: 'PV mit Speicher und Wallbox' },
+          ],
+        },
+      ],
+    }
+    await openRecords(based, FAMILIES_COMPARISON)
+    expect(familyButton('6')).toHaveAccessibleName('Messkonzept 6 · Überschusseinspeisung, 3 records')
+
+    await search('speicher')
+    expect(shownRecords()).toEqual(['6.1', '6.2'])
+    expect(familyButton('6')).toHaveAccessibleName('Messkonzept 6 · Überschusseinspeisung, 2 records')
+    expect(familyButton('6')).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('keeps the chosen record\'s family open', async () => {
     await openRecords(FAMILIES, FAMILIES_COMPARISON)
-    await openFamily('2')
-    await userEvent.setup().click(screen.getByRole('button', { name: /Messkonzept 2\b/ }))
+    await openFamily('1')
+    await userEvent.setup().click(recordButton(/Messkonzept 1\.2\b/))
 
     // switching views remounts the list: the chosen record's family opens again
     await chooseOption('View', 'By LBS code')
     await chooseOption('View', 'Records')
-    expect(screen.getByRole('button', { name: /^Family 2,/ })).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('button', { name: /^Family 1,/ })).toHaveAttribute('aria-expanded', 'false')
-    expect(shownRecords()).toEqual(['2'])
+    expect(familyButton('1')).toHaveAttribute('aria-expanded', 'true')
+    expect(familyButton('11')).toHaveAttribute('aria-expanded', 'false')
+    expect(shownRecords()).toEqual(['1', '1.2', '2', '10', 'A-2'])
   })
 
   it('opens every family under a search or provenance filter', async () => {
-    await openRecords()
-    await chooseOperator(BERLIN)
-    expect(shownRecords()).toEqual([])
+    // FAMILIES with an inferred code on 1, 1.2 and 11.1, a stated one on 11
+    const inferred = { code: '9991000000017', provenance: 'inferred', condition: null }
+    const marked = {
+      operators: [
+        {
+          operator_id: BERLIN,
+          concepts: FAMILIES.operators[0].concepts.map((c) => ({
+            ...c,
+            lbs: ['1', '1.2', '11.1'].includes(c.number)
+              ? [inferred]
+              : c.number === '11'
+                ? [{ ...inferred, provenance: 'stated' }]
+                : [],
+          })),
+        },
+      ],
+    }
+    await openRecords(marked, FAMILIES_COMPARISON)
+    expect(shownRecords()).toEqual(['2', '10', 'A-2'])
 
     await search('synthetic')
+    expect(familyButtons()).toHaveLength(2)
     for (const button of familyButtons()) expect(button).toHaveAttribute('aria-expanded', 'true')
-    expect(shownRecords()).toEqual([B11.number, B21.number, B44.number])
+    expect(shownRecords()).toEqual(['1', '1.2', '2', '10', '11', '11.1', 'A-2'])
 
     await search('')
     await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Provenance' }), 'Inferred')
-    expect(shownRecords()).toEqual([B21.number])
+    // family 1 keeps two records (open); family 11 keeps one, listed directly
+    expect(familyButtons().map((b) => b.getAttribute('aria-label'))).toEqual(['Messkonzept 1 · Synthetic 1, 2 records'])
+    expect(familyButton('1')).toHaveAttribute('aria-expanded', 'true')
+    expect(shownRecords()).toEqual(['1', '1.2', '11.1'])
   })
 })
 
@@ -227,7 +306,7 @@ describe('the Catalogue page links (MKC-595)', () => {
     await openRecords(FAMILIES, FAMILIES_COMPARISON)
     await openFamily('11')
 
-    const row = screen.getByRole('button', { name: /Messkonzept 11\.1/ }).closest('li') as HTMLElement
+    const row = recordButton(/Messkonzept 11\.1/).closest('li') as HTMLElement
     const link = within(row).getByRole('link', { name: /^p\. 40\b/ })
     expect(link).toHaveAccessibleName("p. 40, operator's PDF")
     expect(link).toHaveTextContent('↗')
@@ -236,7 +315,7 @@ describe('the Catalogue page links (MKC-595)', () => {
     expect(link.closest('button')).toBeNull()
 
     // without an operator URL: the stored copy, through the API, at the page
-    const other = screen.getByRole('button', { name: /Messkonzept 11 / }).closest('li') as HTMLElement
+    const other = recordButton(/Messkonzept 11 /).closest('li') as HTMLElement
     const stored = within(other).getByRole('button', { name: "p. 39, stored PDF" })
     expect(stored.closest('button[aria-pressed]')).toBeNull()
     await userEvent.setup().click(stored)
