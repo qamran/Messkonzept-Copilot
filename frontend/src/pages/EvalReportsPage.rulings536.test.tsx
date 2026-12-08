@@ -1,9 +1,10 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { parseReport } from '@/lib/evalReports'
 import { EvalReportsPage } from '@/pages/EvalReportsPage'
 import { E1, E4, E6, text, type ReportFixture } from '@/test/evalReportFixtures'
+import { suiteRegion } from '@/test/evalReportsPage'
 
 // MKC-536 (#536): the coordinator's rulings that go further than the test agent's red tests
 // (development agent, red first). F-16-4: a report with no mode, or a null one, shows "Model mode
@@ -14,8 +15,10 @@ function show(...fixtures: ReportFixture[]) {
   render(<EvalReportsPage reports={fixtures.map((f) => parseReport(f.file, text(f)))} />)
 }
 
+// MKC-595.9: the suites are rows of a list and only the selected suite's report is shown, in
+// one detail region; `region` selects the suite's row first, then returns that region.
 function region(label: string): HTMLElement {
-  return screen.getByRole('region', { name: new RegExp(`^${label}\\b`, 'i') })
+  return suiteRegion(label)
 }
 
 function row(scope: HTMLElement, label: string): string {

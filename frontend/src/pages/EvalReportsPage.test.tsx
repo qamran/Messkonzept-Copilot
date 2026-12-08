@@ -1,8 +1,10 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ComponentType } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import { E1, E2, E3, E4, E5, E6, E9, text, type ReportFixture } from '@/test/evalReportFixtures'
+import { listedSuites, selectSuite, suiteRegion, suiteRow } from '@/test/evalReportsPage'
 
 // MKC-42 red tests (test agent), ruling F2. Pinned (handoff/lane-f.md, "Pinned interfaces
 // (MKC-42)"): `EvalReportsPage` from `@/pages/EvalReportsPage` takes `reports` (the parsed
@@ -36,8 +38,10 @@ async function show(...fixtures: ReportFixture[]) {
   render(<Page reports={fixtures.map((f) => parse(f.file, text(f)))} />)
 }
 
+// MKC-595.9: the suites are rows of a list and only the selected suite's report is shown, in
+// one detail region; `region` selects the suite's row first, then returns that region.
 function region(label: string): HTMLElement {
-  return screen.getByRole('region', { name: new RegExp(`^${label}\\b`, 'i') })
+  return suiteRegion(label)
 }
 
 // The suites ruling F2 names. E7 and E8 write reports too; whether the page lists them is a
@@ -134,7 +138,9 @@ describe('EvalReportsPage (MKC-42)', () => {
 
   it('leaves E9 out when it has no report', async () => {
     await show(E1)
-    expect(screen.queryByRole('region', { name: /^E9\b/i })).not.toBeInTheDocument()
+    // MKC-595.9: a suite is a row now; only the selected one has a region, so check the rows.
+    expect(suiteRow('e1')).not.toBeNull()
+    expect(suiteRow('e9')).toBeNull()
   })
 
   it('shows only the latest report of a suite', async () => {
@@ -149,5 +155,78 @@ describe('EvalReportsPage (MKC-42)', () => {
     expect(e1).not.toHaveTextContent('0.111111')
     expect(e1).not.toHaveTextContent(/30\.11\.2026/)
     expect(within(e1).getAllByText(/01\.12\.2026/).length).toBeGreaterThan(0)
+  })
+})
+
+// MKC-595.9: the list and detail layout of canvas B. The suites are rows on the left (the id,
+// the name, and the date and split or "No report yet"); the selected row is pressed and its
+// report shows in the detail region; a filter narrows the rows.
+describe('EvalReportsPage: list and detail (MKC-595.9)', () => {
+  it('opens on the first suite with a report and shows only that report', async () => {
+    await show(E4, E9)
+    expect(suiteRow('e4')).toHaveAttribute('aria-pressed', 'true')
+    expect(suiteRow('e1')).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('region', { name: /^E4\b/i })).toHaveTextContent(/items\s*3/)
+    expect(screen.queryByRole('region', { name: /^E9\b/i })).not.toBeInTheDocument()
+  })
+
+  it("shows a suite's report in the detail region when its row is selected", async () => {
+    await show(E1, E4)
+    const user = userEvent.setup()
+    await user.click(suiteRow('e4')!)
+    expect(suiteRow('e4')).toHaveAttribute('aria-pressed', 'true')
+    expect(suiteRow('e1')).toHaveAttribute('aria-pressed', 'false')
+    const e4 = screen.getByRole('region', { name: 'E4 · Harness vs simple loop' })
+    expect(e4).toHaveTextContent(/03\.12\.2026\s*20:28/)
+    expect(screen.queryByRole('region', { name: /^E1\b/i })).not.toBeInTheDocument()
+    // a second click keeps the selection
+    await user.click(suiteRow('e4')!)
+    expect(suiteRow('e4')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('shows the date and split of a suite with a report in its row, else "No report yet"', async () => {
+    await show(E1)
+    expect(suiteRow('e1')).toHaveTextContent(/E1\s*Extraction accuracy/)
+    expect(suiteRow('e1')).toHaveTextContent(/01\.12\.2026\s*22:33/)
+    expect(suiteRow('e1')).toHaveTextContent(/split test/)
+    expect(suiteRow('e2')).toHaveTextContent(/no report yet/i)
+    expect(suiteRow('gate')).toHaveTextContent(/Gate\s*Regression gate/)
+  })
+
+  it('shows an empty state for a suite without a report', async () => {
+    await show(E1)
+    selectSuite('e2')
+    const e2 = screen.getByRole('region', { name: /^E2\b/i })
+    expect(within(e2).getByRole('heading', { name: /no report yet/i })).toBeInTheDocument()
+    expect(e2).not.toHaveTextContent(/EUR|Split/)
+  })
+
+  it('narrows the rows with the filter and moves the selection to a shown row', async () => {
+    await show(E1, E4)
+    const user = userEvent.setup()
+    const filter = screen.getByRole('group', { name: /filter suites/i })
+    await user.click(within(filter).getByRole('radio', { name: 'With a report' }))
+    expect(listedSuites()).toEqual(['eval-e1', 'eval-e4'])
+    await user.click(within(filter).getByRole('radio', { name: 'No report yet' }))
+    expect(listedSuites()).toEqual(['eval-e2', 'eval-e3', 'eval-e5', 'eval-e6', 'eval-gate'])
+    // the selected suite left the list: the first row shown is selected
+    expect(suiteRow('e2')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('region', { name: /^E2\b/i })).toHaveTextContent(/no report yet/i)
+    await user.click(within(filter).getByRole('radio', { name: 'All' }))
+    expect(listedSuites()).toHaveLength(7)
+  })
+
+  it('says so when the filter leaves no suite', async () => {
+    const { Page } = await load()
+    render(<Page reports={[]} />)
+    const filter = screen.getByRole('group', { name: /filter suites/i })
+    await userEvent.setup().click(within(filter).getByRole('radio', { name: 'With a report' }))
+    expect(screen.getByText('No suite matches this filter.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: /^(E\d|Gate)\b/i })).not.toBeInTheDocument()
+  })
+
+  it('says how many suites have a committed report', async () => {
+    await show(E1, E4)
+    expect(screen.getByText('2 of 7 with a committed report')).toBeInTheDocument()
   })
 })
