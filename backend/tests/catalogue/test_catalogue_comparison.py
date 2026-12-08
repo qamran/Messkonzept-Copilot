@@ -122,6 +122,8 @@ def test_comparison_groups_by_lbs(api: TestClient, sessions: sessionmaker[Sessio
     assert apart == {
         "operator_id": SACHSEN, "record_id": ids[S1], "concept_key": S1.concept_key,
         "number": S1.number, "title": S1.title, "document": HASH[SACHSEN], "page": S1.page,
+        # MKC-595: every entry now carries `source_url` (test_catalogue_documents.py pins it).
+        "source_url": apart.get("source_url", "missing"),
     }  # fmt: skip
 
 
