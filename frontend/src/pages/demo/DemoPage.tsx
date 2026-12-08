@@ -43,6 +43,13 @@ function sharedPrefix(titles: string[]): string {
   return titles.every((title) => title.startsWith(prefix) && title.length > prefix.length) ? prefix : ''
 }
 
+/** The title without the shared prefix; a shortened label starts with a capital letter. */
+function chipLabel(title: string, prefix: string): string {
+  if (!prefix) return title
+  const rest = title.slice(prefix.length)
+  return rest.charAt(0).toUpperCase() + rest.slice(1)
+}
+
 interface Loaded {
   catalogue: Catalogue
   comparison: Comparison
@@ -143,7 +150,7 @@ function Examples({ list }: { list: DemoExample[] }) {
       <ChipGroup
         label="Start from an example site"
         name="demo-example"
-        options={list.map((x) => ({ value: x.id, label: x.title.slice(prefix.length) }))}
+        options={list.map((x) => ({ value: x.id, label: chipLabel(x.title, prefix) }))}
         value={example.id}
         onChange={setChosen}
       />
