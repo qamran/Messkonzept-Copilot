@@ -11,6 +11,8 @@ import { type Comparison, type CatalogueConcept, marker } from './catalogue'
 // and reads "provenance missing" for anything else (a missing, empty, unknown or mis-cased
 // value), never "(stated)" nor "(inferred)": like `LbsCodes` on the review page (MKC-393).
 // Through the catalogue page's per-operator list and the comparison table as well.
+// MKC-595.7: the lists mark codes with `LbsCode` (or its tag), which knows only stated and
+// inferred; an unknown provenance gets no such mark, so it never takes the stated style.
 
 const ODD: unknown[] = ['', 'Stated', 'INFERRED', 'printed', 'derived', undefined, null, 5]
 const DOC = 'a'.repeat(64)
@@ -51,6 +53,7 @@ describe('the catalogue lists show "provenance missing" (MKC-488 item 2)', () =>
     const item = screen.getByRole('listitem')
     expect(item).toHaveTextContent(/provenance missing/i)
     expect(item).not.toHaveTextContent(/\((stated|inferred)\)/i)
+    expect(item.querySelector('[data-provenance]')).toBeNull()
   })
 
   it('the comparison table', () => {
@@ -70,5 +73,6 @@ describe('the catalogue lists show "provenance missing" (MKC-488 item 2)', () =>
     const cell = screen.getByRole('table')
     expect(cell).toHaveTextContent(/provenance missing/i)
     expect(cell).not.toHaveTextContent(/\((stated|inferred)\)/i)
+    expect(cell.querySelector('[data-provenance]')).toBeNull()
   })
 })

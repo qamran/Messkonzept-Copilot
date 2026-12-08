@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch } from '@/lib/api'
+import { chooseOption } from '@/test/chooseOption'
 
 import { CataloguePage } from './CataloguePage'
 import {
@@ -40,6 +41,10 @@ import {
 // - one operator alone: no other operator's column, no error;
 // - a failed call: an alert, and no table.
 // Columns and rows come from the data: no pairing and no operator is hard-coded.
+// MKC-595.7: the regions per operator moved to the "Records" view (the page opens on "By LBS
+// code"), so the tests that read them choose "Records" first. Each code's mark is an `LbsCode`
+// (or its tag in a comparison cell) with `data-provenance`, as in Review and Advisor; the
+// "(stated)"/"(inferred)" text stays for screen readers.
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
 
@@ -87,6 +92,11 @@ function item(container: HTMLElement, number: string): HTMLElement {
   return items[0]
 }
 
+/** MKC-595.7: the provenance of each code mark (`LbsCode` or its tag) inside `container`. */
+function provenances(container: HTMLElement): string[] {
+  return [...container.querySelectorAll('[data-provenance]')].map((el) => el.getAttribute('data-provenance') ?? '')
+}
+
 describe('CataloguePage (MKC-41)', () => {
   it('shows a heading and the comparison table with a column per operator', async () => {
     serve(CATALOGUE, COMPARISON)
@@ -126,10 +136,12 @@ describe('CataloguePage (MKC-41)', () => {
     for (const li of stated) {
       expect(li).toHaveTextContent('(stated)')
       expect(li.textContent).not.toContain('(inferred)')
+      expect(provenances(li)).toEqual(['stated'])
     }
     for (const li of inferred) {
       expect(li).toHaveTextContent('(inferred)')
       expect(li.textContent).not.toContain('(stated)')
+      expect(provenances(li)).toEqual(['inferred'])
     }
   })
 
@@ -138,14 +150,20 @@ describe('CataloguePage (MKC-41)', () => {
     await table()
 
     // 3-5 and 2.1 carry only inferred codes; Berlin's list also holds 1.1, stated on 2.1's code.
-    const inferredOnly = screen
-      .getAllByRole('listitem')
-      .filter((li) => [S35, B21].some((c) => (li.textContent ?? '').includes(`Messkonzept ${c.number}`)))
-    expect(inferredOnly.length).toBeGreaterThanOrEqual(2)
-    for (const li of inferredOnly) {
-      const text = li.textContent ?? ''
-      expect(text).not.toContain('(stated)')
-      if (/\d{13}/.test(text)) expect(text).toContain('(inferred)')
+    // MKC-595.7: both views, the comparison first, then the records per operator.
+    for (const view of ['By LBS code', 'Records']) {
+      await chooseOption('View', view)
+      const inferredOnly = screen
+        .getAllByRole('listitem')
+        .filter((li) => [S35, B21].some((c) => (li.textContent ?? '').includes(`Messkonzept ${c.number}`)))
+      expect(inferredOnly.length).toBeGreaterThanOrEqual(2)
+      for (const li of inferredOnly) {
+        const text = li.textContent ?? ''
+        expect(text).not.toContain('(stated)')
+        expect(provenances(li)).not.toContain('stated')
+        if (/\d{13}/.test(text)) expect(text).toContain('(inferred)')
+        if (/\d{13}/.test(text)) expect(provenances(li)).toContain('inferred')
+      }
     }
   })
 
@@ -171,6 +189,7 @@ describe('CataloguePage (MKC-41)', () => {
   it('shows the approved concepts per operator', async () => {
     serve(CATALOGUE, COMPARISON)
     await table()
+    await chooseOption('View', 'Records')
 
     const berlin = screen.getByRole('region', { name: /berlin/i })
     const sachsen = screen.getByRole('region', { name: /sachsen/i })
