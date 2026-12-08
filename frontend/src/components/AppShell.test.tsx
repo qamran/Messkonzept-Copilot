@@ -42,8 +42,6 @@ const NAV = [
   ['Home', '/'],
   ['Catalogue', '/catalogue'],
   ['Advisor', '/advisor'],
-  ['Review', '/review'],
-  ['Runs', '/runs'],
 ] as const
 
 describe('AppShell', () => {
@@ -75,14 +73,18 @@ describe('AppShell', () => {
     expect(within(screen.getByRole('navigation', { name: 'Main' })).queryAllByRole('link')).toEqual([])
   })
 
-  it('links Home, Catalogue, Advisor, Review and Runs in the main navigation (MKC-595.3)', () => {
+  // Changed (the user, 08.12.2026): Review and Runs are admin pages and moved into the Admin
+  // menu, so the main navigation holds Home, Catalogue and Advisor only.
+  it('links Home, Catalogue and Advisor in the main navigation, not Review or Runs', () => {
     signedIn(true)
     renderAt()
 
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    for (const [name, href] of NAV) {
-      expect(within(nav).getByRole('link', { name })).toHaveAttribute('href', href)
-    }
+    expect(within(nav).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual(
+      NAV.map(([name, href]) => [name, href]),
+    )
+    expect(within(nav).queryByRole('link', { name: 'Review' })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'Runs' })).not.toBeInTheDocument()
   })
 
   it('marks only the current page as current (MKC-595.3)', () => {

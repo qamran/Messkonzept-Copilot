@@ -1,5 +1,6 @@
 import { useUser } from '@clerk/react'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -64,9 +65,11 @@ describe('the /runs route (MKC-40)', () => {
     expect(vi.mocked(apiFetch).mock.calls.filter(([p]) => String(p).startsWith('/api/runs'))).toHaveLength(0)
   })
 
-  it('has a navigation link to the runs page', () => {
+  it('has a navigation link to the runs page', async () => {
     signIn('admin')
     renderAt('/admin')
+    // The user, 08.12.2026: Runs moved into the admin-only Admin menu of the navigation.
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Admin' }))
     // MKC-595.10: the Admin page itself now links to the admin areas, so the link is looked up in the main navigation.
     expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /^runs$/i })).toHaveAttribute('href', '/runs')
   })

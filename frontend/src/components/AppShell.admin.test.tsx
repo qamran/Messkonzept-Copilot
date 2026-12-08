@@ -97,7 +97,8 @@ describe('the Admin menu (MKC-595.3)', () => {
     expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument()
   })
 
-  it('lists the four admin pages for an admin, opened by a button', async () => {
+  // Changed (the user, 08.12.2026): Review and Runs moved from the main navigation into the menu.
+  it('lists the six admin pages for an admin, opened by a button', async () => {
     signIn('admin')
     answer()
     renderAt()
@@ -114,6 +115,8 @@ describe('the Admin menu (MKC-595.3)', () => {
     expect(menu).not.toBeNull()
     const links = within(menu!).getAllByRole('link')
     expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Review', '/review'],
+      ['Runs', '/runs'],
       ['Eval sets', '/eval/sets'],
       ['Eval reports', '/eval/reports'],
       ['Advisor rules', '/advisor/rules'],
