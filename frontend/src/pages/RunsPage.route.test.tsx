@@ -1,5 +1,5 @@
 import { useUser } from '@clerk/react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -67,6 +67,7 @@ describe('the /runs route (MKC-40)', () => {
   it('has a navigation link to the runs page', () => {
     signIn('admin')
     renderAt('/admin')
-    expect(screen.getByRole('link', { name: /^runs$/i })).toHaveAttribute('href', '/runs')
+    // MKC-595.10: the Admin page itself now links to the admin areas, so the link is looked up in the main navigation.
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /^runs$/i })).toHaveAttribute('href', '/runs')
   })
 })

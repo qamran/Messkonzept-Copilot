@@ -1,5 +1,5 @@
 import { useUser } from '@clerk/react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
@@ -70,6 +70,7 @@ describe('the /eval/sets route (MKC-355)', () => {
     renderAt('/admin')
     // MKC-595.3: the admin pages sit in the admin-only Admin menu of the navigation.
     await userEvent.setup().click(screen.getByRole('button', { name: 'Admin' }))
-    expect(screen.getByRole('link', { name: /^eval sets$/i })).toHaveAttribute('href', '/eval/sets')
+    // MKC-595.10: the Admin page itself now links to the admin areas, so the link is looked up in the main navigation.
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /^eval sets$/i })).toHaveAttribute('href', '/eval/sets')
   })
 })

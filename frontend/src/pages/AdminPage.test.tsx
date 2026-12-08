@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch } from '@/lib/api'
@@ -19,10 +20,19 @@ function answerMe(me: Response) {
 
 afterEach(() => vi.resetAllMocks())
 
+// MKC-595.10: the page now links to the admin areas with router links, so it renders in a router.
+function renderPage() {
+  return render(
+    <MemoryRouter>
+      <AdminPage />
+    </MemoryRouter>,
+  )
+}
+
 describe('AdminPage: what the backend sees (moved from HomePage)', () => {
   it('shows what the backend says about a signed-in user', async () => {
     answerMe(Response.json({ id: 'user_1', role: 'admin', is_admin: true }))
-    render(<AdminPage />)
+    renderPage()
     expect(await screen.findByText('user_1')).toBeInTheDocument()
     expect(screen.getByText('admin')).toBeInTheDocument()
     expect(apiFetch).toHaveBeenCalledWith('/api/me')
@@ -30,14 +40,32 @@ describe('AdminPage: what the backend sees (moved from HomePage)', () => {
 
   it('shows the backend status when the call fails', async () => {
     answerMe(new Response('', { status: 401 }))
-    render(<AdminPage />)
+    renderPage()
     expect(await screen.findByText(/Backend answered 401/)).toBeInTheDocument()
   })
 
   it('keeps the admin check', async () => {
     answerMe(Response.json({ id: 'user_1', role: 'admin', is_admin: true }))
-    render(<AdminPage />)
+    renderPage()
     expect(await screen.findByText('Backend admin check passed')).toBeInTheDocument()
     expect(screen.getByText('Signed in: what the backend sees')).toBeInTheDocument()
+  })
+})
+
+describe('AdminPage: links to the admin areas (MKC-595.10)', () => {
+  it('keeps the identity card and links to every admin area', async () => {
+    answerMe(Response.json({ id: 'user_1', role: 'admin', is_admin: true }))
+    renderPage()
+    expect(await screen.findByText('user_1')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Signed in: what the backend sees' })).toBeInTheDocument()
+
+    const areas = within(screen.getByRole('region', { name: 'Admin pages' }))
+    expect(areas.getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Review', '/review'],
+      ['Runs', '/runs'],
+      ['Advisor rules', '/advisor/rules'],
+      ['Eval sets', '/eval/sets'],
+      ['Eval reports', '/eval/reports'],
+    ])
   })
 })
