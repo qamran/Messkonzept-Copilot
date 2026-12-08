@@ -19,9 +19,11 @@ from mkc.advisor.explain import Recommendation
 from mkc.eval.e3_sets import Scenario
 from mkc.extraction.diagram import prompts_dir
 from mkc.models.client import ModelClient
+from mkc.models.prompt_catalog import INSTRUCTION, SYSTEM, ResolvedPrompt
 from mkc.models.types import Message, ModelConfigError, ModelError
 
 PROMPT_VERSION = "e3_judge.v1"
+PROMPT_ID = "e3_judge"
 
 RUBRIC = ("faithfulness", "completeness", "honesty", "clarity")
 """The criteria, each a 1 to 5 score in `Judgement`; the prompt file defines them."""
@@ -63,8 +65,14 @@ def _data(tag: str, value: object) -> str:
     return f"<{tag}>" + body.replace("<", "\\u003c").replace(">", "\\u003e") + f"</{tag}>"
 
 
-def build_messages(scenario: Scenario, recommendation: Recommendation) -> list[Message]:
-    system, instruction = load_prompt()
+def build_messages(
+    scenario: Scenario, recommendation: Recommendation, prompt: ResolvedPrompt | None = None
+) -> list[Message]:
+    """`prompt` is the client's resolved prompt (MKC-595.14); the file's when None."""
+    if prompt is None:
+        system, instruction = load_prompt()
+    else:
+        system, instruction = prompt.part(SYSTEM), prompt.part(INSTRUCTION)
     facts = scenario.facts.model_dump(mode="json", exclude={"flagged", "unchecked"})
     user = "\n\n".join(
         [
@@ -80,7 +88,9 @@ def build_messages(scenario: Scenario, recommendation: Recommendation) -> list[M
 def judge(client: ModelClient, scenario: Scenario, recommendation: Recommendation) -> Judgement:
     """Score one recommendation's explanation; `ModelError` when the call fails or the reply
     is no valid `Judgement`."""
-    reply = client.chat_structured("e3_judge", build_messages(scenario, recommendation), Judgement)
+    prompt = client.prompt(PROMPT_ID)
+    messages = build_messages(scenario, recommendation, prompt)
+    reply = client.chat_structured("e3_judge", messages, Judgement, prompt_version=prompt.version)
     try:
         return Judgement.model_validate(reply.parsed)
     except ValidationError as error:

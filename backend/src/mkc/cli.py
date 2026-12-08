@@ -619,6 +619,10 @@ def eval_e3(
         mode=settings.model_mode,
         models=sorted({t.model_id for t in traces}),
         spend_eur=str(spend) if judge is not None else None,
+        # MKC-595.14: the versions the judge calls sent (a stored override's `e3_judge.db<n>`)
+        prompt_versions=sorted({t.prompt_version for t in traces if t.prompt_version})
+        if traces
+        else None,
     )
     json_path, md_path = write_report(report, out, now=datetime.now())
     typer.echo(f"e3 on {split.value}: {json_path} and {md_path}")

@@ -260,16 +260,25 @@ def _case_row(case: Case) -> dict[str, Any]:
 
 
 def e3_report(
-    result: E3Result, *, mode: str, models: Sequence[str] = (), spend_eur: str | None = None
+    result: E3Result,
+    *,
+    mode: str,
+    models: Sequence[str] = (),
+    spend_eur: str | None = None,
+    prompt_versions: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """The report for `write_report` and `regressions` (JSON-serialisable). `models` and
-    `spend_eur` are the judge's (the advisor makes no model call)."""
+    `spend_eur` are the judge's (the advisor makes no model call). `prompt_versions` are the
+    judge calls' resolved versions (MKC-595.14: a stored override's `e3_judge.db<n>`), written
+    as given; None keeps the file version."""
+    if prompt_versions is None:
+        prompt_versions = [PROMPT_VERSION] if result.judged else []
     return {
         "suite": "e3",
         "split": result.split,
         "mode": mode,
         "models": list(models),
-        "prompt_versions": [PROMPT_VERSION] if result.judged else [],
+        "prompt_versions": list(prompt_versions),
         "spend_eur": spend_eur,
         "set_sizes": {operator: m["scenarios"] for operator, m in result.metrics.items()},
         "metrics": result.metrics,
