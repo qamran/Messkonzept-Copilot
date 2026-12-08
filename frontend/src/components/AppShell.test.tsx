@@ -1,18 +1,32 @@
+import { useUser } from '@clerk/react'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AppShell } from './AppShell'
 
 vi.mock('@clerk/react', () => ({
   // MKC-595.3: the shell reads the role (the Admin menu and the open-work strip are admin only).
-  useUser: () => ({ isLoaded: true, isSignedIn: false, user: null }),
+  // MKC-595.12: signed out by default; the navigation tests sign in (item 2).
+  useUser: vi.fn(),
   getToken: async () => null,
   Show: ({ when, children }: { when: string; children: React.ReactNode }) =>
     when === 'signed-out' ? children : null,
   SignInButton: ({ children }: { children: React.ReactNode }) => children,
   UserButton: () => null,
 }))
+
+type UserState = ReturnType<typeof useUser>
+
+function signedIn(yes: boolean) {
+  vi.mocked(useUser).mockReturnValue(
+    (yes
+      ? { isLoaded: true, isSignedIn: true, user: { publicMetadata: {} } }
+      : { isLoaded: true, isSignedIn: false, user: null }) as unknown as UserState,
+  )
+}
+
+beforeEach(() => signedIn(false))
 
 function renderAt(path = '/') {
   return render(
@@ -41,7 +55,28 @@ describe('AppShell', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   })
 
+  // MKC-595.12 (the user's browser check, item 2): signed out, the top bar shows only "Public
+  // demo" and "Sign in", as on canvas B's public top bar. Changed: these navigation tests now sign
+  // in first, because the five page links are for signed-in users only.
+  it('shows only the public demo in the navigation when signed out (MKC-595.12)', () => {
+    renderAt('/demo')
+
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Public demo', '/demo'],
+    ])
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('shows no page links while the session is still loading (MKC-595.12)', () => {
+    vi.mocked(useUser).mockReturnValue({ isLoaded: false, isSignedIn: undefined, user: undefined } as unknown as UserState)
+    renderAt()
+
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).queryAllByRole('link')).toEqual([])
+  })
+
   it('links Home, Catalogue, Advisor, Review and Runs in the main navigation (MKC-595.3)', () => {
+    signedIn(true)
     renderAt()
 
     const nav = screen.getByRole('navigation', { name: 'Main' })
@@ -51,6 +86,7 @@ describe('AppShell', () => {
   })
 
   it('marks only the current page as current (MKC-595.3)', () => {
+    signedIn(true)
     renderAt('/catalogue')
 
     const nav = screen.getByRole('navigation', { name: 'Main' })
@@ -61,6 +97,7 @@ describe('AppShell', () => {
   })
 
   it('does not mark Home on another page, nor Advisor on the advisor rules (MKC-595.3)', () => {
+    signedIn(true)
     renderAt('/advisor/rules')
 
     const nav = screen.getByRole('navigation', { name: 'Main' })

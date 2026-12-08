@@ -55,10 +55,12 @@ describe('AppShell public top bar (MKC-595.11)', () => {
     expect(strip()).toBeNull()
   })
 
+  // MKC-595.12 (item 2): changed, signed out the navigation holds only the public demo link.
   it('keeps the navigation and the sign-in button on the demo', () => {
     renderAt('/demo')
 
-    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Home' })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Public demo' })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('link', { name: 'Home' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   })
 })

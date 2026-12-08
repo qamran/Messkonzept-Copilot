@@ -31,6 +31,14 @@ const RUNS = [
   { id: 2, state: 'done' },
   { id: 3, state: 'running' },
 ]
+// MKC-595.12 (item 24): the strip counts the advisor rules that need review, from the same
+// `/api/advisor/rules` Home reads.
+const RULES = [
+  { id: 'a', status: 'needs_review' },
+  { id: 'b', status: 'needs_review' },
+  { id: 'c', status: 'human_verified' },
+  { id: 'd', status: 'derived' },
+]
 
 function signIn(role?: string) {
   vi.mocked(useUser).mockReturnValue({
@@ -40,17 +48,19 @@ function signIn(role?: string) {
   } as unknown as UserState)
 }
 
-function answer({ queueFails = false, runsFails = false } = {}) {
+function answer({ queueFails = false, runsFails = false, rulesFails = false } = {}) {
   vi.mocked(apiFetch).mockImplementation(async (path: string) => {
     if (path === '/api/review/queue') {
       return queueFails ? new Response('{}', { status: 500 }) : Response.json(QUEUE)
     }
     if (path === '/api/runs') return runsFails ? new Response('{}', { status: 503 }) : Response.json(RUNS)
+    if (path === '/api/advisor/rules') return rulesFails ? new Response('{}', { status: 500 }) : Response.json(RULES)
     return Response.json({})
   })
 }
 
-function renderAt(path = '/') {
+// MKC-595.12 (item 25): changed from '/' to '/catalogue', because the strip is hidden on Home.
+function renderAt(path = '/catalogue') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AppShell>
@@ -64,7 +74,7 @@ function shellCalls(): string[] {
   return vi
     .mocked(apiFetch)
     .mock.calls.map(([p]) => String(p))
-    .filter((p) => p.startsWith('/api/review') || p.startsWith('/api/runs'))
+    .filter((p) => p.startsWith('/api/review') || p.startsWith('/api/runs') || p.startsWith('/api/advisor'))
 }
 
 afterEach(() => vi.resetAllMocks())
@@ -169,6 +179,39 @@ describe('the open-work strip (MKC-595.3)', () => {
     vi.mocked(useUser).mockReturnValue({ isLoaded: true, isSignedIn: false, user: null } as unknown as UserState)
     answer()
     renderAt()
+
+    await screen.findByText('page link')
+    expect(screen.queryByRole('region', { name: 'Open work' })).not.toBeInTheDocument()
+    expect(shellCalls()).toEqual([])
+  })
+
+  it('counts the advisor rules that need review, linked to the rule table (MKC-595.12)', async () => {
+    signIn('admin')
+    answer()
+    renderAt()
+
+    const strip = await screen.findByRole('region', { name: 'Open work' })
+    expect(await within(strip).findByRole('link', { name: /2 rules to review/i })).toHaveAttribute(
+      'href',
+      '/advisor/rules',
+    )
+  })
+
+  it('hides the rules cell when the rules fail and keeps the others (MKC-595.12)', async () => {
+    signIn('admin')
+    answer({ rulesFails: true })
+    renderAt()
+
+    const strip = await screen.findByRole('region', { name: 'Open work' })
+    expect(await within(strip).findByRole('link', { name: /3 drafts awaiting review/i })).toBeInTheDocument()
+    expect(await within(strip).findByRole('link', { name: /1 stopped run\b/i })).toBeInTheDocument()
+    expect(within(strip).queryByRole('link', { name: /rules? to review/i })).not.toBeInTheDocument()
+  })
+
+  it('is absent on Home, which shows the same work, and the shell asks the backend nothing (MKC-595.12)', async () => {
+    signIn('admin')
+    answer()
+    renderAt('/')
 
     await screen.findByText('page link')
     expect(screen.queryByRole('region', { name: 'Open work' })).not.toBeInTheDocument()
