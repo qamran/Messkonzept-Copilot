@@ -58,9 +58,9 @@ def user() -> dict[str, str]:
     return {"Authorization": f"Bearer {_token('', 'user_plain')}"}
 
 
-def migrate(url: URL) -> None:
-    """Upgrade the test database to head and empty the store's table (if it exists)."""
-    command.upgrade(Config(str(ALEMBIC_INI)), "head")
+def empty(url: URL) -> None:
+    """Empty the store's table (if it exists) and `run_log`: the database lives for the whole
+    test session, so no override or spend row may reach a later test."""
     engine = create_engine(url)
     with engine.begin() as conn:
         if conn.execute(text(f"select to_regclass('{TABLE}')")).scalar() is not None:
@@ -69,13 +69,23 @@ def migrate(url: URL) -> None:
     engine.dispose()
 
 
+def migrate(url: URL) -> None:
+    """Upgrade the test database to head and empty the store's table and `run_log`."""
+    command.upgrade(Config(str(ALEMBIC_INI)), "head")
+    empty(url)
+
+
 @pytest.fixture
 def api(database_env: URL) -> Iterator[TestClient]:
-    """The app over the test database, the store empty: every role on its file default."""
+    """The app over the test database, the store empty: every role on its file default.
+    Emptied again afterwards."""
     migrate(database_env)
     settings = Settings(clerk_issuer=ISSUER, clerk_authorized_parties=[ORIGIN])
     app = create_app(settings, key_resolver=lambda _t: KEY.public_key())
-    yield TestClient(app)
+    try:
+        yield TestClient(app)
+    finally:
+        empty(database_env)
 
 
 def rows(url: URL) -> list[tuple[Any, ...]]:

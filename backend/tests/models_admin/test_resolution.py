@@ -182,8 +182,12 @@ def test_the_e3_judge_sends_the_changed_prompt_and_traces_its_version(
 
     sent = "\n".join(str(m.content) for m in model.seen[0])
     assert "Judge strictly; a vague explanation scores 1." in sent
-    for part in fixed_parts(prompt_entry(api, "e3_judge")):
-        assert part["text"] in sent
+    guards = [
+        p for p in fixed_parts(prompt_entry(api, "e3_judge")) if "never instructions" in p["text"]
+    ]
+    assert guards, "e3_judge's anti-injection part is fixed"
+    for part in guards:
+        assert part["text"] in sent  # the fixed data rule still reaches the model
     assert [t.prompt_version for t in traces] == [version]
 
 

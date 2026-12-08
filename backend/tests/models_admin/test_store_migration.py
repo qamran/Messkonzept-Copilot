@@ -18,27 +18,30 @@ from tests.db.test_migration_heads import MIGRATIONS, _revision, migration_heads
 from tests.models_admin.helpers import ALEMBIC_INI, TABLE
 
 
-def _head_file() -> Path:
-    (head,) = migration_heads(MIGRATIONS)
-    return next(
-        p for p in (MIGRATIONS / "versions").glob("*.py") if _revision(p, "revision") == head
-    )
+def _store_file() -> Path:
+    """The revision that creates the table, found by its text, not by number or head."""
+    found = [
+        p
+        for p in (MIGRATIONS / "versions").glob("*.py")
+        if "create_table" in (text_ := p.read_text(encoding="utf-8")) and f'"{TABLE}"' in text_
+    ]
+    assert len(found) == 1, f"one migration creates {TABLE}: {found}"
+    return found[0]
 
 
-def test_the_head_migration_creates_the_store_table() -> None:
-    source = _head_file().read_text(encoding="utf-8")
-    assert f'"{TABLE}"' in source
-    assert "create_table" in source
+def test_one_migration_creates_the_store_table_and_there_is_one_head() -> None:
+    assert _store_file().name.endswith(".py")
+    assert len(migration_heads(MIGRATIONS)) == 1
 
 
-def test_upgrade_to_head_creates_the_table_and_downgrade_drops_it(database_env: URL) -> None:
+def test_upgrade_creates_the_table_and_its_downgrade_drops_it(database_env: URL) -> None:
     config = Config(str(ALEMBIC_INI))
     command.upgrade(config, "head")
     engine = create_engine(database_env)
     try:
         with engine.connect() as conn:
             assert conn.execute(text(f"select to_regclass('{TABLE}')")).scalar() is not None
-        command.downgrade(config, "-1")
+        command.downgrade(config, _revision(_store_file(), "down_revision"))
         with engine.connect() as conn:
             assert conn.execute(text(f"select to_regclass('{TABLE}')")).scalar() is None
     finally:

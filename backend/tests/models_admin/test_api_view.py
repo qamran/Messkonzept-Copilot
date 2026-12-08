@@ -33,6 +33,7 @@ Pinned interface (test agent):
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
@@ -220,5 +221,7 @@ def test_the_spend_so_far_against_the_budget(api: TestClient, database_env: URL)
 
     assert float(spend["runs_eur"]) == 1.75
     assert float(spend["budget_eur"]) == 30.0
-    assert float(spend["total_eur"]) == float(spend["runs_eur"]) + float(spend["evals_eur"])
+    assert float(spend["total_eur"]) == pytest.approx(
+        float(spend["runs_eur"]) + float(spend["evals_eur"])
+    )
     assert float(spend["evals_eur"]) >= 0
