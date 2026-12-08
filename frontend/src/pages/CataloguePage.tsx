@@ -13,6 +13,7 @@ import {
   type ProvenanceFilter,
 } from '@/components/catalogue/filter'
 import { OperatorConcepts } from '@/components/catalogue/OperatorConcepts'
+import { SourceLink } from '@/components/catalogue/SourceLink'
 import { Button } from '@/components/ui/button'
 import { OptionGroup } from '@/components/ui/option-group'
 import { Panel } from '@/components/ui/panel'
@@ -27,6 +28,8 @@ import { isAdmin } from '@/lib/roles'
 // "Revise record" for admins (a link to the record in Review, where revising lives).
 // MKC-595.12 (the user's browser check, item 9): the record detail stays in view while the list
 // scrolls, from the width the two columns start at (md); a tall detail scrolls inside itself.
+// MKC-595 (the user, 08.12.2026): the detail opens the source document at the record's page
+// (`SourceLink`: the operator's PDF, else the stored copy) instead of showing the bare hash.
 
 interface Loaded {
   catalogue: Catalogue
@@ -108,8 +111,10 @@ function RecordDetail({ operator, concept, admin }: { operator: string; concept:
           {operator},{' '}
           <span className="border border-control bg-raise px-1.5 font-mono text-xs font-medium whitespace-nowrap text-foreground">
             page {concept.page}
-          </span>{' '}
-          (document <span title={concept.document}>{concept.document.slice(0, 12)}…</span>)
+          </span>
+        </p>
+        <p>
+          <SourceLink document={concept.document} page={concept.page} sourceUrl={concept.source_url} />
         </p>
       </div>
       {concept.lbs.length > 0 ? (

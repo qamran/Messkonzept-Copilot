@@ -1,6 +1,7 @@
 import { useId } from 'react'
 
 import { RECOMMENDATION_STATUS } from '@/components/advisor/recommendationStatus'
+import { SourceLink } from '@/components/catalogue/SourceLink'
 import { LbsCode } from '@/components/ui/lbs-code'
 import { Panel } from '@/components/ui/panel'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -143,9 +144,7 @@ export function RecommendationCard({ recommendation: rec }: { recommendation: Re
               <li key={citation.record_key}>
                 {rec.operator_id}, Messkonzept {citation.number},{' '}
                 <span className={PAGE_TAG}>page {citation.page}</span>{' '}
-                <span className="text-muted-foreground">
-                  (document <span title={citation.document}>{citation.document.slice(0, 12)}…</span>)
-                </span>
+                <SourceLink document={citation.document} page={citation.page} sourceUrl={citation.source_url} />
               </li>
             ))}
           </ul>

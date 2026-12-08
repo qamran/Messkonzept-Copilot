@@ -4,6 +4,7 @@ import { RECOMMENDATION_STATUS } from '@/components/advisor/recommendationStatus
 import { CodeMark } from '@/components/catalogue/CodeMark'
 import { ComparisonTable } from '@/components/catalogue/ComparisonTable'
 import { OperatorConcepts } from '@/components/catalogue/OperatorConcepts'
+import { SourceLink } from '@/components/catalogue/SourceLink'
 import { ChipGroup } from '@/components/ui/chip-group'
 import { Panel } from '@/components/ui/panel'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -22,6 +23,9 @@ import {
 // MKC-595.11 (direction B): each part is a Panel; the examples are chips, one example shown at a
 // time; each code an `LbsCode` (through `CodeMark`, which keeps "(stated|inferred)" for screen
 // readers) and each citation's page a mono tag.
+// MKC-595: a citation with the operator's URL links that PDF at its page (`SourceLink`); the
+// stored copy is never offered here (it needs a signed-in user, and this page never uses
+// `apiFetch`).
 
 const STEPS: { name: string; text: string }[] = [
   { name: 'Fetch', text: "The operator's Messkonzept PDF is fetched from an allow-listed address." },
@@ -95,6 +99,9 @@ function Concept({
           <span className="border border-control bg-raise px-1.5 font-mono text-xs font-medium whitespace-nowrap text-foreground">
             page {citation.page}
           </span>
+        )}
+        {citation && (
+          <SourceLink document={citation.document} page={citation.page} sourceUrl={citation.source_url} stored={false} />
         )}
       </span>
       {note && <span className="block font-mono text-xs text-signal-ink">{note}</span>}
