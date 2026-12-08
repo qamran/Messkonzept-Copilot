@@ -249,11 +249,14 @@ def extract_facts(
     stripped = text.strip()
     if not stripped:
         raise EmptyInputError("the site description is empty")
+    prompt = client.prompt(PROMPT_ID)  # the stored edit, else SYSTEM_PROMPT (MKC-595.14)
     messages = [
-        Message(role="system", content=SYSTEM_PROMPT),
+        Message(role="system", content=prompt.text),
         Message(role="user", content=_as_data(stripped)),
     ]
-    reply = client.chat_structured("facts", messages, FactsExtraction)
+    reply = client.chat_structured(
+        "facts", messages, FactsExtraction, prompt_version=prompt.version
+    )
     extraction = FactsExtraction.model_validate(reply.parsed)
     facts = to_site_facts(extraction, operator_id)
     if decisions is None:

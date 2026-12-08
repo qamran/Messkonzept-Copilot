@@ -18,13 +18,14 @@ from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from mkc.extraction.diagram import Prompt, _data, load_prompt
+from mkc.extraction.diagram import Prompt, _data, load_prompt, resolve
 from mkc.extraction.draft import MesskonzeptDraft
 from mkc.models.client import ModelClient, TraceScope
 from mkc.models.types import Message, Role
 from mkc.reference.lbs import LbsStructure
 
 PROMPT_VERSION = "infer_lbs.v1"
+PROMPT_ID = "infer_lbs"
 ROLE: Role = "infer_lbs"
 DRAFT_KEYS = ("number", "title", "applications", "meters", "components", "footnotes")
 OBJECT_KEYS = ("objekt", "funktion", "richtung", "ebene", "anzahl")
@@ -95,12 +96,13 @@ def infer_lbs(
     charge: Callable[[float], None],
 ) -> tuple[list[LbsCandidate], list[dict[str, Any]]]:
     """The candidates with their rationales, and the warnings of the call."""
-    prompt = load_prompt(PROMPT_VERSION)
+    load_prompt(PROMPT_VERSION)  # the file must be readable, as before MKC-595.14
+    prompt = resolve(client, PROMPT_ID)
     codes = [s.code for s in structures]
     sent = [Message(role="system", content=prompt.system),
             Message(role="user", content=user_text(prompt, draft, structures))]  # fmt: skip
     for attempt in range(2):
-        reply = client.chat(ROLE, sent, scope=scope)
+        reply = client.chat(ROLE, sent, scope=scope, prompt_version=prompt.version)
         charge(reply.usage.cost_eur)
         try:
             written = parse_reply(reply.text, codes)

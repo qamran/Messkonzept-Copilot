@@ -237,10 +237,16 @@ def check_concepts(
         image = Image(
             media_type="image/png", data=render_region(pdf, region.page, region.bbox, dpi).png
         )
+        prompt = client.prompt(PROMPT_ID)  # the stored edit of TASK, else the constants
+        user = f"{prompt.part('Task')}\n\n{prompt.part('Schema')}"
         reply = client.vision(
             "extract_vision",
-            [Message(role="system", content=SYSTEM), Message(role="user", content=INSTRUCTION)],
+            [
+                Message(role="system", content=prompt.part("System")),
+                Message(role="user", content=user),
+            ],
             [image],
+            prompt_version=prompt.version,
         )
         read = parse_reply(reply.text)
         verdict = UNREADABLE if read is None else compare(entry, read)

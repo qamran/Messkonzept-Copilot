@@ -26,6 +26,7 @@ from typing import Any, cast
 from mkc.extraction import infer, validate
 from mkc.extraction.draft import MesskonzeptDraft
 from mkc.models.client import ModelClient, TraceScope
+from mkc.models.prompt_catalog import ResolvedPrompt
 from mkc.models.types import Message, ModelReply, Role
 from mkc.reference.lbs import load_lbs
 
@@ -129,10 +130,18 @@ class _Recording:
     models: list[str] = field(default_factory=list)
     spend: Decimal = Decimal(0)
 
+    def prompt(self, prompt_id: str) -> ResolvedPrompt:
+        return self.client.prompt(prompt_id)
+
     def chat(
-        self, role: Role, messages: Sequence[Message], *, scope: TraceScope | None = None
+        self,
+        role: Role,
+        messages: Sequence[Message],
+        *,
+        scope: TraceScope | None = None,
+        prompt_version: str | None = None,
     ) -> ModelReply:
-        reply = self.client.chat(role, messages, scope=scope)
+        reply = self.client.chat(role, messages, scope=scope, prompt_version=prompt_version)
         if reply.model_id not in self.models:
             self.models.append(reply.model_id)
         self.spend += Decimal(str(reply.usage.cost_eur)).quantize(Decimal("0.000001"))
@@ -143,10 +152,10 @@ class ModelInfer:
     """`infer` through `infer_lbs`: the candidates from code (`validate.fitting`, as
     `validate_draft` computes them), the rationales from the model (role `infer_lbs`)."""
 
-    prompt_version = infer.PROMPT_VERSION
-
     def __init__(self, client: ModelClient) -> None:
         self._recording = _Recording(client)
+        self.prompt_version = client.prompt(infer.PROMPT_ID).version
+        """The version `infer_lbs` sends (MKC-595.14: a stored edit's `infer_lbs.db<n>`)."""
 
     @property
     def models(self) -> list[str]:

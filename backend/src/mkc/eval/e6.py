@@ -55,6 +55,7 @@ from mkc.harness.start import ItemSpec
 from mkc.harness.states import ItemState, RunState
 from mkc.models.client import CallTrace, ModelClient, Tracer, TraceScope
 from mkc.models.config import ModelsConfig, Price
+from mkc.models.prompt_catalog import ResolvedPrompt
 from mkc.models.types import (
     Image,
     Message,
@@ -319,39 +320,50 @@ class _Guarded:
     def config(self) -> ModelsConfig:
         return self._client.config
 
+    def prompt(self, prompt_id: str) -> ResolvedPrompt:
+        """The candidate client's prompt (its file default: E6 builds no store)."""
+        return self._client.prompt(prompt_id)
+
     def chat(
-        self, role: Role, messages: Sequence[Message], *, scope: TraceScope | None = None
-    ) -> ModelReply:
+        self, role: Role, messages: Sequence[Message], *, scope: TraceScope | None = None,
+        prompt_version: str | None = None,
+    ) -> ModelReply:  # fmt: skip
         return self._call(
-            role, _size(messages), lambda: self._client.chat(role, messages, scope=scope)
-        )
+            role, _size(messages),
+            lambda: self._client.chat(role, messages, scope=scope, prompt_version=prompt_version),
+        )  # fmt: skip
 
     def chat_with_tools(
         self, role: Role, messages: Sequence[Message], tools: Sequence[ToolSpec],
-        *, scope: TraceScope | None = None,
+        *, scope: TraceScope | None = None, prompt_version: str | None = None,
     ) -> ModelReply:  # fmt: skip
         schemas = "".join(str(t.args.model_json_schema()) + t.name + t.description for t in tools)
         return self._call(
             role, _size(messages, schemas),
-            lambda: self._client.chat_with_tools(role, messages, tools, scope=scope),
+            lambda: self._client.chat_with_tools(role, messages, tools, scope=scope,
+                                                 prompt_version=prompt_version),
         )  # fmt: skip
 
     def vision(
         self, role: Role, messages: Sequence[Message], images: Sequence[Image],
-        *, scope: TraceScope | None = None,
+        *, scope: TraceScope | None = None, prompt_version: str | None = None,
     ) -> ModelReply:  # fmt: skip
         size = _size(messages) + sum(image_tokens(i) for i in images)
-        return self._call(role, size, lambda: self._client.vision(role, messages, images,
-                                                                  scope=scope))  # fmt: skip
+        return self._call(
+            role, size,
+            lambda: self._client.vision(role, messages, images, scope=scope,
+                                        prompt_version=prompt_version),
+        )  # fmt: skip
 
     def chat_structured(
         self, role: Role, messages: Sequence[Message], schema: type[BaseModel],
         *, scope: TraceScope | None = None, method: str | None = None,
+        prompt_version: str | None = None,
     ) -> ModelReply:  # fmt: skip
         return self._call(
             role, _size(messages, str(schema.model_json_schema())),
             lambda: self._client.chat_structured(role, messages, schema, scope=scope,
-                                                 method=method),
+                                                 method=method, prompt_version=prompt_version),
         )  # fmt: skip
 
     def _call(self, role: Role, size: int, call: Callable[[], ModelReply]) -> ModelReply:

@@ -34,9 +34,11 @@ from mkc.db.models import Draft, Item, SourceDocument
 from mkc.extraction.draft import ComponentKind, Direction, Purpose
 from mkc.extraction.legend import Legend, fold
 from mkc.models.client import ModelClient, TraceScope
+from mkc.models.prompt_catalog import INSTRUCTION, SYSTEM
 from mkc.models.types import Image, Message, ModelReply
 
 PROMPT_VERSION = "read_diagram.v1"
+PROMPT_ID = "read_diagram"
 DEFAULT_PROMPTS_DIR = Path(__file__).resolve().parents[3] / "prompts"
 EXAMPLES_CAP = 3
 DECIDED = ("approved", "committed")
@@ -88,6 +90,13 @@ def load_prompt(version: str = PROMPT_VERSION) -> Prompt:
     if missing:
         raise ValueError(f"prompt {version} lacks the sections {sorted(missing)}")
     return Prompt(version, sections["System"].strip(), sections["Instruction"].strip())
+
+
+def resolve(client: ModelClient, prompt_id: str) -> Prompt:
+    """A file prompt as `client` resolves it (MKC-595.14): the stored edit of its Instruction
+    when there is one, else the file; `version` is the resolved version."""
+    resolved = client.prompt(prompt_id)
+    return Prompt(resolved.version, resolved.part(SYSTEM), resolved.part(INSTRUCTION))
 
 
 # --- the reply ------------------------------------------------------------------------------
@@ -183,12 +192,15 @@ def read_image(
     *,
     scope: TraceScope | None,
     charge: Callable[[float], None],
+    prompt_version: str | None = None,
 ) -> ReadTopology:
     """The vision call, and one corrective re-prompt when the reply breaks the schema."""
     image = Image(media_type="image/png", data=png)
     sent = list(messages)
     for attempt in range(2):
-        reply: ModelReply = client.vision("extract_vision", sent, [image], scope=scope)
+        reply: ModelReply = client.vision(
+            "extract_vision", sent, [image], scope=scope, prompt_version=prompt_version
+        )
         charge(reply.usage.cost_eur)
         try:
             return parse_reply(reply.text)
@@ -311,7 +323,11 @@ def check(
 
 
 def result(
-    read: ReadTopology, findings: list[dict[str, Any]], legend: Legend, examples: int
+    read: ReadTopology,
+    findings: list[dict[str, Any]],
+    legend: Legend,
+    examples: int,
+    prompt_version: str = PROMPT_VERSION,
 ) -> dict[str, Any]:
     """The tool's result: the topology in `MesskonzeptDraft`'s shapes and the findings."""
     valid = not any(f["code"] in STRUCTURAL for f in findings)
@@ -324,7 +340,7 @@ def result(
         "findings": findings,
         "valid": valid,
         "counts": dict(Counter(c.kind for c in read.components)),
-        "prompt_version": PROMPT_VERSION,
+        "prompt_version": prompt_version,
         "legend_page": legend.page,
         "examples": examples,
     }

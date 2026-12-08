@@ -175,15 +175,18 @@ class DocumentOps:
             operator_id = doc.operator_id if doc is not None else str(task.get("operator_id"))
             examples = diagram.select_examples(session, operator_id)
         lines, footnotes = _page_text(pdf, task, self._reader(env))
-        prompt = diagram.load_prompt()
+        diagram.load_prompt()  # the file must be readable, as before MKC-595.14
+        prompt = diagram.resolve(self.vision, diagram.PROMPT_ID)
         messages = [
             Message(role="system", content=prompt.system),
             Message(role="user", content=diagram.user_text(prompt, legend, footnotes, examples)),
         ]
         scope = None if env.item_id is None else TraceScope(env.run_id, env.item_id, env.step)
-        read = diagram.read_image(self.vision, png, messages, scope=scope, charge=charge)
+        read = diagram.read_image(
+            self.vision, png, messages, scope=scope, charge=charge, prompt_version=prompt.version
+        )
         findings = diagram.check(read, legend, lines, footnotes)
-        return diagram.result(read, findings, legend, len(examples))
+        return diagram.result(read, findings, legend, len(examples), prompt.version)
 
     def validate_draft(self, args: BaseModel, env: ToolEnv) -> dict[str, Any]:
         """Rules (a) to (e) on the draft (MKC-28, decision 93), and the LBS inference when it
@@ -245,7 +248,7 @@ class DocumentOps:
             candidates, failed = infer.infer_lbs(self.vision, draft, fitting, scope=scope,
                                                  charge=charge)  # fmt: skip
             warnings += failed
-            report["prompt_version"] = infer.PROMPT_VERSION
+            report["prompt_version"] = self.vision.prompt(infer.PROMPT_ID).version
         codes = {s.code for s in fitting}
         errors += [
             validate.finding("inferred_not_candidate", f"{code} is inferred but none of the"

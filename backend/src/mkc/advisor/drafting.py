@@ -186,13 +186,15 @@ def draft_with_cost(concept: Concept, pages: Mapping[int, str], client: ModelCli
     """`draft_rule`, with the calls' cost and the checker's reason (for the drafting run)."""
     ensure_rule_checker_independent(client.config)
     texts = "\n".join(_page(n, pages[n]) for n in sorted(pages))
+    draft_prompt = client.prompt(DRAFT_PROMPT_ID)  # the stored edit, else DRAFT_SYSTEM
     draft_reply = client.chat_structured(
         "rule_draft",
         [
-            Message(role="system", content=DRAFT_SYSTEM),
+            Message(role="system", content=draft_prompt.text),
             Message(role="user", content=f"<concept>{_facts(concept)}</concept>\n{texts}"),
         ],
         DraftedCondition,
+        prompt_version=draft_prompt.version,
     )
     drafted = DraftedCondition.model_validate(draft_reply.parsed)
     cost = draft_reply.usage.cost_eur
@@ -203,10 +205,11 @@ def draft_with_cost(concept: Concept, pages: Mapping[int, str], client: ModelCli
     check: ConditionCheck | None = None
     if drafted.page in pages:
         condition = json.dumps(when, ensure_ascii=False, sort_keys=True)
+        check_prompt = client.prompt(CHECK_PROMPT_ID)  # the stored edit, else CHECK_SYSTEM
         check_reply = client.chat_structured(
             "rule_check",
             [
-                Message(role="system", content=CHECK_SYSTEM),
+                Message(role="system", content=check_prompt.text),
                 Message(
                     role="user",
                     content=f"<condition>{condition}</condition>\n"
@@ -214,6 +217,7 @@ def draft_with_cost(concept: Concept, pages: Mapping[int, str], client: ModelCli
                 ),
             ],
             ConditionCheck,
+            prompt_version=check_prompt.version,
         )
         check = ConditionCheck.model_validate(check_reply.parsed)
         cost += check_reply.usage.cost_eur

@@ -62,6 +62,7 @@ from sqlalchemy.types import BigInteger
 from mkc.config import Settings, get_settings
 from mkc.eval.e7_set import GoldKey, Question, QuestionSet
 from mkc.models.client import ModelClient
+from mkc.models.prompt_catalog import INSTRUCTION, SYSTEM
 from mkc.models.types import (
     Message,
     ModelConfigError,
@@ -72,14 +73,13 @@ from mkc.models.types import (
 )
 from mkc.rag import retriever
 from mkc.rag.answer import (
-    PROMPT_VERSION,
     Prompt,
     UnknownRecordError,
     answer_why_sourced,
     load_prompt,
 )
 from mkc.rag.embeddings import ProviderEmbedder, QueryEmbedder
-from mkc.rag.rerank import RERANK_PROMPT, RERANK_ROLE, rerank_strict
+from mkc.rag.rerank import RERANK_ID, RERANK_PROMPT, RERANK_ROLE, rerank_strict
 from mkc.rag.retriever import RetrievedChunk, retrieve
 
 K_VALUES = (1, 3, 5)
@@ -243,7 +243,7 @@ class WhyAnswerer:
             text=sourced.answer.text,
             contexts=sourced.sent,
             record=sourced.record,
-            prompt_version=PROMPT_VERSION,
+            prompt_version=sourced.prompt_version,
         )
 
 
@@ -305,14 +305,20 @@ class _Judge:
     embedder: QueryEmbedder
     spend_eur: Decimal = Decimal(0)
     models: set[str] = field(default_factory=set)
+    versions: set[str] = field(default_factory=set)
+    """The resolved versions of the prompts the judge sent (MKC-595.14)."""
 
     def _ask[S: BaseModel](self, prompt_version: str, data: Sequence[str], schema: type[S]) -> S:
-        prompt = load_prompt(prompt_version)
+        load_prompt(prompt_version)  # the file must be readable, as before MKC-595.14
+        resolved = self.client.prompt(prompt_version.rsplit(".", 1)[0])
         messages = [
-            Message(role="system", content=prompt.system),
-            Message(role="user", content="\n\n".join([prompt.instruction, *data])),
+            Message(role="system", content=resolved.part(SYSTEM)),
+            Message(role="user", content="\n\n".join([resolved.part(INSTRUCTION), *data])),
         ]
-        reply = self.client.chat_structured(JUDGE_ROLE, messages, schema)
+        reply = self.client.chat_structured(
+            JUDGE_ROLE, messages, schema, prompt_version=resolved.version
+        )
+        self.versions.add(resolved.version)
         self.spend_eur += Decimal(str(reply.usage.cost_eur))
         self.models.add(reply.model_id)
         return schema.model_validate(reply.parsed)
@@ -365,6 +371,7 @@ class ModelReranker:
     client: ModelClient
     prompt: Prompt
     prompt_version: str = RERANK_PROMPT
+    """The version the client resolved when the arm was built (MKC-595.14)."""
 
     def __call__(self, question: str, chunks: list[RetrievedChunk]) -> list[RetrievedChunk]:
         return rerank_strict(question, chunks, client=self.client, prompt=self.prompt)
@@ -373,7 +380,7 @@ class ModelReranker:
 def model_reranker(client: ModelClient) -> ModelReranker:
     """The reranked arm through `client` (role `rerank`). Reads the `rerank.v1` prompt now,
     before any spend: `PromptUnavailableError` when it cannot (decision 226, ruling D12)."""
-    return ModelReranker(client, load_prompt(RERANK_PROMPT))
+    return ModelReranker(client, load_prompt(RERANK_PROMPT), client.prompt(RERANK_ID).version)
 
 
 TRANSIENT = "transient"
@@ -552,7 +559,7 @@ def run_e7(
             )
         )
     if judge is not None:
-        versions |= set(JUDGE_PROMPTS)
+        versions |= judge.versions or set(JUDGE_PROMPTS)
     if isinstance(reranker, ModelReranker) and rerank is not None and rerank.called:
         versions.add(reranker.prompt_version)
     return E7Result(
@@ -580,9 +587,13 @@ class CallMeter:
         self.spend_eur = Decimal(0)
         self.models: set[str] = set()
         self.roles: set[str] = set()
+        self.versions: dict[str, set[str]] = {}
+        """Per role, the prompt versions its calls sent (MKC-595.14)."""
 
     def __call__(self, trace: Any) -> None:
         self.roles.add(trace.role)
+        if getattr(trace, "prompt_version", None):
+            self.versions.setdefault(trace.role, set()).add(trace.prompt_version)
         if trace.usage is not None:
             self.spend_eur += Decimal(str(trace.usage.cost_eur))
             self.models.add(trace.model_id)
@@ -626,7 +637,7 @@ def e7_report(
     rerank = {"rerank_fallbacks": dict(result.rerank_fallbacks)} if result.reranked else {}
     versions = set(result.prompt_versions)
     if calls is not None and RERANK_ROLE in calls.roles:
-        versions.add(RERANK_PROMPT)
+        versions |= calls.versions.get(RERANK_ROLE) or {RERANK_PROMPT}
     return {
         "suite": "e7",
         "split": result.split,

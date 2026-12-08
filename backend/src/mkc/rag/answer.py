@@ -66,6 +66,7 @@ from mkc.decision.client import DecisionClient
 from mkc.decision.wiring import guard_text
 from mkc.extraction.diagram import prompts_dir
 from mkc.models.client import ModelClient
+from mkc.models.prompt_catalog import INSTRUCTION, SYSTEM
 from mkc.models.types import Message
 from mkc.rag.embeddings import QueryEmbedder
 from mkc.rag.excerpt import excerpt
@@ -99,6 +100,7 @@ FLAGGED_NOTE = (
 """Written before a flagged passage's wrapper in the prompt (never inside it)."""
 
 PROMPT_VERSION = "ask_why.v1"
+PROMPT_ID = "ask_why"
 
 _LINK = re.compile(r"https?://[^\s<>\"'\])]+")
 _TRAILING = ".,;:!?"
@@ -557,6 +559,8 @@ class SourcedAnswer:
     """The passages in the model's prompt, best first; empty when no model was called."""
     record: dict[str, Any]
     """The approved record as the prompt carried it (`record_data`)."""
+    prompt_version: str = PROMPT_VERSION
+    """The version of the prompt the answer was asked with (MKC-595.14)."""
 
 
 def _rerank_prompt() -> Prompt | None:
@@ -602,7 +606,9 @@ def answer_why_sourced(
 ) -> SourcedAnswer:
     """`answer_why`, with the passages and the record sent to the model (MKC-52)."""
     concept = load_record(session, record_key)
-    prompt = load_prompt()  # before any spend (decision 185)
+    load_prompt()  # before any spend (decision 185)
+    resolved = client.prompt(PROMPT_ID)  # the stored edit, else the file (MKC-595.14)
+    prompt = Prompt(resolved.part(SYSTEM), resolved.part(INSTRUCTION))
     reranking = _rerank_prompt()  # also before any spend (MKC-59, ruling D12)
     if embedder is None:
         raise EmbedderUnavailableError("no query embedder is configured")
@@ -612,12 +618,14 @@ def answer_why_sourced(
     else:
         relevant = _reranked(session, question, embedder, client, reranking, min_cosine)
     if not relevant:
-        return SourcedAnswer(not_covered(), (), record)
+        return SourcedAnswer(not_covered(), (), record, resolved.version)
     found = _quote(session, relevant, _screen(relevant, decisions), question)
     messages = build_messages(question, concept, found, prompt)
-    reply = client.chat_structured("explain", messages, AnswerDraft)
+    reply = client.chat_structured(
+        "explain", messages, AnswerDraft, prompt_version=resolved.version
+    )
     answer = ground(AnswerDraft.model_validate(reply.parsed), found, concept)
-    return SourcedAnswer(answer, tuple(item.chunk for item in found), record)
+    return SourcedAnswer(answer, tuple(item.chunk for item in found), record, resolved.version)
 
 
 def answer_why(
