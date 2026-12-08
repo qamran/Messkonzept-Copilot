@@ -2,6 +2,7 @@ import { Show, SignInButton, UserButton } from '@clerk/react'
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { Button } from '@/components/ui/button'
 import { VersionWarning } from '@/components/VersionWarning'
 
@@ -37,6 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link to="/admin" className="text-muted-foreground hover:text-foreground">
               Admin
             </Link>
+            <ThemeToggle />
             <Show when="signed-out">
               <SignInButton mode="modal">
                 <Button size="sm">Sign in</Button>
