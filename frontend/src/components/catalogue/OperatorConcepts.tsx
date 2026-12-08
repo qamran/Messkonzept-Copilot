@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 
 import { CodeMark } from '@/components/catalogue/CodeMark'
+import { SourceLink } from '@/components/catalogue/SourceLink'
 import { Panel } from '@/components/ui/panel'
 import { type CatalogueConcept } from '@/lib/catalogue'
 import { compareNumbers } from '@/lib/naturalSort'
@@ -10,13 +11,38 @@ import { cn } from '@/lib/utils'
 // its codes as `LbsCode`. With `onSelect` (the Catalogue's Records view) each row is a button
 // that opens the record's detail; without it (the public demo) the rows are plain.
 // MKC-595.12 (item 5): the records in concept number order, as numbers (1, 1.2, 2, ... 11, 11.1).
+// MKC-595 (the user, 08.12.2026), for the Catalogue only (the demo passes none of these):
+// - `grouped`: the records in Messkonzept families (the number's leading digits: 4.4 in family
+//   4, 11.1 in 11; no leading digits: "Other", last), each family behind a disclosure button
+//   "Family <n>, <k> records". A family starts closed; the chosen record's family starts open;
+//   `expanded` (a search or filter is set) opens them all. A click on a family's button wins
+//   over these defaults until the list is shown anew.
+// - `pageLinks`: a "p. N ↗" link beside each record's button (`SourceLink`, compact), never
+//   inside it; it replaces the row's plain "page N".
+// - `bodyClassName`: the list's box, which the Catalogue bounds so the list scrolls inside it.
 
-function Row({ concept }: { concept: CatalogueConcept }) {
+const OTHER = 'Other'
+
+/** The record's Messkonzept family: the digits in front of the number ("4.4" gives "4"). */
+function familyOf(number: string): string {
+  return /^\d+/.exec(number.trim())?.[0] ?? OTHER
+}
+
+function records(count: number): string {
+  return `${count} ${count === 1 ? 'record' : 'records'}`
+}
+
+function Row({ concept, pageText }: { concept: CatalogueConcept; pageText: boolean }) {
   return (
     <>
       <span className="block">
-        <span className="font-medium">Messkonzept {concept.number}</span> {concept.title}{' '}
-        <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">page {concept.page}</span>
+        <span className="font-medium">Messkonzept {concept.number}</span> {concept.title}
+        {pageText && (
+          <>
+            {' '}
+            <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">page {concept.page}</span>
+          </>
+        )}
       </span>
       {concept.lbs.length > 0 ? (
         <span className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs">
@@ -34,6 +60,90 @@ function Row({ concept }: { concept: CatalogueConcept }) {
   )
 }
 
+interface ItemProps {
+  selected?: number | null
+  onSelect?: (concept: CatalogueConcept) => void
+  pageLinks: boolean
+}
+
+function Item({ concept, selected, onSelect, pageLinks }: ItemProps & { concept: CatalogueConcept }) {
+  const link = pageLinks && (
+    <span className="shrink-0 py-2.5 pr-3">
+      <SourceLink document={concept.document} page={concept.page} sourceUrl={concept.source_url} compact />
+    </span>
+  )
+  if (!onSelect) {
+    return (
+      <li className={cn(pageLinks && 'flex items-start')}>
+        <div className="min-w-0 flex-1 px-3 py-2.5">
+          <Row concept={concept} pageText={!pageLinks} />
+        </div>
+        {link}
+      </li>
+    )
+  }
+  const current = selected === concept.record_id
+  // The amber left edge marks the chosen record, as in the Advisor rules list.
+  return (
+    <li
+      className={cn(
+        'flex items-start border-l-2 transition-colors',
+        current ? 'border-signal-edge bg-selected' : 'border-transparent hover:bg-raise',
+      )}
+    >
+      <button
+        type="button"
+        aria-pressed={current}
+        onClick={() => onSelect(concept)}
+        className="block min-w-0 flex-1 px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        <Row concept={concept} pageText={!pageLinks} />
+      </button>
+      {link}
+    </li>
+  )
+}
+
+function Family({
+  family,
+  concepts,
+  open,
+  onToggle,
+  itemProps,
+}: {
+  family: string
+  concepts: CatalogueConcept[]
+  open: boolean
+  onToggle: () => void
+  itemProps: ItemProps
+}) {
+  const listId = useId()
+  const label = family === OTHER ? OTHER : `Family ${family}`
+  return (
+    <div className="border-b border-line last:border-b-0">
+      <h4>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-label={`${label}, ${records(concepts.length)}`}
+          onClick={onToggle}
+          className="flex w-full items-center gap-2 bg-raise px-3 py-1.5 text-left font-mono text-xs font-medium tracking-wider text-ink-2 uppercase hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        >
+          <span aria-hidden="true" className={cn('inline-block w-3 text-center transition-transform', open && 'rotate-90')}>
+            ›
+          </span>
+          {label}
+          <span className="ml-auto font-normal tracking-normal normal-case tabular-nums">{records(concepts.length)}</span>
+        </button>
+      </h4>
+      <ul id={listId} hidden={!open} className="divide-y divide-line border-t border-line">
+        {open && concepts.map((concept) => <Item key={concept.record_id} concept={concept} {...itemProps} />)}
+      </ul>
+    </div>
+  )
+}
+
 /** One operator's approved concepts, each code with its own stated or inferred marker. */
 export function OperatorConcepts({
   operator,
@@ -41,6 +151,10 @@ export function OperatorConcepts({
   selected,
   onSelect,
   right,
+  grouped = false,
+  expanded = false,
+  pageLinks = false,
+  bodyClassName,
 }: {
   operator: string
   concepts: CatalogueConcept[]
@@ -49,32 +163,58 @@ export function OperatorConcepts({
   /** Makes each row a button that chooses its record. */
   onSelect?: (concept: CatalogueConcept) => void
   right?: ReactNode
+  /** Groups the records in collapsible Messkonzept families. */
+  grouped?: boolean
+  /** Opens every family (a search or filter is set). */
+  expanded?: boolean
+  /** A "p. N ↗" link to the source document beside each record. */
+  pageLinks?: boolean
+  /** The class of the list's box (the Catalogue bounds it). */
+  bodyClassName?: string
 }) {
-  return (
-    <Panel label={operator} headingLevel={3} right={right} bodyClassName="p-0">
-      <ul className="divide-y divide-line text-sm">
-        {[...concepts].sort((a, b) => compareNumbers(a.number, b.number)).map((concept) => (
-          <li key={concept.record_id}>
-            {onSelect ? (
-              <button
-                type="button"
-                aria-pressed={selected === concept.record_id}
-                onClick={() => onSelect(concept)}
-                className={cn(
-                  'block w-full px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                  selected === concept.record_id ? 'bg-selected' : 'hover:bg-raise',
-                )}
-              >
-                <Row concept={concept} />
-              </button>
-            ) : (
-              <div className="px-3 py-2.5">
-                <Row concept={concept} />
-              </div>
-            )}
-          </li>
+  const [toggled, setToggled] = useState<Record<string, boolean>>({})
+  const sorted = [...concepts].sort((a, b) => compareNumbers(a.number, b.number))
+  const itemProps: ItemProps = { selected, onSelect, pageLinks }
+
+  let body: ReactNode
+  if (grouped) {
+    const families = new Map<string, CatalogueConcept[]>()
+    for (const concept of sorted) {
+      const family = familyOf(concept.number)
+      families.set(family, [...(families.get(family) ?? []), concept])
+    }
+    const order = [...families.keys()].sort((a, b) =>
+      a === OTHER || b === OTHER ? Number(a === OTHER) - Number(b === OTHER) : compareNumbers(a, b),
+    )
+    body = order.map((family) => {
+      const members = families.get(family) ?? []
+      const open = toggled[family] ?? (expanded || members.some((concept) => concept.record_id === selected))
+      return (
+        <Family
+          key={family}
+          family={family}
+          concepts={members}
+          open={open}
+          onToggle={() => setToggled((now) => ({ ...now, [family]: !open }))}
+          itemProps={itemProps}
+        />
+      )
+    })
+  } else {
+    body = (
+      <ul className="divide-y divide-line">
+        {sorted.map((concept) => (
+          <Item key={concept.record_id} concept={concept} {...itemProps} />
         ))}
       </ul>
+    )
+  }
+
+  return (
+    <Panel label={operator} headingLevel={3} right={right} bodyClassName="p-0">
+      <div data-scroll="records" className={cn('text-sm', bodyClassName)}>
+        {body}
+      </div>
     </Panel>
   )
 }

@@ -20,6 +20,7 @@ import { Panel } from '@/components/ui/panel'
 import { fetchCatalogue, fetchComparison, type Catalogue, type CatalogueConcept, type Comparison } from '@/lib/catalogue'
 import { compareNumbers } from '@/lib/naturalSort'
 import { isAdmin } from '@/lib/roles'
+import { cn } from '@/lib/utils'
 
 // MKC-41 (feature 59, decisions 118 and 119): the approved catalogue side by side by LBS code,
 // then per operator. Columns, rows and operators come from the data; nothing is hard-coded.
@@ -30,6 +31,16 @@ import { isAdmin } from '@/lib/roles'
 // scrolls, from the width the two columns start at (md); a tall detail scrolls inside itself.
 // MKC-595 (the user, 08.12.2026): the detail opens the source document at the record's page
 // (`SourceLink`: the operator's PDF, else the stored copy) instead of showing the bare hash.
+// MKC-595 (the user, 08.12.2026), the Records view: an operator rail ("Operators", each operator
+// with its count of approved records, "k of n" under a search or filter) in place of the
+// Operator select; the chosen operator's records in collapsible Messkonzept families, in a list
+// that scrolls inside its own panel from md, each row with a "p. N ↗" page link. The first
+// operator is chosen at the start; when the chosen one has no record left under the filters,
+// the first operator that has one is shown, and an operator with none cannot be chosen until
+// the filters change; clearing them shows the operator chosen last. The rail is on the left
+// from lg; from md the list and the sticky detail sit side by side under it. "By LBS code"
+// keeps every operator side by side, in a bounded box that scrolls under a sticky header, with
+// the same page links.
 
 interface Loaded {
   catalogue: Catalogue
@@ -53,13 +64,12 @@ export function CatalogueRoute() {
   return <CataloguePage admin={Boolean(isSignedIn) && isAdmin(user?.publicMetadata)} />
 }
 
-function Filters({ operators, filter, onChange }: {
-  operators: string[]
-  filter: CatalogueFilter
-  onChange: (filter: CatalogueFilter) => void
-}) {
+/** The bounded height of the lists that scroll inside their own box, from md. */
+const BOUNDED = 'md:max-h-[calc(100svh-8rem)]'
+
+function Filters({ filter, onChange }: { filter: CatalogueFilter; onChange: (filter: CatalogueFilter) => void }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <label className={FIELD_LABEL}>
         <span>Search</span>
         <input
@@ -68,21 +78,6 @@ function Filters({ operators, filter, onChange }: {
           value={filter.search}
           onChange={(event) => onChange({ ...filter, search: event.target.value })}
         />
-      </label>
-      <label className={FIELD_LABEL}>
-        <span>Operator</span>
-        <select
-          className={FIELD}
-          value={filter.operator}
-          onChange={(event) => onChange({ ...filter, operator: event.target.value })}
-        >
-          <option value="">All operators</option>
-          {operators.map((operator) => (
-            <option key={operator} value={operator}>
-              {operator}
-            </option>
-          ))}
-        </select>
       </label>
       <label className={FIELD_LABEL}>
         <span>Provenance</span>
@@ -97,6 +92,60 @@ function Filters({ operators, filter, onChange }: {
         </select>
       </label>
     </div>
+  )
+}
+
+interface RailEntry {
+  operator: string
+  /** Approved records. */
+  total: number
+  /** Records left under the filters. */
+  shown: number
+}
+
+/** The operator rail: one button per operator, the chosen one marked as in the Advisor rules list. */
+function OperatorRail({ entries, current, filtered, onChoose }: {
+  entries: RailEntry[]
+  current: string | null
+  filtered: boolean
+  onChoose: (operator: string) => void
+}) {
+  const headingId = useId()
+  return (
+    <nav aria-label="Operators" className="border border-line bg-card md:col-span-2 lg:sticky lg:top-4 lg:col-span-1">
+      <div className="panel-header">
+        <h3 id={headingId} className="font-mono text-xs font-medium tracking-wider text-ink-2 uppercase">
+          Operators
+        </h3>
+      </div>
+      <ul aria-labelledby={headingId}>
+        {entries.map((entry) => {
+          const chosen = entry.operator === current
+          return (
+            <li key={entry.operator} className="border-b border-line last:border-b-0">
+              <button
+                type="button"
+                aria-current={chosen ? 'true' : undefined}
+                // Nothing of it is left under the filters: there is nothing to show.
+                disabled={filtered && entry.shown === 0}
+                // The name says what the count means; it starts with the visible operator name.
+                aria-label={`${entry.operator}, ${filtered ? `${entry.shown} of ` : ''}${entry.total} ${entry.total === 1 ? 'record' : 'records'}`}
+                onClick={() => onChoose(entry.operator)}
+                className={cn(
+                  'flex w-full items-baseline gap-2 border-l-2 px-3 py-2 text-left text-sm hover:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent',
+                  chosen ? 'border-signal-edge bg-selected font-medium' : 'border-transparent',
+                )}
+              >
+                <span className="min-w-0 flex-1 break-words">{entry.operator}</span>
+                <span className="shrink-0 font-mono text-xs text-ink-2 tabular-nums">
+                  {filtered ? `${entry.shown} of ${entry.total}` : entry.total}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
   )
 }
 
@@ -144,6 +193,7 @@ export function CataloguePage({ admin = false }: { admin?: boolean }) {
   const [view, setView] = useState<View>('code')
   const [filter, setFilter] = useState<CatalogueFilter>(NO_FILTER)
   const [chosen, setChosen] = useState<number | null>(null)
+  const [railChoice, setRailChoice] = useState<string | null>(null)
   const perOperator = useId()
 
   useEffect(() => {
@@ -168,15 +218,24 @@ export function CataloguePage({ admin = false }: { admin?: boolean }) {
       },
     [loaded, filter],
   )
-  const operators = useMemo(() => {
-    if (!loaded) return []
-    const all = [...loaded.comparison.operators, ...loaded.catalogue.operators.map((entry) => entry.operator_id)]
-    return [...new Set(all)]
-  }, [loaded])
   const filtered = isFiltered(filter)
-  const detail = shown?.catalogue.operators
-    .flatMap((entry) => entry.concepts.map((concept) => ({ operator: entry.operator_id, concept })))
-    .find(({ concept }) => concept.record_id === chosen)
+  // The rail lists every operator of the loaded catalogue, also one left without a match.
+  const rail: RailEntry[] = useMemo(() => {
+    if (!loaded || !shown) return []
+    return loaded.catalogue.operators.map((entry) => ({
+      operator: entry.operator_id,
+      total: entry.concepts.length,
+      shown: shown.catalogue.operators.find((match) => match.operator_id === entry.operator_id)?.concepts.length ?? 0,
+    }))
+  }, [loaded, shown])
+  const operator =
+    rail.find((entry) => entry.operator === railChoice && (entry.shown > 0 || !filtered))?.operator ??
+    rail.find((entry) => entry.shown > 0)?.operator ??
+    railChoice ??
+    rail[0]?.operator ??
+    null
+  const listed = shown?.catalogue.operators.find((entry) => entry.operator_id === operator)
+  const detail = listed?.concepts.find((concept) => concept.record_id === chosen)
 
   return (
     <section className="space-y-6">
@@ -203,13 +262,13 @@ export function CataloguePage({ admin = false }: { admin?: boolean }) {
               value={view}
               onChange={(next) => setView(next as View)}
             />
-            <Filters operators={operators} filter={filter} onChange={setFilter} />
+            <Filters filter={filter} onChange={setFilter} />
           </div>
           {view === 'code' ? (
             <>
               {shown.comparison.rows.length > 0 ? (
                 <Panel label="By LBS code" bodyClassName="p-0">
-                  <ComparisonTable comparison={shown.comparison} />
+                  <ComparisonTable comparison={shown.comparison} pageLinks className={`overflow-auto ${BOUNDED}`} />
                 </Panel>
               ) : filtered ? (
                 shown.comparison.no_lbs.length === 0 && <p className="text-sm">Nothing matches the filters.</p>
@@ -220,16 +279,19 @@ export function CataloguePage({ admin = false }: { admin?: boolean }) {
               )}
               {shown.comparison.no_lbs.length > 0 && (
                 <Panel label="No LBS code" bodyClassName="p-0">
-                  <ul className="divide-y divide-line text-sm">
+                  <ul className={`divide-y divide-line text-sm md:overflow-y-auto ${BOUNDED}`}>
                     {[...shown.comparison.no_lbs]
                       .sort((a, b) => compareNumbers(a.number, b.number))
                       .map((concept) => (
                       <li key={concept.record_id} className="px-3 py-2.5">
                         <span className="font-medium">Messkonzept {concept.number}</span> {concept.title}{' '}
-                        <span className="text-muted-foreground">
-                          {concept.operator_id},{' '}
-                          <span className="font-mono text-xs whitespace-nowrap">page {concept.page}</span>
-                        </span>
+                        <span className="text-muted-foreground">{concept.operator_id},</span>{' '}
+                        <SourceLink
+                          document={concept.document}
+                          page={concept.page}
+                          sourceUrl={concept.source_url}
+                          compact
+                        />
                       </li>
                     ))}
                   </ul>
@@ -241,31 +303,39 @@ export function CataloguePage({ admin = false }: { admin?: boolean }) {
               <h2 id={perOperator} className="font-heading text-lg font-semibold">
                 Concepts per operator
               </h2>
-              {shown.catalogue.operators.length > 0 ? (
-                <div className="grid items-start gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                  <div className="space-y-4">
-                    {shown.catalogue.operators.map((entry) => (
-                      <OperatorConcepts
-                        key={entry.operator_id}
-                        operator={entry.operator_id}
-                        concepts={entry.concepts}
-                        selected={chosen}
-                        onSelect={(concept) => setChosen(concept.record_id)}
-                      />
-                    ))}
-                  </div>
-                  {detail ? (
+              {rail.length > 0 ? (
+                // From md the list and the detail side by side; from lg the rail on their left.
+                <div className="grid items-start gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-cols-[minmax(10rem,14rem)_minmax(0,3fr)_minmax(0,2fr)]">
+                  <OperatorRail entries={rail} current={operator} filtered={filtered} onChoose={setRailChoice} />
+                  {listed && operator ? (
+                    <OperatorConcepts
+                      // Shown anew (families back to their defaults) for another operator, and
+                      // when a search or filter is set or cleared.
+                      key={`${operator}-${filtered}`}
+                      operator={operator}
+                      concepts={listed.concepts}
+                      selected={chosen}
+                      onSelect={(concept) => setChosen(concept.record_id)}
+                      grouped
+                      expanded={filtered}
+                      pageLinks
+                      bodyClassName={`md:overflow-y-auto ${BOUNDED}`}
+                    />
+                  ) : (
+                    <p className="text-sm">{filtered ? 'Nothing matches the filters.' : 'No approved records yet.'}</p>
+                  )}
+                  {detail && operator ? (
                     <div className="self-start md:sticky md:top-4 md:max-h-[calc(100svh-2rem)] md:overflow-y-auto">
-                      <RecordDetail operator={detail.operator} concept={detail.concept} admin={admin} />
+                      <RecordDetail operator={operator} concept={detail} admin={admin} />
                     </div>
                   ) : (
-                    <p className="border border-line bg-card p-4 text-sm text-muted-foreground">
-                      Choose a record to see its details.
-                    </p>
+                    listed && (
+                      <p className="border border-line bg-card p-4 text-sm text-muted-foreground">
+                        Choose a record to see its details.
+                      </p>
+                    )
                   )}
                 </div>
-              ) : filtered ? (
-                <p className="text-sm">Nothing matches the filters.</p>
               ) : (
                 <p className="text-sm">No approved records yet.</p>
               )}
