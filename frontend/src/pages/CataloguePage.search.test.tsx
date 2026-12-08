@@ -5,17 +5,19 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch } from '@/lib/api'
+import { chooseOperator, openFamily, operatorRail, showOperator } from '@/test/catalogue'
 import { chooseOption, expectChosen } from '@/test/chooseOption'
 
 import { CataloguePage, CatalogueRoute } from './CataloguePage'
-import { B11, B21, B44, BERLIN, CATALOGUE, CODE_A, CODE_B, COMPARISON, S1, S35 } from './CataloguePage.fixtures'
+import { B11, B21, B44, BERLIN, CATALOGUE, CODE_A, CODE_B, COMPARISON, S1, S35, SACHSEN } from './CataloguePage.fixtures'
 
 // MKC-595.7 (#602), red tests: the Catalogue in direction B.
 // - A view switch, an option group "View" with "Records" and "By LBS code". "By LBS code" is
 //   chosen first: the "LBS comparison" table and the "No LBS code" list. "Records" shows the
 //   approved records per operator (a region per operator) and no comparison table.
 // - A search box "Search", a native select "Operator" ("All operators" and each operator) and a
-//   native select "Provenance" ("All", "Stated", "Inferred"). All filter the loaded data client
+//   native select "Provenance" ("All", "Stated", "Inferred"). (MKC-595: the Operator select is
+//   gone, replaced by the operator rail of the Records view; see below.) All filter the loaded data client
 //   side, in both views; no new request is made.
 //   - Search matches the number, the title, the operator and the LBS codes, case-insensitive.
 //   - A provenance filter keeps a record when any of its codes has that provenance; a record
@@ -24,6 +26,10 @@ import { B11, B21, B44, BERLIN, CATALOGUE, CODE_A, CODE_B, COMPARISON, S1, S35 }
 // - Records view: each record is a button; choosing one opens a detail panel "Record" with
 //   its title, page and codes (as `LbsCode`). Admins get a link "Revise record" to the record
 //   in Review (`/review?mode=records&key=<record_id>`); other users get no link.
+// MKC-595 (the user, 08.12.2026): the Operator select is replaced by an operator rail in the
+// Records view (one operator at a time, its records in families that start closed; see
+// CataloguePage.records.test.tsx). The tests below choose the operator in the rail and open the
+// record's family where they used the select or read every operator at once.
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
 vi.mock('@clerk/react', () => ({ useUser: vi.fn() }))
@@ -80,9 +86,13 @@ describe('the Catalogue view switch (MKC-595.7)', () => {
     await chooseOption('View', 'Records')
     expectChosen('View', 'Records')
     expect(screen.queryByRole('table', { name: /lbs comparison/i })).not.toBeInTheDocument()
-    expect(screen.getByRole('region', { name: /berlin/i })).toBeInTheDocument()
+    expect(within(operatorRail()).getAllByRole('button')).toHaveLength(2)
+    await showOperator(SACHSEN)
     expect(screen.getByRole('region', { name: /sachsen/i })).toBeInTheDocument()
-    expect(shownRecords()).toEqual([S1.number, S35.number, B11.number, B21.number, B44.number].sort())
+    expect(shownRecords()).toEqual([S1.number, S35.number].sort())
+    await showOperator(BERLIN)
+    expect(screen.getByRole('region', { name: /berlin/i })).toBeInTheDocument()
+    expect(shownRecords()).toEqual([B11.number, B21.number, B44.number].sort())
 
     await chooseOption('View', 'By LBS code')
     expect(screen.getByRole('table', { name: /lbs comparison/i })).toBeInTheDocument()
@@ -138,17 +148,27 @@ describe('the Catalogue filters (MKC-595.7)', () => {
     await chooseOption('View', 'Records')
     const user = userEvent.setup()
 
+    // MKC-595: one operator at a time (the rail); a filter opens every family.
     await user.selectOptions(screen.getByRole('combobox', { name: 'Provenance' }), 'Inferred')
-    expect(shownRecords()).toEqual([B21.number, S35.number].sort())
+    expect(shownRecords()).toEqual([S35.number])
+    await chooseOperator(BERLIN)
+    expect(shownRecords()).toEqual([B21.number])
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Provenance' }), 'Stated')
     expect(shownRecords()).toEqual([B11.number, B44.number].sort())
     for (const button of screen.getAllByRole('button', { name: /messkonzept/i })) {
       expect(button.textContent).not.toContain('(inferred)')
     }
+    // Sachsen's only coded record is inferred: no stated one
+    expect(within(operatorRail()).getByRole('button', { name: /^sachsennetze\b/ })).toHaveAccessibleName(
+      'sachsennetze, 0 of 2 records',
+    )
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Provenance' }), 'All')
-    expect(shownRecords()).toHaveLength(5)
+    await showOperator(BERLIN)
+    expect(shownRecords()).toHaveLength(3)
+    await showOperator(SACHSEN)
+    expect(shownRecords()).toHaveLength(2)
   })
 
   it('filters the comparison entries by provenance', async () => {
@@ -167,23 +187,26 @@ describe('the Catalogue filters (MKC-595.7)', () => {
     expect(screen.queryByRole('region', { name: /no lbs code/i })).not.toBeInTheDocument()
   })
 
-  it('filters by operator in both views', async () => {
+  it('chooses the operator in the Records rail; the comparison keeps every operator', async () => {
+    // MKC-595: the Operator select is gone. "By LBS code" compares the operators side by side,
+    // so it keeps every operator's column; the Records view shows the rail's operator.
     await open()
-    const user = userEvent.setup()
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Operator' }), 'sachsennetze')
+    expect(screen.queryByRole('combobox', { name: 'Operator' })).not.toBeInTheDocument()
     const grid = screen.getByRole('table', { name: /lbs comparison/i })
     const headers = within(grid).getAllByRole('columnheader').map((h) => h.textContent ?? '')
-    expect(headers.some((h) => /berlin/i.test(h))).toBe(false)
+    expect(headers.some((h) => /berlin/i.test(h))).toBe(true)
     expect(headers.some((h) => /sachsen/i.test(h))).toBe(true)
-    expect(rowCodes()).toEqual([CODE_A])
+    expect(rowCodes()).toEqual([CODE_A, CODE_B])
 
     await chooseOption('View', 'Records')
+    await showOperator(SACHSEN)
     expect(screen.queryByRole('region', { name: /berlin/i })).not.toBeInTheDocument()
     expect(shownRecords()).toEqual([S1.number, S35.number].sort())
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Operator' }), 'All operators')
-    expect(shownRecords()).toHaveLength(5)
+    await showOperator(BERLIN)
+    expect(screen.queryByRole('region', { name: /sachsen/i })).not.toBeInTheDocument()
+    expect(shownRecords()).toEqual([B11.number, B21.number, B44.number].sort())
   })
 })
 
@@ -193,6 +216,8 @@ describe('the Catalogue record detail (MKC-595.7)', () => {
     await chooseOption('View', 'Records')
 
     expect(screen.queryByRole('region', { name: 'Record' })).not.toBeInTheDocument()
+    await chooseOperator(BERLIN)
+    await openFamily('2')
     await userEvent.setup().click(screen.getByRole('button', { name: new RegExp(`Messkonzept ${B21.number}`) }))
 
     const detail = screen.getByRole('region', { name: 'Record' })
@@ -213,6 +238,8 @@ describe('the Catalogue record detail (MKC-595.7)', () => {
   it('links an admin to the record in Review to revise it', async () => {
     await open(true)
     await chooseOption('View', 'Records')
+    await chooseOperator(BERLIN)
+    await openFamily('4')
     await userEvent.setup().click(screen.getByRole('button', { name: new RegExp(`Messkonzept ${B44.number}`) }))
 
     const detail = screen.getByRole('region', { name: 'Record' })
@@ -277,6 +304,8 @@ describe('the /catalogue route element (MKC-595.7)', () => {
     )
     await screen.findByRole('table', { name: /lbs comparison/i })
     await chooseOption('View', 'Records')
+    await chooseOperator(BERLIN)
+    await openFamily('4')
     await userEvent.setup().click(screen.getByRole('button', { name: new RegExp(`Messkonzept ${B44.number}`) }))
     return screen.getByRole('region', { name: 'Record' })
   }

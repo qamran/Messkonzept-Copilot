@@ -4,10 +4,11 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch } from '@/lib/api'
+import { chooseOperator, openFamily } from '@/test/catalogue'
 import { chooseOption } from '@/test/chooseOption'
 
 import { CataloguePage } from './CataloguePage'
-import { B21, B44, CATALOGUE, COMPARISON } from './CataloguePage.fixtures'
+import { B21, B44, BERLIN, CATALOGUE, COMPARISON } from './CataloguePage.fixtures'
 
 // MKC-595 (the user, 08.12.2026), red tests: "view the source document" in the record detail.
 // - With `source_url` (the operator's PDF: the exact edition, else the allow-list URL), a link
@@ -55,6 +56,9 @@ async function detailOf(number: string, document: () => Response = () => new Res
   )
   await screen.findByRole('table', { name: /lbs comparison/i })
   await chooseOption('View', 'Records')
+  // MKC-595: the record's operator in the rail, its family opened.
+  await chooseOperator(BERLIN)
+  await openFamily(number.split('.')[0])
   await userEvent.setup().click(screen.getByRole('button', { name: new RegExp(`Messkonzept ${number}`) }))
   return screen.getByRole('region', { name: 'Record' })
 }
