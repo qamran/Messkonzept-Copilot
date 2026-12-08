@@ -60,7 +60,9 @@ function answer({ queueFails = false, runsFails = false, rulesFails = false } = 
 }
 
 // MKC-595.12 (item 25): changed from '/' to '/catalogue', because the strip is hidden on Home.
-function renderAt(path = '/catalogue') {
+// MKC-595 (the user, 08.12.2026): changed from '/catalogue' to '/runs', because the strip now
+// shows only on the admin work pages.
+function renderAt(path = '/runs') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AppShell>
@@ -240,4 +242,30 @@ describe('the open-work strip (MKC-595.3)', () => {
     expect(await within(strip).findByRole('link', { name: /3 drafts awaiting review/i })).toBeInTheDocument()
     expect(within(strip).queryByRole('link', { name: /stopped run/i })).not.toBeInTheDocument()
   })
+
+  // MKC-595 (the user, 08.12.2026): only on the admin work pages, not on Catalogue, Advisor or
+  // the public pages.
+  it.each(['/catalogue', '/advisor', '/demo', '/sign-in'])(
+    'is absent on %s, and the shell asks the backend nothing',
+    async (path) => {
+      signIn('admin')
+      answer()
+      renderAt(path)
+
+      await screen.findByText('page link')
+      expect(screen.queryByRole('region', { name: 'Open work' })).not.toBeInTheDocument()
+      expect(shellCalls()).toEqual([])
+    },
+  )
+
+  it.each(['/review', '/runs', '/advisor/rules', '/eval/sets', '/eval/reports', '/admin', '/runs/7'])(
+    'shows on the admin work page %s',
+    async (path) => {
+      signIn('admin')
+      answer()
+      renderAt(path)
+
+      expect(await screen.findByRole('region', { name: 'Open work' })).toBeInTheDocument()
+    },
+  )
 })
