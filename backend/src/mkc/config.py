@@ -303,6 +303,11 @@ class Settings(BaseSettings):
     """Tool calls one MCP session (one `mkc mcp serve` process) may make, refused ones
     included. Every call past it is refused with a "call limit" tool error."""
 
+    # MKC-595.14 (the "Models and prompts" page, decision 287): the LLM budget it shows.
+    llm_budget_eur: float = Field(default=30.0, gt=0)
+    """EUR the whole project may spend on model calls (design 11.3: EUR 20-30, the top of it);
+    the page shows the spend so far against it. Display only: it stops no call."""
+
     @model_validator(mode="after")
     def _lease_outlives_renewals(self) -> "Settings":
         """A lease must survive two missed renewals, or a slow database loses it."""
