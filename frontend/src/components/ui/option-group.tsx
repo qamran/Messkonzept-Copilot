@@ -32,7 +32,8 @@ export function OptionGroup({ label, name, options, value, onChange, hint, class
     <fieldset
       data-slot="option-group"
       aria-describedby={hint ? hintId : undefined}
-      className={cn('m-0 min-w-0 border-0 p-0', className)}
+      // MKC-595.12: `mx-0`, not `m-0`, so a parent's `space-y-*` gap below the group holds.
+      className={cn('mx-0 min-w-0 border-0 p-0', className)}
     >
       <legend className="mb-1.5 p-0 text-sm font-medium text-foreground">{label}</legend>
       <div className="flex h-11 w-full border border-control bg-raise p-[3px] sm:inline-flex sm:h-9 sm:w-auto">

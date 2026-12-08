@@ -60,6 +60,7 @@
     --color-wash: var(--wash);
     --color-inverse: var(--inverse);
     --color-inverse-foreground: var(--inverse-foreground);
+    --color-success: var(--success);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -121,6 +122,8 @@
     --wash: #FFF1CC;
     --inverse: #0D1217;
     --inverse-foreground: #FCFDFD;
+    /* MKC-595.12: "done" green (StatusBadge). 5.46:1 on selected #DDE4EA, its lowest pair. */
+    --success: #17663A;
 }
 
 /* MKC-595: direction B, dark theme (the default, see index.html). */
@@ -171,6 +174,8 @@
     --wash: #241A03;
     --inverse: #E8EDF2;
     --inverse-foreground: #0B0E11;
+    /* MKC-595.12: "done" green (StatusBadge). 6.90:1 on selected #1E262F, its lowest pair. */
+    --success: #4CC38A;
 }
 
 @layer base {

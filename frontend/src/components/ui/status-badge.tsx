@@ -10,14 +10,14 @@ type Mark = 'hollow' | 'filled' | 'bar' | 'half' | 'cross'
  * Each variant differs by its badge fill and the shape of its leading square, never by colour
  * alone: amber fill (awaiting: hollow square, needsReview: solid square), inverse fill
  * (stopped: square with a bar), outline (running: half-filled square, done: solid square,
- * failed: crossed square).
+ * failed: crossed square). MKC-595.12: done is outlined and written in the theme's green.
  */
 const VARIANTS: Record<StatusVariant, { label: string; mark: Mark; badge: string }> = {
   awaiting: { label: 'Awaiting', mark: 'hollow', badge: 'border-signal bg-signal text-on-signal' },
   needsReview: { label: 'Needs review', mark: 'filled', badge: 'border-signal bg-signal text-on-signal' },
   stopped: { label: 'Stopped', mark: 'bar', badge: 'border-inverse bg-inverse text-inverse-foreground' },
   running: { label: 'Running', mark: 'half', badge: 'border-control bg-transparent text-ink-2' },
-  done: { label: 'Done', mark: 'filled', badge: 'border-control bg-transparent text-foreground' },
+  done: { label: 'Done', mark: 'filled', badge: 'border-success bg-transparent text-success' },
   failed: { label: 'Failed', mark: 'cross', badge: 'border-destructive bg-transparent text-destructive' },
 }
 
