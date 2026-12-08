@@ -15,6 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 DESIGN = ROOT / "docs" / "superpowers" / "specs" / "241120261330-messkonzept-copilot-design.md"
 RUNBOOK = ROOT / "docs" / "251120261645-runbook.md"
+PAGE = re.compile(r"(?<![\w/])/operators(?!\w|\.\w)")
+"""The page's path: not `/api/operators`, not `data/operators.yaml`."""
 PLAN = ROOT / "docs" / "superpowers" / "plans" / "081220261410-mkc-595-ui-direction-b.md"
 
 
@@ -35,20 +37,19 @@ def test_decision_288_describes_the_page() -> None:
     row = rows[0]
     assert "MKC-595.15" in row or "#610" in row
     assert "/api/operators" in row
-    assert "/operators" in row.replace("/api/operators", "")
+    assert PAGE.search(row)
     assert "operators.yaml" in row
     assert "no live" in row.lower()
 
 
 def test_the_runbook_points_to_the_page_for_operators() -> None:
     sections = _sections(RUNBOOK.read_text(encoding="utf-8"), "operator")
-    assert any(
-        "/operators" in s.replace("/api/operators", "") and "Operators and sources" in s
-        for s in sections
-    ), "a runbook section on operators points to the Operators and sources page"
+    assert any(PAGE.search(s) and "Operators and sources" in s for s in sections), (
+        "a runbook section on operators points to the Operators and sources page"
+    )
 
 
 def test_the_plan_has_a_section_for_the_ticket() -> None:
     sections = _sections(PLAN.read_text(encoding="utf-8"), r"MKC-595\.15")
     assert sections, "the plan has a MKC-595.15 section"
-    assert "/operators" in sections[0]
+    assert PAGE.search(sections[0])
