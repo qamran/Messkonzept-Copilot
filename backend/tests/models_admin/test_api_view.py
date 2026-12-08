@@ -21,6 +21,8 @@ Pinned interface (test agent):
     `e7_judge`, `rule_check` and `gold_draft`.
   - `e6_candidates`: [{`role`, `provider`, `model`, `price`}] read from
     `eval/e6/candidates.yaml` (read-only on the page).
+  - `prices`: `models.yaml`'s price table as it is ({provider: {model: {`input`, `output`,
+    `source`}}}), so the page shows a model's price and a cost estimate before saving.
   - `spend`: {`runs_eur`, `evals_eur`, `total_eur`, `budget_eur`}: `runs_eur` sums the billed
     `run_log` costs (mode `live` and `record`, never `replay`; decision 172), `total_eur` is
     `runs_eur + evals_eur`, `budget_eur` is the setting `llm_budget_eur`
@@ -111,6 +113,18 @@ def test_each_role_names_the_prompts_it_sends(api: TestClient) -> None:
     assert "infer_lbs" in roles["infer_lbs"]
     assert "read_diagram" in roles["extract_vision"]
     assert "gold_draft" in roles["gold_draft"]
+
+
+def test_the_price_table_for_the_cost_estimate(api: TestClient) -> None:
+    prices = view(api)["prices"]
+
+    for provider, models in _yaml()["prices"].items():
+        for model, price in models.items():
+            shown = prices[provider][model]
+            assert (float(shown["input"]), float(shown["output"])) == (
+                price["input"],
+                price["output"],
+            )
 
 
 # --- prompts ----------------------------------------------------------------------------------
