@@ -245,6 +245,15 @@ export function CataloguePage({ admin = false }: { admin?: boolean }) {
           The approved Messkonzepte, side by side by LBS code. &ldquo;(stated)&rdquo;: the operator prints the code;
           &ldquo;(inferred)&rdquo;: the code is inferred from the concept, the operator does not print it.
         </p>
+        {/* MKC-595.15 (decision 288): where each operator's Messkonzepte come from. */}
+        <p className="text-sm">
+          <Link
+            to="/operators"
+            className="text-signal-ink underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            Operators and sources
+          </Link>
+        </p>
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">

@@ -13,6 +13,8 @@ const ADMIN_PAGES = [
   { to: '/advisor/rules', label: 'Advisor rules' },
   // MKC-595.14 (decision 287): the models and prompts of every paid call.
   { to: '/admin/models', label: 'Models and prompts' },
+  // MKC-595.15 (decision 288): the supported operators and their sources (any signed-in user).
+  { to: '/operators', label: 'Operators and sources' },
   { to: '/admin', label: 'Admin' },
 ] as const
 
