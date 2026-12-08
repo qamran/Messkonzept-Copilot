@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 
 import { AppShell } from '@/components/AppShell'
 import { RequireAdmin } from '@/components/RequireAdmin'
+import { RequireSignIn } from '@/components/RequireSignIn'
 import { AdminPage } from '@/pages/AdminPage'
 import { AdvisorPage } from '@/pages/AdvisorPage'
 import { AdvisorRulesPage } from '@/pages/AdvisorRulesPage'
@@ -26,8 +27,22 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/sign-in/*" element={<SignInPage />} />
-        <Route path="/advisor" element={<AdvisorPage operators={ADVISOR_OPERATORS} />} />
-        <Route path="/catalogue" element={<CataloguePage />} />
+        <Route
+          path="/advisor"
+          element={
+            <RequireSignIn>
+              <AdvisorPage operators={ADVISOR_OPERATORS} />
+            </RequireSignIn>
+          }
+        />
+        <Route
+          path="/catalogue"
+          element={
+            <RequireSignIn>
+              <CataloguePage />
+            </RequireSignIn>
+          }
+        />
         {/* MKC-43: the public demo, outside RequireAdmin and without sign-in. */}
         <Route path="/demo" element={<DemoPage />} />
         <Route
