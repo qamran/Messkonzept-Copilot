@@ -1185,6 +1185,9 @@ def eval_chain(
         list[str],
         typer.Option("--step", help='One `mkc eval` command as a JSON list, e.g. ["e6", "--x"].'),
     ],
+    out: Annotated[
+        str | None, typer.Option("--out", help="The report folder of each step that names none.")
+    ] = None,
 ) -> None:
     """Run several `mkc eval` commands in one process, in order (MKC-626.1: one eval Job for
     E6 per provider and its judge, whose reports live in the pod's /tmp). An argument with `*`
@@ -1214,6 +1217,8 @@ def eval_chain(
             option = args.pop() if args and args[-1].startswith("--") else None
             for match in sorted(glob.glob(arg)):
                 args += [option, match] if option else [match]
+        if out is not None and "--out" not in args and args[0] != "e6-calibration":
+            args += ["--out", out]  # the eval Job's report folder (`--out` of a form: a file)
         typer.echo(f"chain: step {n}: mkc eval {' '.join(args)}")
         try:
             # without standalone mode Click returns an Exit's code instead of raising it
