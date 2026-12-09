@@ -66,8 +66,8 @@ def test_an_empty_source_is_not_sent(tmp_path: Path) -> None:
     )  # fmt: skip
     extraction = [c for c in report["concepts"] if c["role"] == "extract_vision"]
     assert extraction and all(c["status"] == "no_source" for c in extraction)
-    assert all(p["task"] != "extraction" for p in judge.packets)
-    assert any(p["task"] == "lbs" for p in judge.packets)
+    assert all("extraction" not in p["task"] for p in judge.packets)
+    assert any("lbs" in p["task"] for p in judge.packets)
 
 
 def test_the_labels_are_scored_without_a_model_call(tmp_path: Path) -> None:
