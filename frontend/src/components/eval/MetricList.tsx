@@ -90,7 +90,8 @@ export function MetricList({ suite, metrics, previous, previousFile }: MetricLis
             </span>{' '}
             {target ? (
               <span className="block text-xs text-muted-foreground">
-                {target.measures} {target.higherIsBetter ? 'Higher is better.' : 'Lower is better.'}
+                {target.measures}
+                {target.isCount ? null : target.higherIsBetter ? ' Higher is better.' : ' Lower is better.'}
               </span>
             ) : null}
           </li>

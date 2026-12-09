@@ -97,25 +97,45 @@ function Metrics({ report, previous }: { report: EvalReport; previous?: EvalRepo
   }
   const metrics = isObject(report.metrics) ? report.metrics : {}
   const before = previous && isObject(previous.metrics) ? previous.metrics : undefined
-  const operators = report.suite === 'e3' ? operatorMetrics(report.metrics) : []
-  if (operators.length === 0) {
+  const groups = metricGroups(report.suite, metrics)
+  if (groups.length === 0) {
     return <MetricList suite={report.suite} metrics={metrics} previous={before} previousFile={previous?.file} />
   }
   return (
     <ul className="space-y-3">
-      {operators.map(([operator]) => (
-        <li key={operator}>
-          <span className="font-medium">{operator}</span>
+      {groups.map(([label, path]) => (
+        <li key={label} data-metric-group={label}>
+          <span className="font-medium">{label}</span>
           <MetricList
             suite={report.suite}
-            metrics={flatMetrics(metrics[operator])}
-            previous={before && flatMetrics(before[operator])}
+            metrics={flatMetrics(at(metrics, path))}
+            previous={before && flatMetrics(at(before, path))}
             previousFile={previous?.file}
           />
         </li>
       ))}
     </ul>
   )
+}
+
+/**
+ * The nested metrics as groups `[label, path]`: E3's per operator (decision 266), E8's per set
+ * and backend (`e8_report`, MKC-616); none for a suite whose metrics are flat.
+ */
+function metricGroups(suite: string, metrics: Record<string, unknown>): [string, string[]][] {
+  if (suite === 'e3') return operatorMetrics(metrics).map(([operator]) => [operator, [operator]])
+  if (suite !== 'e8') return []
+  return Object.entries(metrics).flatMap(([set, backends]) =>
+    isObject(backends)
+      ? Object.keys(backends)
+          .filter((backend) => isObject(backends[backend]))
+          .map((backend): [string, string[]] => [`${set} · ${backend}`, [set, backend]])
+      : [],
+  )
+}
+
+function at(value: unknown, path: string[]): unknown {
+  return path.reduce<unknown>((found, key) => (isObject(found) ? found[key] : undefined), value)
 }
 
 /** The keys that regressed against the previous run of the same split (decision 264). */
@@ -358,7 +378,8 @@ function SuiteDetail({
  * against the previous run, its model mode and each suite's results in their shape (MKC-536,
  * decisions 264 to 266). MKC-595.9: the suites are a list on the left (filterable) and the
  * selected suite's report is the detail panel on the right; it opens on the first suite with a
- * report.
+ * report. MKC-616 (decision 291): the report says what a result means (meaning, trend, verdict),
+ * shows the runner's Markdown and JSON, and marks a file git does not track as local.
  */
 export function EvalReportsPage({ reports }: { reports?: EvalReport[] }) {
   const all = reports ?? committedReports()
@@ -377,8 +398,10 @@ export function EvalReportsPage({ reports }: { reports?: EvalReport[] }) {
       <div className="max-w-[75ch] space-y-1">
         <h1 className="font-heading text-2xl font-semibold">Eval reports</h1>
         <p className="text-sm text-muted-foreground">
-          The latest committed report of each suite. Spend is as the runner wrote it. Changes made because
-          of a result are in the{' '}
+          The latest report of each suite: what each metric measures, how it moved since the previous
+          report and a verdict against the targets in <code className="font-mono text-xs">frontend/src/lib/evalTargets.ts</code>.
+          Spend is rounded to cents; point at it for the value as written. Changes made because of a result
+          are in the{' '}
           <a href={IMPROVEMENT_LOG} className="font-medium underline underline-offset-4">
             Improvement log
           </a>
