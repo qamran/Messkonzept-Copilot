@@ -193,6 +193,37 @@ describe('ModelsPage: what an admin sees (MKC-595.14, criterion 1)', () => {
   })
 })
 
+// MKC-612 (the user, 09.12.2026): a form opened below the long table was easy to miss. Edit,
+// History and Reset open in a row right under the role they act on, and the first field (or the
+// panel) takes the focus.
+describe('ModelsPage: a role form opens under its row', () => {
+  it.each([
+    ['Edit extract_vision', 'form', 'Change extract_vision'],
+    ['History of extract_vision', 'region', 'History of extract_vision'],
+    ['Reset extract_vision', 'form', 'Reset extract_vision'],
+  ] as const)('%s opens right under the extract_vision row', async (button, role, name) => {
+    await show()
+    const user = userEvent.setup()
+
+    const row = await roleRow('extract_vision')
+    await user.click(within(row).getByRole('button', { name: button }))
+
+    const opened = await screen.findByRole(role, { name })
+    expect(row.nextElementSibling?.contains(opened), 'in the row after extract_vision').toBe(true)
+    expect(opened.contains(document.activeElement), 'the focus is inside it').toBe(true)
+  })
+
+  it('marks the row being changed', async () => {
+    await show()
+    const user = userEvent.setup()
+
+    const row = await roleRow('explain')
+    await user.click(within(row).getByRole('button', { name: 'Edit explain' }))
+    expect(row).toHaveAttribute('aria-current', 'true')
+    expect(await roleRow('extract_vision')).not.toHaveAttribute('aria-current')
+  })
+})
+
 describe('ModelsPage: changing a role (criterion 2)', () => {
   it('saves a new model with a reason and shows its price and a cost estimate first', async () => {
     const calls = await show((path, init) =>
