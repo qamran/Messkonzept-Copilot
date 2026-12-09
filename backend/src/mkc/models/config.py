@@ -1,6 +1,7 @@
 """Role → provider/model mapping and the price table, read from `models.yaml` (MKC-13.2)."""
 
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -18,9 +19,27 @@ class _Strict(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+Effort = Literal["low", "medium", "high"]
+
+
 class RoleModel(_Strict):
     provider: Provider
     model: str = Field(min_length=1)
+    effort: Effort | None = None
+    """MKC-620.2: the provider's reasoning effort (`ChatAnthropic`'s `output_config.effort`);
+    None leaves the provider's default."""
+    max_output_tokens: int | None = Field(default=None, gt=0)
+    """MKC-620.2: the call's output limit (`max_tokens`; thinking counts against it); None
+    sets none (decision 217)."""
+
+    def options(self) -> dict[str, object] | None:
+        """The set options, as the replay key names them; None when none is set."""
+        found: dict[str, object] = {
+            "effort": self.effort,
+            "max_output_tokens": self.max_output_tokens,
+        }
+        kept = {k: v for k, v in found.items() if v is not None}
+        return kept or None
 
 
 class Price(_Strict):

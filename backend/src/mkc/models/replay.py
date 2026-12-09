@@ -40,6 +40,7 @@ def replay_key(
     tools: Sequence[ToolSpec],
     schema: type[BaseModel] | None,
     output_method: str | None = None,
+    options: dict[str, object] | None = None,
 ) -> str:
     """`output_method` is `chat_structured`'s structured-output method (MKC-48, review N4);
     it enters the key only when set, so every key recorded without one stays as it was."""
@@ -56,6 +57,8 @@ def replay_key(
     }
     if output_method is not None:
         payload["output_method"] = output_method
+    if options:  # MKC-620.2: a role's effort and output limit; absent keeps the old keys
+        payload["options"] = dict(options)
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
