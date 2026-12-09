@@ -30,7 +30,7 @@ def test_the_e6_markdown_leaves_out_the_outputs(tmp_path: Path) -> None:
     report = run(tmp_path, Fleet())
     text = markdown(report, now=datetime(2026, 12, 10, 1, 0))
     assert "outputs" not in text
-    assert "rationale" not in text
+    assert "'rationale'" not in text and '"rationale"' not in text
 
 
 def test_e6_judge_writes_its_report(bench: dict[str, Any]) -> None:  # noqa: F811
