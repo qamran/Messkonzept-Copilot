@@ -32,7 +32,7 @@ describe('EvalReportsPage lists E7 and E8 with a report (MKC-42, ruling F7)', ()
     show(E7, E8)
     const e7 = region('E7')
     expect(e7).toHaveTextContent('openrouter:vendor/embed-model')
-    expect(e7).toHaveTextContent(/EUR\s*0\.0042/)
+    expect(e7).toHaveTextContent(/EUR\s*< 0\.01/) // MKC-616: to cents
     expect(e7).toHaveTextContent(/questions\s*30/)
     expect(e7).toHaveTextContent(/05\.12\.2026\s*12:00/)
     const e8 = region('E8')

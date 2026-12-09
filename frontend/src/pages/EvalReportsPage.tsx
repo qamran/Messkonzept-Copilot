@@ -1,5 +1,7 @@
 import { useState } from 'react'
 
+import { MetricList, MetricVerdict } from '@/components/eval/MetricList'
+import { ReportMarkdown } from '@/components/eval/ReportMarkdown'
 import { KeyValueTable, type KeyValueRow } from '@/components/ui/key-value-table'
 import { OptionGroup } from '@/components/ui/option-group'
 import { Panel } from '@/components/ui/panel'
@@ -54,8 +56,25 @@ function Pairs({ entries }: { entries: [string, string][] }) {
   )
 }
 
-/** E3's metrics per operator, E6's cases as rows, the other suites' scalar metrics (decision 266). */
-function Metrics({ report }: { report: EvalReport }) {
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** One operator's E3 metrics with each nested score (the judge's) as `<name>.<score>`. */
+function flatMetrics(value: unknown): Record<string, unknown> {
+  if (!isObject(value)) return {}
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([name, v]) =>
+      isObject(v) ? Object.entries(v).map(([sub, w]) => [`${name}.${sub}`, w]) : [[name, v]],
+    ),
+  )
+}
+
+/**
+ * E3's metrics per operator, E6's cases as rows, the other suites' scalar metrics (decision 266);
+ * MKC-616: each with what it measures, its trend against `previous` and its verdict.
+ */
+function Metrics({ report, previous }: { report: EvalReport; previous?: EvalReport }) {
   if (report.suite === 'e6') {
     const rows = caseRows(report)
     if (rows.length === 0) return <span>none</span>
@@ -70,19 +89,29 @@ function Metrics({ report }: { report: EvalReport }) {
             <span>
               <span className="text-muted-foreground">accuracy</span> {row.accuracy}
             </span>
+            <MetricVerdict suite="e6" metric="accuracy" value={row.accuracy === 'n/a' ? null : Number(row.accuracy)} />
           </li>
         ))}
       </ul>
     )
   }
+  const metrics = isObject(report.metrics) ? report.metrics : {}
+  const before = previous && isObject(previous.metrics) ? previous.metrics : undefined
   const operators = report.suite === 'e3' ? operatorMetrics(report.metrics) : []
-  if (operators.length === 0) return <Pairs entries={scalarEntries(report.metrics)} />
+  if (operators.length === 0) {
+    return <MetricList suite={report.suite} metrics={metrics} previous={before} previousFile={previous?.file} />
+  }
   return (
-    <ul className="space-y-1">
-      {operators.map(([operator, entries]) => (
+    <ul className="space-y-3">
+      {operators.map(([operator]) => (
         <li key={operator}>
           <span className="font-medium">{operator}</span>
-          <Pairs entries={entries} />
+          <MetricList
+            suite={report.suite}
+            metrics={flatMetrics(metrics[operator])}
+            previous={before && flatMetrics(before[operator])}
+            previousFile={previous?.file}
+          />
         </li>
       ))}
     </ul>
@@ -96,10 +125,72 @@ function Regressions({ report, previous }: { report: EvalReport; previous?: Eval
     return <span>No previous report{split}.</span>
   }
   const keys = regressions(previous, report)
+  // MKC-616 (item 4): in plain words.
+  const said =
+    keys.length === 0
+      ? 'none'
+      : `${keys.length} ${keys.length === 1 ? 'case that passed before fails now' : 'cases that passed before fail now'}: ${keys.join(', ')}`
   return (
     <span>
-      against <code>{previous.file}</code>: {keys.length === 0 ? 'none' : keys.join(', ')}
+      against <code>{previous.file}</code>: {said}
     </span>
+  )
+}
+
+/** The Models page's prompt id of a version: `extract_system.v1` and `infer_lbs.db3` to the id. */
+function promptId(version: string): string {
+  return version.replace(/\.(v|db)\d+$/, '')
+}
+
+/** MKC-616 (item 2): each version opens its prompt on the Models page (a plain link). */
+function PromptVersions({ versions }: { versions: string[] }) {
+  if (versions.length === 0) return <span className="font-mono">none</span>
+  return (
+    <span className="font-mono">
+      {versions.map((version, i) => (
+        <span key={version}>
+          {i > 0 ? ', ' : null}
+          <a
+            href={`/admin/models?tab=prompts&prompt=${encodeURIComponent(promptId(version))}`}
+            className="underline underline-offset-4 hover:text-signal-ink"
+          >
+            {version}
+          </a>
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/**
+ * MKC-616 (item 4): the spend to cents ("EUR < 0.01" for a spend that rounds to zero but is not),
+ * the value as written in the title.
+ */
+function Spend({ value }: { value: unknown }) {
+  const written = spendText(value)
+  const number = Number(written)
+  if (written === 'n/a' || !Number.isFinite(number)) return <span className="font-mono">EUR {written}</span>
+  const cents = number > 0 && number < 0.005 ? '< 0.01' : number.toFixed(2)
+  return (
+    <span className="font-mono" title={`EUR ${written} as the runner wrote it`}>
+      EUR {cents}
+    </span>
+  )
+}
+
+/** The set sizes; for E1, how many gold concepts got no draft (MKC-616 item 4). */
+function SetSizes({ report }: { report: EvalReport }) {
+  const sizes = isObject(report.set_sizes) ? report.set_sizes : {}
+  const { gold, drafted } = sizes
+  const missing =
+    report.suite === 'e1' && typeof gold === 'number' && typeof drafted === 'number' && gold > drafted
+      ? `${gold - drafted} of ${gold} gold concepts got no draft.`
+      : null
+  return (
+    <>
+      <Pairs entries={scalarEntries(report.set_sizes)} />
+      {missing ? <span className="mt-1 block text-xs text-muted-foreground">{missing}</span> : null}
+    </>
   )
 }
 
@@ -112,16 +203,18 @@ function ReportFacts({ report, previous }: { report: EvalReport; previous?: Eval
     ? report.prompt_versions.filter((v) => typeof v === 'string')
     : []
   const gaps = incomplete(report)
+  const mode = modelMode(report)
   const mono = (value: string) => <span className="font-mono">{value}</span>
   const rows: (KeyValueRow | false)[] = [
     { key: 'Date', value: mono(report.date) },
     { key: 'Split', value: mono(report.split) },
     { key: models.length === 1 ? 'Model' : 'Models', value: mono(models.length === 0 ? 'none' : models.join(', ')) },
-    { key: 'Prompt versions', value: mono(versions.length === 0 ? 'none' : versions.join(', ')) },
-    { key: 'Model mode', value: modelMode(report) ?? 'not recorded' },
-    { key: 'Spend', value: mono(`EUR ${spendText(report.spend_eur)}`) },
-    { key: 'Set sizes', value: <Pairs entries={scalarEntries(report.set_sizes)} /> },
-    { key: 'Metrics', value: <Metrics report={report} /> },
+    { key: 'Prompt versions', value: <PromptVersions versions={versions} /> },
+    // MKC-616 (item 4): no row when no mode is recorded.
+    mode !== null && { key: 'Model mode', value: mode },
+    { key: 'Spend', value: <Spend value={report.spend_eur} /> },
+    { key: 'Set sizes', value: <SetSizes report={report} /> },
+    { key: 'Metrics', value: <Metrics report={report} previous={previous} /> },
     gaps.notRun > 0 && { key: 'Not run', value: mono(String(gaps.notRun)) },
     gaps.stopped > 0 && { key: 'Stopped by a limit', value: mono(String(gaps.stopped)) },
     // One "Note" row holds every note, so the table's row keys stay unique.
@@ -140,6 +233,53 @@ function ReportFacts({ report, previous }: { report: EvalReport; previous?: Eval
   ]
   // MKC-595.12 (item 23): the panel's inner padding, so the keys do not touch its edge.
   return <KeyValueTable rows={rows.filter((row): row is KeyValueRow => row !== false)} className="border-y-0 px-4" />
+}
+
+/** The page's own keys (`parseReport`, MKC-616): left out of the runner's JSON. */
+const PAGE_KEYS = new Set(['file', 'date', 'order', 'markdown', 'committed'])
+
+/** The report as the runner wrote it, formatted with two spaces. */
+function runnerJson(report: EvalReport): string {
+  return JSON.stringify(Object.fromEntries(Object.entries(report).filter(([key]) => !PAGE_KEYS.has(key))), null, 2)
+}
+
+/**
+ * MKC-616 (item 1): the runner's Markdown report, then View JSON (shown only when asked) and
+ * Download JSON (a data URL, named as the file).
+ */
+function ReportReading({ report }: { report: EvalReport }) {
+  const [open, setOpen] = useState(false)
+  const json = runnerJson(report)
+  const id = `eval-report-${report.suite}`
+  const action =
+    'inline-flex h-8 items-center border border-control px-3 font-mono text-xs hover:bg-raise focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring'
+  return (
+    <section aria-labelledby={id} className="space-y-3 border-t border-line px-4 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id={id} className="text-base font-semibold">
+          Report
+        </h3>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" aria-expanded={open} onClick={() => setOpen((shown) => !shown)} className={action}>
+            View JSON
+          </button>
+          <a
+            href={`data:application/json;charset=utf-8,${encodeURIComponent(json)}`}
+            download={report.file}
+            className={action}
+          >
+            Download JSON
+          </a>
+        </div>
+      </div>
+      {open ? <pre className="max-h-[60vh] overflow-auto border border-line bg-raise p-3 font-mono text-xs">{json}</pre> : null}
+      {typeof report.markdown === 'string' && report.markdown.trim() !== '' ? (
+        <ReportMarkdown markdown={report.markdown} />
+      ) : (
+        <p className="text-sm text-muted-foreground">No Markdown report beside this file.</p>
+      )}
+    </section>
+  )
 }
 
 /** The big id of a suite: "E1", "Gate"; a suite without a number (`e7_embed`) has none. */
@@ -185,10 +325,20 @@ function SuiteDetail({
           )}
           <span className="text-[22px] leading-tight font-semibold">{name}</span>
         </h2>
-        {report ? <StatusBadge variant="done">Committed</StatusBadge> : null}
+        {/* MKC-616 (item 5): the dev server also reads files git does not track. */}
+        {report ? (
+          report.committed === false ? (
+            <StatusBadge variant="awaiting">local, not committed</StatusBadge>
+          ) : (
+            <StatusBadge variant="done">Committed</StatusBadge>
+          )
+        ) : null}
       </div>
       {report ? (
-        <ReportFacts report={report} previous={previous} />
+        <>
+          <ReportFacts report={report} previous={previous} />
+          <ReportReading report={report} />
+        </>
       ) : (
         <div className="space-y-2 px-4 py-6">
           <h3 className="text-base font-semibold">No report yet</h3>
@@ -219,7 +369,9 @@ export function EvalReportsPage({ reports }: { reports?: EvalReport[] }) {
   const [selected, setSelected] = useState(() => (suites.find(([suite]) => latest[suite]) ?? suites[0])[0])
   const shown = suites.filter(([suite]) => filter === 'all' || (filter === 'with') === Boolean(latest[suite]))
   const current = shown.find(([suite]) => suite === selected) ?? shown[0]
-  const withReport = suites.filter(([suite]) => latest[suite]).length
+  // MKC-616 (item 5): a suite whose latest report git does not track is counted as local.
+  const withReport = suites.filter(([suite]) => latest[suite] && latest[suite].committed !== false).length
+  const local = suites.filter(([suite]) => latest[suite]?.committed === false).length
   return (
     <div className="space-y-4">
       <div className="max-w-[75ch] space-y-1">
@@ -239,6 +391,7 @@ export function EvalReportsPage({ reports }: { reports?: EvalReport[] }) {
           right={
             <span className="font-mono text-xs text-muted-foreground">
               {withReport} of {suites.length} with a committed report
+              {local > 0 ? ` · ${local} local` : null}
             </span>
           }
           className="min-w-0 flex-[1_1_340px]"

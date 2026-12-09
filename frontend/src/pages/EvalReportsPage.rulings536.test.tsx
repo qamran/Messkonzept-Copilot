@@ -8,8 +8,9 @@ import { suiteRegion } from '@/test/evalReportsPage'
 
 // MKC-536 (#536): the coordinator's rulings that go further than the test agent's red tests
 // (development agent, red first). F-16-4: a report with no mode, or a null one, shows "Model mode
-// not recorded". F-16-6: the previous run is of the same suite AND the same split; with none the
-// page says "No previous report", naming the split when the report has one (not `n/a`).
+// not recorded"; MKC-616 (item 4) leaves that row out instead. F-16-6: the previous run is of
+// the same suite AND the same split; with none the page says "No previous report", naming the
+// split when the report has one (not `n/a`).
 
 function show(...fixtures: ReportFixture[]) {
   render(<EvalReportsPage reports={fixtures.map((f) => parseReport(f.file, text(f)))} />)
@@ -32,14 +33,15 @@ function variant(base: ReportFixture, file: string, report: Record<string, unkno
 }
 
 describe('EvalReportsPage: a mode that is not recorded (ruling F-16-4)', () => {
-  it('says "not recorded" for a report with no mode field', () => {
+  // MKC-616 (item 4): a mode that is not recorded has no row, never "live".
+  it('has no Model mode row for a report with no mode field', () => {
     show(E1)
-    expect(row(region('E1'), 'Model mode')).toMatch(/^Model mode\s*not recorded$/)
+    expect(region('E1')).not.toHaveTextContent(/model mode|not recorded|\blive\b/i)
   })
 
-  it('says "not recorded" when the mode fields are null', () => {
+  it('has no Model mode row when the mode fields are null', () => {
     show(variant(E6, E6.file, { model_mode: null, mode: null }))
-    expect(row(region('E6'), 'Model mode')).toMatch(/^Model mode\s*not recorded$/)
+    expect(region('E6')).not.toHaveTextContent(/model mode|not recorded|\blive\b/i)
   })
 
   it('falls back to `mode` when `model_mode` is null', () => {
@@ -52,9 +54,9 @@ describe('EvalReportsPage: a mode that is not recorded (ruling F-16-4)', () => {
     expect(row(region('E6'), 'Model mode')).toMatch(/^Model mode\s*record$/)
   })
 
-  it('says "not recorded" for a mode that is not text', () => {
+  it('has no Model mode row for a mode that is not text', () => {
     show(variant(E6, E6.file, { model_mode: 1, mode: ['live'] }))
-    expect(row(region('E6'), 'Model mode')).toMatch(/^Model mode\s*not recorded$/)
+    expect(region('E6')).not.toHaveTextContent(/model mode|not recorded|\blive\b/i)
   })
 })
 
