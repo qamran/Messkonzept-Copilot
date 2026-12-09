@@ -6,6 +6,9 @@
   on the region's text). With no decision client, or a failed call, the queue still loads
   and `unchecked` names the checks that did not run (decision 97 (3)).
 - `GET /api/review/{draft_id}/region`: the item's source region as a PNG.
+- `GET /api/review/{draft_id}/document` (MKC-617): the stored PDF the draft was read from
+  (the exact edition), inline; 404 for a missing draft or an unstored PDF. Each queue entry
+  also carries `source_url`, the operator's PDF as the catalogue links it (decision 286 (8)).
 - `POST /api/review/{draft_id}/decision`: approve, edit or reject, with the header
   `Idempotency-Key` and `If-Match: "<body_hash>"` (both required, 428 without; decisions
   99 and 102).
@@ -51,6 +54,7 @@ from mkc.extraction.fetch import document_by_hash
 from mkc.extraction.operations import DocumentOps
 from mkc.extraction.render import RegionOutsidePage, page_size, render_region
 from mkc.extraction.segment import ConceptRegion, NoSegmenter, segment_document
+from mkc.extraction.sources import source_links
 from mkc.extraction.storage import LOCAL_CACHE_DIR
 from mkc.extraction.text import page_lines
 from mkc.gold.exchange import (
@@ -247,6 +251,13 @@ def _entry(
     }
 
 
+def _operator(draft: Draft) -> str:
+    """The draft's operator: its body's `operator`, else the concept key's prefix."""
+    body = draft.body if isinstance(draft.body, dict) else {}
+    operator = body.get("operator")
+    return operator if isinstance(operator, str) else draft.concept_key.partition(":")[0]
+
+
 @router.get("/queue")
 def queue(_admin: Admin, store: Store, decisions: Decisions) -> list[dict[str, Any]]:
     """The pending drafts, highest priority first (creation order without priorities)."""
@@ -260,8 +271,16 @@ def queue(_admin: Admin, store: Store, decisions: Decisions) -> list[dict[str, A
             .where(Item.state == ItemState.PENDING_APPROVAL.value)
             .order_by(Approval.id)
         ).all()
+        # MKC-617: each entry links the operator's PDF, as the catalogue does (decision 286 (8)).
+        links = source_links(session, {draft.document_hash for draft, _ in rows})
         session.expunge_all()
-    entries = [_entry(ops, decisions, draft, item) for draft, item in rows]
+    entries = [
+        {
+            **_entry(ops, decisions, draft, item),
+            "source_url": links.url(draft.document_hash, _operator(draft)),
+        }
+        for draft, item in rows
+    ]
     return sorted(entries, key=lambda e: (e["priority"] is None, -(e["priority"] or 0.0)))
 
 
@@ -526,6 +545,28 @@ def _blind_region(key: str, store: BlobStore) -> Response:
 async def region(draft_id: int, _admin: Admin, store: Store) -> Response:
     """The source region of the draft's item, rendered as a PNG."""
     return await _off_pool(_draft_region, draft_id, store)
+
+
+@router.get("/{draft_id}/document")
+def document(draft_id: int, _admin: Admin, store: Store) -> Response:
+    """MKC-617: the stored PDF the draft was read from, shown inline (admin only)."""
+    with _sessions()() as session:
+        draft = session.get(Draft, draft_id)
+        if draft is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no draft {draft_id}")
+        document_hash = draft.document_hash
+    pdf = _pdf(store, document_hash)
+    if pdf is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="the document's PDF is not stored")
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'inline; filename="{document_hash[:12]}.pdf"',
+            "Cache-Control": "private, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 def _draft_region(draft_id: int, store: BlobStore) -> Response:
