@@ -1,0 +1,109 @@
+{{- /*
+  The eval database (MKC-626, decision 296): a Postgres of its own for `mkc eval` runs in
+  the cluster, so E6's runs and drafts never reach the production review queue. Off by
+  default and never part of the release: the runbook ("Run an eval in production") renders
+  it with `helm template --show-only` and applies it with kubectl. Throwaway: the data lives
+  in an emptyDir; `mkc eval seed-gold` fills it again after a restart.
+  The admin makes the Secret `evalDatabase.secretName` first (POSTGRES_PASSWORD and the
+  DATABASE_URL of this database).
+*/ -}}
+{{- if .Values.evalDatabase.enabled }}
+{{- $secret := required "evalDatabase.secretName is required" .Values.evalDatabase.secretName }}
+{{- if eq $secret (include "mkc.secretName" .) }}
+{{- fail "evalDatabase.secretName must not be the main Secret (the production database)" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "mkc.fullname" . }}-eval-db
+  labels:
+    {{- include "mkc.labels" . | nindent 4 }}
+    app.kubernetes.io/component: eval-db
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "mkc.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: eval-db
+  template:
+    metadata:
+      labels:
+        {{- include "mkc.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: eval-db
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        # The postgres user of the image.
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          # pgvector: migration 0001 creates the vector extension.
+          image: {{ .Values.evalDatabase.image | quote }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POSTGRES_USER
+              value: mkc
+            - name: POSTGRES_DB
+              value: mkc
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: POSTGRES_PASSWORD
+          ports:
+            - name: postgres
+              containerPort: 5432
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "mkc", "-d", "mkc"]
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.evalDatabase.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: run
+              mountPath: /var/run/postgresql
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          emptyDir:
+            sizeLimit: {{ .Values.evalDatabase.sizeLimit }}
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "mkc.fullname" . }}-eval-db
+  labels:
+    {{- include "mkc.labels" . | nindent 4 }}
+    app.kubernetes.io/component: eval-db
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "mkc.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: eval-db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+{{- end }}
