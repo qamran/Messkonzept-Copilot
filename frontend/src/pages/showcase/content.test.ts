@@ -69,9 +69,9 @@ describe('showcase content (MKC-615)', () => {
       expect(feature.title.trim(), 'title').not.toBe('')
       expect(feature.summary.trim(), `${owner}: summary`).not.toBe('')
       expect(['live', 'partial', 'planned']).toContain(feature.status)
-      // The user (09.12.2026): "Case 5" is said once on the page; a step tag is
-      // "Brief step <n> · <the brief's name of that step>".
-      expect(feature.tag).toMatch(/^(Brief step [1-5] · .+|Course topic|Criterion [1-8])$/)
+      // The user (09.12.2026): a step tag is the brief's name of that step and nothing else.
+      const steps = CASE5_STEPS.map((s) => s.name)
+      expect(steps.includes(feature.tag) || /^(Course topic|Criterion [1-8])$/.test(feature.tag), feature.tag).toBe(true)
       checkSources(owner, feature.source)
       checkLink(owner, feature.link)
     }
@@ -79,22 +79,24 @@ describe('showcase content (MKC-615)', () => {
   })
 
   it('covers each of the five Case 5 steps with a feature', () => {
-    for (const step of [1, 2, 3, 4, 5]) {
+    for (const step of CASE5_STEPS) {
       expect(
-        FEATURES.some((f) => f.tag.startsWith(`Brief step ${step} · `)),
-        `a feature answers brief step ${step}`,
+        FEATURES.some((f) => f.tag === step.name),
+        `a feature answers brief step ${step.step} (${step.name})`,
       ).toBe(true)
     }
   })
 
-  // The user (09.12.2026): "Step 1 · Workflow" did not say what it meant. A step tag uses the
-  // brief's own name of the step, and each step carries the brief's sentence (AE.CAP_afa.md).
-  it("names each step tag after the brief's step and carries the brief's sentence", () => {
-    for (const feature of FEATURES.filter((f) => f.tag.startsWith('Brief step'))) {
-      const n = Number(feature.tag.slice('Brief step '.length, 'Brief step '.length + 1))
-      const step = CASE5_STEPS.find((s) => s.step === n)
-      expect(feature.tag).toBe(`Brief step ${n} · ${step?.name}`)
-    }
+  // The user (09.12.2026): "Step 1 · Workflow" did not say what it meant. A step uses the brief's
+  // own name, and each step carries the brief's sentence (AE.CAP_afa.md).
+  it("names each step as the brief does and carries the brief's sentence", () => {
+    expect(CASE5_STEPS.map((s) => s.name)).toEqual([
+      'Define the workflow',
+      'Build the execution loop',
+      'Save progress and resume',
+      'Control execution',
+      'Record and evaluate runs',
+    ])
     // Read with Node: Vite's dev server may not serve files outside `frontend/`.
     // Vitest runs from `frontend/`; the brief is at the repo root.
     const brief = readFileSync(`${process.cwd()}/../AE.CAP_afa.md`, 'utf8')

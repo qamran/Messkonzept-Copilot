@@ -1,5 +1,6 @@
 import { useAuth, useUser } from '@clerk/react'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -78,9 +79,11 @@ beforeEach(() => {
 
 afterEach(() => vi.resetAllMocks())
 
-async function renderPage() {
+// MKC-615 (the user, 09.12.2026): the feature map and the brief are two tabs; `?tab=brief` opens
+// the brief. Tests that read the brief open it by URL.
+async function renderPage(url = '/about') {
   render(
-    <MemoryRouter initialEntries={['/about']}>
+    <MemoryRouter initialEntries={[url]}>
       <App />
     </MemoryRouter>,
   )
@@ -102,10 +105,13 @@ describe('the showcase page (MKC-615)', () => {
   it('has the six sections and the feature map', async () => {
     await renderPage()
 
-    for (const name of [/what it is/i, /brief/i, /course topics/i, /tech stack/i, /eval results/i, /feature map/i]) {
+    // The brief is on its own tab (the user, 09.12.2026); the other sections are always shown.
+    for (const name of [/what it is/i, /course topics/i, /tech stack/i, /eval results/i, /feature map/i]) {
       expect(region(name)).toBeInTheDocument()
     }
     expect(screen.getByRole('table', { name: /criteria/i })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'The brief' }))
+    expect(region(/brief/i)).toBeInTheDocument()
   })
 
   it('shows one card per feature, each with a heading, one status, its tag, its sources and a link', async () => {
@@ -140,7 +146,7 @@ describe('the showcase page (MKC-615)', () => {
   })
 
   it("names the five steps of Case 5's brief", async () => {
-    await renderPage()
+    await renderPage('/about?tab=brief')
 
     const brief = region(/brief/i)
     for (const step of [
@@ -216,24 +222,66 @@ describe('ShowcasePage: Case 5 named once, at the top', () => {
     expect(intro).toHaveTextContent(/example case 5: agent harness for multi-step tasks/i)
   })
 
-  it('has no "Case 5" on any feature card; step cards name their step', async () => {
+  // The user (09.12.2026): "now everything has word brief". A step card's tag is the step's name
+  // alone ("Save progress and resume"), without "Brief" or a step number.
+  it('has no "Case 5" or "Brief step" on any card; step cards name their step only', async () => {
     await renderPage()
-    for (const card of cards()) expect(card).not.toHaveTextContent(/case 5/i)
-    expect(cards().some((card) => /Brief step 3 · Save progress and resume/.test(card.textContent ?? ''))).toBe(true)
+    for (const card of cards()) {
+      expect(card).not.toHaveTextContent(/case 5/i)
+      expect(card).not.toHaveTextContent(/brief step/i)
+    }
+    expect(cards().some((card) => within(card).queryByRole('link', { name: 'Save progress and resume' }))).toBe(true)
   })
 
-  // The user (09.12.2026): "what is meant by Step 1 · Workflow". The tag links to its step in
-  // "The brief", carries the brief's sentence as a hint, and the brief section quotes it.
-  it("links a step tag to its step in the brief, with the brief's sentence as a hint", async () => {
+  // The user (09.12.2026): the tag opens the brief tab at its step, with the brief's sentence as a
+  // hint; the brief quotes that sentence.
+  it("opens the brief tab at a step tag's step, with the brief's sentence as a hint", async () => {
     await renderPage()
-    const card = cards().find((c) => /Brief step 3 ·/.test(c.textContent ?? '')) as HTMLElement
-    const tag = within(card).getByRole('link', { name: /brief step 3 · save progress and resume/i })
-    expect(tag).toHaveAttribute('href', '#brief-step-3')
+    const tag = cards()
+      .map((card) => within(card).queryByRole('link', { name: 'Save progress and resume' }))
+      .find((link) => link != null) as HTMLElement
+    expect(tag).toHaveAttribute('href', '/about?tab=brief#brief-step-3')
     expect(tag).toHaveAttribute('title', expect.stringMatching(/save completed steps, tool results, and pending work/i))
 
-    const brief = region(/brief/i)
-    const target = brief.querySelector('#brief-step-3') as HTMLElement
+    await userEvent.click(tag)
+    expect(screen.getByRole('tab', { name: 'The brief' })).toHaveAttribute('aria-selected', 'true')
+    const target = region(/brief/i).querySelector('#brief-step-3') as HTMLElement
     expect(target, 'the brief has an element with id brief-step-3').not.toBeNull()
     expect(target).toHaveTextContent(/save completed steps, tool results, and pending work at checkpoints/i)
+  })
+})
+
+// The user (09.12.2026): the feature map in one tab, the brief in a second.
+describe('ShowcasePage: the feature map and the brief are tabs', () => {
+  it('opens on the feature map; the brief is not rendered until its tab is chosen', async () => {
+    await renderPage()
+    const list = screen.getByRole('tablist')
+    const tabs = within(list).getAllByRole('tab')
+    expect(tabs.map((t) => t.textContent?.trim())).toEqual(['Feature map', 'The brief'])
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tabpanel')).toContainElement(region(/feature map/i))
+    expect(screen.queryByRole('region', { name: /brief/i })).not.toBeInTheDocument()
+
+    await userEvent.click(tabs[1])
+    expect(tabs[1]).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tabpanel')).toContainElement(region(/brief/i))
+    expect(screen.queryByRole('region', { name: /feature map/i })).not.toBeInTheDocument()
+  })
+
+  it('moves between the tabs with the arrow keys', async () => {
+    await renderPage()
+    const [map, brief] = within(screen.getByRole('tablist')).getAllByRole('tab')
+    map.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(brief).toHaveFocus()
+    expect(brief).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(map).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('opens the brief from ?tab=brief', async () => {
+    await renderPage('/about?tab=brief')
+    expect(screen.getByRole('tab', { name: 'The brief' })).toHaveAttribute('aria-selected', 'true')
+    expect(region(/brief/i)).toBeInTheDocument()
   })
 })

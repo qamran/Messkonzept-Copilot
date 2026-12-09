@@ -1,4 +1,5 @@
-import { Link } from 'react-router'
+import { useEffect, useId, useRef, type KeyboardEvent } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router'
 
 import { Panel } from '@/components/ui'
 import { cn } from '@/lib/utils'
@@ -43,8 +44,7 @@ export function ShowcasePage() {
         </p>
       </div>
       <WhatItIs />
-      <FeatureMap />
-      <Brief />
+      <MapAndBrief />
       <CourseTopics />
       <Criteria />
       <EvalResults />
@@ -177,7 +177,7 @@ function FeatureMap() {
     <Panel label="Feature map" right={counters} bodyClassName="space-y-4 p-4 sm:p-6">
       <p className="max-w-prose text-sm text-muted-foreground">
         Live: built and running in the product. Partial: built, but limited or not yet measured live. Planned: not
-        built yet. "Brief step 1" to "5" link to the brief's five steps (below). Each card names its sources: decisions
+        built yet. A step's name opens that step in "The brief" tab. Each card names its sources: decisions
         (D), tickets (MKC) and ADRs. Docs open on GitHub.
       </p>
       <ul aria-label="Features" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -189,19 +189,116 @@ function FeatureMap() {
   )
 }
 
-// The user (09.12.2026): "what is meant by Step 1 · Workflow". A brief-step tag links to its step in
-// "The brief" below and shows the brief's own sentence as a hint; other tags stay plain text.
+// The user (09.12.2026): a step card's tag is the brief's name of the step alone; it opens the brief
+// tab at that step and shows the brief's sentence as a hint. Other tags stay plain text.
 function FeatureTag({ tag }: { tag: string }) {
-  const step = CASE5_STEPS.find((s) => tag.startsWith(`Brief step ${s.step} · `))
+  const step = CASE5_STEPS.find((s) => s.name === tag)
   if (step == null) return <span className="font-mono text-xs text-muted-foreground">{tag}</span>
   return (
-    <a
-      href={`#brief-step-${step.step}`}
+    <Link
+      to={`/about?tab=brief#brief-step-${step.step}`}
       title={`The brief, step ${step.step}: ${step.brief}`}
       className="font-mono text-xs text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-foreground"
     >
       {tag}
-    </a>
+    </Link>
+  )
+}
+
+// --- The feature map and the brief, as two tabs (the user, 09.12.2026) ---------------------------
+
+const MAP_TABS = [
+  { key: 'map', label: 'Feature map' },
+  { key: 'brief', label: 'The brief' },
+] as const
+type MapTab = (typeof MAP_TABS)[number]['key']
+
+function MapAndBrief() {
+  const [params, setParams] = useSearchParams()
+  const { hash } = useLocation()
+  const tab: MapTab = params.get('tab') === 'brief' ? 'brief' : 'map'
+  const base = useId()
+  const refs = useRef<Partial<Record<MapTab, HTMLButtonElement | null>>>({})
+
+  function select(next: MapTab) {
+    setParams(
+      (current) => {
+        const copy = new URLSearchParams(current)
+        if (next === 'map') copy.delete('tab')
+        else copy.set('tab', next)
+        return copy
+      },
+      { replace: true },
+    )
+  }
+
+  // A step tag's link lands here with `#brief-step-<n>`: scroll that step into view.
+  useEffect(() => {
+    if (tab !== 'brief' || hash === '') return
+    document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'start' })
+  }, [tab, hash])
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const at = MAP_TABS.findIndex((t) => t.key === tab)
+    const moves: Record<string, number> = {
+      ArrowRight: (at + 1) % MAP_TABS.length,
+      ArrowLeft: (at - 1 + MAP_TABS.length) % MAP_TABS.length,
+      Home: 0,
+      End: MAP_TABS.length - 1,
+    }
+    const to = moves[event.key]
+    if (to === undefined) return
+    event.preventDefault()
+    const next = MAP_TABS[to].key
+    select(next)
+    refs.current[next]?.focus()
+  }
+
+  return (
+    <div>
+      <div
+        role="tablist"
+        aria-label="Feature map and brief"
+        onKeyDown={onKeyDown}
+        className="flex gap-5 border-b border-line"
+      >
+        {MAP_TABS.map((t) => {
+          const selected = t.key === tab
+          return (
+            <button
+              key={t.key}
+              ref={(el) => {
+                refs.current[t.key] = el
+              }}
+              type="button"
+              role="tab"
+              id={`${base}-tab-${t.key}`}
+              aria-selected={selected}
+              aria-controls={selected ? `${base}-panel-${t.key}` : undefined}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => select(t.key)}
+              className={cn(
+                '-mb-px border-b-2 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring max-sm:min-h-11',
+                selected
+                  ? 'border-signal-edge font-medium text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {t.label}
+            </button>
+          )
+        })}
+      </div>
+      <div
+        role="tabpanel"
+        id={`${base}-panel-${tab}`}
+        aria-labelledby={`${base}-tab-${tab}`}
+        tabIndex={0}
+        className="pt-4 focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        {tab === 'map' ? <FeatureMap /> : <Brief />}
+      </div>
+    </div>
   )
 }
 
