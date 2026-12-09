@@ -177,6 +177,18 @@ def _operator_items(
     return fetched, specs
 
 
+def operator_specs(
+    settings: Settings,
+    sessions: sessionmaker[Session],
+    make_documents: MakeDocuments,
+    operator: str,
+) -> list[ItemSpec]:
+    """The items `start_run(operator=...)` would queue, without a run (MKC-626.1: E6 on an
+    eval database that holds no items). The run-level operations fetch and segment; no model
+    call. Raises `RunOperationError` when one fails."""
+    return _operator_items(settings, sessions, make_documents, operator, 0)[1]
+
+
 def resume_run(
     session: Session,
     run_id: int,

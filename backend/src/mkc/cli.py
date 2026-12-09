@@ -914,6 +914,10 @@ def eval_e6(
     allow_existing_runs: Annotated[
         bool, typer.Option("--allow-existing-runs", help="Run on a database that holds runs.")
     ] = False,
+    operator: Annotated[
+        str | None,
+        typer.Option("--operator", help="Instead of --items: fetch and segment its catalogue."),
+    ] = None,
 ) -> None:
     """E6, model comparison (MKC-34): each candidate of the file runs its role on the file's
     dev keys (extract_vision: a harness run on the --items items of those keys, scored by E1;
@@ -952,13 +956,28 @@ def eval_e6(
         raise _fail(f"models: {error}", 2) from error
     sessions = _sessions()
     specs: list[ItemSpec] = []
+    if items is not None and operator is not None:
+        raise _fail("give --items or --operator, not both", 2)
     if "extract_vision" in found.roles:
-        if items is None:
-            raise _fail("extract_vision candidates need --items (the items of the keys)", 2)
-        specs = [s for s in _read_items(items) if e6.item_key(s) in set(found.keys)]
+        if items is None and operator is None:
+            raise _fail(
+                "extract_vision candidates need --items (the items of the keys) or --operator", 2
+            )
+        if operator is not None:  # MKC-626.1: fetched and segmented here, no model call
+            from mkc.harness import start as harness_start
+
+            try:
+                offered = harness_start.operator_specs(settings, sessions, make_documents, operator)
+            except harness_start.RunOperationError as error:
+                raise _fail(f"operator {operator}: {error}", 1) from error
+            source = f"operator {operator}"
+        else:
+            assert items is not None
+            offered, source = _read_items(items), f"items file {items}"
+        specs = [s for s in offered if e6.item_key(s) in set(found.keys)]
         missing = sorted(set(found.keys) - {e6.item_key(s) for s in specs})
         if missing:
-            raise _fail(f"items file {items} has no item for {', '.join(missing)}", 2)
+            raise _fail(f"{source} has no item for {', '.join(missing)}", 2)
         with sessions() as session:
             held = session.scalar(select(func.count()).select_from(Run)) or 0
         if held and not allow_existing_runs:
@@ -1158,6 +1177,58 @@ def eval_e6_calibration(
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(yaml.safe_dump(form, sort_keys=False, allow_unicode=True), encoding="utf-8")
     typer.echo(f"e6-calibration: {len(form['items'])} items in {out}")
+
+
+@eval_app.command("chain")
+def eval_chain(
+    steps: Annotated[
+        list[str],
+        typer.Option("--step", help='One `mkc eval` command as a JSON list, e.g. ["e6", "--x"].'),
+    ],
+) -> None:
+    """Run several `mkc eval` commands in one process, in order (MKC-626.1: one eval Job for
+    E6 per provider and its judge, whose reports live in the pod's /tmp). An argument with `*`
+    expands to every match, sorted, the option before it repeated per match. A failed step is
+    logged and the next one runs; the exit code is the highest of the steps'."""
+    import glob
+    import json
+
+    import click
+
+    parsed: list[list[str]] = []
+    for raw in steps:
+        try:
+            step = json.loads(raw)
+        except ValueError as error:
+            raise _fail(f"step {raw!r}: not JSON ({error})", 2) from error
+        if not isinstance(step, list) or not step or not all(isinstance(a, str) for a in step):
+            raise _fail(f"step {raw!r}: give a JSON list of strings", 2)
+        parsed.append(step)
+    worst = 0
+    for n, step in enumerate(parsed, start=1):
+        args: list[str] = []
+        for arg in step:
+            if "*" not in arg:
+                args.append(arg)
+                continue
+            option = args.pop() if args and args[-1].startswith("--") else None
+            for match in sorted(glob.glob(arg)):
+                args += [option, match] if option else [match]
+        typer.echo(f"chain: step {n}: mkc eval {' '.join(args)}")
+        try:
+            # without standalone mode Click returns an Exit's code instead of raising it
+            returned = eval_app(args, standalone_mode=False)
+            code = returned if isinstance(returned, int) else 0
+        except typer.Exit as stop:
+            code = stop.exit_code
+        except SystemExit as stop:
+            code = stop.code if isinstance(stop.code, int) else 1
+        except click.ClickException as error:
+            error.show()
+            code = error.exit_code
+        typer.echo(f"chain: step {n}: exit {code}")
+        worst = max(worst, code)
+    raise typer.Exit(worst)
 
 
 # --- MKC-35: `mkc eval gate` (lane H) -----------------------------------------------------
