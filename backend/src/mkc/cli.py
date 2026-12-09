@@ -540,7 +540,9 @@ def eval_e8(
             meter = e8.TraceMeter()
             model = LlmDecisionModel(client=make_client(settings, [meter]))
             client = DecisionClient(model, classify=providers.classify_decision_error)
-            backends[name.value] = e8.Backend(client=client, spend=meter.spend)
+            backends[name.value] = e8.Backend(
+                client=client, spend=meter.spend, prompt_versions=meter.prompt_versions
+            )
         else:
             usd = e8.UsdMeter(eur_per_usd=rate)
             http = usd.http_client(timeout=settings.turn_timeout_seconds)

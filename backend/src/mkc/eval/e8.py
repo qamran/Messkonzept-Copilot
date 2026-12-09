@@ -54,10 +54,13 @@ SCORE_NOT_MEASURED = (
 
 @dataclass(frozen=True)
 class Backend:
-    """One backend under test. `spend()` is its spend so far in EUR (None: not priced)."""
+    """One backend under test. `spend()` is its spend so far in EUR (None: not priced);
+    `prompt_versions()` the prompt versions its calls sent so far (MKC-595.14; none for a
+    backend that sends no prompt of ours)."""
 
     client: DecisionClient
     spend: Callable[[], Decimal | None]
+    prompt_versions: Callable[[], Iterable[str]] = tuple
 
 
 @dataclass(frozen=True)
@@ -102,6 +105,7 @@ class E8Result:
     models: dict[str, list[str]]
     metrics: dict[str, dict[str, dict[str, Any]]]
     set_sizes: dict[str, int] = field(default_factory=dict)
+    prompt_versions: list[str] = field(default_factory=list)
 
 
 def question_type(set_name: str) -> QuestionType:
@@ -201,7 +205,9 @@ def run_e8(
         }
         for set_name in sizes
     }
-    return E8Result(split=split, cases=cases, models=models, metrics=metrics, set_sizes=sizes)
+    versions = sorted({v for backend in backends.values() for v in backend.prompt_versions()})
+    return E8Result(split=split, cases=cases, models=models, metrics=metrics, set_sizes=sizes,
+                    prompt_versions=versions)  # fmt: skip
 
 
 def _share(part: float, whole: int) -> float | None:
@@ -305,7 +311,7 @@ def e8_report(
         "mode": mode,
         "models": sorted({m for ids in result.models.values() for m in ids}),
         "backend_models": result.models,
-        "prompt_versions": [],
+        "prompt_versions": list(result.prompt_versions),
         "set_sizes": result.set_sizes,
         "spend_eur": _json(total),
         "eur_per_usd": eur_per_usd,
@@ -417,17 +423,23 @@ def tune_bands(result: E8Result, backend: str, *, precision: float = 1.0) -> dic
 
 class TraceMeter:
     """A `ModelClient` trace hook that sums the EUR cost of the `llm` backend's calls (on
-    replay: the cost recorded with each reply)."""
+    replay: the cost recorded with each reply) and notes the prompt versions they sent."""
 
     def __init__(self) -> None:
         self._eur = Decimal(0)
+        self._versions: set[str] = set()
 
     def __call__(self, trace: Any) -> None:
+        if getattr(trace, "prompt_version", None):
+            self._versions.add(trace.prompt_version)
         if trace.usage is not None:
             self._eur += Decimal(str(trace.usage.cost_eur))
 
     def spend(self) -> Decimal:
         return self._eur
+
+    def prompt_versions(self) -> list[str]:
+        return sorted(self._versions)
 
 
 class UsdMeter:
