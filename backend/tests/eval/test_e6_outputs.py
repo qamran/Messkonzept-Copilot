@@ -29,7 +29,7 @@ def test_lbs_rows_keep_facts_and_rationales(tmp_path: Path) -> None:
     outputs: dict[str, Any] = rows(report)[("infer_lbs", INFER_A)]["outputs"]
     assert outputs, "every E2 case the model answered is kept"
     for case in outputs.values():
-        assert "lbs" not in case["facts"], "the facts are masked, as E2 sends them"
+        assert case["facts"]["lbs"] == [], "the facts are masked, as E2 sends them"
         assert case["codes"], "the inferred codes"
         for code in case["codes"]:
             assert code["code"] and "rationale" in code
