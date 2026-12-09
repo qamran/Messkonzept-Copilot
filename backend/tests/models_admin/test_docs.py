@@ -52,3 +52,20 @@ def test_the_design_doc_names_the_page_outside_the_decision_log() -> None:
     text = DESIGN.read_text(encoding="utf-8")
     before_log = text[: text.index("## 18. Decision log")]
     assert "/admin/models" in before_log
+
+
+def test_decision_287_names_every_report_that_lists_prompt_versions() -> None:
+    """Review FAIL of PR #611, finding 1: decision 287 (3) names each report whose calls send
+    prompts, the E1 gate among them, and the harness system prompt every run sends."""
+    row = _row()
+    for suite in ("E1", "E2", "E3", "E4", "E6", "E7", "E8", "E9", "E1 gate"):
+        assert re.search(rf"\b{suite}\b", row), suite
+    assert "`extract_system`" in row
+
+
+def test_the_runbook_says_what_a_report_lists() -> None:
+    """Review FAIL of PR #611, finding 1: a report lists model ids and prompt versions; the
+    role's model version (`<role>.db<n>`) is in the trace only."""
+    section = _section()
+    assert "model ids" in section
+    assert "`extract_system`" in section
