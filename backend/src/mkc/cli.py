@@ -1058,18 +1058,21 @@ def eval_e6_judge(
         gold = {k: v for k, v in verified_gold(session, "dev").items() if k in keys}
     store = storage_from_settings(settings) or FileBlobStore(LOCAL_CACHE_DIR)
 
-    def pdf_of(operator_id: str) -> bytes | None:
-        with sessions() as session:
-            latest = session.scalars(
-                select(SourceDocument.sha256)
-                .where(SourceDocument.operator_id == operator_id)
-                .order_by(SourceDocument.edition.desc())
-            ).first()
-            doc = document_by_hash(session, latest) if latest is not None else None
-        if doc is None:
+    def pdf_of(operator_id: str, digest: str | None) -> bytes | None:
+        """The PDF the gold was cut from (by digest), else the operator's latest."""
+        if digest is None:
+            with sessions() as session:
+                latest = session.scalars(
+                    select(SourceDocument.sha256)
+                    .where(SourceDocument.operator_id == operator_id)
+                    .order_by(SourceDocument.edition.desc())
+                ).first()
+                doc = document_by_hash(session, latest) if latest is not None else None
+            digest = doc.sha256 if doc is not None else None
+        if digest is None:
             return None
         try:
-            return store.get(PREFIX + doc.sha256)
+            return store.get(PREFIX + digest)
         except KeyError:
             return None
 
@@ -1106,17 +1109,47 @@ def eval_e6_judge(
 @eval_app.command("e6-calibration")
 def eval_e6_calibration(
     reports: Annotated[
-        list[Path], typer.Option("--report", help="An E6 report (JSON); repeat per run.")
-    ],
-    out: Annotated[Path, typer.Option("--out", help="The form to write (YAML).")],
+        list[Path] | None, typer.Option("--report", help="An E6 report (JSON); repeat per run.")
+    ] = None,
+    out: Annotated[Path | None, typer.Option("--out", help="The form to write (YAML).")] = None,
     per_concept: Annotated[int, typer.Option("--per-concept", help="Reasons per concept.")] = 2,
+    labels: Annotated[
+        Path | None, typer.Option("--labels", help="A filled form, to score.")
+    ] = None,
+    judge_report: Annotated[
+        Path | None, typer.Option("--judge-report", help="The e6-judge report to score against.")
+    ] = None,
 ) -> None:
-    """The user's blind LBS calibration form (MKC-620): reasons from the E6 reports, no model
-    and no grade; fill in each `verdict`, then pass it to `mkc eval e6-judge --labels`."""
+    """The user's blind LBS calibration (MKC-620). With `--report` and `--out`: write the form
+    (reasons from the E6 reports, no model, no grade; fill in each `verdict`). With `--labels`
+    and `--judge-report`: score the filled form against the judge report and write the
+    agreement into it (`calibration`, its Markdown too); no model call."""
     import json
 
     from mkc.eval import e6_judge
+    from mkc.eval.report import markdown
 
+    if labels is not None or judge_report is not None:
+        if labels is None or judge_report is None:
+            raise _fail("give --labels and --judge-report together", 2)
+        try:
+            form = yaml.safe_load(labels.read_text(encoding="utf-8")) or {}
+            judged = json.loads(judge_report.read_text(encoding="utf-8"))
+        except (OSError, ValueError, yaml.YAMLError) as error:
+            raise _fail(f"input: {error}", 2) from error
+        judged["calibration"] = found = e6_judge.agreement(form, judged)
+        judge_report.write_text(json.dumps(judged, indent=2, ensure_ascii=False), encoding="utf-8")
+        md = judge_report.with_suffix(".md")
+        if md.is_file():
+            md.write_text(markdown(judged, now=datetime.now()), encoding="utf-8")
+        if found["status"] == "pending":
+            typer.echo("e6-calibration: pending (no item labelled)")
+        else:
+            typer.echo(f"e6-calibration: the judge agrees on {found['agreed']} of "
+                       f"{found['labelled']} labelled reasons")  # fmt: skip
+        return
+    if not reports or out is None:
+        raise _fail("give --report and --out (write the form), or --labels and --judge-report", 2)
     try:
         loaded = [json.loads(p.read_text(encoding="utf-8")) for p in reports]
     except (OSError, ValueError) as error:

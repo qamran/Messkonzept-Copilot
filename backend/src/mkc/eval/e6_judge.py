@@ -197,12 +197,16 @@ def run_judge(
     results: list[dict[str, Any]] = []
     for (role, key), outputs in sorted(concepts.items()):
         systems = blind_order(role, key, list(outputs))
+        entry: dict[str, Any] = {"role": role, "key": key, "systems": systems, "grades": {}}
         if role == "extract_vision":
             context: str | Mapping[str, Any] = sources(key)
+            if not str(context).strip():
+                # Nothing to grade against: a paid call could only say `invented`.
+                results.append({**entry, "status": "no_source"})
+                continue
         else:
             context = next(iter(outputs.values())).get("facts") or {}
         messages = build_messages(role, systems, outputs, context, prompt)
-        entry: dict[str, Any] = {"role": role, "key": key, "systems": systems, "grades": {}}
         bound = cap.bound(config, messages)
         if cap.spent + bound > cap.max_eur:
             results.append({**entry, "status": "max_eur"})
@@ -339,18 +343,21 @@ def _report(
 
 
 def page_sources(
-    gold: Mapping[str, Mapping[str, Any]], pdf_of: Callable[[str], bytes | None]
+    gold: Mapping[str, Mapping[str, Any]], pdf_of: Callable[[str, str | None], bytes | None]
 ) -> Sources:
-    """A gold key -> the text of the operator's page that holds the concept (the gold's
-    `source.page`), from `pdf_of(operator_id)`; "" when the PDF or the page is missing.
-    The whole page, not a segmented region: it does not depend on segmentation."""
+    """A gold key -> the text of the operator's page that holds the concept: the gold's
+    `source.page` (1-based) of the PDF it was cut from, `pdf_of(operator_id, digest)` with
+    the gold's `source.document` (None when the gold has none: the operator's latest); ""
+    when the page or the PDF is missing. The whole page, not a segmented region."""
     from mkc.extraction.text import page_lines
 
     def text(key: str) -> str:
-        payload = gold.get(key) or {}
-        page = (payload.get("source") or {}).get("page")
-        pdf = pdf_of(key.partition(":")[0])
-        if pdf is None or not isinstance(page, int):
+        found = (gold.get(key) or {}).get("source") or {}
+        page, digest = found.get("page"), found.get("document")
+        if not isinstance(page, int):
+            return ""
+        pdf = pdf_of(key.partition(":")[0], digest if isinstance(digest, str) else None)
+        if pdf is None:
             return ""
         try:
             return "\n".join(line.text for line in page_lines(pdf, page))
