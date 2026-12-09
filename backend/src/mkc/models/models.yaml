@@ -44,6 +44,11 @@ roles:
   # MKC-59 (lane D): the reranker of the hybrid retrieval's candidates, behind MKC_RAG_RERANK
   # (decision 225); one cheap structured call per question. Never a `-contributor` model.
   rerank: {provider: openrouter, model: google/gemini-3.5-flash-lite}
+  # MKC-620: the E6 judge, Claude Fable 5.2 on the Claude API (the user, 09.12.2026). Never of a
+  # candidate's family (mkc.eval.e6_judge.check_family). 30-day retention, not zero-data-
+  # retention: accepted for public input only. Thinking is always on and counts against the
+  # output limit; effort medium until the pre-run check against high on 3 items.
+  e6_judge: {provider: anthropic, model: claude-fable-5-2, effort: medium, max_output_tokens: 12000}
 
 # One cheap model per provider for the live contract tests (MKC-13.6).
 contract_models:
@@ -65,5 +70,6 @@ prices:
     gemini-3.5-flash-lite: {input: 0, output: 0, source: "Gemini API free tier"}
   anthropic:
     claude-haiku-5-5: {input: 0.1, output: 0.5, source: "OpenRouter price of anthropic/claude-haiku-5.5, 26.11.2026"}
+    claude-fable-5-2: {input: 8.0, output: 40.0, source: "Anthropic price list (claude-api reference, cached 03.11.2026), read 09.12.2026"}
   meta:
     muse-spark-1.3: {input: 1.25, output: 4.25, source: "Vercel AI Gateway listing, 26.11.2026"}

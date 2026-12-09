@@ -50,6 +50,7 @@ JUDGED: dict[Role, tuple[Role, ...]] = {
     "rule_check": ("rule_draft",),  # decision 108
     "e7_judge": ("explain",),  # decision 154
     "e3_judge": (),  # decision 148: the explanation is a template (decision 111)
+    "e6_judge": ("extract_vision", "infer_lbs"),  # MKC-620: it grades their candidates
     "judge": (),
 }
 """Each judge role and the roles whose text it judges; a judge never shares a model family
