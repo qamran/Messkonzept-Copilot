@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 08.12.2026, 23:18
+**Last updated:** 09.12.2026, 09:21
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -153,7 +153,7 @@ This is the living status document. It is updated whenever a decision is made or
   - when a PR is ready for review, the coordinator adds the label `full-tests`; CI's `backend-full` job runs the whole suite on the head, on every later push while the label stays on, and on every push to `main`; the review starts only when it passed on the head (decision 280)
   - no mutation pass and no separate docs-drift pass in the build flow; the review agent checks the docs against the head; mutation passes move to MKC-572 (decision 281, replaces 162 and the drift pass of 114)
   - MKC-572 (#572: pre-eval hardening before MKC-365: repeated full suites under load, mutation passes on the code that turns runs into numbers, coverage, smoke tests and a go/no-go) carries as comments the review notes of MKC-535, MKC-538 and MKC-570 and the flaky test from MKC-537's loaded full run
-- **MKC-595 built (coordinator; the user's feedback after a local test, 08.12.2026; decision 286):** the frontend follows UI direction B, "Control room", in dark (the default) and light, with a switch in the header. Sub-issues MKC-595.1 to 595.13 (#596 to #608) on the branch `mkc-595-user-feedback-ui`, then a browser check of every page with the user and 26 changes from it. Frontend only; no model call, spend EUR 0. Details: section "UI direction B (MKC-595)".
+- **MKC-595 built (coordinator; the user's feedback after a local test, 08.12.2026; decision 286):** the frontend follows UI direction B, "Control room", in dark (the default) and light, with a switch in the header. Sub-issues MKC-595.1 to 595.15 (#596 to #610) on the branch `mkc-595-user-feedback-ui`, then a browser check of every page with the user and 26 changes from it. MKC-595.14 adds the editable "Models and prompts" admin page (decision 287; backend, migration `0022`) and MKC-595.15 the read-only "Operators and sources" page (decision 288; `GET /api/operators`). No model call while building, spend EUR 0. Details: section "UI direction B (MKC-595)".
 
 ## Key documents
 
@@ -173,7 +173,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of decision numbers 1–286, 276–278 held for MKC-44, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257 and 272 not used, is in design doc section 18)
+## Decisions so far (summary; the full log of decision numbers 1–288, 276–278 held for MKC-44, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257 and 272 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
