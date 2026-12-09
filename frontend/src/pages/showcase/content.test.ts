@@ -143,3 +143,13 @@ describe('showcase content (MKC-615)', () => {
     }
   })
 })
+
+// The user (09.12.2026): a Partial or Planned card says what is missing (shown on hover).
+describe('feature gaps', () => {
+  it('gives every Partial and Planned feature a gap, and no Live one', () => {
+    for (const f of FEATURES) {
+      if (f.status === 'live') expect(f.gap, f.title).toBeUndefined()
+      else expect(f.gap?.trim(), f.title).toMatch(/missing|not started/i)
+    }
+  })
+})

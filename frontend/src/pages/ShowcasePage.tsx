@@ -94,11 +94,14 @@ const LEVELS: Record<Level, { label: string; className: string; mark: 'filled' |
 }
 
 /** A status in the shape of the app's status badges: Live/Done green, Partial amber, Planned muted. */
-function LevelBadge({ level }: { level: Level }) {
+// The user (09.12.2026): a Partial or Planned card's badge says on hover what is missing.
+function LevelBadge({ level, hint }: { level: Level; hint?: string }) {
   const { label, className, mark } = LEVELS[level]
   return (
     <span
+      title={hint}
       className={cn(
+        hint != null && 'cursor-help',
         'inline-flex h-6 items-center gap-1.5 border bg-transparent px-2 font-mono text-[11px] font-medium tracking-wider whitespace-nowrap uppercase',
         className,
       )}
@@ -231,7 +234,7 @@ function FeatureCard({ feature }: { feature: Feature }) {
   return (
     <li className="flex flex-col gap-3 border border-line bg-card p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <LevelBadge level={feature.status} />
+        <LevelBadge level={feature.status} hint={feature.gap} />
         <FeatureTag tag={feature.tag} />
       </div>
       <h3 className="text-base font-semibold text-foreground">{feature.title}</h3>
@@ -257,11 +260,6 @@ function FeatureMap() {
   )
   return (
     <Panel label="Feature map" right={counters} bodyClassName="space-y-4 p-4 sm:p-6">
-      <p className="max-w-prose text-sm text-muted-foreground">
-        Live: built and running in the product. Partial: built, but limited or not yet measured live. Planned: not
-        built yet. A step's name opens that step in "The brief" tab. Each card names its sources: decisions
-        (D), tickets (MKC) and ADRs. Docs open on GitHub.
-      </p>
       <ul aria-label="Features" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {FEATURES.map((feature) => (
           <FeatureCard key={feature.title} feature={feature} />

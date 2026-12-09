@@ -25,6 +25,8 @@ export type Feature = {
   link: Link
   /** For an app route: who can open it (a doc link has none). */
   access?: Access
+  /** Partial or Planned only: what is built and what is missing, shown on hover of the badge. */
+  gap?: string
 }
 
 export type Topic = { name: string; what: string; source: string[]; link: Link }
@@ -207,6 +209,7 @@ export const FEATURES: Feature[] = [
     status: 'partial',
     tag: 'Record and evaluate runs',
     source: ['MKC-20', 'MKC-32', 'D60', 'D145'],
+    gap: 'Built: the runner and its report under injected faults. Missing: a run with a live model; the committed report used a scripted fake model.',
     link: { kind: 'try', to: '/eval/reports' },
     access: 'admin',
   },
@@ -237,6 +240,7 @@ export const FEATURES: Feature[] = [
     status: 'partial',
     tag: 'Criterion 1',
     source: ['MKC-41', 'D118'],
+    gap: 'Built: the catalogue and the side-by-side comparison. Missing: approved records for a second operator; only Stromnetz Berlin has them.',
     link: { kind: 'try', to: '/catalogue' },
     access: 'signed-in',
   },
@@ -277,6 +281,7 @@ export const FEATURES: Feature[] = [
     status: 'partial',
     tag: 'Criterion 6',
     source: ['MKC-31', 'MKC-42', 'D55', 'MKC-365'],
+    gap: 'Built: runners for E1 to E9 and the report page. Missing: the full live run (MKC-365); few live results are committed.',
     link: { kind: 'try', to: '/eval/reports' },
     access: 'admin',
   },
@@ -287,6 +292,7 @@ export const FEATURES: Feature[] = [
     status: 'partial',
     tag: 'Criterion 6',
     source: ['MKC-35', 'D219', 'D220'],
+    gap: 'Built: the required CI check on replay. Missing: the baseline from the live run, so it passes as "not armed".',
     link: { kind: 'see', to: STATUS_DOC },
   },
   {
@@ -296,6 +302,7 @@ export const FEATURES: Feature[] = [
     status: 'partial',
     tag: 'Criterion 7',
     source: ['MKC-33', 'D158', 'D159', 'MKC-53'],
+    gap: 'Built: eleven attacks against the real harness, all passing with a scripted attacker. Missing: the run against a live model (MKC-53).',
     link: { kind: 'see', to: DESIGN },
   },
   {
@@ -305,6 +312,7 @@ export const FEATURES: Feature[] = [
     status: 'partial',
     tag: 'Criterion 4',
     source: ['MKC-54', 'D222'],
+    gap: 'Built: three read-only tools over stdio. Missing: a deployed server; it runs locally only.',
     link: { kind: 'see', to: 'README.md' },
   },
   {
@@ -331,6 +339,7 @@ export const FEATURES: Feature[] = [
     status: 'planned',
     tag: 'Criterion 8',
     source: ['MKC-45'],
+    gap: 'Not started: the showcase entry is not uploaded yet (MKC-45).',
     link: { kind: 'see', to: 'README.md' },
   },
 ]
