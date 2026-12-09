@@ -66,16 +66,21 @@ def test_a_new_decide_prompt_version_checks_again(
 ) -> None:
     desk, stub, made = _first_load(sessions)
     with sessions.begin() as session:
-        session.add(ModelSetting(kind="prompt", key="decide", reset=False, reason="test",
-                                 created_by="user_admin_1",
-                                 value={"part": "Task", "text": "Answer the questions. "}))  # fmt: skip
+        session.add(
+            ModelSetting(
+                kind="prompt",
+                key="decide",
+                reset=False,
+                reason="test",
+                created_by="user_admin_1",
+                value={"part": "Task", "text": "Answer the questions. "},
+            )
+        )
     _load(desk, stub)
     assert stub.calls > made
 
 
-def test_changed_bands_check_again(
-    sessions: sessionmaker[Session], setup: dict[str, Path]
-) -> None:
+def test_changed_bands_check_again(sessions: sessionmaker[Session], setup: dict[str, Path]) -> None:
     desk, stub, made = _first_load(sessions)
     setup["bands"].write_text(
         "models:\n"
