@@ -23,7 +23,7 @@ import {
 
 /**
  * MKC-615 (decision 290): the public showcase page "How it's built" at `/about`, no sign-in and
- * no API call. Each section is a tab (the user, 09.12.2026); the core is the feature map: one card per
+ * no API call. "What it is" on top, then each section in a tab (the user, 09.12.2026); the core is the feature map: one card per
  * feature with its status, what it answers, its sources and a link. The other tabs: the brief, the
  * course topics, the criteria, the eval results (read from the committed reports) and the stack.
  * All text comes from `showcase/content.ts`, where each claim names its source.
@@ -32,15 +32,15 @@ export function ShowcasePage() {
   return (
     <div className="space-y-8">
       <div className="max-w-prose space-y-3">
-        {/* The user (09.12.2026): the case is named once, here, not on every card. */}
+        {/* The user (09.12.2026): no case line here; the brief tab names Case 5. */}
         <p className="inline-flex flex-wrap items-center gap-x-2 border border-line border-l-2 border-l-signal bg-card px-3 py-1.5 font-mono text-xs tracking-wide text-ink-2">
           <span className="text-signal-ink">TURING COLLEGE · AI ENGINEERING CAPSTONE</span>
-          <span aria-hidden="true">·</span>
-          <span className="text-foreground">Example case 5: Agent harness for multi-step tasks</span>
         </p>
         {/* The user (09.12.2026): no visible title; the first tab says it. Kept for screen readers. */}
         <h1 className="sr-only">How it's built</h1>
       </div>
+      {/* The user (09.12.2026): "What it is" sits at the top, above the tabs, not in a tab. */}
+      <WhatItIs />
       <SectionTabs />
     </div>
   )
@@ -260,12 +260,11 @@ function FeatureTag({ tag }: { tag: string }) {
   )
 }
 
-// --- The sections, as eight tabs (the user, 09.12.2026: "all panels should be one tab") -----------
+// --- The sections, as seven tabs (the user, 09.12.2026: "all panels should be one tab") -----------
 
 const TABS = [
   { key: 'overview', label: "How it's built", hint: '' },
   { key: 'brief', label: 'The brief', hint: "Case 5's five steps, each quoting the brief, with its evidence." },
-  { key: 'what', label: 'What it is', hint: 'The problem, who it helps and the workflow.' },
   { key: 'map', label: 'Feature map', hint: 'One card per feature: its status, its sources and a link.' },
   { key: 'topics', label: 'Course topics', hint: 'The six course topics and where each is used.' },
   { key: 'criteria', label: 'Evaluation criteria', hint: 'The eight criteria, their weights and an honest status.' },
@@ -277,7 +276,6 @@ type TabKey = (typeof TABS)[number]['key']
 const PANELS: Record<TabKey, () => React.JSX.Element> = {
   overview: Overview,
   brief: Brief,
-  what: WhatItIs,
   map: FeatureMap,
   topics: CourseTopics,
   criteria: Criteria,
