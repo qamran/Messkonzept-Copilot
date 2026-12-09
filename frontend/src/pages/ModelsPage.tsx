@@ -6,6 +6,7 @@ import { Panel } from '@/components/ui/panel'
 import { StateBlock } from '@/components/ui/state-block'
 import { useToast } from '@/components/ui/use-toast'
 import { formatLocalDateTime } from '@/lib/dateTime'
+import { ROLE_NOTES, ROLES_HINT } from './modelRoles'
 import {
   ESTIMATE_CALLS,
   ESTIMATE_INPUT_TOKENS,
@@ -346,6 +347,7 @@ function RolesPanel({ view, open, setOpen, onSaved }: PanelArgs<RoleEntry>) {
   const openRole = open && open.kind.endsWith('-role') ? view.roles.find((r) => r.role === open.key) : undefined
   return (
     <Panel label="Roles" bodyClassName="p-0">
+      <p className="border-b border-line px-3 py-2 text-xs text-muted-foreground">{ROLES_HINT}</p>
       <div className="overflow-x-auto">
         <table aria-label="Roles" className="w-full min-w-[56rem] border-collapse text-sm">
           <thead className="border-b border-line bg-raise">
@@ -364,7 +366,12 @@ function RolesPanel({ view, open, setOpen, onSaved }: PanelArgs<RoleEntry>) {
           <tbody className="divide-y divide-line">
             {view.roles.map((r) => (
               <tr key={r.role}>
-                <td className={`${CELL} font-mono font-medium`}>{r.role}</td>
+                <td className={`${CELL} max-w-64`}>
+                  <span className="font-mono font-medium">{r.role}</span>{' '}
+                  {ROLE_NOTES[r.role] && (
+                    <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{ROLE_NOTES[r.role]}</span>
+                  )}
+                </td>
                 <td className={CELL}>
                   <span className="font-mono text-xs text-muted-foreground">{r.provider}</span>
                   <span className="block font-mono">{r.model}</span>

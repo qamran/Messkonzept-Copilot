@@ -107,6 +107,29 @@ describe('ModelsPage: what an admin sees (MKC-595.14, criterion 1)', () => {
     }
   })
 
+  // MKC-612 (the user, 09.12.2026): a hint says what a role is, and each role says what it does.
+  it('explains what a role is and what each role does', async () => {
+    await show()
+
+    const table = await screen.findByRole('table', { name: 'Roles' })
+    expect(screen.getByText(/a role is one job in the app that calls a model/i)).toBeInTheDocument()
+    expect(within(await roleRow('extract_vision')).getByText(/reads the operator's PDF pages/i)).toBeInTheDocument()
+    expect(within(await roleRow('explain')).getByText(/answers "why\?"/i)).toBeInTheDocument()
+    expect(within(await roleRow('e7_judge')).getByText(/judges the "why\?" answers/i)).toBeInTheDocument()
+    expect(table).toBeInTheDocument()
+  })
+
+  it('shows a role it has no text for by its name alone', async () => {
+    await show((path, init) =>
+      path === '/api/admin/models' && (init?.method ?? 'GET') === 'GET'
+        ? Response.json({ ...MODELS_VIEW, roles: [{ ...MODELS_VIEW.roles[0], role: 'new_role' }] })
+        : undefined,
+    )
+
+    const row = await roleRow('new_role')
+    expect(row).toHaveTextContent(/^new_role/)
+  })
+
   it('shows each prompt in full with its fixed and editable parts marked', async () => {
     await show(undefined, '/admin/models?tab=prompts')
 
