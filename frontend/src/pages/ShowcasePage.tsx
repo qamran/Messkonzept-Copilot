@@ -273,6 +273,21 @@ function FeatureMap() {
 // tab at that step and shows the brief's sentence as a hint. Other tags stay plain text.
 function FeatureTag({ tag }: { tag: string }) {
   const step = CASE5_STEPS.find((s) => s.name === tag)
+  // The user (09.12.2026): "what are the criterion?". A criterion tag shows the criterion's name,
+  // its number, weight and status on hover, and opens its row in the criteria tab.
+  const n = /^Criterion ([1-8])$/.exec(tag)?.[1]
+  if (step == null && n != null) {
+    const criterion = CRITERIA[Number(n) - 1]
+    return (
+      <Link
+        to={`/about?tab=criteria#criterion-${n}`}
+        title={`Criterion ${n} · ${criterion.weight} % · ${LEVELS[criterion.status].label}`}
+        className="font-mono text-xs text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-foreground"
+      >
+        {criterion.name}
+      </Link>
+    )
+  }
   if (step == null) return <span className="font-mono text-xs text-muted-foreground">{tag}</span>
   return (
     <Link
@@ -328,9 +343,9 @@ function SectionTabs() {
     )
   }
 
-  // A step tag's link lands here with `#brief-step-<n>`: scroll that step into view.
+  // A tag's link lands here with `#brief-step-<n>` or `#criterion-<n>`: scroll it into view.
   useEffect(() => {
-    if (tab !== 'brief' || hash === '') return
+    if (hash === '') return
     document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'start' })
   }, [tab, hash])
 
@@ -457,8 +472,12 @@ function Criteria() {
           </tr>
         </thead>
         <tbody>
-          {CRITERIA.map((criterion) => (
-            <tr key={criterion.name} className="border-b border-line align-top last:border-b-0">
+          {CRITERIA.map((criterion, i) => (
+            <tr
+              key={criterion.name}
+              id={`criterion-${i + 1}`}
+              className="scroll-mt-4 border-b border-line align-top last:border-b-0 target:bg-selected"
+            >
               <td className="px-4 py-3 text-right font-mono tabular-nums">{criterion.weight}%</td>
               <td className="px-4 py-3 font-medium text-foreground">{criterion.name}</td>
               <td className="px-4 py-3">
