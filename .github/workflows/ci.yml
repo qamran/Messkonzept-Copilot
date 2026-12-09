@@ -369,6 +369,25 @@ jobs:
           helm lint --strict deploy/helm/mkc -f deploy/helm/mkc/ci-values.yaml
       - name: Render the chart (kind values)
         run: helm template mkc deploy/helm/mkc -f deploy/helm/mkc/ci-values.yaml
+      # MKC-626 (decision 296): the eval Job and database render, and the Job is checked.
+      - name: Render the eval Job and database (off by default; on, never production's URL)
+        run: |
+          on=(--set image.tag=lint --set existingSecret=mkc-secrets --set evalDatabase.enabled=true
+              --set evalJob.enabled=true --set evalJob.name=check --set evalJob.modelMode=replay)
+          helm lint --strict deploy/helm/mkc "${on[@]}" --set-json 'evalJob.args=["e6"]'
+          helm template mkc deploy/helm/mkc "${on[@]}" --set-json 'evalJob.args=["e6"]' \
+            --show-only templates/eval-job.yaml > /tmp/eval-job.yaml
+          python3 scripts/check_helm.py --rendered-eval /tmp/eval-job.yaml
+          helm template mkc deploy/helm/mkc "${on[@]}" --set evalJob.seedFromProduction=true \
+            --show-only templates/eval-job.yaml > /tmp/eval-seed.yaml
+          python3 scripts/check_helm.py --rendered-eval /tmp/eval-seed.yaml --seed
+          if helm template mkc deploy/helm/mkc "${on[@]}" --set-json 'evalJob.args=["e6"]' \
+              --set evalDatabase.secretName=mkc-secrets > /dev/null 2>&1; then
+            echo "the eval Job rendered with the main Secret as its database" >&2; exit 1
+          fi
+          if helm template mkc deploy/helm/mkc --set image.tag=lint | grep -q 'name: mkc-eval'; then
+            echo "the eval templates render by default" >&2; exit 1
+          fi
       - name: kind smoke test
         env:
           MKC_COMMIT: ${{ github.sha }}
