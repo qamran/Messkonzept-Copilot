@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 07.12.2026, 21:29
+**Last updated:** 09.12.2026, 10:47
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -153,6 +153,7 @@ This is the living status document. It is updated whenever a decision is made or
   - when a PR is ready for review, the coordinator adds the label `full-tests`; CI's `backend-full` job runs the whole suite on the head, on every later push while the label stays on, and on every push to `main`; the review starts only when it passed on the head (decision 280)
   - no mutation pass and no separate docs-drift pass in the build flow; the review agent checks the docs against the head; mutation passes move to MKC-572 (decision 281, replaces 162 and the drift pass of 114)
   - MKC-572 (#572: pre-eval hardening before MKC-365: repeated full suites under load, mutation passes on the code that turns runs into numbers, coverage, smoke tests and a go/no-go) carries as comments the review notes of MKC-535, MKC-538 and MKC-570 and the flaky test from MKC-537's loaded full run
+- **MKC-595 built (coordinator; the user's feedback after a local test, 08.12.2026; decision 286):** the frontend follows UI direction B, "Control room", in dark (the default) and light, with a switch in the header. Sub-issues MKC-595.1 to 595.15 (#596 to #610) on the branch `mkc-595-user-feedback-ui`, then a browser check of every page with the user and 26 changes from it. MKC-595.14 adds the editable "Models and prompts" admin page (decision 287; backend, migration `0022`) and MKC-595.15 the read-only "Operators and sources" page (decision 288; `GET /api/operators`). No model call while building, spend EUR 0. Details: section "UI direction B (MKC-595)".
 
 ## Key documents
 
@@ -172,7 +173,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of decision numbers 1–285, 276–278 held for MKC-44, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257 and 272 not used, is in design doc section 18)
+## Decisions so far (summary; the full log of decision numbers 1–288, 276–278 held for MKC-44, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257 and 272 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -350,7 +351,10 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 279–281 | lane G, light CI and the full suite on a label (MKC-570) | 16 |
 | 282 | the coordinator, HANDOFF.md outside git (MKC-585) | 16 |
 | 283–285 | the coordinator, pre-eval hardening (MKC-572); 284 and 285 not used | 16 |
-| 286– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
+| 286 | the coordinator, UI direction B (MKC-595) | after 16 |
+| 287 | the coordinator, the Models and prompts page (MKC-595.14) | after 16 |
+| 288 | the coordinator, the Operators and sources page (MKC-595.15) | after 16 |
+| 289– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
 
 ## Open items
 
@@ -1379,3 +1383,14 @@ User choices:
 - **Check scripts:** `check_workflows.py` pins the `backend` job's selected-tests step and refuses test-skipping settings; `select_tests.py` follows a test read by path (the PR #582 review notes).
 - **Smoke and restore:** the restore drill passed (`restore-test.yml` run 47864085036: dump `nightly/mkc-20261207T023002Z.sql.gz`, `messkonzept` 19 rows, the minimums met). The Compose and kind smoke tests, the image tests and the frontend build and tests are CI's `image`, `kind` and `frontend` jobs on the PR head; the frontend suite also ran locally (`741 passed`).
 - **Go/no-go for MKC-365 (the coordinator's recommendation; the go is the user's):** go. The scoring, report, gate, citation and LBS code has no known bug, every mutation survivor that matters is caught, and the known timing flakes are fixed. Open limits: the backup's `messkonzept_revision`, `gold_item` and `lbs_structure` tables are empty in production, so the drill proves only the catalogue table; tier B coverage is measured in CI only.
+
+## UI direction B (MKC-595)
+
+- **Why:** the user tested the app locally and asked for a design review. Impeccable 4.13.2 (installed with project scope, telemetry off) scored the old UI 20/40. Five directions were mocked up as a claude.ai Design canvas; the user chose B, "Control room", and refined it (decision 286).
+- **What was built:** in the frontend, the theme tokens and a light/dark switch; shared components in `frontend/src/components/ui/`; the app shell with an Admin menu and an open-work strip; Home, Advisor, Review, Catalogue, Runs, Eval sets, Eval reports, Advisor rules, Admin, the public demo and Sign-in in the new design. In the backend (second round, decision 286 (8)): `source_url` on catalogue concepts and advisor citations, `GET /api/catalogue/documents/{document_hash}` and `backend/src/mkc/extraction/sources.py`; MKC-595.14 and MKC-595.15 (below) are backend and frontend. Plan: `docs/superpowers/plans/081220261410-mkc-595-ui-direction-b.md`.
+- **Browser check with the user (08.12.2026):** every page in both themes, on the local stack in replay mode with the 19 Berlin records imported and the rule table synced. 26 changes came out of it and were rechecked in the browser, among them: green outline badges for done, outline secondary buttons, natural number order, the signed-out navigation with only the demo, the open-work strip counting the rules that need review, an advisor status badge for every outcome, and a friendly message when the model is not available. The list is in the plan's "Browser check" section. A second round the same evening: Review and Runs only in the Admin menu, the open-work strip only on the admin work pages, links to the operator's PDF at the cited page (Catalogue, Advisor, demo), a new Records layout in the Catalogue (operator rail, named concept groups, "p. N" links), and a `/` landing page built with Impeccable, with `PRODUCT.md` and `DESIGN.md` (decision 286 (8)–(11)).
+- **Left out on purpose:** canvas parts with no backend data (Undo after approve, a PDF region per field, open-work counts on Admin). The user dropped the follow-up tickets for them, and those for keyboard shortcuts in the review page and for verified rules staying visible after a reload.
+- **Tests:** each sub-issue updated its listed tests first and ran only them, with `tsc -b` and `eslint` (the user's rule for this ticket). The full frontend suite on the wrap-up head: 147 files, 881 tests passed; after the second round (head `4eb583c`): 153 files, 922 tests passed. Vitest's `testTimeout` is 15 s, as the Review form tests hit the 5 s default at random in full runs.
+- **Models and prompts page (MKC-595.14, issue #609; decision 287):** the admin page `/admin/models` shows per role its model, provider, price, version and prompts, every prompt in parts (Fixed and Editable marked), the eval judges, the E6 candidates and the spend against `MKC_LLM_BUDGET_EUR` (default 30). An admin changes a role's model or a prompt's editable part with a reason; each change is an append-only row of `model_setting` (migration `0022`), "Reset to default" adds one that points back to the file. `ModelClient` resolves the newest row, else the files, at each call; each trace names the model and prompt versions (`<role>.default` or `<role>.db<n>`; `<id>.v1` or `<id>.db<n>`), and each eval report whose calls send prompts lists the model ids and every prompt version those calls sent, the harness system prompt `extract_system` included (E1, E2, E3, E4, E6, E7, E8, E9 and the E1 gate). The server refuses a change without a price, a `-contributor` model, a judge in the family of the role it judges, an edit of a fixed part or a missing reason (422). The default prompts are sent byte for byte as before, so the replay recordings hold. The local `mkc` database needs `alembic upgrade head` (0022) before a change can be stored; until then the page shows the file defaults. Tests on head `d19e68e`: full backend suite 6186 passed, 28 skipped; full frontend suite 156 files, 938 tests passed. Backend and frontend; no live model call.
+- **Operators and sources page (MKC-595.15, issue #610; decision 288):** the page `/operators` (any signed-in user; linked from the Catalogue page and the Admin menu) shows every operator of `operators.yaml` with its PDF link, host, edition, segmenter yes or no, approved records, latest fetched document and last run, from `GET /api/operators` (read only). The edition facts moved from the YAML comments into optional fields (`edition`, `pages`, `concepts`, `checked_by`, `note`). The Runs page offers the operators with a segmenter (NEW Netz included) and the Advisor those with approved records, both from the API; the hard-coded list in `App.tsx` is gone. Adding an operator stays a code PR. Tests on head `f3027c4`: full backend suite 6211 passed, 28 skipped; full frontend suite 159 files, 957 tests passed. Backend and frontend; no live call.
+- **Spend:** none (no model call).

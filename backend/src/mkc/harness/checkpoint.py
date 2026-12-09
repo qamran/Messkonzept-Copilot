@@ -53,20 +53,25 @@ class ResumeContext:
 
 
 def load_resume_context(
-    session: Session, item_id: int, *, blobs: BlobStore | None = None
+    session: Session,
+    item_id: int,
+    *,
+    blobs: BlobStore | None = None,
+    system: str = SYSTEM_PROMPT,
 ) -> ResumeContext:
     """The item task + a compact summary of earlier turns + the last complete turn.
 
     With no stored turn this is a fresh start. A turn in flight at a crash has no row, so it
     is not here and the loop re-requests it. The summary goes into the one user message:
-    not every provider takes two user messages in a row.
+    not every provider takes two user messages in a row. `system` is the system prompt as
+    the client resolved it (MKC-595.14); its file default otherwise.
     """
     item = session.get_one(Item, item_id)
     rows = list(session.scalars(select(Turn).where(Turn.item_id == item_id).order_by(Turn.number)))
     task = task_message(item.task)
     if len(rows) > 1:
         task += "\n" + earlier_turns([_summary(row) for row in rows[:-1]])
-    messages = [Message(role="system", content=SYSTEM_PROMPT), Message(role="user", content=task)]
+    messages = [Message(role="system", content=system), Message(role="user", content=task)]
     if not rows:
         return ResumeContext(messages, next_number=1, steps_done=0, cost_eur=Decimal(0))
     last, store = rows[-1], blobs or DbBlobStore(session)

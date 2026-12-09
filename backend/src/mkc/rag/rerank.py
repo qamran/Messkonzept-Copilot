@@ -35,6 +35,7 @@ from collections.abc import Sequence
 from pydantic import BaseModel, Field, ValidationError
 
 from mkc.models.client import ModelClient
+from mkc.models.prompt_catalog import INSTRUCTION, SYSTEM
 from mkc.models.types import Message, ModelError, Role
 from mkc.rag.answer import Prompt, _data, load_prompt
 from mkc.rag.retriever import RetrievedChunk
@@ -43,6 +44,7 @@ log = logging.getLogger(__name__)
 
 RERANK_ROLE: Role = "rerank"
 RERANK_PROMPT = "rerank.v1"
+RERANK_ID = "rerank"
 
 
 class Reranking(BaseModel):
@@ -87,7 +89,13 @@ def rerank_strict(
     if len(chunks) < 2:
         return list(chunks)
     prompt = load_prompt(RERANK_PROMPT) if prompt is None else prompt
-    reply = client.chat_structured(RERANK_ROLE, build_messages(query, chunks, prompt), Reranking)
+    resolved = client.prompt(RERANK_ID)
+    if resolved.version != RERANK_PROMPT:  # a stored edit of its Instruction (MKC-595.14)
+        prompt = Prompt(resolved.part(SYSTEM), resolved.part(INSTRUCTION))
+    messages = build_messages(query, chunks, prompt)
+    reply = client.chat_structured(
+        RERANK_ROLE, messages, Reranking, prompt_version=resolved.version
+    )
     try:
         order = Reranking.model_validate(reply.parsed)
     except ValidationError as error:

@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { SiteFacts } from '@/lib/advisor'
+import { chooseOption, expectChosen } from '@/test/chooseOption'
 
 import { FactsCard } from './FactsCard'
 
@@ -46,7 +47,7 @@ describe('FactsCard edit form gaps (MKC-315 mutation pass)', () => {
       unknown: ['pv.kwp', 'pv.generation_metered', 'extra_households'],
     })
 
-    await userEvent.selectOptions(screen.getByLabelText('PV system'), 'no')
+    await chooseOption('PV system', 'no')
 
     expect((await confirm(onConfirm)).unknown).toEqual(['extra_households'])
   })
@@ -54,7 +55,7 @@ describe('FactsCard edit form gaps (MKC-315 mutation pass)', () => {
   it('lists a feed-in set to not stated as unknown (F3)', async () => {
     const onConfirm = await edit(FULL)
 
-    await userEvent.selectOptions(screen.getByLabelText('PV feed-in'), '')
+    await chooseOption('PV feed-in', 'not stated')
 
     expect((await confirm(onConfirm)).unknown).toEqual(['pv.feed_in'])
   })
@@ -66,7 +67,7 @@ describe('FactsCard edit form gaps (MKC-315 mutation pass)', () => {
       unknown: ['pv.feed_in'],
     })
 
-    await userEvent.selectOptions(screen.getByLabelText('PV feed-in'), 'surplus')
+    await chooseOption('PV feed-in', 'surplus')
 
     expect((await confirm(onConfirm)).unknown).toEqual([])
   })
@@ -74,13 +75,13 @@ describe('FactsCard edit form gaps (MKC-315 mutation pass)', () => {
   it('shows no battery as "no", not as not stated (F7)', async () => {
     await edit(EMPTY)
 
-    expect(screen.getByLabelText('Battery')).toHaveValue('no')
+    expectChosen('Battery', 'no')
   })
 
   it('takes a battery answered "no" out of unknown (F10)', async () => {
     const onConfirm = await edit({ ...EMPTY, unknown: ['battery.present'] })
 
-    await userEvent.selectOptions(screen.getByLabelText('Battery'), 'no')
+    await chooseOption('Battery', 'no')
     const confirmed = await confirm(onConfirm)
 
     expect(confirmed.battery).toEqual({ present: false, inverter: null })
@@ -90,7 +91,7 @@ describe('FactsCard edit form gaps (MKC-315 mutation pass)', () => {
   it('lists an inverter set to not stated as unknown (F12)', async () => {
     const onConfirm = await edit(FULL)
 
-    await userEvent.selectOptions(screen.getByLabelText('Battery inverter'), '')
+    await chooseOption('Battery inverter', 'not stated')
 
     expect((await confirm(onConfirm)).unknown).toEqual(['battery.inverter'])
   })
@@ -114,7 +115,7 @@ describe('FactsCard edit form gaps (MKC-315 mutation pass)', () => {
   it('lists a fact unknown only once (F19)', async () => {
     const onConfirm = await edit({ ...EMPTY, unknown: ['pv.generation_metered'] })
 
-    await userEvent.selectOptions(screen.getByLabelText('PV system'), 'yes')
+    await chooseOption('PV system', 'yes')
 
     expect((await confirm(onConfirm)).unknown).toEqual(['pv.generation_metered'])
   })
@@ -122,7 +123,9 @@ describe('FactsCard edit form gaps (MKC-315 mutation pass)', () => {
   it('offers only yes and no for the PV system (F21)', async () => {
     await edit(FULL)
 
-    const values = Array.from(screen.getByLabelText('PV system').querySelectorAll('option')).map((o) => o.value)
+    const values = within(screen.getByRole('group', { name: 'PV system' }))
+      .getAllByRole('radio')
+      .map((radio) => (radio as HTMLInputElement).value)
     expect(values).toEqual(['yes', 'no'])
   })
 })

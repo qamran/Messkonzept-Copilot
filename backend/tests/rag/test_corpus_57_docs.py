@@ -74,6 +74,11 @@ def test_rerank_strict_says_it_raises_the_calls_error() -> None:
 class _Boom:
     """A client whose call raises something that is not a `ModelError`."""
 
+    def prompt(self, prompt_id: str) -> object:
+        from mkc.models.prompt_catalog import default_prompt
+
+        return default_prompt(prompt_id)
+
     def chat_structured(self, *args: object, **kwargs: object) -> object:
         raise RuntimeError("provider bug")
 

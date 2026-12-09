@@ -18,7 +18,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from mkc.extraction.diagram import load_prompt
+from mkc.extraction.diagram import load_prompt, resolve
 from mkc.extraction.draft import MesskonzeptDraft
 from mkc.extraction.legend import Legend
 from mkc.models.client import ModelClient
@@ -32,6 +32,7 @@ VENDOR_ALIASES = {"meta-llama": "meta"}
 """OpenRouter's vendor prefixes that name the same vendor as a direct provider."""
 
 PROMPT_VERSION = "gold_draft.v2"
+PROMPT_ID = "gold_draft"
 """The prompt file in `backend/prompts`: v1 brought the operator's legend (MKC-30.13), v2 the
 user's footnote and inverter rules (MKC-30.14)."""
 
@@ -127,13 +128,16 @@ def draft_concept(
     ensure_independent(config)
     if not legend.entries:
         raise NoLegend(f"{key}: the document has no legend; nothing drafted (MKC-30.13)")
-    prompt = load_prompt(PROMPT_VERSION)
+    load_prompt(PROMPT_VERSION)  # the file must be readable, as before MKC-595.14
+    prompt = resolve(client, PROMPT_ID)  # `prompt.version` is stored as `draft_prompt`
     content = user_message(prompt.instruction, key, text, legend, document=document, page=page)
     messages = [
         Message(role="system", content=prompt.system),
         Message(role="user", content=content, images=tuple(images)),
     ]
-    reply = client.chat_structured("gold_draft", messages, MesskonzeptDraft)
+    reply = client.chat_structured(
+        "gold_draft", messages, MesskonzeptDraft, prompt_version=prompt.version
+    )
     if reply.parsed is None:
         raise ModelError(f"{reply.model_id} returned no MesskonzeptDraft for {key}")
     payload = MesskonzeptDraft.model_validate(reply.parsed).model_dump(mode="json")

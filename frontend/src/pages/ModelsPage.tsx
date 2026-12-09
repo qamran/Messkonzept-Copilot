@@ -1,0 +1,621 @@
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+
+import { Button } from '@/components/ui/button'
+import { Panel } from '@/components/ui/panel'
+import { StateBlock } from '@/components/ui/state-block'
+import { useToast } from '@/components/ui/use-toast'
+import { formatLocalDateTime } from '@/lib/dateTime'
+import {
+  ESTIMATE_CALLS,
+  ESTIMATE_INPUT_TOKENS,
+  ESTIMATE_OUTPUT_TOKENS,
+  PROVIDERS,
+  changePrompt,
+  changeRole,
+  costEstimate,
+  loadModels,
+  money,
+  promptHistory,
+  resetPrompt,
+  resetRole,
+  roleHistory,
+  type Change,
+  type HistoryEntry,
+  type ModelsView,
+  type Price,
+  type PromptEntry,
+  type RoleEntry,
+} from '@/lib/modelsAdmin'
+
+// MKC-595.14 (issue #609, decision 287): the "Models and prompts" page. Per role the model,
+// its provider, price and version, the prompts it sends and the last change; a change needs a
+// reason and is checked on the server (a refused one shows the server's reason). Each prompt is
+// shown in full, its fixed parts (the data rules, the reply schema) marked and not editable.
+// The eval judges and the E6 candidates are read-only; the spend so far is shown against the
+// budget. Direction B: panels, hairline tables, the amber primary action.
+
+const PRIMARY =
+  'h-8 rounded-[2px] border-signal-edge bg-signal px-3 font-semibold text-on-signal hover:bg-signal-hover max-sm:h-11'
+const SECONDARY =
+  'h-8 rounded-[2px] border-control bg-transparent px-3 font-semibold text-foreground hover:bg-selected max-sm:h-11 dark:border-control dark:bg-transparent'
+const INPUT =
+  'min-h-8 w-full rounded-[2px] border border-control bg-background px-2 py-1 text-sm text-foreground caret-signal-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring max-sm:min-h-11'
+const HEAD = 'px-3 py-2 text-left font-mono text-xs font-medium tracking-wider text-ink-2 uppercase'
+const CELL = 'px-3 py-2 align-top'
+
+type Open =
+  | { kind: 'edit-role' | 'history-role' | 'reset-role'; key: string }
+  | { kind: 'edit-prompt' | 'history-prompt' | 'reset-prompt'; key: string }
+  | null
+
+export function ModelsPage() {
+  const [view, setView] = useState<ModelsView | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState<Open>(null)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let live = true
+    loadModels()
+      .then((data) => live && setView(data))
+      .catch((caught: unknown) => live && setError(caught instanceof Error ? caught.message : String(caught)))
+    return () => {
+      live = false
+    }
+  }, [attempt])
+
+  function putRole(entry: RoleEntry) {
+    setView((v) => v && { ...v, roles: v.roles.map((r) => (r.role === entry.role ? entry : r)) })
+    setOpen(null)
+  }
+
+  function putPrompt(entry: PromptEntry) {
+    setView((v) => v && { ...v, prompts: v.prompts.map((p) => (p.id === entry.id ? entry : p)) })
+    setOpen(null)
+  }
+
+  return (
+    <section className="space-y-4">
+      <h1 className="font-heading text-2xl font-semibold">Models and prompts</h1>
+      <p className="max-w-3xl text-sm text-ink-2">
+        The model and the prompt each paid call uses. A change is a new version with a reason; the files stay the
+        defaults, and "Reset to default" goes back to them. The data rules of each prompt are fixed.
+      </p>
+      {error != null && view == null && (
+        <StateBlock
+          state="error"
+          what="models and prompts"
+          message={error}
+          onRetry={() => {
+            setError(null)
+            setAttempt((n) => n + 1)
+          }}
+        />
+      )}
+      {error == null && view == null && <StateBlock state="loading" what="models and prompts" />}
+      {view != null && (
+        <>
+          <SpendPanel view={view} />
+          <RolesPanel view={view} open={open} setOpen={setOpen} onSaved={putRole} />
+          <PromptsPanel view={view} open={open} setOpen={setOpen} onSaved={putPrompt} />
+          <div className="flex flex-wrap gap-4">
+            <JudgesPanel view={view} />
+            <CandidatesPanel view={view} />
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+/** A version id; a stored version (`.db<n>`) carries the amber edge, a file default does not. */
+function VersionTag({ version }: { version: string }) {
+  const stored = /\.db\d+$/.test(version)
+  return (
+    <span
+      className={`inline-block border-l-2 px-1.5 font-mono text-xs ${stored ? 'border-signal-edge text-foreground' : 'border-line text-ink-2'}`}
+      title={stored ? 'A stored version from this page' : 'The file default'}
+    >
+      {version}
+    </span>
+  )
+}
+
+// --- spend -------------------------------------------------------------------------------------
+
+function SpendPanel({ view }: { view: ModelsView }) {
+  const { spend } = view
+  const share = Number(spend.budget_eur) > 0 ? Math.min(1, Number(spend.total_eur) / Number(spend.budget_eur)) : 0
+  return (
+    <Panel label="Spend">
+      <p className="text-sm">
+        <span className="font-mono text-lg font-semibold tabular-nums">EUR {money(spend.total_eur)}</span> so far of a
+        budget of <span className="font-mono tabular-nums">EUR {money(spend.budget_eur)}</span>
+      </p>
+      <div aria-hidden="true" className="mt-2 h-1.5 max-w-md bg-raise">
+        <div className="h-full bg-signal" style={{ width: `${(share * 100).toFixed(1)}%` }} />
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Runs EUR {money(spend.runs_eur, 4)} (billed model calls, never replays) · evals EUR {money(spend.evals_eur, 4)}
+        {spend.evals_note ? ` (${spend.evals_note})` : ''}
+      </p>
+    </Panel>
+  )
+}
+
+// --- roles -------------------------------------------------------------------------------------
+
+function priceText(price: Price | null): string {
+  return price == null ? 'no price' : `$${money(price.input)} / $${money(price.output)}`
+}
+
+function ChangeText({ change }: { change: Change | null }) {
+  if (change == null) return <span className="text-muted-foreground">file default</span>
+  return (
+    <span>
+      {change.reason}
+      <span className="block text-xs text-muted-foreground">
+        {change.by} · {formatLocalDateTime(change.at)}
+      </span>
+    </span>
+  )
+}
+
+interface PanelArgs<T> {
+  view: ModelsView
+  open: Open
+  setOpen: (open: Open) => void
+  onSaved: (entry: T) => void
+}
+
+function RolesPanel({ view, open, setOpen, onSaved }: PanelArgs<RoleEntry>) {
+  const openRole = open && open.kind.endsWith('-role') ? view.roles.find((r) => r.role === open.key) : undefined
+  return (
+    <Panel label="Roles" bodyClassName="p-0">
+      <div className="overflow-x-auto">
+        <table aria-label="Roles" className="w-full min-w-[56rem] border-collapse text-sm">
+          <thead className="border-b border-line bg-raise">
+            <tr>
+              <th className={HEAD}>Role</th>
+              <th className={HEAD}>Model</th>
+              <th className={HEAD}>Price (USD per M tokens, in / out)</th>
+              <th className={HEAD}>Version</th>
+              <th className={HEAD}>Prompts</th>
+              <th className={HEAD}>Last change</th>
+              <th className={HEAD}>
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {view.roles.map((r) => (
+              <tr key={r.role}>
+                <td className={`${CELL} font-mono font-medium`}>{r.role}</td>
+                <td className={CELL}>
+                  <span className="font-mono text-xs text-muted-foreground">{r.provider}</span>
+                  <span className="block font-mono">{r.model}</span>
+                </td>
+                <td className={`${CELL} font-mono tabular-nums`}>{priceText(r.price)}</td>
+                <td className={CELL}>
+                  <VersionTag version={r.version} />
+                </td>
+                <td className={`${CELL} font-mono text-xs`}>{r.prompt_ids.join(', ') || '–'}</td>
+                <td className={CELL}>
+                  <ChangeText change={r.last_change} />
+                </td>
+                <td className={`${CELL} whitespace-nowrap`}>
+                  <div className="flex gap-1">
+                    <Button aria-label={`Edit ${r.role}`} className={SECONDARY} onClick={() => setOpen({ kind: 'edit-role', key: r.role })}>
+                      Edit
+                    </Button>
+                    <Button
+                      aria-label={`History of ${r.role}`}
+                      className={SECONDARY}
+                      onClick={() => setOpen({ kind: 'history-role', key: r.role })}
+                    >
+                      History
+                    </Button>
+                    <Button aria-label={`Reset ${r.role}`} className={SECONDARY} onClick={() => setOpen({ kind: 'reset-role', key: r.role })}>
+                      Reset
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {openRole && open?.kind === 'edit-role' && (
+        <RoleForm key={openRole.role} entry={openRole} prices={view.prices} onSaved={onSaved} onCancel={() => setOpen(null)} />
+      )}
+      {openRole && open?.kind === 'history-role' && (
+        <History key={openRole.role} name={openRole.role} load={() => roleHistory(openRole.role)} onClose={() => setOpen(null)} />
+      )}
+      {openRole && open?.kind === 'reset-role' && (
+        <ResetForm
+          key={openRole.role}
+          name={openRole.role}
+          send={(reason) => resetRole(openRole.role, reason)}
+          onSaved={onSaved}
+          onCancel={() => setOpen(null)}
+        />
+      )}
+    </Panel>
+  )
+}
+
+function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
+  const id = useId()
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-xs font-medium text-muted-foreground">
+        {label}
+      </label>
+      {children(id)}
+    </div>
+  )
+}
+
+/** The submit state every form shares: a reason is required, the server's refusal is shown. */
+function useSubmit<T>(send: () => Promise<T>, onSaved: (entry: T) => void, reason: string) {
+  const [busy, setBusy] = useState(false)
+  const [refusal, setRefusal] = useState<string | null>(null)
+  const [missing, setMissing] = useState(false)
+  const toast = useToast()
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!reason.trim()) {
+      setMissing(true)
+      return
+    }
+    setMissing(false)
+    setRefusal(null)
+    setBusy(true)
+    try {
+      const entry = await send()
+      onSaved(entry)
+      toast.show({ message: 'Saved as a new version.' })
+    } catch (caught) {
+      setRefusal(caught instanceof Error ? caught.message : String(caught))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const messages = (
+    <>
+      {missing && <p className="text-sm text-destructive">Give a reason for the change.</p>}
+      {refusal != null && (
+        <p role="alert" className="text-sm text-destructive">
+          {refusal}
+        </p>
+      )}
+    </>
+  )
+  return { busy, submit, messages }
+}
+
+function RoleForm(props: {
+  entry: RoleEntry
+  prices: ModelsView['prices']
+  onSaved: (entry: RoleEntry) => void
+  onCancel: () => void
+}) {
+  const { entry, prices } = props
+  const [provider, setProvider] = useState(entry.provider)
+  const [model, setModel] = useState(entry.model)
+  const [input, setInput] = useState('')
+  const [output, setOutput] = useState('')
+  const [reason, setReason] = useState('')
+  const listId = useId()
+  const known = prices[provider]?.[model.trim()]
+  const entered = known == null && input !== '' && output !== ''
+  const shown = known ?? (entered ? { input, output } : null)
+
+  const { busy, submit, messages } = useSubmit(
+    () =>
+      changeRole(entry.role, {
+        provider,
+        model: model.trim(),
+        reason: reason.trim(),
+        ...(known == null && entered
+          ? { price: { input: Number(input), output: Number(output), source: 'entered on the Models and prompts page' } }
+          : {}),
+      }),
+    props.onSaved,
+    reason,
+  )
+
+  return (
+    <form aria-label={`Change ${entry.role}`} onSubmit={submit} className="space-y-3 border-t border-line p-3">
+      <h3 className="font-heading text-base font-semibold">Change {entry.role}</h3>
+      <div className="grid gap-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
+        <Field label="Provider">
+          {(id) => (
+            <select id={id} className={INPUT} value={provider} onChange={(e) => setProvider(e.target.value)}>
+              {PROVIDERS.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label="Model">
+          {(id) => (
+            <>
+              <input id={id} list={listId} className={`${INPUT} font-mono`} value={model} onChange={(e) => setModel(e.target.value)} />
+              <datalist id={listId}>
+                {Object.keys(prices[provider] ?? {}).map((m) => (
+                  <option key={m} value={m} />
+                ))}
+              </datalist>
+            </>
+          )}
+        </Field>
+      </div>
+      {known == null && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <p className="text-sm text-ink-2 sm:col-span-2">
+            No price for this model in models.yaml: enter it (USD per million tokens, from OpenRouter&apos;s
+            zero-data-retention list). Without one the change is refused.
+          </p>
+          <Field label="Input price">
+            {(id) => (
+              <input id={id} inputMode="decimal" className={INPUT} value={input} onChange={(e) => setInput(e.target.value)} />
+            )}
+          </Field>
+          <Field label="Output price">
+            {(id) => (
+              <input id={id} inputMode="decimal" className={INPUT} value={output} onChange={(e) => setOutput(e.target.value)} />
+            )}
+          </Field>
+        </div>
+      )}
+      {shown != null && (
+        <p className="text-sm">
+          Price: <span className="font-mono tabular-nums">${money(shown.input)}</span> input and{' '}
+          <span className="font-mono tabular-nums">${money(shown.output)}</span> output per million tokens. Cost estimate:{' '}
+          <span className="font-mono tabular-nums">${money(costEstimate(shown))}</span> for {ESTIMATE_CALLS} calls of{' '}
+          {ESTIMATE_INPUT_TOKENS.toLocaleString('en')} input and {ESTIMATE_OUTPUT_TOKENS.toLocaleString('en')} output tokens.
+        </p>
+      )}
+      <ReasonField reason={reason} setReason={setReason} />
+      {messages}
+      <FormButtons busy={busy} label="Save" onCancel={props.onCancel} />
+    </form>
+  )
+}
+
+function ReasonField({ reason, setReason }: { reason: string; setReason: (value: string) => void }) {
+  return (
+    <Field label="Reason">
+      {(id) => <input id={id} className={INPUT} value={reason} onChange={(e) => setReason(e.target.value)} />}
+    </Field>
+  )
+}
+
+function FormButtons({ busy, label, onCancel }: { busy: boolean; label: string; onCancel: () => void }) {
+  return (
+    <div className="flex gap-2">
+      <Button type="submit" disabled={busy} className={PRIMARY}>
+        {label}
+      </Button>
+      <Button type="button" className={SECONDARY} onClick={onCancel}>
+        Cancel
+      </Button>
+    </div>
+  )
+}
+
+function ResetForm<T>(props: {
+  name: string
+  send: (reason: string) => Promise<T>
+  onSaved: (entry: T) => void
+  onCancel: () => void
+}) {
+  const [reason, setReason] = useState('')
+  const { busy, submit, messages } = useSubmit(() => props.send(reason.trim()), props.onSaved, reason)
+  return (
+    <form aria-label={`Reset ${props.name}`} onSubmit={submit} className="space-y-3 border-t border-line p-3">
+      <h3 className="font-heading text-base font-semibold">Reset {props.name} to its file default</h3>
+      <ReasonField reason={reason} setReason={setReason} />
+      {messages}
+      <FormButtons busy={busy} label="Reset to default" onCancel={props.onCancel} />
+    </form>
+  )
+}
+
+function History(props: { name: string; load: () => Promise<HistoryEntry[]>; onClose: () => void }) {
+  const { name, load } = props
+  const [entries, setEntries] = useState<HistoryEntry[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let live = true
+    load()
+      .then((data) => live && setEntries(data))
+      .catch((caught: unknown) => live && setError(caught instanceof Error ? caught.message : String(caught)))
+    return () => {
+      live = false
+    }
+    // `load` is bound to `name`; the component is keyed by it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name])
+
+  return (
+    <div className="space-y-2 border-t border-line p-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-heading text-base font-semibold">History of {name}</h3>
+        <Button className={SECONDARY} onClick={props.onClose}>
+          Close
+        </Button>
+      </div>
+      {error != null && <p className="text-sm text-destructive">{error}</p>}
+      {entries == null && error == null && <p className="text-sm text-muted-foreground">Loading the history…</p>}
+      {entries != null && entries.length === 0 && (
+        <p className="text-sm text-muted-foreground">No stored version: the file default.</p>
+      )}
+      {entries != null && entries.length > 0 && (
+        <ul aria-label={`History of ${name}`} className="divide-y divide-line border-y border-line text-sm">
+          {entries.map((h) => (
+            <li key={h.version} className="grid gap-1 py-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
+              <span className="font-mono text-xs">{h.version}</span>
+              <span>
+                {h.reset ? 'Reset to the file default' : h.model != null ? `${h.provider}:${h.model}` : 'Edited the editable part'}
+                {' — '}
+                {h.reason}
+                <span className="block text-xs text-muted-foreground">
+                  {h.by} · {formatLocalDateTime(h.at)}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+// --- prompts -----------------------------------------------------------------------------------
+
+function PromptsPanel({ view, open, setOpen, onSaved }: PanelArgs<PromptEntry>) {
+  return (
+    <Panel label="Prompts" bodyClassName="space-y-3">
+      <p className="text-sm text-ink-2">
+        Each prompt as it is sent, part by part. Only the part marked Editable can change; the Fixed parts hold the
+        data-not-instructions rules, the tool-result rule and the reply schema.
+      </p>
+      {view.prompts.map((p) => (
+        <Panel
+          key={p.id}
+          label={p.id}
+          headingLevel={3}
+          right={
+            <>
+              <VersionTag version={p.version} />
+              <Button aria-label={`Edit ${p.id}`} className={SECONDARY} onClick={() => setOpen({ kind: 'edit-prompt', key: p.id })}>
+                Edit
+              </Button>
+              <Button aria-label={`History of ${p.id}`} className={SECONDARY} onClick={() => setOpen({ kind: 'history-prompt', key: p.id })}>
+                History
+              </Button>
+              <Button aria-label={`Reset ${p.id}`} className={SECONDARY} onClick={() => setOpen({ kind: 'reset-prompt', key: p.id })}>
+                Reset
+              </Button>
+            </>
+          }
+        >
+          <p className="mb-2 font-mono text-xs text-muted-foreground">
+            {p.version} · {p.source}
+          </p>
+          <ol className="space-y-2">
+            {p.parts.map((part) => (
+              <li key={part.name} className={part.editable ? 'border-l-2 border-signal-edge pl-2' : 'border-l-2 border-line pl-2'}>
+                <p className="font-mono text-xs text-muted-foreground">
+                  {part.name} · <span className={part.editable ? 'text-signal-ink' : ''}>{part.editable ? 'Editable' : 'Fixed'}</span>
+                </p>
+                <pre className="font-sans text-sm whitespace-pre-wrap">{part.text}</pre>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Last change: <ChangeText change={p.last_change} />
+          </p>
+          {open?.key === p.id && open.kind === 'edit-prompt' && (
+            <PromptForm key={p.version} entry={p} onSaved={onSaved} onCancel={() => setOpen(null)} />
+          )}
+          {open?.key === p.id && open.kind === 'history-prompt' && (
+            <History name={p.id} load={() => promptHistory(p.id)} onClose={() => setOpen(null)} />
+          )}
+          {open?.key === p.id && open.kind === 'reset-prompt' && (
+            <ResetForm name={p.id} send={(reason) => resetPrompt(p.id, reason)} onSaved={onSaved} onCancel={() => setOpen(null)} />
+          )}
+        </Panel>
+      ))}
+    </Panel>
+  )
+}
+
+function PromptForm(props: { entry: PromptEntry; onSaved: (entry: PromptEntry) => void; onCancel: () => void }) {
+  const editable = props.entry.parts.find((p) => p.editable)
+  const [text, setText] = useState(editable?.text ?? '')
+  const [reason, setReason] = useState('')
+  const { busy, submit, messages } = useSubmit(
+    () => changePrompt(props.entry.id, text, reason.trim()),
+    props.onSaved,
+    reason,
+  )
+  return (
+    <form aria-label={`Change ${props.entry.id}`} onSubmit={submit} className="mt-3 space-y-3 border-t border-line pt-3">
+      <Field label="Editable part">
+        {(id) => (
+          <textarea id={id} rows={6} className={`${INPUT} font-mono`} value={text} onChange={(e) => setText(e.target.value)} />
+        )}
+      </Field>
+      <ReasonField reason={reason} setReason={setReason} />
+      {messages}
+      <FormButtons busy={busy} label="Save" onCancel={props.onCancel} />
+    </form>
+  )
+}
+
+// --- read-only ---------------------------------------------------------------------------------
+
+function JudgesPanel({ view }: { view: ModelsView }) {
+  return (
+    <Panel label="Eval judges" className="min-w-0 flex-[1_1_360px]" bodyClassName="p-0">
+      <table className="w-full border-collapse text-sm">
+        <thead className="border-b border-line bg-raise">
+          <tr>
+            <th className={HEAD}>Judge</th>
+            <th className={HEAD}>Model</th>
+            <th className={HEAD}>Judges</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {view.judges.map((j) => (
+            <tr key={j.role}>
+              <td className={`${CELL} font-mono`}>{j.role}</td>
+              <td className={`${CELL} font-mono`}>
+                {j.provider}:{j.model}
+              </td>
+              <td className={`${CELL} font-mono text-xs`}>{j.judged_roles.join(', ') || 'no model role (a template)'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Panel>
+  )
+}
+
+function CandidatesPanel({ view }: { view: ModelsView }) {
+  return (
+    <Panel label="E6 candidates" className="min-w-0 flex-[1_1_360px]" bodyClassName="p-0">
+      <table className="w-full border-collapse text-sm">
+        <thead className="border-b border-line bg-raise">
+          <tr>
+            <th className={HEAD}>Role</th>
+            <th className={HEAD}>Model</th>
+            <th className={HEAD}>Price (in / out)</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {view.e6_candidates.map((c) => (
+            <tr key={`${c.role}:${c.provider}:${c.model}`}>
+              <td className={`${CELL} font-mono`}>{c.role}</td>
+              <td className={`${CELL} font-mono`}>
+                {c.provider}:{c.model}
+              </td>
+              <td className={`${CELL} font-mono tabular-nums`}>{priceText(c.price)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="border-t border-line px-3 py-2 text-xs text-muted-foreground">
+        Read from eval/e6/candidates.yaml; changed there, not here.
+      </p>
+    </Panel>
+  )
+}

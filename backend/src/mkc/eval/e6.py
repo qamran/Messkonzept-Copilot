@@ -55,6 +55,7 @@ from mkc.harness.start import ItemSpec
 from mkc.harness.states import ItemState, RunState
 from mkc.models.client import CallTrace, ModelClient, Tracer, TraceScope
 from mkc.models.config import ModelsConfig, Price
+from mkc.models.prompt_catalog import ResolvedPrompt
 from mkc.models.types import (
     Image,
     Message,
@@ -194,7 +195,8 @@ class _Budget:
 
 @dataclass
 class _Meter:
-    """The candidate's call traces: calls, cost, latency, and the dearest call per role."""
+    """The candidate's call traces: calls, cost, latency, the dearest call per role, and the
+    prompt versions the calls sent (MKC-595.14)."""
 
     config: ModelsConfig
     budget: _Budget
@@ -205,9 +207,12 @@ class _Meter:
     models: list[str] = field(default_factory=list)
     dearest: dict[str, float] = field(default_factory=dict)
     widest_output: dict[str, float] = field(default_factory=dict)
+    prompt_versions: set[str] = field(default_factory=set)
 
     def __call__(self, trace: CallTrace) -> None:
         self.modes.add(trace.mode)
+        if trace.prompt_version:
+            self.prompt_versions.add(trace.prompt_version)
         if trace.model_id not in self.models:
             self.models.append(trace.model_id)
         if trace.usage is None:
@@ -319,39 +324,50 @@ class _Guarded:
     def config(self) -> ModelsConfig:
         return self._client.config
 
+    def prompt(self, prompt_id: str) -> ResolvedPrompt:
+        """The candidate client's prompt (its file default: E6 builds no store)."""
+        return self._client.prompt(prompt_id)
+
     def chat(
-        self, role: Role, messages: Sequence[Message], *, scope: TraceScope | None = None
-    ) -> ModelReply:
+        self, role: Role, messages: Sequence[Message], *, scope: TraceScope | None = None,
+        prompt_version: str | None = None,
+    ) -> ModelReply:  # fmt: skip
         return self._call(
-            role, _size(messages), lambda: self._client.chat(role, messages, scope=scope)
-        )
+            role, _size(messages),
+            lambda: self._client.chat(role, messages, scope=scope, prompt_version=prompt_version),
+        )  # fmt: skip
 
     def chat_with_tools(
         self, role: Role, messages: Sequence[Message], tools: Sequence[ToolSpec],
-        *, scope: TraceScope | None = None,
+        *, scope: TraceScope | None = None, prompt_version: str | None = None,
     ) -> ModelReply:  # fmt: skip
         schemas = "".join(str(t.args.model_json_schema()) + t.name + t.description for t in tools)
         return self._call(
             role, _size(messages, schemas),
-            lambda: self._client.chat_with_tools(role, messages, tools, scope=scope),
+            lambda: self._client.chat_with_tools(role, messages, tools, scope=scope,
+                                                 prompt_version=prompt_version),
         )  # fmt: skip
 
     def vision(
         self, role: Role, messages: Sequence[Message], images: Sequence[Image],
-        *, scope: TraceScope | None = None,
+        *, scope: TraceScope | None = None, prompt_version: str | None = None,
     ) -> ModelReply:  # fmt: skip
         size = _size(messages) + sum(image_tokens(i) for i in images)
-        return self._call(role, size, lambda: self._client.vision(role, messages, images,
-                                                                  scope=scope))  # fmt: skip
+        return self._call(
+            role, size,
+            lambda: self._client.vision(role, messages, images, scope=scope,
+                                        prompt_version=prompt_version),
+        )  # fmt: skip
 
     def chat_structured(
         self, role: Role, messages: Sequence[Message], schema: type[BaseModel],
         *, scope: TraceScope | None = None, method: str | None = None,
+        prompt_version: str | None = None,
     ) -> ModelReply:  # fmt: skip
         return self._call(
             role, _size(messages, str(schema.model_json_schema())),
             lambda: self._client.chat_structured(role, messages, schema, scope=scope,
-                                                 method=method),
+                                                 method=method, prompt_version=prompt_version),
         )  # fmt: skip
 
     def _call(self, role: Role, size: int, call: Callable[[], ModelReply]) -> ModelReply:
@@ -432,6 +448,7 @@ def run_e6(
     cases: list[dict[str, Any]] = []
     notes: list[str] = []
     modes: set[str] = set()
+    sent: set[str] = set()
     models = [c.id for cands in candidates.roles.values() for c in cands]
     for role, cands in candidates.roles.items():
         for candidate in cands:
@@ -472,6 +489,7 @@ def run_e6(
                         f"last {guarded.call_error}); not run."
                     )
             modes |= meter.modes
+            sent |= meter.prompt_versions
             models += [m for m in meter.models if m not in models]
             if status == "replay_miss":
                 notes.append(f"{row_key}: replay_miss (no recorded reply); not run.")
@@ -488,7 +506,7 @@ def run_e6(
             + (f"; stopped before a call could pass it; not run: {', '.join(cut)}." if cut
                else "; every candidate ran.")
         )  # fmt: skip
-    versions = [infer.PROMPT_VERSION] if "infer_lbs" in candidates.roles else []
+    versions = sorted(sent | ({infer.PROMPT_VERSION} if "infer_lbs" in candidates.roles else set()))
     return {
         "suite": "e6",
         "split": candidates.split,

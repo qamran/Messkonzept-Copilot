@@ -4,6 +4,7 @@ import { LabelForm } from '@/components/review/LabelForm'
 import { MasterDetail } from '@/components/review/MasterDetail'
 import { ReviewCard } from '@/components/review/ReviewCard'
 import { Button } from '@/components/ui/button'
+import { Panel } from '@/components/ui/panel'
 import { compareWithSecond } from '@/lib/compare'
 import { CurrentUser, verifierName } from '@/lib/currentUser'
 import {
@@ -27,6 +28,7 @@ import { readParam, writeParams } from '@/lib/urlState'
 // field shows it, the differing words or value coloured; "Add" copies what only it has.
 // MKC-30.17 (the user's amendment): one item at a time, the list beside it; the forms live here,
 // so moving between items keeps unsaved edits; after "Save and verify" the next unverified item.
+// MKC-595.6 (direction B): the form and "Save and verify" sit in a `Panel`.
 
 const CHANGED = 'This item was changed elsewhere since it was loaded; reload the page to see it.'
 
@@ -69,25 +71,27 @@ function GoldCard({ item, form, onForm, errors, message, busy, onVerify }: Detai
         </p>
       }
     >
-      <LabelForm
-        key={item.key}
-        value={form}
-        onChange={onForm}
-        errors={errors}
-        marks={comparison?.marks}
-        ghosts={comparison?.ghosts}
-        initiallyOpen={open}
-      />
-      <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-        <Button type="button" onClick={onVerify} disabled={busy}>
-          Save and verify
-        </Button>
-        {message ? (
-          <p className="text-sm" role="status">
-            {message}
-          </p>
-        ) : null}
-      </div>
+      <Panel label="Gold label" headingLevel={3} bodyClassName="space-y-4 p-3 sm:p-4">
+        <LabelForm
+          key={item.key}
+          value={form}
+          onChange={onForm}
+          errors={errors}
+          marks={comparison?.marks}
+          ghosts={comparison?.ghosts}
+          initiallyOpen={open}
+        />
+        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+          <Button type="button" className="border-signal-edge" onClick={onVerify} disabled={busy}>
+            Save and verify
+          </Button>
+          {message ? (
+            <p className="text-sm" role="status">
+              {message}
+            </p>
+          ) : null}
+        </div>
+      </Panel>
     </ReviewCard>
   )
 }
@@ -172,6 +176,7 @@ export function GoldPanel() {
         detail: forms[i.key]?.title,
         status: i.verified_by ? 'verified' : 'not verified',
         done: Boolean(i.verified_by),
+        variant: i.verified_by ? 'done' : 'needsReview',
       }))}
       selected={item.key}
       onSelect={select}

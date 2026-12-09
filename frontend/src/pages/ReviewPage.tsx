@@ -109,6 +109,7 @@ export function ReviewPage() {
             detail: `Draft ${e.draft_id}`,
             status: 'waiting',
             done: false,
+            variant: 'awaiting',
           }))}
           selected={String(entry.draft_id)}
           onSelect={selectDraft}

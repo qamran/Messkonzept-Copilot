@@ -5,9 +5,10 @@
   set size 0 and no cases, and the report says so (coordinator ruling 7).
 - E1 and E9 read a stored run (`--run`): no model call (coordinator ruling 1). An item's key
   is `<task.operator_id>:<concept_key>`; its draft is the `draft` row of that item. Models
-  are the run's `run_log` model names, prompt versions the `prompt_version`s of its stored
-  tool results, `spend_eur` the turn costs of the report's items (failed ones included) and
-  `run_spend_eur` those of the whole run (ruling 5).
+  are the run's `run_log` model names, prompt versions the `prompt_version`s its `run_log`
+  model rows carry (the harness system prompt `extract_system`, MKC-595.14) and those of its
+  stored tool results (`read_diagram`), `spend_eur` the turn costs of the report's items
+  (failed ones included) and `run_spend_eur` those of the whole run (ruling 5).
 - E2 takes the gold alone and an `infer` built on a model client by the caller.
 
 Reports hold facts and scores only: keys, counts, codes, rates. No field text.
@@ -122,8 +123,12 @@ def _models(session: Session, run_id: int) -> list[str]:
     return sorted(set(names))
 
 
-def _prompt_versions(turns: Iterable[dict[str, Any]]) -> list[str]:
-    found = set()
+def _prompt_versions(session: Session, run_id: int, turns: Iterable[dict[str, Any]]) -> list[str]:
+    """The versions the run's model calls sent (`run_log` detail) and its tool results name."""
+    details = session.scalars(
+        select(RunLog.detail).where(RunLog.run_id == run_id, RunLog.kind == "model")
+    )
+    found = {str(d["prompt_version"]) for d in details if d and d.get("prompt_version")}
     for turn in turns:
         for entry in turn["tool_results"]:
             data = (entry.get("result") or {}).get("data")
@@ -146,7 +151,7 @@ def _stored_run(
     facts = {
         "run_id": run_id,
         "models": _models(session, run_id),
-        "prompt_versions": _prompt_versions(every),
+        "prompt_versions": _prompt_versions(session, run_id, every),
         "spend_eur": _money(spend),
         "run_spend_eur": _money(run_usage(session, run_id).cost_eur),
     }

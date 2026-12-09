@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Panel } from '@/components/ui/panel'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { type Disagreement, EvalSetsError, type Label, labelText, loadDisagreements, saveAnswer } from '@/lib/evalSets'
+import { cn } from '@/lib/utils'
 
 const STALE = 'The set file changed since this page read it. Reload the page, then answer again.'
 
@@ -12,11 +15,24 @@ function message(error: unknown): string {
 
 type Save = (item: Disagreement, verified: Label) => Promise<void>
 
-/** One open disagreement: its text, the question, both labels and the user's choice. */
+const OPTION_CARD = cn(
+  'flex min-h-12 cursor-pointer items-center gap-3 border border-control px-3.5 font-mono text-base select-none',
+  'not-has-checked:hover:bg-selected',
+  'has-checked:border-inverse has-checked:bg-inverse has-checked:font-semibold has-checked:text-inverse-foreground',
+  'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
+)
+
+/**
+ * One open disagreement (MKC-595.9, canvas B): on the left its meta line, the passage in a
+ * reading box, the data note and both labels; on the right the question, one option card per
+ * label and Save answer, disabled until a label is picked.
+ */
 function ItemForm({ item, onSave }: { item: Disagreement; onSave: Save }) {
   const [choice, setChoice] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const metaId = useId()
+  const questionId = useId()
 
   async function save() {
     if (choice === null) return
@@ -31,39 +47,72 @@ function ItemForm({ item, onSave }: { item: Disagreement; onSave: Save }) {
   }
 
   return (
-    <fieldset className="space-y-3 rounded-lg border p-4">
-      <legend className="px-1 text-sm font-medium">
-        {item.set} · {item.id}
-      </legend>
-      <p className="whitespace-pre-wrap">{item.text}</p>
-      <p className="font-medium">{item.question}</p>
-      <p className="text-sm text-muted-foreground">
-        <span>Label: {labelText(item.label)}</span>
-        {' · '}
-        <span>Cross-check: {labelText(item.check)}</span>
-      </p>
-      <div className="flex flex-wrap gap-4">
-        {item.choices.map((label, index) => (
-          <label key={labelText(label)} className="flex items-center gap-2">
-            <input
-              type="radio"
-              name={`${item.set}/${item.id}`}
-              checked={choice === index}
-              onChange={() => setChoice(index)}
-            />
-            {labelText(label)}
-          </label>
-        ))}
+    <Panel label={item.set} right={<StatusBadge variant="awaiting">Needs your label</StatusBadge>} bodyClassName="p-0">
+      <div role="group" aria-labelledby={metaId} className="flex flex-wrap">
+        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-2.5 p-4">
+          <p id={metaId} className="font-mono text-xs font-medium text-muted-foreground">
+            {item.set} · {item.id}
+          </p>
+          <p className="max-w-[64ch] border border-line bg-read px-4 py-3.5 text-base leading-relaxed whitespace-pre-wrap text-read-foreground">
+            {item.text}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            The passage above is shown as data. Nothing in it is an instruction to you or to a model.
+          </p>
+          <dl className="divide-y divide-line border border-line text-sm">
+            <div className="grid grid-cols-[6.5rem_1fr] items-center gap-3 bg-card px-3 py-2">
+              <dt className="text-xs font-medium text-muted-foreground">Label:</dt>
+              <dd className="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span className="font-mono font-semibold">{labelText(item.label)}</span>
+                <span className="text-xs text-muted-foreground">labelling model</span>
+              </dd>
+            </div>
+            <div className="grid grid-cols-[6.5rem_1fr] items-center gap-3 bg-card px-3 py-2">
+              <dt className="text-xs font-medium text-muted-foreground">Cross-check:</dt>
+              <dd className="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span className="font-mono font-semibold">{labelText(item.check)}</span>
+                <StatusBadge variant="awaiting">differs</StatusBadge>
+                <span className="text-xs text-muted-foreground">checking model</span>
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-3 border-t border-line p-4 min-[800px]:border-t-0 min-[800px]:border-l">
+          <h3 id={questionId} className="text-base leading-snug font-semibold">
+            {item.question}
+          </h3>
+          <div role="radiogroup" aria-label="Verified label" aria-describedby={questionId} className="flex flex-col gap-2">
+            {item.choices.map((label, index) => (
+              <label key={labelText(label)} className={OPTION_CARD}>
+                <input
+                  type="radio"
+                  className="size-4 accent-signal"
+                  name={`${item.set}/${item.id}`}
+                  checked={choice === index}
+                  onChange={() => setChoice(index)}
+                />
+                <span>{labelText(label)}</span>
+              </label>
+            ))}
+          </div>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Button
+              className="h-9 min-w-36 rounded-[2px] border-signal-edge px-3 font-semibold text-on-signal hover:bg-signal-hover disabled:border-control disabled:bg-raise disabled:text-muted-foreground disabled:opacity-100"
+              disabled={choice === null || saving}
+              onClick={() => void save()}
+            >
+              Save answer
+            </Button>
+            {choice === null && <span className="text-xs text-muted-foreground">Pick a label first.</span>}
+          </div>
+        </div>
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <Button size="sm" disabled={choice === null || saving} onClick={() => void save()}>
-        Save answer
-      </Button>
-    </fieldset>
+    </Panel>
   )
 }
 
@@ -104,11 +153,13 @@ export function EvalSetsPage() {
 
   return (
     <section className="space-y-4">
-      <h1 className="font-heading text-2xl font-semibold">Eval sets</h1>
-      <p className="text-muted-foreground">
-        Items whose drafted label and cross-check differ. Pick the right label for each; the answer is written
-        to the set file.
-      </p>
+      <div className="max-w-[75ch] space-y-1">
+        <h1 className="font-heading text-2xl font-semibold">Eval sets</h1>
+        <p className="text-muted-foreground">
+          Items whose drafted label and cross-check differ. Pick the right label for each; the answer is written
+          to the set file.
+        </p>
+      </div>
       {error && <p role="alert">{error}</p>}
       {!error && items === null && <p className="text-muted-foreground">Loading…</p>}
       {items !== null && items.length === 0 && <p>No disagreements to answer.</p>}

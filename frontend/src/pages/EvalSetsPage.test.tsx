@@ -200,6 +200,32 @@ describe('EvalSetsPage (MKC-355)', () => {
     expect(screen.queryByRole('group', { name: /dev-\d\d/ })).not.toBeInTheDocument()
   })
 
+  // MKC-595.9: canvas B's two-column item. Save answer stays disabled until a label is picked,
+  // the cross-check carries a "differs" tag, and the passage sits in a reading box.
+  it('keeps Save answer disabled until a label is picked', async () => {
+    serve()
+    render(<EvalSetsPage />)
+    const triage = await group(/tr-dev-05/)
+    const save = triage.getByRole('button', { name: /save answer/i })
+    expect(save).toBeDisabled()
+    expect(triage.getByText('Pick a label first.')).toBeInTheDocument()
+    await userEvent.setup().click(triage.getByRole('radio', { name: 'no' }))
+    expect(triage.getByRole('radio', { name: 'no' })).toBeChecked()
+    expect(save).toBeEnabled()
+    expect(triage.queryByText('Pick a label first.')).not.toBeInTheDocument()
+    expect(posts()).toHaveLength(0)
+  })
+
+  it('tags the cross-check as differing and shows the passage as data', async () => {
+    serve()
+    render(<EvalSetsPage />)
+    const scope = await group(/sc-dev-05/)
+    expect(scope.getByText('differs')).toBeInTheDocument()
+    expect(scope.getByText(/Hofladen im Wohnhaus/)).toHaveClass('bg-read')
+    expect(scope.getByText(/shown as data/i)).toBeInTheDocument()
+    expect(scope.getByRole('radiogroup', { name: /verified label/i })).toBeInTheDocument()
+  })
+
   it('says so when there is nothing to answer', async () => {
     serve(undefined, [])
     render(<EvalSetsPage />)

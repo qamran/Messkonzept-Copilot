@@ -149,17 +149,20 @@ class _TimedInjector(FaultInjector):
 
 class _Meter:
     """A model trace hook: when each reply (or error) arrived, in which mode, from which
-    model."""
+    model, with which prompt version (MKC-595.14)."""
 
     def __init__(self) -> None:
         self.times: list[float] = []
         self.modes: set[str] = set()
         self.models: set[str] = set()
+        self.prompt_versions: set[str] = set()
 
     def __call__(self, trace: CallTrace) -> None:
         self.times.append(time.perf_counter())
         self.modes.add(trace.mode)
         self.models.add(trace.model_id)
+        if trace.prompt_version:
+            self.prompt_versions.add(trace.prompt_version)
 
 
 def run_e4(
@@ -250,7 +253,7 @@ def run_e4(
         "suite": "e4",
         "split": "n/a",
         "models": sorted(meter.models) or ["none"],
-        "prompt_versions": [],
+        "prompt_versions": sorted(meter.prompt_versions),
         "model_mode": mode_label,
         "spend_eur": total if billed else 0.0,
         "set_sizes": {"items": len(items), "plans": len(plans), "runs": len(cases)},

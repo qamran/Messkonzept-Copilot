@@ -141,6 +141,9 @@ describe('Gold check, one item at a time (MKC-30.17)', () => {
     expect(footnote.tagName).toBe('TEXTAREA')
     expect((footnote as HTMLTextAreaElement).value).toBe(WONDER_FOOTNOTE)
     expect(footnote.className).toMatch(/field-sizing-content/)
+    // MKC-595.6: B's 32 px control height and control edge
+    expect(footnote.className).toMatch(/min-h-8/)
+    expect(footnote.className).toMatch(/border-control/)
     for (const name of [/^title$/i, /^application 1$/i, /lbs 1 rationale/i]) {
       expect(screen.getByLabelText(name).tagName).toBe('TEXTAREA')
     }

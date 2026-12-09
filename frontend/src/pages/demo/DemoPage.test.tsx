@@ -1,5 +1,6 @@
 import { getToken } from '@clerk/react'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -21,6 +22,8 @@ import { CATALOGUE, COMPARISON, CONDITIONAL, EXAMPLES, INFERRED_CODE, MATCH } fr
 //   shown or conditional concept as one list item with its title, "Messkonzept <number>", its
 //   code and the code's "(stated)" or "(inferred)" (an inferred code never reads "(stated)"),
 //   its citation's page as "page <page>", the explanation and the open questions;
+// - MKC-595.11: the examples as chips (one toggle button per example, named by its title, the
+//   first chosen); only the chosen example's article shows, its codes as `LbsCode`;
 // - an alert, and no table, when a request fails.
 
 vi.mock('@clerk/react', () => ({ getToken: vi.fn(async () => 'tok_signed_in') }))
@@ -106,7 +109,20 @@ describe('DemoPage (MKC-43)', () => {
     expect(within(table).getAllByText(/\(inferred\)/).length).toBeGreaterThan(0)
   })
 
+  it('offers each example as a chip, the first one chosen (MKC-595.11)', async () => {
+    renderPage()
+    const region = await examples()
+
+    const chips = within(region).getByRole('group', { name: /example site/i })
+    const buttons = within(chips).getAllByRole('button')
+    expect(buttons.map((b) => b.textContent)).toEqual([MATCH.title, CONDITIONAL.title])
+    expect(within(chips).getByRole('button', { name: MATCH.title })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(chips).getByRole('button', { name: CONDITIONAL.title })).toHaveAttribute('aria-pressed', 'false')
+    expect(within(region).getAllByRole('article')).toHaveLength(1)
+  })
+
   it('shows each precomputed example with its concept, code marker and citation', async () => {
+    const user = userEvent.setup()
     renderPage()
     const region = await examples()
 
@@ -119,7 +135,12 @@ describe('DemoPage (MKC-43)', () => {
     expect(match.textContent).not.toMatch(/\(stated\)/)
     expect(within(match).getAllByText(/page 17\b/).length).toBeGreaterThan(0)
     expect(match.textContent).toContain(MATCH.recommendation.explanation)
+    // MKC-595.11: the code is the shared `LbsCode`, still marked inferred.
+    expect(item.querySelector('[data-slot="lbs-code"]')).toHaveAttribute('data-provenance', 'inferred')
 
+    // MKC-595.11: the examples are chips; the second shows after its chip is chosen.
+    await user.click(within(region).getByRole('button', { name: CONDITIONAL.title }))
+    expect(within(region).queryByRole('article', { name: MATCH.title })).not.toBeInTheDocument()
     const conditional = within(region).getByRole('article', { name: CONDITIONAL.title })
     const [open] = CONDITIONAL.recommendation.conditional
     expect(conceptItem(conditional, open.title).textContent).toMatch(/Messkonzept 2\b/)

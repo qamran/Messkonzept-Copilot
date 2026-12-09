@@ -15,5 +15,8 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     // Tests never read the real .env.local: they set what they need themselves.
     env: { VITE_API_URL: 'http://api.test', VITE_CLERK_PUBLISHABLE_KEY: '' },
+    // MKC-595.12: the Review form tests type long text with userEvent; under a full parallel
+    // run they passed alone but hit the 5 s default at random. 15 s keeps them stable.
+    testTimeout: 15_000,
   },
 })

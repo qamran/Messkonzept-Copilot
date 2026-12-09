@@ -14,7 +14,9 @@ only). `e1_evaluate` composes three seams, so it is tested on fakes:
 The report is the gate's shape: flat `metrics` (`exact_match`, and `<field>_precision` and
 `<field>_recall` per field; a rate with nothing to count is 1.0) and `cases` (`key`,
 `passed`). A key without gold is left out of the report, so a baseline case missing now
-counts as a regression (`gate.compare`).
+counts as a regression (`gate.compare`). `prompt_versions` names the prompt versions the
+extraction's calls sent, as every eval report does (MKC-595.14, decision 287): the gate's
+`CappedClient` notes them; a client that notes none gives an empty list.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -70,6 +72,7 @@ def e1_evaluate(keys: Sequence[str], *, gold: Gold, extract: Extract) -> Callabl
             "suite": SUITE,
             "metrics": flat_metrics(result.summary),
             "cases": [{"key": c.key, "passed": c.passed} for c in result.cases],
+            "prompt_versions": sorted(getattr(client, "prompt_versions", None) or ()),
         }
 
     return evaluate

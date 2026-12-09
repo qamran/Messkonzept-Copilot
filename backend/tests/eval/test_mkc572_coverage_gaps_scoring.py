@@ -136,7 +136,12 @@ def test_a_judge_reply_that_is_no_judgement_is_a_model_error(tmp_path: Path) -> 
     from mkc.models.types import ModelError
 
     class Client:
-        def chat_structured(self, role: str, messages: Any, schema: Any) -> Any:
+        def prompt(self, prompt_id: str) -> Any:
+            from mkc.models.prompt_catalog import default_prompt
+
+            return default_prompt(prompt_id)
+
+        def chat_structured(self, role: str, messages: Any, schema: Any, **_: Any) -> Any:
             return SimpleNamespace(parsed={name: 9 for name in RUBRIC} | {"rationale": "x"})
 
     scenario = next(s for s in scenario_set(tmp_path).scenarios if s.id == "t1")

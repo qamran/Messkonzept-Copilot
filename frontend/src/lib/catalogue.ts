@@ -14,6 +14,8 @@ export interface Cited {
   title: string
   document: string
   page: number
+  /** MKC-595: where the operator publishes the PDF (the exact edition, else the allow-list URL), or null. */
+  source_url?: string | null
 }
 
 export interface LbsMark {
@@ -95,6 +97,19 @@ export function invalidBodyOf(error: unknown): InvalidBody | null {
 /** The approved records per operator. */
 export function fetchCatalogue(): Promise<Catalogue> {
   return read<Catalogue>('/api/catalogue')
+}
+
+/**
+ * MKC-595: the stored copy of a catalogue document (GET /api/catalogue/documents/<hash>, any
+ * signed-in user). Fetched through `apiFetch`, since a plain link would carry no token.
+ */
+export async function fetchStoredDocument(document: string): Promise<Blob> {
+  const response = await apiFetch(`/api/catalogue/documents/${encodeURIComponent(document)}`)
+  if (!response.ok) {
+    const data: unknown = await response.json().catch(() => null)
+    throw new CatalogueRefused(response.status, data && typeof data === 'object' && 'detail' in data ? data.detail : null)
+  }
+  return response.blob()
 }
 
 /** The approved records side by side by LBS code. */

@@ -68,7 +68,7 @@ from mkc.harness.loop import (
     _with_ids,
     reply_call_cap,
 )
-from mkc.harness.prompts import REPROMPT, SYSTEM_PROMPT, task_message
+from mkc.harness.prompts import PROMPT_ID, REPROMPT, task_message
 from mkc.harness.queue import has_work, next_item, resumable_item, settle_run
 from mkc.harness.registry import default_registry
 from mkc.harness.retry import RetriesExhausted, call_model
@@ -161,6 +161,8 @@ class _Arm:
     limits: Limits
     faults: FaultInjector | None
     graph: Any = None
+    prompt_version: str | None = None
+    """The system prompt's version (MKC-595.14): resolved when an item starts."""
 
     # --- the graph ------------------------------------------------------------------------
 
@@ -185,9 +187,11 @@ class _Arm:
         there is one to continue from, else from its task."""
         config = self.config(item_id)
         start: _State | None = None
+        prompt = self.client.prompt(PROMPT_ID)
+        self.prompt_version = prompt.version
         if not self.graph.get_state(config).next:
             item = self.session.get_one(Item, item_id)
-            task = [Message(role="system", content=SYSTEM_PROMPT),
+            task = [Message(role="system", content=prompt.text),
                     Message(role="user", content=task_message(item.task))]  # fmt: skip
             start = _State(item_id=item.id, document_hash=item.document_hash,
                            concept_key=item.concept_key,
@@ -218,8 +222,9 @@ class _Arm:
         specs = [tool.to_spec() for tool in self.registry.for_context("item")]
         scope = TraceScope(self.run_id, item_id, step)
         model_call: Callable[[], ModelReply] = partial(
-            self.client.chat_with_tools, ROLE, messages, specs, scope=scope
-        )
+            self.client.chat_with_tools, ROLE, messages, specs, scope=scope,
+            prompt_version=self.prompt_version,
+        )  # fmt: skip
         if self.faults is not None:
             model_call = self.faults.model(model_call)
         try:

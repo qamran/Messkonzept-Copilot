@@ -1,13 +1,18 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+/* MKC-595: design direction B ("Control room"): IBM Plex Sans for text, IBM Plex Mono for codes. */
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
+    --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans', system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,6 +44,23 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    /* MKC-595: direction B's own roles, next to the shadcn ones. */
+    --color-raise: var(--raise);
+    --color-read: var(--read);
+    --color-read-foreground: var(--read-foreground);
+    --color-selected: var(--selected);
+    --color-line: var(--line);
+    --color-control: var(--control);
+    --color-ink-2: var(--ink-2);
+    --color-signal: var(--signal);
+    --color-signal-hover: var(--signal-hover);
+    --color-signal-ink: var(--signal-ink);
+    --color-signal-edge: var(--signal-edge);
+    --color-on-signal: var(--on-signal);
+    --color-wash: var(--wash);
+    --color-inverse: var(--inverse);
+    --color-inverse-foreground: var(--inverse-foreground);
+    --color-success: var(--success);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -48,73 +70,112 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * MKC-595: direction B, light theme. Amber (--signal) is for action and attention only;
+ * "inferred" keeps its own dashed mark. Text pairs were checked at 4.5:1 or more on the canvas.
+ */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --background: #E9EDF1;
+    --foreground: #0D1217;
+    --card: #FCFDFD;
+    --card-foreground: #0D1217;
+    --popover: #FCFDFD;
+    --popover-foreground: #0D1217;
+    --primary: #FFB000;
+    --primary-foreground: #140F00;
+    --secondary: #F1F4F6;
+    --secondary-foreground: #0D1217;
+    --muted: #F1F4F6;
+    --muted-foreground: #4A5662;
+    --accent: #DDE4EA;
+    --accent-foreground: #0D1217;
+    --destructive: #B3261E;
+    --border: #CDD5DD;
+    --input: #6B7783;
+    --ring: #754600;
+    --chart-1: #754600;
+    --chart-2: #2C3640;
+    --chart-3: #4A5662;
+    --chart-4: #6B7783;
+    --chart-5: #CDD5DD;
+    --radius: 0.125rem;
+    --sidebar: #F1F4F6;
+    --sidebar-foreground: #0D1217;
+    --sidebar-primary: #FFB000;
+    --sidebar-primary-foreground: #140F00;
+    --sidebar-accent: #DDE4EA;
+    --sidebar-accent-foreground: #0D1217;
+    --sidebar-border: #CDD5DD;
+    --sidebar-ring: #754600;
+    --raise: #F1F4F6;
+    --read: #FAFAF8;
+    --read-foreground: #1A222A;
+    --selected: #DDE4EA;
+    --line: #CDD5DD;
+    --control: #6B7783;
+    --ink-2: #2C3640;
+    --signal: #FFB000;
+    --signal-hover: #FFC640;
+    --signal-ink: #754600;
+    --signal-edge: #754600;
+    --on-signal: #140F00;
+    --wash: #FFF1CC;
+    --inverse: #0D1217;
+    --inverse-foreground: #FCFDFD;
+    /* MKC-595.12: "done" green (StatusBadge). 5.46:1 on selected #DDE4EA, its lowest pair. */
+    --success: #17663A;
 }
 
+/* MKC-595: direction B, dark theme (the default, see index.html). */
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --background: #0B0E11;
+    --foreground: #E8EDF2;
+    --card: #11151A;
+    --card-foreground: #E8EDF2;
+    --popover: #11151A;
+    --popover-foreground: #E8EDF2;
+    --primary: #FFB000;
+    --primary-foreground: #140F00;
+    --secondary: #181D24;
+    --secondary-foreground: #E8EDF2;
+    --muted: #181D24;
+    --muted-foreground: #96A3B0;
+    --accent: #1E262F;
+    --accent-foreground: #E8EDF2;
+    --destructive: #FF7A6B;
+    --border: #252C35;
+    --input: #66737F;
+    --ring: #FFB000;
+    --chart-1: #FFB000;
+    --chart-2: #C3CCD5;
+    --chart-3: #96A3B0;
+    --chart-4: #66737F;
+    --chart-5: #252C35;
+    --sidebar: #11151A;
+    --sidebar-foreground: #E8EDF2;
+    --sidebar-primary: #FFB000;
+    --sidebar-primary-foreground: #140F00;
+    --sidebar-accent: #1E262F;
+    --sidebar-accent-foreground: #E8EDF2;
+    --sidebar-border: #252C35;
+    --sidebar-ring: #FFB000;
+    --raise: #181D24;
+    --read: #161B21;
+    --read-foreground: #D6DDE4;
+    --selected: #1E262F;
+    --line: #252C35;
+    --control: #66737F;
+    --ink-2: #C3CCD5;
+    --signal: #FFB000;
+    --signal-hover: #FFC640;
+    --signal-ink: #FFB000;
+    --signal-edge: #FFB000;
+    --on-signal: #140F00;
+    --wash: #241A03;
+    --inverse: #E8EDF2;
+    --inverse-foreground: #0B0E11;
+    /* MKC-595.12: "done" green (StatusBadge). 6.90:1 on selected #1E262F, its lowest pair. */
+    --success: #4CC38A;
 }
 
 @layer base {
@@ -126,5 +187,17 @@
     }
   html {
     @apply font-sans;
+    color-scheme: light;
     }
+  html.dark {
+    color-scheme: dark;
+    }
+}
+
+@layer components {
+  /* MKC-595: the panel header (option 1, "raised slate + amber top line"). */
+  .panel-header {
+    @apply flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-line bg-raise px-3 py-1.5;
+    border-top: 2px solid var(--signal-edge);
+  }
 }

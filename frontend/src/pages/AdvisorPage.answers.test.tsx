@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch } from '@/lib/api'
 import type { SiteFacts } from '@/lib/advisor'
+import { expectChosen } from '@/test/chooseOption'
 
 import { AdvisorPage } from './AdvisorPage'
 
@@ -185,8 +186,8 @@ describe('AdvisorPage answers the open questions (MKC-315)', () => {
 
     expect(screen.getByText('PV: size not stated, surplus feed-in, no own generation meter')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /edit/i }))
-    expect(screen.getByLabelText('Own generation meter')).toHaveValue('no')
-    expect(screen.getByLabelText('Battery inverter')).toHaveValue('separate')
+    expectChosen('Own generation meter', 'no')
+    expectChosen('Battery inverter', 'separate')
   })
 
   it.each([

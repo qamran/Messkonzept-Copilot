@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch } from '@/lib/api'
 import type { SiteFacts } from '@/lib/advisor'
+import { chooseOption } from '@/test/chooseOption'
 
 import { AdvisorPage } from './AdvisorPage'
 
@@ -80,7 +81,7 @@ describe('AdvisorPage (MKC-36)', () => {
 
     await describeSite('EFH mit PV, Speicher und Wärmepumpe')
     await userEvent.click(await screen.findByRole('button', { name: /edit/i }))
-    await userEvent.selectOptions(screen.getByLabelText(/Battery inverter/i), 'separate')
+    await chooseOption('Battery inverter', 'separate')
     await userEvent.click(screen.getByRole('button', { name: /confirm/i }))
 
     await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2))
@@ -102,12 +103,25 @@ describe('AdvisorPage (MKC-36)', () => {
     expect(apiFetch).not.toHaveBeenCalled()
   })
 
-  it('shows the backend status when the extraction fails', async () => {
+  // MKC-595.12 (item 10): changed, a 503 (the model is not reachable) reads as a friendly
+  // message instead of "failed with status 503"; other statuses still name the status.
+  it('says the model is not available when the extraction fails with 503', async () => {
     vi.mocked(apiFetch).mockResolvedValue(new Response('', { status: 503 }))
     render(<AdvisorPage operators={OPERATORS} />)
 
     await describeSite('EFH mit PV')
 
-    expect(await screen.findByText(/503/)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The model is not available right now. Pick an example site, or try again later.',
+    )
+  })
+
+  it('shows the backend status when the extraction fails otherwise', async () => {
+    vi.mocked(apiFetch).mockResolvedValue(new Response('', { status: 500 }))
+    render(<AdvisorPage operators={OPERATORS} />)
+
+    await describeSite('EFH mit PV')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/500/)
   })
 })

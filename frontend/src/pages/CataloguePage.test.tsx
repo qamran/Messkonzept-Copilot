@@ -3,12 +3,15 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch } from '@/lib/api'
+import { showOperator } from '@/test/catalogue'
+import { chooseOption } from '@/test/chooseOption'
 
 import { CataloguePage } from './CataloguePage'
 import {
   B11,
   B21,
   B44,
+  BERLIN,
   BERLIN_CATALOGUE,
   BERLIN_COMPARISON,
   CATALOGUE,
@@ -21,6 +24,7 @@ import {
   OTHER_COMPARISON,
   S1,
   S35,
+  SACHSEN,
 } from './CataloguePage.fixtures'
 
 // MKC-41 (feature 59), red tests (test agent): the catalogue and comparison page.
@@ -40,6 +44,11 @@ import {
 // - one operator alone: no other operator's column, no error;
 // - a failed call: an alert, and no table.
 // Columns and rows come from the data: no pairing and no operator is hard-coded.
+// MKC-595: the Records view shows one operator at a time, chosen in a rail ("Operators").
+// MKC-595.7: the regions per operator moved to the "Records" view (the page opens on "By LBS
+// code"), so the tests that read them choose "Records" first. Each code's mark is an `LbsCode`
+// (or its tag in a comparison cell) with `data-provenance`, as in Review and Advisor; the
+// "(stated)"/"(inferred)" text stays for screen readers.
 
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
 
@@ -87,6 +96,11 @@ function item(container: HTMLElement, number: string): HTMLElement {
   return items[0]
 }
 
+/** MKC-595.7: the provenance of each code mark (`LbsCode` or its tag) inside `container`. */
+function provenances(container: HTMLElement): string[] {
+  return [...container.querySelectorAll('[data-provenance]')].map((el) => el.getAttribute('data-provenance') ?? '')
+}
+
 describe('CataloguePage (MKC-41)', () => {
   it('shows a heading and the comparison table with a column per operator', async () => {
     serve(CATALOGUE, COMPARISON)
@@ -110,9 +124,10 @@ describe('CataloguePage (MKC-41)', () => {
     const berlin = item(cell(grid, tr, /berlin/i), B44.number)
     const sachsen = item(cell(grid, tr, /sachsen/i), S35.number)
     expect(berlin).toHaveTextContent(B44.title)
-    expect(berlin).toHaveTextContent(`page ${B44.page}`)
+    // MKC-595: the page is a "p. N ↗" link to the source document (the user, 08.12.2026).
+    expect(within(berlin).getByRole('button', { name: `p. ${B44.page}, stored PDF` })).toBeInTheDocument()
     expect(sachsen).toHaveTextContent(S35.title)
-    expect(sachsen).toHaveTextContent(`page ${S35.page}`)
+    expect(within(sachsen).getByRole('button', { name: `p. ${S35.page}, stored PDF` })).toBeInTheDocument()
   })
 
   it('marks each concept stated or inferred, never an inferred code as stated', async () => {
@@ -126,10 +141,12 @@ describe('CataloguePage (MKC-41)', () => {
     for (const li of stated) {
       expect(li).toHaveTextContent('(stated)')
       expect(li.textContent).not.toContain('(inferred)')
+      expect(provenances(li)).toEqual(['stated'])
     }
     for (const li of inferred) {
       expect(li).toHaveTextContent('(inferred)')
       expect(li.textContent).not.toContain('(stated)')
+      expect(provenances(li)).toEqual(['inferred'])
     }
   })
 
@@ -138,15 +155,36 @@ describe('CataloguePage (MKC-41)', () => {
     await table()
 
     // 3-5 and 2.1 carry only inferred codes; Berlin's list also holds 1.1, stated on 2.1's code.
-    const inferredOnly = screen
-      .getAllByRole('listitem')
-      .filter((li) => [S35, B21].some((c) => (li.textContent ?? '').includes(`Messkonzept ${c.number}`)))
-    expect(inferredOnly.length).toBeGreaterThanOrEqual(2)
-    for (const li of inferredOnly) {
-      const text = li.textContent ?? ''
-      expect(text).not.toContain('(stated)')
-      if (/\d{13}/.test(text)) expect(text).toContain('(inferred)')
+    // MKC-595.7: both views, the comparison first, then the records per operator.
+    // MKC-595: the Records view shows one operator at a time (the rail), its families closed, so
+    // each operator is shown with every family open.
+    const shows = [
+      async () => chooseOption('View', 'By LBS code'),
+      async () => {
+        await chooseOption('View', 'Records')
+        await showOperator(SACHSEN)
+      },
+      async () => showOperator(BERLIN),
+    ]
+    const seen = new Set<string>()
+    for (const show of shows) {
+      await show()
+      const inferredOnly = screen
+        .getAllByRole('listitem')
+        .filter((li) => [S35, B21].some((c) => (li.textContent ?? '').includes(`Messkonzept ${c.number}`)))
+      for (const li of inferredOnly) {
+        const text = li.textContent ?? ''
+        if (show !== shows[0]) seen.add(/Messkonzept (\S+)/.exec(text)?.[1] ?? '')
+        expect(text).not.toContain('(stated)')
+        expect(provenances(li)).not.toContain('stated')
+        if (/\d{13}/.test(text)) expect(text).toContain('(inferred)')
+        if (/\d{13}/.test(text)) expect(provenances(li)).toContain('inferred')
+      }
+      if (show !== shows[0]) expect(inferredOnly.length).toBeGreaterThanOrEqual(1)
+      else expect(inferredOnly.length).toBeGreaterThanOrEqual(2)
     }
+    // the records lists of both operators held both inferred-only records
+    expect([...seen].sort()).toEqual([B21.number, S35.number].sort())
   })
 
   it('lists two concepts of one operator that share a code in one cell, with the condition', async () => {
@@ -171,11 +209,15 @@ describe('CataloguePage (MKC-41)', () => {
   it('shows the approved concepts per operator', async () => {
     serve(CATALOGUE, COMPARISON)
     await table()
+    await chooseOption('View', 'Records')
 
-    const berlin = screen.getByRole('region', { name: /berlin/i })
+    // MKC-595: one operator at a time, chosen in the rail, with its families opened.
+    await showOperator(SACHSEN)
     const sachsen = screen.getByRole('region', { name: /sachsen/i })
-    for (const c of [B44, B11, B21]) expect(berlin).toHaveTextContent(`Messkonzept ${c.number}`)
     for (const c of [S35, S1]) expect(sachsen).toHaveTextContent(`Messkonzept ${c.number}`)
+    await showOperator(BERLIN)
+    const berlin = screen.getByRole('region', { name: /berlin/i })
+    for (const c of [B44, B11, B21]) expect(berlin).toHaveTextContent(`Messkonzept ${c.number}`)
     expect(berlin).not.toHaveTextContent(S35.title)
   })
 

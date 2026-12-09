@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { SiteFacts } from '@/lib/advisor'
+import { chooseOption } from '@/test/chooseOption'
 
 import { FactsCard } from './FactsCard'
 
@@ -73,11 +74,14 @@ describe('FactsCard details (MKC-36.4)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /edit/i }))
 
-    expect(screen.getAllByRole('combobox')).toEqual([screen.getByLabelText('PV system'), screen.getByLabelText('Battery')])
-    expect(screen.queryByLabelText(/PV feed-in/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/own generation meter/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/Battery inverter/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/§14a/i)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('group')).toEqual([
+      screen.getByRole('group', { name: 'PV system' }),
+      screen.getByRole('group', { name: 'Battery' }),
+    ])
+    expect(screen.queryByRole('group', { name: /PV feed-in/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /own generation meter/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /Battery inverter/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /§14a/i })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /confirm/i }))
     expect(onConfirm).toHaveBeenCalledWith(EMPTY)
   })
@@ -88,10 +92,10 @@ describe('FactsCard details (MKC-36.4)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /edit/i }))
     expect(screen.queryByRole('button', { name: /edit/i })).not.toBeInTheDocument()
-    const modules = screen.getAllByLabelText(/§14a module/i)
+    const modules = screen.getAllByRole('group', { name: /§14a module/i })
     expect(modules).toHaveLength(2)
-    await userEvent.selectOptions(modules[1], '2')
-    await userEvent.selectOptions(screen.getByLabelText(/PV feed-in/i), '')
+    await chooseOption('§14a module (Heat pump)', '2')
+    await chooseOption('PV feed-in', 'not stated')
     await userEvent.click(screen.getByRole('button', { name: /confirm/i }))
 
     const confirmed = onConfirm.mock.calls[0][0] as SiteFacts
@@ -109,6 +113,6 @@ describe('FactsCard details (MKC-36.4)', () => {
 
     expect(screen.getByText('Battery: none')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /edit/i }))
-    expect(screen.queryByLabelText(/Battery inverter/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /Battery inverter/i })).not.toBeInTheDocument()
   })
 })

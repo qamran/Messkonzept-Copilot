@@ -74,6 +74,7 @@ describe('DemoPage gaps (MKC-43)', () => {
 
     expect(within(region).queryAllByRole('article')).toHaveLength(0)
     expect(region.textContent).toContain('No examples yet.')
+    expect(within(region).queryAllByRole('button')).toHaveLength(0)
     expect(screen.getByRole('table', { name: /lbs comparison/i })).toBeInTheDocument()
   })
 
@@ -81,6 +82,8 @@ describe('DemoPage gaps (MKC-43)', () => {
     serve([CONDITIONAL])
     const region = await renderPage()
 
+    // MKC-595.11: a single example is one chip, chosen at once.
+    expect(within(region).getByRole('button', { name: CONDITIONAL.title })).toHaveAttribute('aria-pressed', 'true')
     const article = within(region).getByRole('article', { name: CONDITIONAL.title })
     const [item] = within(article).getAllByRole('listitem')
     expect(item.textContent).toContain(STATED_CODE)

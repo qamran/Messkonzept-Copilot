@@ -5,6 +5,7 @@ import { parseReport } from '@/lib/evalReports'
 import { EvalReportsPage } from '@/pages/EvalReportsPage'
 import { E1, E6, text, type ReportFixture } from '@/test/evalReportFixtures'
 import { E7_EMBED } from '@/test/evalReportFollowupFixtures'
+import { selectSuite } from '@/test/evalReportsPage'
 
 // MKC-536 mutation pass (test agent, decision 162, F-16-3): gap tests for the page's mutants
 // that the red tests let survive (headings, the log link, E6 without cases).
@@ -13,7 +14,9 @@ function show(...fixtures: ReportFixture[]) {
   render(<EvalReportsPage reports={fixtures.map((f) => parseReport(f.file, text(f)))} />)
 }
 
+// MKC-595.9: only the selected suite's heading is shown; select its row first.
 function heading(suite: string): string {
+  selectSuite(suite)
   return document.getElementById(`eval-${suite}`)?.textContent ?? ''
 }
 

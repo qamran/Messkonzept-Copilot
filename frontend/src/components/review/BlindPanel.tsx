@@ -4,6 +4,7 @@ import { LabelForm } from '@/components/review/LabelForm'
 import { MasterDetail } from '@/components/review/MasterDetail'
 import { ReviewCard } from '@/components/review/ReviewCard'
 import { Button } from '@/components/ui/button'
+import { Panel } from '@/components/ui/panel'
 import { checkForm, type FieldErrors, type LabelFormState, serverErrors, toForm, toLabel } from '@/lib/messkonzept'
 import { type BlindItem, loadBlind, saveBlindLabel } from '@/lib/review'
 import { readParam, writeParams } from '@/lib/urlState'
@@ -16,6 +17,7 @@ import { readParam, writeParams } from '@/lib/urlState'
 // MKC-30.17 (the user's amendment): one item at a time beside the list; the forms live here, so
 // moving between items keeps unsaved edits; after saving, the next unlabelled item. Every
 // section starts open: a blind label is filled in from scratch.
+// MKC-595.6 (direction B): the form and "Save label" sit in a `Panel`.
 
 const numberOf = (key: string) => key.slice(key.indexOf(':') + 1)
 
@@ -51,17 +53,19 @@ function BlindCard({ item, labelled, form, onForm, errors, message, busy, onSave
         </>
       }
     >
-      <LabelForm key={item.key} value={form} onChange={onForm} errors={errors} />
-      <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-        <Button type="button" onClick={onSave} disabled={busy}>
-          Save label
-        </Button>
-        {message ? (
-          <p className="text-sm" role="status">
-            {message}
-          </p>
-        ) : null}
-      </div>
+      <Panel label="Your label" headingLevel={3} bodyClassName="space-y-4 p-3 sm:p-4">
+        <LabelForm key={item.key} value={form} onChange={onForm} errors={errors} />
+        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+          <Button type="button" className="border-signal-edge" onClick={onSave} disabled={busy}>
+            Save label
+          </Button>
+          {message ? (
+            <p className="text-sm" role="status">
+              {message}
+            </p>
+          ) : null}
+        </div>
+      </Panel>
     </ReviewCard>
   )
 }
@@ -145,6 +149,7 @@ export function BlindPanel() {
           label: numberOf(i.key),
           status: labelled.has(i.key) ? 'labelled' : 'not labelled',
           done: labelled.has(i.key),
+          variant: labelled.has(i.key) ? 'done' : 'awaiting',
         }))}
         selected={item.key}
         onSelect={select}

@@ -142,6 +142,8 @@ def test_answer_cites_only_retrieved_or_approved_sources(why: WhyApp) -> None:
             "number": C3.body.number,
             "document": HASH,
             "page": RECORD_PAGE,
+            # MKC-595: `RecordCitation` gained `source_url`; only `recommend_site` fills it.
+            "source_url": None,
         }
     ]
     assert isinstance(answer["records"][0]["concept_id"], int)

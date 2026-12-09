@@ -92,8 +92,13 @@ describe('Gold check word diff (MKC-30.16)', () => {
     const diff = within(item).getByTestId('inline-diff')
     expect(tokensOf(diff, 'ins')).toEqual(['*1)', ':', '-', '-'])
     expect(tokensOf(diff, 'del')).toEqual([',', '.'])
+    // MKC-595.6: a deletion stays struck through, in the destructive token; this draft's own
+    // words are marked on the amber wash; tokens cover both themes, and no side stripe anywhere
     expect(diff.querySelector('del')?.className).toMatch(/line-through/)
-    expect(diff.querySelector('ins')?.className).toMatch(/dark:/)
+    expect(diff.querySelector('del')?.className).toMatch(/text-destructive/)
+    expect(diff.querySelector('ins')?.className).toMatch(/bg-wash/)
+    expect(diff.querySelector('ins')?.className).not.toMatch(/line-through/)
+    expect(document.body.querySelector('[class*="border-l-"]')).toBeNull()
     expect(within(diff).getAllByText(/^added:/i).length).toBe(4)
     expect(within(diff).getAllByText(/^removed:/i).length).toBe(2)
     expect(within(item).getByText('claude-haiku-5.5 read:')).toBeInTheDocument()

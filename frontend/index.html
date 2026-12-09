@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Messkonzept-Copilot</title>
+    <script>
+      // MKC-595: apply the saved theme before the first paint (dark unless the user chose light).
+      try {
+        if (localStorage.getItem('mkc-theme') !== 'light') document.documentElement.classList.add('dark')
+      } catch {
+        document.documentElement.classList.add('dark')
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

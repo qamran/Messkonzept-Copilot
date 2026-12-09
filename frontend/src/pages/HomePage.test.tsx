@@ -25,21 +25,14 @@ describe('HomePage', () => {
     expect(apiFetch).not.toHaveBeenCalled()
   })
 
-  it('shows what the backend says about a signed-in user', async () => {
-    mockAuth(true, true)
-    vi.mocked(apiFetch).mockResolvedValue(
-      Response.json({ id: 'user_1', role: 'admin', is_admin: true }),
-    )
+  it('shows the product line, the public demo and Sign in to a signed-out visitor', () => {
+    mockAuth(true, false)
     render(<HomePage />)
-    expect(await screen.findByText('user_1')).toBeInTheDocument()
-    expect(screen.getByText('admin')).toBeInTheDocument()
-    expect(apiFetch).toHaveBeenCalledWith('/api/me')
+    expect(screen.getByText(/Messkonzept PDFs/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Try the public demo' })).toHaveAttribute('href', '/demo')
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
+    expect(apiFetch).not.toHaveBeenCalled()
   })
 
-  it('shows the backend status when the call fails', async () => {
-    mockAuth(true, true)
-    vi.mocked(apiFetch).mockResolvedValue(new Response('', { status: 401 }))
-    render(<HomePage />)
-    expect(await screen.findByText(/Backend answered 401/)).toBeInTheDocument()
-  })
+  // MKC-595.4: the identity checks ("Signed in: what the backend sees") moved to AdminPage.test.tsx.
 })

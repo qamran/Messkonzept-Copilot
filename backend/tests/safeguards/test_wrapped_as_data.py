@@ -88,6 +88,11 @@ class _Recorder:
         usage = Usage(input_tokens=1, output_tokens=1, cost_eur=0.0)
         return ModelReply(text=self.texts.pop(0), usage=usage, model_id="fake", latency_ms=0)
 
+    def prompt(self, prompt_id: str) -> Any:
+        from mkc.models.prompt_catalog import default_prompt
+
+        return default_prompt(prompt_id)
+
     def chat(self, role: str, messages: Sequence[Message], **kw: Any) -> ModelReply:
         return self._reply(messages)
 

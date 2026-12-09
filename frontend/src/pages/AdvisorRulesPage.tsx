@@ -3,6 +3,10 @@ import { useEffect, useId, useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { KeyValueTable } from '@/components/ui/key-value-table'
+import { OptionGroup } from '@/components/ui/option-group'
+import { Panel } from '@/components/ui/panel'
+import { StatusBadge } from '@/components/ui/status-badge'
 import {
   conditionSentence,
   listLbs,
@@ -14,6 +18,8 @@ import {
   type RuleBody,
   type RuleRow,
 } from '@/lib/advisorRules'
+import { formatLocalDateTime } from '@/lib/dateTime'
+import { byLeadingNumber } from '@/lib/naturalSort'
 import { cn } from '@/lib/utils'
 
 import { RuleFields } from './AdvisorRulesPage.form'
@@ -25,6 +31,20 @@ import { RuleFields } from './AdvisorRulesPage.form'
 // open rule reads as the source quote, the checker's reason and the drafted condition as one
 // sentence, with "Verify" and "Edit". The form appears only on "Edit". The machine-verified
 // rows sit in a section that starts collapsed.
+
+// MKC-595.10 (canvas B): filter tabs (an `OptionGroup`) over the list, a status badge per rule,
+// the open rule as a panel with its source (page and quote) in a key-value table on a reading
+// surface, and the edit form's native controls restyled. The behaviour is MKC-307's.
+// MKC-595.12 (the user's browser check, items 15 to 20): the rules in concept number order (the
+// number their title starts with, as numbers); the quote in body text; the reading side wider than
+// the drafted rule; the verification time as local "dd.MM.yyyy HH:mm"; the open rule only as tall
+// as its content.
+
+/** The canvas B buttons: the amber primary action and the outlined secondary one. */
+const PRIMARY_BUTTON =
+  'h-8 rounded-[2px] border-signal-edge bg-signal px-3 font-semibold text-on-signal hover:bg-signal-hover max-sm:h-11'
+const SECONDARY_BUTTON =
+  'h-8 rounded-[2px] border-control bg-transparent px-3 font-semibold text-foreground hover:bg-selected max-sm:h-11 dark:border-control dark:bg-transparent'
 
 // MKC-311.1 (decision 138): the open rule's id lives in the URL (`?rule=<id>`), as the review
 // page keeps its item (MKC-30.17). A remount (the admin guard renders nothing while Clerk loads,
@@ -84,7 +104,7 @@ function bodyOf(row: RuleRow): RuleBody {
 function Provenance({ row, me }: { row: RuleRow; me: SignedIn }) {
   const p = row.provenance
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-0.5 border-t pt-3 text-xs text-muted-foreground">
+    <div className="flex flex-wrap gap-x-4 gap-y-0.5 font-mono text-xs break-all text-muted-foreground">
       <span>Sources: {p.sources.join(', ')}</span>
       {p.drafted_by && <span>Drafted by {p.drafted_by}</span>}
       {p.checked_by && <span>Checked by {p.checked_by}</span>}
@@ -92,6 +112,8 @@ function Provenance({ row, me }: { row: RuleRow; me: SignedIn }) {
     </div>
   )
 }
+
+const ICON_BUTTON = 'rounded-[2px] border-control bg-transparent hover:bg-selected max-sm:size-11 dark:border-control dark:bg-transparent'
 
 interface Position {
   index: number
@@ -101,18 +123,27 @@ interface Position {
 
 function Progress({ position }: { position: Position }) {
   return (
-    <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+    <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
       <p>
         Rule {position.index + 1} of {position.count}
       </p>
       <div className="flex gap-1">
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Previous rule" disabled={position.index === 0} onClick={() => position.onMove(-1)}>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          className={ICON_BUTTON}
+          aria-label="Previous rule"
+          disabled={position.index === 0}
+          onClick={() => position.onMove(-1)}
+        >
           <ChevronLeft />
         </Button>
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           size="icon-sm"
+          className={ICON_BUTTON}
           aria-label="Next rule"
           disabled={position.index === position.count - 1}
           onClick={() => position.onMove(1)}
@@ -125,7 +156,6 @@ function Progress({ position }: { position: Position }) {
 }
 
 function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOption[]; position: Position; onVerified: (row: RuleRow) => void }) {
-  const headingId = useId()
   const [editing, setEditing] = useState(false)
   const [body, setBody] = useState<RuleBody>(() => bodyOf(row))
   const [error, setError] = useState<string | null>(null)
@@ -150,19 +180,20 @@ function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOp
   let actions
   if (row.status === 'human_verified' && row.verified_at) {
     actions = (
-      <p className="text-sm">
-        Verified by {adminName(row.verified_by, user)} at <time dateTime={row.verified_at}>{row.verified_at}</time>
+      <p className="text-sm font-medium">
+        Verified by {adminName(row.verified_by, user)} at <time dateTime={row.verified_at}>{formatLocalDateTime(row.verified_at)}</time>
       </p>
     )
   } else if (editing) {
     actions = (
       <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={() => verify(body)} disabled={busy}>
+        <Button type="button" className={PRIMARY_BUTTON} onClick={() => verify(body)} disabled={busy}>
           Verify
         </Button>
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
+          className={SECONDARY_BUTTON}
           disabled={busy}
           onClick={() => {
             setBody(bodyOf(row))
@@ -176,10 +207,10 @@ function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOp
   } else {
     actions = (
       <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={() => verify(bodyOf(row))} disabled={busy}>
+        <Button type="button" className={PRIMARY_BUTTON} onClick={() => verify(bodyOf(row))} disabled={busy}>
           Verify
         </Button>
-        <Button type="button" variant="outline" onClick={() => setEditing(true)} disabled={busy}>
+        <Button type="button" variant="outline" className={SECONDARY_BUTTON} onClick={() => setEditing(true)} disabled={busy}>
           Edit
         </Button>
       </div>
@@ -187,77 +218,115 @@ function OpenRule({ row, lbs, position, onVerified }: { row: RuleRow; lbs: LbsOp
   }
 
   return (
-    <section aria-labelledby={headingId} className="space-y-5 rounded-xl p-4 ring-1 ring-foreground/10 sm:p-6">
-      <header className="space-y-1">
-        <Progress position={position} />
-        <h2 id={headingId} className="font-heading text-lg font-semibold">
-          {row.title}
-        </h2>
-      </header>
+    <Panel label={row.title} right={<StatusBadge {...statusBadge(row)} />} bodyClassName="flex flex-wrap p-0">
+      <div className="flex min-w-0 flex-[3_1_360px] flex-col gap-3 bg-read p-4 text-read-foreground">
+        {citation && (
+          <KeyValueTable
+            rows={[
+              { key: 'Source', value: `Operator document, page ${citation.page}` },
+              {
+                key: 'Quote',
+                value: (
+                  <blockquote lang="de" className="m-0 max-w-[65ch] leading-relaxed">
+                    {citation.quote}
+                  </blockquote>
+                ),
+              },
+            ]}
+          />
+        )}
+        {row.review_reason && (
+          <p className="border border-dashed border-control bg-raise px-3 py-2 text-sm text-ink-2">Why it needs review: {row.review_reason}</p>
+        )}
+        <Provenance row={row} me={user} />
+      </div>
 
-      {citation && (
-        <figure className="space-y-1.5 border-l-4 border-primary pl-4">
-          <blockquote lang="de" className="font-heading text-lg leading-snug sm:text-xl">
-            {citation.quote}
-          </blockquote>
-          <figcaption className="text-xs text-muted-foreground">Operator document, page {citation.page}</figcaption>
-        </figure>
-      )}
+      <div className="flex min-w-0 flex-[2_1_300px] flex-col gap-4 border-t border-line p-4 min-[860px]:border-t-0 min-[860px]:border-l">
+        {editing ? (
+          <RuleFields body={body} lbs={lbs} onChange={setBody} />
+        ) : (
+          <div className="space-y-1">
+            <h3 className="text-xs font-medium text-muted-foreground">Drafted rule</h3>
+            <p className="max-w-[60ch] text-base font-medium">{conditionSentence(row)}</p>
+            {needs && <p className="text-sm text-muted-foreground">{needs}</p>}
+          </div>
+        )}
 
-      {row.review_reason && <p className="rounded-md bg-muted px-3 py-2 text-sm">Why it needs review: {row.review_reason}</p>}
-
-      {editing ? (
-        <RuleFields body={body} lbs={lbs} onChange={setBody} />
-      ) : (
-        <div className="space-y-1">
-          <p className="text-xs font-medium text-muted-foreground">Drafted rule</p>
-          <p className="text-sm font-medium">{conditionSentence(row)}</p>
-          {needs && <p className="text-sm text-muted-foreground">{needs}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+          {actions}
+          <Progress position={position} />
         </div>
-      )}
-
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      {actions}
-      <Provenance row={row} me={user} />
-    </section>
+      </div>
+    </Panel>
   )
 }
 
-function RuleList({ rows, openId, onOpen }: { rows: RuleRow[]; openId: string | undefined; onOpen: (id: string) => void }) {
-  const headingId = useId()
+/** The badge of a rule's status in words: "Needs review" before, "Verified" after. */
+function statusBadge(row: RuleRow) {
+  if (row.status === 'human_verified') return { variant: 'done' as const, children: 'Verified' }
+  if (row.status === 'machine_verified') return { variant: 'running' as const, children: 'Checked by two models' }
+  return { variant: 'needsReview' as const, children: 'Needs review' }
+}
+
+type Filter = 'all' | 'review' | 'verified'
+
+const FILTERS: Array<{ value: Filter; label: string; match: (row: RuleRow) => boolean }> = [
+  { value: 'all', label: 'All', match: () => true },
+  { value: 'review', label: 'Needs review', match: (row) => row.status !== 'human_verified' },
+  { value: 'verified', label: 'Verified', match: (row) => row.status === 'human_verified' },
+]
+
+/** MKC-595.10: the tabs over the list; each names how many rules of the list it shows. */
+function FilterTabs({ rows, value, onChange }: { rows: RuleRow[]; value: Filter; onChange: (value: Filter) => void }) {
   return (
-    <div className="space-y-2">
-      <h2 id={headingId} className="text-sm font-medium">
-        Rules to review
-      </h2>
-      <ul aria-labelledby={headingId} className="space-y-1">
-        {rows.map((row) => {
-          const verified = row.status === 'human_verified'
+    <OptionGroup
+      label="Filter rules"
+      name="advisor-rules-filter"
+      value={value}
+      onChange={(next) => onChange(next as Filter)}
+      options={FILTERS.map((f) => ({ value: f.value, label: `${f.label} (${rows.filter(f.match).length})` }))}
+    />
+  )
+}
+
+function RuleList({ rows, filter, openId, onOpen }: { rows: RuleRow[]; filter: Filter; openId: string | undefined; onOpen: (id: string) => void }) {
+  const headingId = useId()
+  const match = FILTERS.find((f) => f.value === filter)?.match ?? (() => true)
+  const listed = rows.filter(match)
+  return (
+    <div className="border border-line bg-card">
+      <div className="panel-header">
+        <h2 id={headingId} className="font-mono text-xs font-medium tracking-wider text-ink-2 uppercase">
+          Rules to review
+        </h2>
+      </div>
+      <ul aria-labelledby={headingId}>
+        {listed.map((row) => {
           const current = row.id === openId
           return (
-            <li key={row.id}>
+            <li key={row.id} className="border-b border-line last:border-b-0">
               <button
                 type="button"
                 aria-current={current ? 'true' : undefined}
                 onClick={() => onOpen(row.id)}
                 className={cn(
-                  'flex w-full flex-col items-start gap-0.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-                  current && 'bg-muted',
+                  'flex w-full flex-col items-start gap-1 border-l-2 px-3 py-2 text-left text-sm hover:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                  current ? 'border-signal-edge bg-selected' : 'border-transparent',
                 )}
               >
                 <span className="font-medium">{row.title}</span>
-                <span className={cn('text-xs', verified ? 'text-foreground' : 'text-muted-foreground')}>
-                  {verified ? 'verified' : 'needs review'}
-                </span>
+                <StatusBadge {...statusBadge(row)} />
               </button>
             </li>
           )
         })}
       </ul>
+      {listed.length === 0 && <p className="px-3 py-2 text-sm text-muted-foreground">No rule is in this state.</p>}
     </div>
   )
 }
@@ -277,30 +346,37 @@ function MachineRows(props: { rows: RuleRow[]; open: boolean; onToggle: () => vo
 
   if (props.rows.length === 0) return null
   return (
-    <div className="space-y-2 border-t pt-3">
+    <div className="border border-line bg-card">
       <button
         type="button"
         aria-expanded={props.open}
         aria-controls={props.open ? listId : undefined}
         onClick={props.onToggle}
-        className="flex w-full items-center justify-between gap-2 rounded-md text-left text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="flex min-h-9 w-full items-center justify-between gap-2 bg-raise px-3 py-1.5 text-left text-sm font-medium text-ink-2 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11"
       >
         Checked by two models ({props.rows.length})
         <ChevronDown className={cn('size-4 transition-transform motion-reduce:transition-none', props.open && 'rotate-180')} />
       </button>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="border-t border-line px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
       {props.open && (
-        <div id={listId} className="space-y-2">
-          <p className="text-xs text-muted-foreground">Both models agreed and the quote is on the cited page. Send a row to review to check it yourself.</p>
-          <ul className="space-y-1.5">
+        <div id={listId} className="border-t border-line">
+          <p className="px-3 py-2 text-xs text-muted-foreground">Both models agreed and the quote is on the cited page. Send a row to review to check it yourself.</p>
+          <ul>
             {props.rows.map((row) => (
-              <li key={row.id} className="space-y-1 rounded-md border p-2 text-sm">
+              <li key={row.id} className="space-y-1.5 border-t border-line px-3 py-2 text-sm">
                 <p>{row.title}</p>
-                <Button type="button" variant="outline" size="sm" onClick={() => onSend(row.id)} aria-label={`Send to review: ${row.title}`}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className={SECONDARY_BUTTON}
+                  onClick={() => onSend(row.id)}
+                  aria-label={`Send to review: ${row.title}`}
+                >
                   Send to review
                 </Button>
               </li>
@@ -320,6 +396,7 @@ export function AdvisorRulesPage() {
   // A verified rule named in the URL at mount stays in the list, so a remount shows it again.
   const [pinned] = useState<string | null>(readRuleParam)
   const [machineOpen, setMachineOpen] = useState(false)
+  const [filter, setFilter] = useState<Filter>('all')
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -347,10 +424,12 @@ export function AdvisorRulesPage() {
     setRows((current) => (current ?? []).map((row) => (row.id === updated.id ? updated : row)))
   }
 
-  const shown = (rows ?? []).filter(
+  // Sorted once, so the list, the "Checked by two models" rows and Previous/Next agree.
+  const sorted = [...(rows ?? [])].sort(byLeadingNumber((row: RuleRow) => row.title))
+  const shown = sorted.filter(
     (row) => row.status === 'needs_review' || reviewed.includes(row.id) || (row.status === 'human_verified' && row.id === pinned),
   )
-  const machine = (rows ?? []).filter((row) => row.status === 'machine_verified')
+  const machine = sorted.filter((row) => row.status === 'machine_verified')
   const index = Math.max(
     0,
     shown.findIndex((row) => row.id === openId),
@@ -358,8 +437,8 @@ export function AdvisorRulesPage() {
   const open = shown[index]
 
   return (
-    <section className="space-y-6">
-      <div className="space-y-1">
+    <section className="space-y-4">
+      <div className="max-w-[78ch] space-y-1">
         <h1 className="font-heading text-2xl font-semibold">Rule table</h1>
         <p className="text-sm text-muted-foreground">
           Only the rules the two models disagree on, or whose quote is not on the cited page, need your check. Rules derived
@@ -371,10 +450,15 @@ export function AdvisorRulesPage() {
           {error}
         </p>
       )}
+      {rows !== null && shown.length > 0 && <FilterTabs rows={shown} value={filter} onChange={setFilter} />}
       {rows !== null && (
-        <div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
+        <div className="grid items-start gap-4 md:grid-cols-[16rem_minmax(0,1fr)]">
           <aside className="space-y-4">
-            {shown.length > 0 ? <RuleList rows={shown} openId={open?.id} onOpen={setOpenId} /> : <p className="text-sm">No rows need review.</p>}
+            {shown.length > 0 ? (
+              <RuleList rows={shown} filter={filter} openId={open?.id} onOpen={setOpenId} />
+            ) : (
+              <p className="border border-line bg-card px-3 py-2 text-sm">No rows need review.</p>
+            )}
             <MachineRows
               rows={machine}
               open={machineOpen}

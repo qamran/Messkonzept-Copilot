@@ -40,6 +40,7 @@ from mkc.advisor.match import (
 )
 from mkc.advisor.questions import QUESTIONS
 from mkc.advisor.rules import Rule, load_rules
+from mkc.extraction.sources import source_links
 from mkc.models.client import ModelClient
 from mkc.rag.passages import LegalReasons  # MKC-51
 
@@ -90,6 +91,9 @@ class RecordCitation(_Frozen):
     document: str
     """The record's `document_hash` column (`Concept.document`)."""
     page: int
+    source_url: str | None = None
+    """MKC-595: where the operator publishes the document (the exact edition, else the
+    allow-list's URL; `mkc.extraction.sources`), set by `recommend_site`; else null."""
 
 
 class ConditionalRecommendation(RecommendedConcept):
@@ -359,4 +363,9 @@ def recommend_site(
     concepts = load_concepts(session, facts.operator_id)
     rec = recommend(facts, rules=load_rules(session), concepts=concepts, client=client)
     check_citations(rec, concepts)
-    return rec
+    links = source_links(session, {c.document for c in rec.citations})  # MKC-595
+    linked = [
+        c.model_copy(update={"source_url": links.url(c.document, rec.operator_id)})
+        for c in rec.citations
+    ]
+    return rec.model_copy(update={"citations": linked})

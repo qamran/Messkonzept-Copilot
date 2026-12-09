@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { SiteFacts } from '@/lib/advisor'
+import { chooseOption, expectChosen } from '@/test/chooseOption'
 
 import { FactsCard } from './FactsCard'
 
@@ -14,7 +15,7 @@ import { FactsCard } from './FactsCard'
 //   plant" when `several_plants` is true or false, then ", delimitation measurement" or ", no
 //   delimitation measurement" when `delimitation` is true or false; a fact that is null (or
 //   absent) adds nothing, so the MKC-36 line stays as it was.
-// - Edit form (native selects, empty = "not stated", as in MKC-315): "Several generation
+// - Edit form (option groups since MKC-595.5, "not stated" = empty, as in MKC-315): "Several generation
 //   plants" (yes / no) while there is PV and "Own generation meter" is yes;
 //   "Delimitation measurement" (yes / no) while "Several generation plants" is yes. A value
 //   takes the key out of `unknown`, "not stated" puts it in.
@@ -92,24 +93,24 @@ describe('FactsCard edit form (MKC-317)', () => {
   it('starts the new fields from the facts', async () => {
     await edit(site({ ...METERED, several_plants: true, delimitation: false }))
 
-    expect(screen.getByLabelText('Several generation plants')).toHaveValue('yes')
-    expect(screen.getByLabelText('Delimitation measurement')).toHaveValue('no')
+    expectChosen('Several generation plants', 'yes')
+    expectChosen('Delimitation measurement', 'no')
   })
 
   it('asks for several plants only with an own generation meter', async () => {
     await edit(site({ ...METERED, generation_metered: false, several_plants: null }))
 
-    expect(screen.queryByLabelText('Several generation plants')).not.toBeInTheDocument()
-    await userEvent.selectOptions(screen.getByLabelText('Own generation meter'), 'yes')
-    expect(screen.getByLabelText('Several generation plants')).toHaveValue('')
+    expect(screen.queryByRole('group', { name: 'Several generation plants' })).not.toBeInTheDocument()
+    await chooseOption('Own generation meter', 'yes')
+    expectChosen('Several generation plants', 'not stated')
   })
 
   it('asks for the delimitation only with several plants', async () => {
     await edit(site({ ...METERED, several_plants: false, delimitation: null }))
 
-    expect(screen.queryByLabelText('Delimitation measurement')).not.toBeInTheDocument()
-    await userEvent.selectOptions(screen.getByLabelText('Several generation plants'), 'yes')
-    expect(screen.getByLabelText('Delimitation measurement')).toHaveValue('')
+    expect(screen.queryByRole('group', { name: 'Delimitation measurement' })).not.toBeInTheDocument()
+    await chooseOption('Several generation plants', 'yes')
+    expectChosen('Delimitation measurement', 'not stated')
   })
 
   it('sets both facts and takes them out of unknown', async () => {
@@ -117,8 +118,8 @@ describe('FactsCard edit form (MKC-317)', () => {
       site({ ...METERED, several_plants: null, delimitation: null }, ['pv.kwp', 'pv.several_plants', 'pv.delimitation']),
     )
 
-    await userEvent.selectOptions(screen.getByLabelText('Several generation plants'), 'yes')
-    await userEvent.selectOptions(screen.getByLabelText('Delimitation measurement'), 'no')
+    await chooseOption('Several generation plants', 'yes')
+    await chooseOption('Delimitation measurement', 'no')
     const facts = await confirm(onConfirm)
 
     expect(facts.pv).toMatchObject({ generation_metered: true, several_plants: true, delimitation: false })
@@ -128,7 +129,7 @@ describe('FactsCard edit form (MKC-317)', () => {
   it('lists a fact set to "not stated" as unknown', async () => {
     const onConfirm = await edit(site({ ...METERED, several_plants: false, delimitation: null }))
 
-    await userEvent.selectOptions(screen.getByLabelText('Several generation plants'), 'not stated')
+    await chooseOption('Several generation plants', 'not stated')
     const facts = await confirm(onConfirm)
 
     expect(facts.pv).toMatchObject({ several_plants: null })

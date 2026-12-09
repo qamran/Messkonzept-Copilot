@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { SiteFacts } from '@/lib/advisor'
+import { chooseOption } from '@/test/chooseOption'
 
 import { FactsCard } from './FactsCard'
 
@@ -26,7 +27,7 @@ describe('FactsCard PV added in the form (MKC-315)', () => {
     render(<FactsCard facts={EMPTY} onConfirm={onConfirm} />)
     await userEvent.click(screen.getByRole('button', { name: /edit/i }))
 
-    await userEvent.selectOptions(screen.getByLabelText('PV system'), 'yes')
+    await chooseOption('PV system', 'yes')
     await userEvent.click(screen.getByRole('button', { name: /confirm/i }))
 
     const confirmed = onConfirm.mock.calls[0][0] as SiteFacts

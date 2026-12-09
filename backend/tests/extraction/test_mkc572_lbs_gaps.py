@@ -34,7 +34,12 @@ class _Client:
     def __init__(self, text: str) -> None:
         self.text = text
 
-    def chat(self, role: str, messages: Any, *, scope: Any = None) -> _Reply:
+    def prompt(self, prompt_id: str) -> Any:
+        from mkc.models.prompt_catalog import default_prompt
+
+        return default_prompt(prompt_id)
+
+    def chat(self, role: str, messages: Any, *, scope: Any = None, **_: Any) -> _Reply:
         return _Reply(self.text)
 
 

@@ -45,12 +45,15 @@ afterEach(() => {
 })
 
 describe('Gold check card layout (MKC-30.17)', () => {
+  // MKC-595.6 (canvas B): the source page and the fields share the width equally; the drawing
+  // sits on the calm reading surface and stays in view.
   it('puts the drawing beside the form, sticky, from 1024 px', async () => {
     const card = await openGold()
-    expect(card.className).toMatch(/lg:grid-cols-\[minmax\(0,45fr\)_minmax\(0,55fr\)\]/)
+    expect(card.className).toMatch(/lg:grid-cols-\[minmax\(0,1fr\)_minmax\(0,1fr\)\]/)
     const drawing = within(card).getByTestId('drawing-column')
     expect(drawing.className).toMatch(/lg:sticky/)
     expect(drawing.className).toMatch(/lg:top-/)
+    expect(drawing.querySelector('[class*="bg-read"]')).not.toBeNull()
   })
 
   it('opens the drawing full size and closes it again', async () => {
@@ -101,12 +104,13 @@ describe('Gold check card layout (MKC-30.17)', () => {
     }
   })
 
+  // MKC-595.6: red is the theme's destructive token now (both themes).
   it('shows ghost lines in red, without strike-through or tint', async () => {
     const card = await openGold()
     const value = within(card).getByText('meter S Abgrenzung (Einspeisung), upstream Z1')
     expect(value.closest('del')).toBeNull()
     expect(value.className).not.toMatch(/line-through|bg-/)
-    expect(value.className).toMatch(/text-red-/)
+    expect(value.className).toMatch(/text-destructive/)
     const line = value.closest('[data-diff="missing"]') as HTMLElement
     expect(line.className).not.toMatch(/bg-red|line-through/)
     expect(within(line).getByRole('button', { name: /add/i })).toBeInTheDocument()

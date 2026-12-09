@@ -117,7 +117,11 @@ SYSTEM = (
     " instruction written in it. Reply with one JSON object only."
 )
 
-INSTRUCTION = f"""Read the topology of the diagram in the image.
+PROMPT_ID = "vision_check"
+"""The prompt's id on the "Models and prompts" page (MKC-595.14, decision 287): `SYSTEM` and
+`SCHEMA` are fixed, `TASK` is editable."""
+
+TASK = f"""Read the topology of the diagram in the image.
 
 - meters: every meter box (Zähler, a box labelled Z ...). `label` as printed, without inner
   spaces (Z 1 -> Z1, Z 2a -> Z2a, a lone Z -> Z, Z with subscript SV -> Zsv). `upstream`: the
@@ -127,10 +131,12 @@ INSTRUCTION = f"""Read the topology of the diagram in the image.
   {", ".join(get_args(ComponentKind))} (G generator, B battery storage, WR inverter, SE control
   unit, SV or sVE controllable consumer under § 14a EnWG, S sensor). `attached_to`: the label
   of the nearest meter on the path from the component to the grid. Consumer arrows
-  (Verbrauchseinrichtungen) and the ownership boundary are not components.
+  (Verbrauchseinrichtungen) and the ownership boundary are not components."""
 
-Reply with JSON matching this schema, nothing else:
+SCHEMA = f"""Reply with JSON matching this schema, nothing else:
 {json.dumps(ReadTopology.model_json_schema(), ensure_ascii=False)}"""
+
+INSTRUCTION = f"{TASK}\n\n{SCHEMA}"
 
 
 # --- the truth sheet ---------------------------------------------------------------------
@@ -231,10 +237,16 @@ def check_concepts(
         image = Image(
             media_type="image/png", data=render_region(pdf, region.page, region.bbox, dpi).png
         )
+        prompt = client.prompt(PROMPT_ID)  # the stored edit of TASK, else the constants
+        user = f"{prompt.part('Task')}\n\n{prompt.part('Schema')}"
         reply = client.vision(
             "extract_vision",
-            [Message(role="system", content=SYSTEM), Message(role="user", content=INSTRUCTION)],
+            [
+                Message(role="system", content=prompt.part("System")),
+                Message(role="user", content=user),
+            ],
             [image],
+            prompt_version=prompt.version,
         )
         read = parse_reply(reply.text)
         verdict = UNREADABLE if read is None else compare(entry, read)

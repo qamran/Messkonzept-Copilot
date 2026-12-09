@@ -516,3 +516,29 @@ class MesskonzeptRevision(Base):
     committed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revised_by: Mapped[str] = mapped_column(Text)  # the reviser's Clerk `sub`
     revised_at: Mapped[datetime] = _created()
+
+
+# --- MKC-595.14: the "Models and prompts" page's stored versions (decision 287) -------------
+
+
+class ModelSetting(Base):
+    """One stored version of a role's model or a prompt's editable part (MKC-595.14).
+
+    Append-only: a change adds a row, a reset adds a row with `reset` true and no `value`
+    (back to the file default); no row is updated or deleted. The newest row per (`kind`,
+    `key`) wins; none means the file default."""
+
+    __tablename__ = "model_setting"
+    __table_args__ = (
+        CheckConstraint("kind in ('role', 'prompt')", name="ck_model_setting_kind"),
+        Index("ix_model_setting_kind_key", "kind", "key"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    key: Mapped[str] = mapped_column(Text)
+    value: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    reset: Mapped[bool] = mapped_column(Boolean)
+    reason: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[str] = mapped_column(Text)  # the admin's Clerk `sub`
+    created_at: Mapped[datetime] = _created()

@@ -59,6 +59,7 @@ from mkc.harness.limits import (
 )
 from mkc.harness.mode import SWITCHES, HarnessMode, Switches
 from mkc.harness.prompts import (
+    PROMPT_ID,
     REPROMPT,
     SYSTEM_PROMPT,
     TOOL_RESULT_CLOSE,
@@ -192,10 +193,11 @@ def run_item(
     cache = None
     if code_version is not None and switches.tool_cache:
         cache = ToolCache(sessionmaker(bind=session.get_bind()), code_version)
+    system = client.prompt(PROMPT_ID)  # the stored version, else the file (MKC-595.14)
     if switches.checkpoints:
-        context = load_resume_context(session, item_id, blobs=store)
+        context = load_resume_context(session, item_id, blobs=store, system=system.text)
     else:  # every attempt starts from the task
-        task = [Message(role="system", content=SYSTEM_PROMPT),
+        task = [Message(role="system", content=system.text),
                 Message(role="user", content=task_message(item.task))]  # fmt: skip
         context = ResumeContext(task, next_number=1, steps_done=0, cost_eur=Decimal(0))
     messages = list(context.messages)
@@ -210,8 +212,9 @@ def run_item(
             return ItemOutcome(item_id, ItemState.RUNNING, hit.value, step - 1, cost)
         scope = TraceScope(ctx.run_id, item_id, step)
         model_call: Callable[[], ModelReply] = partial(
-            client.chat_with_tools, ROLE, tuple(messages), specs, scope=scope
-        )
+            client.chat_with_tools, ROLE, tuple(messages), specs, scope=scope,
+            prompt_version=system.version,
+        )  # fmt: skip
         if faults is not None:
             model_call = faults.model(model_call)
         try:

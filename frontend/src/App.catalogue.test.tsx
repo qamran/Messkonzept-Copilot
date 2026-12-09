@@ -1,5 +1,5 @@
-import { useUser } from '@clerk/react'
-import { render, screen } from '@testing-library/react'
+import { useAuth, useUser } from '@clerk/react'
+import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -14,6 +14,7 @@ import App from './App'
 // read it, and MKC-43 makes it public), and the navigation links to it as "Catalogue".
 
 vi.mock('@clerk/react', () => ({
+  useAuth: vi.fn(),
   useUser: vi.fn(),
   getToken: vi.fn(async () => null),
   Show: ({ when, children }: { when: string; children: ReactNode }) =>
@@ -24,8 +25,11 @@ vi.mock('@clerk/react', () => ({
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
 
 type UserState = ReturnType<typeof useUser>
+type AuthState = ReturnType<typeof useAuth>
 
 function signInWithoutAdminRole() {
+  // MKC-595: RequireSignIn guards /catalogue and reads useAuth.
+  vi.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true } as unknown as AuthState)
   vi.mocked(useUser).mockReturnValue({
     isLoaded: true,
     isSignedIn: true,
@@ -63,5 +67,19 @@ describe('the /catalogue route (MKC-41)', () => {
     renderAt('/catalogue') // the home page needs more of Clerk than this mock gives
 
     expect(screen.getByRole('link', { name: 'Catalogue' })).toHaveAttribute('href', '/catalogue')
+  })
+
+  it('keeps the Catalogue link top level, outside the admin menu (MKC-595.3)', () => {
+    signInWithoutAdminRole()
+    renderAt('/catalogue')
+
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: 'Catalogue' })).toHaveAttribute('href', '/catalogue')
+    expect(within(nav).getByRole('link', { name: 'Catalogue' })).toHaveAttribute('aria-current', 'page')
+    // a user without the admin role sees no Admin menu at all
+    expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument()
+    // nor the admin pages Review and Runs (the user, 08.12.2026)
+    expect(within(nav).queryByRole('link', { name: 'Review' })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'Runs' })).not.toBeInTheDocument()
   })
 })

@@ -76,6 +76,25 @@ export interface Question {
   options: string[]
 }
 
+/** MKC-595.12 (item 10): a failed advisor request; the message names the status, as before. */
+export class AdvisorRequestError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'AdvisorRequestError'
+    this.status = status
+  }
+}
+
+/** The friendly text the page shows for a failed request: a 503 means the model is not reachable. */
+export function advisorErrorMessage(error: unknown): string {
+  if (error instanceof AdvisorRequestError && error.status === 503) {
+    return 'The model is not available right now. Pick an example site, or try again later.'
+  }
+  return error instanceof Error ? error.message : String(error)
+}
+
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   const response = await apiFetch(path, {
     method: 'POST',
@@ -83,7 +102,7 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   })
   if (!response.ok) {
-    throw new Error(`The advisor request failed with status ${response.status}`)
+    throw new AdvisorRequestError(`The advisor request failed with status ${response.status}`, response.status)
   }
   return (await response.json()) as T
 }
@@ -120,6 +139,8 @@ export interface RecordCitation {
   number: string
   document: string
   page: number
+  /** MKC-595: where the operator publishes the PDF (the exact edition, else the allow-list URL), or null. */
+  source_url?: string | null
 }
 
 // MKC-315 (decision 112): concepts that fit only depending on the answer to an open question.

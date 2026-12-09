@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { parseReport } from '@/lib/evalReports'
 import { EvalReportsPage } from '@/pages/EvalReportsPage'
 import { E1, E2, E4, E5, E6, E7, E8, E9, text, type ReportFixture } from '@/test/evalReportFixtures'
+import { listedSuites, suiteRegion, suiteRow } from '@/test/evalReportsPage'
 
 // MKC-42, the coordinator's rulings F7 and F9 (06.12.2026; development agent, red first).
 // F7: E7 and E8 are listed like E9, only with a report.
@@ -16,8 +17,10 @@ function show(...fixtures: ReportFixture[]) {
   render(<EvalReportsPage reports={fixtures.map((f) => parseReport(f.file, text(f)))} />)
 }
 
+// MKC-595.9: the suites are rows of a list and only the selected suite's report is shown, in
+// one detail region; `region` selects the suite's row first, then returns that region.
 function region(label: string): HTMLElement {
-  return screen.getByRole('region', { name: new RegExp(`^${label}\\b`, 'i') })
+  return suiteRegion(label)
 }
 
 function variant(base: ReportFixture, report: Record<string, unknown>): ReportFixture {
@@ -42,13 +45,16 @@ describe('EvalReportsPage lists E7 and E8 with a report (MKC-42, ruling F7)', ()
 
   it('leaves E7 and E8 out without a report', () => {
     show(E1)
-    expect(screen.queryByRole('region', { name: /^E7\b/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: /^E8\b/i })).not.toBeInTheDocument()
+    // MKC-595.9: a suite is a row now; only the selected one has a region, so check the rows.
+    expect(suiteRow('e1')).not.toBeNull()
+    expect(suiteRow('e7')).toBeNull()
+    expect(suiteRow('e8')).toBeNull()
   })
 
   it('lists the suites in order: E1 to E6, E7, E8, E9, then the gate', () => {
     show(E9, E8, E7)
-    const ids = screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby'))
+    // MKC-595.9: the order of the rows in the suite list (one detail region only).
+    const ids = listedSuites()
     expect(ids).toEqual(['eval-e1', 'eval-e2', 'eval-e3', 'eval-e4', 'eval-e5', 'eval-e6', 'eval-e7', 'eval-e8', 'eval-e9', 'eval-gate'])
   })
 })

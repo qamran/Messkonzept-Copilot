@@ -5,6 +5,7 @@ import { parseReport } from '@/lib/evalReports'
 import { EvalReportsPage } from '@/pages/EvalReportsPage'
 import { E1, E3, E4, E6, E7, E8, E9, text, type ReportFixture } from '@/test/evalReportFixtures'
 import { E3_REAL, E7_EMBED } from '@/test/evalReportFollowupFixtures'
+import { listedSuites, selectSuite, suiteRegion, suiteRow } from '@/test/evalReportsPage'
 
 // MKC-536 (#536; PR #531 review notes 1 and 4, PR #533 review note 4; rulings F-16-1, F-16-2).
 // Test agent, red first. The page only (`EvalReportsPage({ reports })`), no new export:
@@ -23,11 +24,15 @@ function show(...fixtures: ReportFixture[]) {
   render(<EvalReportsPage reports={fixtures.map((f) => parseReport(f.file, text(f)))} />)
 }
 
+// MKC-595.9: the suites are rows of a list and only the selected suite's report is shown;
+// `region` and `bySuite` select the suite's row first (`bySuite` is null when it is not listed).
 function region(label: string): HTMLElement {
-  return screen.getByRole('region', { name: new RegExp(`^${label}\\b`, 'i') })
+  return suiteRegion(label)
 }
 
 function bySuite(suite: string): HTMLElement | null {
+  if (!suiteRow(suite)) return null
+  selectSuite(suite)
   return document.querySelector<HTMLElement>(`section[aria-labelledby="eval-${suite}"]`)
 }
 
@@ -195,7 +200,8 @@ describe('EvalReportsPage: the e7_embed report (MKC-536, PR #533 review note 4)'
 
   it('lists e7_embed after E7 and before E8, next to an E7 report', () => {
     show(E9, E8, E7_EMBED, E7)
-    const ids = screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby'))
+    // MKC-595.9: the order of the rows in the suite list (one detail region only).
+    const ids = listedSuites()
     expect(ids).toEqual([
       'eval-e1', 'eval-e2', 'eval-e3', 'eval-e4', 'eval-e5', 'eval-e6',
       'eval-e7', 'eval-e7_embed', 'eval-e8', 'eval-e9', 'eval-gate',
@@ -204,6 +210,7 @@ describe('EvalReportsPage: the e7_embed report (MKC-536, PR #533 review note 4)'
 
   it('leaves e7_embed out without a report, and still leaves an unknown suite out (F11)', () => {
     show(E1, variant(E1, '051220261000-e99.json', { suite: 'e99' }))
+    expect(suiteRow('e1')).not.toBeNull()
     expect(bySuite('e7_embed')).toBeNull()
     expect(bySuite('e99')).toBeNull()
   })

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch } from '@/lib/api'
 import type { SiteFacts } from '@/lib/advisor'
+import { expectChosen } from '@/test/chooseOption'
 
 import { AdvisorPage } from './AdvisorPage'
 
@@ -163,7 +164,7 @@ describe('AdvisorPage answers the separating questions (MKC-317)', () => {
       ),
     ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /edit/i }))
-    expect(screen.getByLabelText('Several generation plants')).toHaveValue('yes')
-    expect(screen.getByLabelText('Delimitation measurement')).toHaveValue('no')
+    expectChosen('Several generation plants', 'yes')
+    expectChosen('Delimitation measurement', 'no')
   })
 })

@@ -4,6 +4,7 @@ import type { ComponentType } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch } from '@/lib/api'
+import { chooseOption } from '@/test/chooseOption'
 
 // MKC-51 (features 72 and 73): `WhyPanel` in `@/components/advisor/WhyPanel`, lane D's one
 // component under the recommendation card (AdvisorPage gets one render line:
@@ -21,7 +22,7 @@ import { apiFetch } from '@/lib/api'
 //     are unavailable" (never "not covered": the search did not run).
 // - Ask why: a region named "Ask why" when the recommendation shows a concept: a text box
 //   labelled "Question" and a button "Ask" (disabled while the question is blank). With
-//   several shown concepts, a select labelled "Concept" (options "Messkonzept <number>")
+//   several shown concepts, an option group labelled "Concept" (options "Messkonzept <number>")
 //   picks the record; with one, that one is asked about. No concept shown: no "Ask why".
 // - Nothing is requested on mount; "Ask" posts `{record_key, question}` to /api/advisor/why.
 // - The answer: a region named "Answer" with the answer text, its passages as above, and
@@ -202,8 +203,8 @@ describe('WhyPanel ask why (MKC-51, feature 73)', () => {
     vi.mocked(apiFetch).mockResolvedValue(Response.json(ANSWER))
     await show(rec({ status: 'ambiguous', concepts: [C3, C8] }))
 
-    const panel = screen.getByRole('region', { name: /ask why/i })
-    await userEvent.selectOptions(within(panel).getByRole('combobox', { name: /concept/i }), 'Messkonzept 8')
+    expect(screen.getByRole('region', { name: /ask why/i })).toContainElement(screen.getByRole('group', { name: 'Concept' }))
+    await chooseOption('Concept', 'Messkonzept 8')
     await ask('Warum 8?')
 
     const [, init] = vi.mocked(apiFetch).mock.calls[0]

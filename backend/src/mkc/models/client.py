@@ -24,10 +24,19 @@ from langchain_core.messages import (
 )
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 from mkc.config import Settings
 from mkc.models.config import DEFAULT_MODELS_FILE, ModelsConfig, load_models_config
+from mkc.models.prompt_catalog import BY_ID, ResolvedPrompt
 from mkc.models.replay import ReplayStore, replay_key
+from mkc.models.settings import (
+    ResolvedRole,
+    SettingsStore,
+    effective_config,
+    resolve_prompt,
+    resolve_role,
+)
 from mkc.models.types import (
     Image,
     Message,
@@ -72,6 +81,10 @@ class CallTrace:
     usage: Usage | None
     error: str | None
     scope: TraceScope | None = None
+    prompt_version: str | None = None
+    """The version of the prompt the call sent (`ask_why.v1`, `ask_why.db3`; MKC-595.14)."""
+    model_version: str | None = None
+    """The version of the role's model (`explain.default`, `explain.db4`; MKC-595.14)."""
 
 
 Tracer = Callable[[CallTrace], None]
@@ -126,7 +139,10 @@ class ModelClient:
         store: ReplayStore | None = None,
         tracers: Sequence[Tracer] = (),
         classify: Classifier | None = None,
+        overrides: SettingsStore | None = None,
     ) -> None:
+        """`overrides` is the "Models and prompts" page's store (MKC-595.14): each call
+        resolves its role's model and each `prompt()` its text there, else the file default."""
         if mode != "live" and store is None:
             raise ModelConfigError(f"mode {mode!r} needs a replay store (MKC_MODEL_REPLAY_DIR)")
         self._config = config
@@ -135,11 +151,35 @@ class ModelClient:
         self._store = store
         self._tracers = list(tracers)
         self._classify = classify
+        self._overrides = overrides
 
     @property
     def config(self) -> ModelsConfig:
-        """The model configuration (read-only; MKC-37 checks role independence before a call)."""
-        return self._config
+        """The model configuration as the next call resolves it: `models.yaml` with the stored
+        role changes and their prices (read-only; MKC-37 checks role independence before a
+        call)."""
+        if self._overrides is None:
+            return self._config
+        return effective_config(self._config, self.roles())
+
+    def roles(self) -> dict[Role, ResolvedRole]:
+        """Every role's model as the next call uses it (MKC-595.14)."""
+        stored = self._overrides.latest_all("role") if self._overrides is not None else {}
+        return {r: resolve_role(self._config, r, stored.get(r)) for r in self._config.roles}
+
+    def role(self, role: Role) -> ResolvedRole:
+        """One role's model as the next call uses it: the newest stored version, else the
+        file's."""
+        stored = self._overrides.latest("role", role) if self._overrides is not None else None
+        return resolve_role(self._config, role, stored)
+
+    def prompt(self, prompt_id: str) -> ResolvedPrompt:
+        """A prompt as the next call sends it: the file default with the newest stored edit
+        of its editable part (MKC-595.14). An unknown id is a `KeyError`."""
+        if prompt_id not in BY_ID:
+            raise KeyError(f"no prompt {prompt_id!r}")
+        last = self._overrides.latest("prompt", prompt_id) if self._overrides else None
+        return resolve_prompt(prompt_id, last)
 
     @classmethod
     def from_settings(cls, settings: Settings, tracers: Sequence[Tracer] = ()) -> "ModelClient":
@@ -161,14 +201,22 @@ class ModelClient:
             store=store,
             tracers=tracers,
             classify=classify_error,
+            overrides=SettingsStore(_app_sessions),
         )
 
     # --- public methods ---------------------------------------------------------------
 
     def chat(
-        self, role: Role, messages: Sequence[Message], *, scope: TraceScope | None = None
+        self,
+        role: Role,
+        messages: Sequence[Message],
+        *,
+        scope: TraceScope | None = None,
+        prompt_version: str | None = None,
     ) -> ModelReply:
-        return self._call(role, "chat", messages, lambda model: model, scope=scope)
+        return self._call(
+            role, "chat", messages, lambda model: model, scope=scope, prompt_version=prompt_version
+        )
 
     def chat_with_tools(
         self,
@@ -177,6 +225,7 @@ class ModelClient:
         tools: Sequence[ToolSpec],
         *,
         scope: TraceScope | None = None,
+        prompt_version: str | None = None,
     ) -> ModelReply:
         if not tools:
             raise ValueError("chat_with_tools needs at least one tool")
@@ -188,6 +237,7 @@ class ModelClient:
             lambda m: m.bind_tools(schemas),
             tools=tools,
             scope=scope,
+            prompt_version=prompt_version,
         )
 
     def vision(
@@ -197,6 +247,7 @@ class ModelClient:
         images: Sequence[Image],
         *,
         scope: TraceScope | None = None,
+        prompt_version: str | None = None,
     ) -> ModelReply:
         """Like `chat`, with the images added to the last user message."""
         if not images:
@@ -208,7 +259,9 @@ class ModelClient:
         with_images = list(messages)
         target = messages[last]
         with_images[last] = target.model_copy(update={"images": (*target.images, *images)})
-        return self._call(role, "vision", with_images, lambda model: model, scope=scope)
+        return self._call(
+            role, "vision", with_images, lambda m: m, scope=scope, prompt_version=prompt_version
+        )
 
     def chat_structured(
         self,
@@ -218,6 +271,7 @@ class ModelClient:
         *,
         scope: TraceScope | None = None,
         method: str | None = None,
+        prompt_version: str | None = None,
     ) -> ModelReply:
         """A reply whose `parsed` field is `schema`, validated, as a plain dict. `method` is
         LangChain's structured-output method (MKC-47: `json_schema` for the decision layer's
@@ -231,6 +285,7 @@ class ModelClient:
             schema=schema,
             scope=scope,
             output_method=method,
+            prompt_version=prompt_version,
         )
 
     # --- one call ---------------------------------------------------------------------
@@ -246,9 +301,19 @@ class ModelClient:
         schema: type[BaseModel] | None = None,
         scope: TraceScope | None = None,
         output_method: str | None = None,
+        prompt_version: str | None = None,
     ) -> ModelReply:
-        target = self._config.roles[role]
-        model_id = f"{target.provider}:{target.model}"
+        target = self.role(role)
+        model_id = target.model_id
+
+        def trace(mode: ModelMode, ms: int, usage: Usage | None, error: str | None) -> None:
+            self._trace(
+                CallTrace(
+                    role, method, mode, model_id, ms, usage, error, scope,
+                    prompt_version=prompt_version, model_version=target.version,
+                )
+            )  # fmt: skip
+
         lc_messages = [to_langchain(m) for m in messages]
         key = replay_key(
             role=role,
@@ -263,43 +328,43 @@ class ModelClient:
         try:
             if self._mode == "replay" and self._store is not None:
                 reply = self._store.get(key)  # never builds a provider client
-                self._trace(
-                    CallTrace(role, method, "replay", model_id, 0, reply.usage, None, scope)
-                )
+                trace("replay", 0, reply.usage, None)
                 return reply
             chat_model = self._factory(target.provider, target.model, self._config.timeout_seconds)
             output = prepare(chat_model).invoke(lc_messages)
             raw, parsed = _split(output, method)
             latency_ms = round((time.perf_counter() - start) * 1000)
-            reply = self._reply(target.provider, target.model, raw, parsed, latency_ms)
+            reply = self._reply(target, raw, parsed, latency_ms)
             if self._mode == "record" and self._store is not None:
                 self._store.put(key, reply)
         except Exception as error:
             latency_ms = round((time.perf_counter() - start) * 1000)
-            self._trace(
-                CallTrace(role, method, self._mode, model_id, latency_ms, None, _err(error), scope)
-            )
+            trace(self._mode, latency_ms, None, _err(error))
             mapped = self._classify(error) if self._classify is not None else None
             if mapped is not None:
                 raise mapped from error  # transient or auth (MKC-18); the cause is kept
             raise
-        self._trace(
-            CallTrace(role, method, self._mode, model_id, latency_ms, reply.usage, None, scope)
-        )
+        trace(self._mode, latency_ms, reply.usage, None)
         return reply
 
     def _reply(
         self,
-        provider: Provider,
-        model: str,
+        target: ResolvedRole,
         raw: AIMessage,
         parsed: dict[str, Any] | None,
         latency_ms: int,
     ) -> ModelReply:
+        provider, model = target.provider, target.model
         usage = raw.usage_metadata
         if usage is None:
             raise ModelError(f"{provider}:{model} reported no token usage; cost unknown")
-        cost = self._config.cost_eur(provider, model, usage["input_tokens"], usage["output_tokens"])
+        if target.price is None:
+            raise ModelConfigError(f"no price for {provider}:{model}")
+        usd = (
+            usage["input_tokens"] * target.price.input
+            + usage["output_tokens"] * target.price.output
+        ) / 1_000_000
+        cost = usd * self._config.eur_per_usd
         return ModelReply(
             text=str(raw.text),
             tool_calls=[
@@ -322,6 +387,13 @@ class ModelClient:
                 tracer(trace)
             except Exception:
                 log.exception("trace hook failed for %s %s", trace.role, trace.method)
+
+
+def _app_sessions() -> Session:
+    """A session on the app's database (`DATABASE_URL`), the engine built on first use."""
+    from mkc.db.session import get_engine
+
+    return Session(get_engine())
 
 
 def _split(output: Any, method: Method) -> tuple[AIMessage, dict[str, Any] | None]:

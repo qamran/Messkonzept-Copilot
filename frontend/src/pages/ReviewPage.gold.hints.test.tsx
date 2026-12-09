@@ -119,8 +119,11 @@ describe('Gold check marks (MKC-30.15, as amended in MKC-30.16)', () => {
 
     const purpose = box(within(first).getByLabelText(/meter 1 purpose/i)) as HTMLElement
     expect(within(purpose).getByText('claude-haiku-5.5 read:')).toBeInTheDocument()
-    // MKC-30.17: a differing value is red, not struck through (strike only marks removed words)
-    expect(within(purpose).getByText('Einspeisung', { selector: '[data-second-value]' }).className).toMatch(/text-red-/)
+    // MKC-30.17: a differing value is red, not struck through (strike only marks removed words);
+    // MKC-595.6: the red is the theme's destructive token
+    const value = within(purpose).getByText('Einspeisung', { selector: '[data-second-value]' })
+    expect(value.className).toMatch(/text-destructive/)
+    expect(value.className).not.toMatch(/line-through/)
 
     const lbs = box(within(first).getByLabelText(/lbs 1 code/i)) as HTMLElement
     expect(within(lbs).getByText("not in claude-haiku-5.5's reading")).toBeInTheDocument()

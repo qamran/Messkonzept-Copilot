@@ -220,7 +220,8 @@ class CostCapReached(ModelError):
 class CappedClient:
     """The model client the gate hands to the scorer. No call starts once the spend has
     reached `max_eur`. It remembers a replay miss and a reached cap, so the gate decides on
-    them even when the scorer (or the harness inside it) swallows the error."""
+    them even when the scorer (or the harness inside it) swallows the error, and the
+    `prompt_version` each call sent, so the gate's report names them (MKC-595.14)."""
 
     METHODS = ("chat", "chat_with_tools", "vision", "chat_structured")
 
@@ -230,6 +231,7 @@ class CappedClient:
         self.spend_eur = 0.0
         self.capped = False
         self.missed = False
+        self.prompt_versions: set[str] = set()
 
     def __getattr__(self, name: str) -> Any:
         target = getattr(self._client, name)
@@ -242,6 +244,8 @@ class CappedClient:
                 raise CostCapReached(
                     f"the gate's cost cap of EUR {self.max_eur} (--max-eur) is reached"
                 )
+            if kwargs.get("prompt_version"):
+                self.prompt_versions.add(str(kwargs["prompt_version"]))
             try:
                 reply: ModelReply = target(*args, **kwargs)
             except ReplayMiss:
