@@ -1025,6 +1025,9 @@ def eval_e6_judge(
     max_eur: Annotated[
         float | None, typer.Option("--max-eur", help="Make no judge call that could pass this.")
     ] = None,
+    labels: Annotated[
+        Path | None, typer.Option("--labels", help="The user's filled calibration form.")
+    ] = None,
 ) -> None:
     """E6's judge (MKC-620): Claude Fable 5.2 (role `e6_judge`) grades every candidate's
     output in the E6 reports, blind, one call per concept and role, beside the gold scores;
@@ -1089,8 +1092,39 @@ def eval_e6_judge(
         raise _fail(f"setup error, no report: {type(error).__name__}: {error}", 1) from error
     except ValueError as error:
         raise _fail(str(error), 2) from error
+    form: dict[str, Any] = {}
+    if labels is not None:
+        try:
+            form = yaml.safe_load(labels.read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError) as error:
+            raise _fail(f"labels {labels}: {error}", 2) from error
+    report["calibration"] = e6_judge.agreement(form, report)
     json_path, md_path = write_report(report, out, now=datetime.now())
     typer.echo(f"e6-judge: {json_path} and {md_path} (spend EUR {report['spend_eur']})")
+
+
+@eval_app.command("e6-calibration")
+def eval_e6_calibration(
+    reports: Annotated[
+        list[Path], typer.Option("--report", help="An E6 report (JSON); repeat per run.")
+    ],
+    out: Annotated[Path, typer.Option("--out", help="The form to write (YAML).")],
+    per_concept: Annotated[int, typer.Option("--per-concept", help="Reasons per concept.")] = 2,
+) -> None:
+    """The user's blind LBS calibration form (MKC-620): reasons from the E6 reports, no model
+    and no grade; fill in each `verdict`, then pass it to `mkc eval e6-judge --labels`."""
+    import json
+
+    from mkc.eval import e6_judge
+
+    try:
+        loaded = [json.loads(p.read_text(encoding="utf-8")) for p in reports]
+    except (OSError, ValueError) as error:
+        raise _fail(f"report: {error}", 2) from error
+    form = e6_judge.calibration_form(loaded, per_concept=per_concept)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(yaml.safe_dump(form, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    typer.echo(f"e6-calibration: {len(form['items'])} items in {out}")
 
 
 # --- MKC-35: `mkc eval gate` (lane H) -----------------------------------------------------

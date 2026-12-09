@@ -358,3 +358,60 @@ def page_sources(
             return ""
 
     return text
+
+
+# --- MKC-620.5: the user's blind LBS calibration ---------------------------------------------
+
+
+def _item_id(key: str, model: str, code: str) -> str:
+    """An item's id: opaque in the form, so the user does not see the model."""
+    return hashlib.sha256(f"{key}|{model}|{code}".encode()).hexdigest()[:16]
+
+
+def calibration_form(
+    reports: Sequence[Mapping[str, Any]], *, per_concept: int = 2
+) -> dict[str, Any]:
+    """`per_concept` LBS reasons per concept, chosen by a seed from the concept key, each with
+    the masked facts and the code, no model and no grade; `verdict` is the user's to fill in
+    (`follows`, `weak` or `unsupported`)."""
+    _, concepts = _concepts(reports)
+    items: list[dict[str, Any]] = []
+    for (role, key), outputs in sorted(concepts.items()):
+        if role != "infer_lbs":
+            continue
+        pool = [(m, c) for m in sorted(outputs) for c in _codes(outputs[m]) if c.get("code")]
+        seed = int(hashlib.sha256(f"calibration|{key}".encode()).hexdigest()[:16], 16)
+        random.Random(seed).shuffle(pool)
+        for model, code in pool[:per_concept]:
+            items.append({
+                "id": _item_id(key, model, str(code["code"])), "key": key,
+                "facts": outputs[model].get("facts") or {}, "code": code["code"],
+                "rationale": code.get("rationale"), "verdict": None,
+            })  # fmt: skip
+    return {
+        "about": "Label each reason blind before you see the judge's grades: write follows, "
+        "weak or unsupported into its verdict (MKC-620).",
+        "items": items,
+    }
+
+
+def agreement(form: Mapping[str, Any], judge_report: Mapping[str, Any]) -> dict[str, Any]:
+    """The judge's agreement with the user's labels: `pending` while none is labelled."""
+    verdicts: dict[str, str] = {}
+    for concept in judge_report.get("concepts") or []:
+        if concept.get("role") != "infer_lbs" or concept.get("status") != "judged":
+            continue
+        for model, items in (concept.get("grades") or {}).items():
+            for item in items:
+                verdicts[_item_id(concept["key"], model, str(item["code"]))] = item["verdict"]
+    labelled = [i for i in form.get("items") or [] if i.get("verdict")]
+    if not labelled:
+        return {"status": "pending", "labelled": 0}
+    compared = [i for i in labelled if i["id"] in verdicts]
+    agreed = sum(1 for i in compared if verdicts[i["id"]] == i["verdict"])
+    return {
+        "status": "labelled",
+        "labelled": len(compared),
+        "agreed": agreed,
+        "share": agreed / len(compared) if compared else None,
+    }
