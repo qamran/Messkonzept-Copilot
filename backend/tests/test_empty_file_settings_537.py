@@ -51,6 +51,7 @@ SETTINGS = (
     "MKC_RULES_FILE",
     "MKC_LBS_FILE",
     "MKC_DECISION_BANDS_FILE",
+    "MKC_EVAL_DIR",  # MKC-626: the eval folder ships in the image too
 )
 
 # (setting, import line binding `f`, how the path shows):
@@ -135,7 +136,7 @@ def run_in(site: Path, binding: str, mode: str, env: dict[str, str]) -> dict[str
 # --- the image's paths ----------------------------------------------------------------------
 
 
-def test_the_dockerfile_sets_these_six_paths() -> None:
+def test_the_dockerfile_sets_these_paths() -> None:
     """Guard: the list the tests cover is the image's list."""
     assert set(IMAGE_PATHS) == set(SETTINGS), IMAGE_PATHS
 

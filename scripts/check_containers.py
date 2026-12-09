@@ -37,6 +37,11 @@
   the last stage is the image that is built, scanned and pushed.
 - `backend/.dockerignore` keeps `.env*`, `.venv`, caches and tests out of the build context.
 - `compose.yaml` has the services db, api, worker and frontend, and is the only Compose file.
+- MKC-626: `COPY --from=eval` is the named build context `eval` (the repo's eval/), not an
+  image. Every build of the backend image names it: each build-push step of ci.yml with
+  `context: backend` has `build-contexts: eval=eval`, compose.yaml's api build has
+  `additional_contexts` with `eval: ./eval`, and scripts/kind_smoke.sh's `docker build` has
+  `--build-context eval=eval`.
 - `frontend/Dockerfile` pins its base images by digest and runs as non-root;
   `frontend/.dockerignore` keeps `.env*` and `node_modules` out.
 
@@ -62,6 +67,8 @@ SERVICES = ["db", "api", "worker", "frontend"]
 FROM = re.compile(r"^FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+\S+)?\s*$", re.I | re.M)
 PINNED = re.compile(r"@sha256:[0-9a-f]{64}$")
 COPY_FROM_IMAGE = re.compile(r"^COPY\s+--from=(\S+)", re.I | re.M)
+# MKC-626: named build contexts every build passes (`--build-context eval=eval`), not images.
+NAMED_CONTEXTS = {"eval"}
 USER = re.compile(r"^USER\s+(\S+)\s*$", re.I | re.M)
 SHELL_FORM = re.compile(r"^(CMD|ENTRYPOINT)\s+[^\[\s]", re.I | re.M)
 RUNTIME_FROM = re.compile(r"^FROM\s+.*\s+AS\s+runtime\s*$", re.I | re.M)
@@ -335,7 +342,7 @@ def _base_problems(rel: str, text: str, min_stages: int) -> list[str]:
     if len(images) < min_stages:
         found.append(f"{rel}: needs a multi-stage build ({min_stages}+ FROM lines)")
     for image in images + COPY_FROM_IMAGE.findall(text):
-        if image in stage_names:
+        if image in stage_names or image in NAMED_CONTEXTS:
             continue
         if not PINNED.search(image):
             found.append(f"{rel}: image '{image}' is not pinned by digest")
@@ -433,8 +440,34 @@ def compose_problems(root: Path) -> list[str]:
     return found
 
 
+def eval_context_problems(root: Path) -> list[str]:
+    """MKC-626: every build of the backend image names the build context `eval`."""
+    found: list[str] = []
+    ci = root / ".github/workflows/ci.yml"
+    if ci.is_file():
+        steps = re.split(r"\n\s*- (?=uses:|name:)", ci.read_text(encoding="utf-8"))
+        builds = [s for s in steps if "docker/build-push-action@" in s and "context: backend" in s]
+        for step in builds:
+            if not re.search(r"^\s+build-contexts:\s*eval=eval\s*$", step, re.M):
+                found.append(".github/workflows/ci.yml: a backend build-push step needs "
+                             "'build-contexts: eval=eval'")
+    compose = root / "compose.yaml"
+    if compose.is_file():
+        text = compose.read_text(encoding="utf-8")
+        if not re.search(r"^\s+additional_contexts:\s*\n\s+eval:\s*\./eval\s*$", text, re.M):
+            found.append("compose.yaml: the api build needs additional_contexts 'eval: ./eval'")
+    kind = root / "scripts/kind_smoke.sh"
+    if kind.is_file():
+        builds = [line for line in kind.read_text(encoding="utf-8").splitlines()
+                  if re.match(r"\s*docker build\b", line)]
+        if not builds or any("--build-context eval=eval" not in line for line in builds):
+            found.append("scripts/kind_smoke.sh: docker build needs '--build-context eval=eval'")
+    return found
+
+
 def problems(root: Path = ROOT) -> list[str]:
-    return backend_problems(root) + frontend_problems(root) + compose_problems(root)
+    return (backend_problems(root) + frontend_problems(root) + compose_problems(root)
+            + eval_context_problems(root))
 
 
 if __name__ == "__main__":

@@ -247,7 +247,8 @@ class Settings(BaseSettings):
     # MKC-355 (lane C): the eval sets the disagreements form reads and writes (decision 149).
     eval_sets_dir: str = ""
     """The directory holding `e8/<set>.yaml`. Empty = the repo's `eval/` next to the source;
-    the image has none, so the form's API answers 503 "not available here" in production."""
+    the image's `/app/eval` (MKC-626) is read-only and not used here, so the form's API
+    answers 503 "not available here" in production."""
 
     # MKC-43 (lane F): the public read-only demo (decisions 155 to 157).
     public_rate_limit_per_minute: int = Field(default=120, ge=1)
@@ -262,6 +263,11 @@ class Settings(BaseSettings):
     `GET /api/public/examples` serves it as stored; otherwise the examples are computed."""
     demo_examples_cache_seconds: float = Field(default=300.0, ge=0)
     """How long one app keeps the computed demo examples before it computes them again."""
+
+    # MKC-626: the eval folder (sets, candidates, committed reports) in the image too.
+    eval_dir: str = ""
+    """The eval folder (the repo's `eval/`). Empty = the repo folder next to the source; the
+    image ships it at `/app/eval` and sets that (an empty value keeps it: `data_path`)."""
 
     @field_validator("trusted_proxies", mode="before")
     @classmethod
@@ -372,6 +378,7 @@ IMAGE_PATHS: dict[str, str] = {
     "MKC_RULES_FILE": "/app/data/rules.yaml",
     "MKC_LBS_FILE": "/app/data/lbs_structures.yaml",
     "MKC_DECISION_BANDS_FILE": "/app/data/decision_bands.yaml",
+    "MKC_EVAL_DIR": "/app/eval",  # MKC-626
 }
 """The paths the image ships these files at: the Dockerfile's `ENV` lines, kept equal by a
 test. An empty value (from Compose's `env_file` or the pods' secret) replaces the image's
@@ -379,7 +386,7 @@ test. An empty value (from Compose's `env_file` or the pods' secret) replaces th
 
 
 def data_path(value: str, repo_default: Path, name: str) -> Path:
-    """The path of one of the `IMAGE_PATHS` settings, decided here for all six (MKC-537).
+    """The path of one of the `IMAGE_PATHS` settings, decided here for all (MKC-537).
 
     A set value wins, also when nothing is there (an error when read, never a fallback;
     decision 237). An empty or unset value (`env_ignore_empty`: the same) gives the repo

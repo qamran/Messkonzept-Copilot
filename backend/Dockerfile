@@ -1,5 +1,7 @@
 # Backend image (MKC-8): one image for the API (default command) and the worker (`mkc-worker`).
-# Build from backend/:  docker build --build-arg MKC_COMMIT=$(git rev-parse HEAD) -t mkc-backend backend
+# Build from the repo root, with eval/ as a second context (MKC-626):
+#   docker build --build-context eval=eval --build-arg MKC_COMMIT=$(git rev-parse HEAD) \
+#     -t mkc-backend backend
 # Base images are pinned by their multi-arch index digest (amd64 + arm64).
 
 # --- builder: install the locked dependencies and the mkc package into /app/.venv
@@ -55,6 +57,10 @@ COPY data/rules.yaml ./data/rules.yaml
 COPY data/lbs_structures.yaml ./data/lbs_structures.yaml
 # The decision bands pinned per model id (MKC-48), through MKC_DECISION_BANDS_FILE.
 COPY data/decision_bands.yaml ./data/decision_bands.yaml
+# The eval folder (MKC-626): the sets, the candidate files and the committed reports, for
+# the eval Job and the Models page, through MKC_EVAL_DIR. eval/ is outside backend/, so the
+# build gets it as the named context `eval`; a build without it fails here.
+COPY --from=eval . ./eval
 
 ENV MKC_OPERATORS_FILE=/app/data/operators.yaml
 ENV MKC_PROMPTS_DIR=/app/prompts
@@ -62,6 +68,7 @@ ENV MKC_GOLD_SPLIT_FILE=/app/data/gold_split.yaml
 ENV MKC_RULES_FILE=/app/data/rules.yaml
 ENV MKC_LBS_FILE=/app/data/lbs_structures.yaml
 ENV MKC_DECISION_BANDS_FILE=/app/data/decision_bands.yaml
+ENV MKC_EVAL_DIR=/app/eval
 ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1

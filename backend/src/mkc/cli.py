@@ -1306,3 +1306,48 @@ def _eval_e7_embed(loaded: "QuestionSet", split: str, out: Path) -> None:
     report = e7_embed.e7_embed_report(result)
     json_path, md_path = write_report(report, out, now=datetime.now())
     typer.echo(f"e7 embedding comparison on {split}: {json_path} and {md_path}")
+
+
+# --- MKC-626: `mkc eval seed-gold` (the eval database in the cluster) ----------------------
+
+
+def _db_identity(url: str) -> tuple[str | None, int, str | None]:
+    """Host, port and database of a URL: the same database whatever its driver or password."""
+    from sqlalchemy.engine import make_url
+
+    parsed = make_url(url)
+    return (parsed.host, parsed.port or 5432, parsed.database)
+
+
+@eval_app.command("seed-gold")
+def eval_seed_gold(
+    source_env: Annotated[
+        str, typer.Option("--source-env", help="The variable holding the source database URL.")
+    ] = "MKC_GOLD_SOURCE_URL",
+) -> None:
+    """Copy the verified, not blind concept gold of the source database into DATABASE_URL
+    (the eval database, MKC-626): idempotent by key, the source only read. The source URL
+    comes from an environment variable, never argv. Exit 2 (nothing stored) when the
+    variable is unset, names DATABASE_URL's own database, or a payload is not facts only."""
+    import os
+
+    from sqlalchemy import create_engine
+
+    from mkc.eval.seed import SeedError, seed_gold
+
+    source_url = os.environ.get(source_env, "")
+    if not source_url:
+        raise _fail(f"{source_env} is not set: it names the database to copy the gold from", 2)
+    if _db_identity(source_url) == _db_identity(get_settings().database_url):
+        raise _fail("the source is the eval database itself (DATABASE_URL): nothing to copy", 2)
+    source = create_engine(Settings(DATABASE_URL=source_url).database_url)
+    try:
+        with sessionmaker(source)() as read, _sessions().begin() as write:
+            result = seed_gold(read, write)
+    except SeedError as error:
+        raise _fail("seed refused, nothing stored: " + "; ".join(error.problems), 2) from error
+    finally:
+        source.dispose()
+    total = result.added + result.updated
+    typer.echo(f"{total} verified gold items seeded ({result.added} added, "
+               f"{result.updated} updated)")  # fmt: skip

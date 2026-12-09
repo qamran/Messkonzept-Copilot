@@ -35,8 +35,19 @@ Static text checks only (the docs job runs this with bare python3, without Helm)
   named `traefik` in `kube-system` whose valuesContent sets
   `service.spec.externalTrafficPolicy: Local` (outside a comment), so Traefik sees the
   visitor's address and the public demo counts each visitor apart.
+- Evals in production (MKC-626, decision 296): templates/eval-db.yaml (a Postgres of its own,
+  component eval-db) and templates/eval-job.yaml (one `mkc eval` run), both off by default
+  (`evalDatabase.enabled`, `evalJob.enabled`), restricted, never a Helm hook. The Job: no
+  retries, a deadline, an init container that runs `alembic upgrade head`, reports to
+  `/tmp/reports` on an emptyDir at /tmp, the Secret only key by key (no envFrom secretRef),
+  and a `fail` when the eval database's Secret is the main one. `--rendered-eval FILE`
+  (`--seed` for the seed run) checks a Job rendered by Helm: DATABASE_URL only from a Secret
+  other than the main one (`--main-secret`, default mkc-secrets), the main Secret read key by
+  key, /tmp mounted, `--out /tmp/reports`; production's URL only as MKC_GOLD_SOURCE_URL in
+  the seed run.
 
 Usage: python scripts/check_helm.py  (exit code 0 = ok, 1 = problems)
+       python scripts/check_helm.py --rendered-eval FILE [--seed] [--main-secret NAME]
 """
 
 import re
@@ -58,6 +69,8 @@ FILES = [
     "templates/migrate-job.yaml",
     "templates/migrate-secret.yaml",
     "templates/backup-cronjob.yaml",
+    "templates/eval-db.yaml",
+    "templates/eval-job.yaml",
 ]
 PRODUCTION_VALUES = Path("deploy/vm/values-production.yaml")
 TRAEFIK_CONFIG = Path("deploy/vm/traefik-config.yaml")
@@ -152,6 +165,40 @@ BACKUP_CRONJOB = {
 }
 
 
+# MKC-626 (decision 296): the eval Job and the eval database.
+EVAL_JOB = {
+    r"kind:\s*Job\b": "be a Job",
+    r"\{\{-?\s*if\s+\.Values\.evalJob\.enabled\b": "be switched by .Values.evalJob.enabled",
+    r"backoffLimit:\s*0\s*$": "not retry (backoffLimit: 0): a rerun pays twice",
+    r"activeDeadlineSeconds:\s*\S+": "set activeDeadlineSeconds",
+    r"restartPolicy:\s*Never\b": "use restartPolicy: Never",
+    r"initContainers:[\s\S]*\"alembic\",\s*\"upgrade\",\s*\"head\"[\s\S]*containers:": (
+        "migrate the eval database first (an init container: alembic upgrade head)"
+    ),
+    r"mountPath:\s*/tmp\s*$": "mount an emptyDir at /tmp (the root file system is read-only)",
+    r"\"/tmp/reports\"": "write the reports to --out /tmp/reports",
+    r"secretKeyRef:\s*\n\s*name:\s*\{\{\s*\$db\s*\}\}\s*\n\s*key:\s*DATABASE_URL": (
+        "take DATABASE_URL from the eval database's Secret ($db)"
+    ),
+    r"\{\{-?\s*if\s+eq\s+\$db\s+\$main\s*\}\}\s*\n\{\{-?\s*fail\b": (
+        "fail when the eval database's Secret is the main one"
+    ),
+}
+EVAL_JOB_FORBIDDEN = {
+    r"helm\.sh/hook": "not be a Helm hook (a deploy must never start an eval)",
+    r"\bsecretRef:": "not load a whole Secret (envFrom secretRef): read the keys one by one",
+}
+EVAL_DB = {
+    r"kind:\s*Deployment\b": "be a Deployment",
+    r"kind:\s*Service\b": "have a Service",
+    r"\{\{-?\s*if\s+\.Values\.evalDatabase\.enabled\b": (
+        "be switched by .Values.evalDatabase.enabled"
+    ),
+    r"app\.kubernetes\.io/component:\s*eval-db\b": "label its pods component eval-db",
+    r"mountPath:\s*/var/lib/postgresql/data\s*$": "keep its data on an emptyDir",
+}
+
+
 def _text(root: Path, name: str) -> str:
     lines = (root / CHART / name).read_text(encoding="utf-8").splitlines()
     return "\n".join(line for line in lines if not line.lstrip().startswith("#"))
@@ -187,6 +234,9 @@ def _values_problems(rel: str, text: str) -> list[str]:
         found.append(f"{rel}: migrations.enabled must default to true")
     if not re.search(r"^  enabled:\s*false\s*$", _block(text, "backup"), re.MULTILINE):
         found.append(f"{rel}: backup.enabled must default to false (on in production values)")
+    for key in ("evalDatabase", "evalJob"):  # MKC-626
+        if not re.search(r"^  enabled:\s*false\s*$", _block(text, key), re.MULTILINE):
+            found.append(f"{rel}: {key}.enabled must default to false (never on in a release)")
     return found
 
 
@@ -277,8 +327,13 @@ def problems(root: Path = ROOT) -> list[str]:
         ("templates/migrate-job.yaml", {**RESTRICTED, **MIGRATE_JOB}),
         ("templates/migrate-secret.yaml", MIGRATE_SECRET),
         ("templates/backup-cronjob.yaml", {**RESTRICTED, **BACKUP_CRONJOB}),
+        ("templates/eval-db.yaml", {**RESTRICTED, **EVAL_DB}),
+        ("templates/eval-job.yaml", {**RESTRICTED, **EVAL_JOB}),
     ]:
         found += _require((CHART / name).as_posix(), _text(root, name), rules)
+    job = (CHART / "templates/eval-job.yaml").as_posix()
+    found += [f"{job}: must {what}" for pattern, what in EVAL_JOB_FORBIDDEN.items()
+              if re.search(pattern, _text(root, "templates/eval-job.yaml"), re.MULTILINE)]
     worker = "templates/worker-deployment.yaml"
     found += _grace_problems((CHART / worker).as_posix(), _text(root, worker))
     found += _values_problems((CHART / "values.yaml").as_posix(), _text(root, "values.yaml"))
@@ -290,8 +345,51 @@ def problems(root: Path = ROOT) -> list[str]:
     return found
 
 
+SECRET_ENV = re.compile(
+    r"^\s*- name:\s*(\S+)\s*\n\s*valueFrom:\s*\n\s*secretKeyRef:\s*\n"
+    r"\s*name:\s*['\"]?([^'\"\s]+)['\"]?\s*\n\s*key:\s*['\"]?([^'\"\s]+)", re.MULTILINE)
+
+
+def eval_render_problems(text: str, *, seed: bool = False, main: str = "mkc-secrets") -> list[str]:
+    """MKC-626: a Job rendered from templates/eval-job.yaml by Helm."""
+    rel = "rendered eval Job"
+    found: list[str] = []
+    if not re.search(r"^kind:\s*Job\s*$", text, re.MULTILINE):
+        found.append(f"{rel}: must be a Job (kind: Job)")
+    refs = SECRET_ENV.findall(text)
+    urls = [(s, k) for env, s, k in refs if env in ("DATABASE_URL", "MKC_DATABASE_URL")]
+    if not urls or any(secret == main for secret, _ in urls):
+        found.append(f"{rel}: DATABASE_URL must come only from the eval database's Secret, "
+                     f"never from {main} (the production database)")
+    for env, secret, key in refs:
+        production = secret == main and key in ("DATABASE_URL", "MKC_DATABASE_URL")
+        if production and not (seed and env == "MKC_GOLD_SOURCE_URL"):
+            found.append(f"{rel}: {env} reads the production database URL from {main}; "
+                         "only the seed run may, as MKC_GOLD_SOURCE_URL")
+    if not any(secret == main for _, secret, _ in refs):
+        found.append(f"{rel}: must read the provider keys from {main}, key by key")
+    if re.search(r"\bsecretRef:", text):
+        found.append(f"{rel}: must not load a whole Secret (envFrom secretRef)")
+    if not re.search(r"^\s*mountPath:\s*/tmp\s*$", text, re.MULTILINE):
+        found.append(f"{rel}: must mount an emptyDir at /tmp")
+    if not seed and not re.search(
+        r"^\s*- ['\"]?--out['\"]?\s*\n\s*- ['\"]?/tmp/reports['\"]?\s*$", text, re.MULTILINE
+    ):
+        found.append(f"{rel}: must pass --out /tmp/reports")
+    return found
+
+
+def _main(argv: list[str]) -> list[str]:
+    if "--rendered-eval" not in argv:
+        return problems()
+    path = Path(argv[argv.index("--rendered-eval") + 1])
+    main = argv[argv.index("--main-secret") + 1] if "--main-secret" in argv else "mkc-secrets"
+    return eval_render_problems(path.read_text(encoding="utf-8"), seed="--seed" in argv,
+                                main=main)
+
+
 if __name__ == "__main__":
-    found = problems()
+    found = _main(sys.argv[1:])
     for p in found:
         print(p)
     sys.exit(1 if found else 0)

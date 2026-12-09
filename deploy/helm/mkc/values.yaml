@@ -91,3 +91,59 @@ ingress:
     secretName: mkc-api-tls
     # Required when TLS is on: the cert-manager ClusterIssuer (installed outside the chart).
     clusterIssuer: ""
+
+# MKC-626 (decision 296): evals in production run on a database of their own. Both off and
+# never switched on in a release: the runbook ("Run an eval in production") renders each with
+# `helm template --show-only` and applies it with kubectl.
+evalDatabase:
+  enabled: false
+  # Made by the admin: POSTGRES_PASSWORD and DATABASE_URL (this database's URL). Never the
+  # main Secret: the templates fail on it.
+  secretName: mkc-eval-db
+  image: pgvector/pgvector:pg17
+  sizeLimit: 2Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+evalJob:
+  enabled: false
+  # Required when on: part of the Job's name, one Job per run (e.g. e6-0912).
+  name: ""
+  # Required when on (unless seedFromProduction): what follows `mkc eval`, as a list. The Job
+  # adds `--out /tmp/reports`.
+  args: []
+  # Required when on: live or replay.
+  modelMode: ""
+  # The keys read from the main Secret, one by one (never DATABASE_URL; missing ones skipped).
+  secretKeys:
+    - MKC_OPENROUTER_API_KEY
+    - MKC_ANTHROPIC_API_KEY
+    - MKC_META_API_KEY
+    - MKC_GOOGLE_API_KEY
+    - MKC_LANGFUSE_PUBLIC_KEY
+    - MKC_LANGFUSE_SECRET_KEY
+    # An extraction run reads the PDF by its hash from Storage (production's fetches).
+    - MKC_STORAGE_S3_ENDPOINT
+    - MKC_STORAGE_S3_REGION
+    - MKC_STORAGE_BUCKET
+    - MKC_STORAGE_ACCESS_KEY_ID
+    - MKC_STORAGE_SECRET_ACCESS_KEY
+  # The seed run: `mkc eval seed-gold` copies production's verified gold into the eval
+  # database (it gets production's URL as MKC_GOLD_SOURCE_URL and only reads it).
+  seedFromProduction: false
+  # How long the pod stays up after the command, for `kubectl cp` of /tmp/reports.
+  keepAliveSeconds: 3600
+  activeDeadlineSeconds: 28800
+  tmpSizeLimit: 1Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi

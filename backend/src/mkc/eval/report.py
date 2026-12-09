@@ -37,7 +37,9 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-REPORTS_DIR = Path(__file__).resolve().parents[4] / "eval" / "reports"
+from mkc.eval.paths import eval_path
+
+REPORTS_DIR = eval_path("reports")  # MKC-626: MKC_EVAL_DIR, in the image too
 
 STALE_TEMP_SECONDS = 60 * 60
 """A temporary of the suite older than this is a hard kill's leftover (decision 259): no

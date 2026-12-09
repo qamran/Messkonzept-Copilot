@@ -25,6 +25,9 @@ services:
   api:
     build:
       context: backend
+      # MKC-626: eval/ ships in the image (COPY --from=eval in backend/Dockerfile).
+      additional_contexts:
+        eval: ./eval
       args:
         MKC_COMMIT: ${MKC_COMMIT:-dev}
     image: mkc-backend:${MKC_IMAGE_TAG:-local}

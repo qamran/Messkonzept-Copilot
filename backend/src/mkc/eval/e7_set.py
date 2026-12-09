@@ -23,9 +23,10 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
+from mkc.eval.paths import eval_path
 from mkc.rag.sources import DEFAULT_SOURCES_PATH, load_sources
 
-SET_FILE = Path(__file__).resolve().parents[4] / "eval" / "e7" / "questions.yaml"
+SET_FILE = eval_path("e7", "questions.yaml")  # MKC-626: MKC_EVAL_DIR
 SPLITS = ("dev", "test")
 
 _SOURCE = re.compile(r"^(MsbG|EnWG) §§? \d+[a-z]?\b")

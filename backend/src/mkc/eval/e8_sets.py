@@ -21,8 +21,10 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
+from mkc.eval.paths import eval_path
+
 SET_NAMES = ("scope", "stated", "injection", "triage")
-SETS_DIR = Path(__file__).resolve().parents[4] / "eval" / "e8"
+SETS_DIR = eval_path("e8")  # MKC-626: MKC_EVAL_DIR, in the image too
 
 SetName = Literal["scope", "stated", "injection", "triage"]
 Label = bool | str
