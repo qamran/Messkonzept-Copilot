@@ -28,6 +28,7 @@ sync auth check needs, and a document's segmentation is kept in the process (`re
 
 import asyncio
 import functools
+import hashlib
 import json
 import logging
 import threading
@@ -38,15 +39,25 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.api.auth import User, require_admin
 from mkc.config import Settings, get_settings
-from mkc.db.models import Approval, Draft, GoldItem, Item, SourceDocument
+from mkc.db.models import (
+    Approval,
+    DecisionCheck,
+    Draft,
+    GoldItem,
+    Item,
+    ModelSetting,
+    SourceDocument,
+)
 from mkc.db.session import get_engine
 from mkc.decision.client import DecisionClient
+from mkc.decision.llm import ROLE as DECIDE_ROLE
 from mkc.decision.wiring import guard_extracted_text, review_priority
 from mkc.extraction.draft import MesskonzeptDraft
 from mkc.extraction.fetch import SourceDocument as FetchedDocument
@@ -177,32 +188,85 @@ def _region_text(pdf: bytes, task: dict[str, Any]) -> str:
     return "\n".join(line.text for line in page_lines(pdf, page, _bbox(task)))
 
 
+class StoredChecks:
+    """MKC-617, decision 293: the review queue's decision checks, computed once and stored in
+    `decision_check`. The key is the sha256 of the check's kind, `tag` (the decision backend
+    and the `decide` role's latest model setting) and its exact input, so an edited draft or a
+    new model is checked again. Only answers are stored, never a failed check."""
+
+    def __init__(self, sessions: sessionmaker[Session], tag: str) -> None:
+        self._sessions = sessions
+        self._tag = tag
+
+    @classmethod
+    def for_queue(cls, sessions: sessionmaker[Session], session: Session) -> "StoredChecks":
+        latest = session.scalar(
+            select(func.max(ModelSetting.id)).where(
+                ModelSetting.kind == "role", ModelSetting.key == DECIDE_ROLE
+            )
+        )
+        return cls(sessions, f"{get_settings().decision_backend}|decide:{latest or 'file'}")
+
+    def key(self, kind: str, text: str) -> str:
+        return hashlib.sha256(f"{kind}\n{self._tag}\n{text}".encode()).hexdigest()
+
+    def get(self, key: str) -> dict[str, Any] | None:
+        with self._sessions() as session:
+            row = session.get(DecisionCheck, key)
+            return None if row is None else dict(row.result)
+
+    def put(self, key: str, kind: str, result: dict[str, Any]) -> None:
+        with self._sessions.begin() as session:
+            session.execute(
+                insert(DecisionCheck)
+                .values(key=key, kind=kind, result=result)
+                .on_conflict_do_nothing()
+            )
+
+
 def _decision_checks(
-    decisions: DecisionClient | None, body: dict[str, Any], text: str | None
+    decisions: DecisionClient | None,
+    body: dict[str, Any],
+    text: str | None,
+    stored: StoredChecks | None = None,
 ) -> tuple[float | None, dict[str, Any] | None, list[Check]]:
     """Priority (the draft and its region's text) and the injection guard (the region's
     text, None when it could not be read); a check that can't run is named, never fatal
-    (decision 97 (3))."""
+    (decision 97 (3)). With `stored`, an answer computed before is reused (decision 293)."""
     if decisions is None:
         return None, None, ["priority", "injection"]
     unchecked: list[Check] = []
     priority = flagged = None
-    try:
-        record = json.dumps(body, ensure_ascii=False, sort_keys=True)
-        state = f"Draft record (JSON):\n{record}\n\nSource region text:\n{text or ''}"
-        priority = float(review_priority(decisions, state))
-    except ModelError as error:
-        log.warning("review priority unavailable: %s", type(error).__name__)
-        unchecked.append("priority")
+    record = json.dumps(body, ensure_ascii=False, sort_keys=True)
+    state = f"Draft record (JSON):\n{record}\n\nSource region text:\n{text or ''}"
+    key = stored.key("priority", state) if stored else None
+    kept = stored.get(key) if stored and key else None
+    if kept is not None:
+        priority = float(kept["priority"])
+    else:
+        try:
+            priority = float(review_priority(decisions, state))
+            if stored and key:
+                stored.put(key, "priority", {"priority": priority})
+        except ModelError as error:
+            log.warning("review priority unavailable: %s", type(error).__name__)
+            unchecked.append("priority")
     if text is None:
         unchecked.append("injection")
     elif text.strip():
-        try:
-            found = guard_extracted_text(decisions, text)
-            flagged = found.model_dump(mode="json") if found is not None else None
-        except ModelError as error:
-            log.warning("injection guard unavailable: %s", type(error).__name__)
-            unchecked.append("injection")
+        key = stored.key("injection", text) if stored else None
+        kept = stored.get(key) if stored and key else None
+        if kept is not None:
+            flagged = kept["flagged"]
+        else:
+            try:
+                found = guard_extracted_text(decisions, text)
+                flagged = found.model_dump(mode="json") if found is not None else None
+                if stored and key:
+                    stored.put(key, "injection", {"flagged": flagged})
+            except ModelError as error:
+                log.warning("injection guard unavailable: %s", type(error).__name__)
+                unchecked.append("injection")
     return priority, flagged, unchecked
 
 
@@ -211,6 +275,7 @@ def _entry(
     decisions: DecisionClient | None,
     draft: Draft,
     item: Item,
+    stored: StoredChecks | None = None,
 ) -> dict[str, Any]:
     body = dict(draft.body)
     task = dict(item.task)
@@ -234,7 +299,7 @@ def _entry(
         except Exception as error:  # an unread text is never "clean": the guard is not run
             log.warning("review region text failed for draft %s: %s", draft.id, error)
             text = None
-    priority, flagged, more = _decision_checks(decisions, body, text)
+    priority, flagged, more = _decision_checks(decisions, body, text, stored)
     return {
         "draft_id": draft.id,
         "item_id": item.id,
@@ -273,10 +338,11 @@ def queue(_admin: Admin, store: Store, decisions: Decisions) -> list[dict[str, A
         ).all()
         # MKC-617: each entry links the operator's PDF, as the catalogue does (decision 286 (8)).
         links = source_links(session, {draft.document_hash for draft, _ in rows})
+        stored = StoredChecks.for_queue(sessions, session)
         session.expunge_all()
     entries = [
         {
-            **_entry(ops, decisions, draft, item),
+            **_entry(ops, decisions, draft, item, stored),
             "source_url": links.url(draft.document_hash, _operator(draft)),
         }
         for draft, item in rows

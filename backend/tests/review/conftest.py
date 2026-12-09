@@ -33,6 +33,7 @@ def engine(database_env: URL) -> Iterator[Engine]:
         conn.execute(
             text(
                 "truncate run_log, turn, approval, draft, item, run, tool_cache, gold_item,"
+                " decision_check,"
                 " source_document, operator, blob restart identity cascade"
             )
         )
