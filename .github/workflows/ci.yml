@@ -308,6 +308,8 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: backend
+          # MKC-626: eval/ ships in the image (COPY --from=eval).
+          build-contexts: eval=eval
           platforms: linux/amd64,linux/arm64
           build-args: MKC_COMMIT=${{ github.sha }}
           push: false
@@ -329,7 +331,7 @@ jobs:
         working-directory: backend
         env:
           MKC_TEST_IMAGE: mkc-backend:smoke
-        run: uv run pytest -v tests/reference/test_lbs_in_image.py tests/extraction/test_image_operators.py tests/test_empty_file_settings_in_image_537.py
+        run: uv run pytest -v tests/reference/test_lbs_in_image.py tests/extraction/test_image_operators.py tests/test_empty_file_settings_in_image_537.py tests/test_eval_files_in_image_626.py
 
   # MKC-9.4: lint the Helm chart, then install it on a throwaway kind cluster and check
   # /health, /api/version (this commit), the worker probe and a clean SIGTERM stop.
@@ -422,6 +424,8 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: backend
+          # MKC-626: eval/ ships in the image (COPY --from=eval).
+          build-contexts: eval=eval
           platforms: linux/amd64,linux/arm64
           build-args: MKC_COMMIT=${{ github.sha }}
           push: true

@@ -85,7 +85,7 @@ if "$KIND" get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
 fi
 
 log "building $IMAGE (MKC_COMMIT=$COMMIT)"
-docker build --quiet --build-arg "MKC_COMMIT=$COMMIT" -t "$IMAGE" backend
+docker build --quiet --build-context eval=eval --build-arg "MKC_COMMIT=$COMMIT" -t "$IMAGE" backend
 
 log "creating kind cluster $CLUSTER"
 CREATED=1
