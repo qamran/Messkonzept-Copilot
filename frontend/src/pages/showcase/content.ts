@@ -77,7 +77,8 @@ export const WHAT_IT_IS = {
 
 // --- The brief: Case 5's five steps --------------------------------------------------------------
 
-export const CASE5_STEPS: CaseStep[] = [
+// A step's sources are not written here: they are those of the cards that answer it (below).
+const STEP_TEXT: Omit<CaseStep, 'source'>[] = [
   {
     step: 1,
     name: 'Define the workflow',
@@ -85,7 +86,6 @@ export const CASE5_STEPS: CaseStep[] = [
       'Choose a task requiring several tool calls. Define its inputs, expected outputs, and checks for successful completion.',
     where:
       'An extraction run reads one operator PDF: each concept is an item with a draft record, checked by code before a person sees it.',
-    source: ['MKC-21', 'MKC-28', 'D93'],
   },
   {
     step: 2,
@@ -94,7 +94,6 @@ export const CASE5_STEPS: CaseStep[] = [
       'Use a model with tool-calling support through OpenRouter. Send the task and available tools to the model, execute valid tool requests, and return results until the task finishes or a limit is reached.',
     where:
       'Our own tool-calling loop per item through OpenRouter; LangChain only for chat models, tool schemas and structured output.',
-    source: ['ADR 001', 'MKC-15', 'D54'],
   },
   {
     step: 3,
@@ -103,7 +102,6 @@ export const CASE5_STEPS: CaseStep[] = [
       'Save completed steps, tool results, and pending work at checkpoints. Restore the context needed to continue an interrupted run without repeating completed actions.',
     where:
       'Checkpoints at every turn in Postgres; a stopped run resumes without repeating a saved turn or a side effect; one worker holds a lease on the run.',
-    source: ['MKC-16', 'D56', 'D57'],
   },
   {
     step: 4,
@@ -112,7 +110,6 @@ export const CASE5_STEPS: CaseStep[] = [
       'Restrict allowed tools and validate their arguments. Require user approval for consequential actions, such as sending messages or changing external records. Set maximum steps, time, cost, and retry counts.',
     where:
       'Allow-listed tools with validated arguments, no side-effect tools for the model, limits on steps, time, cost and retries, and human approval before the catalogue.',
-    source: ['D53', 'D58', 'D158', 'MKC-29'],
   },
   {
     step: 5,
@@ -121,7 +118,6 @@ export const CASE5_STEPS: CaseStep[] = [
       'Record a trace of model requests, tool calls, results, and errors. Test a small task set, including failed tools and interrupted runs. Compare completion rate, cost, and recovery behaviour against a simple agent loop without checkpoints.',
     where:
       'Every model and tool call in a run log and in Langfuse; E4 compares the harness with a simple loop under injected faults.',
-    source: ['D59', 'D60', 'MKC-32'],
   },
 ]
 
@@ -338,6 +334,13 @@ export const FEATURES: Feature[] = [
     link: { kind: 'see', to: 'README.md' },
   },
 ]
+
+// The user (09.12.2026): "why are the lookups not same". A brief step's sources are those of
+// the cards that answer it (`tag` = the step's name), in card order, each once.
+export const CASE5_STEPS: CaseStep[] = STEP_TEXT.map((step) => ({
+  ...step,
+  source: [...new Set(FEATURES.filter((f) => f.tag === step.name).flatMap((f) => f.source))],
+}))
 
 // --- Course topics (the brief's "Showcase your AI engineering knowledge") ------------------------
 
