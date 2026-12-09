@@ -63,7 +63,7 @@ CODE_PROMPT_SOURCES = (
     "mkc/decision/llm.py",
     "mkc/extraction/vision_check.py",
 )
-JUDGES = ("judge", "e3_judge", "e7_judge", "rule_check", "gold_draft")
+JUDGES = ("judge", "e3_judge", "e7_judge", "rule_check", "gold_draft", "e6_judge")  # MKC-620
 
 
 def _yaml() -> dict[str, Any]:
@@ -187,6 +187,7 @@ def test_the_judges_and_the_roles_they_judge(api: TestClient) -> None:
     assert "extract_vision" in judges["gold_draft"]["judged_roles"]  # decision 88
     assert "rule_draft" in judges["rule_check"]["judged_roles"]  # decision 108
     assert "explain" in judges["e7_judge"]["judged_roles"]  # decision 154
+    assert {"extract_vision", "infer_lbs"} <= set(judges["e6_judge"]["judged_roles"])  # MKC-620
     for role, judge in judges.items():
         mapped = config["roles"][role]
         assert (judge["provider"], judge["model"]) == (mapped["provider"], mapped["model"])
