@@ -11,7 +11,10 @@
   the worker runs the run.
 - `POST /api/runs/{id}/resume`: `resume_run`; 409 with the reason, 404 for an unknown run.
 - `GET /api/runs/{id}/trace`: the run's `run_log` rows in order (one per model call
-  attempt, tool call, stop, outage and retrieval), and the Langfuse link.
+  attempt, tool call, stop, outage and retrieval), and the Langfuse link. MKC-618: each
+  event also carries `cached` and `refused` (its detail), and `items` sums each item of the
+  run up: concept key, state, failure reason, model and tool calls, failed calls, cost,
+  time taken and its stop (no prompt or document text: the run log holds none).
 - `GET /api/admin/usage`: database bytes and stored blob bytes; null when unreadable.
 
 The Langfuse link is `<host>/trace/<trace id>` (Langfuse redirects it to the trace in its
@@ -20,6 +23,7 @@ model client or an executor.
 """
 
 import logging
+from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any, Self
@@ -95,6 +99,32 @@ def _usage(session: Session, run: Run) -> tuple[Decimal, int]:
         ).where(RunLog.run_id == run.id, RunLog.kind == "model")
     ).one()
     return Decimal(cost or 0), int(steps)
+
+
+def _flag(row: RunLog, name: str) -> bool:
+    """A true/false mark of a run-log row's detail (`cached`, `refused`); false without one."""
+    return isinstance(row.detail, dict) and row.detail.get(name) is True
+
+
+def _item_summary(item: Item, rows: Sequence[RunLog]) -> dict[str, Any]:
+    """MKC-618: one item of the trace: its state and failure reason, its calls, failed calls,
+    cost and time taken from its run-log rows, and its stop row's name (else null)."""
+    own = [r for r in rows if r.item_id == item.id]
+    calls = [r for r in own if r.kind in ("model", "tool")]
+    costs = [r.cost_eur for r in own if r.cost_eur is not None]
+    stop = next((r.name for r in own if r.kind == "stop"), None)
+    return {
+        "item_id": item.id,
+        "concept_key": item.concept_key,
+        "state": item.state,
+        "failure_reason": item.failure_reason,
+        "model_calls": sum(r.kind == "model" for r in own),
+        "tool_calls": sum(r.kind == "tool" for r in own),
+        "failed_calls": sum(not r.ok for r in calls),
+        "cost_eur": _cost(sum(costs, Decimal(0))) if costs else None,
+        "latency_ms": sum(r.latency_ms or 0 for r in own),
+        "stop": stop,
+    }
 
 
 def build_router(settings: Settings) -> APIRouter:
@@ -191,14 +221,19 @@ def build_router(settings: Settings) -> APIRouter:
             events = [
                 {"kind": r.kind, "name": r.name, "ok": r.ok, "error": r.error,
                  "item_id": r.item_id, "step": r.step, "cost_eur": _cost(r.cost_eur),
-                 "latency_ms": r.latency_ms, "at": _iso(r.created_at)}
+                 "latency_ms": r.latency_ms, "at": _iso(r.created_at),
+                 "cached": _flag(r, "cached"), "refused": _flag(r, "refused")}
                 for r in rows
             ]  # fmt: skip
+            items = session.scalars(
+                select(Item).where(Item.run_id == run_id).order_by(Item.id)
+            ).all()
             return {
                 "run_id": run.id,
                 "trace_id": run.trace_id,
                 "langfuse_url": langfuse_url(settings, run.trace_id),
                 "events": events,
+                "items": [_item_summary(item, rows) for item in items],
             }
 
     @router.get("/api/admin/usage")
