@@ -101,21 +101,45 @@ function cards(): HTMLElement[] {
 
 const STATUS = /^(Live|Partial|Planned)$/
 
-describe('the showcase page (MKC-615)', () => {
-  it('has the six sections and the feature map', async () => {
-    await renderPage()
+const TAB_NAMES = [
+  "How it's built",
+  'The brief',
+  'What it is',
+  'Feature map',
+  'Course topics',
+  'Evaluation criteria',
+  'Eval results',
+  'Tech stack',
+]
+const SECTIONS: (RegExp | null)[] = [
+  null,
+  /brief/i,
+  /what it is/i,
+  /feature map/i,
+  /course topics/i,
+  /evaluation criteria/i,
+  /eval results/i,
+  /tech stack/i,
+]
 
-    // The brief is on its own tab (the user, 09.12.2026); the other sections are always shown.
-    for (const name of [/what it is/i, /course topics/i, /tech stack/i, /eval results/i, /feature map/i]) {
-      expect(region(name)).toBeInTheDocument()
+describe('the showcase page (MKC-615)', () => {
+  // The user (09.12.2026): every panel is one tab.
+  it('has the sections as eight tabs, each showing its own section', async () => {
+    await renderPage()
+    const tabs = within(screen.getByRole('tablist')).getAllByRole('tab')
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(TAB_NAMES)
+    for (const [i, section] of SECTIONS.entries()) {
+      await userEvent.click(tabs[i])
+      expect(tabs[i]).toHaveAttribute('aria-selected', 'true')
+      const panel = screen.getByRole('tabpanel')
+      if (section != null) expect(panel).toContainElement(region(section))
     }
+    await userEvent.click(tabs[TAB_NAMES.indexOf('Evaluation criteria')])
     expect(screen.getByRole('table', { name: /criteria/i })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('tab', { name: 'The brief' }))
-    expect(region(/brief/i)).toBeInTheDocument()
   })
 
   it('shows one card per feature, each with a heading, one status, its tag, its sources and a link', async () => {
-    await renderPage()
+    await renderPage('/about?tab=map')
     const entries = await features()
 
     const shown = cards()
@@ -134,7 +158,7 @@ describe('the showcase page (MKC-615)', () => {
   })
 
   it('counts Live, Partial and Planned from the cards shown', async () => {
-    await renderPage()
+    await renderPage('/about?tab=map')
 
     const statuses = cards().map((card) => within(card).getByText(STATUS).textContent)
     const counts = within(region(/feature map/i)).getByRole('group', { name: 'Feature counts' })
@@ -161,7 +185,7 @@ describe('the showcase page (MKC-615)', () => {
   })
 
   it('has a heading for each of the six course topics', async () => {
-    await renderPage()
+    await renderPage('/about?tab=topics')
 
     const topics = region(/course topics/i)
     for (const topic of [
@@ -177,7 +201,7 @@ describe('the showcase page (MKC-615)', () => {
   })
 
   it('lists the eight criteria with their weights in order, each with one status', async () => {
-    await renderPage()
+    await renderPage('/about?tab=criteria')
 
     const table = screen.getByRole('table', { name: /criteria/i })
     const rows = Array.from(table.querySelectorAll('tbody tr')) as HTMLElement[]
@@ -190,13 +214,13 @@ describe('the showcase page (MKC-615)', () => {
   })
 
   it('shows the eval scores from the report data, a weak one as it is', async () => {
-    await renderPage()
+    await renderPage('/about?tab=results')
     expect(region(/eval results/i)).toHaveTextContent(/0\.04(2|17)|4\.17?\s?%/)
   })
 
   it('changes with the report data (not hard-coded)', async () => {
     data.reports = [e1Report(0.0583)]
-    await renderPage()
+    await renderPage('/about?tab=results')
 
     const results = region(/eval results/i)
     expect(results).toHaveTextContent(/0\.058(3)?|5\.83?\s?%/)
@@ -204,7 +228,7 @@ describe('the showcase page (MKC-615)', () => {
   })
 
   it('groups the tech stack', async () => {
-    await renderPage()
+    await renderPage('/about?tab=stack')
 
     const stack = region(/tech stack/i)
     for (const group of [/^backend$/i, /^models$/i, /^data$/i, /^frontend$/i, /^infra/i, /^coding workflow$/i]) {
@@ -225,7 +249,7 @@ describe('ShowcasePage: Case 5 named once, at the top', () => {
   // The user (09.12.2026): "now everything has word brief". A step card's tag is the step's name
   // alone ("Save progress and resume"), without "Brief" or a step number.
   it('has no "Case 5" or "Brief step" on any card; step cards name their step only', async () => {
-    await renderPage()
+    await renderPage('/about?tab=map')
     for (const card of cards()) {
       expect(card).not.toHaveTextContent(/case 5/i)
       expect(card).not.toHaveTextContent(/brief step/i)
@@ -236,7 +260,7 @@ describe('ShowcasePage: Case 5 named once, at the top', () => {
   // The user (09.12.2026): the tag opens the brief tab at its step, with the brief's sentence as a
   // hint; the brief quotes that sentence.
   it("opens the brief tab at a step tag's step, with the brief's sentence as a hint", async () => {
-    await renderPage()
+    await renderPage('/about?tab=map')
     const tag = cards()
       .map((card) => within(card).queryByRole('link', { name: 'Save progress and resume' }))
       .find((link) => link != null) as HTMLElement
@@ -252,45 +276,55 @@ describe('ShowcasePage: Case 5 named once, at the top', () => {
 })
 
 // The user (09.12.2026): the feature map in one tab, the brief in a second.
-describe('ShowcasePage: the feature map and the brief are tabs', () => {
-  it('opens on the feature map; the brief is not rendered until its tab is chosen', async () => {
+// The user (09.12.2026): the page's panels are eight tabs, in this order; the first is an
+// overview. Only the chosen tab's panel is rendered; `?tab=<key>` opens a tab.
+describe('ShowcasePage: the sections are tabs', () => {
+  it('opens on "How it\'s built", an overview with the counts and links to the tabs', async () => {
     await renderPage()
-    const list = screen.getByRole('tablist')
-    const tabs = within(list).getAllByRole('tab')
-    expect(tabs.map((t) => t.textContent?.trim())).toEqual(['Feature map', 'The brief'])
-    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tabpanel')).toContainElement(region(/feature map/i))
-    expect(screen.queryByRole('region', { name: /brief/i })).not.toBeInTheDocument()
-
-    await userEvent.click(tabs[1])
-    expect(tabs[1]).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tabpanel')).toContainElement(region(/brief/i))
+    const [first] = within(screen.getByRole('tablist')).getAllByRole('tab')
+    expect(first).toHaveAttribute('aria-selected', 'true')
+    const panel = screen.getByRole('tabpanel')
+    expect(panel).toHaveTextContent(/\d+ Live/)
+    expect(panel).toHaveTextContent(/\d+ Partial/)
+    expect(within(panel).getByRole('link', { name: /feature map/i })).toHaveAttribute('href', '/about?tab=map')
     expect(screen.queryByRole('region', { name: /feature map/i })).not.toBeInTheDocument()
   })
 
-  it('moves between the tabs with the arrow keys', async () => {
+  it('moves between the tabs with the arrow keys, Home and End', async () => {
     await renderPage()
-    const [map, brief] = within(screen.getByRole('tablist')).getAllByRole('tab')
-    map.focus()
+    const tabs = within(screen.getByRole('tablist')).getAllByRole('tab')
+    tabs[0].focus()
     await userEvent.keyboard('{ArrowRight}')
-    expect(brief).toHaveFocus()
-    expect(brief).toHaveAttribute('aria-selected', 'true')
-    await userEvent.keyboard('{ArrowLeft}')
-    expect(map).toHaveAttribute('aria-selected', 'true')
+    expect(tabs[1]).toHaveFocus()
+    expect(tabs[1]).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{End}')
+    expect(tabs[tabs.length - 1]).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{ArrowRight}')
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
   })
 
-  it('opens the brief from ?tab=brief', async () => {
-    await renderPage('/about?tab=brief')
-    expect(screen.getByRole('tab', { name: 'The brief' })).toHaveAttribute('aria-selected', 'true')
-    expect(region(/brief/i)).toBeInTheDocument()
+  it.each([
+    ['brief', 'The brief'],
+    ['what', 'What it is'],
+    ['map', 'Feature map'],
+    ['topics', 'Course topics'],
+    ['criteria', 'Evaluation criteria'],
+    ['results', 'Eval results'],
+    ['stack', 'Tech stack'],
+  ])('opens ?tab=%s on "%s"', async (key, name) => {
+    await renderPage(`/about?tab=${key}`)
+    expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('opens the overview for an unknown ?tab=', async () => {
+    await renderPage('/about?tab=nonsense')
+    expect(screen.getByRole('tab', { name: "How it's built" })).toHaveAttribute('aria-selected', 'true')
   })
 })
 
-// The user (09.12.2026): "what are MKC-21, MKC-28, D93, D54?". Each source code links to what it
-// names and shows its title on hover; one line near the top says what the codes are.
 describe('ShowcasePage: source codes are links with their titles', () => {
   it('links a card source code to its issue, with its title', async () => {
-    await renderPage()
+    await renderPage('/about?tab=map')
     const card = cards().find((c) => within(c).queryByRole('heading', { name: 'Extraction runs' })) as HTMLElement
     const code = within(card).getByRole('link', { name: 'MKC-21' })
     expect(code).toHaveAttribute('href', 'https://github.com/qamran/Messkonzept-Copilot/issues/21')
@@ -306,8 +340,8 @@ describe('ShowcasePage: source codes are links with their titles', () => {
   })
 
   it('says once what MKC, D and ADR mean', async () => {
-    const h1 = await renderPage()
-    const intro = h1.parentElement as HTMLElement
+    await renderPage()
+    const intro = screen.getByRole('tabpanel')
     expect(intro).toHaveTextContent(/MKC-<n> is a ticket/i)
     expect(intro).toHaveTextContent(/D<n> a decision/i)
     expect(intro).toHaveTextContent(/ADR/)

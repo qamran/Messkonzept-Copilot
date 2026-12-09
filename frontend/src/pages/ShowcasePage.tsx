@@ -23,8 +23,8 @@ import {
 
 /**
  * MKC-615 (decision 290): the public showcase page "How it's built" at `/about`, no sign-in and
- * no API call. The core is the feature map (the user's reference of 09.12.2026): one card per
- * feature with its status, what it answers, its sources and a link. Below it the brief, the
+ * no API call. Each section is a tab (the user, 09.12.2026); the core is the feature map: one card per
+ * feature with its status, what it answers, its sources and a link. The other tabs: the brief, the
  * course topics, the criteria, the eval results (read from the committed reports) and the stack.
  * All text comes from `showcase/content.ts`, where each claim names its source.
  */
@@ -39,25 +39,45 @@ export function ShowcasePage() {
           <span className="text-foreground">Example case 5: Agent harness for multi-step tasks</span>
         </p>
         <h1 className="font-heading text-3xl leading-tight font-semibold tracking-tight">How it's built</h1>
-        <p className="text-base leading-relaxed text-ink-2">
-          What this capstone built, what it answers in the Turing College brief, and how far each part is: the real
-          eval numbers and the gaps included.
-        </p>
-        {/* The user (09.12.2026): say once what the source codes are. */}
-        <p className="text-sm text-muted-foreground">
-          Every claim names its evidence: <span className="font-mono text-xs">MKC-&lt;n&gt;</span> is a ticket,{' '}
-          <span className="font-mono text-xs">D&lt;n&gt;</span> a decision in the design log and{' '}
-          <span className="font-mono text-xs">ADR</span> an architecture decision record. Each opens on GitHub; hover
-          for its title.
-        </p>
       </div>
-      <WhatItIs />
-      <MapAndBrief />
-      <CourseTopics />
-      <Criteria />
-      <EvalResults />
-      <TechStack />
+      <SectionTabs />
     </div>
+  )
+}
+
+/** The first tab: what the page holds, the feature counts, the codes legend and a link per tab. */
+function Overview() {
+  const count = (status: Status) => FEATURES.filter((f) => f.status === status).length
+  return (
+    <Panel label="Overview" bodyClassName="space-y-5 p-4 sm:p-6">
+      <p className="max-w-prose text-base leading-relaxed text-ink-2">
+        What this capstone built, what it answers in the Turing College brief, and how far each part is: the real eval
+        numbers and the gaps included.
+      </p>
+      <p className="font-mono text-sm text-foreground">
+        {FEATURES.length} features: {count('live')} Live · {count('partial')} Partial · {count('planned')} Planned
+      </p>
+      <ul aria-label="The tabs" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {TABS.filter((t) => t.key !== 'overview').map((t) => (
+          <li key={t.key} className="border border-line bg-card p-3">
+            <Link
+              to={`/about?tab=${t.key}`}
+              className="text-sm font-medium text-signal-ink hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {t.label}
+            </Link>
+            <p className="mt-1 text-sm text-muted-foreground">{t.hint}</p>
+          </li>
+        ))}
+      </ul>
+      {/* The user (09.12.2026): say once what the source codes are. */}
+      <p className="max-w-prose text-sm text-muted-foreground">
+        Every claim names its evidence: <span className="font-mono text-xs">MKC-&lt;n&gt;</span> is a ticket,{' '}
+        <span className="font-mono text-xs">D&lt;n&gt;</span> a decision in the design log and{' '}
+        <span className="font-mono text-xs">ADR</span> an architecture decision record. Each opens on GitHub; hover for
+        its title.
+      </p>
+    </Panel>
   )
 }
 
@@ -239,26 +259,44 @@ function FeatureTag({ tag }: { tag: string }) {
   )
 }
 
-// --- The feature map and the brief, as two tabs (the user, 09.12.2026) ---------------------------
+// --- The sections, as eight tabs (the user, 09.12.2026: "all panels should be one tab") -----------
 
-const MAP_TABS = [
-  { key: 'map', label: 'Feature map' },
-  { key: 'brief', label: 'The brief' },
+const TABS = [
+  { key: 'overview', label: "How it's built", hint: '' },
+  { key: 'brief', label: 'The brief', hint: "Case 5's five steps, each quoting the brief, with its evidence." },
+  { key: 'what', label: 'What it is', hint: 'The problem, who it helps and the workflow.' },
+  { key: 'map', label: 'Feature map', hint: 'One card per feature: its status, its sources and a link.' },
+  { key: 'topics', label: 'Course topics', hint: 'The six course topics and where each is used.' },
+  { key: 'criteria', label: 'Evaluation criteria', hint: 'The eight criteria, their weights and an honest status.' },
+  { key: 'results', label: 'Eval results', hint: 'The scores read from the committed eval reports.' },
+  { key: 'stack', label: 'Tech stack', hint: 'The tools, grouped, with their ADRs.' },
 ] as const
-type MapTab = (typeof MAP_TABS)[number]['key']
+type TabKey = (typeof TABS)[number]['key']
 
-function MapAndBrief() {
+const PANELS: Record<TabKey, () => React.JSX.Element> = {
+  overview: Overview,
+  brief: Brief,
+  what: WhatItIs,
+  map: FeatureMap,
+  topics: CourseTopics,
+  criteria: Criteria,
+  results: EvalResults,
+  stack: TechStack,
+}
+
+function SectionTabs() {
   const [params, setParams] = useSearchParams()
   const { hash } = useLocation()
-  const tab: MapTab = params.get('tab') === 'brief' ? 'brief' : 'map'
+  const asked = params.get('tab')
+  const tab: TabKey = TABS.find((t) => t.key === asked)?.key ?? 'overview'
   const base = useId()
-  const refs = useRef<Partial<Record<MapTab, HTMLButtonElement | null>>>({})
+  const refs = useRef<Partial<Record<TabKey, HTMLButtonElement | null>>>({})
 
-  function select(next: MapTab) {
+  function select(next: TabKey) {
     setParams(
       (current) => {
         const copy = new URLSearchParams(current)
-        if (next === 'map') copy.delete('tab')
+        if (next === 'overview') copy.delete('tab')
         else copy.set('tab', next)
         return copy
       },
@@ -273,30 +311,31 @@ function MapAndBrief() {
   }, [tab, hash])
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const at = MAP_TABS.findIndex((t) => t.key === tab)
+    const at = TABS.findIndex((t) => t.key === tab)
     const moves: Record<string, number> = {
-      ArrowRight: (at + 1) % MAP_TABS.length,
-      ArrowLeft: (at - 1 + MAP_TABS.length) % MAP_TABS.length,
+      ArrowRight: (at + 1) % TABS.length,
+      ArrowLeft: (at - 1 + TABS.length) % TABS.length,
       Home: 0,
-      End: MAP_TABS.length - 1,
+      End: TABS.length - 1,
     }
     const to = moves[event.key]
     if (to === undefined) return
     event.preventDefault()
-    const next = MAP_TABS[to].key
+    const next = TABS[to].key
     select(next)
     refs.current[next]?.focus()
   }
 
+  const Section = PANELS[tab]
   return (
     <div>
       <div
         role="tablist"
-        aria-label="Feature map and brief"
+        aria-label="Sections"
         onKeyDown={onKeyDown}
-        className="flex gap-5 border-b border-line"
+        className="flex gap-x-5 overflow-x-auto border-b border-line"
       >
-        {MAP_TABS.map((t) => {
+        {TABS.map((t) => {
           const selected = t.key === tab
           return (
             <button
@@ -312,7 +351,7 @@ function MapAndBrief() {
               tabIndex={selected ? 0 : -1}
               onClick={() => select(t.key)}
               className={cn(
-                '-mb-px border-b-2 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring max-sm:min-h-11',
+                '-mb-px shrink-0 border-b-2 py-2 text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring max-sm:min-h-11',
                 selected
                   ? 'border-signal-edge font-medium text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -330,7 +369,7 @@ function MapAndBrief() {
         tabIndex={0}
         className="pt-4 focus-visible:outline-2 focus-visible:outline-ring"
       >
-        {tab === 'map' ? <FeatureMap /> : <Brief />}
+        <Section />
       </div>
     </div>
   )
