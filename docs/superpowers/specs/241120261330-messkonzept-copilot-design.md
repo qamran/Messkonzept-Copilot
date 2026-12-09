@@ -446,6 +446,7 @@ E3 and E5 are **re-run after Phase 7**, because the advisor and the injection gu
 6. **Eval report:** the latest E1–E8 results.
 7. **Public demo (no login):** the catalogue and comparison view plus precomputed advisor examples, with a short "how it works" panel.
 8. **Models and prompts (`/admin/models`, admin only; MKC-595.14, decision 287):** per role the model, provider, price and version, and every prompt it sends, its fixed parts marked; an admin changes a role's model or a prompt's editable part with a reason (a new version; "Reset to default" goes back to the file); the eval judges, the E6 candidates and the spend against the budget, read-only.
+9. **Operators and sources (`/operators`, any signed-in user; MKC-595.15, decision 288):** every operator of `operators.yaml` with its PDF link, host, edition, segmenter yes or no, approved records, latest fetched document and last run, read only (`GET /api/operators`); linked from the Catalogue page and the Admin menu.
 
 ## 13. Deployment and DevOps
 
