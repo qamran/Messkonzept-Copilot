@@ -56,6 +56,7 @@ from mkc.db.models import (
     SourceDocument,
 )
 from mkc.db.session import get_engine
+from mkc.decision import wiring
 from mkc.decision.client import DecisionClient
 from mkc.decision.llm import PROMPT_ID as DECIDE_PROMPT
 from mkc.decision.llm import ROLE as DECIDE_ROLE
@@ -234,7 +235,8 @@ def decide_tag(settings: Settings, overrides: SettingsStore) -> str:
     """MKC-621: what answers a decision check, as the next call resolves it. `llm`: the
     `decide` role's provider and model (the newest stored setting, else `models.yaml`), the
     `decide` prompt as sent (its version and a hash of its text) and the bands pinned for
-    that model; `jev`: the decision model and its bands."""
+    that model; `jev`: the decision model and its bands. Both: a hash of the questions and
+    the rubric the checks ask."""
     if settings.decision_backend == "jev":
         model_id = settings.decision_model
         prompt = "none"
@@ -247,12 +249,21 @@ def decide_tag(settings: Settings, overrides: SettingsStore) -> str:
         sent = resolve_prompt(DECIDE_PROMPT, overrides.latest("prompt", DECIDE_PROMPT))
         prompt = f"{sent.version}:{hashlib.sha256(sent.text.encode()).hexdigest()}"
     bands = {name: [b.low, b.high] for name, b in sorted(bands_for(model_id).items())}
+    asked = json.dumps(
+        [
+            wiring.INJECTION_QUESTION.model_dump(mode="json"),
+            wiring.REVIEW_QUESTION,
+            wiring.REVIEW_RUBRIC,
+        ],
+        sort_keys=True,
+    )
     return "|".join(
         [
             settings.decision_backend,
             f"decide:{model_id}",
             f"prompt:{prompt}",
             f"bands:{json.dumps(bands, sort_keys=True)}",
+            f"questions:{hashlib.sha256(asked.encode()).hexdigest()}",
         ]
     )
 
