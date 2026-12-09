@@ -19,7 +19,7 @@ export type Feature = {
   /** One line on what it does in this project. */
   summary: string
   status: Status
-  /** What the card answers: "Step <1-5> · <name>" (a step of the brief), "Course topic" or "Criterion <1-8>". */
+  /** What the card answers: "Brief step <1-5> · <the brief's name of the step>", "Course topic" or "Criterion <1-8>". */
   tag: string
   source: string[]
   link: Link
@@ -38,7 +38,9 @@ export type Criterion = {
   source: string[]
 }
 
-export type CaseStep = { step: number; name: string; where: string; source: string[] }
+/** A step of the Case 5 brief: its name and sentence as `AE.CAP_afa.md` words them, and where this
+ * project answers it. */
+export type CaseStep = { step: number; name: string; brief: string; where: string; source: string[] }
 
 export type StackGroup = { name: string; items: string[] }
 
@@ -79,6 +81,8 @@ export const CASE5_STEPS: CaseStep[] = [
   {
     step: 1,
     name: 'Define the workflow',
+    brief:
+      'Choose a task requiring several tool calls. Define its inputs, expected outputs, and checks for successful completion.',
     where:
       'An extraction run reads one operator PDF: each concept is an item with a draft record, checked by code before a person sees it.',
     source: ['MKC-21', 'MKC-28', 'D93'],
@@ -86,6 +90,8 @@ export const CASE5_STEPS: CaseStep[] = [
   {
     step: 2,
     name: 'Build the execution loop',
+    brief:
+      'Use a model with tool-calling support through OpenRouter. Send the task and available tools to the model, execute valid tool requests, and return results until the task finishes or a limit is reached.',
     where:
       'Our own tool-calling loop per item through OpenRouter; LangChain only for chat models, tool schemas and structured output.',
     source: ['ADR 001', 'MKC-15', 'D54'],
@@ -93,6 +99,8 @@ export const CASE5_STEPS: CaseStep[] = [
   {
     step: 3,
     name: 'Save progress and resume',
+    brief:
+      'Save completed steps, tool results, and pending work at checkpoints. Restore the context needed to continue an interrupted run without repeating completed actions.',
     where:
       'Checkpoints at every turn in Postgres; a stopped run resumes without repeating a saved turn or a side effect; one worker holds a lease on the run.',
     source: ['MKC-16', 'D56', 'D57'],
@@ -100,6 +108,8 @@ export const CASE5_STEPS: CaseStep[] = [
   {
     step: 4,
     name: 'Control execution',
+    brief:
+      'Restrict allowed tools and validate their arguments. Require user approval for consequential actions, such as sending messages or changing external records. Set maximum steps, time, cost, and retry counts.',
     where:
       'Allow-listed tools with validated arguments, no side-effect tools for the model, limits on steps, time, cost and retries, and human approval before the catalogue.',
     source: ['D53', 'D58', 'D158', 'MKC-29'],
@@ -107,6 +117,8 @@ export const CASE5_STEPS: CaseStep[] = [
   {
     step: 5,
     name: 'Record and evaluate runs',
+    brief:
+      'Record a trace of model requests, tool calls, results, and errors. Test a small task set, including failed tools and interrupted runs. Compare completion rate, cost, and recovery behaviour against a simple agent loop without checkpoints.',
     where:
       'Every model and tool call in a run log and in Langfuse; E4 compares the harness with a simple loop under injected faults.',
     source: ['D59', 'D60', 'MKC-32'],
@@ -121,7 +133,7 @@ export const FEATURES: Feature[] = [
     summary:
       'Fetches an operator PDF from an allow-listed URL, splits it into concepts and drafts a record for each: text and tables by code, the meter diagram by a vision model.',
     status: 'live',
-    tag: 'Step 1 · Workflow',
+    tag: 'Brief step 1 · Define the workflow',
     source: ['MKC-21', 'MKC-22', 'MKC-23', 'MKC-26'],
     link: { kind: 'try', to: '/runs' },
     access: 'admin',
@@ -131,7 +143,7 @@ export const FEATURES: Feature[] = [
     summary:
       'Code checks each draft against the page: diagram labels, printed LBS codes, the topology. Where the operator prints no code, candidates are inferred and marked inferred.',
     status: 'live',
-    tag: 'Step 1 · Workflow',
+    tag: 'Brief step 1 · Define the workflow',
     source: ['MKC-28', 'D93', 'D94'],
     link: { kind: 'see', to: DESIGN },
   },
@@ -140,7 +152,7 @@ export const FEATURES: Feature[] = [
     summary:
       'One model-driven loop per item, inside a code-driven queue. LangChain does the plumbing; the loop and all control logic are our own.',
     status: 'live',
-    tag: 'Step 2 · Execution loop',
+    tag: 'Brief step 2 · Build the execution loop',
     source: ['ADR 001', 'MKC-15', 'D54'],
     link: { kind: 'see', to: ADR_001 },
   },
@@ -149,7 +161,7 @@ export const FEATURES: Feature[] = [
     summary:
       'Each turn is saved in Postgres. A stopped run resumes after its last saved turn, and saving a draft twice changes nothing.',
     status: 'live',
-    tag: 'Step 3 · Save and resume',
+    tag: 'Brief step 3 · Save progress and resume',
     source: ['MKC-16', 'MKC-17', 'D56', 'D57'],
     link: { kind: 'try', to: '/runs' },
     access: 'admin',
@@ -159,7 +171,7 @@ export const FEATURES: Feature[] = [
     summary:
       'Tools are fixed at start-up and allowed per context; arguments are validated. Fetching, committing and enqueueing approvals are harness code, never model tools.',
     status: 'live',
-    tag: 'Step 4 · Control execution',
+    tag: 'Brief step 4 · Control execution',
     source: ['MKC-14', 'D53'],
     link: { kind: 'see', to: ADR_001 },
   },
@@ -168,7 +180,7 @@ export const FEATURES: Feature[] = [
     summary:
       'Limits on steps, wall time, cost in EUR and retries, each with its own stop reason; backoff on timeouts and rate limits; at most 8 tool calls per model reply.',
     status: 'live',
-    tag: 'Step 4 · Control execution',
+    tag: 'Brief step 4 · Control execution',
     source: ['MKC-18', 'D58', 'D158'],
     link: { kind: 'see', to: RUNBOOK },
   },
@@ -177,7 +189,7 @@ export const FEATURES: Feature[] = [
     summary:
       'A person approves, edits or rejects each draft beside the rendered PDF region. Nothing enters the catalogue without approval.',
     status: 'live',
-    tag: 'Step 4 · Control execution',
+    tag: 'Brief step 4 · Control execution',
     source: ['MKC-29', 'MKC-30', 'D99'],
     link: { kind: 'try', to: '/review' },
     access: 'admin',
@@ -187,7 +199,7 @@ export const FEATURES: Feature[] = [
     summary:
       'Every model call, tool call and stop is a run log row and a Langfuse observation, with tokens, cost and latency. The Runs page shows each run as a trace.',
     status: 'live',
-    tag: 'Step 5 · Record and evaluate',
+    tag: 'Brief step 5 · Record and evaluate runs',
     source: ['MKC-19', 'MKC-40', 'D59', 'D115'],
     link: { kind: 'try', to: '/runs' },
     access: 'admin',
@@ -197,7 +209,7 @@ export const FEATURES: Feature[] = [
     summary:
       'The same items run with and without checkpoints, under injected kills, timeouts and bad replies. The committed report used a scripted fake model; the live run is still to come.',
     status: 'partial',
-    tag: 'Step 5 · Record and evaluate',
+    tag: 'Brief step 5 · Record and evaluate runs',
     source: ['MKC-20', 'MKC-32', 'D60', 'D145'],
     link: { kind: 'try', to: '/eval/reports' },
     access: 'admin',

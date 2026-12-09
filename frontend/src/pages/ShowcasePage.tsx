@@ -150,7 +150,7 @@ function FeatureCard({ feature }: { feature: Feature }) {
     <li className="flex flex-col gap-3 border border-line bg-card p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <LevelBadge level={feature.status} />
-        <span className="font-mono text-xs text-muted-foreground">{feature.tag}</span>
+        <FeatureTag tag={feature.tag} />
       </div>
       <h3 className="text-base font-semibold text-foreground">{feature.title}</h3>
       <p className="flex-1 text-sm leading-relaxed text-ink-2">{feature.summary}</p>
@@ -177,7 +177,7 @@ function FeatureMap() {
     <Panel label="Feature map" right={counters} bodyClassName="space-y-4 p-4 sm:p-6">
       <p className="max-w-prose text-sm text-muted-foreground">
         Live: built and running in the product. Partial: built, but limited or not yet measured live. Planned: not
-        built yet. "Step 1" to "Step 5" are the brief's five steps (below). Each card names its sources: decisions
+        built yet. "Brief step 1" to "5" link to the brief's five steps (below). Each card names its sources: decisions
         (D), tickets (MKC) and ADRs. Docs open on GitHub.
       </p>
       <ul aria-label="Features" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -189,17 +189,40 @@ function FeatureMap() {
   )
 }
 
+// The user (09.12.2026): "what is meant by Step 1 · Workflow". A brief-step tag links to its step in
+// "The brief" below and shows the brief's own sentence as a hint; other tags stay plain text.
+function FeatureTag({ tag }: { tag: string }) {
+  const step = CASE5_STEPS.find((s) => tag.startsWith(`Brief step ${s.step} · `))
+  if (step == null) return <span className="font-mono text-xs text-muted-foreground">{tag}</span>
+  return (
+    <a
+      href={`#brief-step-${step.step}`}
+      title={`The brief, step ${step.step}: ${step.brief}`}
+      className="font-mono text-xs text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-foreground"
+    >
+      {tag}
+    </a>
+  )
+}
+
 function Brief() {
   return (
     <Panel label="The brief: Case 5, agent harness" bodyClassName="p-4 sm:p-6">
       <ol className="divide-y divide-line border-y border-line">
         {CASE5_STEPS.map((step) => (
-          <li key={step.step} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[16rem_minmax(0,1fr)]">
+          <li
+            key={step.step}
+            id={`brief-step-${step.step}`}
+            className="grid scroll-mt-24 gap-x-6 gap-y-1 py-3 target:bg-selected sm:grid-cols-[16rem_minmax(0,1fr)]"
+          >
             <p className="text-sm font-semibold text-foreground">
               <span className="mr-2 font-mono text-xs text-muted-foreground">Step {step.step}</span>
               {step.name}
             </p>
             <div className="space-y-1">
+              <blockquote className="border-l-2 border-line pl-3 text-sm text-muted-foreground italic">
+                {step.brief}
+              </blockquote>
               <p className="text-sm text-ink-2">{step.where}</p>
               <Sources source={step.source} />
             </div>

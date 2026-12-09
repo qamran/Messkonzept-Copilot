@@ -1,6 +1,9 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+
 import { describe, expect, it } from 'vitest'
 
-import { CRITERIA, FEATURES, TOPICS } from './content'
+import { CASE5_STEPS, CRITERIA, FEATURES, TOPICS } from './content'
 
 // MKC-615 red tests (test agent): the showcase page's content is a typed data file,
 // `src/pages/showcase/content.ts`, so every claim names its source and can be checked.
@@ -66,8 +69,9 @@ describe('showcase content (MKC-615)', () => {
       expect(feature.title.trim(), 'title').not.toBe('')
       expect(feature.summary.trim(), `${owner}: summary`).not.toBe('')
       expect(['live', 'partial', 'planned']).toContain(feature.status)
-      // The user (09.12.2026): "Case 5" is said once on the page, so a step tag is "Step <n> · <name>".
-      expect(feature.tag).toMatch(/^(Step [1-5] · .+|Course topic|Criterion [1-8])$/)
+      // The user (09.12.2026): "Case 5" is said once on the page; a step tag is
+      // "Brief step <n> · <the brief's name of that step>".
+      expect(feature.tag).toMatch(/^(Brief step [1-5] · .+|Course topic|Criterion [1-8])$/)
       checkSources(owner, feature.source)
       checkLink(owner, feature.link)
     }
@@ -77,9 +81,28 @@ describe('showcase content (MKC-615)', () => {
   it('covers each of the five Case 5 steps with a feature', () => {
     for (const step of [1, 2, 3, 4, 5]) {
       expect(
-        FEATURES.some((f) => f.tag.startsWith(`Step ${step} · `)),
+        FEATURES.some((f) => f.tag.startsWith(`Brief step ${step} · `)),
         `a feature answers brief step ${step}`,
       ).toBe(true)
+    }
+  })
+
+  // The user (09.12.2026): "Step 1 · Workflow" did not say what it meant. A step tag uses the
+  // brief's own name of the step, and each step carries the brief's sentence (AE.CAP_afa.md).
+  it("names each step tag after the brief's step and carries the brief's sentence", () => {
+    for (const feature of FEATURES.filter((f) => f.tag.startsWith('Brief step'))) {
+      const n = Number(feature.tag.slice('Brief step '.length, 'Brief step '.length + 1))
+      const step = CASE5_STEPS.find((s) => s.step === n)
+      expect(feature.tag).toBe(`Brief step ${n} · ${step?.name}`)
+    }
+    // Read with Node: Vite's dev server may not serve files outside `frontend/`.
+    // Vitest runs from `frontend/`; the brief is at the repo root.
+    const brief = readFileSync(`${process.cwd()}/../AE.CAP_afa.md`, 'utf8')
+      .replace(/\*\*/g, '')
+      .replace(/\s+/g, ' ')
+    for (const step of CASE5_STEPS) {
+      expect(step.brief.trim(), `step ${step.step}: brief`).not.toBe('')
+      expect(brief, `step ${step.step}'s sentence is the brief's own`).toContain(step.brief)
     }
   })
 
