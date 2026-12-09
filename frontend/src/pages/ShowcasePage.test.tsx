@@ -50,6 +50,11 @@ type Feature = { title: string; status: string; tag: string; source: string[] }
 
 const contents = import.meta.glob('./showcase/content.ts')
 
+async function criteriaNames(): Promise<{ name: string }[]> {
+  const mod = (await contents['./showcase/content.ts']()) as Record<string, unknown>
+  return mod.CRITERIA as { name: string }[]
+}
+
 async function features(): Promise<Feature[]> {
   const load = contents['./showcase/content.ts']
   expect(load, 'src/pages/showcase/content.ts exists').toBeDefined()
@@ -139,6 +144,7 @@ describe('the showcase page (MKC-615)', () => {
   it('shows one card per feature, each with a heading, one status, its tag, its sources and a link', async () => {
     await renderPage('/about?tab=map')
     const entries = await features()
+    const criteria = await criteriaNames()
 
     const shown = cards()
     expect(shown.length).toBeGreaterThan(0)
@@ -148,7 +154,9 @@ describe('the showcase page (MKC-615)', () => {
       const entry = entries.find((f) => f.title === heading.textContent?.trim())
       expect(entry, `card "${heading.textContent}" is an entry of FEATURES`).toBeDefined()
       expect(within(card).getAllByText(STATUS)).toHaveLength(1)
-      expect(card).toHaveTextContent(entry!.tag)
+      // A criterion tag shows the criterion's name (the user, 09.12.2026).
+      const n = /^Criterion ([1-8])$/.exec(entry!.tag)?.[1]
+      expect(card).toHaveTextContent(n == null ? entry!.tag : criteria[Number(n) - 1].name)
       for (const ref of entry!.source) expect(card).toHaveTextContent(ref)
       const links = within(card).getAllByRole('link', { name: /^(Try it|See it)/ })
       expect(links).toHaveLength(1)
@@ -396,5 +404,27 @@ describe('ShowcasePage: feature map badges explain Partial', () => {
     const partial = within(card('Read-only MCP server')).getByText(/^partial$/i).closest('[title]')
     expect(partial?.getAttribute('title')).toMatch(/missing: .*deployed/i)
     expect(within(card('Extraction runs')).getByText(/^live$/i).closest('[title]')).toBeNull()
+  })
+})
+
+// The user (09.12.2026): "what are the criterion?". A criterion tag shows the criterion's name,
+// says its number, weight and status on hover, and opens its row in the criteria tab.
+describe('ShowcasePage: criterion tags', () => {
+  it('names the criterion, with its number, weight and status on hover', async () => {
+    await renderPage('/about?tab=map')
+    expect(screen.queryByText(/^Criterion \d$/)).not.toBeInTheDocument()
+    const card = cards().find((c) => within(c).queryByRole('heading', { name: 'CI eval gate' })) as HTMLElement
+    const tag = within(card).getByRole('link', { name: 'Evals for core AI functionality' })
+    expect(tag).toHaveAttribute('href', '/about?tab=criteria#criterion-6')
+    expect(tag).toHaveAttribute('title', 'Criterion 6 · 13 % · Partial')
+  })
+
+  it("opens the criteria tab at the tag's row", async () => {
+    await renderPage('/about?tab=map')
+    const card = cards().find((c) => within(c).queryByRole('heading', { name: 'CI eval gate' })) as HTMLElement
+    await userEvent.click(within(card).getByRole('link', { name: 'Evals for core AI functionality' }))
+    expect(screen.getByRole('tab', { name: 'Evaluation criteria' })).toHaveAttribute('aria-selected', 'true')
+    const row = document.getElementById('criterion-6') as HTMLElement
+    expect(row).toHaveTextContent('Evals for core AI functionality')
   })
 })
