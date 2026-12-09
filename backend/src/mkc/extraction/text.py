@@ -18,14 +18,19 @@ times the type size below), indented past the bullet sign or level with the foot
 Diagram labels (`Z 1`, `G`, `*1` without a bracket) match none of the rules.
 """
 
+import hashlib
 import io
 import math
 import re
+import threading
+from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import pairwise
 from typing import Any
 
 import pdfplumber
+from pdfplumber.pdf import PDF
 from pydantic import BaseModel, ConfigDict
 
 from mkc.extraction.cleantext import clean, join_lines
@@ -88,18 +93,83 @@ def read_page(
     return fields_of(page_lines(pdf, page, bbox))
 
 
+# MKC-617 (the user, 09.12.2026: the review queue took 65 s for 46 drafts): pdfplumber parses a
+# page's objects once per page object, so the opened documents are kept by the PDF's content
+# hash, a few at a time (oldest closed first). Every crop of a page then reuses its parsed
+# objects; what is read from a crop is unchanged. pdfplumber objects are not thread-safe, so
+# all reads hold one lock (the API serves requests on a threadpool).
+_OPEN_DOCUMENTS = 4
+_documents: OrderedDict[str, PDF] = OrderedDict()
+_lock = threading.Lock()
+
+
+# What a crop reads is kept too, by the PDF's hash, the page, what was read and the bbox (a
+# revisit costs nothing); its own lock, never held while reading. Callers get a copy.
+_KEPT_READS = 1024
+_reads: OrderedDict[tuple[Any, ...], Any] = OrderedDict()
+_reads_lock = threading.Lock()
+
+
+def clear_page_cache() -> None:
+    """Close and forget every kept document and read (tests)."""
+    with _lock:
+        while _documents:
+            _documents.popitem(last=False)[1].close()
+    with _reads_lock:
+        _reads.clear()
+
+
+def kept_read[T](pdf: bytes, key: tuple[Any, ...], compute: Callable[[], T]) -> T:
+    """`compute()`'s result, kept by the PDF's hash and `key`; the caller copies it."""
+    full = (hashlib.sha256(pdf).hexdigest(), *key)
+    with _reads_lock:
+        if full in _reads:
+            _reads.move_to_end(full)
+            return _reads[full]  # type: ignore[no-any-return]
+    found = compute()
+    with _reads_lock:
+        _reads[full] = found
+        while len(_reads) > _KEPT_READS:
+            _reads.popitem(last=False)
+    return found
+
+
+def _document(pdf: bytes) -> PDF:
+    """The opened document of `pdf`, kept by its hash; call with `_lock` held."""
+    key = hashlib.sha256(pdf).hexdigest()
+    found = _documents.get(key)
+    if found is not None:
+        _documents.move_to_end(key)
+        return found
+    opened = pdfplumber.open(io.BytesIO(pdf))
+    _documents[key] = opened
+    while len(_documents) > _OPEN_DOCUMENTS:
+        _documents.popitem(last=False)[1].close()
+    return opened
+
+
+def on_page[T](pdf: bytes, page: int, read: Callable[[Any], T]) -> T:
+    """`read` applied to `page` (1-based) of the kept document, under the lock."""
+    with _lock:
+        document = _document(pdf)
+        if not 1 <= page <= len(document.pages):
+            raise PageNotFound(f"page {page} is not in the document ({len(document.pages)} pages)")
+        return read(document.pages[page - 1])
+
+
 def page_lines(
     pdf: bytes, page: int, bbox: tuple[float, float, float, float] | None = None
 ) -> list[_Line]:
-    with pdfplumber.open(io.BytesIO(pdf)) as document:
-        if not 1 <= page <= len(document.pages):
-            raise PageNotFound(f"page {page} is not in the document ({len(document.pages)} pages)")
-        view = document.pages[page - 1]
+    def read(view: Any) -> list[dict[str, Any]]:
         if bbox is not None:
             view = view.crop(_clip(bbox, float(view.width), float(view.height)))
-        raw = view.extract_text_lines(return_chars=True)
-    lines = [_line(r) for r in raw]
-    return sorted((x for x in lines if x.text), key=lambda x: (round(x.top, 1), x.x0))
+        return list(view.extract_text_lines(return_chars=True))
+
+    def compute() -> list[_Line]:
+        lines = [_line(r) for r in on_page(pdf, page, read)]
+        return sorted((x for x in lines if x.text), key=lambda x: (round(x.top, 1), x.x0))
+
+    return list(kept_read(pdf, ("lines", page, bbox), compute))  # the lines are frozen
 
 
 def fields_of(lines: list[_Line]) -> TextFields:

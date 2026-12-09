@@ -10,6 +10,7 @@ section 8.1), so the loader rejects codes that fail it. That catches typos; it d
 prove a code is in the Codeliste.
 """
 
+import hashlib
 import re
 from collections import Counter
 from collections.abc import Sequence
@@ -186,11 +187,29 @@ def lbs_path() -> Path:
     return data_path(get_settings().lbs_file, DEFAULT_PATH, "MKC_LBS_FILE")
 
 
+# MKC-617 (the review queue re-read the file for each of 46 drafts): the parsed structures are
+# kept by the path and the file's content, so an edited file is read again; a broken file is
+# never kept, so it raises every time. Callers get a copy of the list.
+_parsed: dict[tuple[str, str], list[LbsStructure]] = {}
+
+
+def clear_lbs_cache() -> None:
+    """Forget the kept structures (tests)."""
+    _parsed.clear()
+
+
 def load_lbs(path: Path | None = None) -> list[LbsStructure]:
     """Load and validate the structures; raises LbsDataError on any broken rule.
 
     With no path, the file comes from `lbs_path()` at call time."""
     path = lbs_path() if path is None else path
+    key = (str(path.resolve()), hashlib.sha256(path.read_bytes()).hexdigest())
+    if key not in _parsed:
+        _parsed[key] = _load(path)
+    return list(_parsed[key])
+
+
+def _load(path: Path) -> list[LbsStructure]:
     raw = _read(path).get("structures")
     if not isinstance(raw, list) or not raw:
         raise LbsDataError(f"{path}: structures must be a non-empty list")
