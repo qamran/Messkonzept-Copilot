@@ -359,3 +359,24 @@ describe('ShowcasePage: no visible title above the tabs', () => {
     expect(h1).toHaveClass('sr-only')
   })
 })
+
+// The user (09.12.2026): "make what it is panel collapsable". Open by default; a button in its
+// header hides and shows its content and says which it does.
+describe('ShowcasePage: "What it is" collapses', () => {
+  it('hides and shows its content from a button in its header', async () => {
+    await renderPage()
+    const what = region(/what it is/i)
+    const toggle = within(what).getByRole('button', { name: /hide/i })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(within(what).getByRole('list', { name: 'The workflow' })).toBeInTheDocument()
+
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveAccessibleName(/show/i)
+    expect(within(what).queryByRole('list', { name: 'The workflow' })).not.toBeInTheDocument()
+    expect(what).not.toHaveTextContent(/German grid operators/)
+
+    await userEvent.click(toggle)
+    expect(within(what).getByRole('list', { name: 'The workflow' })).toBeInTheDocument()
+  })
+})

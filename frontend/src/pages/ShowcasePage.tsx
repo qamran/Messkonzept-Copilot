@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useRef, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 
 import { Panel } from '@/components/ui'
@@ -30,8 +30,8 @@ import {
  */
 export function ShowcasePage() {
   return (
-    <div className="space-y-8">
-      <div className="max-w-prose space-y-3">
+    <div className="space-y-4">
+      <div className="max-w-prose">
         {/* The user (09.12.2026): no case line here; the brief tab names Case 5. */}
         <p className="inline-flex flex-wrap items-center gap-x-2 border border-line border-l-2 border-l-signal bg-card px-3 py-1.5 font-mono text-xs tracking-wide text-ink-2">
           <span className="text-signal-ink">TURING COLLEGE · AI ENGINEERING CAPSTONE</span>
@@ -50,7 +50,7 @@ export function ShowcasePage() {
 function Overview() {
   const count = (status: Status) => FEATURES.filter((f) => f.status === status).length
   return (
-    <Panel label="Overview" bodyClassName="space-y-5 p-4 sm:p-6">
+    <Panel label="Overview" bodyClassName="space-y-4 p-4">
       <p className="max-w-prose text-base leading-relaxed text-ink-2">
         What this capstone built, what it answers in the Turing College brief, and how far each part is: the real eval
         numbers and the gaps included.
@@ -175,10 +175,36 @@ function CardLink({ link, access }: { link: ContentLink; access?: Access }) {
 // --- Sections --------------------------------------------------------------------------------
 
 function WhatItIs() {
+  // The user (09.12.2026): the panel collapses from a button in its header; open by default.
+  const [open, setOpen] = useState(true)
+  const bodyId = useId()
+  const toggle = (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={open ? bodyId : undefined}
+      onClick={() => setOpen((o) => !o)}
+      className="font-mono text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      {open ? 'Hide ▴' : 'Show ▾'}
+    </button>
+  )
   return (
     // The user (09.12.2026): the text gets 70 % of the width, the workflow 30 %.
-    <Panel label="What it is" bodyClassName="grid gap-6 p-4 sm:p-6 lg:grid-cols-[7fr_3fr]">
-      <div className="space-y-3 text-sm leading-relaxed">
+    <Panel
+      label="What it is"
+      right={toggle}
+      bodyClassName={open ? 'grid gap-4 p-4 lg:grid-cols-[7fr_3fr]' : 'hidden'}
+    >
+      {open && <WhatItIsBody id={bodyId} />}
+    </Panel>
+  )
+}
+
+function WhatItIsBody({ id }: { id: string }) {
+  return (
+    <>
+      <div id={id} className="space-y-3 text-sm leading-relaxed">
         <p className="text-foreground">{WHAT_IT_IS.problem}</p>
         <p className="text-ink-2">{WHAT_IT_IS.impact}</p>
         <p className="text-muted-foreground">{WHAT_IT_IS.note}</p>
@@ -197,7 +223,7 @@ function WhatItIs() {
           </li>
         ))}
       </ol>
-    </Panel>
+    </>
   )
 }
 
@@ -367,7 +393,7 @@ function SectionTabs() {
         id={`${base}-panel-${tab}`}
         aria-labelledby={`${base}-tab-${tab}`}
         tabIndex={0}
-        className="pt-4 focus-visible:outline-2 focus-visible:outline-ring"
+        className="pt-3 focus-visible:outline-2 focus-visible:outline-ring"
       >
         <Section />
       </div>
