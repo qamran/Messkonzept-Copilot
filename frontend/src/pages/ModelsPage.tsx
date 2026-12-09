@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
@@ -365,7 +365,11 @@ function RolesPanel({ view, open, setOpen, onSaved }: PanelArgs<RoleEntry>) {
           </thead>
           <tbody className="divide-y divide-line">
             {view.roles.map((r) => (
-              <tr key={r.role}>
+              <Fragment key={r.role}>
+              <tr
+                aria-current={openRole?.role === r.role ? 'true' : undefined}
+                className={openRole?.role === r.role ? 'bg-selected shadow-[inset_2px_0_0_var(--color-signal)]' : undefined}
+              >
                 <td className={`${CELL} max-w-64`}>
                   <span className="font-mono font-medium">{r.role}</span>{' '}
                   {ROLE_NOTES[r.role] && (
@@ -402,25 +406,29 @@ function RolesPanel({ view, open, setOpen, onSaved }: PanelArgs<RoleEntry>) {
                   </div>
                 </td>
               </tr>
+              {openRole?.role === r.role && (
+                <InlineRow key={open?.kind} colSpan={7}>
+                  {open?.kind === 'edit-role' && (
+                    <RoleForm entry={openRole} prices={view.prices} onSaved={onSaved} onCancel={() => setOpen(null)} />
+                  )}
+                  {open?.kind === 'history-role' && (
+                    <History name={openRole.role} load={() => roleHistory(openRole.role)} onClose={() => setOpen(null)} />
+                  )}
+                  {open?.kind === 'reset-role' && (
+                    <ResetForm
+                      name={openRole.role}
+                      send={(reason) => resetRole(openRole.role, reason)}
+                      onSaved={onSaved}
+                      onCancel={() => setOpen(null)}
+                    />
+                  )}
+                </InlineRow>
+              )}
+              </Fragment>
             ))}
           </tbody>
         </table>
       </div>
-      {openRole && open?.kind === 'edit-role' && (
-        <RoleForm key={openRole.role} entry={openRole} prices={view.prices} onSaved={onSaved} onCancel={() => setOpen(null)} />
-      )}
-      {openRole && open?.kind === 'history-role' && (
-        <History key={openRole.role} name={openRole.role} load={() => roleHistory(openRole.role)} onClose={() => setOpen(null)} />
-      )}
-      {openRole && open?.kind === 'reset-role' && (
-        <ResetForm
-          key={openRole.role}
-          name={openRole.role}
-          send={(reason) => resetRole(openRole.role, reason)}
-          onSaved={onSaved}
-          onCancel={() => setOpen(null)}
-        />
-      )}
     </Panel>
   )
 }
@@ -612,6 +620,7 @@ function History(props: { name: string; load: () => Promise<HistoryEntry[]>; onC
   const { name, load } = props
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const headingId = useId()
 
   useEffect(() => {
     let live = true
@@ -626,9 +635,11 @@ function History(props: { name: string; load: () => Promise<HistoryEntry[]>; onC
   }, [name])
 
   return (
-    <div className="space-y-2 border-t border-line p-3">
+    <section aria-labelledby={headingId} className="space-y-2 border-t border-line p-3">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-heading text-base font-semibold">History of {name}</h3>
+        <h3 id={headingId} className="font-heading text-base font-semibold">
+          History of {name}
+        </h3>
         <Button className={SECONDARY} onClick={props.onClose}>
           Close
         </Button>
@@ -655,7 +666,26 @@ function History(props: { name: string; load: () => Promise<HistoryEntry[]>; onC
           ))}
         </ul>
       )}
-    </div>
+    </section>
+  )
+}
+
+// MKC-612 (the user, 09.12.2026): a form opened below the long table was easy to miss, so it opens
+// in a row right under the role it acts on, scrolls into view and takes the focus.
+function InlineRow({ colSpan, children }: { colSpan: number; children: ReactNode }) {
+  const ref = useRef<HTMLTableCellElement>(null)
+  useEffect(() => {
+    const cell = ref.current
+    if (cell == null) return
+    cell.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+    cell.querySelector<HTMLElement>('input, select, textarea, button')?.focus({ preventScroll: true })
+  }, [])
+  return (
+    <tr className="bg-raise shadow-[inset_2px_0_0_var(--color-signal)]">
+      <td ref={ref} colSpan={colSpan} className="p-0">
+        {children}
+      </td>
+    </tr>
   )
 }
 
