@@ -347,3 +347,12 @@ describe('ShowcasePage: source codes are links with their titles', () => {
     expect(intro).toHaveTextContent(/ADR/)
   })
 })
+
+// The user (09.12.2026): the big title above the tabs is not needed; the first tab already says
+// "How it's built". It stays as the page's level-1 heading for screen readers only.
+describe('ShowcasePage: no visible title above the tabs', () => {
+  it("keeps the level-1 heading for screen readers only", async () => {
+    const h1 = await renderPage()
+    expect(h1).toHaveClass('sr-only')
+  })
+})

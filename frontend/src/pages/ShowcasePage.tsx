@@ -38,7 +38,8 @@ export function ShowcasePage() {
           <span aria-hidden="true">·</span>
           <span className="text-foreground">Example case 5: Agent harness for multi-step tasks</span>
         </p>
-        <h1 className="font-heading text-3xl leading-tight font-semibold tracking-tight">How it's built</h1>
+        {/* The user (09.12.2026): no visible title; the first tab says it. Kept for screen readers. */}
+        <h1 className="sr-only">How it's built</h1>
       </div>
       <SectionTabs />
     </div>
