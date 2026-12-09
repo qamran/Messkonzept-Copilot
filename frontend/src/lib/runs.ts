@@ -24,6 +24,26 @@ export type TraceEvent = {
   ok: boolean
   cost_eur: string | null
   at: string
+  /** MKC-618: the item the row belongs to (null: the run's own), its error code and marks. */
+  item_id?: number | null
+  error?: string | null
+  latency_ms?: number | null
+  cached?: boolean
+  refused?: boolean
+}
+
+/** MKC-618: one item of a run, summed up from its run-log rows. */
+export type TraceItem = {
+  item_id: number
+  concept_key: string
+  state: string
+  failure_reason: string | null
+  model_calls: number
+  tool_calls: number
+  failed_calls: number
+  cost_eur: string | null
+  latency_ms: number
+  stop: string | null
 }
 
 export type RunTrace = {
@@ -31,6 +51,7 @@ export type RunTrace = {
   trace_id: string | null
   langfuse_url: string | null
   events: TraceEvent[]
+  items?: TraceItem[]
 }
 
 export type BackupStatus = {
