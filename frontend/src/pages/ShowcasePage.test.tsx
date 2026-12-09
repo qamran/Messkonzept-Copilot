@@ -104,7 +104,6 @@ const STATUS = /^(Live|Partial|Planned)$/
 const TAB_NAMES = [
   "How it's built",
   'The brief',
-  'What it is',
   'Feature map',
   'Course topics',
   'Evaluation criteria',
@@ -114,7 +113,6 @@ const TAB_NAMES = [
 const SECTIONS: (RegExp | null)[] = [
   null,
   /brief/i,
-  /what it is/i,
   /feature map/i,
   /course topics/i,
   /evaluation criteria/i,
@@ -124,7 +122,7 @@ const SECTIONS: (RegExp | null)[] = [
 
 describe('the showcase page (MKC-615)', () => {
   // The user (09.12.2026): every panel is one tab.
-  it('has the sections as eight tabs, each showing its own section', async () => {
+  it('has the sections as seven tabs, each showing its own section', async () => {
     await renderPage()
     const tabs = within(screen.getByRole('tablist')).getAllByRole('tab')
     expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(TAB_NAMES)
@@ -239,11 +237,17 @@ describe('the showcase page (MKC-615)', () => {
 
 // The user (09.12.2026): "Case 5" was on every card. The case is named once, under the title;
 // a card's tag names its brief step by number and name ("Step 3 · Save and resume").
-describe('ShowcasePage: Case 5 named once, at the top', () => {
-  it('says under the title that the project is example case 5', async () => {
-    const h1 = await renderPage()
-    const intro = h1.parentElement as HTMLElement
-    expect(intro).toHaveTextContent(/example case 5: agent harness for multi-step tasks/i)
+describe("ShowcasePage: What it is at the top, no case line", () => {
+  // The user (09.12.2026): the "Example case 5" line goes; "What it is" moves up to the top, above
+  // the tabs, and is no longer a tab. The case stays named in the brief tab's title.
+  it('shows "What it is" above the tabs, with no "Example case 5" line', async () => {
+    await renderPage()
+    const what = region(/what it is/i)
+    const tablist = screen.getByRole('tablist')
+    expect(what.compareDocumentPosition(tablist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('tabpanel')).not.toContainElement(what)
+    expect(document.body).not.toHaveTextContent(/example case 5/i)
+    expect(screen.queryByRole('tab', { name: 'What it is' })).not.toBeInTheDocument()
   })
 
   // The user (09.12.2026): "now everything has word brief". A step card's tag is the step's name
@@ -276,7 +280,7 @@ describe('ShowcasePage: Case 5 named once, at the top', () => {
 })
 
 // The user (09.12.2026): the feature map in one tab, the brief in a second.
-// The user (09.12.2026): the page's panels are eight tabs, in this order; the first is an
+// The user (09.12.2026): the page's panels are seven tabs, in this order; the first is an
 // overview. Only the chosen tab's panel is rendered; `?tab=<key>` opens a tab.
 describe('ShowcasePage: the sections are tabs', () => {
   it('opens on "How it\'s built", an overview with the counts and links to the tabs', async () => {
@@ -305,7 +309,6 @@ describe('ShowcasePage: the sections are tabs', () => {
 
   it.each([
     ['brief', 'The brief'],
-    ['what', 'What it is'],
     ['map', 'Feature map'],
     ['topics', 'Course topics'],
     ['criteria', 'Evaluation criteria'],
