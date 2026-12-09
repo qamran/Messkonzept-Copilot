@@ -176,7 +176,8 @@ function CardLink({ link, access }: { link: ContentLink; access?: Access }) {
 
 function WhatItIs() {
   return (
-    <Panel label="What it is" bodyClassName="grid gap-6 p-4 sm:p-6 lg:grid-cols-2">
+    // The user (09.12.2026): the text gets 70 % of the width, the workflow 30 %.
+    <Panel label="What it is" bodyClassName="grid gap-6 p-4 sm:p-6 lg:grid-cols-[7fr_3fr]">
       <div className="space-y-3 text-sm leading-relaxed">
         <p className="text-foreground">{WHAT_IT_IS.problem}</p>
         <p className="text-ink-2">{WHAT_IT_IS.impact}</p>
