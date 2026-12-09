@@ -1,11 +1,274 @@
+import { Link } from 'react-router'
+
+import { Panel } from '@/components/ui'
+import { cn } from '@/lib/utils'
+import { EvalResults } from '@/pages/showcase/EvalResults'
+import {
+  CASE5_STEPS,
+  CRITERIA,
+  FEATURES,
+  STACK,
+  STACK_SOURCE,
+  TOPICS,
+  WHAT_IT_IS,
+  linkHref,
+  type Access,
+  type Criterion,
+  type Feature,
+  type Link as ContentLink,
+  type Status,
+} from '@/pages/showcase/content'
+
 /**
  * MKC-615 (decision 290): the public showcase page "How it's built" at `/about`, no sign-in and
- * no API call.
+ * no API call. The core is the feature map (the user's reference of 09.12.2026): one card per
+ * feature with its status, what it answers, its sources and a link. Below it the brief, the
+ * course topics, the criteria, the eval results (read from the committed reports) and the stack.
+ * All text comes from `showcase/content.ts`, where each claim names its source.
  */
 export function ShowcasePage() {
   return (
     <div className="space-y-8">
-      <h1 className="font-heading text-3xl leading-tight font-semibold tracking-tight">How it's built</h1>
+      <div className="max-w-prose space-y-3">
+        <h1 className="font-heading text-3xl leading-tight font-semibold tracking-tight">How it's built</h1>
+        <p className="text-base leading-relaxed text-ink-2">
+          What this capstone built, what it answers in the Turing College brief, and how far each part is: the real
+          eval numbers and the gaps included.
+        </p>
+      </div>
+      <WhatItIs />
+      <FeatureMap />
+      <Brief />
+      <CourseTopics />
+      <Criteria />
+      <EvalResults />
+      <TechStack />
     </div>
+  )
+}
+
+// --- Shared bits -----------------------------------------------------------------------------
+
+type Level = Status | Criterion['status']
+
+const LEVELS: Record<Level, { label: string; className: string; mark: 'filled' | 'half' | 'hollow' }> = {
+  live: { label: 'Live', className: 'border-success text-success', mark: 'filled' },
+  done: { label: 'Done', className: 'border-success text-success', mark: 'filled' },
+  partial: { label: 'Partial', className: 'border-signal-edge text-signal-ink', mark: 'half' },
+  planned: { label: 'Planned', className: 'border-control text-muted-foreground', mark: 'hollow' },
+}
+
+/** A status in the shape of the app's status badges: Live/Done green, Partial amber, Planned muted. */
+function LevelBadge({ level }: { level: Level }) {
+  const { label, className, mark } = LEVELS[level]
+  return (
+    <span
+      className={cn(
+        'inline-flex h-6 items-center gap-1.5 border bg-transparent px-2 font-mono text-[11px] font-medium tracking-wider whitespace-nowrap uppercase',
+        className,
+      )}
+    >
+      <svg viewBox="0 0 8 8" width="8" height="8" aria-hidden="true" className="shrink-0">
+        {mark === 'filled' ? (
+          <rect x="0" y="0" width="8" height="8" fill="currentColor" />
+        ) : (
+          <rect x="0.5" y="0.5" width="7" height="7" fill="none" stroke="currentColor" strokeWidth="1" />
+        )}
+        {mark === 'half' && <rect x="0" y="0" width="4" height="8" fill="currentColor" />}
+      </svg>
+      {label}
+    </span>
+  )
+}
+
+function Sources({ source, className }: { source: string[]; className?: string }) {
+  return <p className={cn('font-mono text-xs text-muted-foreground', className)}>{source.join(' · ')}</p>
+}
+
+const ACCESS: Record<Access, string> = { public: 'public', 'signed-in': 'sign-in', admin: 'admin' }
+
+/** "Try it" opens an app route; "See it" a route or a repo doc on GitHub (in a new tab). */
+function CardLink({ link, access }: { link: ContentLink; access?: Access }) {
+  const label = link.kind === 'try' ? 'Try it' : 'See it'
+  const className =
+    'inline-flex items-center gap-1 text-sm font-medium text-signal-ink hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring'
+  const arrow = <span aria-hidden="true">→</span>
+  return (
+    <span className="inline-flex items-center gap-2">
+      {access && access !== 'public' && (
+        <span className="font-mono text-[11px] text-muted-foreground uppercase">{ACCESS[access]}</span>
+      )}
+      {link.to.startsWith('/') ? (
+        <Link to={link.to} className={className}>
+          {label} {arrow}
+        </Link>
+      ) : (
+        <a href={linkHref(link)} target="_blank" rel="noreferrer" className={className}>
+          {label} {arrow}
+        </a>
+      )}
+    </span>
+  )
+}
+
+// --- Sections --------------------------------------------------------------------------------
+
+function WhatItIs() {
+  return (
+    <Panel label="What it is" bodyClassName="grid gap-6 p-4 sm:p-6 lg:grid-cols-2">
+      <div className="space-y-3 text-sm leading-relaxed">
+        <p className="text-foreground">{WHAT_IT_IS.problem}</p>
+        <p className="text-ink-2">{WHAT_IT_IS.impact}</p>
+        <p className="text-muted-foreground">{WHAT_IT_IS.note}</p>
+        <Sources source={WHAT_IT_IS.source} />
+      </div>
+      <ol aria-label="The workflow" className="space-y-2">
+        {WHAT_IT_IS.workflow.map((step, i) => (
+          <li key={step} className="flex items-center gap-3 text-sm">
+            <span
+              aria-hidden="true"
+              className="flex size-6 shrink-0 items-center justify-center border border-control font-mono text-xs text-ink-2 tabular-nums"
+            >
+              {i + 1}
+            </span>
+            {step}
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  )
+}
+
+function FeatureCard({ feature }: { feature: Feature }) {
+  return (
+    <li className="flex flex-col gap-3 border border-line bg-card p-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <LevelBadge level={feature.status} />
+        <span className="font-mono text-xs text-muted-foreground">{feature.tag}</span>
+      </div>
+      <h3 className="text-base font-semibold text-foreground">{feature.title}</h3>
+      <p className="flex-1 text-sm leading-relaxed text-ink-2">{feature.summary}</p>
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-t border-line pt-3">
+        <Sources source={feature.source} />
+        <CardLink link={feature.link} access={feature.access} />
+      </div>
+    </li>
+  )
+}
+
+function FeatureMap() {
+  const count = (status: Status) => FEATURES.filter((f) => f.status === status).length
+  const counters = (
+    <div role="group" aria-label="Feature counts" className="flex flex-wrap gap-x-3 font-mono text-xs text-ink-2">
+      <span>{count('live')} Live</span>
+      <span aria-hidden="true">·</span>
+      <span>{count('partial')} Partial</span>
+      <span aria-hidden="true">·</span>
+      <span>{count('planned')} Planned</span>
+    </div>
+  )
+  return (
+    <Panel label="Feature map" right={counters} bodyClassName="space-y-4 p-4 sm:p-6">
+      <p className="max-w-prose text-sm text-muted-foreground">
+        Live: built and running in the product. Partial: built, but limited or not yet measured live. Planned: not
+        built yet. Each card names its sources: decisions (D), tickets (MKC) and ADRs. Docs open on GitHub.
+      </p>
+      <ul aria-label="Features" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {FEATURES.map((feature) => (
+          <FeatureCard key={feature.title} feature={feature} />
+        ))}
+      </ul>
+    </Panel>
+  )
+}
+
+function Brief() {
+  return (
+    <Panel label="The brief: Case 5, agent harness" bodyClassName="p-4 sm:p-6">
+      <ol className="divide-y divide-line border-y border-line">
+        {CASE5_STEPS.map((step) => (
+          <li key={step.step} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[16rem_minmax(0,1fr)]">
+            <p className="text-sm font-semibold text-foreground">
+              <span className="mr-2 font-mono text-xs text-muted-foreground">Step {step.step}</span>
+              {step.name}
+            </p>
+            <div className="space-y-1">
+              <p className="text-sm text-ink-2">{step.where}</p>
+              <Sources source={step.source} />
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  )
+}
+
+function CourseTopics() {
+  return (
+    <Panel label="Course topics" bodyClassName="grid gap-4 p-4 sm:p-6 md:grid-cols-2 xl:grid-cols-3">
+      {TOPICS.map((topic) => (
+        <div key={topic.name} className="flex flex-col gap-2 border border-line p-4">
+          <h3 className="text-base font-semibold text-foreground">{topic.name}</h3>
+          <p className="flex-1 text-sm leading-relaxed text-ink-2">{topic.what}</p>
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-t border-line pt-3">
+            <Sources source={topic.source} />
+            <CardLink link={topic.link} />
+          </div>
+        </div>
+      ))}
+    </Panel>
+  )
+}
+
+function Criteria() {
+  return (
+    <Panel label="Evaluation criteria" bodyClassName="overflow-x-auto p-0">
+      <table aria-label="Evaluation criteria" className="w-full border-collapse text-sm">
+        <thead>
+          <tr className="border-b border-line text-left font-mono text-xs text-muted-foreground">
+            <th className="px-4 py-2 text-right font-medium">Weight</th>
+            <th className="px-4 py-2 font-medium">Criterion</th>
+            <th className="px-4 py-2 font-medium">Status</th>
+            <th className="px-4 py-2 font-medium">Evidence</th>
+          </tr>
+        </thead>
+        <tbody>
+          {CRITERIA.map((criterion) => (
+            <tr key={criterion.name} className="border-b border-line align-top last:border-b-0">
+              <td className="px-4 py-3 text-right font-mono tabular-nums">{criterion.weight}%</td>
+              <td className="px-4 py-3 font-medium text-foreground">{criterion.name}</td>
+              <td className="px-4 py-3">
+                <LevelBadge level={criterion.status} />
+              </td>
+              <td className="space-y-1 px-4 py-3">
+                <p className="text-ink-2">{criterion.evidence}</p>
+                <Sources source={criterion.source} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Panel>
+  )
+}
+
+function TechStack() {
+  return (
+    <Panel
+      label="Tech stack"
+      right={<Sources source={STACK_SOURCE} />}
+      bodyClassName="grid gap-6 p-4 sm:grid-cols-2 sm:p-6 xl:grid-cols-3"
+    >
+      {STACK.map((group) => (
+        <div key={group.name} className="space-y-2">
+          <h3 className="font-mono text-xs font-medium tracking-wider text-ink-2 uppercase">{group.name}</h3>
+          <ul className="space-y-1 text-sm text-foreground">
+            {group.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </Panel>
   )
 }
