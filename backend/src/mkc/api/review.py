@@ -35,11 +35,12 @@ import threading
 from collections import OrderedDict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
@@ -52,12 +53,13 @@ from mkc.db.models import (
     Draft,
     GoldItem,
     Item,
-    ModelSetting,
     SourceDocument,
 )
 from mkc.db.session import get_engine
 from mkc.decision.client import DecisionClient
+from mkc.decision.llm import PROMPT_ID as DECIDE_PROMPT
 from mkc.decision.llm import ROLE as DECIDE_ROLE
+from mkc.decision.thresholds import bands_for
 from mkc.decision.wiring import guard_extracted_text, review_priority
 from mkc.extraction.draft import MesskonzeptDraft
 from mkc.extraction.fetch import SourceDocument as FetchedDocument
@@ -84,6 +86,8 @@ from mkc.harness.drafts import Decision, DecisionRefused, body_hash, decide_draf
 from mkc.harness.states import ItemState
 from mkc.harness.storage import FileBlobStore, storage_from_settings
 from mkc.harness.tools import ToolEnv
+from mkc.models.config import DEFAULT_MODELS_FILE, load_models_config
+from mkc.models.settings import SettingsStore, resolve_prompt, resolve_role
 from mkc.models.types import ModelError
 
 log = logging.getLogger("mkc.review")
@@ -190,22 +194,24 @@ def _region_text(pdf: bytes, task: dict[str, Any]) -> str:
 
 class StoredChecks:
     """MKC-617, decision 293: the review queue's decision checks, computed once and stored in
-    `decision_check`. The key is the sha256 of the check's kind, `tag` (the decision backend
-    and the `decide` role's latest model setting) and its exact input, so an edited draft or a
-    new model is checked again. Only answers are stored, never a failed check."""
+    `decision_check`. The key is the sha256 of the check's kind, `tag` (what answers the
+    check: `decide_tag`) and its exact input, so an edited draft, another `decide` model or
+    prompt, or changed bands are checked again (MKC-621). Only answers are stored, never a
+    failed check."""
 
     def __init__(self, sessions: sessionmaker[Session], tag: str) -> None:
         self._sessions = sessions
         self._tag = tag
 
     @classmethod
-    def for_queue(cls, sessions: sessionmaker[Session], session: Session) -> "StoredChecks":
-        latest = session.scalar(
-            select(func.max(ModelSetting.id)).where(
-                ModelSetting.kind == "role", ModelSetting.key == DECIDE_ROLE
-            )
-        )
-        return cls(sessions, f"{get_settings().decision_backend}|decide:{latest or 'file'}")
+    def for_queue(cls, sessions: sessionmaker[Session]) -> "StoredChecks | None":
+        """The queue's store, or None (every check asked, nothing kept) when the setup that
+        answers the checks cannot be read."""
+        try:
+            return cls(sessions, decide_tag(get_settings(), SettingsStore(sessions)))
+        except (ModelError, KeyError, OSError, ValueError) as error:
+            log.warning("decision check key unavailable: %s", type(error).__name__)
+            return None
 
     def key(self, kind: str, text: str) -> str:
         return hashlib.sha256(f"{kind}\n{self._tag}\n{text}".encode()).hexdigest()
@@ -222,6 +228,33 @@ class StoredChecks:
                 .values(key=key, kind=kind, result=result)
                 .on_conflict_do_nothing()
             )
+
+
+def decide_tag(settings: Settings, overrides: SettingsStore) -> str:
+    """MKC-621: what answers a decision check, as the next call resolves it. `llm`: the
+    `decide` role's provider and model (the newest stored setting, else `models.yaml`), the
+    `decide` prompt as sent (its version and a hash of its text) and the bands pinned for
+    that model; `jev`: the decision model and its bands."""
+    if settings.decision_backend == "jev":
+        model_id = settings.decision_model
+        prompt = "none"
+    else:
+        path = Path(settings.models_file) if settings.models_file else DEFAULT_MODELS_FILE
+        role = resolve_role(
+            load_models_config(path), DECIDE_ROLE, overrides.latest("role", DECIDE_ROLE)
+        )
+        model_id = f"{role.provider}:{role.model}"
+        sent = resolve_prompt(DECIDE_PROMPT, overrides.latest("prompt", DECIDE_PROMPT))
+        prompt = f"{sent.version}:{hashlib.sha256(sent.text.encode()).hexdigest()}"
+    bands = {name: [b.low, b.high] for name, b in sorted(bands_for(model_id).items())}
+    return "|".join(
+        [
+            settings.decision_backend,
+            f"decide:{model_id}",
+            f"prompt:{prompt}",
+            f"bands:{json.dumps(bands, sort_keys=True)}",
+        ]
+    )
 
 
 def _decision_checks(
@@ -338,8 +371,8 @@ def queue(_admin: Admin, store: Store, decisions: Decisions) -> list[dict[str, A
         ).all()
         # MKC-617: each entry links the operator's PDF, as the catalogue does (decision 286 (8)).
         links = source_links(session, {draft.document_hash for draft, _ in rows})
-        stored = StoredChecks.for_queue(sessions, session)
         session.expunge_all()
+    stored = StoredChecks.for_queue(sessions)
     entries = [
         {
             **_entry(ops, decisions, draft, item, stored),
