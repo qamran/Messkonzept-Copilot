@@ -1,4 +1,5 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
@@ -33,6 +34,10 @@ import {
 // shown in full, its fixed parts (the data rules, the reply schema) marked and not editable.
 // The eval judges and the E6 candidates are read-only; the spend so far is shown against the
 // budget. Direction B: panels, hairline tables, the amber primary action.
+// MKC-612.1 (issue #613, decision 289): Spend stays above three tabs (Roles, Prompts, Judges
+// and E6), each with its count; only the selected tab's panel renders. The tab is kept in the
+// URL as `?tab=` (Roles, the default, is not written; a change replaces the history entry).
+// WAI-ARIA tabs pattern: roving tabindex, Left/Right (wrapping), Home and End.
 
 const PRIMARY =
   'h-8 rounded-[2px] border-signal-edge bg-signal px-3 font-semibold text-on-signal hover:bg-signal-hover max-sm:h-11'
@@ -48,11 +53,39 @@ type Open =
   | { kind: 'edit-prompt' | 'history-prompt' | 'reset-prompt'; key: string }
   | null
 
+const TABS = [
+  { key: 'roles', label: 'Roles' },
+  { key: 'prompts', label: 'Prompts' },
+  { key: 'judges', label: 'Judges and E6' },
+] as const
+
+type TabKey = (typeof TABS)[number]['key']
+
+/** The tab a `?tab=` value names; no value or an unknown one opens Roles. */
+function tabFrom(value: string | null): TabKey {
+  return TABS.find((t) => t.key === value)?.key ?? 'roles'
+}
+
 export function ModelsPage() {
   const [view, setView] = useState<ModelsView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<Open>(null)
   const [attempt, setAttempt] = useState(0)
+  const [params, setParams] = useSearchParams()
+  const tab = tabFrom(params.get('tab'))
+
+  function selectTab(next: TabKey) {
+    setOpen(null)
+    setParams(
+      (current) => {
+        const updated = new URLSearchParams(current)
+        if (next === 'roles') updated.delete('tab')
+        else updated.set('tab', next)
+        return updated
+      },
+      { replace: true },
+    )
+  }
 
   useEffect(() => {
     let live = true
@@ -96,15 +129,84 @@ export function ModelsPage() {
       {view != null && (
         <>
           <SpendPanel view={view} />
-          <RolesPanel view={view} open={open} setOpen={setOpen} onSaved={putRole} />
-          <PromptsPanel view={view} open={open} setOpen={setOpen} onSaved={putPrompt} />
-          <div className="flex flex-wrap gap-4">
-            <JudgesPanel view={view} />
-            <CandidatesPanel view={view} />
-          </div>
+          <ModelTabs view={view} tab={tab} onSelect={selectTab}>
+            {tab === 'roles' && <RolesPanel view={view} open={open} setOpen={setOpen} onSaved={putRole} />}
+            {tab === 'prompts' && <PromptsPanel view={view} open={open} setOpen={setOpen} onSaved={putPrompt} />}
+            {tab === 'judges' && (
+              <div className="flex flex-wrap gap-4">
+                <JudgesPanel view={view} />
+                <CandidatesPanel view={view} />
+              </div>
+            )}
+          </ModelTabs>
         </>
       )}
     </section>
+  )
+}
+
+function tabCount(view: ModelsView, key: TabKey): number {
+  if (key === 'roles') return view.roles.length
+  if (key === 'prompts') return view.prompts.length
+  return view.judges.length + view.e6_candidates.length
+}
+
+/** The tablist (each tab with its count) and the one panel of the selected tab. */
+function ModelTabs(props: { view: ModelsView; tab: TabKey; onSelect: (tab: TabKey) => void; children: ReactNode }) {
+  const { view, tab, onSelect } = props
+  const base = useId()
+  const refs = useRef<Partial<Record<TabKey, HTMLButtonElement | null>>>({})
+  const tabId = (key: TabKey) => `${base}-tab-${key}`
+  const panelId = (key: TabKey) => `${base}-panel-${key}`
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const at = TABS.findIndex((t) => t.key === tab)
+    const moves: Record<string, number> = {
+      ArrowRight: (at + 1) % TABS.length,
+      ArrowLeft: (at - 1 + TABS.length) % TABS.length,
+      Home: 0,
+      End: TABS.length - 1,
+    }
+    const to = moves[event.key]
+    if (to === undefined) return
+    event.preventDefault()
+    const next = TABS[to].key
+    onSelect(next)
+    refs.current[next]?.focus()
+  }
+
+  return (
+    <div>
+      <div role="tablist" aria-label="Models and prompts" onKeyDown={onKeyDown} className="flex gap-5 border-b border-line">
+        {TABS.map((t) => {
+          const selected = t.key === tab
+          return (
+            <button
+              key={t.key}
+              ref={(el) => {
+                refs.current[t.key] = el
+              }}
+              type="button"
+              role="tab"
+              id={tabId(t.key)}
+              aria-selected={selected}
+              aria-controls={selected ? panelId(t.key) : undefined}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => onSelect(t.key)}
+              className={`-mb-px border-b-2 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring max-sm:min-h-11 ${
+                selected ? 'border-signal-edge font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {t.label}{' '}
+              <span className="ml-1 font-mono text-xs text-ink-2 tabular-nums">{tabCount(view, t.key)}</span>
+            </button>
+          )
+        })}
+      </div>
+      <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)} tabIndex={0} className="space-y-4 pt-4 focus-visible:outline-2 focus-visible:outline-ring">
+        {props.children}
+      </div>
+    </div>
   )
 }
 

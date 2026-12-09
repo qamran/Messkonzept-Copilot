@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentType } from 'react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ToastProvider } from '@/components/ui/toast-provider'
@@ -63,13 +64,17 @@ function serve(route: Route = () => undefined): Call[] {
   return calls
 }
 
-async function show(route?: Route): Promise<Call[]> {
+// MKC-612: the page reads its tab (and the selected prompt) from the URL, so it renders in a
+// router; the prompt and judge tests open their tab by URL.
+async function show(route?: Route, url = '/admin/models'): Promise<Call[]> {
   const calls = serve(route)
   const Page = await page()
   render(
-    <ToastProvider>
-      <Page />
-    </ToastProvider>,
+    <MemoryRouter initialEntries={[url]}>
+      <ToastProvider>
+        <Page />
+      </ToastProvider>
+    </MemoryRouter>,
   )
   await screen.findByRole('heading', { level: 1, name: 'Models and prompts' })
   return calls
@@ -103,7 +108,7 @@ describe('ModelsPage: what an admin sees (MKC-595.14, criterion 1)', () => {
   })
 
   it('shows each prompt in full with its fixed and editable parts marked', async () => {
-    await show()
+    await show(undefined, '/admin/models?tab=prompts')
 
     const prompts = screen.getByRole('region', { name: 'Prompts' })
     const askWhy = within(prompts).getByRole('region', { name: /ask_why/ })
@@ -117,7 +122,7 @@ describe('ModelsPage: what an admin sees (MKC-595.14, criterion 1)', () => {
   })
 
   it('shows the eval judges and the E6 candidates', async () => {
-    await show()
+    await show(undefined, '/admin/models?tab=judges')
 
     const judges = screen.getByRole('region', { name: 'Eval judges' })
     expect(judges).toHaveTextContent('e7_judge')
@@ -268,6 +273,7 @@ describe('ModelsPage: changing a prompt (criteria 2 and 3)', () => {
       init?.method === 'PUT' && path === '/api/admin/models/prompts/ask_why'
         ? Response.json({ ...MODELS_VIEW.prompts[0], version: 'ask_why.db3' })
         : undefined,
+      '/admin/models?tab=prompts',
     )
     const user = userEvent.setup()
 
