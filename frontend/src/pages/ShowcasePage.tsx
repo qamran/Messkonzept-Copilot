@@ -30,6 +30,12 @@ export function ShowcasePage() {
   return (
     <div className="space-y-8">
       <div className="max-w-prose space-y-3">
+        {/* The user (09.12.2026): the case is named once, here, not on every card. */}
+        <p className="inline-flex flex-wrap items-center gap-x-2 border border-line border-l-2 border-l-signal bg-card px-3 py-1.5 font-mono text-xs tracking-wide text-ink-2">
+          <span className="text-signal-ink">TURING COLLEGE · AI ENGINEERING CAPSTONE</span>
+          <span aria-hidden="true">·</span>
+          <span className="text-foreground">Example case 5: Agent harness for multi-step tasks</span>
+        </p>
         <h1 className="font-heading text-3xl leading-tight font-semibold tracking-tight">How it's built</h1>
         <p className="text-base leading-relaxed text-ink-2">
           What this capstone built, what it answers in the Turing College brief, and how far each part is: the real
@@ -171,7 +177,8 @@ function FeatureMap() {
     <Panel label="Feature map" right={counters} bodyClassName="space-y-4 p-4 sm:p-6">
       <p className="max-w-prose text-sm text-muted-foreground">
         Live: built and running in the product. Partial: built, but limited or not yet measured live. Planned: not
-        built yet. Each card names its sources: decisions (D), tickets (MKC) and ADRs. Docs open on GitHub.
+        built yet. "Step 1" to "Step 5" are the brief's five steps (below). Each card names its sources: decisions
+        (D), tickets (MKC) and ADRs. Docs open on GitHub.
       </p>
       <ul aria-label="Features" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {FEATURES.map((feature) => (

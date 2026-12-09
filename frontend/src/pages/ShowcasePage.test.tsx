@@ -206,3 +206,19 @@ describe('the showcase page (MKC-615)', () => {
     }
   })
 })
+
+// The user (09.12.2026): "Case 5" was on every card. The case is named once, under the title;
+// a card's tag names its brief step by number and name ("Step 3 · Save and resume").
+describe('ShowcasePage: Case 5 named once, at the top', () => {
+  it('says under the title that the project is example case 5', async () => {
+    const h1 = await renderPage()
+    const intro = h1.parentElement as HTMLElement
+    expect(intro).toHaveTextContent(/example case 5: agent harness for multi-step tasks/i)
+  })
+
+  it('has no "Case 5" on any feature card; step cards name their step', async () => {
+    await renderPage()
+    for (const card of cards()) expect(card).not.toHaveTextContent(/case 5/i)
+    expect(cards().some((card) => /Step 3 · Save and resume/.test(card.textContent ?? ''))).toBe(true)
+  })
+})

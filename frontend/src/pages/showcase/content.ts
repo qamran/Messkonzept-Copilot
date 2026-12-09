@@ -19,7 +19,7 @@ export type Feature = {
   /** One line on what it does in this project. */
   summary: string
   status: Status
-  /** What the card answers: "Case 5 step <1-5>", "Course topic" or "Criterion <1-8>". */
+  /** What the card answers: "Step <1-5> · <name>" (a step of the brief), "Course topic" or "Criterion <1-8>". */
   tag: string
   source: string[]
   link: Link
@@ -69,7 +69,7 @@ export const WHAT_IT_IS = {
   ],
   impact:
     'The approved catalogue answers "which Messkonzept fits this site?" with the operator\'s own page as the source, and marks every LBS code the operator did not print as inferred.',
-  note: 'A Turing College AI Engineering capstone (Case 5: an agent harness). All sites are synthetic; the company is fictional (Stadtwerke Musterstadt Messtechnik GmbH).',
+  note: 'All sites are synthetic; the company is fictional (Stadtwerke Musterstadt Messtechnik GmbH).',
   source: ['README.md', 'AE.CAP_afa.md', DESIGN],
 }
 
@@ -121,7 +121,7 @@ export const FEATURES: Feature[] = [
     summary:
       'Fetches an operator PDF from an allow-listed URL, splits it into concepts and drafts a record for each: text and tables by code, the meter diagram by a vision model.',
     status: 'live',
-    tag: 'Case 5 step 1',
+    tag: 'Step 1 · Workflow',
     source: ['MKC-21', 'MKC-22', 'MKC-23', 'MKC-26'],
     link: { kind: 'try', to: '/runs' },
     access: 'admin',
@@ -131,7 +131,7 @@ export const FEATURES: Feature[] = [
     summary:
       'Code checks each draft against the page: diagram labels, printed LBS codes, the topology. Where the operator prints no code, candidates are inferred and marked inferred.',
     status: 'live',
-    tag: 'Case 5 step 1',
+    tag: 'Step 1 · Workflow',
     source: ['MKC-28', 'D93', 'D94'],
     link: { kind: 'see', to: DESIGN },
   },
@@ -140,7 +140,7 @@ export const FEATURES: Feature[] = [
     summary:
       'One model-driven loop per item, inside a code-driven queue. LangChain does the plumbing; the loop and all control logic are our own.',
     status: 'live',
-    tag: 'Case 5 step 2',
+    tag: 'Step 2 · Execution loop',
     source: ['ADR 001', 'MKC-15', 'D54'],
     link: { kind: 'see', to: ADR_001 },
   },
@@ -149,7 +149,7 @@ export const FEATURES: Feature[] = [
     summary:
       'Each turn is saved in Postgres. A stopped run resumes after its last saved turn, and saving a draft twice changes nothing.',
     status: 'live',
-    tag: 'Case 5 step 3',
+    tag: 'Step 3 · Save and resume',
     source: ['MKC-16', 'MKC-17', 'D56', 'D57'],
     link: { kind: 'try', to: '/runs' },
     access: 'admin',
@@ -159,7 +159,7 @@ export const FEATURES: Feature[] = [
     summary:
       'Tools are fixed at start-up and allowed per context; arguments are validated. Fetching, committing and enqueueing approvals are harness code, never model tools.',
     status: 'live',
-    tag: 'Case 5 step 4',
+    tag: 'Step 4 · Control execution',
     source: ['MKC-14', 'D53'],
     link: { kind: 'see', to: ADR_001 },
   },
@@ -168,7 +168,7 @@ export const FEATURES: Feature[] = [
     summary:
       'Limits on steps, wall time, cost in EUR and retries, each with its own stop reason; backoff on timeouts and rate limits; at most 8 tool calls per model reply.',
     status: 'live',
-    tag: 'Case 5 step 4',
+    tag: 'Step 4 · Control execution',
     source: ['MKC-18', 'D58', 'D158'],
     link: { kind: 'see', to: RUNBOOK },
   },
@@ -177,7 +177,7 @@ export const FEATURES: Feature[] = [
     summary:
       'A person approves, edits or rejects each draft beside the rendered PDF region. Nothing enters the catalogue without approval.',
     status: 'live',
-    tag: 'Case 5 step 4',
+    tag: 'Step 4 · Control execution',
     source: ['MKC-29', 'MKC-30', 'D99'],
     link: { kind: 'try', to: '/review' },
     access: 'admin',
@@ -187,7 +187,7 @@ export const FEATURES: Feature[] = [
     summary:
       'Every model call, tool call and stop is a run log row and a Langfuse observation, with tokens, cost and latency. The Runs page shows each run as a trace.',
     status: 'live',
-    tag: 'Case 5 step 5',
+    tag: 'Step 5 · Record and evaluate',
     source: ['MKC-19', 'MKC-40', 'D59', 'D115'],
     link: { kind: 'try', to: '/runs' },
     access: 'admin',
@@ -197,7 +197,7 @@ export const FEATURES: Feature[] = [
     summary:
       'The same items run with and without checkpoints, under injected kills, timeouts and bad replies. The committed report used a scripted fake model; the live run is still to come.',
     status: 'partial',
-    tag: 'Case 5 step 5',
+    tag: 'Step 5 · Record and evaluate',
     source: ['MKC-20', 'MKC-32', 'D60', 'D145'],
     link: { kind: 'try', to: '/eval/reports' },
     access: 'admin',

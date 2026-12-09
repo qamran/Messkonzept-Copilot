@@ -66,7 +66,8 @@ describe('showcase content (MKC-615)', () => {
       expect(feature.title.trim(), 'title').not.toBe('')
       expect(feature.summary.trim(), `${owner}: summary`).not.toBe('')
       expect(['live', 'partial', 'planned']).toContain(feature.status)
-      expect(feature.tag).toMatch(/^(Case 5 step [1-5]|Course topic|Criterion [1-8])$/)
+      // The user (09.12.2026): "Case 5" is said once on the page, so a step tag is "Step <n> · <name>".
+      expect(feature.tag).toMatch(/^(Step [1-5] · .+|Course topic|Criterion [1-8])$/)
       checkSources(owner, feature.source)
       checkLink(owner, feature.link)
     }
@@ -76,8 +77,8 @@ describe('showcase content (MKC-615)', () => {
   it('covers each of the five Case 5 steps with a feature', () => {
     for (const step of [1, 2, 3, 4, 5]) {
       expect(
-        FEATURES.some((f) => f.tag === `Case 5 step ${step}`),
-        `a feature answers Case 5 step ${step}`,
+        FEATURES.some((f) => f.tag.startsWith(`Step ${step} · `)),
+        `a feature answers brief step ${step}`,
       ).toBe(true)
     }
   })
