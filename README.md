@@ -8,6 +8,7 @@ Messkonzept-Copilot reads grid operators' Messkonzept PDFs and turns them into s
 
 The code is pushed to two repos: [qamran/Messkonzept-Copilot](https://github.com/qamran/Messkonzept-Copilot) (home) and the Turing College submission repo, which has the same code. Tickets exist only in the home repo.
 
+- **How it's built** (public showcase page `/about`: the brief, every feature with its status and sources, the criteria, the eval results and the gaps): [https://messkonzept-copilot.vercel.app/about](https://messkonzept-copilot.vercel.app/about)
 - **Public demo** (no sign-in, no model call): [https://messkonzept-copilot.vercel.app/demo](https://messkonzept-copilot.vercel.app/demo)
 - **Board** (ticket status): [https://github.com/users/qamran/projects/1](https://github.com/users/qamran/projects/1)
 - **Tickets** (`MKC-<n>`, issue number = key): [https://github.com/qamran/Messkonzept-Copilot/issues](https://github.com/qamran/Messkonzept-Copilot/issues)
