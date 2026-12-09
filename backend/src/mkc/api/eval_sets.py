@@ -17,6 +17,8 @@ a null line that holds a comment is refused rather than cut.
   422 for a value that is not a label of the set or an answer that would leave the set
   failing `check_set` (the file is unchanged).
 - `GET /api/eval/answers`: the answers given, oldest first, read from the set files.
+- `GET /api/eval/sets` (MKC-616): each set summed up (items, derived, drafted, answered,
+  open), so the form can say why it has nothing to ask.
 
 The directory is `MKC_EVAL_SETS_DIR` (empty: the repo's `eval/`). Where it is missing, as in
 the image, every route answers 503 "not available here". 401 without a token, 403 without
@@ -184,6 +186,26 @@ def _open_items(folder: Path) -> list[dict[str, Any]]:
                 }
             )
     return listed
+
+
+def _summary(folder: Path) -> list[dict[str, Any]]:
+    """Per set: its items, how many are derived, drafted and answered, and how many are open
+    (its disagreements, what the form asks)."""
+    rows: list[dict[str, Any]] = []
+    for name in SET_NAMES:
+        _raw, labelled = _read(folder, name)
+        items = labelled.items
+        rows.append(
+            {
+                "set": name,
+                "items": len(items),
+                "derived": sum(item.origin == "derived" for item in items),
+                "drafted": sum(item.origin == "drafted" for item in items),
+                "answered": sum(item.verified is not None for item in items),
+                "open": len(disagreements(labelled)),
+            }
+        )
+    return rows
 
 
 def _etag(value: str | None) -> str | None:
@@ -411,6 +433,11 @@ def build_router(settings: Settings) -> APIRouter:
             )
         with _write_lock:
             return _write_answer(folder, set_name, item_id, seen, answer, clock())
+
+    @router.get("/sets")
+    def list_sets(_admin: Admin) -> list[dict[str, Any]]:
+        """MKC-616: each set summed up, so an empty form says why (nothing to answer)."""
+        return _summary(_sets_dir(settings))
 
     @router.get("/answers")
     def list_answers(_admin: Admin) -> list[dict[str, Any]]:

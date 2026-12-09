@@ -64,3 +64,16 @@ export async function saveAnswer(item: Disagreement, verified: Label, openedAt: 
   if (!response.ok) throw new EvalSetsError(response.status, await detail(response))
   return (await response.json()) as Answered
 }
+
+/** MKC-616: one set summed up (`GET /api/eval/sets`). */
+export type SetSummary = { set: string; items: number; derived: number; drafted: number; answered: number; open: number }
+
+/** The sets summed up, or null when that can't be read (the form works without it). */
+export async function loadSetSummary(): Promise<SetSummary[] | null> {
+  try {
+    const response = await apiFetch('/api/eval/sets')
+    return response.ok ? ((await response.json()) as SetSummary[]) : null
+  } catch {
+    return null
+  }
+}
