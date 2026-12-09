@@ -124,12 +124,18 @@ export function ModelsPage() {
   }
 
   return (
-    <section className="space-y-4">
-      <h1 className="font-heading text-2xl font-semibold">Models and prompts</h1>
-      <p className="max-w-3xl text-sm text-ink-2">
-        The model and the prompt each paid call uses. A change is a new version with a reason; the files stay the
-        defaults, and "Reset to default" goes back to them. The data rules of each prompt are fixed.
-      </p>
+    <section className="space-y-3">
+      {/* MKC-612 (the user, 09.12.2026): one compact header row, so the tabs get the page. */}
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div className="min-w-0">
+          <h1 className="font-heading text-xl font-semibold">Models and prompts</h1>
+          <p className="max-w-3xl text-xs text-muted-foreground">
+            The model and the prompt each paid call uses. A change is a new version with a reason; "Reset to default"
+            goes back to the files. The data rules of each prompt are fixed.
+          </p>
+        </div>
+        {view != null && <SpendPanel view={view} />}
+      </header>
       {error != null && view == null && (
         <StateBlock
           state="error"
@@ -144,7 +150,6 @@ export function ModelsPage() {
       {error == null && view == null && <StateBlock state="loading" what="models and prompts" />}
       {view != null && (
         <>
-          <SpendPanel view={view} />
           <ModelTabs view={view} tab={tab} onSelect={selectTab}>
             {tab === 'roles' && <RolesPanel view={view} open={open} setOpen={setOpen} onSaved={putRole} />}
             {tab === 'prompts' && (
@@ -256,20 +261,31 @@ function VersionTag({ version }: { version: string }) {
 function SpendPanel({ view }: { view: ModelsView }) {
   const { spend } = view
   const share = Number(spend.budget_eur) > 0 ? Math.min(1, Number(spend.total_eur) / Number(spend.budget_eur)) : 0
+  const over = Number(spend.total_eur) > Number(spend.budget_eur)
+  // MKC-612 (the user, 09.12.2026): a compact strip in the header row instead of a full panel.
   return (
-    <Panel label="Spend">
-      <p className="text-sm">
-        <span className="font-mono text-lg font-semibold tabular-nums">EUR {money(spend.total_eur)}</span> so far of a
-        budget of <span className="font-mono tabular-nums">EUR {money(spend.budget_eur)}</span>
-      </p>
-      <div aria-hidden="true" className="mt-2 h-1.5 max-w-md bg-raise">
-        <div className="h-full bg-signal" style={{ width: `${(share * 100).toFixed(1)}%` }} />
-      </div>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Runs EUR {money(spend.runs_eur, 4)} (billed model calls, never replays) · evals EUR {money(spend.evals_eur, 4)}
+    <section
+      aria-label="Spend"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 border border-line border-t-2 border-t-signal bg-card px-3 py-1.5 text-sm"
+    >
+      <span className="font-mono text-xs tracking-wider text-ink-2">SPEND</span>
+      <span>
+        <span className="font-mono font-semibold tabular-nums">EUR {money(spend.total_eur)}</span>{' '}
+        <span className="text-muted-foreground">
+          of <span className="font-mono tabular-nums">EUR {money(spend.budget_eur)}</span>
+        </span>
+      </span>
+      <span aria-hidden="true" className="h-1.5 w-28 bg-raise">
+        <span
+          className={`block h-full ${over ? 'bg-destructive' : 'bg-signal'}`}
+          style={{ width: `${(share * 100).toFixed(1)}%` }}
+        />
+      </span>
+      <span className="text-xs text-muted-foreground">
+        runs {money(spend.runs_eur, 2)} · evals {money(spend.evals_eur, 2)}
         {spend.evals_note ? ` (${spend.evals_note})` : ''}
-      </p>
-    </Panel>
+      </span>
+    </section>
   )
 }
 
