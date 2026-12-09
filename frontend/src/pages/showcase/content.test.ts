@@ -87,6 +87,15 @@ describe('showcase content (MKC-615)', () => {
     }
   })
 
+  // The user (09.12.2026): "why are the lookups not same". A brief step's sources are those of the
+  // cards that answer it, in card order, each once; never a separate hand-written list.
+  it("gives each brief step exactly the sources of the cards that answer it", () => {
+    for (const step of CASE5_STEPS) {
+      const fromCards = [...new Set(FEATURES.filter((f) => f.tag === step.name).flatMap((f) => f.source))]
+      expect(step.source, `brief step ${step.step}`).toEqual(fromCards)
+    }
+  })
+
   // The user (09.12.2026): "Step 1 · Workflow" did not say what it meant. A step uses the brief's
   // own name, and each step carries the brief's sentence (AE.CAP_afa.md).
   it("names each step as the brief does and carries the brief's sentence", () => {
