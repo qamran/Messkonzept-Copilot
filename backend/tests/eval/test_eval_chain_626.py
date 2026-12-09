@@ -107,3 +107,30 @@ def test_chain_goes_on_after_a_failed_step_and_exits_with_the_highest_code(
 def test_chain_refuses_a_step_that_is_not_a_list(tmp_path: Path) -> None:
     result = runner.invoke(app, ["eval", "chain", "--step", '"e6"'])
     assert result.exit_code == 2, result.output
+
+
+def test_chain_gives_its_out_to_the_steps_without_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The eval Job appends `--out /tmp/reports` to `mkc eval <args>`: `chain` takes it and
+    gives it to each step that names none (not `e6-calibration`, whose `--out` is a file)."""
+    seen: list[list[str]] = []
+
+    import mkc.cli as cli
+
+    real = cli.eval_app
+
+    def spy(args: list[str], standalone_mode: bool = True) -> Any:
+        seen.append(list(args))
+        return 0
+
+    monkeypatch.setattr(cli, "eval_app", spy)
+    steps = [["e6", "--max-eur", "1"], ["e6-judge", "--out", "/own"], ["e6-calibration", "--x"]]
+    args = ["chain"] + [a for s in steps for a in ("--step", json.dumps(s))] + ["--out", "/r"]
+    result = runner.invoke(real, args)
+    assert result.exit_code == 0, result.output
+    assert seen == [
+        ["e6", "--max-eur", "1", "--out", "/r"],
+        ["e6-judge", "--out", "/own"],
+        ["e6-calibration", "--x"],
+    ]
