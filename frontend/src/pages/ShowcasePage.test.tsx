@@ -219,6 +219,21 @@ describe('ShowcasePage: Case 5 named once, at the top', () => {
   it('has no "Case 5" on any feature card; step cards name their step', async () => {
     await renderPage()
     for (const card of cards()) expect(card).not.toHaveTextContent(/case 5/i)
-    expect(cards().some((card) => /Step 3 · Save and resume/.test(card.textContent ?? ''))).toBe(true)
+    expect(cards().some((card) => /Brief step 3 · Save progress and resume/.test(card.textContent ?? ''))).toBe(true)
+  })
+
+  // The user (09.12.2026): "what is meant by Step 1 · Workflow". The tag links to its step in
+  // "The brief", carries the brief's sentence as a hint, and the brief section quotes it.
+  it("links a step tag to its step in the brief, with the brief's sentence as a hint", async () => {
+    await renderPage()
+    const card = cards().find((c) => /Brief step 3 ·/.test(c.textContent ?? '')) as HTMLElement
+    const tag = within(card).getByRole('link', { name: /brief step 3 · save progress and resume/i })
+    expect(tag).toHaveAttribute('href', '#brief-step-3')
+    expect(tag).toHaveAttribute('title', expect.stringMatching(/save completed steps, tool results, and pending work/i))
+
+    const brief = region(/brief/i)
+    const target = brief.querySelector('#brief-step-3') as HTMLElement
+    expect(target, 'the brief has an element with id brief-step-3').not.toBeNull()
+    expect(target).toHaveTextContent(/save completed steps, tool results, and pending work at checkpoints/i)
   })
 })
