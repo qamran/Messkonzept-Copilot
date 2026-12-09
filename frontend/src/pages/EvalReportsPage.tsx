@@ -249,7 +249,7 @@ function ReportFacts({ report, previous }: { report: EvalReport; previous?: Eval
       ),
     },
     { key: 'Regressions', value: <Regressions report={report} previous={previous} /> },
-    { key: 'File', value: <code className="font-mono">{report.file}</code> },
+    // MKC-616 (the user, 09.12.2026): no File row; Download JSON carries the file name.
   ]
   // MKC-595.12 (item 23): the panel's inner padding, so the keys do not touch its edge.
   return <KeyValueTable rows={rows.filter((row): row is KeyValueRow => row !== false)} className="border-y-0 px-4" />
@@ -281,7 +281,7 @@ function ReportReading({ report }: { report: EvalReport }) {
         </h3>
         <div className="flex flex-wrap gap-2">
           <button type="button" aria-expanded={open} onClick={() => setOpen((shown) => !shown)} className={action}>
-            View JSON
+            {open ? 'Hide JSON' : 'View JSON'}
           </button>
           <a
             href={`data:application/json;charset=utf-8,${encodeURIComponent(json)}`}

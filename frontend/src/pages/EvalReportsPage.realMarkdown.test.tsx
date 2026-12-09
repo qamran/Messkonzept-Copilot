@@ -8,7 +8,7 @@ import { suiteRegion } from '@/test/evalReportsPage'
 // its headings ("## Metrics", "## Notes") must not read as a second row label, so the older
 // tests' row lookups (`row()`, `rowText()`) still find one element per label with real reports.
 
-const LABELS = ['Date', 'Split', 'Prompt versions', 'Spend', 'Set sizes', 'Metrics', 'Regressions', 'File']
+const LABELS = ['Date', 'Split', 'Prompt versions', 'Spend', 'Set sizes', 'Metrics', 'Regressions']
 
 describe('EvalReportsPage with the real Markdown reports (MKC-616 item 1)', () => {
   const latest = Object.values(latestBySuite(committedReports())).filter((r) => typeof r.markdown === 'string')

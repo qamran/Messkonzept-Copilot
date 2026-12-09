@@ -71,11 +71,22 @@ describe('EvalReportsPage: View JSON and Download JSON (MKC-616 item 1)', () => 
     expect(e1).not.toHaveTextContent('"suite": "e1"')
     fireEvent.click(view)
     expect(view).toHaveAttribute('aria-expanded', 'true')
+    // The user (09.12.2026): the button says what it does next.
+    expect(view).toHaveAccessibleName('Hide JSON')
     const shown = Array.from(e1.querySelectorAll('pre')).map((pre) => pre.textContent?.trim())
     expect(shown).toContain(runnerJson)
     fireEvent.click(view)
     expect(view).toHaveAttribute('aria-expanded', 'false')
+    expect(view).toHaveAccessibleName('View JSON')
     expect(e1).not.toHaveTextContent('"suite": "e1"')
+  })
+
+  // The user (09.12.2026): the File row goes; Download JSON carries the file name.
+  it('has no File row; the file name is the download name', () => {
+    showReports(extra(E1, { markdown: MARKDOWN }))
+    const e1 = suiteRegion('E1')
+    expect(within(e1).queryByText('File', { exact: true })).not.toBeInTheDocument()
+    expect(within(e1).getByRole('link', { name: /download json/i })).toHaveAttribute('download', E1.file)
   })
 
   it("keeps the page's own keys out of the JSON", () => {
