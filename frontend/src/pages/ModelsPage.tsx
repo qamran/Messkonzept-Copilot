@@ -260,31 +260,59 @@ function VersionTag({ version }: { version: string }) {
 
 function SpendPanel({ view }: { view: ModelsView }) {
   const { spend } = view
-  const share = Number(spend.budget_eur) > 0 ? Math.min(1, Number(spend.total_eur) / Number(spend.budget_eur)) : 0
-  const over = Number(spend.total_eur) > Number(spend.budget_eur)
-  // MKC-612 (the user, 09.12.2026): a compact strip in the header row instead of a full panel.
+  const runs = Number(spend.runs_eur)
+  const evals = Number(spend.evals_eur)
+  const total = Number(spend.total_eur)
+  const budget = Number(spend.budget_eur)
+  const over = budget > 0 && total > budget
+  // The bar's scale is the larger of the spend and the budget, so the budget mark stays on it.
+  const scale = Math.max(total, budget, Number.EPSILON)
+  const width = (eur: number) => `${((eur / scale) * 100).toFixed(1)}%`
+  const used = budget > 0 ? Math.round((total / budget) * 100) : null
+  // MKC-612 (the user, 09.12.2026, spend idea 2): a compact strip in the header row, the bar split
+  // into runs and evals with a legend, a budget mark, and the share used said in words.
   return (
     <section
       aria-label="Spend"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 border border-line border-t-2 border-t-signal bg-card px-3 py-1.5 text-sm"
+      className="border border-line border-t-2 border-t-signal bg-card px-3 py-1.5 text-sm"
     >
-      <span className="font-mono text-xs tracking-wider text-ink-2">SPEND</span>
-      <span>
-        <span className="font-mono font-semibold tabular-nums">EUR {money(spend.total_eur)}</span>{' '}
-        <span className="text-muted-foreground">
-          of <span className="font-mono tabular-nums">EUR {money(spend.budget_eur)}</span>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="font-mono text-xs tracking-wider text-ink-2">SPEND</span>
+        <span>
+          <span className="font-mono font-semibold tabular-nums">EUR {money(spend.total_eur)}</span>{' '}
+          <span className="text-muted-foreground">
+            / <span className="font-mono tabular-nums">{money(spend.budget_eur)}</span>
+          </span>
         </span>
-      </span>
-      <span aria-hidden="true" className="h-1.5 w-28 bg-raise">
-        <span
-          className={`block h-full ${over ? 'bg-destructive' : 'bg-signal'}`}
-          style={{ width: `${(share * 100).toFixed(1)}%` }}
-        />
-      </span>
-      <span className="text-xs text-muted-foreground">
-        runs {money(spend.runs_eur, 2)} · evals {money(spend.evals_eur, 2)}
-        {spend.evals_note ? ` (${spend.evals_note})` : ''}
-      </span>
+        <span aria-hidden="true" className="relative flex h-2 w-48 bg-raise">
+          <span className="h-full bg-chart-1" style={{ width: width(runs) }} />
+          <span className="h-full bg-chart-2" style={{ width: width(evals) }} />
+          {budget > 0 && (
+            <span className="absolute -top-1 -bottom-1 w-0.5 bg-foreground" style={{ left: width(budget) }} />
+          )}
+        </span>
+        {used != null && (
+          <span
+            className={`font-mono text-xs font-semibold tabular-nums ${over ? 'text-destructive' : 'text-muted-foreground'}`}
+          >
+            {used} %{over ? ` · ${money(String(total - budget))} over` : ''}
+          </span>
+        )}
+      </div>
+      <div className="mt-1 flex flex-wrap gap-x-3.5 text-xs text-muted-foreground">
+        <span>
+          <span aria-hidden="true" className="mr-1 inline-block size-2 bg-chart-1" />
+          runs <span className="font-mono tabular-nums">{money(spend.runs_eur, 2)}</span>
+        </span>
+        <span>
+          <span aria-hidden="true" className="mr-1 inline-block size-2 bg-chart-2" />
+          evals <span className="font-mono tabular-nums">{money(spend.evals_eur, 2)}</span>
+          {spend.evals_note ? ` (${spend.evals_note})` : ''}
+        </span>
+        <span className="ml-auto">
+          <span aria-hidden="true">│ </span>budget <span className="font-mono tabular-nums">{money(spend.budget_eur)}</span>
+        </span>
+      </div>
     </section>
   )
 }

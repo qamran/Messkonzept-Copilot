@@ -140,6 +140,34 @@ describe('ModelsPage: what an admin sees (MKC-595.14, criterion 1)', () => {
     expect(spend).toHaveTextContent('2.15')
     expect(spend).toHaveTextContent(/30(\.00?)?/)
   })
+
+  // MKC-612 (the user, 09.12.2026, spend idea 2): the bar is split into runs and evals with a
+  // legend, a budget mark and the share of the budget used, said in words.
+  it('splits the spend into runs and evals and says the share of the budget used', async () => {
+    await show()
+
+    const spend = screen.getByRole('region', { name: 'Spend' })
+    expect(spend).toHaveTextContent(/runs\s*1\.75/)
+    expect(spend).toHaveTextContent(/evals\s*0\.40/)
+    expect(spend).toHaveTextContent(/budget\s*30\.00/)
+    expect(spend).toHaveTextContent('7 %')
+    expect(spend).not.toHaveTextContent(/over/i)
+  })
+
+  it('says how far over the budget the spend is', async () => {
+    await show((path, init) =>
+      path === '/api/admin/models' && (init?.method ?? 'GET') === 'GET'
+        ? Response.json({
+            ...MODELS_VIEW,
+            spend: { runs_eur: '43.83', evals_eur: '1.19', total_eur: '45.02', budget_eur: 30.0 },
+          })
+        : undefined,
+    )
+
+    const spend = screen.getByRole('region', { name: 'Spend' })
+    expect(spend).toHaveTextContent('150 %')
+    expect(spend).toHaveTextContent(/15\.02 over/)
+  })
 })
 
 describe('ModelsPage: changing a role (criterion 2)', () => {
