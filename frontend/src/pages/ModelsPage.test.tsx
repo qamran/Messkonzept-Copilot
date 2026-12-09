@@ -110,7 +110,7 @@ describe('ModelsPage: what an admin sees (MKC-595.14, criterion 1)', () => {
   it('shows each prompt in full with its fixed and editable parts marked', async () => {
     await show(undefined, '/admin/models?tab=prompts')
 
-    const prompts = screen.getByRole('region', { name: 'Prompts' })
+    const prompts = screen.getByRole('tabpanel')
     const askWhy = within(prompts).getByRole('region', { name: /ask_why/ })
     expect(askWhy).toHaveTextContent('ask_why.v1')
     expect(askWhy).toHaveTextContent(ASK_WHY_FIXED)
@@ -277,7 +277,7 @@ describe('ModelsPage: changing a prompt (criteria 2 and 3)', () => {
     )
     const user = userEvent.setup()
 
-    const askWhy = within(screen.getByRole('region', { name: 'Prompts' })).getByRole('region', { name: /ask_why/ })
+    const askWhy = within(screen.getByRole('tabpanel')).getByRole('region', { name: /ask_why/ })
     await user.click(within(askWhy).getByRole('button', { name: 'Edit ask_why' }))
     const form = screen.getByRole('form', { name: 'Change ask_why' })
     const boxes = within(form).getAllByRole('textbox')

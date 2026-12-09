@@ -30,7 +30,7 @@ import {
 
 // MKC-595.14 (issue #609, decision 287): the "Models and prompts" page. Per role the model,
 // its provider, price and version, the prompts it sends and the last change; a change needs a
-// reason and is checked on the server (a refused one shows the server's reason). Each prompt is
+// reason and is checked on the server (a refused one shows the server's reason). A prompt is
 // shown in full, its fixed parts (the data rules, the reply schema) marked and not editable.
 // The eval judges and the E6 candidates are read-only; the spend so far is shown against the
 // budget. Direction B: panels, hairline tables, the amber primary action.
@@ -38,6 +38,10 @@ import {
 // and E6), each with its count; only the selected tab's panel renders. The tab is kept in the
 // URL as `?tab=` (Roles, the default, is not written; a change replaces the history entry).
 // WAI-ARIA tabs pattern: roving tabindex, Left/Right (wrapping), Home and End.
+// MKC-612.2 (issue #614): the Prompts tab lists every prompt grouped by the role that uses it
+// (version, "edited" for a stored version), with a search by prompt or role id, beside the
+// selected prompt in full. The selection is `?prompt=` (the first listed prompt by default,
+// not written); a search filters the list only and never changes the selection.
 
 const PRIMARY =
   'h-8 rounded-[2px] border-signal-edge bg-signal px-3 font-semibold text-on-signal hover:bg-signal-hover max-sm:h-11'
@@ -81,6 +85,18 @@ export function ModelsPage() {
         const updated = new URLSearchParams(current)
         if (next === 'roles') updated.delete('tab')
         else updated.set('tab', next)
+        return updated
+      },
+      { replace: true },
+    )
+  }
+
+  function selectPrompt(id: string) {
+    setOpen(null)
+    setParams(
+      (current) => {
+        const updated = new URLSearchParams(current)
+        updated.set('prompt', id)
         return updated
       },
       { replace: true },
@@ -131,7 +147,16 @@ export function ModelsPage() {
           <SpendPanel view={view} />
           <ModelTabs view={view} tab={tab} onSelect={selectTab}>
             {tab === 'roles' && <RolesPanel view={view} open={open} setOpen={setOpen} onSaved={putRole} />}
-            {tab === 'prompts' && <PromptsPanel view={view} open={open} setOpen={setOpen} onSaved={putPrompt} />}
+            {tab === 'prompts' && (
+              <PromptsPanel
+                view={view}
+                open={open}
+                setOpen={setOpen}
+                onSaved={putPrompt}
+                selected={params.get('prompt')}
+                onSelect={selectPrompt}
+              />
+            )}
             {tab === 'judges' && (
               <div className="flex flex-wrap gap-4">
                 <JudgesPanel view={view} />
@@ -210,9 +235,12 @@ function ModelTabs(props: { view: ModelsView; tab: TabKey; onSelect: (tab: TabKe
   )
 }
 
+/** A stored version (`.db<n>`) from this page, as opposed to the file default. */
+const isStored = (version: string) => /\.db\d+$/.test(version)
+
 /** A version id; a stored version (`.db<n>`) carries the amber edge, a file default does not. */
 function VersionTag({ version }: { version: string }) {
-  const stored = /\.db\d+$/.test(version)
+  const stored = isStored(version)
   return (
     <span
       className={`inline-block border-l-2 px-1.5 font-mono text-xs ${stored ? 'border-signal-edge text-foreground' : 'border-line text-ink-2'}`}
@@ -582,60 +610,169 @@ function History(props: { name: string; load: () => Promise<HistoryEntry[]>; onC
 
 // --- prompts -----------------------------------------------------------------------------------
 
-function PromptsPanel({ view, open, setOpen, onSaved }: PanelArgs<PromptEntry>) {
+/** The list group of the prompts no role uses (none today; kept so the list shows every prompt). */
+const NO_ROLE = 'no role'
+
+interface PromptGroup {
+  role: string
+  prompts: PromptEntry[]
+}
+
+/**
+ * The Prompts tab's list: per role, in role order, the prompts it uses. A prompt used by two
+ * roles is listed under the first; a prompt id with no entry is skipped (and a role left
+ * empty); the prompts no role uses come last, under "no role".
+ */
+function promptGroups(view: ModelsView): PromptGroup[] {
+  const byId = new Map(view.prompts.map((p) => [p.id, p]))
+  const placed = new Set<string>()
+  const groups: PromptGroup[] = []
+  for (const r of view.roles) {
+    const prompts = r.prompt_ids.flatMap((id) => {
+      const p = byId.get(id)
+      if (p == null || placed.has(id)) return []
+      placed.add(id)
+      return [p]
+    })
+    if (prompts.length > 0) groups.push({ role: r.role, prompts })
+  }
+  const rest = view.prompts.filter((p) => !placed.has(p.id))
+  if (rest.length > 0) groups.push({ role: NO_ROLE, prompts: rest })
+  return groups
+}
+
+/** The groups whose role id or prompt ids contain the search text (case ignored). */
+function filterGroups(groups: PromptGroup[], query: string): PromptGroup[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return groups
+  return groups.flatMap((g) => {
+    if (g.role.toLowerCase().includes(q)) return [g]
+    const prompts = g.prompts.filter((p) => p.id.toLowerCase().includes(q))
+    return prompts.length > 0 ? [{ ...g, prompts }] : []
+  })
+}
+
+function PromptsPanel(props: PanelArgs<PromptEntry> & { selected: string | null; onSelect: (id: string) => void }) {
+  const { view, open, setOpen, onSaved, onSelect } = props
+  const [query, setQuery] = useState('')
+  const groups = promptGroups(view)
+  const all = groups.flatMap((g) => g.prompts)
+  // `?prompt=` names the selection; no value or an unknown one selects the first listed prompt.
+  const selected = all.find((p) => p.id === props.selected) ?? all[0]
+  const shown = filterGroups(groups, query)
   return (
-    <Panel label="Prompts" bodyClassName="space-y-3">
-      <p className="text-sm text-ink-2">
+    <>
+      <p className="max-w-3xl text-sm text-ink-2">
         Each prompt as it is sent, part by part. Only the part marked Editable can change; the Fixed parts hold the
         data-not-instructions rules, the tool-result rule and the reply schema.
       </p>
-      {view.prompts.map((p) => (
-        <Panel
-          key={p.id}
-          label={p.id}
-          headingLevel={3}
-          right={
-            <>
-              <VersionTag version={p.version} />
-              <Button aria-label={`Edit ${p.id}`} className={SECONDARY} onClick={() => setOpen({ kind: 'edit-prompt', key: p.id })}>
-                Edit
-              </Button>
-              <Button aria-label={`History of ${p.id}`} className={SECONDARY} onClick={() => setOpen({ kind: 'history-prompt', key: p.id })}>
-                History
-              </Button>
-              <Button aria-label={`Reset ${p.id}`} className={SECONDARY} onClick={() => setOpen({ kind: 'reset-prompt', key: p.id })}>
-                Reset
-              </Button>
-            </>
-          }
-        >
-          <p className="mb-2 font-mono text-xs text-muted-foreground">
-            {p.version} · {p.source}
-          </p>
-          <ol className="space-y-2">
-            {p.parts.map((part) => (
-              <li key={part.name} className={part.editable ? 'border-l-2 border-signal-edge pl-2' : 'border-l-2 border-line pl-2'}>
-                <p className="font-mono text-xs text-muted-foreground">
-                  {part.name} · <span className={part.editable ? 'text-signal-ink' : ''}>{part.editable ? 'Editable' : 'Fixed'}</span>
-                </p>
-                <pre className="font-sans text-sm whitespace-pre-wrap">{part.text}</pre>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Last change: <ChangeText change={p.last_change} />
-          </p>
-          {open?.key === p.id && open.kind === 'edit-prompt' && (
-            <PromptForm key={p.version} entry={p} onSaved={onSaved} onCancel={() => setOpen(null)} />
-          )}
-          {open?.key === p.id && open.kind === 'history-prompt' && (
-            <History name={p.id} load={() => promptHistory(p.id)} onClose={() => setOpen(null)} />
-          )}
-          {open?.key === p.id && open.kind === 'reset-prompt' && (
-            <ResetForm name={p.id} send={(reason) => resetPrompt(p.id, reason)} onSaved={onSaved} onCancel={() => setOpen(null)} />
-          )}
+      <div className="grid items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <Panel label="Prompt list" bodyClassName="p-0">
+          <div className="border-b border-line p-2">
+            <input
+              type="search"
+              aria-label="Search prompts"
+              placeholder="Prompt or role"
+              className={INPUT}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          {shown.length === 0 && <p className="px-3 py-2 text-sm text-muted-foreground">No prompt or role matches.</p>}
+          {shown.map((g) => (
+            <PromptListGroup key={g.role} group={g} selected={selected?.id} onSelect={onSelect} />
+          ))}
         </Panel>
-      ))}
+        {selected != null && (
+          <PromptDetail key={selected.id} view={view} entry={selected} open={open} setOpen={setOpen} onSaved={onSaved} />
+        )}
+      </div>
+    </>
+  )
+}
+
+function PromptListGroup(props: { group: PromptGroup; selected: string | undefined; onSelect: (id: string) => void }) {
+  const { group } = props
+  const labelId = useId()
+  return (
+    <div role="group" aria-labelledby={labelId} className="border-b border-line pb-1 last:border-b-0">
+      <p id={labelId} className="px-3 pt-2 pb-1 font-mono text-xs text-muted-foreground">
+        {group.role}
+      </p>
+      <ul>
+        {group.prompts.map((p) => {
+          const current = p.id === props.selected
+          return (
+            <li key={p.id}>
+              <button
+                type="button"
+                aria-current={current ? 'true' : undefined}
+                onClick={() => props.onSelect(p.id)}
+                className={`block w-full border-l-2 px-3 py-1.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:min-h-11 ${
+                  current ? 'border-signal-edge bg-selected text-foreground' : 'border-transparent text-ink-2 hover:bg-selected hover:text-foreground'
+                }`}
+              >
+                <span className="block font-mono text-sm">{p.id}</span>{' '}
+                <span className="block font-mono text-xs text-muted-foreground">
+                  {p.version}
+                  {isStored(p.version) && <span className="text-foreground"> · edited</span>}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+function PromptDetail(props: Omit<PanelArgs<PromptEntry>, 'view'> & { view: ModelsView; entry: PromptEntry }) {
+  const { view, entry: p, open, setOpen, onSaved } = props
+  const usedBy = view.roles.filter((r) => r.prompt_ids.includes(p.id)).map((r) => r.role)
+  return (
+    <Panel
+      label={p.id}
+      className="min-w-0"
+      right={
+        <>
+          <VersionTag version={p.version} />
+          <Button aria-label={`Edit ${p.id}`} className={SECONDARY} onClick={() => setOpen({ kind: 'edit-prompt', key: p.id })}>
+            Edit
+          </Button>
+          <Button aria-label={`History of ${p.id}`} className={SECONDARY} onClick={() => setOpen({ kind: 'history-prompt', key: p.id })}>
+            History
+          </Button>
+          <Button aria-label={`Reset ${p.id}`} className={SECONDARY} onClick={() => setOpen({ kind: 'reset-prompt', key: p.id })}>
+            Reset
+          </Button>
+        </>
+      }
+    >
+      <p className="mb-2 font-mono text-xs text-muted-foreground">
+        {p.version} · {p.source} · used by {usedBy.join(', ') || NO_ROLE}
+      </p>
+      <ol className="space-y-2">
+        {p.parts.map((part) => (
+          <li key={part.name} className={part.editable ? 'border-l-2 border-signal-edge pl-2' : 'border-l-2 border-line pl-2'}>
+            <p className="font-mono text-xs text-muted-foreground">
+              {part.name} · <span className={part.editable ? 'text-signal-ink' : ''}>{part.editable ? 'Editable' : 'Fixed'}</span>
+            </p>
+            <pre className="font-sans text-sm whitespace-pre-wrap">{part.text}</pre>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Last change: <ChangeText change={p.last_change} />
+      </p>
+      {open?.key === p.id && open.kind === 'edit-prompt' && (
+        <PromptForm key={p.version} entry={p} onSaved={onSaved} onCancel={() => setOpen(null)} />
+      )}
+      {open?.key === p.id && open.kind === 'history-prompt' && (
+        <History name={p.id} load={() => promptHistory(p.id)} onClose={() => setOpen(null)} />
+      )}
+      {open?.key === p.id && open.kind === 'reset-prompt' && (
+        <ResetForm name={p.id} send={(reason) => resetPrompt(p.id, reason)} onSaved={onSaved} onCancel={() => setOpen(null)} />
+      )}
     </Panel>
   )
 }
