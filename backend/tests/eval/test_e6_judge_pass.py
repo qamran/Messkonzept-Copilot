@@ -122,6 +122,7 @@ def test_one_blind_call_per_concept_and_role(tmp_path: Path) -> None:
 
 def test_the_shuffle_is_seeded_by_the_concept(tmp_path: Path) -> None:
     first = judged(tmp_path, Judge(responses=[ai("unused")]))
+    (tmp_path / "again").mkdir()
     second = judged(tmp_path / "again", Judge(responses=[ai("unused")]))
     maps = [{(c["role"], c["key"]): c["systems"] for c in r["concepts"]} for r in (first, second)]
     assert maps[0] == maps[1]

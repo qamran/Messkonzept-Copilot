@@ -10,14 +10,26 @@ candidates' outputs beside the gold scores.
   named A, B, ... in a shuffled order, no model names and no gold.
 """
 
-from collections.abc import Iterable
+import hashlib
+import random
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any, Literal, get_args
+
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from mkc.api.models_admin import family
+from mkc.eval import e1
+from mkc.eval.e3_judge import _data
 from mkc.eval.e6 import Candidate
+from mkc.models.client import ModelClient
+from mkc.models.config import ModelsConfig
+from mkc.models.prompt_catalog import INSTRUCTION, SYSTEM, ResolvedPrompt
+from mkc.models.types import Message, ModelConfigError, ModelError, Role
 
 PROMPT_VERSION = "e6_judge.v1"
 PROMPT_ID = "e6_judge"
-ROLE = "e6_judge"
+ROLE: Role = "e6_judge"
 
 
 def check_family(judge: tuple[str, str], candidates: Iterable[Candidate]) -> None:
@@ -29,3 +41,292 @@ def check_family(judge: tuple[str, str], candidates: Iterable[Candidate]) -> Non
             f"the judge {judge[0]}:{judge[1]} is of the {own} family, as are {', '.join(same)}: "
             "a judge never grades its own family"
         )
+
+
+# --- MKC-620.3: the blind judge pass ---------------------------------------------------------
+
+Grade = Literal["correct", "partly", "wrong", "invented"]
+Verdict = Literal["follows", "weak", "unsupported"]
+TASKS: dict[str, str] = {"extract_vision": "extraction", "infer_lbs": "lbs"}
+
+
+class FieldGrade(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    field: str
+    grade: Grade
+    reason: str = ""
+
+
+class SystemFields(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    system: str
+    fields: list[FieldGrade]
+
+
+class ExtractionGrades(BaseModel):
+    """The judge's grades of one concept's drafts, per system and field."""
+
+    model_config = ConfigDict(extra="forbid")
+    systems: list[SystemFields]
+
+
+class CodeVerdict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    code: str
+    verdict: Verdict
+    as_fact: bool
+    reason: str = ""
+
+
+class SystemCodes(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    system: str
+    codes: list[CodeVerdict]
+
+
+class LbsVerdicts(BaseModel):
+    """The judge's verdicts on one concept's inferred codes, per system and code."""
+
+    model_config = ConfigDict(extra="forbid")
+    systems: list[SystemCodes]
+
+
+SCHEMAS: dict[str, type[BaseModel]] = {
+    "extract_vision": ExtractionGrades,
+    "infer_lbs": LbsVerdicts,
+}
+
+Sources = Callable[[str], str]
+"""A gold key -> the text of its concept's region on the operator's page."""
+
+
+def _letters(n: int) -> list[str]:
+    return [chr(ord("A") + i) for i in range(n)]
+
+
+def blind_order(role: str, key: str, models: Sequence[str]) -> dict[str, str]:
+    """System letter -> model: `models` shuffled by a seed from the role and the key, so the
+    same concept gives the same request (replay) and the order differs between concepts."""
+    order = sorted(models)
+    seed = int(hashlib.sha256(f"{role}|{key}".encode()).hexdigest()[:16], 16)
+    random.Random(seed).shuffle(order)
+    return dict(zip(_letters(len(order)), order, strict=True))
+
+
+def _codes(output: Mapping[str, Any]) -> list[dict[str, Any]]:
+    return [
+        {"code": c.get("code"), "condition": c.get("condition"), "rationale": c.get("rationale")}
+        for c in output.get("codes") or []
+    ]
+
+
+def build_messages(
+    role: str,
+    systems: Mapping[str, str],
+    outputs: Mapping[str, Any],
+    context: str | Mapping[str, Any],
+    prompt: ResolvedPrompt,
+) -> list[Message]:
+    """The blind request: the task, the context (source text or masked facts) and each
+    system's output under its letter. No model name, no gold."""
+    task = TASKS[role]
+    if role == "extract_vision":
+        shown: dict[str, Any] = {s: outputs[m] for s, m in systems.items()}
+        context_tag = _data("source", context)
+    else:
+        shown = {s: _codes(outputs[m]) for s, m in systems.items()}
+        context_tag = _data("facts", context)
+    user = "\n\n".join(
+        [prompt.part(INSTRUCTION), _data("task", task), context_tag, _data("outputs", shown)]
+    )
+    return [Message(role="system", content=prompt.part(SYSTEM)), Message(role="user", content=user)]
+
+
+@dataclass
+class _Cap:
+    max_eur: float
+    spent: float = 0.0
+
+    def bound(self, config: ModelsConfig, messages: Sequence[Message]) -> float:
+        """Input bytes as tokens (a token is at least one byte) plus the output limit."""
+        target = config.roles[ROLE]
+        if target.max_output_tokens is None:
+            raise ModelConfigError("the e6_judge role needs max_output_tokens for its cap")
+        size = sum(len(m.content.encode("utf-8")) for m in messages)
+        return config.cost_eur(target.provider, target.model, size, target.max_output_tokens)
+
+
+def _concepts(
+    reports: Sequence[Mapping[str, Any]],
+) -> tuple[dict[tuple[str, str], dict[str, Any]], dict[tuple[str, str], dict[str, Any]]]:
+    """(role, model) -> its E6 row; (role, key) -> {model: output}."""
+    rows: dict[tuple[str, str], dict[str, Any]] = {}
+    found: dict[tuple[str, str], dict[str, Any]] = {}
+    for report in reports:
+        for case in report.get("cases") or []:
+            role, model = str(case["role"]), str(case["model"])
+            if role not in TASKS:
+                continue
+            rows[(role, model)] = dict(case)
+            for key, output in (case.get("outputs") or {}).items():
+                found.setdefault((role, str(key)), {})[model] = output
+    return rows, found
+
+
+def run_judge(
+    reports: Sequence[Mapping[str, Any]],
+    client: ModelClient,
+    *,
+    sources: Sources,
+    gold: Mapping[str, Mapping[str, Any]],
+    max_eur: float,
+) -> dict[str, Any]:
+    """Grade every candidate's output in `reports` (E6 reports), blind, one call per concept
+    and role; the report beside the gold scores (plain JSON values). `gold` is used only for
+    the disagreement list, never sent."""
+    if max_eur <= 0:
+        raise ValueError("max_eur must be above 0")
+    judge = client.role(ROLE)
+    rows, concepts = _concepts(reports)
+    check_family((judge.provider, judge.model), [_candidate(m) for _, m in rows])
+    config = client.config
+    target = config.roles[ROLE]
+    cap = _Cap(max_eur)
+    prompt = client.prompt(PROMPT_ID)
+    sent: set[str] = set()
+    results: list[dict[str, Any]] = []
+    for (role, key), outputs in sorted(concepts.items()):
+        systems = blind_order(role, key, list(outputs))
+        if role == "extract_vision":
+            context: str | Mapping[str, Any] = sources(key)
+        else:
+            context = next(iter(outputs.values())).get("facts") or {}
+        messages = build_messages(role, systems, outputs, context, prompt)
+        entry: dict[str, Any] = {"role": role, "key": key, "systems": systems, "grades": {}}
+        bound = cap.bound(config, messages)
+        if cap.spent + bound > cap.max_eur:
+            results.append({**entry, "status": "max_eur"})
+            continue
+        try:
+            reply = client.chat_structured(
+                ROLE, messages, SCHEMAS[role], method="json_schema",
+                prompt_version=prompt.version,
+            )  # fmt: skip
+        except ModelConfigError:
+            raise
+        except ModelError as error:
+            cap.spent += bound  # it may have been billed (ruling A18)
+            results.append({**entry, "status": "judge_error", "error": type(error).__name__})
+            continue
+        cap.spent += reply.usage.cost_eur
+        sent.add(prompt.version)
+        try:
+            parsed = SCHEMAS[role].model_validate(reply.parsed)
+        except ValidationError:
+            results.append({**entry, "status": "judge_error", "error": "invalid reply"})
+            continue
+        judged = getattr(parsed, "systems", [])
+        grades = {systems[s.system]: _plain_grades(s) for s in judged if s.system in systems}
+        results.append({**entry, "status": "judged", "grades": grades})
+    return _report(
+        rows, results, gold, judge.model_id, target, cap, sorted(sent or {prompt.version})
+    )
+
+
+def _candidate(model_id: str) -> Candidate:
+    provider, model = model_id.split(":", 1)
+    return Candidate.model_validate({"provider": provider, "model": model})
+
+
+def _plain_grades(system: BaseModel) -> list[dict[str, Any]]:
+    items = getattr(system, "fields", None) or getattr(system, "codes", None) or []
+    return [item.model_dump(mode="json") for item in items]
+
+
+def _summary(role: str, graded: Sequence[Sequence[Mapping[str, Any]]]) -> dict[str, Any]:
+    flat = [g for items in graded for g in items]
+    if role == "extract_vision":
+        grades = {g: sum(1 for x in flat if x["grade"] == g) for g in get_args(Grade)}
+        return {"grades": grades, "share_correct": grades["correct"] / len(flat) if flat else None}
+    verdicts = {v: sum(1 for x in flat if x["verdict"] == v) for v in get_args(Verdict)}
+    return {"verdicts": verdicts, "as_fact": sum(1 for x in flat if x["as_fact"])}
+
+
+def _disagreements(
+    results: Sequence[Mapping[str, Any]],
+    rows: Mapping[tuple[str, str], Mapping[str, Any]],
+    gold: Mapping[str, Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """Where the judge and gold part: an extraction draft gold finds exact but the judge
+    faults (or the reverse); an LBS code gold prints but the judge finds unsupported, or one
+    gold does not print but the judge finds it follows."""
+    found: list[dict[str, Any]] = []
+    for result in results:
+        if result["status"] != "judged":
+            continue
+        role, key = result["role"], result["key"]
+        payload = gold.get(key)
+        if payload is None:
+            continue
+        for model, items in result["grades"].items():
+            output = rows[(role, model)]["outputs"][key]
+            if role == "extract_vision":
+                exact = e1.score_e1({key: payload}, {key: output}).cases[0].passed
+                clean = all(i["grade"] == "correct" for i in items)
+                if exact != clean:
+                    found.append({"role": role, "model": model, "key": key,
+                                  "gold": "exact" if exact else "not exact",
+                                  "judge": "all correct" if clean else "faults found"})  # fmt: skip
+                continue
+            printed = e1.stated_codes(payload)
+            for item in items:
+                code = item["code"]
+                if (code in printed and item["verdict"] == "unsupported") or (
+                    code not in printed and item["verdict"] == "follows"
+                ):
+                    found.append({"role": role, "model": model, "key": key, "code": code,
+                                  "gold": "printed" if code in printed else "not printed",
+                                  "judge": item["verdict"]})  # fmt: skip
+    return found
+
+
+def _report(
+    rows: Mapping[tuple[str, str], Mapping[str, Any]],
+    results: Sequence[Mapping[str, Any]],
+    gold: Mapping[str, Mapping[str, Any]],
+    judge_model: str,
+    target: Any,
+    cap: _Cap,
+    versions: list[str],
+) -> dict[str, Any]:
+    table = []
+    for (role, model), case in rows.items():
+        mine = [r for r in results if r["role"] == role and model in r["systems"].values()]
+        graded = [
+            r["grades"][model] for r in mine if r["status"] == "judged" and model in r["grades"]
+        ]
+        other = [r["status"] for r in mine if r["status"] != "judged"]
+        status = "not_run" if case.get("status") != "ran" else (other[0] if other else "judged")
+        table.append({"role": role, "model": model, "status": status,
+                      "gold": case.get("accuracy"), "judge": _summary(role, graded),
+                      "concepts": len(mine)})  # fmt: skip
+    return {
+        "suite": "e6-judge",
+        "judge": {
+            "model": judge_model,
+            "effort": target.effort,
+            "max_output_tokens": target.max_output_tokens,
+        },
+        "prompt_versions": versions,
+        "spend_eur": f"{cap.spent:.6f}",
+        "max_eur": cap.max_eur,
+        "rows": table,
+        "concepts": list(results),
+        "disagreements": _disagreements(results, rows, gold),
+        "notes": [
+            "Gold scores are the headline (E1 exact match, E2 top-1); the judge's grades sit "
+            "beside them. Only the disagreements go to the user (MKC-620).",
+            "The judge saw each concept once, the candidates named A, B, ... in a shuffled "
+            "order, with no model names and no gold; `systems` maps the letters.",
+        ],
+    }
