@@ -1016,6 +1016,83 @@ def eval_e6(
         raise typer.Exit(1)
 
 
+@eval_app.command("e6-judge")
+def eval_e6_judge(
+    reports: Annotated[
+        list[Path], typer.Option("--report", help="An E6 report (JSON); repeat per run.")
+    ],
+    out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+    max_eur: Annotated[
+        float | None, typer.Option("--max-eur", help="Make no judge call that could pass this.")
+    ] = None,
+) -> None:
+    """E6's judge (MKC-620): Claude Fable 5.2 (role `e6_judge`) grades every candidate's
+    output in the E6 reports, blind, one call per concept and role, beside the gold scores;
+    writes `<stamp>-e6-judge`. The source text is the gold's page of the operator's latest
+    fetched PDF. The model client follows MKC_MODEL_MODE; `--max-eur` is required."""
+    import json
+
+    from mkc.db.models import SourceDocument
+    from mkc.eval import e6_judge
+    from mkc.eval.runner import verified_gold
+    from mkc.extraction.fetch import document_by_hash
+    from mkc.harness.blobs import PREFIX
+    from mkc.models import providers
+    from mkc.models.config import DEFAULT_MODELS_FILE, load_models_config
+    from mkc.models.replay import ReplayStore
+    from mkc.models.types import ModelConfigError
+
+    if max_eur is None or max_eur <= 0:
+        raise _fail("give --max-eur above 0 (the judge's calls are paid)", 2)
+    try:
+        loaded = [json.loads(p.read_text(encoding="utf-8")) for p in reports]
+    except (OSError, ValueError) as error:
+        raise _fail(f"report: {error}", 2) from error
+    settings = get_settings()
+    sessions = _sessions()
+    keys = {str(k) for r in loaded for c in r.get("cases") or [] for k in c.get("outputs") or {}}
+    with sessions() as session:
+        gold = {k: v for k, v in verified_gold(session, "dev").items() if k in keys}
+    store = storage_from_settings(settings) or FileBlobStore(LOCAL_CACHE_DIR)
+
+    def pdf_of(operator_id: str) -> bytes | None:
+        with sessions() as session:
+            latest = session.scalars(
+                select(SourceDocument.sha256)
+                .where(SourceDocument.operator_id == operator_id)
+                .order_by(SourceDocument.edition.desc())
+            ).first()
+            doc = document_by_hash(session, latest) if latest is not None else None
+        if doc is None:
+            return None
+        try:
+            return store.get(PREFIX + doc.sha256)
+        except KeyError:
+            return None
+
+    try:
+        config = load_models_config(Path(settings.models_file or DEFAULT_MODELS_FILE))
+        store_dir = None
+        if settings.model_mode != "live":
+            if not settings.model_replay_dir:
+                raise ModelConfigError(f"mode {settings.model_mode!r} needs MKC_MODEL_REPLAY_DIR")
+            store_dir = ReplayStore(Path(settings.model_replay_dir))
+        client = ModelClient(
+            config, providers.make_factory(settings), mode=settings.model_mode, store=store_dir,
+            classify=providers.classify_error,
+        )  # fmt: skip
+        report = e6_judge.run_judge(
+            loaded, client, sources=e6_judge.page_sources(gold, pdf_of), gold=gold,
+            max_eur=max_eur,
+        )  # fmt: skip
+    except ModelConfigError as error:
+        raise _fail(f"setup error, no report: {type(error).__name__}: {error}", 1) from error
+    except ValueError as error:
+        raise _fail(str(error), 2) from error
+    json_path, md_path = write_report(report, out, now=datetime.now())
+    typer.echo(f"e6-judge: {json_path} and {md_path} (spend EUR {report['spend_eur']})")
+
+
 # --- MKC-35: `mkc eval gate` (lane H) -----------------------------------------------------
 
 from mkc.eval import gate as eval_gate  # noqa: E402  (kept with its command for parallel lanes)

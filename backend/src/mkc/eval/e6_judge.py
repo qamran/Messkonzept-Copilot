@@ -310,8 +310,14 @@ def _report(
         table.append({"role": role, "model": model, "status": status,
                       "gold": case.get("accuracy"), "judge": _summary(role, graded),
                       "concepts": len(mine)})  # fmt: skip
+    cases = [{"key": f"{r['role']}:{r['model']}", "status": r["status"], "gold": r["gold"],
+              "judge": r["judge"]} for r in table]  # fmt: skip
     return {
         "suite": "e6-judge",
+        "split": "dev",
+        "models": [judge_model],
+        "set_sizes": {"concepts": len(results), "rows": len(table)},
+        "cases": cases,
         "judge": {
             "model": judge_model,
             "effort": target.effort,
@@ -330,3 +336,25 @@ def _report(
             "order, with no model names and no gold; `systems` maps the letters.",
         ],
     }
+
+
+def page_sources(
+    gold: Mapping[str, Mapping[str, Any]], pdf_of: Callable[[str], bytes | None]
+) -> Sources:
+    """A gold key -> the text of the operator's page that holds the concept (the gold's
+    `source.page`), from `pdf_of(operator_id)`; "" when the PDF or the page is missing.
+    The whole page, not a segmented region: it does not depend on segmentation."""
+    from mkc.extraction.text import page_lines
+
+    def text(key: str) -> str:
+        payload = gold.get(key) or {}
+        page = (payload.get("source") or {}).get("page")
+        pdf = pdf_of(key.partition(":")[0])
+        if pdf is None or not isinstance(page, int):
+            return ""
+        try:
+            return "\n".join(line.text for line in page_lines(pdf, page))
+        except (IndexError, ValueError):
+            return ""
+
+    return text

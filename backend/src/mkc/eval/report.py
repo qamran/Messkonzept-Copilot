@@ -248,7 +248,8 @@ def markdown(report: Mapping[str, Any], *, now: datetime) -> str:
     if not cases:
         lines.append("No cases.")
     else:
-        columns = [k for k in cases[0] if k != "key"]
+        # MKC-620.1: an E6 case's `outputs` (whole drafts) stay in the JSON only.
+        columns = [k for k in cases[0] if k not in ("key", "outputs")]
         lines.append("| Key | " + " | ".join(columns) + " |")
         lines.append("| --- |" + " --- |" * len(columns))
         for case in cases:
