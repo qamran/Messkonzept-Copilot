@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 from pydantic import Field
 from typer.testing import CliRunner
@@ -142,5 +143,5 @@ def test_the_cap_counts_an_image_by_its_pixels(tmp_path: Path) -> None:
     width, height = e6_judge.image_size(png.data) or (0, 0)
     tokens = -(-width * height // 750)
     role = config.roles["e6_judge"]
-    assert seen - plain == config.cost_eur(role.provider, role.model, tokens, 0)
+    assert seen - plain == pytest.approx(config.cost_eur(role.provider, role.model, tokens, 0))
     assert tokens < len(png.data)  # cheaper than its bytes
