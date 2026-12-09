@@ -57,3 +57,26 @@ def test_agreement_counts_the_labelled_items(tmp_path: Path) -> None:
     assert found["labelled"] == labelled
     assert found["agreed"] == 1
     assert found["share"] == 1 / labelled
+
+
+def test_the_cli_writes_the_form(tmp_path: Path) -> None:
+    import json
+
+    from typer.testing import CliRunner
+
+    from mkc.cli import app
+
+    first, second = reports(tmp_path)
+    paths = []
+    for n, report in enumerate((first, second)):
+        path = tmp_path / f"r{n}.json"
+        path.write_text(json.dumps(report), encoding="utf-8")
+        paths += ["--report", str(path)]
+    out = tmp_path / "form.yaml"
+    result = CliRunner().invoke(app, ["eval", "e6-calibration", *paths, "--out", str(out)])
+    assert result.exit_code == 0, result.output
+    written = yaml.safe_load(out.read_text(encoding="utf-8"))
+    from mkc.eval import e6_judge
+
+    assert written == e6_judge.calibration_form([first, second], per_concept=2)
+    assert written["items"]
