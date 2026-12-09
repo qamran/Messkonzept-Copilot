@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 09.12.2026, 12:55
+**Last updated:** 09.12.2026, 13:55
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -155,6 +155,7 @@ This is the living status document. It is updated whenever a decision is made or
   - MKC-572 (#572: pre-eval hardening before MKC-365: repeated full suites under load, mutation passes on the code that turns runs into numbers, coverage, smoke tests and a go/no-go) carries as comments the review notes of MKC-535, MKC-538 and MKC-570 and the flaky test from MKC-537's loaded full run
 - **MKC-595 built (coordinator; the user's feedback after a local test, 08.12.2026; decision 286):** the frontend follows UI direction B, "Control room", in dark (the default) and light, with a switch in the header. Sub-issues MKC-595.1 to 595.15 (#596 to #610) on the branch `mkc-595-user-feedback-ui`, then a browser check of every page with the user and 26 changes from it. MKC-595.14 adds the editable "Models and prompts" admin page (decision 287; backend, migration `0022`) and MKC-595.15 the read-only "Operators and sources" page (decision 288; `GET /api/operators`). No model call while building, spend EUR 0. Details: section "UI direction B (MKC-595)".
 - **MKC-612 built (the user, 09.12.2026; decision 289):** the "Models and prompts" page `/admin/models` was too long, so it has Spend above three tabs with counts (Roles, Prompts, Judges and E6); the Prompts tab lists the prompts grouped by role (version, "edited" mark, search) beside the selected prompt in full; the tab and the prompt are in the URL (`?tab=prompts&prompt=<id>`). Layout option C without collapsible panels. Frontend only; no model call, spend EUR 0.
+- **MKC-615 built (the user, 09.12.2026; decision 290):** a public showcase page "How it's built" at `/about`, linked from the main navigation (signed out and signed in) and the signed-out Home: a feature map (one card per feature, Live, Partial or Planned, with its sources and a link), Case 5's five steps, the six course topics, the eight criteria with status and evidence, the eval results read from the committed reports, and the tech stack. Each claim is in `frontend/src/pages/showcase/content.ts` with its source. Frontend only; no live call.
 
 ## Key documents
 
@@ -356,7 +357,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 287 | the coordinator, the Models and prompts page (MKC-595.14) | after 16 |
 | 288 | the coordinator, the Operators and sources page (MKC-595.15) | after 16 |
 | 289 | the coordinator, the Models page tabs (MKC-612) | after 16 |
-| 290– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
+| 290 | the coordinator, the showcase page (MKC-615) | after 16 |
+| 291– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
 
 ## Open items
 
