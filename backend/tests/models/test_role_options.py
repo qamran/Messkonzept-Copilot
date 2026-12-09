@@ -66,9 +66,7 @@ def test_the_client_applies_the_options() -> None:
 
 
 def test_a_model_that_cannot_take_an_option_is_refused() -> None:
-    client = ModelClient(
-        _config(effort="low"), lambda p, m, t: FakeChatModel(responses=[ai("ok")])
-    )
+    client = ModelClient(_config(effort="low"), lambda p, m, t: FakeChatModel(responses=[ai("ok")]))
     with pytest.raises(ModelConfigError):
         client.chat("judge", [Message(role="user", content="hi")])
 
