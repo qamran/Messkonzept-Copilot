@@ -247,7 +247,8 @@ class Settings(BaseSettings):
     # MKC-355 (lane C): the eval sets the disagreements form reads and writes (decision 149).
     eval_sets_dir: str = ""
     """The directory holding `e8/<set>.yaml`. Empty = the repo's `eval/` next to the source;
-    the image has none, so the form's API answers 503 "not available here" in production."""
+    the image's `/app/eval` (MKC-626) is read-only and not used here, so the form's API
+    answers 503 "not available here" in production."""
 
     # MKC-43 (lane F): the public read-only demo (decisions 155 to 157).
     public_rate_limit_per_minute: int = Field(default=120, ge=1)
