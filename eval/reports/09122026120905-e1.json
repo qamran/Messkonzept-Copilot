@@ -1,0 +1,228 @@
+{
+  "suite": "e1",
+  "split": "test",
+  "run_id": 2,
+  "models": [
+    "meta:muse-wonder-1.0"
+  ],
+  "prompt_versions": [
+    "extract_system.v1",
+    "read_diagram.v1"
+  ],
+  "spend_eur": "9.805938",
+  "run_spend_eur": "18.012635",
+  "set_sizes": {
+    "gold": 13,
+    "drafted": 10,
+    "edited": 0
+  },
+  "operators": {
+    "new-netz": {
+      "gold": 0,
+      "drafted": 0
+    },
+    "sachsennetze": {
+      "gold": 0,
+      "drafted": 0
+    },
+    "stromnetz-berlin": {
+      "gold": 13,
+      "drafted": 10
+    }
+  },
+  "notes": [
+    "new-netz: no verified gold on the test side; set size 0, no cases (not an error).",
+    "sachsennetze: no verified gold on the test side; set size 0, no cases (not an error).",
+    "baseline: the PDF of stromnetz-berlin (4e12c90faeb3) is not in the store."
+  ],
+  "excluded": [],
+  "metrics": {
+    "exact_match": 0.38461538461538464,
+    "count": 13,
+    "fields": {
+      "title": {
+        "tp": 10,
+        "fp": 0,
+        "fn": 3,
+        "precision": 1.0,
+        "recall": 0.7692307692307693
+      },
+      "applications": {
+        "tp": 28,
+        "fp": 0,
+        "fn": 9,
+        "precision": 1.0,
+        "recall": 0.7567567567567568
+      },
+      "meters": {
+        "tp": 25,
+        "fp": 0,
+        "fn": 3,
+        "precision": 1.0,
+        "recall": 0.8928571428571429
+      },
+      "upstream": {
+        "tp": 25,
+        "fp": 0,
+        "fn": 3,
+        "precision": 1.0,
+        "recall": 0.8928571428571429
+      },
+      "components": {
+        "tp": 41,
+        "fp": 0,
+        "fn": 9,
+        "precision": 1.0,
+        "recall": 0.82
+      },
+      "lbs": {
+        "tp": 14,
+        "fp": 0,
+        "fn": 3,
+        "precision": 1.0,
+        "recall": 0.8235294117647058
+      },
+      "footnotes": {
+        "tp": 17,
+        "fp": 0,
+        "fn": 13,
+        "precision": 1.0,
+        "recall": 0.5666666666666667
+      }
+    }
+  },
+  "baseline": {
+    "method": "naive_tables (MKC-22, pdftotext-style lines), lbs field only",
+    "fields": {
+      "lbs": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 17,
+        "precision": null,
+        "recall": 0.0
+      }
+    }
+  },
+  "cases": [
+    {
+      "key": "stromnetz-berlin:1",
+      "drafted": false,
+      "passed": false,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:1.1",
+      "drafted": true,
+      "passed": false,
+      "edited": false,
+      "misses": {
+        "footnotes": {
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "key": "stromnetz-berlin:2",
+      "drafted": false,
+      "passed": false,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:2.2",
+      "drafted": false,
+      "passed": false,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:4.1",
+      "drafted": true,
+      "passed": false,
+      "edited": false,
+      "misses": {
+        "footnotes": {
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "key": "stromnetz-berlin:4.4",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:5.1",
+      "drafted": true,
+      "passed": false,
+      "edited": false,
+      "misses": {
+        "applications": {
+          "fp": 0,
+          "fn": 2
+        },
+        "footnotes": {
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "key": "stromnetz-berlin:5.2",
+      "drafted": true,
+      "passed": false,
+      "edited": false,
+      "misses": {
+        "footnotes": {
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "key": "stromnetz-berlin:6.1",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:6.2",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:6.3",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:7.1",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:8",
+      "drafted": true,
+      "passed": false,
+      "edited": false,
+      "misses": {
+        "footnotes": {
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    }
+  ]
+}

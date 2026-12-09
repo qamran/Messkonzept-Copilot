@@ -3,7 +3,18 @@ import { useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
 import { StatusBadge } from '@/components/ui/status-badge'
-import { type Disagreement, EvalSetsError, type Label, labelText, loadDisagreements, saveAnswer } from '@/lib/evalSets'
+import {
+  type Disagreement,
+  EvalSetsError,
+  type Label,
+  labelText,
+  loadDisagreements,
+  loadSetItems,
+  loadSetSummary,
+  saveAnswer,
+  type SetItem,
+  type SetSummary,
+} from '@/lib/evalSets'
 import { cn } from '@/lib/utils'
 
 const STALE = 'The set file changed since this page read it. Reload the page, then answer again.'
@@ -116,6 +127,138 @@ function ItemForm({ item, onSave }: { item: Disagreement; onSave: Save }) {
   )
 }
 
+const COLUMNS = ['Set', 'Items', 'Derived', 'Drafted', 'Answered', 'Open'] as const
+
+const total = (rows: SetSummary[], key: Exclude<keyof SetSummary, 'set'>) => rows.reduce((sum, r) => sum + r[key], 0)
+
+/** MKC-616: what is in each set, so an empty form explains itself. */
+function SummaryTable({ rows }: { rows: SetSummary[] }) {
+  const cells = (r: SetSummary) => [r.items, r.derived, r.drafted, r.answered, r.open]
+  const [open, setOpen] = useState<string | null>(null)
+  return (
+    <div className="space-y-3">
+      <table aria-label="Eval sets" className="w-full max-w-2xl border border-line text-sm">
+      <thead>
+        <tr className="border-b border-line text-left font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+          {COLUMNS.map((c) => (
+            <th key={c} scope="col" className="px-3 py-1.5 font-medium">
+              {c}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-line">
+        {rows.map((r) => (
+          <tr key={r.set}>
+            <td className="px-3 py-1.5 font-mono">
+              <button
+                type="button"
+                aria-expanded={open === r.set}
+                onClick={() => setOpen((o) => (o === r.set ? null : r.set))}
+                title={`Show the items of ${r.set}`}
+                className="underline underline-offset-2"
+              >
+                {r.set}
+              </button>
+            </td>
+            {cells(r).map((n, i) => (
+              <td key={i} className="px-3 py-1.5 font-mono tabular-nums">
+                {n}
+              </td>
+            ))}
+          </tr>
+        ))}
+        <tr className="border-t border-line font-medium">
+          <td className="px-3 py-1.5">Total</td>
+          {(['items', 'derived', 'drafted', 'answered', 'open'] as const).map((k) => (
+            <td key={k} className="px-3 py-1.5 font-mono tabular-nums">
+              {total(rows, k)}
+            </td>
+          ))}
+        </tr>
+      </tbody>
+      </table>
+      {open && <SetItems key={open} set={open} />}
+    </div>
+  )
+}
+
+/** MKC-616: a set's items, read-only: what the evals ask and the right answer. */
+function SetItems({ set }: { set: string }) {
+  const [items, setItems] = useState<SetItem[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    let active = true
+    loadSetItems(set).then(
+      (loaded) => active && setItems(loaded),
+      (failure: unknown) => active && setError(failure instanceof Error ? failure.message : String(failure)),
+    )
+    return () => {
+      active = false
+    }
+  }, [set])
+  if (error) return <p className="text-destructive">The items of {set} could not load: {error}</p>
+  if (items === null) return <p className="text-muted-foreground">Loading the items of {set}…</p>
+  const questions = new Set(items.map((i) => i.question))
+  const shared = questions.size === 1 ? items[0]?.question : null
+  return (
+    <div className="space-y-2">
+      {shared && (
+        <p className="max-w-[75ch] text-sm">
+          <span className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">Question asked · </span>
+          {shared}
+        </p>
+      )}
+      <table aria-label={`Items of ${set}`} className="w-full border border-line text-sm">
+        <thead>
+          <tr className="border-b border-line text-left font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+            {['ID', 'Split', 'Origin', 'Text', 'Label'].map((c) => (
+              <th key={c} scope="col" className="px-3 py-1.5 font-medium">
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {items.map((item) => (
+            <tr key={item.id} className="align-top">
+              <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap">{item.id}</td>
+              <td className="px-3 py-1.5 font-mono text-xs">{item.split}</td>
+              <td className="px-3 py-1.5 font-mono text-xs">{item.origin}</td>
+              <td className="px-3 py-1.5">
+                <span className="whitespace-pre-wrap">{item.text}</span>
+                {!shared && <span className="mt-1 block text-xs text-muted-foreground">{item.question}</span>}
+                {item.fact && (
+                  <span className="mt-1 block font-mono text-xs text-muted-foreground">fact: {item.fact}</span>
+                )}
+              </td>
+              <td className="px-3 py-1.5 font-mono">
+                {labelText(item.verified ?? item.label)}
+                {item.verified !== null && <span className="block text-xs text-muted-foreground">answered</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function NothingOpen({ rows }: { rows: SetSummary[] | null }) {
+  return (
+    <div className="max-w-[75ch] space-y-1">
+      <p className="font-medium">No disagreements to answer: nothing needs your check.</p>
+      {rows && (
+        <p className="text-muted-foreground">
+          {total(rows, 'derived')} of {total(rows, 'items')} labels follow from how their text was built, so they are
+          right by construction. {total(rows, 'drafted')} were drafted by a model; none of them disagrees with its
+          cross-check{total(rows, 'answered') > 0 ? ` or it was already answered (${total(rows, 'answered')})` : ''}.
+        </p>
+      )}
+    </div>
+  )
+}
+
 /**
  * The eval sets form (MKC-355, admin only, used locally): the user answers only the
  * disagreements of the E8 labelled sets. An answer is written to the set file; the item
@@ -123,6 +266,7 @@ function ItemForm({ item, onSave }: { item: Disagreement; onSave: Save }) {
  */
 export function EvalSetsPage() {
   const [items, setItems] = useState<Disagreement[] | null>(null)
+  const [summary, setSummary] = useState<SetSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   // When the page was opened: sent with each answer, so the time spent can be summed.
   const [openedAt] = useState(() => new Date().toISOString())
@@ -136,6 +280,9 @@ export function EvalSetsPage() {
       .catch((failure: unknown) => {
         if (active) setError(failure instanceof Error ? failure.message : String(failure))
       })
+    void loadSetSummary().then((loaded) => {
+      if (active) setSummary(loaded)
+    })
     return () => {
       active = false
     }
@@ -156,13 +303,15 @@ export function EvalSetsPage() {
       <div className="max-w-[75ch] space-y-1">
         <h1 className="font-heading text-2xl font-semibold">Eval sets</h1>
         <p className="text-muted-foreground">
-          Items whose drafted label and cross-check differ. Pick the right label for each; the answer is written
-          to the set file.
+          The E8 test sets measure the decision layer: scope, stated facts, injection and page triage. This form
+          shows only the items whose model-drafted label and an independent cross-check disagree. Pick the right
+          label for each; the answer is written to the set file.
         </p>
       </div>
+      {summary && <SummaryTable rows={summary} />}
       {error && <p role="alert">{error}</p>}
       {!error && items === null && <p className="text-muted-foreground">Loading…</p>}
-      {items !== null && items.length === 0 && <p>No disagreements to answer.</p>}
+      {items !== null && items.length === 0 && <NothingOpen rows={summary} />}
       {items?.map((item) => <ItemForm key={`${item.set}/${item.id}`} item={item} onSave={save} />)}
     </section>
   )

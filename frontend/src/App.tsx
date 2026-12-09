@@ -17,6 +17,7 @@ import { ModelsPage } from '@/pages/ModelsPage'
 import { OperatorsPage } from '@/pages/OperatorsPage'
 import { ReviewPage } from '@/pages/ReviewPage'
 import { RunsPage } from '@/pages/RunsPage'
+import { ShowcasePage } from '@/pages/ShowcasePage'
 import { SignInPage } from '@/pages/SignInPage'
 
 // MKC-595.15 (decision 288): the Runs page and the Advisor take their operators from
@@ -79,6 +80,8 @@ export default function App() {
         />
         {/* MKC-43: the public demo, outside RequireAdmin and without sign-in. */}
         <Route path="/demo" element={<DemoPage />} />
+        {/* MKC-615 (decision 290): the public showcase page, outside RequireSignIn and RequireAdmin. */}
+        <Route path="/about" element={<ShowcasePage />} />
         <Route
           path="/admin"
           element={

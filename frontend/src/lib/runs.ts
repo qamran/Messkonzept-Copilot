@@ -24,6 +24,27 @@ export type TraceEvent = {
   ok: boolean
   cost_eur: string | null
   at: string
+  /** MKC-618: the item the row belongs to (null: the run's own), its error code and marks. */
+  item_id?: number | null
+  step?: number | null
+  error?: string | null
+  latency_ms?: number | null
+  cached?: boolean
+  refused?: boolean
+}
+
+/** MKC-618: one item of a run, summed up from its run-log rows. */
+export type TraceItem = {
+  item_id: number
+  concept_key: string
+  state: string
+  failure_reason: string | null
+  model_calls: number
+  tool_calls: number
+  failed_calls: number
+  cost_eur: string | null
+  latency_ms: number
+  stop: string | null
 }
 
 export type RunTrace = {
@@ -31,6 +52,7 @@ export type RunTrace = {
   trace_id: string | null
   langfuse_url: string | null
   events: TraceEvent[]
+  items?: TraceItem[]
 }
 
 export type BackupStatus = {
@@ -133,4 +155,46 @@ export async function loadCostLimit(): Promise<string | null> {
   } catch {
     return null
   }
+}
+
+/** MKC-618, decision 292: one checkpoint of an item, as `GET .../items/{item}/steps` gives it. */
+export type StepContent = {
+  step: number
+  text: string
+  calls: { id: string | null; name: string | null; args: unknown }[]
+  results: {
+    tool_call_id: string | null
+    name: string | null
+    ok: boolean | null
+    result: unknown
+    result_ref: { ref: string; bytes: number | null } | null
+  }[]
+  cost_eur: string | null
+}
+
+export type ItemSteps = {
+  item_id: number
+  concept_key: string
+  task: string
+  prompt_version: string | null
+  prompt_id: string | null
+  steps: StepContent[]
+}
+
+const digest = (ref: string) => ref.replace(/^blob:sha256:/, '')
+
+export function loadSteps(runId: number, itemId: number): Promise<ItemSteps> {
+  return json<ItemSteps>(`/api/runs/${runId}/items/${itemId}/steps`)
+}
+
+/** A large tool result the checkpoint kept by ref. */
+export function loadKeptResult(runId: number, itemId: number, ref: string): Promise<unknown> {
+  return json<unknown>(`/api/runs/${runId}/items/${itemId}/results/${digest(ref)}`)
+}
+
+/** A rendered image as an object URL (an <img src> sends no token, so it is fetched first). */
+export async function loadStepImage(runId: number, itemId: number, ref: string): Promise<string> {
+  const response = await apiFetch(`/api/runs/${runId}/items/${itemId}/images/${digest(ref)}`)
+  if (!response.ok) throw new Error(await detail(response))
+  return URL.createObjectURL(await response.blob())
 }

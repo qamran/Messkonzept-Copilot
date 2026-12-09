@@ -249,7 +249,8 @@ describe('the open-work strip (MKC-595.3)', () => {
 
   // MKC-595 (the user, 08.12.2026): only on the admin work pages, not on Catalogue, Advisor or
   // the public pages.
-  it.each(['/catalogue', '/advisor', '/demo', '/sign-in'])(
+  // MKC-612 (the user, 09.12.2026): the Models and prompts page is settings, not open work.
+  it.each(['/catalogue', '/advisor', '/demo', '/sign-in', '/admin/models'])(
     'is absent on %s, and the shell asks the backend nothing',
     async (path) => {
       signIn('admin')

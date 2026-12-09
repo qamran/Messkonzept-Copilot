@@ -13,8 +13,8 @@ import { listedSuites, selectSuite, suiteRegion, suiteRow } from '@/test/evalRep
 // heading) whose name starts with the suite's label: "E1" to "E6", "E9", "Gate". E1 to E6 and
 // the gate are always listed; E9 only when it has a report. A suite's region shows
 // its latest report: the split after "Split", each model id ("none" for no model), the spend
-// as "EUR <value as written>" ("n/a" for null), each set size as "<name> <n>" and the date
-// "dd.MM.yyyy HH:mm". A suite without a report says "No report yet".
+// as "EUR <value>" ("n/a" for null; MKC-616: rounded to cents, as written in a title), each
+// set size as "<name> <n>" and the date "dd.MM.yyyy HH:mm". A suite without a report says "No report yet".
 
 type Report = { file: string; suite: string; date: string }
 type Page = ComponentType<{ reports?: Report[] }>
@@ -59,7 +59,7 @@ describe('EvalReportsPage (MKC-42)', () => {
     const e1 = region('E1')
     expect(e1).toHaveTextContent(/split:?\s*test/i)
     expect(e1).toHaveTextContent('openrouter:google/gemini-3.8-flash')
-    expect(e1).toHaveTextContent(/EUR\s*0\.765968/)
+    expect(e1).toHaveTextContent(/EUR\s*0\.77(?!\d)/)
     expect(e1).toHaveTextContent(/gold\s*13/)
     expect(e1).toHaveTextContent(/drafted\s*9/)
     expect(e1).toHaveTextContent(/edited\s*0/)
@@ -71,7 +71,7 @@ describe('EvalReportsPage (MKC-42)', () => {
     await show(E4)
     const e4 = region('E4')
     expect(e4).toHaveTextContent(/split:?\s*n\/a/i)
-    expect(e4).toHaveTextContent(/EUR\s*0(?![.\d])/)
+    expect(e4).toHaveTextContent(/EUR\s*0\.00(?!\d)/)
     expect(e4).toHaveTextContent(/items\s*3/)
     expect(e4).toHaveTextContent(/plans\s*6/)
     expect(e4).toHaveTextContent(/runs\s*12/)
@@ -93,7 +93,7 @@ describe('EvalReportsPage (MKC-42)', () => {
     const e5 = region('E5')
     expect(e5).toHaveTextContent(/models?:?\s*none/i)
     expect(e5).toHaveTextContent(/split:?\s*synthetic/i)
-    expect(e5).toHaveTextContent(/EUR\s*0(?![.\d])/)
+    expect(e5).toHaveTextContent(/EUR\s*0\.00(?!\d)/)
   })
 
   it('shows an E6 report (from MKC-365) with both model ids, while the gate has none', async () => {
@@ -101,7 +101,7 @@ describe('EvalReportsPage (MKC-42)', () => {
     const e6 = region('E6')
     expect(e6).toHaveTextContent('openrouter:vendor/model-cheap')
     expect(e6).toHaveTextContent('openrouter:vendor/model-strong')
-    expect(e6).toHaveTextContent(/EUR\s*0\.004321/)
+    expect(e6).toHaveTextContent(/EUR\s*< 0\.01/)
     expect(e6).toHaveTextContent(/keys\s*13/)
     expect(e6).toHaveTextContent(/e2_cases\s*11/)
     expect(e6).toHaveTextContent(/candidates\s*4/)

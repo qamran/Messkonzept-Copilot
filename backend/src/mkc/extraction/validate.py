@@ -23,20 +23,18 @@ Warnings (a review flag): `root_count` for two or more meters at the grid connec
 `summenzaehler_missing`: the region names a Summenzähler and no meter has that purpose.
 """
 
-import io
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import product
 from typing import Any
 
-import pdfplumber
 from pydantic import ValidationError
 
 from mkc.extraction.diagram import KIND_WORDS
 from mkc.extraction.draft import MesskonzeptDraft, Meter
 from mkc.extraction.legend import Legend, fold
-from mkc.extraction.text import TextFields, page_lines, read_page
+from mkc.extraction.text import TextFields, kept_read, on_page, page_lines, read_page
 from mkc.reference.lbs import LbsStructure, fits, is_valid_code
 
 SUBSCRIPT = 0.8
@@ -89,14 +87,18 @@ def read_region(pdf: bytes, task: dict[str, Any], reader: Reader = read_page) ->
 def _words(
     pdf: bytes, page: int, bbox: tuple[float, float, float, float] | None
 ) -> list[dict[str, Any]]:
-    with pdfplumber.open(io.BytesIO(pdf)) as document:
-        view = document.pages[page - 1]
+    def read(view: Any) -> list[dict[str, Any]]:
         if bbox is not None:
             x0, top, x1, bottom = bbox
             box = (max(0.0, x0), max(0.0, top), min(float(view.width), x1),
                    min(float(view.height), bottom))  # fmt: skip
             view = view.crop(box)
         return list(view.extract_words(extra_attrs=["size"]))
+
+    # MKC-617: the kept document of `page_lines` (one parse per page, not one per draft), and
+    # the words of a crop kept; each call gets its own copies of the word dicts.
+    kept = kept_read(pdf, ("words", page, bbox), lambda: on_page(pdf, page, read))
+    return [dict(word) for word in kept]
 
 
 def join_words(words: Sequence[dict[str, Any]]) -> list[str]:

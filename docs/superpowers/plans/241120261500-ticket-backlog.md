@@ -87,6 +87,8 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **Between waves 16 and 17 (08.12.2026):** MKC-595 (the coordinator, decision 286): the user's feedback after a local test; the frontend moves to UI direction B, "Control room", with a light/dark switch. Sub-issues MKC-595.1 to 595.15 (#596 to #610): the frontend, plus the "Models and prompts" page (MKC-595.14, decision 287, backend and migration `0022`) and the "Operators and sources" page (MKC-595.15, decision 288); no model call. Plan: `docs/superpowers/plans/081220261410-mkc-595-ui-direction-b.md`.
 
+**After MKC-595 (09.12.2026), one release (decision 294):** the user's feedback from the local browser check, built on one branch chain and shipped as one PR: MKC-612 (the Models and prompts page in tabs, decision 289), MKC-615 (the public showcase page `/about`, decision 290), MKC-616 (the eval reports and eval sets pages say what a result means, decision 291), MKC-617 (the review queue: the stored and the operator's PDF, view hints, no re-parse per draft, stored decision checks, decision 293) and MKC-618 (the run trace per concept, with each step's content for admins, decision 292).
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
 ## Roadmap by wave

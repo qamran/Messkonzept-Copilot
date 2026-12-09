@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentType } from 'react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ToastProvider } from '@/components/ui/toast-provider'
@@ -63,13 +64,17 @@ function serve(route: Route = () => undefined): Call[] {
   return calls
 }
 
-async function show(route?: Route): Promise<Call[]> {
+// MKC-612: the page reads its tab (and the selected prompt) from the URL, so it renders in a
+// router; the prompt and judge tests open their tab by URL.
+async function show(route?: Route, url = '/admin/models'): Promise<Call[]> {
   const calls = serve(route)
   const Page = await page()
   render(
-    <ToastProvider>
-      <Page />
-    </ToastProvider>,
+    <MemoryRouter initialEntries={[url]}>
+      <ToastProvider>
+        <Page />
+      </ToastProvider>
+    </MemoryRouter>,
   )
   await screen.findByRole('heading', { level: 1, name: 'Models and prompts' })
   return calls
@@ -102,10 +107,33 @@ describe('ModelsPage: what an admin sees (MKC-595.14, criterion 1)', () => {
     }
   })
 
-  it('shows each prompt in full with its fixed and editable parts marked', async () => {
+  // MKC-612 (the user, 09.12.2026): a hint says what a role is, and each role says what it does.
+  it('explains what a role is and what each role does', async () => {
     await show()
 
-    const prompts = screen.getByRole('region', { name: 'Prompts' })
+    const table = await screen.findByRole('table', { name: 'Roles' })
+    expect(screen.getByText(/a role is one job in the app that calls a model/i)).toBeInTheDocument()
+    expect(within(await roleRow('extract_vision')).getByText(/reads the operator's PDF pages/i)).toBeInTheDocument()
+    expect(within(await roleRow('explain')).getByText(/answers "why\?"/i)).toBeInTheDocument()
+    expect(within(await roleRow('e7_judge')).getByText(/judges the "why\?" answers/i)).toBeInTheDocument()
+    expect(table).toBeInTheDocument()
+  })
+
+  it('shows a role it has no text for by its name alone', async () => {
+    await show((path, init) =>
+      path === '/api/admin/models' && (init?.method ?? 'GET') === 'GET'
+        ? Response.json({ ...MODELS_VIEW, roles: [{ ...MODELS_VIEW.roles[0], role: 'new_role' }] })
+        : undefined,
+    )
+
+    const row = await roleRow('new_role')
+    expect(row).toHaveTextContent(/^new_role/)
+  })
+
+  it('shows each prompt in full with its fixed and editable parts marked', async () => {
+    await show(undefined, '/admin/models?tab=prompts')
+
+    const prompts = screen.getByRole('tabpanel')
     const askWhy = within(prompts).getByRole('region', { name: /ask_why/ })
     expect(askWhy).toHaveTextContent('ask_why.v1')
     expect(askWhy).toHaveTextContent(ASK_WHY_FIXED)
@@ -117,7 +145,7 @@ describe('ModelsPage: what an admin sees (MKC-595.14, criterion 1)', () => {
   })
 
   it('shows the eval judges and the E6 candidates', async () => {
-    await show()
+    await show(undefined, '/admin/models?tab=judges')
 
     const judges = screen.getByRole('region', { name: 'Eval judges' })
     expect(judges).toHaveTextContent('e7_judge')
@@ -134,6 +162,65 @@ describe('ModelsPage: what an admin sees (MKC-595.14, criterion 1)', () => {
     const spend = screen.getByRole('region', { name: 'Spend' })
     expect(spend).toHaveTextContent('2.15')
     expect(spend).toHaveTextContent(/30(\.00?)?/)
+  })
+
+  // MKC-612 (the user, 09.12.2026, spend idea 2): the bar is split into runs and evals with a
+  // legend, a budget mark and the share of the budget used, said in words.
+  it('splits the spend into runs and evals and says the share of the budget used', async () => {
+    await show()
+
+    const spend = screen.getByRole('region', { name: 'Spend' })
+    expect(spend).toHaveTextContent(/runs\s*1\.75/)
+    expect(spend).toHaveTextContent(/evals\s*0\.40/)
+    expect(spend).toHaveTextContent(/budget\s*30\.00/)
+    expect(spend).toHaveTextContent('7 %')
+    expect(spend).not.toHaveTextContent(/over/i)
+  })
+
+  it('says how far over the budget the spend is', async () => {
+    await show((path, init) =>
+      path === '/api/admin/models' && (init?.method ?? 'GET') === 'GET'
+        ? Response.json({
+            ...MODELS_VIEW,
+            spend: { runs_eur: '43.83', evals_eur: '1.19', total_eur: '45.02', budget_eur: 30.0 },
+          })
+        : undefined,
+    )
+
+    const spend = screen.getByRole('region', { name: 'Spend' })
+    expect(spend).toHaveTextContent('150 %')
+    expect(spend).toHaveTextContent(/15\.02 over/)
+  })
+})
+
+// MKC-612 (the user, 09.12.2026): a form opened below the long table was easy to miss. Edit,
+// History and Reset open in a row right under the role they act on, and the first field (or the
+// panel) takes the focus.
+describe('ModelsPage: a role form opens under its row', () => {
+  it.each([
+    ['Edit extract_vision', 'form', 'Change extract_vision'],
+    ['History of extract_vision', 'region', 'History of extract_vision'],
+    ['Reset extract_vision', 'form', 'Reset extract_vision'],
+  ] as const)('%s opens right under the extract_vision row', async (button, role, name) => {
+    await show()
+    const user = userEvent.setup()
+
+    const row = await roleRow('extract_vision')
+    await user.click(within(row).getByRole('button', { name: button }))
+
+    const opened = await screen.findByRole(role, { name })
+    expect(row.nextElementSibling?.contains(opened), 'in the row after extract_vision').toBe(true)
+    expect(opened.contains(document.activeElement), 'the focus is inside it').toBe(true)
+  })
+
+  it('marks the row being changed', async () => {
+    await show()
+    const user = userEvent.setup()
+
+    const row = await roleRow('explain')
+    await user.click(within(row).getByRole('button', { name: 'Edit explain' }))
+    expect(row).toHaveAttribute('aria-current', 'true')
+    expect(await roleRow('extract_vision')).not.toHaveAttribute('aria-current')
   })
 })
 
@@ -268,10 +355,11 @@ describe('ModelsPage: changing a prompt (criteria 2 and 3)', () => {
       init?.method === 'PUT' && path === '/api/admin/models/prompts/ask_why'
         ? Response.json({ ...MODELS_VIEW.prompts[0], version: 'ask_why.db3' })
         : undefined,
+      '/admin/models?tab=prompts',
     )
     const user = userEvent.setup()
 
-    const askWhy = within(screen.getByRole('region', { name: 'Prompts' })).getByRole('region', { name: /ask_why/ })
+    const askWhy = within(screen.getByRole('tabpanel')).getByRole('region', { name: /ask_why/ })
     await user.click(within(askWhy).getByRole('button', { name: 'Edit ask_why' }))
     const form = screen.getByRole('form', { name: 'Change ask_why' })
     const boxes = within(form).getAllByRole('textbox')

@@ -10,3 +10,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+/** MKC-616: `git ls-files eval/reports` at build time; null when git is missing (`vite.config.ts`). */
+declare const __EVAL_TRACKED__: string[] | null

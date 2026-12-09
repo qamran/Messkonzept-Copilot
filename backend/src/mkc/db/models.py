@@ -542,3 +542,14 @@ class ModelSetting(Base):
     reason: Mapped[str] = mapped_column(Text)
     created_by: Mapped[str] = mapped_column(Text)  # the admin's Clerk `sub`
     created_at: Mapped[datetime] = _created()
+
+
+class DecisionCheck(Base):
+    """A stored decision check of the review queue (MKC-617, decision 293): its result, keyed
+    by the sha256 of its kind, backend, `decide` model setting and exact input."""
+
+    __tablename__ = "decision_check"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    result: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = _created()

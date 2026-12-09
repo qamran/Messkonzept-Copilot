@@ -17,10 +17,15 @@ const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/catalogue', label: 'Catalogue', end: false },
   { to: '/advisor', label: 'Advisor', end: true },
+  { to: '/about', label: "How it's built", end: true },
 ] as const
 
 // MKC-595.12 (item 2): signed out, the top bar shows only the public demo (and "Sign in").
-const PUBLIC_NAV = [{ to: '/demo', label: 'Public demo', end: true }] as const
+// MKC-615 (decision 290): the public showcase page "How it's built" too, signed out and in.
+const PUBLIC_NAV = [
+  { to: '/demo', label: 'Public demo', end: true },
+  { to: '/about', label: "How it's built", end: true },
+] as const
 
 /** A navigation item; the current page gets the signal underline and the full ink. */
 function navItem(active: boolean): string {
@@ -39,9 +44,11 @@ function publicPage(pathname: string): 'demo' | 'sign-in' | null {
 
 // MKC-595 (the user, 08.12.2026): the open-work strip shows only on the admin work pages, not on
 // Home (its own open-work panel), Catalogue, Advisor or the public pages.
-const WORK_PAGES = ['/review', '/runs', '/advisor/rules', '/eval/sets', '/eval/reports', '/admin']
+const WORK_PAGES = ['/review', '/runs', '/advisor/rules', '/eval/sets', '/eval/reports']
 
 function workPage(pathname: string): boolean {
+  // `/admin` itself only: its sub-pages (`/admin/models`) are settings, not open work (MKC-612).
+  if (pathname === '/admin') return true
   return WORK_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`))
 }
 

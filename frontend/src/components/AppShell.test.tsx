@@ -42,6 +42,7 @@ const NAV = [
   ['Home', '/'],
   ['Catalogue', '/catalogue'],
   ['Advisor', '/advisor'],
+  ["How it's built", '/about'],
 ] as const
 
 describe('AppShell', () => {
@@ -55,13 +56,15 @@ describe('AppShell', () => {
 
   // MKC-595.12 (the user's browser check, item 2): signed out, the top bar shows only "Public
   // demo" and "Sign in", as on canvas B's public top bar. Changed: these navigation tests now sign
-  // in first, because the five page links are for signed-in users only.
-  it('shows only the public demo in the navigation when signed out (MKC-595.12)', () => {
+  // in first, because the five page links are for signed-in users only. Changed (MKC-615,
+  // decision 290): the public showcase page "How it's built" (`/about`) joins the public links.
+  it('shows only the public pages in the navigation when signed out (MKC-595.12, MKC-615)', () => {
     renderAt('/demo')
 
     const nav = screen.getByRole('navigation', { name: 'Main' })
     expect(within(nav).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
       ['Public demo', '/demo'],
+      ["How it's built", '/about'],
     ])
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   })
@@ -74,8 +77,9 @@ describe('AppShell', () => {
   })
 
   // Changed (the user, 08.12.2026): Review and Runs are admin pages and moved into the Admin
-  // menu, so the main navigation holds Home, Catalogue and Advisor only.
-  it('links Home, Catalogue and Advisor in the main navigation, not Review or Runs', () => {
+  // menu, so the main navigation holds Home, Catalogue and Advisor only. Changed (MKC-615,
+  // decision 290): and the public showcase page "How it's built" (`/about`) last.
+  it("links Home, Catalogue, Advisor and How it's built in the main navigation, not Review or Runs", () => {
     signedIn(true)
     renderAt()
 

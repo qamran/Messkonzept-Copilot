@@ -26,6 +26,17 @@ const HEADINGS: Record<Mode, string> = {
   records: 'Catalogue records',
 }
 
+// MKC-617 (the user, 09.12.2026): "add hints explaining each view". The open view's hint is a
+// line under its heading; each view button carries its view's hint on hover.
+const HINTS: Record<Mode, string> = {
+  queue:
+    'Drafts from extraction runs, each beside its source. Approve, edit or reject each one: only an approved draft enters the catalogue.',
+  blind:
+    "Label a concept yourself, without the model's draft. Your labels are the answer key the evals score extraction against.",
+  gold: 'A second model drafted these eval labels. Check and correct them: quicker than labelling blind, and the answer key the evals use.',
+  records: 'Records already in the catalogue. Revise one that turned out wrong, with a reason; its old version stays in its history.',
+}
+
 const MODES: Array<{ mode: Mode; name: string }> = [
   { mode: 'queue', name: 'Back to the drafts' },
   { mode: 'blind', name: 'Blind labelling' },
@@ -79,10 +90,13 @@ export function ReviewPage() {
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-heading text-2xl font-semibold">{HEADINGS[mode]}</h1>
+        <div className="max-w-prose space-y-1">
+          <h1 className="font-heading text-2xl font-semibold">{HEADINGS[mode]}</h1>
+          <p className="text-sm text-muted-foreground">{HINTS[mode]}</p>
+        </div>
         <div className="flex flex-wrap gap-2">
           {MODES.filter((m) => m.mode !== mode).map((m) => (
-            <Button key={m.mode} type="button" variant="outline" onClick={() => choose(m.mode)}>
+            <Button key={m.mode} type="button" variant="outline" title={HINTS[m.mode]} onClick={() => choose(m.mode)}>
               {m.name}
             </Button>
           ))}

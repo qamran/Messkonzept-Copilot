@@ -60,6 +60,16 @@ function Landing() {
             You are signed out. The demo needs no account: synthetic example sites, each answer with its LBS code
             and the page it cites.
           </p>
+          {/* MKC-615 (decision 290): the public showcase page. A plain anchor: no router needed. */}
+          <p className="text-sm">
+            <a
+              href="/about"
+              className="text-signal-ink underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              How it's built
+            </a>
+            <span className="text-muted-foreground">: the brief, the harness, the evals and their gaps.</span>
+          </p>
         </div>
         <WorkedExample className="lg:col-span-7" />
       </div>

@@ -42,6 +42,7 @@ export function SourceLink({
   sourceUrl,
   stored = true,
   compact = false,
+  fetchStored,
 }: {
   document: string
   page: number
@@ -50,6 +51,8 @@ export function SourceLink({
   stored?: boolean
   /** The short "p. N ↗" form for list rows and table cells. */
   compact?: boolean
+  /** MKC-617: how to fetch the stored copy (default: the catalogue's document route). */
+  fetchStored?: () => Promise<Blob>
 }) {
   const [error, setError] = useState<string | null>(null)
   const title = `document ${document}`
@@ -80,7 +83,7 @@ export function SourceLink({
     }
     tab.opener = null
     try {
-      const url = URL.createObjectURL(await fetchStoredDocument(document))
+      const url = URL.createObjectURL(await (fetchStored ?? (() => fetchStoredDocument(document)))())
       window.setTimeout(() => URL.revokeObjectURL(url), BLOB_LIFETIME_MS)
       tab.location.href = `${url}#page=${page}`
     } catch {

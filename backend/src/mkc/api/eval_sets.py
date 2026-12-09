@@ -17,6 +17,9 @@ a null line that holds a comment is refused rather than cut.
   422 for a value that is not a label of the set or an answer that would leave the set
   failing `check_set` (the file is unchanged).
 - `GET /api/eval/answers`: the answers given, oldest first, read from the set files.
+- `GET /api/eval/sets` (MKC-616): each set summed up (items, derived, drafted, answered,
+  open), so the form can say why it has nothing to ask; `GET /api/eval/sets/{set}/items` lists
+  a set's items with the question the model is asked.
 
 The directory is `MKC_EVAL_SETS_DIR` (empty: the repo's `eval/`). Where it is missing, as in
 the image, every route answers 503 "not available here". 401 without a token, 403 without
@@ -184,6 +187,26 @@ def _open_items(folder: Path) -> list[dict[str, Any]]:
                 }
             )
     return listed
+
+
+def _summary(folder: Path) -> list[dict[str, Any]]:
+    """Per set: its items, how many are derived, drafted and answered, and how many are open
+    (its disagreements, what the form asks)."""
+    rows: list[dict[str, Any]] = []
+    for name in SET_NAMES:
+        _raw, labelled = _read(folder, name)
+        items = labelled.items
+        rows.append(
+            {
+                "set": name,
+                "items": len(items),
+                "derived": sum(item.origin == "derived" for item in items),
+                "drafted": sum(item.origin == "drafted" for item in items),
+                "answered": sum(item.verified is not None for item in items),
+                "open": len(disagreements(labelled)),
+            }
+        )
+    return rows
 
 
 def _etag(value: str | None) -> str | None:
@@ -411,6 +434,27 @@ def build_router(settings: Settings) -> APIRouter:
             )
         with _write_lock:
             return _write_answer(folder, set_name, item_id, seen, answer, clock())
+
+    @router.get("/sets")
+    def list_sets(_admin: Admin) -> list[dict[str, Any]]:
+        """MKC-616: each set summed up, so an empty form says why (nothing to answer)."""
+        return _summary(_sets_dir(settings))
+
+    @router.get("/sets/{set_name}/items")
+    def list_set_items(set_name: str, _admin: Admin) -> list[dict[str, Any]]:
+        """MKC-616: one set's items in file order, with the question the model is asked."""
+        folder = _sets_dir(settings)
+        if set_name not in SET_NAMES:
+            raise HTTPException(
+                status.HTTP_404_NOT_FOUND, detail=f"no eval set {set_name!r} in suite {SUITE!r}"
+            )
+        _raw, labelled = _read(folder, set_name)
+        return [
+            {"id": item.id, "split": item.split, "text": item.text, "label": item.label,
+             "fact": item.fact, "origin": item.origin, "check": item.check,
+             "verified": item.verified, "question": _question(set_name, item)}
+            for item in labelled.items
+        ]  # fmt: skip
 
     @router.get("/answers")
     def list_answers(_admin: Admin) -> list[dict[str, Any]]:

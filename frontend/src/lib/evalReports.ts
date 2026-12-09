@@ -13,6 +13,10 @@ export type EvalReport = {
   date: string
   /** Sort key: year, month, day, hour, minute, second, then the `-<n>-` suffix. */
   order: number[]
+  /** MKC-616: the runner's `<stem>.md` beside the JSON; null or missing: none. */
+  markdown?: string | null
+  /** MKC-616: whether git tracks the file; missing counts as committed. */
+  committed?: boolean
 } & Record<string, unknown>
 
 const STAMP = /^(\d{2})(\d{2})(\d{4})(\d{2})(\d{2})(\d{2})?(?:-(\d+))?-/
@@ -80,9 +84,31 @@ export function latestBySuite(reports: EvalReport[]): Record<string, EvalReport>
 // `parseReport` fails on a bad shape, naming the file, when the page or CI's `npm test` reads them.
 const COMMITTED = import.meta.glob('../../../eval/reports/*.json', { import: 'default', eager: true })
 
-/** The committed reports of `eval/reports/*.json`, read at build time. */
+// MKC-616: each report's Markdown (`<stem>.md`, written beside the JSON by the runner).
+const MARKDOWN = import.meta.glob<string>('../../../eval/reports/*.md', { query: '?raw', import: 'default', eager: true })
+
+/** The reports with `markdown` set to the text of their `<stem>.md` among `files`, else null. */
+export function withMarkdown(reports: EvalReport[], files: Record<string, string>): EvalReport[] {
+  const byName = new Map(Object.entries(files).map(([path, text]) => [baseName(path), text]))
+  return reports.map((report) => ({ ...report, markdown: byName.get(report.file.replace(/\.json$/, '.md')) ?? null }))
+}
+
+/**
+ * The reports with `committed` set to whether git tracks their file (`tracked`: paths or base
+ * names). `null` (no list at build time, e.g. no git) marks every report committed.
+ */
+export function withCommitted(reports: EvalReport[], tracked: string[] | null): EvalReport[] {
+  const names = tracked === null ? null : new Set(tracked.map(baseName))
+  return reports.map((report) => ({ ...report, committed: names === null || names.has(report.file) }))
+}
+
+/**
+ * The reports of `eval/reports/*.json`, read at build time, with their Markdown and whether git
+ * tracks them (MKC-616: the dev server also reads files not yet committed; `__EVAL_TRACKED__` is
+ * `git ls-files eval/reports` at build time, see `vite.config.ts`).
+ */
 export function committedReports(): EvalReport[] {
-  return loadReports(COMMITTED)
+  return withCommitted(withMarkdown(loadReports(COMMITTED), MARKDOWN), __EVAL_TRACKED__)
 }
 
 /** The spend as written by the runner: a string or number as is, `n/a` for null or missing. */
