@@ -17,10 +17,15 @@ const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/catalogue', label: 'Catalogue', end: false },
   { to: '/advisor', label: 'Advisor', end: true },
+  { to: '/about', label: "How it's built", end: true },
 ] as const
 
 // MKC-595.12 (item 2): signed out, the top bar shows only the public demo (and "Sign in").
-const PUBLIC_NAV = [{ to: '/demo', label: 'Public demo', end: true }] as const
+// MKC-615 (decision 290): the public showcase page "How it's built" too, signed out and in.
+const PUBLIC_NAV = [
+  { to: '/demo', label: 'Public demo', end: true },
+  { to: '/about', label: "How it's built", end: true },
+] as const
 
 /** A navigation item; the current page gets the signal underline and the full ink. */
 function navItem(active: boolean): string {
