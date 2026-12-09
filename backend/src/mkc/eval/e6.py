@@ -50,6 +50,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.db.models import Draft, Item, Run
 from mkc.eval import e1, e2
+from mkc.eval.paths import eval_path
 from mkc.extraction import infer
 from mkc.gold.split import concept_key
 from mkc.harness.start import ItemSpec
@@ -68,7 +69,7 @@ from mkc.models.types import (
     ToolSpec,
 )
 
-CANDIDATES_FILE = Path(__file__).resolve().parents[4] / "eval" / "e6" / "candidates.yaml"
+CANDIDATES_FILE = eval_path("e6", "candidates.yaml")  # MKC-626: MKC_EVAL_DIR
 
 E6_ROLES: tuple[Role, ...] = ("extract_vision", "infer_lbs")
 """The roles E6 compares: the ones the MKC-31 metrics (E1, E2) score."""

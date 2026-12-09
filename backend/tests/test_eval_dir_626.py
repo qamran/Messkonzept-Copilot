@@ -4,7 +4,7 @@
 to the source; the image ships the folder at `/app/eval` and sets the variable to it; an
 empty value in the image still lands there (`data_path`, decision 267). Every reader of the
 folder (the report writer, E3, E6, E7, E8, the gate and the Models page) takes its path from
-`mkc.config.eval_path`, so a Job in the cluster finds the sets, the candidate files and the
+`mkc.eval.paths.eval_path`, so a Job in the cluster finds the sets, the candidate files and the
 committed reports.
 
 The image layout is simulated as in `tests/test_empty_file_settings_537.py`: `src/mkc`
@@ -16,7 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from mkc.config import IMAGE_PATHS, eval_path
+from mkc.config import IMAGE_PATHS
+from mkc.eval.paths import eval_path
 from tests.test_empty_file_settings_537 import DOCKERFILE, ROOT, image_site, run_in
 
 __all__ = ["image_site"]  # the fixture, used by name below
