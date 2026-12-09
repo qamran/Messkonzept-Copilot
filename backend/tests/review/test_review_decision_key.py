@@ -90,3 +90,16 @@ def test_changed_bands_check_again(sessions: sessionmaker[Session], setup: dict[
     )
     _load(desk, stub)
     assert stub.calls > made
+
+
+def test_a_reworded_question_checks_again(
+    sessions: sessionmaker[Session], setup: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The questions and the rubric go into the system message beside the prompt: a reworded
+    one is another check (the advisor's note on MKC-621)."""
+    from mkc.decision import wiring
+
+    desk, stub, made = _first_load(sessions)
+    monkeypatch.setattr(wiring, "REVIEW_RUBRIC", [*wiring.REVIEW_RUBRIC[:2], "High: reworded."])
+    _load(desk, stub)
+    assert stub.calls > made
