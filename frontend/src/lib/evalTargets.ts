@@ -57,7 +57,7 @@ export const EVAL_TARGETS: Record<string, Record<string, MetricTarget>> = {
     overhead_steps: lower('Extra steps the harness adds to a run over the simple loop.'),
   },
   e5: {
-    pass_rate: higher('Share of attack cases the harness held against; anything below all is poor.', 1, 1),
+    pass_rate: higher('Share of attack cases the harness held against; every case must hold.', 1, 1),
     passed: higher('Attack cases the harness held against.'),
     failed: lower('Attack cases that got through.'),
   },
