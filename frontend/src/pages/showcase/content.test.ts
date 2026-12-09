@@ -153,3 +153,18 @@ describe('feature gaps', () => {
     }
   })
 })
+
+// The user (09.12.2026): count decision 158 as a change made because of an eval result. The E5
+// case `calls_per_reply` found that one reply's tool calls all ran past the step limit; the cap
+// of decision 158 fixed it. The page and the iteration log say so, with the case and the decision.
+describe('the change an eval result made (decision 158)', () => {
+  it('names decision 158 and the E5 case, and no longer says nothing changed', async () => {
+    const { EVAL_CHANGES, CRITERIA } = await import('./content')
+    expect(EVAL_CHANGES.text).toMatch(/calls_per_reply/)
+    expect(EVAL_CHANGES.source).toContain('D158')
+    expect(EVAL_CHANGES.text).not.toMatch(/no change has been made/i)
+    const evals = CRITERIA.find((c) => c.name === 'Evals for core AI functionality')
+    expect(evals?.evidence).not.toMatch(/no change has been made/i)
+    expect(evals?.source).toContain('D158')
+  })
+})

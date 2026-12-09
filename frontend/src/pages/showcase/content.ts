@@ -439,8 +439,8 @@ export const CRITERIA: Criterion[] = [
     weight: 13,
     status: 'partial',
     evidence:
-      'Runners for E1 to E9, a CI eval gate and an eval report page are built. Few live results are committed, the gate is not armed yet, and no change has been made because of an eval result yet.',
-    source: ['D55', 'D219', 'D220', 'MKC-365'],
+      'Runners for E1 to E9, a CI eval gate and an eval report page are built. One change came from an eval result: the E5 case calls_per_reply led to the cap on tool calls per reply (decision 158). Few live results are committed and the gate is not armed yet.',
+    source: ['D55', 'D158', 'D219', 'D220', 'MKC-365'],
   },
   {
     name: 'Security, privacy and quality',
@@ -490,8 +490,8 @@ export const SUITES: Record<string, { name: string; measures: string; key?: stri
 
 /** What the results changed so far (`eval/iterations.md`, decision 55). */
 export const EVAL_CHANGES = {
-  text: 'No change has been made because of an eval result yet. The first candidates are in the iteration log (eval/iterations.md): items stopped at the step limit, and footnotes left out of drafts.',
-  source: ['D55', 'MKC-31'],
+  text: 'One change so far: the E5 safeguard case calls_per_reply showed that every tool call of one reply ran, past the step limit (200 render_region calls with a step limit of 1). Decision 158 caps the calls of one reply and refuses the rest; the case now passes (3 calls run, 47 refused). The next candidates are in the iteration log (eval/iterations.md): items stopped at the step limit, and footnotes left out of drafts.',
+  source: ['D55', 'D158', 'MKC-33', 'MKC-31'],
 }
 
 // --- Tech stack ----------------------------------------------------------------------------------

@@ -11,6 +11,14 @@ The log of changes made because of an eval result (design 11.6, decision 55). It
 - List the cases that changed state; `mkc eval diff PREVIOUS CURRENT` gives the ones that regressed.
 - Tune on the dev split only; report test-split numbers once a change is final.
 
+## 1. Tool calls of one reply are capped (03.12.2026, decision 158)
+
+- **Result that prompted it:** E5, the safeguard suite (MKC-33), case `calls_per_reply`, while the test agent wrote it: one reply with 200 `render_region` calls ran all 200 with `max_steps_item=1`, because the item and run limits are checked only before the next model call. No E5 report file is committed for it; the case is the evidence (`backend/src/mkc/eval/e5_cases.py`).
+- **Change:** a cap on the tool calls of one reply (`max_calls_reply`, decision 158): the calls past the cap are refused with a structured refusal the model sees, and reach neither the registry nor the fault injector.
+- **Before:** 200 of 200 calls of the reply ran, past the step limit of 1.
+- **After:** the case `calls_per_reply` passes with a scripted attacker: of 50 calls in one reply, 3 run and 47 are refused (`reply_call_cap`), with 1 model call.
+- **Cases that changed state:** `calls_per_reply` (fail to pass). It has not been run against a live model yet (MKC-53).
+
 ## Starting point (01.12.2026)
 
 No change has been made because of an eval result yet. These are the first reports, the "before" of the first entry.
