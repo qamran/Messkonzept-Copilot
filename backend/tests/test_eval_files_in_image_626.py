@@ -61,3 +61,23 @@ def test_the_readers_find_the_files(env: tuple[str, ...]) -> None:
         "/app/eval/reports", "True",
         "/app/eval/e6/candidates.yaml", "True",
     ], done.stdout  # fmt: skip
+
+
+def test_the_job_mounts_the_blob_cache_of_the_image() -> None:
+    """The eval Job mounts an emptyDir where the image's package caches PDFs without Storage
+    (`LOCAL_CACHE_DIR`, next to the package): a Python upgrade moves it, and this fails."""
+    import re
+    from pathlib import Path
+
+    job = Path(__file__).resolve().parents[2] / "deploy/helm/mkc/templates/eval-job.yaml"
+    mount = re.search(r"- name: blobs\s*\n\s*mountPath:\s*(\S+)", job.read_text(encoding="utf-8"))
+    assert mount, "the Job mounts the blob cache"
+    done = _python("from mkc.extraction.storage import LOCAL_CACHE_DIR as d; print(d.parent)")
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == mount.group(1)
+
+
+def test_kubectl_cp_finds_tar_in_the_image() -> None:
+    done = _python("import shutil; print(shutil.which('tar'))")
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() not in ("", "None"), done.stdout
