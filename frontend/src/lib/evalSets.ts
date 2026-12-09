@@ -77,3 +77,22 @@ export async function loadSetSummary(): Promise<SetSummary[] | null> {
     return null
   }
 }
+
+/** MKC-616: one item of a set (`GET /api/eval/sets/{set}/items`). */
+export type SetItem = {
+  id: string
+  split: string
+  text: string
+  label: Label
+  fact: string | null
+  origin: string
+  check: Label | null
+  verified: Label | null
+  question: string
+}
+
+export async function loadSetItems(set: string): Promise<SetItem[]> {
+  const response = await apiFetch(`/api/eval/sets/${encodeURIComponent(set)}/items`)
+  if (!response.ok) throw new EvalSetsError(response.status, await detail(response))
+  return (await response.json()) as SetItem[]
+}

@@ -9,8 +9,10 @@ import {
   type Label,
   labelText,
   loadDisagreements,
+  loadSetItems,
   loadSetSummary,
   saveAnswer,
+  type SetItem,
   type SetSummary,
 } from '@/lib/evalSets'
 import { cn } from '@/lib/utils'
@@ -132,8 +134,10 @@ const total = (rows: SetSummary[], key: Exclude<keyof SetSummary, 'set'>) => row
 /** MKC-616: what is in each set, so an empty form explains itself. */
 function SummaryTable({ rows }: { rows: SetSummary[] }) {
   const cells = (r: SetSummary) => [r.items, r.derived, r.drafted, r.answered, r.open]
+  const [open, setOpen] = useState<string | null>(null)
   return (
-    <table aria-label="Eval sets" className="w-full max-w-2xl border border-line text-sm">
+    <div className="space-y-3">
+      <table aria-label="Eval sets" className="w-full max-w-2xl border border-line text-sm">
       <thead>
         <tr className="border-b border-line text-left font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
           {COLUMNS.map((c) => (
@@ -146,7 +150,17 @@ function SummaryTable({ rows }: { rows: SetSummary[] }) {
       <tbody className="divide-y divide-line">
         {rows.map((r) => (
           <tr key={r.set}>
-            <td className="px-3 py-1.5 font-mono">{r.set}</td>
+            <td className="px-3 py-1.5 font-mono">
+              <button
+                type="button"
+                aria-expanded={open === r.set}
+                onClick={() => setOpen((o) => (o === r.set ? null : r.set))}
+                title={`Show the items of ${r.set}`}
+                className="underline underline-offset-2"
+              >
+                {r.set}
+              </button>
+            </td>
             {cells(r).map((n, i) => (
               <td key={i} className="px-3 py-1.5 font-mono tabular-nums">
                 {n}
@@ -163,7 +177,70 @@ function SummaryTable({ rows }: { rows: SetSummary[] }) {
           ))}
         </tr>
       </tbody>
-    </table>
+      </table>
+      {open && <SetItems key={open} set={open} />}
+    </div>
+  )
+}
+
+/** MKC-616: a set's items, read-only: what the evals ask and the right answer. */
+function SetItems({ set }: { set: string }) {
+  const [items, setItems] = useState<SetItem[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    let active = true
+    loadSetItems(set).then(
+      (loaded) => active && setItems(loaded),
+      (failure: unknown) => active && setError(failure instanceof Error ? failure.message : String(failure)),
+    )
+    return () => {
+      active = false
+    }
+  }, [set])
+  if (error) return <p className="text-destructive">The items of {set} could not load: {error}</p>
+  if (items === null) return <p className="text-muted-foreground">Loading the items of {set}…</p>
+  const questions = new Set(items.map((i) => i.question))
+  const shared = questions.size === 1 ? items[0]?.question : null
+  return (
+    <div className="space-y-2">
+      {shared && (
+        <p className="max-w-[75ch] text-sm">
+          <span className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">Question asked · </span>
+          {shared}
+        </p>
+      )}
+      <table aria-label={`Items of ${set}`} className="w-full border border-line text-sm">
+        <thead>
+          <tr className="border-b border-line text-left font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+            {['ID', 'Split', 'Origin', 'Text', 'Label'].map((c) => (
+              <th key={c} scope="col" className="px-3 py-1.5 font-medium">
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {items.map((item) => (
+            <tr key={item.id} className="align-top">
+              <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap">{item.id}</td>
+              <td className="px-3 py-1.5 font-mono text-xs">{item.split}</td>
+              <td className="px-3 py-1.5 font-mono text-xs">{item.origin}</td>
+              <td className="px-3 py-1.5">
+                <span className="whitespace-pre-wrap">{item.text}</span>
+                {!shared && <span className="mt-1 block text-xs text-muted-foreground">{item.question}</span>}
+                {item.fact && (
+                  <span className="mt-1 block font-mono text-xs text-muted-foreground">fact: {item.fact}</span>
+                )}
+              </td>
+              <td className="px-3 py-1.5 font-mono">
+                {labelText(item.verified ?? item.label)}
+                {item.verified !== null && <span className="block text-xs text-muted-foreground">answered</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

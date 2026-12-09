@@ -18,7 +18,8 @@ a null line that holds a comment is refused rather than cut.
   failing `check_set` (the file is unchanged).
 - `GET /api/eval/answers`: the answers given, oldest first, read from the set files.
 - `GET /api/eval/sets` (MKC-616): each set summed up (items, derived, drafted, answered,
-  open), so the form can say why it has nothing to ask.
+  open), so the form can say why it has nothing to ask; `GET /api/eval/sets/{set}/items` lists
+  a set's items with the question the model is asked.
 
 The directory is `MKC_EVAL_SETS_DIR` (empty: the repo's `eval/`). Where it is missing, as in
 the image, every route answers 503 "not available here". 401 without a token, 403 without
@@ -438,6 +439,22 @@ def build_router(settings: Settings) -> APIRouter:
     def list_sets(_admin: Admin) -> list[dict[str, Any]]:
         """MKC-616: each set summed up, so an empty form says why (nothing to answer)."""
         return _summary(_sets_dir(settings))
+
+    @router.get("/sets/{set_name}/items")
+    def list_set_items(set_name: str, _admin: Admin) -> list[dict[str, Any]]:
+        """MKC-616: one set's items in file order, with the question the model is asked."""
+        folder = _sets_dir(settings)
+        if set_name not in SET_NAMES:
+            raise HTTPException(
+                status.HTTP_404_NOT_FOUND, detail=f"no eval set {set_name!r} in suite {SUITE!r}"
+            )
+        _raw, labelled = _read(folder, set_name)
+        return [
+            {"id": item.id, "split": item.split, "text": item.text, "label": item.label,
+             "fact": item.fact, "origin": item.origin, "check": item.check,
+             "verified": item.verified, "question": _question(set_name, item)}
+            for item in labelled.items
+        ]  # fmt: skip
 
     @router.get("/answers")
     def list_answers(_admin: Admin) -> list[dict[str, Any]]:

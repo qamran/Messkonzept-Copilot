@@ -44,3 +44,27 @@ def test_it_is_admin_only_and_503_without_the_sets(
     api = _client(key, monkeypatch, tmp_path / "missing", raise_errors=False)
     assert api.get(SUMMARY, headers=_admin(key)).status_code == 503
     assert api.get(SUMMARY).status_code == 401
+
+
+def test_a_sets_items_can_be_read(
+    key: rsa.RSAPrivateKey, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """MKC-616 (the user, 09.12.2026: "can i see the details ... is this just a stats page"):
+    `GET /api/eval/sets/{set}/items` lists the set's items in file order: `id`, `split`,
+    `text`, `label`, `fact`, `origin`, `check`, `verified` and `question` (what the model is
+    asked about the item); 404 for an unknown set."""
+    root = write_sets(tmp_path)
+    api = _client(key, monkeypatch, root, raise_errors=False)
+    response = api.get(f"{SUMMARY}/stated/items", headers=_admin(key))
+    assert response.status_code == 200, response.text
+    body = response.json()
+    items = load_set(root / "e8" / "stated.yaml").items
+    assert [i["id"] for i in body] == [i.id for i in items]
+    first = body[0]
+    assert set(first) >= {"id", "split", "text", "label", "fact", "origin", "check", "verified",
+                          "question"}  # fmt: skip
+    assert (first["text"], first["label"], first["fact"]) == (
+        items[0].text, items[0].label, items[0].fact)  # fmt: skip
+    assert first["question"]
+    assert api.get(f"{SUMMARY}/nope/items", headers=_admin(key)).status_code == 404
+    assert api.get(f"{SUMMARY}/stated/items").status_code == 401
