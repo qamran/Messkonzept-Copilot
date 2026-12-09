@@ -94,7 +94,7 @@ export const CASE5_STEPS: CaseStep[] = [
     step: 3,
     name: 'Save progress and resume',
     where:
-      'Checkpoints at every turn in Postgres; a stopped run resumes without repeating a completed tool call; one worker holds a lease on the run.',
+      'Checkpoints at every turn in Postgres; a stopped run resumes without repeating a saved turn or a side effect; one worker holds a lease on the run.',
     source: ['MKC-16', 'D56', 'D57'],
   },
   {
@@ -147,7 +147,7 @@ export const FEATURES: Feature[] = [
   {
     title: 'Checkpoints and resume',
     summary:
-      'Each turn is saved in Postgres. A stopped run resumes where it stopped, and saving a draft twice changes nothing.',
+      'Each turn is saved in Postgres. A stopped run resumes after its last saved turn, and saving a draft twice changes nothing.',
     status: 'live',
     tag: 'Case 5 step 3',
     source: ['MKC-16', 'MKC-17', 'D56', 'D57'],
@@ -215,7 +215,7 @@ export const FEATURES: Feature[] = [
   {
     title: 'Legal reasons and "ask why"',
     summary:
-      'Retrieval over EnWG §14a, the MsbG and BNetzA decisions (pgvector plus German full-text search) adds the law behind a recommendation and answers "why?".',
+      'Retrieval over the law texts of EnWG §14a and the MsbG (pgvector plus German full-text search) adds the law behind a recommendation and answers "why?".',
     status: 'live',
     tag: 'Criterion 4',
     source: ['MKC-49', 'MKC-50', 'MKC-51', 'D127'],
@@ -275,7 +275,7 @@ export const FEATURES: Feature[] = [
   {
     title: 'CI eval gate',
     summary:
-      'A required CI check reruns E1 on replay when prompts, models or extraction change. It passes as "not armed" until the live run records its baseline.',
+      'A required CI check for E1 on replay, watching prompts, models, extraction, rules and retrieval. Until the live run records its baseline, it passes as "not armed".',
     status: 'partial',
     tag: 'Criterion 6',
     source: ['MKC-35', 'D219', 'D220'],
@@ -338,7 +338,7 @@ export const TOPICS: Topic[] = [
   },
   {
     name: 'AI evaluations',
-    what: 'Nine suites (E1 to E9) on representative cases with independent gold and a dev/test split; reports are versioned files. A CI gate checks that a change does not break cases that passed. Most live runs are still to come (MKC-365).',
+    what: 'Nine suites (E1 to E9) on representative cases with independent gold and a dev/test split; reports are versioned files. A CI gate is built to stop a change that breaks cases that passed; it is not armed until the live run records its baseline. Most live runs are still to come (MKC-365).',
     source: ['D55', 'MKC-31', 'MKC-35', 'MKC-365'],
     link: { kind: 'see', to: DESIGN },
   },
