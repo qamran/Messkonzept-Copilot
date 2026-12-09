@@ -195,7 +195,8 @@ class _Budget:
 
 @dataclass
 class _Meter:
-    """The candidate's call traces: calls, cost, latency, and the dearest call per role."""
+    """The candidate's call traces: calls, cost, latency, the dearest call per role, and the
+    prompt versions the calls sent (MKC-595.14)."""
 
     config: ModelsConfig
     budget: _Budget
@@ -206,9 +207,12 @@ class _Meter:
     models: list[str] = field(default_factory=list)
     dearest: dict[str, float] = field(default_factory=dict)
     widest_output: dict[str, float] = field(default_factory=dict)
+    prompt_versions: set[str] = field(default_factory=set)
 
     def __call__(self, trace: CallTrace) -> None:
         self.modes.add(trace.mode)
+        if trace.prompt_version:
+            self.prompt_versions.add(trace.prompt_version)
         if trace.model_id not in self.models:
             self.models.append(trace.model_id)
         if trace.usage is None:
@@ -444,6 +448,7 @@ def run_e6(
     cases: list[dict[str, Any]] = []
     notes: list[str] = []
     modes: set[str] = set()
+    sent: set[str] = set()
     models = [c.id for cands in candidates.roles.values() for c in cands]
     for role, cands in candidates.roles.items():
         for candidate in cands:
@@ -484,6 +489,7 @@ def run_e6(
                         f"last {guarded.call_error}); not run."
                     )
             modes |= meter.modes
+            sent |= meter.prompt_versions
             models += [m for m in meter.models if m not in models]
             if status == "replay_miss":
                 notes.append(f"{row_key}: replay_miss (no recorded reply); not run.")
@@ -500,7 +506,7 @@ def run_e6(
             + (f"; stopped before a call could pass it; not run: {', '.join(cut)}." if cut
                else "; every candidate ran.")
         )  # fmt: skip
-    versions = [infer.PROMPT_VERSION] if "infer_lbs" in candidates.roles else []
+    versions = sorted(sent | ({infer.PROMPT_VERSION} if "infer_lbs" in candidates.roles else set()))
     return {
         "suite": "e6",
         "split": candidates.split,
