@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from pydantic import Field
 from typer.testing import CliRunner
 
 from mkc.cli import app
@@ -91,3 +92,55 @@ def test_the_labels_are_scored_without_a_model_call(tmp_path: Path) -> None:
     assert written["calibration"] == {"status": "labelled", "labelled": 1, "agreed": 1,
                                       "share": 1.0}  # fmt: skip
     assert "1 of 1" in result.output
+
+
+class SeeingJudge(Judge):
+    """The pass tests' judge, for messages whose content is a list of blocks."""
+
+    images: list[int] = Field(default_factory=list)
+
+    def _generate(self, messages: list[Any], *args: Any, **kwargs: Any) -> Any:
+        from langchain_core.messages import HumanMessage
+
+        last = messages[-1]
+        if isinstance(last.content, list):
+            text = "".join(b.get("text", "") for b in last.content if b.get("type") == "text")
+            self.images.append(sum(1 for b in last.content if b.get("type") == "image"))
+            messages = [*messages[:-1], HumanMessage(text)]
+        else:
+            self.images.append(0)
+        return super()._generate(messages, *args, **kwargs)
+
+
+def test_extraction_gets_the_page_image_and_lbs_does_not(tmp_path: Path) -> None:
+    from mkc.eval import e6_judge
+    from mkc.models.types import Image
+
+    png = e6_judge.page_image(PDF, 2, dpi=40)
+    assert png is not None and png.media_type == "image/png"
+    judge = SeeingJudge(responses=[ai("unused")], images=[])
+    e6_judge.run_judge(
+        reports(tmp_path), judge_client(judge), sources=lambda key: "Quelltext", gold=gold(),
+        max_eur=5.0, images=lambda key: Image(media_type="image/png", data=png.data),
+    )  # fmt: skip
+    kinds = ["extraction" if "extraction" in p["task"] else "lbs" for p in judge.packets]
+    assert "extraction" in kinds and "lbs" in kinds
+    assert all((n == 1) == (k == "extraction") for n, k in zip(judge.images, kinds, strict=True))
+
+
+def test_the_cap_counts_an_image_by_its_pixels(tmp_path: Path) -> None:
+    from mkc.eval import e6_judge
+    from mkc.models.config import DEFAULT_MODELS_FILE, load_models_config
+    from mkc.models.types import Message
+
+    config = load_models_config(DEFAULT_MODELS_FILE)
+    png = e6_judge.page_image(PDF, 2, dpi=40)
+    assert png is not None
+    cap = e6_judge._Cap(max_eur=5.0)
+    plain = cap.bound(config, [Message(role="user", content="x")])
+    seen = cap.bound(config, [Message(role="user", content="x", images=(png,))])
+    width, height = e6_judge.image_size(png.data) or (0, 0)
+    tokens = -(-width * height // 750)
+    role = config.roles["e6_judge"]
+    assert seen - plain == config.cost_eur(role.provider, role.model, tokens, 0)
+    assert tokens < len(png.data)  # cheaper than its bytes
