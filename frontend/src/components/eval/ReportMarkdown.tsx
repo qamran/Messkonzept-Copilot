@@ -75,12 +75,20 @@ export function ReportMarkdown({ markdown }: { markdown: string }) {
     <div className="space-y-3 text-sm">
       {blocks(markdown).map((block, i) => {
         if (block.kind === 'heading') {
-          // Headings sit under the region's own "Report" heading (h3).
-          const Tag = block.level <= 1 ? 'h4' : 'h5'
+          // Headings sit under the region's own "Report" heading (h3). A section heading starts
+          // with "§ " in its own text, so "## Metrics" never reads as the page's "Metrics" row.
+          if (block.level <= 1) {
+            return (
+              <h4 key={i} className="text-base font-semibold">
+                {inline(block.text)}
+              </h4>
+            )
+          }
           return (
-            <Tag key={i} className={block.level <= 1 ? 'text-base font-semibold' : 'pt-1 font-semibold'}>
+            <h5 key={i} className="pt-1 font-semibold">
+              {'§ '}
               {inline(block.text)}
-            </Tag>
+            </h5>
           )
         }
         if (block.kind === 'list') {
