@@ -380,3 +380,21 @@ describe('ShowcasePage: "What it is" collapses', () => {
     expect(within(what).getByRole('list', { name: 'The workflow' })).toBeInTheDocument()
   })
 })
+
+// The user (09.12.2026): the feature map's intro line is not needed; hovering a Partial (or
+// Planned) badge says what is built and what is missing.
+describe('ShowcasePage: feature map badges explain Partial', () => {
+  it('has no intro line above the cards', async () => {
+    await renderPage('/about?tab=map')
+    expect(region(/feature map/i)).not.toHaveTextContent(/built and running in the product/i)
+  })
+
+  it("shows a Partial card's gap on hover of its badge, and none on a Live badge", async () => {
+    await renderPage('/about?tab=map')
+    const card = (title: string) =>
+      cards().find((c) => within(c).queryByRole('heading', { name: title })) as HTMLElement
+    const partial = within(card('Read-only MCP server')).getByText(/^partial$/i).closest('[title]')
+    expect(partial?.getAttribute('title')).toMatch(/missing: .*deployed/i)
+    expect(within(card('Extraction runs')).getByText(/^live$/i).closest('[title]')).toBeNull()
+  })
+})
