@@ -21,11 +21,11 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from mkc.api.models_admin import family
 from mkc.eval import e1
 from mkc.eval.e3_judge import _data
-from mkc.eval.e6 import Candidate
+from mkc.eval.e6 import PIXELS_PER_TOKEN, Candidate, image_size
 from mkc.models.client import ModelClient
 from mkc.models.config import ModelsConfig
 from mkc.models.prompt_catalog import INSTRUCTION, SYSTEM, ResolvedPrompt
-from mkc.models.types import Message, ModelConfigError, ModelError, Role
+from mkc.models.types import Image, Message, ModelConfigError, ModelError, Role
 
 PROMPT_VERSION = "e6_judge.v1"
 PROMPT_ID = "e6_judge"
@@ -148,11 +148,17 @@ class _Cap:
     spent: float = 0.0
 
     def bound(self, config: ModelsConfig, messages: Sequence[Message]) -> float:
-        """Input bytes as tokens (a token is at least one byte) plus the output limit."""
+        """Input text bytes as tokens (a token is at least one byte), each image by its pixels
+        (ceil(width x height / 750), as E6; its bytes when the header can't be read), plus the
+        output limit."""
         target = config.roles[ROLE]
         if target.max_output_tokens is None:
             raise ModelConfigError("the e6_judge role needs max_output_tokens for its cap")
         size = sum(len(m.content.encode("utf-8")) for m in messages)
+        for m in messages:
+            for image in m.images:
+                found = image_size(image.data)
+                size += -(-found[0] * found[1] // PIXELS_PER_TOKEN) if found else len(image.data)
         return config.cost_eur(target.provider, target.model, size, target.max_output_tokens)
 
 
@@ -180,6 +186,7 @@ def run_judge(
     sources: Sources,
     gold: Mapping[str, Mapping[str, Any]],
     max_eur: float,
+    images: Callable[[str], Image | None] | None = None,
 ) -> dict[str, Any]:
     """Grade every candidate's output in `reports` (E6 reports), blind, one call per concept
     and role; the report beside the gold scores (plain JSON values). `gold` is used only for
@@ -207,6 +214,10 @@ def run_judge(
         else:
             context = next(iter(outputs.values())).get("facts") or {}
         messages = build_messages(role, systems, outputs, context, prompt)
+        picture = images(key) if images is not None and role == "extract_vision" else None
+        if picture is not None:  # the rendered page beside its text (issue #620's scope)
+            last = messages[-1]
+            messages = [*messages[:-1], last.model_copy(update={"images": (*last.images, picture)})]
         bound = cap.bound(config, messages)
         if cap.spent + bound > cap.max_eur:
             results.append({**entry, "status": "max_eur"})
@@ -365,6 +376,48 @@ def page_sources(
             return ""
 
     return text
+
+
+PAGE_DPI = 100
+"""The page image's resolution: an A4 page is about 827 x 1169 pixels, some 1300 tokens."""
+
+
+def page_image(pdf: bytes, page: int, *, dpi: int = PAGE_DPI) -> Image | None:
+    """The whole `page` (1-based) rendered as a PNG; None when the page is missing or the PDF
+    can't be read."""
+    import pypdfium2 as pdfium  # type: ignore[import-untyped]
+
+    from mkc.extraction.render import PDFIUM_LOCK, render_region
+
+    try:
+        with PDFIUM_LOCK:
+            document = pdfium.PdfDocument(pdf)
+            try:
+                if not 1 <= page <= len(document):
+                    return None
+                width, height = document[page - 1].get_size()
+            finally:
+                document.close()
+        rendered = render_region(pdf, page, (0.0, 0.0, float(width), float(height)), dpi)
+    except (pdfium.PdfiumError, ValueError):
+        return None
+    return Image(media_type="image/png", data=rendered.png)
+
+
+def page_images(
+    gold: Mapping[str, Mapping[str, Any]], pdf_of: Callable[[str, str | None], bytes | None]
+) -> Callable[[str], Image | None]:
+    """A gold key -> the image of the page `page_sources` reads; None when there is none."""
+
+    def image(key: str) -> Image | None:
+        found = (gold.get(key) or {}).get("source") or {}
+        page, digest = found.get("page"), found.get("document")
+        if not isinstance(page, int):
+            return None
+        pdf = pdf_of(key.partition(":")[0], digest if isinstance(digest, str) else None)
+        return page_image(pdf, page) if pdf is not None else None
+
+    return image
 
 
 # --- MKC-620.5: the user's blind LBS calibration ---------------------------------------------
