@@ -285,3 +285,31 @@ describe('ShowcasePage: the feature map and the brief are tabs', () => {
     expect(region(/brief/i)).toBeInTheDocument()
   })
 })
+
+// The user (09.12.2026): "what are MKC-21, MKC-28, D93, D54?". Each source code links to what it
+// names and shows its title on hover; one line near the top says what the codes are.
+describe('ShowcasePage: source codes are links with their titles', () => {
+  it('links a card source code to its issue, with its title', async () => {
+    await renderPage()
+    const card = cards().find((c) => within(c).queryByRole('heading', { name: 'Extraction runs' })) as HTMLElement
+    const code = within(card).getByRole('link', { name: 'MKC-21' })
+    expect(code).toHaveAttribute('href', 'https://github.com/qamran/Messkonzept-Copilot/issues/21')
+    expect(code).toHaveAttribute('title', 'MKC-21: Fetch and segment (Berlin)')
+  })
+
+  it('links a brief step decision to the decision log, with its title', async () => {
+    await renderPage('/about?tab=brief')
+    const step = region(/brief/i).querySelector('#brief-step-1') as HTMLElement
+    const code = within(step).getByRole('link', { name: 'D93' })
+    expect(code.getAttribute('href')).toMatch(/messkonzept-copilot-design\.md#18-decision-log$/)
+    expect(code.getAttribute('title')).toMatch(/^Decision 93: /)
+  })
+
+  it('says once what MKC, D and ADR mean', async () => {
+    const h1 = await renderPage()
+    const intro = h1.parentElement as HTMLElement
+    expect(intro).toHaveTextContent(/MKC-<n> is a ticket/i)
+    expect(intro).toHaveTextContent(/D<n> a decision/i)
+    expect(intro).toHaveTextContent(/ADR/)
+  })
+})

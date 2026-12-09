@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useId, useRef, type KeyboardEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 
 import { Panel } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { EvalResults } from '@/pages/showcase/EvalResults'
+import { refLink } from '@/pages/showcase/refs'
 import {
   CASE5_STEPS,
   CRITERIA,
@@ -41,6 +42,13 @@ export function ShowcasePage() {
         <p className="text-base leading-relaxed text-ink-2">
           What this capstone built, what it answers in the Turing College brief, and how far each part is: the real
           eval numbers and the gaps included.
+        </p>
+        {/* The user (09.12.2026): say once what the source codes are. */}
+        <p className="text-sm text-muted-foreground">
+          Every claim names its evidence: <span className="font-mono text-xs">MKC-&lt;n&gt;</span> is a ticket,{' '}
+          <span className="font-mono text-xs">D&lt;n&gt;</span> a decision in the design log and{' '}
+          <span className="font-mono text-xs">ADR</span> an architecture decision record. Each opens on GitHub; hover
+          for its title.
         </p>
       </div>
       <WhatItIs />
@@ -87,8 +95,34 @@ function LevelBadge({ level }: { level: Level }) {
   )
 }
 
+// The user (09.12.2026): each source code links to its ticket, decision or ADR on GitHub (a new
+// tab) and shows its title on hover.
 function Sources({ source, className }: { source: string[]; className?: string }) {
-  return <p className={cn('font-mono text-xs text-muted-foreground', className)}>{source.join(' · ')}</p>
+  return (
+    <p className={cn('font-mono text-xs text-muted-foreground', className)}>
+      {source.map((code, i) => {
+        const { href, title } = refLink(code)
+        return (
+          <Fragment key={code}>
+            {i > 0 && <span aria-hidden="true"> · </span>}
+            {href == null ? (
+              <span title={title}>{code}</span>
+            ) : (
+              <a
+                href={href}
+                title={title}
+                target="_blank"
+                rel="noreferrer"
+                className="underline decoration-dotted underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {code}
+              </a>
+            )}
+          </Fragment>
+        )
+      })}
+    </p>
+  )
 }
 
 const ACCESS: Record<Access, string> = { public: 'public', 'signed-in': 'sign-in', admin: 'admin' }
