@@ -127,6 +127,12 @@ evalJob:
     - MKC_GOOGLE_API_KEY
     - MKC_LANGFUSE_PUBLIC_KEY
     - MKC_LANGFUSE_SECRET_KEY
+    # An extraction run reads the PDF by its hash from Storage (production's fetches).
+    - MKC_STORAGE_S3_ENDPOINT
+    - MKC_STORAGE_S3_REGION
+    - MKC_STORAGE_BUCKET
+    - MKC_STORAGE_ACCESS_KEY_ID
+    - MKC_STORAGE_SECRET_ACCESS_KEY
   # The seed run: `mkc eval seed-gold` copies production's verified gold into the eval
   # database (it gets production's URL as MKC_GOLD_SOURCE_URL and only reads it).
   seedFromProduction: false

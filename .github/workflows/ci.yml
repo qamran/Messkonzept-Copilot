@@ -385,7 +385,8 @@ jobs:
               --set evalDatabase.secretName=mkc-secrets > /dev/null 2>&1; then
             echo "the eval Job rendered with the main Secret as its database" >&2; exit 1
           fi
-          if helm template mkc deploy/helm/mkc --set image.tag=lint | grep -q 'name: mkc-eval'; then
+          helm template mkc deploy/helm/mkc --set image.tag=lint > /tmp/default.yaml
+          if grep -q 'name: mkc-eval' /tmp/default.yaml; then
             echo "the eval templates render by default" >&2; exit 1
           fi
       - name: kind smoke test

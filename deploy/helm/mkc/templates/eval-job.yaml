@@ -6,7 +6,7 @@
   starts it with `kubectl create`. No retries (a rerun would pay twice), a deadline.
   - An init container migrates the eval database (`alembic upgrade head`).
   - DATABASE_URL comes only from the eval database's Secret. The main Secret is read key by
-    key (evalJob.secretKeys: the provider and Langfuse keys), never whole, so its
+    key (evalJob.secretKeys: the provider, Langfuse and Storage keys), never whole, so its
     DATABASE_URL never reaches the pod. Only the seed run (evalJob.seedFromProduction) gets
     production's URL, as MKC_GOLD_SOURCE_URL, and runs `mkc eval seed-gold`, which reads it.
   - The root file system is read-only: reports go to /tmp/reports, blobs to an emptyDir.
