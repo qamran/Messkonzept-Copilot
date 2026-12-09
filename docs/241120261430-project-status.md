@@ -365,7 +365,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 291 | the coordinator, the eval reports page's meaning (MKC-616) | after 16 |
 | 292 | the coordinator, a run step's content for admins (MKC-618) | after 16 |
 | 293 | the coordinator, the review queue's stored decision checks (MKC-617) | after 16 |
-| 294– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
+| 294 | the coordinator, one release for batched tickets | after 16 |
+| 295– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
 
 ## Open items
 
