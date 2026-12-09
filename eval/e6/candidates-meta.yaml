@@ -1,0 +1,38 @@
+# E6 candidates of provider `meta` only (MKC-620): the entries of candidates.yaml
+# (the full list, with the sources and notes) for this provider, so its run has its own
+# --max-eur. Written from candidates.yaml; keep the two in step (a test checks).
+
+split: dev
+keys:
+- stromnetz-berlin:3
+- stromnetz-berlin:3.3
+- stromnetz-berlin:4.2
+- stromnetz-berlin:11
+- stromnetz-berlin:12
+roles:
+  extract_vision:
+  - provider: meta
+    model: muse-spark-1.3
+    price:
+      input: 1.25
+      output: 4.25
+      source: models.yaml (Vercel AI Gateway, 26.11.2026); OpenRouter ZDR list 06.12.2026
+  - provider: meta
+    model: muse-wonder-1.0
+    price:
+      input: 4.0
+      output: 20.0
+      source: OpenRouter ZDR list 10.12.2026 (meta/muse-wonder)
+  infer_lbs:
+  - provider: meta
+    model: muse-spark-1.3
+    price:
+      input: 1.25
+      output: 4.25
+      source: models.yaml (Vercel AI Gateway, 26.11.2026); OpenRouter ZDR list 06.12.2026
+  - provider: meta
+    model: muse-wonder-1.0
+    price:
+      input: 4.0
+      output: 20.0
+      source: OpenRouter ZDR list 10.12.2026 (meta/muse-wonder)

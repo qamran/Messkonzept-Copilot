@@ -1,0 +1,19 @@
+# E6 candidates of provider `gemini` only (MKC-620): the entries of candidates.yaml
+# (the full list, with the sources and notes) for this provider, so its run has its own
+# --max-eur. Written from candidates.yaml; keep the two in step (a test checks).
+
+split: dev
+keys:
+- stromnetz-berlin:3
+- stromnetz-berlin:3.3
+- stromnetz-berlin:4.2
+- stromnetz-berlin:11
+- stromnetz-berlin:12
+roles:
+  extract_vision:
+  - provider: gemini
+    model: gemini-3.5-flash-lite
+    price:
+      input: 0
+      output: 0
+      source: Gemini API free tier
