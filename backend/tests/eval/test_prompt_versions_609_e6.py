@@ -15,9 +15,12 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from mkc.models.types import Message
+from mkc.models.types import Message, ToolSpec
 from tests.eval.bench import module
 from tests.eval.e6_fixtures import Fleet, base_config, fake_extract, gold, write_candidates
+from tests.harness.test_loop import PageArgs
+
+TOOL = ToolSpec("extract_text", "Read a page.", PageArgs)
 
 
 def harness_like_extract(payloads: Any) -> Any:
@@ -27,7 +30,7 @@ def harness_like_extract(payloads: Any) -> Any:
         system, read = client.prompt("extract_system"), client.prompt("read_diagram")
         for k in keys:
             sent = [Message(role="system", content=system.text), Message(role="user", content=k)]
-            client.chat("extract_vision", sent, prompt_version=system.version)
+            client.chat_with_tools("extract_vision", sent, [TOOL], prompt_version=system.version)
             asked = [Message(role="user", content=read.text)]
             client.chat("extract_vision", asked, prompt_version=read.version)
         found: dict[str, Any] = drafts(client, keys)

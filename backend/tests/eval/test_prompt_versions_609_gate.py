@@ -16,17 +16,20 @@ from typing import Any
 
 from mkc.eval import gate, gate_e1
 from mkc.models.client import ModelClient
-from mkc.models.types import Message
+from mkc.models.types import Message, ToolSpec
 from tests.eval.test_gate_e1 import GOLD, KEYS, _draft
+from tests.harness.test_loop import PageArgs
 from tests.models.fakes import ai, fake
 from tests.models.test_client import Built, config
 from tests.models_admin.test_call_sites import EveryPromptEdited
+
+TOOL = ToolSpec("extract_text", "Read a page.", PageArgs)
 
 
 def harness_like_extract(client: Any, operator: str) -> dict[str, Any]:
     system, read = client.prompt("extract_system"), client.prompt("read_diagram")
     sent = [Message(role="system", content=system.text), Message(role="user", content=operator)]
-    client.chat("extract_vision", sent, prompt_version=system.version)
+    client.chat_with_tools("extract_vision", sent, [TOOL], prompt_version=system.version)
     client.chat("extract_vision", [Message(role="user", content=read.text)],
                 prompt_version=read.version)  # fmt: skip
     return {"stromnetz-berlin:1": _draft("1")} if operator == "stromnetz-berlin" else {}
