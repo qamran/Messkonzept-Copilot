@@ -72,3 +72,12 @@ def test_the_reader_in_the_image_uses_the_image_folder(
 def test_a_set_value_wins_in_the_image(image_site: Path, binding: str, under: str) -> None:
     data = run_in(image_site, binding + "\nf = lambda: p", "call", {"MKC_EVAL_DIR": "/srv/ev"})
     assert data["path"] == f"/srv/ev/{under}", data["path"]
+
+
+def test_another_invalid_setting_does_not_stop_the_import(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The readers resolve the folder at import: `mkc --help` must not die on a bad setting."""
+    monkeypatch.setenv("MKC_MODEL_MODE", "bogus")
+    monkeypatch.setenv("MKC_EVAL_DIR", str(tmp_path))
+    assert eval_path("reports") == tmp_path / "reports"
