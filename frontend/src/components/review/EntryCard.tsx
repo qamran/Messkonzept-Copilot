@@ -1,5 +1,6 @@
 import { type ReactNode, useId, useRef, useState } from 'react'
 
+import { SourceLink } from '@/components/catalogue/SourceLink'
 import { LabelForm } from '@/components/review/LabelForm'
 import { ReviewCard } from '@/components/review/ReviewCard'
 import { Button } from '@/components/ui/button'
@@ -19,6 +20,7 @@ import {
   type Finding,
   type LbsEntry,
   type QueueEntry,
+  fetchDraftDocument,
   newKey,
   refusalFindings,
   refusalMessage,
@@ -191,6 +193,19 @@ export function EntryCard({ entry, onDecided }: { entry: QueueEntry; onDecided: 
           <span>Page {body.source?.page}</span>
           <span>{body.operator}</span>
           {entry.priority !== null && entry.priority !== undefined ? <span>Priority {entry.priority.toFixed(2)}</span> : null}
+          {/* MKC-617 (the user, 09.12.2026): our stored copy first, the operator's PDF beside it. */}
+          {typeof body.source?.page === 'number' ? (
+            <>
+              <SourceLink
+                document={entry.document_hash}
+                page={body.source.page}
+                fetchStored={() => fetchDraftDocument(entry.draft_id)}
+              />
+              {entry.source_url ? (
+                <SourceLink document={entry.document_hash} page={body.source.page} sourceUrl={entry.source_url} />
+              ) : null}
+            </>
+          ) : null}
         </p>
       }
     >

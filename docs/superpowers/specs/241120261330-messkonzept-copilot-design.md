@@ -439,7 +439,7 @@ E3 and E5 are **re-run after Phase 7**, because the advisor and the injection gu
 ## 12. UI (React + shadcn/ui)
 
 1. **Advisor:** free-text box, operator select, facts card with confirm/edit (every fact the matcher uses, MKC-315), follow-up questions answered with a click, and a recommendation card (concept, LBS, explanation, citations, open questions, the concepts that depend on an open answer; legal reasons and "ask why" from Phase 7).
-2. **Review queue:** draft record next to the rendered PDF region. Approve, edit or reject; the inferred LBS is highlighted.
+2. **Review queue:** draft record next to the rendered PDF region. Approve, edit or reject; the inferred LBS is highlighted. The item header opens the PDF at the draft's page: our stored copy of the exact edition (`GET /api/review/{draft_id}/document`, admin only) and, beside it, the operator's PDF (`source_url`, as the catalogue links it; MKC-617, the user, 09.12.2026).
 3. **Runs:** list with status (running, awaiting approval, stopped by limit, failed, done), start and resume buttons, and a cost/steps summary.
 4. **Run trace:** a timeline of model calls and tool calls with tokens, cost, latency and errors, linking to Langfuse.
 5. **Catalogue and comparison:** approved concepts per operator, side by side by LBS code (the "Berlin 4.4 ≈ SachsenNetze 3-5" view). **This is the most domain-distinctive screen and is kept.**

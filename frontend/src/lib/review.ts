@@ -52,6 +52,8 @@ export interface QueueEntry {
   errors?: Finding[]
   warnings?: Finding[]
   unchecked?: Check[]
+  /** MKC-617: the operator's PDF (the edition's URL, else the allow-list URL), or null. */
+  source_url?: string | null
 }
 
 export interface BlindItem {
@@ -115,6 +117,18 @@ export function loadImage(path: string): Promise<string | null> {
     if (!response.ok) return null
     return URL.createObjectURL(await response.blob())
   })
+}
+
+/**
+ * MKC-617: the stored PDF a draft was read from (the exact edition), fetched with the token.
+ * A 401 is retried once with a fresh token; any other refusal throws.
+ */
+export async function fetchDraftDocument(draftId: number): Promise<Blob> {
+  const path = `/api/review/${draftId}/document`
+  let response = await apiFetch(path)
+  if (response.status === 401) response = await apiFetch(path, {}, { freshToken: true })
+  if (!response.ok) throw new Error(`the stored PDF was refused (${response.status})`)
+  return response.blob()
 }
 
 export function newKey(): string {
