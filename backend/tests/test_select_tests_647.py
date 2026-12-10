@@ -92,3 +92,18 @@ def sel() -> ModuleType:
         return importlib.import_module("select_tests")
     finally:
         sys.path.remove(str(ROOT / "scripts"))
+
+
+# --- review round 1 (PR #648): the real misses --------------------------------------------
+
+
+def test_a_prompt_selects_the_test_that_reads_it_by_version(sel: ModuleType) -> None:
+    # `mkc/gold/draft.py` holds `"gold_draft.v2"`; the loader adds `.md`.
+    picked = sel.select(["backend/prompts/gold_draft.v2.md"], ROOT)
+    assert "tests/gold/test_gold_draft_legend.py" in picked.tests, picked.reason
+
+
+def test_a_file_selects_the_tests_of_a_module_naming_a_file_beside_it(sel: ModuleType) -> None:
+    # `mkc/eval/e6.py` names `candidates.yaml`; the test builds `candidates-<provider>.yaml`.
+    picked = sel.select(["eval/e6/candidates-openrouter.yaml"], ROOT)
+    assert "tests/eval/test_e6_candidate_list.py" in picked.tests, picked.reason
