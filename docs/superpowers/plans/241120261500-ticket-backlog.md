@@ -107,6 +107,8 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **MKC-645 (10.12.2026):** the production roles take the E6 choice: extraction GPT-6 Luna, LBS reasons GPT-6 Sol (decision 302); then the Berlin production run.
 
+**MKC-647 (10.12.2026):** no full-suite run unless started by hand (decision 303): `backend-full` only on `workflow_dispatch`, selected tests on `main`, a non-Python file selects the tests that name it.
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
 ## Roadmap by wave

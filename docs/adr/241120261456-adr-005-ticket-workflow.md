@@ -103,6 +103,10 @@ Issue numbers in the two repos would diverge if both held issues.
   - *Amended 07.12.2026 in MKC-585 (decision 282; the user: "1 hour just for handoff merging?"):*
     - **HANDOFF.md outside git:** the coordinator's restart file is `internal/HANDOFF.md` (gitignored), updated at once with no commit or PR. Where this ADR says `HANDOFF.md` above, it now means that file. The lane files stay in git. `scripts/check_handoff.py` and `scripts/pr_docs_report.py` no longer read it; a branch without a lane file needs no restart file in the repo.
     - **Docs-only PRs:** a PR that changes only `.md` files outside `backend/` gets no `full-tests` label and no review agent; the coordinator merges it with a merge commit once the required checks are green.
+  - *Amended 10.12.2026 in MKC-647 (decision 303; the user: "No more hour long full suite runs"):*
+    - **No full suite unless started by hand:** `backend-full` runs only on `workflow_dispatch`; the `full-tests` label is gone, and `publish` no longer needs `backend-full`. On a push to `main`, the `backend` job runs the tests selected against the first parent.
+    - **Non-Python files:** a prompt, `models.yaml`, data, eval or deploy file selects the tests that name it, no longer the full suite; an unnamed file selects none.
+    - **Review:** the review agent starts on green required checks on the head.
 - **Branch protection on `main`:** PRs only; required CI checks (lint, types, tests, eval gate, Helm/kind); no force-push. A bot cannot formally approve its own PR, so the gate is green CI plus the review agent's verdict comment.
   - *Set 25.11.2026 in MKC-6 (decision 38):* the required checks are the `ci` jobs `backend`, `frontend`, `gitleaks`, `dependency-scan` and `docs`, pinned to the GitHub Actions app, with "branch must be up to date before merging". A PR branch that falls behind `main` must merge `main` in before it can be merged. The eval gate and Helm/kind checks are added with their tickets. `scripts/check_workflows.py` keeps the workflows free of `pull_request_target`, secrets and `paths` filters.
   - *Added 25.11.2026 in MKC-8 (decision 41):* the `ci` job `image` (Compose smoke test, image scan, multi-arch build) is a required check too. The job `publish` is not: it is skipped on PRs.
@@ -110,6 +114,7 @@ Issue numbers in the two repos would diverge if both held issues.
   - *Changed 03.12.2026 in MKC-396 (decision 142):* "branch must be up to date before merging" is off (`required_status_checks.strict = false`, set by the user; the seven required checks are unchanged). A PR is updated from `main` only on a conflict, or after another PR with a migration or a `uv.lock` change merged when it carries one too. The `ci` run on `main` after each merge is the safety net: the coordinator approves the `production` gates only once it is green.
   - *Added 06.12.2026 in MKC-35 (decision 221 (4)):* the `ci` job `eval-gate` (the CI eval gate; it always runs and reads the changed files itself) is a required check too, since 18:32:50.
   - *Added 07.12.2026 in MKC-570 (decision 280):* the `ci` job `backend-full` is not a required check: it is skipped on a PR without the `full-tests` label, and a skipped required job counts as passed. The review agent requires it green on the head instead.
+  - *Changed 10.12.2026 in MKC-647 (decision 303):* `backend-full` runs only when started by hand (`workflow_dispatch`); the review agent no longer requires it.
 
 ## Consequences
 

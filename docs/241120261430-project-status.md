@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 10.12.2026, 19:07
+**Last updated:** 10.12.2026, 19:39
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -171,6 +171,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-641 built (the user, 10.12.2026; decision 300):** E6's extract_vision accuracy adds exact match without footnotes, footnote F1 and field F1 (footnotes compared by letters and digits); `mkc eval e6-rescore` scores stored drafts again with no model call, and merges the day's E6 runs into one report and the judge passes into one judge report, since the page shows the latest report of each suite. Committed: `eval/reports/10122026174514-e6` (merged from Job B per provider, Job D and the four reruns of decision 299), `10122026174514-e6-judge` (merged from the three judge passes) and one calibration form of 12 items, `eval/e6/calibration/10122026174514-form.yaml`. **Results on the six Berlin dev concepts (merged reports):** all six extract_vision candidates (Gemini 3.8 Flash, GPT-6 Luna, Muse Spark 1.3, Muse Wonder 1.0, Mistral Large 4, DeepSeek V4.1 Flash) score exact match 0.0, exact match without footnotes 1.0, footnote F1 0.538 and field F1 0.937: on the facts E1 scores the gold does not separate them (E1 scores meters by label only). The judge's share of fields correct: Muse Spark 0.833, Muse Wonder 0.8, GPT-6 Luna 0.767, Gemini 3.8 Flash, Mistral Large 4 and DeepSeek V4.1 Flash 0.7. infer_lbs, the judge's reasons that follow from the facts: GPT-6 Sol 14 and Luna 13 of 19, Muse Wonder 10, Muse Spark 9, Gemini 3.8 Flash 7, DeepSeek V4.1 Flash 5, DeepSeek V4 Pro 4. Not run: Llama 4 Maverick and Scout (the OpenRouter guardrail), Gemini Flash-Lite (free-tier limits). **Saves after a step budget note (decision 299; a save at step 10 or later of 12):** DeepSeek V4.1 Flash 5 of 6 (3.2 on the save-only step 12) and its check on 1.2 (step 12), Mistral Large 4 3 of 6, the Gemini 3.8 Flash rerun 1 of 2, the Muse Wonder rerun 1 of 2; the runs before decision 299 had no note. **Spend (10.12.2026, EUR at upper-bound prices):** the merged E6 report EUR 7.813086 (OpenRouter and Meta), the merged judge report EUR 1.782244 (Claude API); outside them, the stopped Job C 0.758, the DeepSeek check 0.132741, the judge smoke Job (Luna 0.057, judge 0.157) and Job D's first judge pass 0.072465. The OpenRouter key's usage went from USD 12.80 (00:24) to USD 14.010 after the last Job. The re-score and the merges made no model call.
 - **MKC-643 built (the user, 10.12.2026; decision 301):** no model role names Llama 4, which the OpenRouter workspace guardrail refuses: the reserved `judge` role (no code calls it) uses Mistral Large 4; the E3 and E7 judges (`e3_judge`, `e7_judge`, Claude Haiku 5.5) are on the account's allowed list and unchanged; a test keeps every role off Llama 4. No model call while building.
 - **MKC-645 built (Fable for the user, 10.12.2026; decision 302):** the production roles take the E6 choice: `extract_vision` GPT-6 Luna, `infer_lbs` GPT-6 Sol, both via OpenRouter; the other roles stay. No model call while building.
+- **MKC-647 built (the user, 10.12.2026; decision 303):** no full-suite run unless started by hand. `backend-full` runs only on `workflow_dispatch`; a push to `main` runs the selected tests; a non-Python file selects the tests that name it (`models.yaml`: 322 test modules, a prompt: 3 to 7, an unnamed file: none).
 
 ## Key documents
 
@@ -385,7 +386,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 300 | the user, E6 scores beyond exact match, one merged report (MKC-641) | after 16 |
 | 301 | the user, the judge role off Llama 4 (MKC-643) | after 16 |
 | 302 | Fable for the user, the production roles take the E6 choice (MKC-645) | after 16 |
-| 303– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
+| 303 | the user, no full-suite run unless started by hand (MKC-647) | after 16 |
+| 304– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
 
 ## Open items
 
