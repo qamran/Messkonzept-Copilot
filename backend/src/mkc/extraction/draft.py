@@ -1,9 +1,11 @@
-"""`MesskonzeptDraft`: one concept as the model sends it to `save_draft` (MKC-23.1, design 7).
+"""`MesskonzeptDraft`: one concept as stored (MKC-23.1, design 7); `ExtractedDraft`: as the
+model sends it to `save_draft`, its `source` without the document (MKC-667, decision 319).
 
 The fields are design section 7's Messkonzept without `status`, `approved_by` and
 `approved_at`: those belong to the approval (MKC-29), and the model can't set them. Keys
 (document hash, concept key) come from the harness, never from the draft (decision 56).
-`extra="forbid"` at every level, so an unknown field is refused, not dropped.
+`extra="forbid"` at every level, so an unknown field is refused, not dropped (but for the
+`document` a model still sends in `ExtractedDraft`'s `source`, decision 319).
 
 The JSON schema of the draft (for prompts that write a draft) is exported to `SCHEMA_FILE`;
 `read_diagram` (MKC-26) sends its own `ReadTopology` schema instead. A test checks
@@ -89,10 +91,10 @@ class Source(_Part):
     page: StrictInt = Field(ge=1)
 
 
+# `source` as the model writes it (MKC-667, decision 319): the page only. The harness sets
+# `document`; a `document` a model still sends is dropped, not refused. No docstring: a class
+# docstring is sent to the model as the schema's description.
 class ExtractedSource(_Part):
-    """`source` as the model writes it (MKC-667, decision 319): the page only. The harness
-    sets `document`; a `document` a model still sends is dropped, not refused."""
-
     page: StrictInt = Field(ge=1)
 
     @model_validator(mode="before")
@@ -137,10 +139,11 @@ class MesskonzeptDraft(_Concept):
     source: Source
 
 
+# The draft as the model sends it to `save_draft` (MKC-667, decision 319): a `MesskonzeptDraft`
+# whose `source` holds the page only. The harness stamps the document hash
+# (`mkc.harness.drafts.stamp_source`), so the stored body is a `MesskonzeptDraft`.
 class ExtractedDraft(_Concept):
-    """The draft as the model sends it to `save_draft` (MKC-667, decision 319): a
-    `MesskonzeptDraft` whose `source` holds the page only. The harness stamps the document
-    hash (`mkc.harness.drafts.stamp_source`), so the stored body is a `MesskonzeptDraft`."""
+    """One Messkonzept as extracted (section 7), before approval."""
 
     source: ExtractedSource
 

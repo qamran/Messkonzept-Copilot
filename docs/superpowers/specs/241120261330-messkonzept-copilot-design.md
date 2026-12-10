@@ -181,6 +181,7 @@ Sources: the BDEW Codeliste (LBS codes and their object composition), the operat
   - `lbs[]`: {code, condition (e.g. "mit gemessener Erzeugung"), provenance `stated` | `inferred`, rationale}
   - footnotes[], `source` {document, page}, `status` draft | pending_approval | approved | rejected, approved_by and approved_at
   - **Built in MKC-23 (decision 82):** the draft the model saves is `MesskonzeptDraft`, these fields without `status`, `approved_by` and `approved_at`, which belong to the approval (MKC-29); its JSON schema is `backend/prompts/messkonzept_draft.schema.json`.
+  - **Amended in MKC-667 (decision 319):** the model sends `ExtractedDraft` to `save_draft`, the same fields with a `source` that holds the page only; the harness sets `source.document` to the item's document hash on every save path, so the stored body is still a `MesskonzeptDraft`.
 - **LbsStructure:** code, Bezeichnung, object composition from the Codeliste. This is reference data.
   - **Research issue (Phase 0):** find the current Codeliste version, whether a machine-readable form exists, and its licence terms. **Done (MKC-12.1, 26.11.2026):** version 1.0, corrected edition of 13.12.2024; PDF and Word only; no licence statement found; see `docs/261120261404-codeliste-research.md` and decision 50.
   - Until the terms are clear, the repo holds **only the codes and their object composition as facts, with a source citation**, never the BDEW document.
