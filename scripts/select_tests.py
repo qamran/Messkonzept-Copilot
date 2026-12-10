@@ -23,12 +23,13 @@ Rules, for each changed file (paths from the repo root, as `git diff` prints the
   file beside it whose name is its prefix (`candidates.yaml` for
   `candidates-openrouter.yaml`, the folder rule); the stem and the folder apart (an `mkc`
   module whose code holds the stem as a whole string and the folder's name as a path part,
-  `"injection"` and `eval_path("e8")`: a call named `Path`, `join`, `joinpath` or `...path`,
-  or `/`, also through a module-level constant; not an option or a command name such as
-  `mkc.cli`'s `"e4"`, MKC-656), never when the stem equals its folder's name
-  (`models/models.yaml`); when none of these is named, its stem (`infer_lbs`). Nothing
-  names it: no tests, and the summary line names the file. Known limit: a loader that
-  builds the name from other parts.
+  `"injection"` and `eval_path("e8")`: a call named `Path`, `PurePath`, `join`, `joinpath`
+  or `...path`, or `/`, also through a module-level constant; not an option or a command
+  name such as `mkc.cli`'s `"e4"`, MKC-656), never when the stem equals its folder's name
+  (`models/models.yaml`); a module that imports such a pair module directly and holds the
+  stem as a whole string in its code (`mkc.eval.e8`, PR #660 review); when none of these
+  is named, its stem (`infer_lbs`). Nothing names it: no tests, and the summary line names
+  the file. Known limit: a loader that builds the name from other parts.
 - A changed `backend/src/mkc` module selects every test module that imports it, directly or
   through other modules (an import of `mkc.a.b` also runs `mkc/a/__init__.py`;
   `from pkg import name` is the submodule when `pkg/name.py` exists; relative imports,
@@ -362,9 +363,10 @@ class Graph:
 
     def path_strings(self, node: str) -> set[str]:
         """MKC-656: the strings a module's code uses as a path part: an argument of a call
-        named `Path`, `joinpath`, `join` or `...path` (`eval_path("e8")`), or an operand of
-        `/` (`root / "data"`), also through a module-level string constant (`root / SUITE`).
-        Not an option, a command name or a dictionary value (`mkc.cli`: `command("e4")`)."""
+        named `Path`, `PurePath`, `joinpath`, `join` or `...path` (`eval_path("e8")`), or an
+        operand of `/` (`root / "data"`), also through a module-level string constant
+        (`root / SUITE`). Not an option, a command name or a dictionary value (`mkc.cli`:
+        `command("e4")`)."""
         tree = ast.parse(self.texts[node])
         constants = {
             item.targets[0].id: item.value.value
@@ -409,6 +411,20 @@ class Graph:
             ):
                 found.add(node)
         return found
+
+    def pair_users(self, stem: str, pairs: set[str]) -> set[str]:
+        """MKC-656 (PR #660 review 1.1): the `mkc` modules (not shared) that import a pair
+        module directly and hold the file's stem as a whole string in their code
+        (`mkc.eval.e8` imports `mkc.eval.e8_sets` and branches on `"injection"`): they pick
+        the file by its stem through the pair's loader."""
+        return {
+            node
+            for node in self.naming(stem)
+            if node.startswith("mkc")
+            and not _shared(self.files[node])
+            and self.deps.get(node, set()) & pairs
+            and stem in self.code_strings(node)
+        }
 
     def closure(self, starts: set[str]) -> set[str]:
         """`starts` and every node that imports one of them, directly or through others."""
@@ -490,7 +506,8 @@ def select(changed: list[str], root: Path) -> Selection:
                 named |= names(short) - own
             folder = (root / path).parent
             if path.count("/") and stem:  # PR #648 review 2: the stem and the folder apart
-                named |= graph.naming_apart(stem, folder.name) - own
+                pairs = graph.naming_apart(stem, folder.name) - own
+                named |= pairs | (graph.pair_users(stem, pairs) - own)  # PR #660 review 1.1
             if path.count("/") and folder.is_dir():
                 for sibling in sorted(folder.iterdir()):
                     family = sibling.name.split(".", 1)[0]  # `candidates` of `candidates.yaml`
