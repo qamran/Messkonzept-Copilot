@@ -1,6 +1,6 @@
 # Lane V: extractor faults of Berlin run 3 (MKC-655)
 
-**Last updated:** 10.12.2026, 23:18
+**Last updated:** 10.12.2026, 23:21
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git, decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## In progress
 
-- `MKC-655` (`#655`): the development agent builds against the pinned interfaces. Done: fault 3 (repeated meters), fault 2 (bands). Next: fault 1 (the note), docs, PR.
+- `MKC-655` (`#655`): the development agent builds against the pinned interfaces. Done: all three faults. Next: decision rows 307–309, docs-fresh pass, PR.
 
 ### Red tests and pinned interfaces
 
@@ -42,6 +42,8 @@ Notes for the development agent:
 1. The development agent builds the three fixes test-first against the pinned interfaces, updates this file, then the gate, the docs-fresh pass and the PR.
 
 ## Recent log
+
+- **10.12.2026 23:21** Development agent: fault 1 green: `read_page` reads the region's graphics (`page_graphics`) and puts each unmarked note paragraph below the drawing and above the first `*n)` line into `footnotes`, in page order; no graphics, no note. `tests/extraction`, `tests/review`, `tests/gold`: 894 passed, 4 skipped. Not checked on the real Berlin layout (no live call, no PDF).
 
 - **10.12.2026 23:18** Development agent: fault 2 green: `tables.Row.bands` (one printed band per cell), `validate_draft` runs `band_warnings` on the concept's meter-tech rows (cached as `tables.v2`); `MeterType.band`'s description no longer gives `'<= 100 kW'` (schema re-exported).
 
