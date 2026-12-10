@@ -32,9 +32,11 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## Next steps
 
-1. The development agent adds decision 321 and the runbook lines, then gates and opens the PR.
+1. The development agent runs the targeted gate, the docs-fresh pass, pushes and opens the PR.
 
 ## Recent log
+
+- **10.12.2026 23:41** Development agent: decision 321 in design section 18 (amends 295 (2), 305 (3)–(4); both rows name it); the runbook's E6 judge lines name `structures`, `printed`, `printed_agreed`, `printed_share`. No ADR names the judge's prompt contract (ADR-001 names only the role), so none changes.
 
 - **10.12.2026 23:41** Development agent: the red tests made green (`printed`, `printed_agreed`, `structures`, `e6_judge.v2`). From `backend/`: `uv run pytest tests/eval -q -k "e6_judge or e6_calibration"`: `38 passed, 3 skipped, 961 deselected`; ruff clean; mypy `Success: no issues found in 152 source files`. `select_tests.py --base origin/main` selects 544 modules (`cli.py` changed), so no full gate (decision 303).
 
