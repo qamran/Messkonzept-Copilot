@@ -109,7 +109,7 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **MKC-647 (10.12.2026):** no full-suite run unless started by hand (decision 303): `backend-full` only on `workflow_dispatch`, selected tests on `main`, a non-Python file selects the tests that name it.
 
-**MKC-656 (10.12.2026, lane W):** the selector's stem-and-folder pair needs the folder as a path part and skips a stem equal to its folder (decision 310): `models.yaml` 376 to 325 test modules, `eval/e4/items.yaml` 129 to 27.
+**MKC-656 (10.12.2026, lane W):** the selector's stem-and-folder pair needs the folder as a path part and skips a stem equal to its folder, and a module that imports a pair and holds the stem names the file too (the `eval/e8/` sets keep `tests/eval/test_e8_cli.py`, PR #660 review; decision 310): `models.yaml` 383 to 331 test modules, `eval/e4/items.yaml` 133 to 28 (measured against `main`'s selector on the fix's tree).
 
 **MKC-661 (10.12.2026, lane J):** the E6 judge v2 (decision 321): each judged LBS code carries `printed` (the gold prints it), the calibration reports the judge and the printed rule apart, and `e6_judge.v2` grades whether a code fits, with the candidate structures in the request; then one judge pass in production before MKC-365.
 
