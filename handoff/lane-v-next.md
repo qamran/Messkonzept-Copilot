@@ -1,6 +1,6 @@
 # Lane V (next): the extraction contract (MKC-667)
 
-**Last updated:** 11.12.2026, 00:34
+**Last updated:** 11.12.2026, 00:39
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git, decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -14,7 +14,7 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 ## In progress
 
 - `MKC-667` (`#667`): #662 and #666 are merged and `main` is merged in (`9c45f789`); the development agent builds against the pins below. #667 and #668 are `In progress` on the board.
-- `MKC-668` (`#668`): red tests `backend/tests/extraction/test_mkc668_note_captions.py` (a caption under the drawing, overlapping label fragments, a caption above a note: no caption or fragment in `footnotes`; a note at the text column's edge with no `*n)` line stays, a green guard).
+- `MKC-668` (`#668`): built (a note line starts at the text column's edge); tests `backend/tests/extraction/test_mkc668_note_captions.py` (a caption under the drawing, overlapping label fragments, a caption above a note: no caption or fragment in `footnotes`; a note at the text column's edge with no `*n)` line stays, a green guard).
 
 ### Red tests and pinned interfaces
 
@@ -49,6 +49,7 @@ Sources: the prompt critique (`internal/prompt-review/101220262315-prompt-critiq
 
 ## Recent log
 
+- **11.12.2026 00:39** Development agent: MKC-668 built: a note line starts at the text column's left edge (the title's `x0`, within 2 pt); decision 308 (1) and the `text.py` docstring corrected. The 4 MKC-668 tests and the MKC-655 tests pass (19 passed). Code-only on the local Berlin PDF: of 26 regions only pages 25 and 33 change (to no note); the notes of pages 9, 10, 12, 13, 15, 17, 18, 22, 23 (and 16, 19, 30) stay.
 - **11.12.2026 00:34** Development agent: red tests for MKC-668 committed (3 red, 1 green guard). Code-only check on the local Berlin PDF (no model call): page 25 reads its caption and page 33 its label fragments as a note; the real notes and the `*1` note of page 30 start at x0 56.64, the title's x0.
 - **11.12.2026 00:08** Test agent: grep of the other save paths and of tests that could contradict the pins; findings under decision 319 above. No test changed.
 - **11.12.2026 00:05** Test agent: red tests for P2 and the judge lines of decision 320 committed (`test_mkc667_judge_extraction.py`, 16 red, 1 green guard). Guards green: `tests/safeguards` (113 passed) and the MKC-661 judge tests.
