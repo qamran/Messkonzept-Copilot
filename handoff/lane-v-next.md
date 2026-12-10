@@ -47,4 +47,6 @@ Sources: the prompt critique (`internal/prompt-review/101220262315-prompt-critiq
 
 ## Recent log
 
+- **11.12.2026 00:05** Test agent: red tests for decision 319 committed (`source.document` on every save path: `test_mkc667_source_document.py` 11 red, `test_mkc667_validate_source.py` 1 red and 1 guard, `test_mkc667_edit_source.py` 2 red, `test_mkc667_saved_draft_source.py` 5 red).
+
 - **11.12.2026 00:05** Test agent: red tests for P3 and P4 items 1–2 committed (`test_mkc667_extract_system.py`, 21 red, the band guard green); version pins moved to `extract_system.v2`. No live call.
