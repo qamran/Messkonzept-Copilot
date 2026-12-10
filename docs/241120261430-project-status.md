@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 09.12.2026, 21:20
+**Last updated:** 10.12.2026, 01:22
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -160,6 +160,9 @@ This is the living status document. It is updated whenever a decision is made or
 - **Eval run of 09.12.2026 (local; the user's go 08.12.2026):** Muse Wonder (`meta:muse-wonder-1.0`, Meta key only) extracted all three operators on the local stack (Berlin 26 of 26 drafts, NEW Netz 10 of 10, SachsenNetze 10 of 11; runs 1 to 5, the drafts pending approval in the local database only), then E1, E2 and E3 (no judge) ran on run 2. E1 test split: exact match 0.385. **Spend:** EUR 45.02 (run log EUR 43.83, E2 EUR 1.19) of the user's cap of EUR 54.87. The full live eval of MKC-365 is still open.
 - **MKC-617 built (the user, 09.12.2026):** the review queue links each draft's PDF at its page twice: our stored copy of the exact edition (`GET /api/review/{draft_id}/document`, admin only) and the operator's live PDF; each view of the review page says under its heading what it is for. The queue no longer re-parses the PDF and the LBS file for every draft (a queue of 46 drafts went from 65 s to about 10 s, 3.4 s on reload), and stores each draft's priority and injection check (table `decision_check`, migration `0023`, decision 293), so loading the queue again asks no model; with live models every load had asked `decide` twice per draft. Backend and frontend; no live call.
 - **MKC-618 built (the user, 09.12.2026; decision 292):** a run's trace on the Runs page is one row per concept, problems first, with a run summary and an "Only problems" filter; opening a concept shows its steps with their content from the checkpoints: the task message, the prompt version, the model's reply, the tool calls with arguments and their results, a large result and a rendered image on demand (admin only; the run log and Langfuse stay content-free, decision 59). Backend and frontend; no live call.
+- **MKC-621 built (coordinator, 09.12.2026; decision 293 corrected):** a stored decision check keys on what answers it: the decision backend, the resolved `decide` provider and model (a stored Models-page row, else `models.yaml`), the prompt version and the hash of its text, the bands and the hash of the questions and rubric. A change of any of these checks the drafts again; an unchanged setup asks no model on a reload. Backend only; no live call.
+- **MKC-620 built (the user, 09.12.2026; decision 295):** E6 gets an LLM judge: Claude Fable 5.2 (role `e6_judge`, the Claude API, the one role off OpenRouter, 30-day retention for public input only) grades every candidate's output blind, one call per concept and role (`mkc eval e6-judge`): extraction drafts field by field against the text and image of the gold's source page, LBS reasons against the masked facts, beside the gold scores, with the disagreements listed; its own `--max-eur`, effort medium and 12000 output tokens (`models.yaml` roles may now set `effort` and `max_output_tokens`). The E6 report keeps each candidate's per-concept output. Candidates: Claude Sonnet 5.5, Claude Haiku 5.5 and jev-router out; Muse Wonder 1.0, GPT-6 Luna and GPT-6 Sol (LBS only) in; one candidates file per provider. The user's blind LBS calibration form (`mkc eval e6-calibration`), scored with no model call. The Eval reports page shows the judge report after E6. Budgets per provider: OpenRouter USD 20 (hard), Meta USD 50, Claude API USD 10, Gemini free tier. No live call while building; spend EUR 0.
+- **MKC-626 built (the user, 09.12.2026; decision 296):** every live eval runs in production as a Kubernetes Job on an eval database of its own (`templates/eval-job.yaml`, `templates/eval-db.yaml`, both off by default; never production's database). The image ships `eval/` at `/app/eval` (`MKC_EVAL_DIR`); `mkc eval seed-gold` copies the verified gold into the eval database; the report is copied out of the pod with `kubectl cp` and committed. MKC-626.1: `mkc eval e6 --operator` fetches and segments the catalogue in the Job, and `mkc eval chain` runs E6 per provider and the judge in one Job. No live call while building.
 
 ## Key documents
 
@@ -366,7 +369,9 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 292 | the coordinator, a run step's content for admins (MKC-618) | after 16 |
 | 293 | the coordinator, the review queue's stored decision checks (MKC-617) | after 16 |
 | 294 | the coordinator, one release for batched tickets | after 16 |
-| 295– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
+| 295 | the coordinator, the E6 judge, candidates and budgets (MKC-620) | after 16 |
+| 296 | the coordinator, evals in production as a Job (MKC-626) | after 16 |
+| 297– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
 
 ## Open items
 
