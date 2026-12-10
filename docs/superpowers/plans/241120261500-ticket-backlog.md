@@ -101,6 +101,8 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **MKC-639 (10.12.2026):** a step budget note and a save-only last step in the item loop; then the E6 reruns of decision 299.
 
+**MKC-641 (10.12.2026):** E6 extract scores beyond exact match, `mkc eval e6-rescore` (re-score and merge), and the production E6 and judge reports of 10.12.2026 committed as one report each (decision 300).
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
 ## Roadmap by wave
