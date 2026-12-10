@@ -1,6 +1,6 @@
 # Lane V: extractor faults of Berlin run 3 (MKC-655)
 
-**Last updated:** 10.12.2026, 23:01
+**Last updated:** 10.12.2026, 23:02
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git, decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -42,4 +42,5 @@ Notes for the development agent:
 
 ## Recent log
 
+- **10.12.2026 23:02** Test agent: fault 2 red tests committed (`test_mkc655_band_labels.py`, 6 failed).
 - **10.12.2026 23:01** Test agent: red acceptance tests for the three faults (3 files, 14 tests: 13 failed, 1 passed); interfaces pinned above.
