@@ -10,14 +10,15 @@
 
 ## In progress
 
-- `MKC-656` (`#656`): the selector fix is in (all 6 tests of `test_select_tests_656.py` pass); the runbook line and decision 310 come next.
+- `MKC-656` (`#656`): built (selector, runbook line, decision 310); the gate, the PR and `Testing` next.
 
 ## Next steps
 
-1. Development agent: the runbook line and decision 310, then the gate, the PR and `Testing`.
+1. Development agent: the gate, the PR and `Testing`.
 
 ## Recent log
 
+- **10.12.2026 23:16** Development agent: runbook line and decision 310 (the path-part rule and the stem-equals-folder guard, with the measured counts).
 - **10.12.2026 23:16** Development agent: `naming_apart` needs the folder as a path part and skips a stem equal to its folder; the docstring states the rule. `models.yaml` 376 to 325, `eval/e4/items.yaml` 129 to 27.
 - **10.12.2026 23:16** Development agent: `models.yaml` bound 100 to 350 (the sound set is 325) and `test_cli.py` swapped for `test_cli_release_error_508.py` (`test_cli.py` names `items.yaml`); still 5 red on the old selector.
 - **10.12.2026 22:56** Test agent: red tests for MKC-656 written; 5 fail for the right reasons.
