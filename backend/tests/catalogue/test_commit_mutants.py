@@ -36,33 +36,60 @@ def test_an_unknown_decision_is_refused(sessions: sessionmaker[Session]) -> None
         commit_record(sessions, 4711)
 
 
-def _store_record(desk: Desk, concept_key: str, title: str) -> None:
-    """A record of the key as an import leaves it (no item, no decision)."""
-    from datetime import UTC, datetime
+def _store_record(desk: Desk, concept_key: str, title: str, *, later: bool = False) -> None:
+    """A record of the key as an import leaves it (no item, no decision); `later` stamps its
+    approval a day ahead, after any decision the test makes."""
+    from datetime import UTC, datetime, timedelta
 
     from mkc.db.models import Messkonzept
     from mkc.harness.drafts import body_hash
 
     body = desk.body(title)
+    when = datetime.now(UTC) + (timedelta(days=1) if later else timedelta())
     with desk.sessions.begin() as session:
         session.add(Messkonzept(document_hash=desk.digest, concept_key=concept_key, body=body,
                                 body_hash=body_hash(body), approved_by="user_admin_1",
-                                approved_at=datetime.now(UTC)))  # fmt: skip
+                                approved_at=when))  # fmt: skip
 
 
-def test_a_key_stored_with_another_body_is_not_committed_over(
+def test_a_newer_approval_replaces_the_keys_older_record_as_a_revision(
     sessions: sessionmaker[Session],
 ) -> None:
-    """C5b: the key already has a record (an import) with another body: the approval is not
-    committed onto it, and the item stays `approved`."""
+    """C5b (MKC-649, decision 304): the key already has an older record (an import) with
+    another body: the approval replaces it in place, the old row is kept as a revision by the
+    decider, and the item is `committed`."""
+    from mkc.db.models import MesskonzeptRevision
+
     desk = Desk(sessions)
     draft_id, item_id = desk.pending("Konzept 3", concept_key="3")
     _store_record(desk, "3", "Konzept 3 (restored, another body)")
     decide(desk, draft_id)
-    with pytest.raises(ValueError, match="another body"):
+    record_id = commit_record(sessions, decision_id(sessions, draft_id))
+    assert desk.item_state(item_id) == "committed"
+    [row] = records(sessions)
+    assert row.id == record_id
+    assert row.body["title"] == "Konzept 3"
+    assert row.item_id == item_id and row.decision_id == decision_id(sessions, draft_id)
+    with sessions() as session:
+        [old] = session.scalars(select(MesskonzeptRevision)).all()
+        assert old.record_id == record_id
+        assert old.body["title"] == "Konzept 3 (restored, another body)"
+        assert old.revised_by == row.approved_by
+
+
+def test_an_approval_older_than_the_keys_record_is_not_committed_over(
+    sessions: sessionmaker[Session],
+) -> None:
+    """C5c (MKC-649): a record approved after the decision (a later revision) is never
+    replaced by the older decision; the item stays `approved`."""
+    desk = Desk(sessions)
+    draft_id, item_id = desk.pending("Konzept 3", concept_key="3")
+    _store_record(desk, "3", "Konzept 3 (revised later)", later=True)
+    decide(desk, draft_id)
+    with pytest.raises(ValueError, match="newer"):
         commit_record(sessions, decision_id(sessions, draft_id))
     assert desk.item_state(item_id) == "approved"
-    assert len(records(sessions)) == 1
+    assert records(sessions)[0].body["title"] == "Konzept 3 (revised later)"
 
 
 def test_a_reject_is_refused_even_when_the_key_has_its_body(
