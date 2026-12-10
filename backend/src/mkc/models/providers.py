@@ -16,6 +16,7 @@ import openai
 import openrouter
 from langchain_anthropic import ChatAnthropic
 from langchain_core.decisions import BaseDecisionModel, Question, State
+from langchain_core.exceptions import ModelRateLimitError
 from langchain_core.language_models import BaseChatModel
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_openai import ChatOpenAI
@@ -107,6 +108,9 @@ def make_factory(settings: Settings) -> ChatModelFactory:
     return factory
 
 
+RATE_LIMIT_WAIT_S = 30.0
+"""The wait before retrying a rate limit that names no wait (MKC-635)."""
+
 SETUP_STATUS = frozenset({401, 402})
 """A refused key (401) or no credits left (402): every item would fail the same way, so it is a
 setup error that stops the run (MKC-18). A 403 is not here: on OpenRouter it can be a guardrail
@@ -139,6 +143,12 @@ def classify_error(error: Exception) -> ModelError | None:
         return TransientModelError(f"HTTP 402 ({name})", retry_after)
     if status in SETUP_STATUS:
         return ModelAuthError(f"the provider refused the key or credits: HTTP {status} ({name})")
+    if status is None and isinstance(error, ModelRateLimitError):
+        # MKC-635: Gemini's 429 (LangChain's GoogleRateLimitError) has no int status; the
+        # free tier counts per minute, so wait 30 s unless the provider said otherwise.
+        return TransientModelError(
+            f"HTTP 429 ({name})", RATE_LIMIT_WAIT_S if retry_after is None else retry_after
+        )
     if status in (408, 429) or (status is not None and 500 <= status <= 599):
         return TransientModelError(f"HTTP {status} ({name})", retry_after)
     if isinstance(error, _TRANSIENT_TYPES):
