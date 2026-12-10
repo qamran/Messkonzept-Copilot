@@ -6,8 +6,11 @@ never a model tool. It turns one stored approve or edit decision into one catalo
 - the body is the key's draft row body; its hash must still be the decision's `body_hash`
   (decision 99 (2)) and it must be facts only (decision 104), else nothing is committed
   (`CommitRefused`) and the item stays `approved`;
-- the record key (document hash, concept key) is unique (decision 56): a second call, a
-  concurrent call or a call after a crash that left the record in returns the same id;
+- the record key (document hash, concept key) is unique (decision 56); a key whose record
+  was approved before this decision gets the new body in place, the older row kept as a
+  revision (MKC-649, decision 304), and a record approved after it is never replaced; a
+  second call, a concurrent call or a call after a crash that left the record in returns
+  the same id;
 - the item moves `approved -> committed` and its run is settled.
 
 It locks the key's draft row first (as `decide_draft` does), then the item, and reads every
@@ -34,7 +37,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
-from mkc.db.models import Draft, Item, Messkonzept, ReviewDecision, Run
+from mkc.db.models import Draft, Item, Messkonzept, MesskonzeptRevision, ReviewDecision, Run
 from mkc.gold.facts import facts_only_problems
 from mkc.harness.drafts import body_hash
 from mkc.harness.queue import settle_run
@@ -78,13 +81,13 @@ def _commit(session: Session, decision_id: int) -> tuple[int, int]:
             Messkonzept.document_hash == key[0], Messkonzept.concept_key == key[1]
         )
     ).first()
-    if stored is not None:
-        if stored.body_hash != decision.body_hash:
-            raise CommitRefused(
-                f"concept {key[1]} already has a record with another body (record {stored.id})"
-            )
+    if stored is not None and stored.body_hash == decision.body_hash:
         _mark_committed(item)
         return stored.id, item.run_id
+    if stored is not None and stored.approved_at >= decision.created_at:
+        raise CommitRefused(
+            f"concept {key[1]} has a newer record with another body (record {stored.id})"
+        )
     state = ItemState(item.state)
     if state is not ItemState.APPROVED:
         raise CommitRefused(f"item {item.id} is {state.value}, not approved")
@@ -95,6 +98,10 @@ def _commit(session: Session, decision_id: int) -> tuple[int, int]:
     problems = facts_only_problems(draft.body)
     if problems:  # decision 104: the decision checks it too; a record must stay exportable
         raise CommitRefused(f"draft {draft.id} is not facts only: " + "; ".join(problems))
+    if stored is not None:  # MKC-649, decision 304: the later approval replaces the record
+        _replace(stored, draft, decision, item, session)
+        _mark_committed(item)
+        return stored.id, item.run_id
     new = insert(Messkonzept).values(
         document_hash=key[0], concept_key=key[1], body=draft.body,
         body_hash=decision.body_hash, approved_by=decision.decided_by,
@@ -107,6 +114,27 @@ def _commit(session: Session, decision_id: int) -> tuple[int, int]:
         raise CommitRefused(f"concept {key[1]} was stored by another writer; not committed")
     _mark_committed(item)
     return record_id, item.run_id
+
+
+def _replace(
+    stored: Messkonzept, draft: Draft, decision: ReviewDecision, item: Item, session: Session
+) -> None:
+    """Keep the older row as a revision (decision 139), then update the record in place."""
+    session.add(
+        MesskonzeptRevision(
+            record_id=stored.id, body=stored.body, body_hash=stored.body_hash,
+            approved_by=stored.approved_by, approved_at=stored.approved_at,
+            item_id=stored.item_id, decision_id=stored.decision_id,
+            committed_at=stored.committed_at, revised_by=decision.decided_by,
+        )
+    )  # fmt: skip
+    stored.body = draft.body
+    stored.body_hash = decision.body_hash
+    stored.approved_by = decision.decided_by
+    stored.approved_at = decision.created_at
+    stored.item_id = item.id
+    stored.decision_id = decision.id
+    stored.committed_at = func.now()
 
 
 def _mark_committed(item: Item) -> None:
