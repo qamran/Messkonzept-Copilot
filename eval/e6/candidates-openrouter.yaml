@@ -19,11 +19,17 @@ roles:
       output: 6.75
       source: OpenRouter ZDR list 06.12.2026
   - provider: openrouter
-    model: meta-llama/llama-4-maverick
+    model: deepseek/deepseek-v4.1-flash-20260910
     price:
-      input: 0.35
-      output: 1.0
-      source: OpenRouter ZDR list 06.12.2026
+      input: 0.58
+      output: 2.4
+      source: OpenRouter GET /api/v1/models/<id>/endpoints 10.12.2026, highest endpoint price
+  - provider: openrouter
+    model: mistralai/mistral-large-4-0-20261006
+    price:
+      input: 0.7
+      output: 2.1
+      source: OpenRouter GET /api/v1/models/<id>/endpoints 10.12.2026, highest endpoint price
   - provider: openrouter
     model: openai/gpt-6-luna
     price:
@@ -38,11 +44,17 @@ roles:
       output: 6.75
       source: OpenRouter ZDR list 06.12.2026
   - provider: openrouter
-    model: meta-llama/llama-4-scout
+    model: deepseek/deepseek-v4.1-flash-20260910
     price:
-      input: 0.15
-      output: 0.45
-      source: OpenRouter ZDR list 06.12.2026
+      input: 0.58
+      output: 2.4
+      source: OpenRouter GET /api/v1/models/<id>/endpoints 10.12.2026, highest endpoint price
+  - provider: openrouter
+    model: deepseek/deepseek-v4-pro-20260423
+    price:
+      input: 1.95
+      output: 3.9
+      source: OpenRouter GET /api/v1/models/<id>/endpoints 10.12.2026, highest endpoint price
   - provider: openrouter
     model: openai/gpt-6-luna
     price:

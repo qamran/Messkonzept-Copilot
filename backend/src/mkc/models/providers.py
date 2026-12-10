@@ -36,8 +36,10 @@ from mkc.models.types import (
     TransientModelError,
 )
 
-OPENROUTER_ROUTING = {"zdr": True, "data_collection": "deny"}
-"""OpenRouter provider preferences: only zero-data-retention endpoints, no data collection."""
+OPENROUTER_ROUTING = {"data_collection": "deny"}
+"""OpenRouter provider preferences: no endpoint that may train on our data. Zero data
+retention is no longer asked for (MKC-637, the user, 10.12.2026: "forget the zero data
+retention"; decision 298)."""
 
 NO_RETRIES = RetryConfig("none", BackoffStrategy(500, 500, 1.0, 0), False)
 """The OpenRouter SDK retries 5XX with backoff for up to an hour when no retry config is given
@@ -188,7 +190,7 @@ works with our key (the MKC-46 spike, 27.11.2026)."""
 
 
 class _OpenRouterDecisionModel(TypeSafeClassifier):
-    """`TypeSafeClassifier` plus our zero-data-retention routing in every request body, which
+    """`TypeSafeClassifier` plus our routing (`OPENROUTER_ROUTING`) in every request body, which
     OpenRouter honours on `/v1/systemone` (MKC-46 spike). `langchain-typesafe` is pinned, and
     the request tests catch a change to the overridden `_payload`."""
 
@@ -263,7 +265,7 @@ def build_embed_call(
 ) -> EmbedCall:
     """An embedding call for one model: texts → (vectors in input order, input tokens).
 
-    OpenRouter only, with the same zero-data-retention routing and no SDK retries as chat.
+    OpenRouter only, with the same routing (`OPENROUTER_ROUTING`) and no SDK retries as chat.
     `dimensions` is sent (the model truncates its vectors, Matryoshka style) and checked on
     every vector. `http_client` is a test seam (a mock transport)."""
     if provider != "openrouter":
