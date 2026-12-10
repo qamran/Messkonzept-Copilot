@@ -16,11 +16,14 @@ Rules, for each changed file (paths from the repo root, as `git diff` prints the
   a module or a script: its importers can't be read, G-570-11).
 - MKC-647: any other non-Python file (a prompt, `models.yaml`, `backend/data/*`, `eval/**`,
   `.gitignore`, `.github/**`, `Dockerfile`, compose, deploy) selects the tests and helpers
-  whose text names its file name, else its stem (`infer_lbs` for `infer_lbs.v1.md`), and
-  the tests that import a module naming it in a code string (not a docstring; a shared
-  module such as `mkc/config.py` is no namer), directly or through test helpers, never
-  through another module or a `conftest.py`. Nothing names it: no tests, and the summary
-  line names the file. Known limit: a loader that builds the name from parts.
+  whose text names it, and the tests that import a module naming it in a code string (not
+  a docstring; a shared module such as `mkc/config.py` is no namer), directly or through
+  test helpers, never through another module or a `conftest.py`. Names: its file name; a
+  versioned name without its last extension (`gold_draft.v2`, the loader adds `.md`); a
+  file beside it whose name is its prefix (`candidates.yaml` for
+  `candidates-openrouter.yaml`, the folder rule); when none of these is named, its stem
+  (`infer_lbs`). Nothing names it: no tests, and the summary line names the file. Known
+  limit: a loader that builds the name from other parts.
 - A changed `backend/src/mkc` module selects every test module that imports it, directly or
   through other modules (an import of `mkc.a.b` also runs `mkc/a/__init__.py`;
   `from pkg import name` is the submodule when `pkg/name.py` exists; relative imports,
@@ -33,9 +36,10 @@ Rules, for each changed file (paths from the repo root, as `git diff` prints the
   module those parts name (MODULE_TEXT). A scanner is a test file holding the quoted token
   `"src"` or `'src'` and `.glob(`, `.rglob(` or `walk(` (SCANS_SRC, GLOBS). Scanners, the
   always-list ALWAYS (the repo-wide guards) and a test that calls `import_module` with
-  anything else run on every `mkc` change. Accepted known limits (G-570-18): `src` only inside a longer path string, `mkc.__file__`,
-  `iterdir(`, `git ls-files`, backslash paths, the parent packages of a text dependency,
-  the submodule in a `from mkc.x import y` string, computed names.
+  anything else run on every `mkc` change. Accepted known limits (G-570-18): `src` only
+  inside a longer path string, `mkc.__file__`, `iterdir(`, `git ls-files`, backslash
+  paths, the parent packages of a text dependency, the submodule in a `from mkc.x import y`
+  string, computed names.
 - A changed test module selects itself and its importers; a changed helper under `tests/`
   selects its importers. A test whose text names another test file by its path (from
   `tests/` or `backend/`, MKC-572.6) depends on it. A deleted file is never printed.
@@ -422,6 +426,24 @@ def select(changed: list[str], root: Path) -> Selection:
         names = graph.naming_code if path in data else graph.naming
         named = names(base) - own
         stem = base.split(".", 1)[0]
+        if path in data:
+            # PR #648 review: the name without its last extension (`gold_draft.v2`, a loader
+            # adds `.md`) and the folder rule (a module naming a file beside it, such as
+            # `candidates.yaml` beside `candidates-openrouter.yaml`) count too.
+            short = base.rsplit(".", 1)[0]
+            if "." in short:  # a versioned name only: `models` alone names too much
+                named |= names(short) - own
+            folder = (root / path).parent
+            if path.count("/") and folder.is_dir():
+                for sibling in sorted(folder.iterdir()):
+                    family = sibling.name.split(".", 1)[0]  # `candidates` of `candidates.yaml`
+                    if (
+                        sibling.is_file()
+                        and sibling.name != base
+                        and len(family) >= 3
+                        and base.startswith(family + "-")
+                    ):
+                        named |= names(sibling.name) - own
         if not named and path in data and stem and stem != base:  # `infer_lbs` for `.v1.md`
             named = names(stem) - own
         if own and len(graph.closure(own)) > 1:  # a script imported by another file
