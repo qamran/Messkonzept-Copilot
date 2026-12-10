@@ -83,3 +83,39 @@ def test_every_tool_has_a_description() -> None:
     registry = default_registry()
     for tool in (*registry.for_context("item"), *registry.for_context("run")):
         assert tool.description.strip()
+
+
+def _arrays(schema: object, path: str = "") -> list[tuple[str, dict[str, object]]]:
+    """Every JSON-schema node of type array in `schema`, with its path."""
+    found: list[tuple[str, dict[str, object]]] = []
+    if isinstance(schema, dict):
+        if schema.get("type") == "array":
+            found.append((path, schema))
+        for key, value in schema.items():
+            found += _arrays(value, f"{path}.{key}")
+    elif isinstance(schema, list):
+        for i, value in enumerate(schema):
+            found += _arrays(value, f"{path}[{i}]")
+    return found
+
+
+def test_every_item_tool_schema_is_one_gemini_accepts() -> None:
+    """MKC-633: Gemini refuses an array without `items` (a tuple's `prefixItems` schema):
+    the E6 smoke Job of 10.12.2026 failed every Gemini call with `properties[bbox].items:
+    missing field`."""
+    for tool in default_registry().for_context("item"):
+        schema = tool.args_model.model_json_schema()
+        for path, node in _arrays(schema):
+            assert "items" in node, f"{tool.name}{path}: array without items"
+            assert "prefixItems" not in node, f"{tool.name}{path}: prefixItems"
+
+
+def test_a_bbox_is_still_exactly_four_numbers() -> None:
+    from pydantic import ValidationError
+
+    from mkc.harness.registry import RenderArgs
+
+    assert RenderArgs(page=1, bbox=[0, 0, 10, 10], dpi=100).bbox == [0, 0, 10, 10]
+    for bad in ([0, 0, 10], [0, 0, 10, 10, 20], [10, 0, 0, 10]):
+        with pytest.raises(ValidationError):
+            RenderArgs(page=1, bbox=bad, dpi=100)
