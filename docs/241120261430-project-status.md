@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 10.12.2026, 11:04
+**Last updated:** 10.12.2026, 11:40
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -165,6 +165,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-626 built (the user, 09.12.2026; decision 296):** every live eval runs in production as a Kubernetes Job on an eval database of its own (`templates/eval-job.yaml`, `templates/eval-db.yaml`, both off by default; never production's database). The image ships `eval/` at `/app/eval` (`MKC_EVAL_DIR`); `mkc eval seed-gold` copies the verified gold into the eval database; the report is copied out of the pod with `kubectl cp` and committed. MKC-626.1: `mkc eval e6 --operator` fetches and segments the catalogue in the Job, and `mkc eval chain` runs E6 per provider and the judge in one Job. No live call while building.
 - **MKC-631 built (the user, 10.12.2026; decision 297):** E6's subset is the six Berlin dev concepts the user verified on 30.11.2026 (1.2, 2.1, 3.2, 4, 5, 11.1), in `eval/e6/candidates.yaml` and the three per-provider files; the five MKC-25 pinned keys were never labelled. The eval database gets the gold by a table copy from the local database (runbook step 4b), since production's database holds none.
 - **MKC-633 built (coordinator, 10.12.2026):** the item tools' `bbox` is a list of exactly four numbers, not a tuple, so its JSON schema has `items` and the Gemini API accepts it; the first production E6 smoke Job (`e6smoke-10120933`, 10.12.2026) failed every Gemini call on `properties[bbox].items: missing field`, at no cost. A test checks every item tool's schema for arrays without `items`.
+- **MKC-635 built (coordinator, 10.12.2026):** a rate limit that reaches us as LangChain's `ModelRateLimitError` without an HTTP status (Gemini's `GoogleRateLimitError`) is a transient model error, retried by the harness with a 30 s wait unless the provider names one; the second production E6 smoke Job (`e6smoke-10121036`) ran 17 Gemini calls and then failed every concept on the free tier's 15 requests per minute, at no cost.
 
 ## Key documents
 
