@@ -1,6 +1,6 @@
 # Lane J: E6 judge v2 (MKC-661: printed column and the fit rubric)
 
-**Last updated:** 10.12.2026, 23:41
+**Last updated:** 10.12.2026, 23:45
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -36,9 +36,8 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## Recent log
 
+- **10.12.2026 23:45** Development agent: backlog line for MKC-661. Targeted gate (decision 303; the selector picks 544 modules): from `backend/`, `uv run pytest tests/eval tests/extraction/test_mkc572_lbs_gaps.py tests/models/test_config.py tests/models_admin tests/rag/test_corpus_57_docs.py tests/safeguards tests/test_cli*.py -q`: `1325 passed, 9 skipped in 211.93s (0:03:31)`; every `scripts/check_*.py` exit 0; markdownlint `0 error(s)`; `commit_report.py`: `bea22bf 350 lines` over 200 (disclosed in the PR).
 - **10.12.2026 23:41** Development agent: decision 321 in design section 18 (amends 295 (2), 305 (3)–(4); both rows name it); the runbook's E6 judge lines name `structures`, `printed`, `printed_agreed`, `printed_share`. No ADR names the judge's prompt contract (ADR-001 names only the role), so none changes.
-
 - **10.12.2026 23:41** Development agent: the red tests made green (`printed`, `printed_agreed`, `structures`, `e6_judge.v2`). From `backend/`: `uv run pytest tests/eval -q -k "e6_judge or e6_calibration"`: `38 passed, 3 skipped, 961 deselected`; ruff clean; mypy `Success: no issues found in 152 source files`. `select_tests.py --base origin/main` selects 544 modules (`cli.py` changed), so no full gate (decision 303).
-
 - **10.12.2026 23:32** Test agent: follow-up, the judge-pass test also checks the outputs hold only `code`, `condition`, `rationale`. Rerun of the four test files: `12 failed, 12 passed`; bare `uv run mypy`: `Success: no issues found in 152 source files`; `select_tests.py` selects both new tests for the committed reports, the form and the prompt.
 - **10.12.2026 23:29** Test agent: red tests committed. Run from `backend/`: `12 failed, 16 passed` over the two new files, the two touched E6 judge tests and `test_e6_calibration.py` (untouched); each fails for the missing `printed`, `printed_agreed`, `structures` or v2.
