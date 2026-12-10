@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 10.12.2026, 21:14
+**Last updated:** 10.12.2026, 22:33
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -172,6 +172,8 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-643 built (the user, 10.12.2026; decision 301):** no model role names Llama 4, which the OpenRouter workspace guardrail refuses: the reserved `judge` role (no code calls it) uses Mistral Large 4; the E3 and E7 judges (`e3_judge`, `e7_judge`, Claude Haiku 5.5) are on the account's allowed list and unchanged; a test keeps every role off Llama 4. No model call while building.
 - **MKC-645 built (Fable for the user, 10.12.2026; decision 302):** the production roles take the E6 choice: `extract_vision` GPT-6 Luna, `infer_lbs` GPT-6 Sol, both via OpenRouter; the other roles stay. No model call while building.
 - **MKC-647 built (the user, 10.12.2026; decision 303):** no full-suite run unless started by hand. `backend-full` runs only on `workflow_dispatch`; a push to `main` runs the selected tests; a non-Python file selects the tests that name it, by its file name, its versioned name, a file beside it, its stem and folder together, or its stem (measured on the head: `models.yaml` 376 test modules, `rules.yaml` 172, `cd.yml` 38, `gold_draft.v2.md` 43, `eval/e6/candidates-openrouter.yaml` 114, `eval/e8/injection.yaml` 52, an unnamed file none).
+- **MKC-649 built (coordinator, 10.12.2026; decision 304):** a newer approval replaces the key's older catalogue record in place; the older row is kept in `messkonzept_revision`. Found when nine Berlin run 3 approvals stayed `approved` behind the 02.12.2026 import; after the deploy the worker committed them. Run 3: 26 concepts, 25 committed; concept 8 stays `approved` because the user revised its record later (by design).
+- **MKC-651 built (the user, 10.12.2026; decision 305):** the E6 calibration form is labelled and Fable is scored against it: **the judge agrees on 5 of 12**. Labels are not a blind human labelling: two models graded the 12 LBS reasons blind (Claude Opus 5.5 on the Claude API; Muse Wonder 1.0, with GPT-6 Sol for Wonder's own 3 reasons) and agreed on 8; the user decided the other 4 and set the rule that a reason whose code the operator does not print is `unsupported`, applied to all 12. Each item's `label_source` names its origin. Finding: Fable grades every reason with a printed code `follows` (5 of 5) but never calls a reason with an unprinted code `unsupported` (0 of 7; it gave `follows` or `weak`): it grades plausibility from the masked facts, not the operator's choice, so E6's LBS grades are read beside the gold check. **Spend:** Claude API EUR 0.26 (Opus), Meta EUR 1.81 (Muse Wonder, one rerun of 3 transient failures; concept 1.2 failed twice and was not retried again), OpenRouter EUR 0.04 (GPT-6 Sol).
 
 ## Key documents
 
@@ -387,7 +389,9 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 301 | the user, the judge role off Llama 4 (MKC-643) | after 16 |
 | 302 | Fable for the user, the production roles take the E6 choice (MKC-645) | after 16 |
 | 303 | the user, no full-suite run unless started by hand (MKC-647) | after 16 |
-| 304– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
+| 304 | coordinator, a newer approval replaces the key's older record (MKC-649) | after 16 |
+| 305 | the user, E6 calibration labels by a model cross-check and the user (MKC-651) | after 16 |
+| 306– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
 
 ## Open items
 
