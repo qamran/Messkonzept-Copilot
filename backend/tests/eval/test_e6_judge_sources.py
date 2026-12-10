@@ -90,9 +90,12 @@ def test_the_labels_are_scored_without_a_model_call(tmp_path: Path) -> None:
                                       "--judge-report", str(judge_json)])  # fmt: skip
     assert result.exit_code == 0, result.output
     written: dict[str, Any] = json.loads(judge_json.read_text(encoding="utf-8"))
+    # MKC-661: the printed rule beside the judge (the fixture gold does not print this code).
     assert written["calibration"] == {"status": "labelled", "labelled": 1, "agreed": 1,
-                                      "share": 1.0}  # fmt: skip
+                                      "share": 1.0, "printed_agreed": 0,
+                                      "printed_share": 0.0}  # fmt: skip
     assert "1 of 1" in result.output
+    assert "the printed rule (MKC-661) on 0" in result.output
 
 
 class SeeingJudge(Judge):

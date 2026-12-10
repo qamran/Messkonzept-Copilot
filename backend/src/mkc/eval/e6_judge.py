@@ -6,8 +6,12 @@ candidates' outputs beside the gold scores.
   (the public Berlin PDF and the candidates' drafts).
 - **Family rule:** the judge never grades a candidate of its own family (`check_family`, the
   rule of the E3 and E7 judges, design section 10).
-- **Prompt** `prompts/e6_judge.v1.md`: one blind call per concept and role, the candidates
-  named A, B, ... in a shuffled order, no model names and no gold.
+- **Prompt** `prompts/e6_judge.v2.md` (MKC-661; v1 kept for the reports that name it): one
+  blind call per concept and role, the candidates named A, B, ... in a shuffled order, no
+  model names and no gold. For `lbs` it grades whether each code fits the facts, with the
+  candidate structures of the Codeliste in a `structures` tag.
+- **Printed** (MKC-661): each judged LBS code carries `printed`, whether the gold prints it.
+  A fact from the gold, kept apart from the judge's verdict; the judge never sees it.
 """
 
 import hashlib
@@ -24,12 +28,13 @@ from mkc.api.models_admin import family
 from mkc.eval import e1
 from mkc.eval.e3_judge import _data
 from mkc.eval.e6 import PIXELS_PER_TOKEN, Candidate, image_size
+from mkc.extraction.infer import OBJECT_KEYS
 from mkc.models.client import ModelClient
 from mkc.models.config import ModelsConfig
 from mkc.models.prompt_catalog import INSTRUCTION, SYSTEM, ResolvedPrompt
 from mkc.models.types import Image, Message, ModelConfigError, ModelError, Role
 
-PROMPT_VERSION = "e6_judge.v1"
+PROMPT_VERSION = "e6_judge.v2"
 PROMPT_ID = "e6_judge"
 ROLE: Role = "e6_judge"
 
@@ -122,6 +127,23 @@ def _codes(output: Mapping[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def _structures(codes: Iterable[str]) -> list[dict[str, Any]]:
+    """The Codeliste structures of `codes`, in its order, as `infer.user_text` shows them to
+    `infer_lbs`: code, Bezeichnung and objects. A code not in the Codeliste has none."""
+    from mkc.reference.lbs import load_lbs
+
+    wanted = set(codes)
+    return [
+        {
+            "code": s.code,
+            "bezeichnung": s.bezeichnung,
+            "objects": [{k: getattr(o, k) for k in OBJECT_KEYS} for o in s.objects],
+        }
+        for s in load_lbs()
+        if s.code in wanted
+    ]
+
+
 def build_messages(
     role: str,
     systems: Mapping[str, str],
@@ -130,17 +152,18 @@ def build_messages(
     prompt: ResolvedPrompt,
 ) -> list[Message]:
     """The blind request: the task, the context (source text or masked facts) and each
-    system's output under its letter. No model name, no gold."""
+    system's output under its letter; for `lbs` also the structures of the codes the systems
+    name (MKC-661). No model name, no gold."""
     task = TASKS[role]
+    tags = [prompt.part(INSTRUCTION), _data("task", task)]
     if role == "extract_vision":
         shown: dict[str, Any] = {s: outputs[m] for s, m in systems.items()}
-        context_tag = _data("source", context)
+        tags.append(_data("source", context))
     else:
         shown = {s: _codes(outputs[m]) for s, m in systems.items()}
-        context_tag = _data("facts", context)
-    user = "\n\n".join(
-        [prompt.part(INSTRUCTION), _data("task", task), context_tag, _data("outputs", shown)]
-    )
+        named = {str(c["code"]) for codes in shown.values() for c in codes if c.get("code")}
+        tags += [_data("facts", context), _data("structures", _structures(named))]
+    user = "\n\n".join([*tags, _data("outputs", shown)])
     return [Message(role="system", content=prompt.part(SYSTEM)), Message(role="user", content=user)]
 
 
@@ -307,6 +330,26 @@ def _disagreements(
     return found
 
 
+def _with_printed(
+    results: Sequence[Mapping[str, Any]], gold: Mapping[str, Mapping[str, Any]]
+) -> list[dict[str, Any]]:
+    """`results` with `printed` on each judged LBS code (MKC-661): whether the gold prints it
+    (`e1.stated_codes`). A fact beside the judge's verdict, never folded into it; none when
+    the key has no gold. The inputs are not changed."""
+    found: list[dict[str, Any]] = []
+    for result in results:
+        entry = dict(result)
+        payload = gold.get(str(entry.get("key")))
+        if entry.get("role") == "infer_lbs" and entry.get("status") == "judged" and payload:
+            stated = e1.stated_codes(payload)
+            entry["grades"] = {
+                model: [{**item, "printed": str(item["code"]) in stated} for item in items]
+                for model, items in (entry.get("grades") or {}).items()
+            }
+        found.append(entry)
+    return found
+
+
 def _report(
     rows: Mapping[tuple[str, str], Mapping[str, Any]],
     results: Sequence[Mapping[str, Any]],
@@ -316,6 +359,7 @@ def _report(
     cap: _Cap,
     versions: list[str],
 ) -> dict[str, Any]:
+    results = _with_printed(results, gold)
     table = []
     for (role, model), case in rows.items():
         mine = [r for r in results if r["role"] == role and model in r["systems"].values()]
@@ -481,24 +525,36 @@ def calibration_form(
 
 
 def agreement(form: Mapping[str, Any], judge_report: Mapping[str, Any]) -> dict[str, Any]:
-    """The judge's agreement with the user's labels: `pending` while none is labelled."""
-    verdicts: dict[str, str] = {}
+    """The judge's agreement with the user's labels (`agreed`, `share`) and, apart from it,
+    the agreement of the printed rule (`printed_agreed`, `printed_share`, MKC-661: a printed
+    code -> `follows`, else `unsupported`; a `weak` label or an item with no `printed` never
+    matches), over the same items; `pending` while none is labelled."""
+    judged: dict[str, Mapping[str, Any]] = {}
     for concept in judge_report.get("concepts") or []:
         if concept.get("role") != "infer_lbs" or concept.get("status") != "judged":
             continue
         for model, items in (concept.get("grades") or {}).items():
             for item in items:
-                verdicts[_item_id(concept["key"], model, str(item["code"]))] = item["verdict"]
+                judged[_item_id(concept["key"], model, str(item["code"]))] = item
     labelled = [i for i in form.get("items") or [] if i.get("verdict")]
     if not labelled:
         return {"status": "pending", "labelled": 0}
-    compared = [i for i in labelled if i["id"] in verdicts]
-    agreed = sum(1 for i in compared if verdicts[i["id"]] == i["verdict"])
+    compared = [i for i in labelled if i["id"] in judged]
+    agreed = sum(1 for i in compared if judged[i["id"]]["verdict"] == i["verdict"])
+    rule = {True: "follows", False: "unsupported"}
+    printed = sum(
+        1
+        for i in compared
+        if isinstance(judged[i["id"]].get("printed"), bool)
+        and rule[judged[i["id"]]["printed"]] == i["verdict"]
+    )
     return {
         "status": "labelled",
         "labelled": len(compared),
         "agreed": agreed,
         "share": agreed / len(compared) if compared else None,
+        "printed_agreed": printed,
+        "printed_share": printed / len(compared) if compared else None,
     }
 
 

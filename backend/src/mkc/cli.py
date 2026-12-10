@@ -1155,7 +1155,8 @@ def eval_e6_calibration(
             typer.echo("e6-calibration: pending (no item labelled)")
         else:
             typer.echo(f"e6-calibration: the judge agrees on {found['agreed']} of "
-                       f"{found['labelled']} labelled reasons")  # fmt: skip
+                       f"{found['labelled']} labelled reasons; the printed rule (MKC-661) "
+                       f"on {found['printed_agreed']}")  # fmt: skip
         return
     if not reports or out is None:
         raise _fail("give --report and --out (write the form), or --labels and --judge-report", 2)
