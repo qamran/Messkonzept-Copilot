@@ -2,7 +2,8 @@
 
 The docs-drift pass is gone (decision 114 replaced): `check_agents.py` no longer requires the
 term. In its place it checks the new rules in the role bullets: the review agent checks the
-docs against the head, and the coordinator adds the `full-tests` label.
+docs against the head, and (MKC-647, decision 303) the coordinator starts no full-suite
+run: `backend-full` runs only on `workflow_dispatch` (the label `full-tests` is gone).
 """
 
 import shutil
@@ -42,7 +43,7 @@ def test_the_review_agent_must_check_the_docs_against_the_head(tmp_path: Path) -
     assert [p for p in found if "Review agent" in p and "against the head" in p], found
 
 
-def test_the_coordinator_must_add_the_full_tests_label(tmp_path: Path) -> None:
-    root = _root(tmp_path, "- **Coordinator", "`full-tests`", "`some-label`")
+def test_the_coordinator_must_name_the_by_hand_full_suite(tmp_path: Path) -> None:
+    root = _root(tmp_path, "- **Coordinator", "`workflow_dispatch`", "`push`")
     found = check_agents.problems(root)
-    assert [p for p in found if "Coordinator" in p and "full-tests" in p], found
+    assert [p for p in found if "Coordinator" in p and "workflow_dispatch" in p], found

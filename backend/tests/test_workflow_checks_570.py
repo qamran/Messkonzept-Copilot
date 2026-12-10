@@ -8,8 +8,9 @@
   `${{ }}`): the whole suite on every push (the workflow runs on pushes to `main` only) and on
   a PR with the label `full-tests`, never otherwise. It runs `uv run pytest -v`, no selector,
   and has no `continue-on-error`.
-- `pull_request` lists the `labeled` type, so adding the label starts a run.
-- `publish` needs `backend-full` (on `main` the selected `backend` job may run no tests).
+- MKC-647 (decision 303): `backend-full` runs only on `workflow_dispatch` (BACKEND_FULL_IF
+  below changed with it); the `labeled` type and `publish` needing `backend-full` are gone
+  (`test_workflow_checks_647.py` pins the new rules).
 - `paths` filters stay refused.
 
 A refusal names the job in quotes (`'backend'`, `'backend-full'`, `'publish'`) as the other
@@ -28,9 +29,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import check_workflows  # noqa: E402
 
 CI = ROOT / ".github" / "workflows" / "ci.yml"
-BACKEND_FULL_IF = (
-    "github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'full-tests')"
-)
+BACKEND_FULL_IF = "github.event_name == 'workflow_dispatch'"  # MKC-647
 TIER_B = (
     "MKC_TEST_LANGGRAPH=1 uv run --with langgraph==1.2.25 pytest "
     "tests/eval/test_e4_langgraph_arm.py tests/eval/test_e4_langgraph_e4.py "
@@ -168,7 +167,10 @@ BAD_IFS = {
     "label only": "contains(github.event.pull_request.labels.*.name, 'full-tests')",
     "always": "always()",
     "every PR": "github.event_name == 'pull_request' || github.event_name == 'push'",
-    "other label": BACKEND_FULL_IF.replace("'full-tests'", "'full-test'"),
+    "push or label (MKC-570)": (
+        "github.event_name == 'push' || "
+        "contains(github.event.pull_request.labels.*.name, 'full-tests')"
+    ),
     "or true": BACKEND_FULL_IF + " || true",
 }
 
@@ -205,21 +207,14 @@ def test_backend_full_may_not_continue_on_error(tmp_path: Path) -> None:
 # --- triggers, publish and paths ---------------------------------------------------------
 
 
-def test_a_pull_request_trigger_without_labeled_is_refused(tmp_path: Path) -> None:
-    head = _head()
-    block = re.search(r"^on:\n(?:  .*\n|    .*\n)*", head, re.M)
-    assert block, "the head's ci.yml has no on: block"
-    found = _problems(tmp_path, head.replace(block.group(0), OLD_ON, 1))
-    assert [p for p in found if "labeled" in p], found
-
-
-def test_publish_must_need_backend_full(tmp_path: Path) -> None:
+def test_publish_must_need_every_required_job_but_backend_full(tmp_path: Path) -> None:
+    # MKC-647: `publish` no longer needs `backend-full`; it still needs the others.
     head = _head()
     needs = re.search(r"^    needs: \[([^\]]*)\]", check_workflows.job_text(head, "publish"), re.M)
-    assert needs and "backend-full" in needs.group(1), "publish does not need backend-full"
-    without = ", ".join(n.strip() for n in needs.group(1).split(",") if n.strip() != "backend-full")
+    assert needs and "backend-full" not in needs.group(1), needs
+    without = ", ".join(n.strip() for n in needs.group(1).split(",") if n.strip() != "docs")
     found = _problems(tmp_path, head.replace(needs.group(0), f"    needs: [{without}]", 1))
-    assert _naming(found, "publish", "backend-full"), found
+    assert _naming(found, "publish", "docs"), found
 
 
 def test_a_paths_filter_stays_refused(tmp_path: Path) -> None:

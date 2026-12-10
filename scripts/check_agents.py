@@ -52,22 +52,23 @@ TERMS = [
     # separate docs-drift pass; the review agent checks the docs against the head)
     "docs-fresh pass",
     "scripts/pr_docs_report.py",
-    # MKC-570, decisions 279 and 280: selected tests while building, the full suite on the
-    # review label and on main
+    # MKC-570, decision 279: selected tests while building; MKC-647, decision 303: the full
+    # suite only when started by hand
     "select_tests.py",
     "PRE_PR_FULL=1",
     "backend-full",
-    "full-tests",
+    "workflow_dispatch",
     # MKC-396, decision 142: the faster merge loop
     "only when GitHub reports a conflict",
     "docs-only gate",
 ]
 
 # MKC-309.2: each role's bullet under "## Roles" names its own pass (case-insensitive).
-# MKC-570 (decisions 280, 281): the coordinator's docs-drift pass is gone; it adds the
-# `full-tests` label, and the review agent checks the docs against the head.
+# MKC-570 (decision 281): the coordinator's docs-drift pass is gone, and the review agent
+# checks the docs against the head. MKC-647 (decision 303): the coordinator starts no
+# full-suite run (`backend-full` only on `workflow_dispatch`).
 ROLE_RULES = {
-    "- **Coordinator": "full-tests",
+    "- **Coordinator": "workflow_dispatch",
     "- **Development agent": "docs-fresh pass",
     "- **Review agent": "against the head",
 }
