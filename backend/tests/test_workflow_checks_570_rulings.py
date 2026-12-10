@@ -1,8 +1,8 @@
 """MKC-570 (lane G, ruling G-570-8), red tests by the development agent: `ci.yml`.
 
-- On a push to `main`, `backend` runs lint and mypy and no pytest: every `backend` step
-  that runs pytest or the selector has `if: github.event_name == 'pull_request'`
-  (`backend-full` runs the whole suite there).
+- MKC-647 (decision 303): every `backend` step that runs pytest or the selector has
+  `if: github.event_name == 'pull_request' || github.event_name == 'push'` (on a push to
+  `main`, the tests selected against `HEAD^1`); `backend-full` runs only by hand.
 - In `backend`, tier B (the LangGraph tests) runs only when the selector says so
   (`select_tests.py --tier-b`); `backend-full` always runs it, and a `backend-full` job
   without the tier B step is refused.
@@ -18,21 +18,26 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import check_workflows  # noqa: E402
 
 CI = ROOT / ".github" / "workflows" / "ci.yml"
-PR_ONLY = re.compile(r"^        if: github\.event_name == 'pull_request'\s*$", re.M)
+PR_OR_PUSH = re.compile(
+    r"^        if: github\.event_name == 'pull_request' \|\| github\.event_name == 'push'\s*$",
+    re.M,
+)
 
 
 def _job(name: str) -> str:
     return check_workflows.job_text(CI.read_text(encoding="utf-8"), name)
 
 
-def test_backend_runs_no_pytest_on_a_push_to_main() -> None:
+def test_backend_runs_only_selected_tests_on_a_pr_or_a_push() -> None:
+    # MKC-647: on a push to main the steps run too (selected against HEAD^1), never on
+    # workflow_dispatch (`backend-full` runs the whole suite there).
     steps = [
         s
         for s in check_workflows._steps(_job("backend"))
         if "pytest" in check_workflows._strip_comments(s) or "select_tests" in s
     ]
     assert steps, "the backend job has no selected-tests step"
-    assert all(PR_ONLY.search(s) for s in steps), steps
+    assert all(PR_OR_PUSH.search(s) for s in steps), steps
 
 
 def test_backend_runs_tier_b_only_when_the_selector_says_so() -> None:

@@ -4,7 +4,8 @@
 - the `backend` job's step "pytest, the selected tests": `|| true`, `continue-on-error`,
   `if: false` (or any other `if:`), or an `echo` in place of the full-suite branch. Its
   `run:` block is now pinned exactly (SELECTED_RUN) and its `if:` is exactly
-  `github.event_name == 'pull_request'`; `continue-on-error` is refused anywhere in the job;
+  `github.event_name == 'pull_request' || github.event_name == 'push'` (MKC-647: STEP_IF
+  changed with it); `continue-on-error` is refused anywhere in the job;
 - `PYTEST_ADDOPTS` or `MKC_SKIP_DB_TESTS` set in `backend` or `backend-full` (job or step
   env, or inline), which would deselect or skip tests.
 
@@ -24,7 +25,13 @@ import check_workflows  # noqa: E402
 CI = ROOT / ".github" / "workflows" / "ci.yml"
 UV_RUN = "            uv run pytest -v\n          elif"
 SELECTED = '            uv run pytest -v $(cat "$sel") || [ $? -eq 5 ]\n'
-STEP_IF = "        if: github.event_name == 'pull_request'\n        run: |\n          sel="
+# MKC-647: the step runs on a PR and on a push to main (the selected tests against HEAD^1).
+STEP_COND = "github.event_name == 'pull_request' || github.event_name == 'push'"
+STEP_IF = (
+    f"        if: {STEP_COND}\n        env:\n"
+    "          SELECT_BASE: ${{ github.event_name == 'push' && 'HEAD^1' || 'origin/main' }}\n"
+    "        run: |\n          sel="
+)
 
 
 def _head() -> str:
@@ -56,15 +63,11 @@ def test_the_head_passes() -> None:
         (SELECTED, '            uv run pytest -v $(cat "$sel") || true\n'),
         (UV_RUN, "            echo uv run pytest -v\n          elif"),
         (UV_RUN, "            uv run pytest -v || true\n          elif"),
-        (STEP_IF, STEP_IF.replace("github.event_name == 'pull_request'", "false")),
+        (STEP_IF, STEP_IF.replace(STEP_COND, "false", 1)),
+        (STEP_IF, STEP_IF.replace(STEP_COND, "github.event_name == 'push'", 1)),
         (
             STEP_IF,
-            STEP_IF.replace("github.event_name == 'pull_request'", "github.event_name == 'push'"),
-        ),
-        (
-            STEP_IF,
-            "        if: github.event_name == 'pull_request'\n        continue-on-error: true\n"
-            "        run: |\n          sel=",
+            STEP_IF.replace("        env:\n", "        continue-on-error: true\n        env:\n", 1),
         ),
     ],
     ids=[

@@ -218,8 +218,9 @@ def test_docs_only_selects_no_tests(sel: ModuleType, tree: Path, changed: list[s
 def test_a_file_the_rules_do_not_place_selects_the_full_suite(
     sel: ModuleType, tree: Path, changed: str, why: str
 ) -> None:
+    # MKC-647: no test names it, so no tests (not the full suite), and the reason says so.
     picked = sel.select([changed], tree)
-    assert picked.full, why
+    assert not picked.full and list(picked.tests) == [], why
     assert changed in picked.reason, picked.reason
 
 

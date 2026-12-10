@@ -6,11 +6,11 @@
   (`scripts/select_tests.py`), not the whole suite as a step (`- run: uv run pytest -v`),
   and checks out with `fetch-depth: 0` (the selector diffs against origin/main).
   `backend-full` runs the whole suite: its job-level `if:` is exactly BACKEND_FULL_IF (bare
-  or in `${{ }}`: a push, or a PR with the label `full-tests`), one step runs exactly
+  or in `${{ }}`: MKC-647, only `workflow_dispatch`, started by hand), one step runs exactly
   `uv run pytest -v`, one step runs tier B (`MKC_TEST_LANGGRAPH=1`), no selector, no step
   `if:` and no `continue-on-error`. The `pull_request` trigger lists the types `opened`,
-  `synchronize`, `reopened` and `labeled` (the label starts the run). `publish` needs
-  `backend-full` too (on `main` the `backend` job runs no pytest).
+  `synchronize` and `reopened`. `publish` needs every required job but `backend-full`
+  (MKC-647: on `main` the `backend` job runs the tests selected against `HEAD^1`).
 - No workflow uses `pull_request_target` or secrets (`secrets.x`, `secrets['x']`,
   `secrets: inherit`), so fork PRs get no secrets; only `cd.yml` (in the production
   environment) and `restore-test.yml` (one secret, MKC-60, below) may.
@@ -118,10 +118,9 @@ REQUIRED_JOBS = [
     "eval-gate",
 ]
 BACKEND_FULL = "backend-full"
-BACKEND_FULL_IF = (
-    "github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'full-tests')"
-)
-PR_TYPES = ["opened", "synchronize", "reopened", "labeled"]
+BACKEND_FULL_IF = "github.event_name == 'workflow_dispatch'"  # MKC-647: by hand only
+PR_TYPES = ["opened", "synchronize", "reopened"]
+PUBLISH_NEEDS = [j for j in REQUIRED_JOBS if j != BACKEND_FULL]  # MKC-647
 EVAL_GATE = "eval-gate"
 IMAGE_STEPS = {
     "scripts/compose_smoke.sh": "run the Compose smoke test",
@@ -1041,8 +1040,8 @@ def eval_gate_problems(text: str) -> list[str]:
 
 
 def backend_tests_problems(text: str) -> list[str]:
-    """MKC-570: `backend` runs the selected tests, `backend-full` the whole suite on a push or
-    the `full-tests` label, and the `labeled` type starts that run."""
+    """MKC-570, MKC-647: `backend` runs the selected tests, `backend-full` the whole suite
+    only when started by hand (`workflow_dispatch`)."""
     found: list[str] = []
     jobs = ci_jobs(text)
     if "backend" in jobs:
@@ -1069,10 +1068,12 @@ def backend_tests_problems(text: str) -> list[str]:
 # MKC-572.6 (the PR #582 review note 2): the `backend` job's selected-tests step, pinned
 # exactly, so no `|| true`, `echo` or other `if:` can let a failing test pass.
 SELECTED_STEP = "pytest, the selected tests"
-SELECTED_IF = "github.event_name == 'pull_request'"
+SELECTED_IF = "github.event_name == 'pull_request' || github.event_name == 'push'"
+# MKC-647: on a push to main, the merged PR's changes (the first parent); on a PR, main.
+SELECT_BASE = "${{ github.event_name == 'push' && 'HEAD^1' || 'origin/main' }}"
 SELECTED_RUN = "\n".join([
     'sel="$RUNNER_TEMP/selected"',
-    'python3 ../scripts/select_tests.py --base origin/main > "$sel" 2> "$sel.log"'
+    'python3 ../scripts/select_tests.py --base "$SELECT_BASE" > "$sel" 2> "$sel.log"'
     ' || echo ALL > "$sel"',
     'cat "$sel.log"',
     "if grep -qx ALL \"$sel\" || ! grep -q '^select_tests: selected ' \"$sel.log\"; then",
@@ -1099,6 +1100,10 @@ def _selected_step_problems(job: str, where: str) -> list[str]:
     conditions = re.findall(r"^        if:[ \t]*(.*?)[ \t]*$", step, re.MULTILINE)
     if conditions != [SELECTED_IF]:
         found.append(f"{where}: step '{SELECTED_STEP}' needs exactly 'if: {SELECTED_IF}'")
+    bases = re.findall(r"^          SELECT_BASE:[ \t]*(.*?)[ \t]*$", step, re.MULTILINE)
+    if bases != [SELECT_BASE]:  # MKC-647: `HEAD` would select no tests with no error
+        found.append(f"{where}: step '{SELECTED_STEP}' needs exactly "
+                     f"'SELECT_BASE: {SELECT_BASE}'")
     if "continue-on-error" in job:
         found.append(f"{where}: must not set continue-on-error (a failed test must fail)")
     return found
@@ -1116,8 +1121,8 @@ def _backend_full_problems(job: str) -> list[str]:
     condition = match.group(1) if match else ""
     wrapped = re.fullmatch(r"\$\{\{\s*(.*?)\s*\}\}", condition)
     if (wrapped.group(1) if wrapped else condition) != BACKEND_FULL_IF:
-        found.append(f"{where}: needs exactly 'if: {BACKEND_FULL_IF}' (the whole suite on a push "
-                     "to main and on a PR with the label 'full-tests', never otherwise)")
+        found.append(f"{where}: needs exactly 'if: {BACKEND_FULL_IF}' (MKC-647: the whole "
+                     "suite only when started by hand, workflow_dispatch)")
     steps = _steps(job)
     if not any(_run_command(s) == "uv run pytest -v" for s in steps):
         found.append(f"{where}: one step must run exactly 'uv run pytest -v' (the whole suite)")
@@ -1145,8 +1150,7 @@ def _pull_request_type_problems(code: str) -> list[str]:
     if not missing:
         return []
     return [f"{CI.as_posix()}: the pull_request trigger must list the types "
-            f"[{', '.join(PR_TYPES)}]; missing: {', '.join(missing)} (adding the 'full-tests' "
-            f"label starts '{BACKEND_FULL}')"]
+            f"[{', '.join(PR_TYPES)}]; missing: {', '.join(missing)}"]
 
 
 def _publish_needs_problems(text: str) -> list[str]:
@@ -1157,7 +1161,7 @@ def _publish_needs_problems(text: str) -> list[str]:
     match = re.search(r"^    needs:\s*\[([^\]]*)\]", job, re.MULTILINE)
     needs = {n.strip() for n in match.group(1).split(",")} if match else set()
     return [f"{CI.as_posix()}: job '{PUBLISH_JOB}' must need '{j}'"
-            for j in REQUIRED_JOBS if j not in needs]
+            for j in PUBLISH_NEEDS if j not in needs]
 
 
 def job_text(text: str, job: str) -> str:

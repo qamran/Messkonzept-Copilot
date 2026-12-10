@@ -100,9 +100,9 @@ def test_a_deleted_synthetic_helper_selects_the_full_suite(sel: ModuleType, tmp_
     ],
 )
 def test_a_non_python_file_selects_the_full_suite(sel: ModuleType, changed: str) -> None:
+    # MKC-647: the name rule now holds for every non-Python file: never the full suite.
     picked = sel.select([changed], ROOT)
-    assert picked.full, picked.reason
-    assert changed in picked.reason
+    assert not picked.full, picked.reason
 
 
 @pytest.mark.parametrize(

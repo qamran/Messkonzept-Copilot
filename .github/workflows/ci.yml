@@ -3,23 +3,24 @@
 # - no pull_request_target and no secrets, so fork PRs get nothing secret
 # - read-only token; every action pinned to a commit SHA
 # - no paths filters: every job always reports, because they are required checks on main
-# MKC-570 (decisions 279, 280): on a PR, `backend` runs only the tests scripts/select_tests.py
-# selects; `backend-full` runs the whole suite on a push to main and on a PR with the label
-# `full-tests` (the `labeled` type starts that run when the coordinator adds the label).
+# MKC-570 (decision 279), MKC-647 (decision 303): `backend` runs only the tests
+# scripts/select_tests.py selects, on a PR and on a push to main; `backend-full` runs the
+# whole suite only when started by hand (workflow_dispatch).
 name: ci
 
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
+  workflow_dispatch:  # MKC-647: the whole suite (`backend-full`) only when started by hand
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}  # MKC-647: a hand-started run has its own
   cancel-in-progress: true
 
 jobs:
@@ -58,15 +59,17 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      # MKC-570 (decision 279): on a PR, the selected tests only; on a push to main, no pytest
-      # here (`backend-full` runs the whole suite). The full suite when the selector says ALL,
-      # fails or prints no summary line; none when it selects 0; pytest's exit 5 (every
-      # selected test deselected by a marker) passes.
+      # MKC-570 (decision 279), MKC-647: the selected tests only, on a PR against origin/main
+      # and on a push to main against the first parent (the merged PR's changes). The full
+      # suite when the selector says ALL (a shared file), fails or prints no summary line;
+      # none when it selects 0; pytest's exit 5 (every selected test deselected) passes.
       - name: pytest, the selected tests
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env:
+          SELECT_BASE: ${{ github.event_name == 'push' && 'HEAD^1' || 'origin/main' }}
         run: |
           sel="$RUNNER_TEMP/selected"
-          python3 ../scripts/select_tests.py --base origin/main > "$sel" 2> "$sel.log" || echo ALL > "$sel"
+          python3 ../scripts/select_tests.py --base "$SELECT_BASE" > "$sel" 2> "$sel.log" || echo ALL > "$sel"
           cat "$sel.log"
           if grep -qx ALL "$sel" || ! grep -q '^select_tests: selected ' "$sel.log"; then
             uv run pytest -v
@@ -80,20 +83,20 @@ jobs:
       # instead of skipping. Keep the pin equal to `langgraph-arm` in pyproject.toml. MKC-570
       # (G-570-8): only when the selector says so (a failing selector runs them).
       - name: pytest, LangGraph arm (tier B), when selected
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env:
+          SELECT_BASE: ${{ github.event_name == 'push' && 'HEAD^1' || 'origin/main' }}
         run: |
-          if [ "$(python3 ../scripts/select_tests.py --base origin/main --tier-b)" != no ]; then
+          if [ "$(python3 ../scripts/select_tests.py --base "$SELECT_BASE" --tier-b)" != no ]; then
             MKC_TEST_LANGGRAPH=1 uv run --with langgraph==1.2.25 pytest tests/eval/test_e4_langgraph_arm.py tests/eval/test_e4_langgraph_e4.py tests/eval/test_e4_langgraph_mutation_gaps.py -q
           else
             echo "tier B not selected"
           fi
 
-  # MKC-570 (decisions 279, 280): the whole suite, on every push to main and on a PR with the
-  # label `full-tests` (the coordinator adds it when the PR is ready for review; it stays on).
-  # Not a required check (a skipped required job counts as passed); the review agent requires
-  # it green on the head (ruling G-570-2). `publish` needs it.
+  # MKC-570, MKC-647 (the user, 10.12.2026: no full-suite runs unless started by hand): the
+  # whole suite, only on `workflow_dispatch`. Not a required check; `publish` does not need it.
   backend-full:
-    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'full-tests')
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -420,7 +423,7 @@ jobs:
   # (Actions also run on the Turing mirror, which must not push). The only job with a
   # write permission (packages: write); it logs in with github.token, not a stored secret.
   publish:
-    needs: [backend, backend-full, frontend, gitleaks, dependency-scan, docs, image, kind, eval-gate]
+    needs: [backend, frontend, gitleaks, dependency-scan, docs, image, kind, eval-gate]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'qamran/Messkonzept-Copilot'
     runs-on: ubuntu-24.04
     timeout-minutes: 30

@@ -4,9 +4,9 @@
   docs-drift pass (decision 114 replaced): every sentence that still names one says there is
   none ("no mutation pass", "no ... docs-drift pass") or points to the pre-eval hardening
   ticket (MKC-572). The review agent checks the docs against the head.
-- AGENTS.md states the label `full-tests` (the coordinator adds it when a PR is ready for
-  review) and that the review agent requires `backend-full` green on the head (a skipped
-  `backend-full` is not a pass); "Tests first" names `select_tests.py` and `PRE_PR_FULL=1`.
+- MKC-647 (decision 303) replaced the label rule: AGENTS.md names no `full-tests` label; the
+  ticket flow and the review checklist say no full-suite run is required (`backend-full`
+  runs only by hand); "Tests first" names `select_tests.py` and `PRE_PR_FULL=1`.
 - Design section 18 has rows 279, 280 and 281 naming MKC-570; rows 114 and 162 point to
   them. ADR 005 and the runbook describe `backend-full` and `full-tests`; the backlog has
   an MKC-570 entry.
@@ -81,15 +81,15 @@ def test_the_review_agent_checks_the_docs_against_the_head() -> None:
 # --- the label and backend-full ----------------------------------------------------------
 
 
-def test_the_ticket_flow_names_the_full_tests_label() -> None:
+def test_the_ticket_flow_requires_no_full_suite_run() -> None:
     flow = _section("## Ticket flow")
-    assert "`full-tests`" in flow and "label" in flow
+    assert "full-tests" not in flow and "no full-suite run" in flow and "decision 303" in flow
 
 
-def test_the_review_agent_requires_backend_full_on_the_head() -> None:
-    assert "`backend-full`" in _bullet("- **Review agent")
+def test_the_review_agent_requires_green_checks_on_the_head() -> None:
+    assert "green on the head" in _bullet("- **Review agent")
     proof = _bullet("- [ ] **Tests prove it:**")
-    assert "`backend-full`" in proof and "head" in proof and "skipped" in proof
+    assert "head" in proof and "no full-suite run" in proof
 
 
 def test_tests_first_names_the_selector_and_the_full_switch() -> None:
