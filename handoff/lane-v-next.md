@@ -1,6 +1,6 @@
 # Lane V (next): the extraction contract (MKC-667)
 
-**Last updated:** 11.12.2026, 00:54
+**Last updated:** 11.12.2026, 00:56
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git, decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -13,7 +13,7 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## In progress
 
-- `MKC-667` (`#667`): built on `main` merged in (`9c45f789`): P3 (`extract_system.v2`), P4.2, decision 319, P2 as `e6_judge.v3`, decision rows 319, 320 and 322, ADR 001 and the runbook. Every red test of the test agent passes; none of its tests changed. #667 and #668 are `In progress` on the board. The development agent does not push: the coordinator adds its docs, gates, pushes and opens the PR.
+- `MKC-667` (`#667`): built on `main` merged in (`9c45f789`): P3 (`extract_system.v2`), P4.2, decision 319, P2 as `e6_judge.v3`, decision rows 319, 320 and 322, ADR 001 and the runbook. Every red test of the test agent passes; none of its tests changed. #667 and #668 are `In progress` on the board. The development agent pushes and opens the PR (the coordinator's change of plan).
 - `MKC-668` (`#668`): built (a note line starts at the text column's edge); tests `backend/tests/extraction/test_mkc668_note_captions.py` (a caption under the drawing, overlapping label fragments, a caption above a note: no caption or fragment in `footnotes`; a note at the text column's edge with no `*n)` line stays, a green guard).
 
 ### Red tests and pinned interfaces
@@ -44,12 +44,13 @@ Sources: the prompt critique (`internal/prompt-review/101220262315-prompt-critiq
 
 ## Next steps
 
-1. The coordinator adds its docs, runs the gate, pushes, opens the PR (`Closes #667`, `Closes #668`) and sets the tickets to `Testing`.
+1. The development agent gates (targeted runs, decision 303), pushes, opens the PR (`Closes #667`, `Closes #668`) and sets the tickets to `Testing`; the coordinator's docs go in a later coordinator PR.
 2. PR body notes: MKC-661's v2 pins moved to v3 (`test_e6_judge_pass.py`, `test_e6_judge_role.py`, `test_e6_judge_v2_661.py`), because a merged prompt file is never changed (the coordinator's ruling); the test agent's own tests are unchanged.
 3. After deploy: one live Berlin concept extraction in production (#667's success criterion), MKC-668's note rule on the real layout included.
 
 ## Recent log
 
+- **11.12.2026 00:56** Development agent: the coordinator's change of plan (its docs go in a later coordinator PR): this lane adds the backlog line for MKC-667 and MKC-667.1, gates with targeted runs (decision 303), pushes and opens the PR.
 - **11.12.2026 00:54** Development agent: the model-facing `save_draft` schema carries no developer note: `ExtractedDraft`'s description is `MesskonzeptDraft`'s ("One Messkonzept as extracted (section 7), before approval."), `ExtractedSource` has none (the notes are comments); `draft.py`'s docstring and design section 7 (an "Amended in MKC-667" line) name `ExtractedDraft`. Save paths grepped again on the head (`save_draft`, `.body =` in `backend/src/mkc`): `eval/e6.py` (`harness_extract`) reads stored, stamped rows; `eval/e4_langgraph.py` uses `default_registry`'s `save_draft`; `harness/commit.py` copies the stored body; `eval/e9.py` reads only the result's `ok`; no unstamped path. Second targeted run (98 modules: every `tests/harness` module and those naming the prompt, replay, E4, E6 judge or the run loop, on the tree of `628e9261`): 1028 passed, 7 skipped. `ruff check .`, `ruff format --check .`, `mypy` (backend) and every `scripts/check_*.py` pass.
 - **11.12.2026 00:50** Development agent: decision rows 319, 320 (the rulings' rows, with the built names) and 322 (the prompt contract) in design section 18, in numeric order; ADR 001 gets an MKC-667 line. Lane tests with guards (every `test_mkc667_*`, `test_mkc668_*`, `test_mkc655_*`, the prompt-version tests, `test_prompt_defaults.py`, `tests/safeguards`): 230 passed, 6 skipped.
 - **11.12.2026 00:48** Development agent: P2 built as a new prompt version `e6_judge.v3` (the coordinator's ruling: a merged prompt file is never changed; `e6_judge.v2.md` is unchanged): the extraction rubric of the critique and ruling 320, `build_messages(..., *, meter_table=None)` drops `operator` and `source.document` and sends the `meter_table` tag, `meter_tables(gold, pdf_of)` (each PDF read once), `run_judge(..., tables=None)`, wired in `mkc eval e6-judge`; runbook updated. MKC-661's version pins moved to v3 (`test_e6_judge_pass.py`, `test_e6_judge_role.py`, `test_e6_judge_v2_661.py`). Judge tests (`tests/eval/test_e6_*.py`, `test_mkc667_judge_extraction.py`, `test_prompt_versions_609_e6.py`, `test_e3_judge.py`, `tests/models_admin`): 299 passed, 6 skipped.
