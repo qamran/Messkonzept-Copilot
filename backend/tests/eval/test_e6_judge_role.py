@@ -29,7 +29,7 @@ def test_the_prompt_catalog_has_the_e6_judge_prompt() -> None:
     from mkc.models.prompt_catalog import BY_ID
 
     prompt = BY_ID["e6_judge"].load()
-    assert prompt.version == "e6_judge.v2"  # MKC-661
+    assert prompt.version == "e6_judge.v3"  # MKC-667
     assert "e6_judge" in BY_ID["e6_judge"].roles
 
 

@@ -6,10 +6,13 @@ candidates' outputs beside the gold scores.
   (the public Berlin PDF and the candidates' drafts).
 - **Family rule:** the judge never grades a candidate of its own family (`check_family`, the
   rule of the E3 and E7 judges, design section 10).
-- **Prompt** `prompts/e6_judge.v2.md` (MKC-661; v1 kept for the reports that name it): one
-  blind call per concept and role, the candidates named A, B, ... in a shuffled order, no
-  model names and no gold. For `lbs` it grades whether each code fits the facts, with the
-  candidate structures of the Codeliste in a `structures` tag.
+- **Prompt** `prompts/e6_judge.v3.md` (MKC-667; v1 and v2 kept for the reports that name
+  them): one blind call per concept and role, the candidates named A, B, ... in a shuffled
+  order, no model names and no gold. For `lbs` it grades whether each code fits the facts,
+  with the candidate structures of the Codeliste in a `structures` tag (MKC-661). For
+  `extraction` it grades against the extractor's contract (MKC-667, decision 322): the drafts
+  without `operator` and `source.document`, and the concept's meter-tech rows in a
+  `meter_table` tag (`meter_tables`).
 - **Printed** (MKC-661): each judged LBS code carries `printed`, whether the gold prints it.
   A fact from the gold, kept apart from the judge's verdict; the judge never sees it.
 """
@@ -34,7 +37,7 @@ from mkc.models.config import ModelsConfig
 from mkc.models.prompt_catalog import INSTRUCTION, SYSTEM, ResolvedPrompt
 from mkc.models.types import Image, Message, ModelConfigError, ModelError, Role
 
-PROMPT_VERSION = "e6_judge.v2"
+PROMPT_VERSION = "e6_judge.v3"
 PROMPT_ID = "e6_judge"
 ROLE: Role = "e6_judge"
 
@@ -106,6 +109,9 @@ SCHEMAS: dict[str, type[BaseModel]] = {
 Sources = Callable[[str], str]
 """A gold key -> the text of its concept's region on the operator's page."""
 
+Tables = Callable[[str], list[dict[str, Any]]]
+"""A gold key -> its concept's meter-tech rows, as `extract_tables` returns them (JSON)."""
+
 
 def _letters(n: int) -> list[str]:
     return [chr(ord("A") + i) for i in range(n)]
@@ -144,21 +150,36 @@ def _structures(codes: Iterable[str]) -> list[dict[str, Any]]:
     ]
 
 
+def _graded(draft: Any) -> Any:
+    """An extraction draft as the judge grades it (MKC-667, decision 322): no `operator` and no
+    `source.document`, keys of the system and not content of the page. A copy."""
+    if not isinstance(draft, Mapping):
+        return draft
+    shown = {k: v for k, v in draft.items() if k != "operator"}
+    source = shown.get("source")
+    if isinstance(source, Mapping):
+        shown["source"] = {k: v for k, v in source.items() if k != "document"}
+    return shown
+
+
 def build_messages(
     role: str,
     systems: Mapping[str, str],
     outputs: Mapping[str, Any],
     context: str | Mapping[str, Any],
     prompt: ResolvedPrompt,
+    *,
+    meter_table: Sequence[Mapping[str, Any]] | None = None,
 ) -> list[Message]:
     """The blind request: the task, the context (source text or masked facts) and each
     system's output under its letter; for `lbs` also the structures of the codes the systems
-    name (MKC-661). No model name, no gold."""
+    name (MKC-661); for `extraction` the concept's `meter_table` rows as given (MKC-667) and
+    the drafts without their keys (`_graded`). No model name, no gold."""
     task = TASKS[role]
     tags = [prompt.part(INSTRUCTION), _data("task", task)]
     if role == "extract_vision":
-        shown: dict[str, Any] = {s: outputs[m] for s, m in systems.items()}
-        tags.append(_data("source", context))
+        shown: dict[str, Any] = {s: _graded(outputs[m]) for s, m in systems.items()}
+        tags += [_data("source", context), _data("meter_table", list(meter_table or []))]
     else:
         shown = {s: _codes(outputs[m]) for s, m in systems.items()}
         named = {str(c["code"]) for codes in shown.values() for c in codes if c.get("code")}
@@ -212,10 +233,12 @@ def run_judge(
     gold: Mapping[str, Mapping[str, Any]],
     max_eur: float,
     images: Callable[[str], Image | None] | None = None,
+    tables: Tables | None = None,
 ) -> dict[str, Any]:
     """Grade every candidate's output in `reports` (E6 reports), blind, one call per concept
     and role; the report beside the gold scores (plain JSON values). `gold` is used only for
-    the disagreement list, never sent."""
+    the disagreement list, never sent. `tables` gives each extraction call its concept's
+    meter-tech rows (`meter_tables`; none without it)."""
     if max_eur <= 0:
         raise ValueError("max_eur must be above 0")
     judge = client.role(ROLE)
@@ -238,7 +261,8 @@ def run_judge(
                 continue
         else:
             context = next(iter(outputs.values())).get("facts") or {}
-        messages = build_messages(role, systems, outputs, context, prompt)
+        table = tables(key) if tables is not None and role == "extract_vision" else []
+        messages = build_messages(role, systems, outputs, context, prompt, meter_table=table)
         picture = images(key) if images is not None and role == "extract_vision" else None
         if picture is not None:  # the rendered page beside its text (issue #620's scope)
             last = messages[-1]
@@ -422,6 +446,32 @@ def page_sources(
             return ""
 
     return text
+
+
+def meter_tables(
+    gold: Mapping[str, Mapping[str, Any]], pdf_of: Callable[[str, str | None], bytes | None]
+) -> Tables:
+    """A gold key `<operator>:<number>` -> the meter-tech rows of the gold's PDF (found as
+    `page_sources` finds it) whose `concepts` name `<number>`, each as JSON with its `bands`
+    (MKC-667); [] when the PDF is missing or holds no such table. Each PDF is read once."""
+    from mkc.extraction.tables import extract_tables
+
+    read: dict[tuple[str, str | None], list[dict[str, Any]]] = {}
+
+    def rows(key: str) -> list[dict[str, Any]]:
+        operator, _, number = key.partition(":")
+        digest = ((gold.get(key) or {}).get("source") or {}).get("document")
+        found = (operator, digest if isinstance(digest, str) else None)
+        if found not in read:
+            pdf = pdf_of(*found)
+            try:
+                table = extract_tables(pdf, "meter_tech") if pdf is not None else []
+            except Exception:  # an unreadable PDF gives no rows, as a missing one
+                table = []
+            read[found] = [row.model_dump(mode="json") for row in table]
+        return [row for row in read[found] if number in row["concepts"]]
+
+    return rows
 
 
 def pdf_reader(

@@ -1,6 +1,6 @@
 # Lane V (next): the extraction contract (MKC-667)
 
-**Last updated:** 11.12.2026, 00:46
+**Last updated:** 11.12.2026, 00:48
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git, decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -49,6 +49,7 @@ Sources: the prompt critique (`internal/prompt-review/101220262315-prompt-critiq
 
 ## Recent log
 
+- **11.12.2026 00:48** Development agent: P2 built as a new prompt version `e6_judge.v3` (the coordinator's ruling: a merged prompt file is never changed; `e6_judge.v2.md` is unchanged): the extraction rubric of the critique and ruling 320, `build_messages(..., *, meter_table=None)` drops `operator` and `source.document` and sends the `meter_table` tag, `meter_tables(gold, pdf_of)` (each PDF read once), `run_judge(..., tables=None)`, wired in `mkc eval e6-judge`; runbook updated. MKC-661's version pins moved to v3 (`test_e6_judge_pass.py`, `test_e6_judge_role.py`, `test_e6_judge_v2_661.py`). Judge tests (`tests/eval/test_e6_*.py`, `test_mkc667_judge_extraction.py`, `test_prompt_versions_609_e6.py`, `test_e3_judge.py`, `tests/models_admin`): 299 passed, 6 skipped.
 - **11.12.2026 00:46** Development agent: decision 319 built: `ExtractedDraft` (`source` = page only, a sent `document` dropped) is `save_draft`'s model-facing draft; `stamp_source` (`harness/drafts.py`, a copy) sets the item's hash in `save_draft`, the baseline's `save_draft`, before `validate_draft`'s schema check, on a queue edit and in `runner._saved_draft(turns, document_hash)`. Schema re-exported (only `Source.document`'s description changes). Targeted run (106 modules naming a save path, the draft model or the registry, with `tests/safeguards`): 1016 passed, 1 skipped.
 - **11.12.2026 00:40** Development agent: P4.2 built: the `extract_tables` tool text says to call it with meter_tech to fill `meters[].types` and to use only the rows that name this concept. `test_mkc667_extract_system.py`: 22 passed.
 - **11.12.2026 00:40** Development agent: P3 built: `extract_system.v2` (`prompts.PROMPT_VERSION`; `prompt_catalog._code` takes the version from it) with the field rules as a fixed third part `SYSTEM_FIELDS` (catalogue part `Fields`) after `SYSTEM_RULES`. Prompt tests: 137 passed, 1 failed (P4.2, next commit).
