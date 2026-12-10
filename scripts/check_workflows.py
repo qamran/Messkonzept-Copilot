@@ -1069,6 +1069,8 @@ def backend_tests_problems(text: str) -> list[str]:
 # exactly, so no `|| true`, `echo` or other `if:` can let a failing test pass.
 SELECTED_STEP = "pytest, the selected tests"
 SELECTED_IF = "github.event_name == 'pull_request' || github.event_name == 'push'"
+# MKC-647: on a push to main, the merged PR's changes (the first parent); on a PR, main.
+SELECT_BASE = "${{ github.event_name == 'push' && 'HEAD^1' || 'origin/main' }}"
 SELECTED_RUN = "\n".join([
     'sel="$RUNNER_TEMP/selected"',
     'python3 ../scripts/select_tests.py --base "$SELECT_BASE" > "$sel" 2> "$sel.log"'
@@ -1098,6 +1100,10 @@ def _selected_step_problems(job: str, where: str) -> list[str]:
     conditions = re.findall(r"^        if:[ \t]*(.*?)[ \t]*$", step, re.MULTILINE)
     if conditions != [SELECTED_IF]:
         found.append(f"{where}: step '{SELECTED_STEP}' needs exactly 'if: {SELECTED_IF}'")
+    bases = re.findall(r"^          SELECT_BASE:[ \t]*(.*?)[ \t]*$", step, re.MULTILINE)
+    if bases != [SELECT_BASE]:  # MKC-647: `HEAD` would select no tests with no error
+        found.append(f"{where}: step '{SELECTED_STEP}' needs exactly "
+                     f"'SELECT_BASE: {SELECT_BASE}'")
     if "continue-on-error" in job:
         found.append(f"{where}: must not set continue-on-error (a failed test must fail)")
     return found
