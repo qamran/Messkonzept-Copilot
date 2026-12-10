@@ -23,12 +23,12 @@ timeout_seconds: 120
 # OpenRouter is the default route for every role (AGENTS.md, model rules). The gold drafts use a
 # different model family from extraction (independent gold, design doc section 10).
 roles:
-  extract_vision: {provider: openrouter, model: google/gemini-3.8-flash}
+  extract_vision: {provider: openrouter, model: openai/gpt-6-luna}  # MKC-645: the E6 choice (decision 302)
   facts: {provider: openrouter, model: google/gemini-3.8-flash}
   explain: {provider: openrouter, model: google/gemini-3.5-flash-lite}
   judge: {provider: openrouter, model: mistralai/mistral-large-4-0-20261006}  # MKC-643: Llama 4 is refused by the OpenRouter guardrail
   gold_draft: {provider: openrouter, model: anthropic/claude-haiku-5.5}
-  infer_lbs: {provider: openrouter, model: google/gemini-3.8-flash}
+  infer_lbs: {provider: openrouter, model: openai/gpt-6-sol}  # MKC-645: the E6 choice (decision 302)
   decide: {provider: openrouter, model: google/gemini-3.5-flash-lite}  # MKC-47: the decision layer's LLM fallback
   # MKC-37 (lane B): the advisor's prose rule conditions, drafted by one family and checked by
   # another (decision 108); never a `-contributor` model.
@@ -62,6 +62,8 @@ prices:
     google/gemini-3.8-flash: {input: 1.35, output: 6.75, source: "OpenRouter ZDR list 26.11.2026"}
     google/gemini-3.5-flash-lite: {input: 0.54, output: 4.5, source: "OpenRouter ZDR list 26.11.2026"}
     mistralai/mistral-large-4-0-20261006: {input: 0.7, output: 2.1, source: "OpenRouter GET /api/v1/models/<id>/endpoints 10.12.2026, highest endpoint price"}
+    openai/gpt-6-luna: {input: 0.2, output: 1.0, source: "OpenRouter list 10.12.2026 (eval/e6/candidates-openrouter.yaml)"}
+    openai/gpt-6-sol: {input: 4.0, output: 20.0, source: "OpenRouter list 10.12.2026 (eval/e6/candidates-openrouter.yaml)"}
     anthropic/claude-haiku-5.5: {input: 0.1, output: 0.5, source: "OpenRouter ZDR list 26.11.2026"}
     # MKC-49: the corpus embedding model (mkc.rag.embeddings.EMBEDDING; not a role, so the model
     # and its dimension live there). Embeddings have input tokens only.
