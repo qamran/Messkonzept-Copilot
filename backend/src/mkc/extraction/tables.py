@@ -16,7 +16,9 @@ Rules, per table (`table_rows`):
   the check digit is not judged here (as in `extract_text`, decision 76). The label is the
   Bezeichnung, the cell right of the code.
 - Meter tech: the label is the table's heading (the second column of the header rows that
-  are not the power-band row), the cells are the power-band columns, left to right.
+  are not the power-band row), the cells are the power-band columns, left to right, and
+  `bands` the power-band headings as printed, one per cell (MKC-655, decision 307: without
+  them the model invented bands).
 - Text that wraps in a cell is joined with one space; a word split with a hyphen is joined
   without it (`Abgren-` / `zungsmessung`). Control characters are removed.
 
@@ -51,6 +53,7 @@ class Row(BaseModel):
     code: str | None  # lbs: 13 digits; meter_tech: None
     label: str  # lbs: the Bezeichnung; meter_tech: the table's heading
     cells: list[str]  # meter_tech: one per power band; lbs: []
+    bands: list[str] = []  # meter_tech: the power-band heading of each cell, as printed; lbs: []
 
 
 def extract_tables(pdf: bytes, kind: Kind) -> list[Row]:
@@ -123,8 +126,22 @@ def _meter_rows(
     if not bands or not any(row and "Messkonzept" in row[0] for row in header):
         return []
     label = join_lines(row[1] for row in header if row not in bands and len(row) > 1)
+    headings = bands[0][1:]
     return [
-        Row(kind="meter_tech", page=page, concepts=concepts, code=None, label=label, cells=row[1:])
+        Row(
+            kind="meter_tech",
+            page=page,
+            concepts=concepts,
+            code=None,
+            label=label,
+            cells=row[1:],
+            bands=_one_per_cell(headings, len(row) - 1),
+        )
         for row, concepts in data
         if concepts
     ]
+
+
+def _one_per_cell(headings: list[str], cells: int) -> list[str]:
+    """The band headings cut or padded with "" to one per cell (a merged heading cell)."""
+    return (headings + [""] * cells)[:cells]

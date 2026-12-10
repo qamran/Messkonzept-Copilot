@@ -1,6 +1,6 @@
 # Lane V: extractor faults of Berlin run 3 (MKC-655)
 
-**Last updated:** 10.12.2026, 23:17
+**Last updated:** 10.12.2026, 23:18
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git, decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## In progress
 
-- `MKC-655` (`#655`): the development agent builds against the pinned interfaces. Done: fault 3 (repeated meters). Next: fault 2 (bands), fault 1 (the note), docs, PR.
+- `MKC-655` (`#655`): the development agent builds against the pinned interfaces. Done: fault 3 (repeated meters), fault 2 (bands). Next: fault 1 (the note), docs, PR.
 
 ### Red tests and pinned interfaces
 
@@ -42,6 +42,8 @@ Notes for the development agent:
 1. The development agent builds the three fixes test-first against the pinned interfaces, updates this file, then the gate, the docs-fresh pass and the PR.
 
 ## Recent log
+
+- **10.12.2026 23:18** Development agent: fault 2 green: `tables.Row.bands` (one printed band per cell), `validate_draft` runs `band_warnings` on the concept's meter-tech rows (cached as `tables.v2`); `MeterType.band`'s description no longer gives `'<= 100 kW'` (schema re-exported).
 
 - **10.12.2026 23:17** Development agent: fault 3 green (`MesskonzeptDraft` drops exact repeats; `repeated_label_errors` in `validate_draft`); `band_warnings` added to `validate.py`, not yet run by `validate_draft`. `tests/extraction` and `tests/review`: 5 failed (the open faults 1 and 2), 750 passed, 4 skipped.
 

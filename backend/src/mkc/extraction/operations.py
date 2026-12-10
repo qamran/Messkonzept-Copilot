@@ -40,8 +40,9 @@ from mkc.reference.lbs import load_lbs
 PNG_MAGIC = b"\x89PNG"
 LEGEND_VERSION = "legend.v1"
 """The legend's cache key in `tool_cache`; raise it when `extract_legend` changes."""
-TABLES_VERSION = "lbs_table.v1"
-"""The LBS table's cache key for `validate_draft`; raise it when `extract_tables` changes."""
+TABLES_VERSION = "tables.v2"
+"""The cache key of the LBS and meter-tech rows for `validate_draft`; raise it when
+`extract_tables` changes (v2, MKC-655: rows carry `bands`)."""
 
 
 TEXT_READERS: dict[str, Callable[..., TextFields]] = {"new-netz": read_new_netz_page}
@@ -236,6 +237,14 @@ class DocumentOps:
         errors += wiring_errors
         warnings += wiring_warnings
         warnings += validate.summenzaehler_warnings(draft, region)
+        meter_rows = self._cached(env, "extract_tables", {"kind": "meter_tech"}, TABLES_VERSION,
+                                  lambda: [r.model_dump(mode="json")
+                                           for r in extract_tables(pdf, "meter_tech")])  # fmt: skip
+        bands = {
+            str(b) for r in meter_rows if env.concept_key in r.get("concepts", [])
+            for b in r.get("bands", []) if b
+        }  # fmt: skip
+        warnings += validate.band_warnings(draft, bands)
         fitting = []
         if not wiring_errors:
             warnings += validate.topology_warnings(draft, structures)

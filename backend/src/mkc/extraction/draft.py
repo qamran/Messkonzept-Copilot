@@ -44,7 +44,10 @@ class _Part(BaseModel):
 class MeterType(_Part):
     """The meter type the operator prints for one power band."""
 
-    band: Text = Field(description="the power band as printed, e.g. '<= 100 kW'")
+    band: Text = Field(
+        description="the power band exactly as printed (an extract_tables row's bands), e.g."
+        " 'bis 30 kVA'; never a band the document does not print"
+    )
     type: Text = Field(description="the meter type as printed")
 
 
