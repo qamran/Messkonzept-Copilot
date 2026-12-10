@@ -42,5 +42,6 @@ Notes for the development agent:
 
 ## Recent log
 
+- **10.12.2026 23:02** Test agent: fault 3 red tests committed (`test_mkc655_repeated_meters.py`, 5 failed). All three files: 13 failed, 1 passed. Ready for the development agent.
 - **10.12.2026 23:02** Test agent: fault 2 red tests committed (`test_mkc655_band_labels.py`, 6 failed).
-- **10.12.2026 23:01** Test agent: red acceptance tests for the three faults (3 files, 14 tests: 13 failed, 1 passed); interfaces pinned above.
+- **10.12.2026 23:01** Test agent: fault 1 red tests committed (`test_mkc655_note_under_diagram.py`, 2 failed, 1 passed guard) and this file with the pinned interfaces of all three faults.
