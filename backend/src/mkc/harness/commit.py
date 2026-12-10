@@ -8,12 +8,14 @@ never a model tool. It turns one stored approve or edit decision into one catalo
   (`CommitRefused`) and the item stays `approved`;
 - the record key (document hash, concept key) is unique (decision 56); a key whose record
   was approved before this decision gets the new body in place, the older row kept as a
-  revision (MKC-649, decision 304), and a record approved after it is never replaced; a
-  second call, a concurrent call or a call after a crash that left the record in returns
-  the same id;
+  revision (MKC-649, decision 304), and a record approved after it is never replaced: the
+  item is superseded instead (`approved -> rejected`, its run settled, then `CommitRefused`;
+  MKC-654, decision 306); a second call, a concurrent call or a call after a crash that left
+  the record in returns the same id;
 - the item moves `approved -> committed` and its run is settled.
 
-It locks the key's draft row first (as `decide_draft` does), then the item, and reads every
+It locks the key's draft row first (as `decide_draft` does), then the item, then the key's
+record (MKC-653: a concurrent revise is waited for), and reads every
 state inside that transaction, so two workers (or the worker and an inline CLI run) commit
 one decision once.
 
@@ -62,10 +64,14 @@ def commit_record(sessions: sessionmaker[Session], decision_id: int) -> int:
         record_id, run_id = _commit(session, decision_id)
     with sessions.begin() as session:
         settle_run(session, run_id)
+    if isinstance(record_id, str):  # superseded (decision 306): moved, settled, then refused
+        raise CommitRefused(record_id)
     return record_id
 
 
-def _commit(session: Session, decision_id: int) -> tuple[int, int]:
+def _commit(session: Session, decision_id: int) -> tuple[int | str, int]:
+    """(record id, run id); a superseded item gives the refusal text in place of the id, so
+    its move to `rejected` commits before `commit_record` raises it."""
     decision = session.get(ReviewDecision, decision_id)
     if decision is None:
         raise CommitRefused(f"no decision {decision_id}")
@@ -76,17 +82,24 @@ def _commit(session: Session, decision_id: int) -> tuple[int, int]:
     ).one()
     item = session.scalars(select(Item).where(Item.id == decision.item_id).with_for_update()).one()
     key = (draft.document_hash, draft.concept_key)
-    stored = session.scalars(
-        select(Messkonzept).where(
-            Messkonzept.document_hash == key[0], Messkonzept.concept_key == key[1]
-        )
+    stored = session.scalars(  # MKC-653: locked, so a concurrent revise is waited for
+        select(Messkonzept)
+        .where(Messkonzept.document_hash == key[0], Messkonzept.concept_key == key[1])
+        .with_for_update()
+        .execution_options(populate_existing=True)
     ).first()
     if stored is not None and stored.body_hash == decision.body_hash:
         _mark_committed(item)
         return stored.id, item.run_id
     if stored is not None and stored.approved_at >= decision.created_at:
-        raise CommitRefused(
-            f"concept {key[1]} has a newer record with another body (record {stored.id})"
+        newer = f"concept {key[1]} has a newer record with another body (record {stored.id})"
+        if item.state != ItemState.APPROVED.value:
+            raise CommitRefused(newer)
+        item.state = transition(ItemState.APPROVED, ItemState.REJECTED).value  # decision 306
+        return (
+            f"{newer}, approved {stored.approved_at.isoformat()} after decision {decision.id}"
+            f" of {decision.created_at.isoformat()}: item {item.id} superseded (rejected)",
+            item.run_id,
         )
     state = ItemState(item.state)
     if state is not ItemState.APPROVED:

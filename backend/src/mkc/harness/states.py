@@ -42,6 +42,7 @@ EDGES: frozenset[tuple[ItemState, ItemState] | tuple[RunState, RunState]] = froz
         (_I.PENDING_APPROVAL, _I.APPROVED),  # human (MKC-29/30)
         (_I.PENDING_APPROVAL, _I.REJECTED),  # human (MKC-29/30)
         (_I.APPROVED, _I.COMMITTED),  # worker: commit_record (MKC-30)
+        (_I.APPROVED, _I.REJECTED),  # worker: superseded by a newer record (MKC-654, D306)
         (_R.RUNNING, _R.AWAITING_APPROVAL),  # settle_run: drafts await a decision
         (_R.RUNNING, _R.DONE),  # settle_run: every item terminal
         (_R.RUNNING, _R.STOPPED),  # a run-level limit (MKC-18)
