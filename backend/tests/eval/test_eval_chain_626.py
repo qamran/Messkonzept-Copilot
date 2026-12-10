@@ -134,3 +134,28 @@ def test_chain_gives_its_out_to_the_steps_without_one(
         ["e6-judge", "--out", "/own"],
         ["e6-calibration", "--x"],
     ]
+
+
+def test_chain_goes_on_after_a_step_that_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review note (PR #630): any exception of a step is logged as exit 1 and the next step
+    still runs (the later E6 runs and the judge must not be lost to one crash)."""
+    import mkc.cli as cli
+
+    real = cli.eval_app
+    seen: list[str] = []
+
+    def spy(args: list[str], standalone_mode: bool = True) -> Any:
+        seen.append(args[0])
+        if args[0] == "e6":
+            raise RuntimeError("boom")
+        return 0
+
+    monkeypatch.setattr(cli, "eval_app", spy)
+    steps = [["e6"], ["e6-judge"]]
+    args = ["chain"] + [a for s in steps for a in ("--step", json.dumps(s))]
+    result = runner.invoke(real, args)
+    assert result.exit_code == 1, result.output
+    assert seen == ["e6", "e6-judge"]
+    assert "RuntimeError" in result.output
