@@ -214,7 +214,8 @@ def run_item(
             return ItemOutcome(item_id, ItemState.RUNNING, hit.value, step - 1, cost)
         scope = TraceScope(ctx.run_id, item_id, step)
         # the last step offers only save_draft (MKC-639, decision 299)
-        final_step = step == limits.max_steps_item
+        budget = limits.max_steps_item > BUDGET_NOTE_STEPS  # a real budget; E5 runs 1 to 3
+        final_step = budget and step == limits.max_steps_item
         offered = [s for s in specs if s.name == SAVE_TOOL] if final_step else []
         model_call: Callable[[], ModelReply] = partial(
             client.chat_with_tools, ROLE, tuple(messages), offered or specs, scope=scope,
@@ -294,7 +295,7 @@ def run_item(
             for r in results
         ]
         left = limits.max_steps_item - step
-        if 0 < left <= BUDGET_NOTE_STEPS:  # MKC-639: harness text, not data
+        if limits.max_steps_item > BUDGET_NOTE_STEPS and 0 < left <= BUDGET_NOTE_STEPS:
             messages.append(Message(role="user", content=step_budget_note(left)))
     return ctx.fail(None, StopReason.STEP_LIMIT, limits.max_steps_item, cost)
 
