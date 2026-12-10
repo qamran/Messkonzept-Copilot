@@ -23,8 +23,8 @@ No live call, no PDF: synthetic pages from `tests/extraction/conftest.py` (`layo
    - `tables.Row.bands: list[str]`: a `meter_tech` row's power-band headings as printed, one per cell; `[]` for an `lbs` row; in `model_dump()`, so in the `extract_tables` tool result. Raise `operations.TABLES_VERSION` (the cached rows change).
    - `validate.band_warnings(draft, printed: set[str]) -> list[dict]`: one **warning** `band_not_printed` (field `band`) per distinct `meters[].types[].band` that is none of `printed`, whitespace ignored. `printed` = the bands of the meter-tech rows whose `concepts` hold the item's concept key. With `printed` empty it finds nothing.
    - `validate_draft` runs it: a document with a meter-tech row for concept 3 flags an invented band as a warning (not an error); a document with no meter-tech table flags nothing.
-   - Why a warning and only with printed bands: saved drafts of other operators carry kW and A bands (`<= 30 kW (44 A)`, `> 60 A bis 100 A`, `Wandler`) from tables `extract_tables` does not read (it needs a kVA band row); an error there would make valid drafts invalid. Error or warning is open for the coordinator.
-   - Worth a look: `MeterType.band`'s description still gives the example `'<= 100 kW'`, the kind of band the drafts invented; changing it changes `prompts/messkonzept_draft.schema.json` (re-export).
+   - Why a warning and only with printed bands: saved drafts of other operators carry kW and A bands (`<= 30 kW (44 A)`, `> 60 A bis 100 A`, `Wandler`) from tables `extract_tables` does not read (it needs a kVA band row); an error there would make valid drafts invalid. The coordinator ruled a warning (decision 307).
+   - Done: `MeterType.band`'s description now names the band as printed (`'bis 30 kVA'`), not `'<= 100 kW'`; `prompts/messkonzept_draft.schema.json` re-exported (decision 308).
 3. **Fault 3, the repeated "Z" meter** (`backend/tests/extraction/test_mkc655_repeated_meters.py`). The review form refuses two meters with one `label` (`frontend/src/lib/messkonzept.ts` `checkForm`). Pinned:
    - `MesskonzeptDraft` drops a meter that repeats an earlier one exactly (all fields equal), keeping the first and the order; so `SaveDraftArgs.draft` and the body `drafts.draft_body` stores hold it once. No schema field change.
    - `validate.repeated_label_errors(draft) -> list[dict]`: one error `meter_label_repeated` (field `label`) per label that differing meters share; `validate_draft` (so the queue's `check_draft`) reports it.
@@ -42,6 +42,8 @@ Notes for the development agent:
 1. Open the PR (`Closes #655`), set #655 to `Testing`; the review agent reviews it.
 
 ## Recent log
+
+- **10.12.2026 23:25** Development agent: docs-fresh pass: the band ruling and the band description marked done in the pinned interfaces. `pr_docs_report.py --base origin/main` passes (one warning: the backlog has no MKC-655 line, the coordinator's). Next: push, the PR, #655 to `Testing`.
 
 - **10.12.2026 23:25** Development agent: decision rows 307 (band warning), 308 (the model-facing contract: note in `footnotes`, `bands`, the band description, two new findings; no prompt text change) and 309 (repeated meters). `tests/eval`, `tests/harness`, `tests/api`: 1413 passed, 3 skipped. The selector picks 544 modules (`draft.py` is shared), so no `pre_pr.sh` (decision 303).
 
