@@ -1,6 +1,6 @@
 # Lane V: extractor faults of Berlin run 3 (MKC-655)
 
-**Last updated:** 10.12.2026, 23:21
+**Last updated:** 10.12.2026, 23:25
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git, decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -12,7 +12,7 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## In progress
 
-- `MKC-655` (`#655`): the development agent builds against the pinned interfaces. Done: all three faults. Next: decision rows 307–309, docs-fresh pass, PR.
+- `MKC-655` (`#655`): the development agent builds against the pinned interfaces. Done: all three faults and decision rows 307–309 (design section 18). Next: the PR; then the review. The final evals must measure the new model-facing contract (decision 308).
 
 ### Red tests and pinned interfaces
 
@@ -39,9 +39,11 @@ Notes for the development agent:
 
 ## Next steps
 
-1. The development agent builds the three fixes test-first against the pinned interfaces, updates this file, then the gate, the docs-fresh pass and the PR.
+1. Open the PR (`Closes #655`), set #655 to `Testing`; the review agent reviews it.
 
 ## Recent log
+
+- **10.12.2026 23:25** Development agent: decision rows 307 (band warning), 308 (the model-facing contract: note in `footnotes`, `bands`, the band description, two new findings; no prompt text change) and 309 (repeated meters). `tests/eval`, `tests/harness`, `tests/api`: 1413 passed, 3 skipped. The selector picks 544 modules (`draft.py` is shared), so no `pre_pr.sh` (decision 303).
 
 - **10.12.2026 23:21** Development agent: fault 1 green: `read_page` reads the region's graphics (`page_graphics`) and puts each unmarked note paragraph below the drawing and above the first `*n)` line into `footnotes`, in page order; no graphics, no note. `tests/extraction`, `tests/review`, `tests/gold`: 894 passed, 4 skipped. Not checked on the real Berlin layout (no live call, no PDF).
 
