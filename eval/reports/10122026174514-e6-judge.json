@@ -3837,7 +3837,9 @@
     "MKC-641: one report merged from 10122026123259-e6-judge.json, 10122026153839-e6-judge.json, 10122026154013-e6-judge.json, rebuilt against the merged E6 report; 6 entries not judged were superseded; no model call."
   ],
   "calibration": {
-    "status": "pending",
-    "labelled": 0
+    "status": "labelled",
+    "labelled": 12,
+    "agreed": 5,
+    "share": 0.4166666666666667
   }
 }
