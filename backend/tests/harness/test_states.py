@@ -24,6 +24,7 @@ DESIGN_EDGES: set[tuple[str, str]] = {
     ("pending_approval", "approved"),
     ("pending_approval", "rejected"),
     ("approved", "committed"),
+    ("approved", "rejected"),  # MKC-654: superseded by a newer record, decision 306
 }
 DESIGN_RUN_EDGES: set[tuple[str, str]] = {
     ("running", "awaiting_approval"),
@@ -87,7 +88,7 @@ def test_every_pair_not_in_the_table_is_refused() -> None:
             with pytest.raises(InvalidTransition):
                 transition(a, b)
             refused += 1
-    assert refused == 8 * 8 - 8 + 5 * 5 - 7  # 8 item edges since MKC-30
+    assert refused == 8 * 8 - 9 + 5 * 5 - 7  # 9 item edges since MKC-654 (8 since MKC-30)
 
 
 def test_item_and_run_states_do_not_mix() -> None:

@@ -93,7 +93,7 @@ def test_a_revise_during_the_commit_is_not_overwritten(sessions: sessionmaker[Se
     assert "newer" in outcome.get("refused", ""), outcome
     [row] = records(sessions)
     assert row.body["title"] == "Konzept 3 (revised meanwhile)"
-    assert desk.item_state(item_id) == "approved"
+    assert desk.item_state(item_id) == "rejected"  # MKC-654: superseded, decision 306
 
 
 def test_the_revision_row_keeps_every_field_of_the_replaced_record(
