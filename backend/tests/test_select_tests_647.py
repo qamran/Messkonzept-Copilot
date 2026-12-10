@@ -107,3 +107,22 @@ def test_a_file_selects_the_tests_of_a_module_naming_a_file_beside_it(sel: Modul
     # `mkc/eval/e6.py` names `candidates.yaml`; the test builds `candidates-<provider>.yaml`.
     picked = sel.select(["eval/e6/candidates-openrouter.yaml"], ROOT)
     assert "tests/eval/test_e6_candidate_list.py" in picked.tests, picked.reason
+
+
+# --- review round 2 (PR #648): a module naming the stem and the folder apart ---------------
+
+
+@pytest.mark.parametrize(
+    ("changed", "reader"),
+    [
+        ("eval/e8/injection.yaml", "tests/eval/test_e8_sets.py"),
+        ("eval/e8/triage.yaml", "tests/eval/test_e8_sets.py"),
+        ("eval/e3/stromnetz-berlin.yaml", "tests/eval/test_e3_sets.py"),
+    ],
+)
+def test_a_module_naming_the_stem_and_the_folder_apart_selects_its_tests(
+    sel: ModuleType, changed: str, reader: str
+) -> None:
+    # `mkc/eval/e8_sets.py` holds `"injection"` (SET_NAMES) and `eval_path("e8")`.
+    picked = sel.select([changed], ROOT)
+    assert reader in picked.tests, picked.reason
