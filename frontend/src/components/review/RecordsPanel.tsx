@@ -1,5 +1,6 @@
 import { Component, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 
+import { SourceLink } from '@/components/catalogue/SourceLink'
 import { LbsCodes } from '@/components/review/EntryCard'
 import { LabelForm } from '@/components/review/LabelForm'
 import { MasterDetail } from '@/components/review/MasterDetail'
@@ -38,6 +39,8 @@ import { readParam, writeParams } from '@/lib/urlState'
 // form filled with it (a form, not JSON) and "Save revision" sends the whole body with `If-Match`
 // on the hash that was read. The reviser's submit is the approval; no queue decision is sent.
 // MKC-595.6 (direction B): the record and its earlier bodies sit in `Panel`s; 2 px radius.
+// MKC-657: the card links the record's stored PDF at its page (`SourceLink`, as the review queue
+// does, MKC-617), only when the body names a numeric page and the record's document is known.
 
 const CHANGED = 'This record changed elsewhere since it was loaded; reload the page to see it.'
 
@@ -312,6 +315,7 @@ function RecordCard({ record, onRevised }: { record: Shown; onRevised: (record: 
           <span>Concept {record.concept_key}</span>
           <span>Page {shown(source.page) || '?'}</span>
           <span>{shown(fields.operator)}</span>
+          {typeof source.page === 'number' && record.document ? <SourceLink document={record.document} page={source.page} /> : null}
           {record.approval ? (
             <span>
               Approved by {verifierName(record.approval.by, me)} on {when(record.approval.at)}
