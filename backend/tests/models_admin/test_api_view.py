@@ -198,7 +198,7 @@ def test_the_e6_candidates_are_shown_from_their_file(api: TestClient) -> None:
 
     vision = {(c["provider"], c["model"]) for c in candidates if c["role"] == "extract_vision"}
     assert ("openrouter", "google/gemini-3.8-flash") in vision
-    assert ("openrouter", "meta-llama/llama-4-maverick") in vision
+    assert ("openrouter", "mistralai/mistral-large-4-0-20261006") in vision  # MKC-637
     assert all("price" in c for c in candidates)
 
 

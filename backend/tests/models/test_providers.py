@@ -1,4 +1,4 @@
-"""MKC-13.5: the provider factory. OpenRouter requests carry zero-data-retention routing."""
+"""MKC-13.5: the provider factory. OpenRouter requests deny data collection (MKC-637)."""
 
 import json
 import time
@@ -31,7 +31,7 @@ def settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
     return Settings()
 
 
-def test_openrouter_request_asks_for_zero_data_retention(settings: Settings) -> None:
+def test_openrouter_request_asks_for_no_data_collection_and_no_zdr(settings: Settings) -> None:
     """The real ChatOpenRouter and SDK build the request; only the transport is fake."""
     sent: list[dict[str, Any]] = []
 
@@ -47,12 +47,12 @@ def test_openrouter_request_asks_for_zero_data_retention(settings: Settings) -> 
         model.invoke([HumanMessage(content="Hi")])
     (body,) = sent
     assert body["model"] == "a/cheap"
-    assert body["provider"]["zdr"] is True
+    assert "zdr" not in body["provider"]  # MKC-637: no ZDR routing (the user, 10.12.2026)
     assert body["provider"]["data_collection"] == "deny"
 
 
 def test_openrouter_routing_constant() -> None:
-    assert OPENROUTER_ROUTING == {"zdr": True, "data_collection": "deny"}
+    assert OPENROUTER_ROUTING == {"data_collection": "deny"}
 
 
 def test_openrouter_gets_key_timeout_in_ms_and_no_retries(settings: Settings) -> None:
@@ -153,4 +153,4 @@ def test_openrouter_sends_exactly_one_request_on_errors(settings: Settings, stat
     assert len(sent) == 1
     assert time.perf_counter() - started < 5
     body = json.loads(sent[0].content)
-    assert body["provider"] == {"zdr": True, "data_collection": "deny"}
+    assert body["provider"] == {"data_collection": "deny"}

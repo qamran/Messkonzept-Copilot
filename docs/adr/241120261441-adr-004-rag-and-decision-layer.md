@@ -61,7 +61,7 @@ The development agent of lane C ran the spike (decisions 68 and 69).
 - **Live evidence:** `uv run --env-file .env pytest -m live tests/decision/test_jev_live.py -v`: "1 passed in 10.26s" (27.11.2026, 20:47:56). Three Noul questions and one Choice question in one request, parsed into our typed answers.
   - The same request through `build_decision_model` and `DecisionClient` with a logging hook (20:48:21): HTTP 200, `has_pv` 0.99, `has_heat_pump` 0.99, `has_wallbox` 0.02, `scope` = `household` (confidence 1), `usage.cost` 0.000017934 (USD).
 - **Model id:** `~typesafe/jev-latest` resolved to `typesafe/jev-1.14-20261014`. Thresholds are pinned per model id, so MKC-48 records the resolved id (`Decisions.model_id`) and may pin `typesafe/jev-1.14`.
-- **Zero data retention:** the stock library sends no routing preferences. `build_decision_model` adds `provider: {"zdr": true, "data_collection": "deny"}` (the chat models' `OPENROUTER_ROUTING`) to every body by overriding the library's `_payload`.
+- **Zero data retention:** the stock library sends no routing preferences. `build_decision_model` adds `provider: {"zdr": true, "data_collection": "deny"}` (the chat models' `OPENROUTER_ROUTING`) to every body by overriding the library's `_payload`. Since decision 298 (MKC-637, 10.12.2026) that constant is `{"data_collection": "deny"}`, without `zdr`.
   - OpenRouter honours `provider` on this path: a probe with `provider.only: ["nonexistent-provider"]` failed with 404, `failed_routing_step: "Filter by Allowed Providers"`.
   - OpenRouter's ZDR endpoint list (`/api/v1/endpoints/zdr`) names the `typesafe/zdr` endpoints of Jev 1.14 and 1.13. The probes do not show the `zdr` filter itself rejecting an endpoint.
 - **The switch:** `MKC_DECISION_BACKEND` defaults to `llm`. The ticket allows switching to `jev` once the spike passes; it stays `llm` until MKC-47 builds the fallback and the wiring and MKC-48 compares both.
@@ -122,7 +122,7 @@ Decision 79, by the development agent of lane D.
 Decisions 96 to 98, by the development agent of lane C.
 
 - **Typed calls:** `DecisionClient` has `noul(q, state) -> float`, `choice(q, criteria, state) -> ChoiceAnswer` and `score(q, rubric, state) -> ScoreAnswer`, each one request with one question, on top of `decide` (which now takes Score questions too).
-- **The switch:** `DecisionClient.from_settings(settings, *, model_client=None)` builds `llm` (still the default: zero data retention on `/v1/systemone` is sent but not proven enforced, so Jev sees only public or synthetic input) or `jev`.
+- **The switch:** `DecisionClient.from_settings(settings, *, model_client=None)` builds `llm` (still the default: Jev sees only public or synthetic input; zero data retention on `/v1/systemone` was sent but not proven enforced, and since decision 298 only `data_collection: deny` is sent) or `jev`.
 - **The LLM fallback (feature 66):** `mkc.decision.llm.LlmDecisionModel`, a `BaseDecisionModel` like Jev, so both backends share one parser.
   - One `ModelClient.chat_structured` call per request on the role `decide` (`openrouter`, `google/gemini-3.5-flash-lite`) with `method="json_schema"`, as this ADR planned.
   - The schema is flat and built per request: one field per question (`a1`, `a2`, ...). A Noul is a number, a Choice is a label (an enum) plus how sure the model is, a Score is a level. Code clamps each number into its range; the schema has no bounds.

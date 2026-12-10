@@ -1,9 +1,12 @@
 """MKC-620.4: the E6 candidates the user chose (09.12.2026), one file per provider.
 
-- `extract_vision`: Gemini 3.8 Flash, Llama 4 Maverick, Gemini 3.5 Flash-Lite (free tier),
-  Muse Spark 1.3, Muse Wonder 1.0, GPT-6 Luna (it takes images: OpenRouter's model data).
-- `infer_lbs`: Gemini 3.8 Flash, Llama 4 Scout, Muse Spark 1.3, Muse Wonder 1.0, GPT-6 Luna,
-  GPT-6 Sol.
+- `extract_vision`: Gemini 3.8 Flash, DeepSeek V4.1 Flash, Mistral Large 4, Gemini 3.5
+  Flash-Lite (free tier), Muse Spark 1.3, Muse Wonder 1.0, GPT-6 Luna (it takes images:
+  OpenRouter's model data).
+- `infer_lbs`: Gemini 3.8 Flash, DeepSeek V4.1 Flash, DeepSeek V4 Pro, Muse Spark 1.3, Muse
+  Wonder 1.0, GPT-6 Luna, GPT-6 Sol.
+- MKC-637 (the user, 10.12.2026): DeepSeek and Mistral in place of Llama 4 Maverick and
+  Scout (refused by the OpenRouter workspace guardrail).
 - Out: every Claude model (the judge's family) and `typesafe/jev-router`.
 - `candidates.yaml` is the full list (the Models page reads it); `candidates-<provider>.yaml`
   splits it, so each provider's run has its own `--max-eur`.
@@ -17,7 +20,8 @@ FOLDER = CANDIDATES_FILE.parent
 
 EXTRACT = {
     "openrouter:google/gemini-3.8-flash",
-    "openrouter:meta-llama/llama-4-maverick",
+    "openrouter:deepseek/deepseek-v4.1-flash-20260910",
+    "openrouter:mistralai/mistral-large-4-0-20261006",
     "gemini:gemini-3.5-flash-lite",
     "meta:muse-spark-1.3",
     "meta:muse-wonder-1.0",
@@ -25,7 +29,8 @@ EXTRACT = {
 }
 INFER = {
     "openrouter:google/gemini-3.8-flash",
-    "openrouter:meta-llama/llama-4-scout",
+    "openrouter:deepseek/deepseek-v4.1-flash-20260910",
+    "openrouter:deepseek/deepseek-v4-pro-20260423",
     "meta:muse-spark-1.3",
     "meta:muse-wonder-1.0",
     "openrouter:openai/gpt-6-luna",
@@ -58,6 +63,10 @@ def test_the_new_prices() -> None:
     assert prices["openrouter:openai/gpt-6-luna"] == (0.2, 1.0)
     assert prices["openrouter:openai/gpt-6-sol"] == (4.0, 20.0)
     assert prices["meta:muse-wonder-1.0"] == (4.0, 20.0)
+    # MKC-637: the highest endpoint price (an upper bound), read 10.12.2026
+    assert prices["openrouter:deepseek/deepseek-v4.1-flash-20260910"] == (0.58, 2.4)
+    assert prices["openrouter:mistralai/mistral-large-4-0-20261006"] == (0.7, 2.1)
+    assert prices["openrouter:deepseek/deepseek-v4-pro-20260423"] == (1.95, 3.9)
 
 
 def test_the_image_check_is_cited() -> None:

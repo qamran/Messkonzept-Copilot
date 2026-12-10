@@ -374,7 +374,7 @@ export const TOPICS: Topic[] = [
   },
   {
     name: 'AI safeguards',
-    what: 'No side-effect tools for the model; allow-listed tools with validated arguments; PDF text and retrieved passages go in as data; a scope guard and an injection guard on advisor input; Clerk roles; zero-data-retention model routing.',
+    what: 'No side-effect tools for the model; allow-listed tools with validated arguments; PDF text and retrieved passages go in as data; a scope guard and an injection guard on advisor input; Clerk roles; model routing that refuses providers which train on our data.',
     source: ['D53', 'D96', 'D158', 'MKC-33'],
     link: { kind: 'see', to: DESIGN },
   },
@@ -423,7 +423,7 @@ export const CRITERIA: Criterion[] = [
     weight: 13,
     status: 'done',
     evidence:
-      'LangChain for model and tool plumbing only, with our own loop; OpenRouter with zero data retention; Langfuse; pgvector; MCP; Claude Code guided by AGENTS.md.',
+      'LangChain for model and tool plumbing only, with our own loop; OpenRouter with no-training routing; Langfuse; pgvector; MCP; Claude Code guided by AGENTS.md.',
     source: ['ADR 001', 'D52', 'D59', 'D222'],
   },
   {
@@ -447,7 +447,7 @@ export const CRITERIA: Criterion[] = [
     weight: 13,
     status: 'partial',
     evidence:
-      "No side-effect tools for the model, untrusted text wrapped as data, Clerk roles, secret scanning, zero data retention. E5's eleven cases pass against a scripted attacker; the live re-run is still to come.",
+      "No side-effect tools for the model, untrusted text wrapped as data, Clerk roles, secret scanning, no-training model routing. E5's eleven cases pass against a scripted attacker; the live re-run is still to come.",
     source: ['D53', 'D158', 'D159', 'MKC-53'],
   },
   {
@@ -504,7 +504,7 @@ export const STACK: StackGroup[] = [
   {
     name: 'Models',
     items: [
-      'OpenRouter, zero data retention',
+      'OpenRouter, no training on our data',
       'LangChain chat models and structured output',
       'Defaults: Gemini Flash models, Claude Haiku for gold and judges',
       'Qwen3 embeddings',

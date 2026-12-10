@@ -35,7 +35,7 @@ These apply to every ticket.
 - **Tests first:** every code change starts with a failing test (TDD). CI must be green before merge.
 - **Never committed:** operator PDFs, BDEW/edi@energy documents, real customer data, secrets. Tests use synthetic PDFs generated in the test, or live fetches marked `@pytest.mark.live`.
 - **hupe1980/mako** is not used in any form (code, data model, ideas).
-- **Models:** all calls go through `ModelClient` (or `DecisionClient` for decisions, `EmbeddingClient` for embeddings). OpenRouter is the default, with zero-data-retention routing. Gemini free tier only for public or synthetic input.
+- **Models:** all calls go through `ModelClient` (or `DecisionClient` for decisions, `EmbeddingClient` for embeddings). OpenRouter is the default, with data collection denied (no zero-data-retention routing since decision 298). Gemini free tier only for public or synthetic input.
 - **The model never gets side-effect tools.** Run-level operations (`fetch_document`, `segment_document`, `enqueue_approval`, `commit_record`) are harness code.
 - **Docs stay current:** a ticket that changes a decision updates the design doc's decision log, the matching ADR (or a new one, file prefix `ddMMyyyyHHmm-`) and `docs/241120261430-project-status.md` in the same PR.
 - **Budgets:** LLM spend per provider (decision 295, replacing €20–30 in total): OpenRouter USD 20 (hard), Meta USD 50, Claude API USD 10 (the E6 judge only), Gemini free tier; the user's verification time 10–12 h in total. Every evaluation ticket records its spend in the status doc.
@@ -96,6 +96,8 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 **MKC-633 (10.12.2026):** the item tools' `bbox` schema Gemini accepts (a list of four, not a tuple); found by the first production E6 smoke Job; then the smoke Job again and the E6 chain.
 
 **MKC-635 (10.12.2026):** Gemini's rate limit (429) is retried with a 30 s wait, like other providers' 429s; found by the second production E6 smoke Job.
+
+**MKC-637 (10.12.2026):** no zero-data-retention routing (data collection still denied); DeepSeek and Mistral E6 candidates in place of Llama 4; then a follow-up E6 Job for them and the judge.
 
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 

@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 10.12.2026, 11:40
+**Last updated:** 10.12.2026, 13:40
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -166,6 +166,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-631 built (the user, 10.12.2026; decision 297):** E6's subset is the six Berlin dev concepts the user verified on 30.11.2026 (1.2, 2.1, 3.2, 4, 5, 11.1), in `eval/e6/candidates.yaml` and the three per-provider files; the five MKC-25 pinned keys were never labelled. The eval database gets the gold by a table copy from the local database (runbook step 4b), since production's database holds none.
 - **MKC-633 built (coordinator, 10.12.2026):** the item tools' `bbox` is a list of exactly four numbers, not a tuple, so its JSON schema has `items` and the Gemini API accepts it; the first production E6 smoke Job (`e6smoke-10120933`, 10.12.2026) failed every Gemini call on `properties[bbox].items: missing field`, at no cost. A test checks every item tool's schema for arrays without `items`.
 - **MKC-635 built (coordinator, 10.12.2026):** a rate limit that reaches us as LangChain's `ModelRateLimitError` without an HTTP status (Gemini's `GoogleRateLimitError`) is a transient model error, retried by the harness with a 30 s wait unless the provider names one; the second production E6 smoke Job (`e6smoke-10121036`) ran 17 Gemini calls and then failed every concept on the free tier's 15 requests per minute, at no cost.
+- **MKC-637 built (the user, 10.12.2026; decision 298):** OpenRouter requests deny data collection but no longer ask for zero-data-retention endpoints; E6's OpenRouter candidates are DeepSeek V4.1 Flash and Mistral Large 4 (extract_vision) and DeepSeek V4.1 Flash and V4 Pro (infer_lbs), in place of Llama 4 Maverick and Scout, which the OpenRouter workspace guardrail refused in the production judge smoke Job (no spend).
 
 ## Key documents
 
@@ -210,7 +211,7 @@ This is the living status document. It is updated whenever a decision is made or
   - FastAPI + React (Vite, shadcn/ui), Clerk login
   - Supabase Postgres + Storage (ADR 003)
   - Langfuse tracing
-  - providers: OpenRouter (default, zero data retention), Gemini, Anthropic, Meta API (the Meta Llama API closed on 6 July 2026; decision 52)
+  - providers: OpenRouter (default, data collection denied; no zero-data-retention routing since decision 298), Gemini, Anthropic, Meta API (the Meta Llama API closed on 6 July 2026; decision 52)
 - **DevOps (ADR 002):**
   - Docker, GitHub Actions (CI + eval gate + CD in a protected environment, SSH deploy), GHCR, Helm
   - kind in CI, k3s on Oracle Always Free, Vercel for the frontend

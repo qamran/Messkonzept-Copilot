@@ -29,7 +29,7 @@ class EmbeddingModel:
 
 
 EMBEDDING = EmbeddingModel(provider="openrouter", model="qwen/qwen3-embedding-8b", dim=1024)
-"""Qwen3-Embedding-8B through OpenRouter (zero data retention), cut to 1024 dimensions."""
+"""Qwen3-Embedding-8B through OpenRouter (data collection denied), cut to 1024 dimensions."""
 
 
 class Embedder(Protocol):
