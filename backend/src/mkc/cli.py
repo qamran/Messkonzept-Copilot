@@ -1221,6 +1221,9 @@ def eval_chain(
         except click.ClickException as error:
             error.show()
             code = error.exit_code
+        except Exception as error:  # one crashed step must not stop the rest
+            typer.echo(f"chain: step {n}: {type(error).__name__}: {error}", err=True)
+            code = 1
         typer.echo(f"chain: step {n}: exit {code}")
         worst = max(worst, code)
     raise typer.Exit(worst)
