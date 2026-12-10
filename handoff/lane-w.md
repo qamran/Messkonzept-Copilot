@@ -1,6 +1,6 @@
 # Lane W: selector precision
 
-**Last updated:** 11.12.2026, 00:51
+**Last updated:** 11.12.2026, 00:54
 
 - **Tickets, in order:** `MKC-656`
 - **Branch and worktree:** `mkc-656-selector-precision`
@@ -10,15 +10,15 @@
 
 ## In progress
 
-- `MKC-656` (`#656`): PR #660 open, ticket in `Testing`; review FAIL at `dd47e634` (finding 1.1: the `eval/e8/` sets lost `tests/eval/test_e8_cli.py`; minor 4.1 to 4.3); the fix round is in progress.
+- `MKC-656` (`#656`): PR #660 open, ticket in `Testing`; review FAIL at `dd47e634` (finding 1.1: the `eval/e8/` sets lost `tests/eval/test_e8_cli.py`; minor 4.1 to 4.3); fixed in this round (decision 310 (4), the docs), pushed, the PR body updated; the review re-check next.
 
 ## Next steps
 
-1. Development agent: fix finding 1.1 and 4.1 to 4.3, push, update the PR body.
-2. Coordinator: the review agent re-checks the fix.
+1. Coordinator: the review agent re-checks the fix round (no full-suite gate: the selector is a shared file, decision 303).
 
 ## Recent log
 
+- **11.12.2026 00:54** Development agent: docs-fresh pass on every doc line the branch touched; the selector tests, `tests/eval/test_e8_cli.py`, ruff, mypy, the 18 check scripts, markdownlint and `pr_docs_report.py --base origin/main` pass (202 passed); no `pre_pr.sh` (it would run the full suite).
 - **11.12.2026 00:51** Development agent: decision 310 (4) and its measured list (main's selector against this one for every tracked file under `backend/data`, `backend/prompts`, `eval/`, and `models.yaml`; the dropped modules pass on broken files), decision 303 (3) amended by 310 (finding 4.2), runbook line with `PurePath` and the pair users (finding 4.1), backlog line, this file current (finding 4.3).
 - **11.12.2026 00:51** Development agent: `pair_users` (a module that imports a pair module directly and holds the stem) names the file; the three `eval/e8/` sets select `tests/eval/test_e8_cli.py` again; `PurePath` in both docstrings (finding 4.1). The new red tests and `test_select_tests_656.py`: 11 passed.
 - **11.12.2026 00:39** Development agent: red test `tests/test_select_tests_656_loader_users.py` for review finding 1.1 (a module that imports a pair module and holds the stem names the file); 4 fail on the head's selector, 1 passes.
