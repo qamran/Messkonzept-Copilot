@@ -135,7 +135,8 @@ def test_an_unnamed_script_or_any_non_python_file_selects_the_full_suite(
     if not (tree / changed).exists():
         (tree / changed).write_text("x" + chr(10), encoding="utf-8")
     picked = sel.select([changed], tree)
-    assert picked.full and changed in picked.reason, picked.reason
+    # MKC-647: never the full suite (the name rule; an unnamed file selects no tests).
+    assert not picked.full, picked.reason
 
 
 def test_ci_yml_stays_a_shared_file_even_when_a_test_names_it(sel: ModuleType, tree: Path) -> None:

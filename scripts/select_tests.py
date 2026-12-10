@@ -1,8 +1,9 @@
 """Select the backend test modules a change needs (MKC-570, decisions 279 and 280).
 
-CI's `backend` job (on a PR) and the local gate (`scripts/pre_pr.sh`) run only the tests
-this script selects; `backend-full` runs the whole suite on the `full-tests` label and on
-`main`. It errs toward running more (ruling G-570-3): when in doubt, the full suite.
+CI's `backend` job (on a PR and on a push to `main`) and the local gate
+(`scripts/pre_pr.sh`) run only the tests this script selects; `backend-full` runs the whole
+suite only when started by hand (MKC-647). Shared and deleted Python files still select the
+full suite; a non-Python file never does (MKC-647, the user: no full-suite runs).
 
 Rules, for each changed file (paths from the repo root, as `git diff` prints them):
 
@@ -12,9 +13,14 @@ Rules, for each changed file (paths from the repo root, as `git diff` prints the
   `backend/uv.lock`, `backend/migrations/**`, `mkc/__init__.py`, `mkc/config.py`,
   `mkc/db/models.py`, an `__init__.py` under `backend/tests/`, `scripts/pre_pr.sh`, this
   script and `.github/workflows/ci.yml`. So does any deleted `.py` file (a test, a helper,
-  a module or a script: its importers can't be read, G-570-11) and any other non-Python
-  file (a prompt, `backend/data/*`, `eval/**`, `.gitignore`, `.github/**`, `Dockerfile`,
-  compose, deploy: their loaders build the name, G-570-12).
+  a module or a script: its importers can't be read, G-570-11).
+- MKC-647: any other non-Python file (a prompt, `models.yaml`, `backend/data/*`, `eval/**`,
+  `.gitignore`, `.github/**`, `Dockerfile`, compose, deploy) selects the tests and helpers
+  whose text names its file name, else its stem (`infer_lbs` for `infer_lbs.v1.md`), and
+  the tests that import a module naming it in a code string (not a docstring; a shared
+  module such as `mkc/config.py` is no namer), directly or through test helpers, never
+  through another module or a `conftest.py`. Nothing names it: no tests, and the summary
+  line names the file. Known limit: a loader that builds the name from parts.
 - A changed `backend/src/mkc` module selects every test module that imports it, directly or
   through other modules (an import of `mkc.a.b` also runs `mkc/a/__init__.py`;
   `from pkg import name` is the submodule when `pkg/name.py` exists; relative imports,
@@ -27,8 +33,7 @@ Rules, for each changed file (paths from the repo root, as `git diff` prints the
   module those parts name (MODULE_TEXT). A scanner is a test file holding the quoted token
   `"src"` or `'src'` and `.glob(`, `.rglob(` or `walk(` (SCANS_SRC, GLOBS). Scanners, the
   always-list ALWAYS (the repo-wide guards) and a test that calls `import_module` with
-  anything else run on every `mkc` change. Accepted known limits (G-570-18; `backend-full`
-  runs before every review): `src` only inside a longer path string, `mkc.__file__`,
+  anything else run on every `mkc` change. Accepted known limits (G-570-18): `src` only inside a longer path string, `mkc.__file__`,
   `iterdir(`, `git ls-files`, backslash paths, the parent packages of a text dependency,
   the submodule in a `from mkc.x import y` string, computed names.
 - A changed test module selects itself and its importers; a changed helper under `tests/`
@@ -39,7 +44,7 @@ Rules, for each changed file (paths from the repo root, as `git diff` prints the
 - A script under `scripts/` selects every module whose text names its file name (the
   basename as a whole name) and their importers; a script is also named by an import of
   its stem (tests load scripts through `sys.path`), also through other scripts. When
-  nothing names it: the full suite (G-570-7).
+  nothing names it: no tests, and the summary line names it (MKC-647).
 - A Python file outside `backend/src`, `backend/tests` and `scripts/`: the full suite.
 - Fail closed: a `.py` file under `backend/src`, `backend/tests` or `scripts/` that does
   not parse, or an `mkc` or `tests` import that resolves to no file, selects the full suite.
@@ -292,6 +297,60 @@ class Graph:
         pattern = re.compile(rf"(?<![\w-]){re.escape(basename)}(?![\w-])")
         return {node for node, text in self.texts.items() if pattern.search(text)}
 
+    def near(self, starts: set[str]) -> set[str]:
+        """MKC-647: the tests among `starts`, and the tests that import a module of `starts`
+        directly or through test helpers (never through another `mkc` module, never a
+        `conftest.py`)."""
+        users: dict[str, set[str]] = {}
+        for node, deps in self.deps.items():
+            for dep in deps:
+                if node.startswith("tests") and not node.endswith("conftest"):
+                    users.setdefault(dep, set()).add(node)
+        seen = {n for n in starts if n.startswith("tests") and not n.endswith("conftest")}
+        todo = list(starts)
+        while todo:
+            for user in users.get(todo.pop(), ()):
+                if user not in seen:
+                    seen.add(user)
+                    todo.append(user)
+        return seen
+
+    def naming_code(self, name: str) -> set[str]:
+        """MKC-647: `naming`, but an `mkc` module counts only when a string in its code
+        (not a docstring or a comment) names `name`."""
+        pattern = re.compile(rf"(?<![\w-]){re.escape(name)}(?![\w-])")
+        found: set[str] = set()
+        for node in self.naming(name):
+            if not node.startswith("mkc"):
+                found.add(node)
+                continue
+            if _shared(self.files[node]):  # its settings describe every file: no namer
+                continue
+            tree = ast.parse(self.texts[node])
+            docs = {
+                id(body[0].value)
+                for body in (
+                    [tree.body]
+                    + [
+                        n.body
+                        for n in ast.walk(tree)
+                        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                    ]
+                )
+                if body
+                and isinstance(body[0], ast.Expr)
+                and isinstance(body[0].value, ast.Constant)
+            }
+            if any(
+                isinstance(n, ast.Constant)
+                and isinstance(n.value, str)
+                and id(n) not in docs
+                and pattern.search(n.value)
+                for n in ast.walk(tree)
+            ):
+                found.add(node)
+        return found
+
     def closure(self, starts: set[str]) -> set[str]:
         """`starts` and every node that imports one of them, directly or through others."""
         users: dict[str, set[str]] = {}
@@ -327,6 +386,7 @@ def select(changed: list[str], root: Path) -> Selection:
     paths = sorted({p.strip().replace("\\", "/") for p in changed if p.strip()})
     code: list[str] = []
     other: list[str] = []
+    data: list[str] = []
     skipped = 0
     for path in paths:
         docs = path.endswith(".md") and not path.startswith("backend/")
@@ -335,8 +395,9 @@ def select(changed: list[str], root: Path) -> Selection:
             continue
         if _shared(path):
             return _full(f"{path} is a shared file")
-        if not path.endswith(".py"):  # G-570-12: no name rule for a non-Python file
-            return _full(f"{path} is not Python, docs or frontend")
+        if not path.endswith(".py"):  # MKC-647: the name rule, also when deleted
+            data.append(path)
+            continue
         if not (root / path).is_file():  # G-570-11: its importers can't be read
             return _full(f"{path} was deleted")
         if path.startswith("scripts/") and "/" not in path[len("scripts/") :]:
@@ -345,7 +406,7 @@ def select(changed: list[str], root: Path) -> Selection:
             code.append(path)
         else:
             return _full(f"{path} is a Python file outside the import graph")
-    if not code and not other:
+    if not code and not other and not data:
         what = "docs or frontend only" if skipped else "no changed files"
         return Selection(False, (), f"{what} ({len(paths)} changed files)")
     try:
@@ -353,22 +414,37 @@ def select(changed: list[str], root: Path) -> Selection:
     except FailClosed as err:
         return _full(str(err))
     starts = {_node_of(graph, path) for path in code}
-    for path in other:
+    unnamed: list[str] = []
+    by_data: set[str] = set()  # MKC-647: named by a non-Python file
+    for path in [*other, *data]:
         own = {node for node, rel in graph.files.items() if rel == path}
-        named = graph.naming(path.rsplit("/", 1)[-1]) - own
+        base = path.rsplit("/", 1)[-1]
+        names = graph.naming_code if path in data else graph.naming
+        named = names(base) - own
+        stem = base.split(".", 1)[0]
+        if not named and path in data and stem and stem != base:  # `infer_lbs` for `.v1.md`
+            named = names(stem) - own
         if own and len(graph.closure(own)) > 1:  # a script imported by another file
             named |= own
-        if not named:
-            return _full(f"{path}: no test or module names it")
-        starts |= named
-    affected = graph.closure(starts)
+        if not named:  # MKC-647: no tests, and the summary line names the file
+            unnamed.append(path)
+        if path in data:
+            by_data |= named
+        else:
+            starts |= named
+    from_code = graph.closure(starts)
+    affected = graph.closure(starts) | graph.near(by_data)
     every = graph.dynamic | graph.scanners  # G-570-13: these run on every mkc change
     if every and any(n.startswith("mkc") for n in affected):
-        affected = graph.closure(starts | every)
+        affected = graph.closure(starts | every) | graph.near(by_data)
+        if any(n.startswith("mkc") for n in from_code):
+            from_code = graph.closure(starts | every)
     tests: set[str] = set()
     for node in affected:
         rel = graph.files[node]
         if rel == "backend/tests/conftest.py":
+            if node not in from_code:  # MKC-647: a data file reached it, no full suite
+                continue
             return _full(f"{rel} imports a changed file")
         if rel.endswith("/conftest.py"):
             folder = rel.rsplit("/", 1)[0] + "/"
@@ -382,8 +458,10 @@ def select(changed: list[str], root: Path) -> Selection:
     )
     reason = (
         f"{len(code)} changed Python files, {len(other)} changed scripts, "
-        f"{skipped} docs or frontend files"
+        f"{len(data)} other files, {skipped} docs or frontend files"
     )
+    if unnamed:
+        reason += f"; {', '.join(unnamed)}: no test or module names it"
     return Selection(False, selected, reason, tier_b)
 
 
