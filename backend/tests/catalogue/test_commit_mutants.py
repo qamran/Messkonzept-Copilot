@@ -11,7 +11,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.db.models import Approval, Draft, Item, Run
-from tests.catalogue.bench import decide, decision_id, records, run_state, set_state
+from tests.catalogue.bench import decide, decision_id, decision_row, records, run_state, set_state
 from tests.extraction.diagrams import PV_PAGE, add_item
 from tests.review import desk as http
 from tests.review.desk import Desk, new_key
@@ -80,16 +80,36 @@ def test_a_newer_approval_replaces_the_keys_older_record_as_a_revision(
 def test_an_approval_older_than_the_keys_record_is_not_committed_over(
     sessions: sessionmaker[Session],
 ) -> None:
-    """C5c (MKC-649): a record approved after the decision (a later revision) is never
-    replaced by the older decision; the item stays `approved`."""
+    """C5c (MKC-649; MKC-654, decision 306): a record approved after the decision (a later
+    revision) is never replaced by the older decision. The item is superseded (`approved ->
+    rejected`), the run settles, and the approve stays in `review_decision`."""
     desk = Desk(sessions)
     draft_id, item_id = desk.pending("Konzept 3", concept_key="3")
     _store_record(desk, "3", "Konzept 3 (revised later)", later=True)
     decide(desk, draft_id)
     with pytest.raises(ValueError, match="newer"):
         commit_record(sessions, decision_id(sessions, draft_id))
-    assert desk.item_state(item_id) == "approved"
+    assert desk.item_state(item_id) == "rejected"
     assert records(sessions)[0].body["title"] == "Konzept 3 (revised later)"
+    assert decision_row(sessions, draft_id).action == "approve"
+    assert run_state(sessions, desk.run_id) == "done"
+
+
+def test_the_pass_supersedes_an_approval_behind_a_newer_record_once(
+    sessions: sessionmaker[Session], caplog: pytest.LogCaptureFixture
+) -> None:
+    """MKC-654 (decision 306): the worker's pass moves the item once and logs it once; the
+    next pass has nothing left to do for it."""
+    desk = Desk(sessions)
+    draft_id, item_id = desk.pending("Konzept 3", concept_key="3")
+    _store_record(desk, "3", "Konzept 3 (revised later)", later=True)
+    decide(desk, draft_id)
+    with caplog.at_level("WARNING", logger="mkc.harness.commit"):
+        assert commit_approved(sessions) == []
+        commit_approved(sessions)
+    assert desk.item_state(item_id) == "rejected"
+    assert sum("newer" in r.getMessage() for r in caplog.records) == 1
+    assert run_state(sessions, desk.run_id) == "done"
 
 
 def test_a_reject_is_refused_even_when_the_key_has_its_body(
