@@ -528,7 +528,8 @@ def agreement(form: Mapping[str, Any], judge_report: Mapping[str, Any]) -> dict[
     """The judge's agreement with the user's labels (`agreed`, `share`) and, apart from it,
     the agreement of the printed rule (`printed_agreed`, `printed_share`, MKC-661: a printed
     code -> `follows`, else `unsupported`; a `weak` label or an item with no `printed` never
-    matches), over the same items; `pending` while none is labelled."""
+    matches; both None when no item carries `printed`), over the same items; `pending` while
+    none is labelled."""
     judged: dict[str, Mapping[str, Any]] = {}
     for concept in judge_report.get("concepts") or []:
         if concept.get("role") != "infer_lbs" or concept.get("status") != "judged":
@@ -542,19 +543,16 @@ def agreement(form: Mapping[str, Any], judge_report: Mapping[str, Any]) -> dict[
     compared = [i for i in labelled if i["id"] in judged]
     agreed = sum(1 for i in compared if judged[i["id"]]["verdict"] == i["verdict"])
     rule = {True: "follows", False: "unsupported"}
-    printed = sum(
-        1
-        for i in compared
-        if isinstance(judged[i["id"]].get("printed"), bool)
-        and rule[judged[i["id"]]["printed"]] == i["verdict"]
-    )
+    marked = [i for i in compared if isinstance(judged[i["id"]].get("printed"), bool)]
+    printed = sum(1 for i in marked if rule[judged[i["id"]]["printed"]] == i["verdict"])
     return {
         "status": "labelled",
         "labelled": len(compared),
         "agreed": agreed,
         "share": agreed / len(compared) if compared else None,
-        "printed_agreed": printed,
-        "printed_share": printed / len(compared) if compared else None,
+        # None for a report with no `printed` (written before MKC-661): rebuild it first.
+        "printed_agreed": printed if marked else None,
+        "printed_share": printed / len(compared) if marked else None,
     }
 
 

@@ -98,6 +98,21 @@ def test_the_labels_are_scored_without_a_model_call(tmp_path: Path) -> None:
     assert "the printed rule (MKC-661) on 0" in result.output
 
 
+def test_a_report_without_printed_gives_no_printed_agreement() -> None:
+    """MKC-661: a judge report written before `printed` existed (v1) has no rule to score:
+    `printed_agreed` and `printed_share` are None, not 0, until it is rebuilt."""
+    from mkc.eval import e6_judge
+
+    item = {"code": "9992000000133", "verdict": "follows", "as_fact": False, "reason": ""}
+    report = {"concepts": [{"role": "infer_lbs", "key": "k:1", "status": "judged",
+                            "systems": {"A": "m:x"}, "grades": {"m:x": [item]}}]}  # fmt: skip
+    form = {"items": [{"id": e6_judge._item_id("k:1", "m:x", "9992000000133"),
+                       "verdict": "follows"}]}  # fmt: skip
+    found = e6_judge.agreement(form, report)
+    assert (found["agreed"], found["share"]) == (1, 1.0)
+    assert found["printed_agreed"] is None and found["printed_share"] is None
+
+
 class SeeingJudge(Judge):
     """The pass tests' judge, for messages whose content is a list of blocks."""
 
