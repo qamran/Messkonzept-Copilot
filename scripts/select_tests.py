@@ -21,9 +21,14 @@ Rules, for each changed file (paths from the repo root, as `git diff` prints the
   test helpers, never through another module or a `conftest.py`. Names: its file name; a
   versioned name without its last extension (`gold_draft.v2`, the loader adds `.md`); a
   file beside it whose name is its prefix (`candidates.yaml` for
-  `candidates-openrouter.yaml`, the folder rule); when none of these is named, its stem
-  (`infer_lbs`). Nothing names it: no tests, and the summary line names the file. Known
-  limit: a loader that builds the name from other parts.
+  `candidates-openrouter.yaml`, the folder rule); the stem and the folder apart (an `mkc`
+  module whose code holds the stem as a whole string and the folder's name as a path part,
+  `"injection"` and `eval_path("e8")`: a call named `Path`, `join`, `joinpath` or `...path`,
+  or `/`, also through a module-level constant; not an option or a command name such as
+  `mkc.cli`'s `"e4"`, MKC-656), never when the stem equals its folder's name
+  (`models/models.yaml`); when none of these is named, its stem (`infer_lbs`). Nothing
+  names it: no tests, and the summary line names the file. Known limit: a loader that
+  builds the name from other parts.
 - A changed `backend/src/mkc` module selects every test module that imports it, directly or
   through other modules (an import of `mkc.a.b` also runs `mkc/a/__init__.py`;
   `from pkg import name` is the submodule when `pkg/name.py` exists; relative imports,
@@ -355,16 +360,54 @@ class Graph:
             if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs
         ]
 
+    def path_strings(self, node: str) -> set[str]:
+        """MKC-656: the strings a module's code uses as a path part: an argument of a call
+        named `Path`, `joinpath`, `join` or `...path` (`eval_path("e8")`), or an operand of
+        `/` (`root / "data"`), also through a module-level string constant (`root / SUITE`).
+        Not an option, a command name or a dictionary value (`mkc.cli`: `command("e4")`)."""
+        tree = ast.parse(self.texts[node])
+        constants = {
+            item.targets[0].id: item.value.value
+            for item in tree.body
+            if isinstance(item, ast.Assign)
+            and len(item.targets) == 1
+            and isinstance(item.targets[0], ast.Name)
+            and isinstance(item.value, ast.Constant)
+            and isinstance(item.value.value, str)
+        }
+        parts: list[ast.expr] = []
+        for item in ast.walk(tree):
+            if isinstance(item, ast.BinOp) and isinstance(item.op, ast.Div):
+                parts += [item.left, item.right]
+            elif isinstance(item, ast.Call):
+                func = item.func
+                name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+                if name in ("Path", "PurePath", "join", "joinpath") or name.endswith("path"):
+                    parts += item.args
+        found: set[str] = set()
+        for part in parts:
+            if isinstance(part, ast.Constant) and isinstance(part.value, str):
+                found.add(part.value)
+            elif isinstance(part, ast.Name) and part.id in constants:
+                found.add(constants[part.id])
+        return found
+
     def naming_apart(self, stem: str, folder: str) -> set[str]:
         """MKC-647 (PR #648 review 2): the `mkc` modules (not shared) whose code holds the
-        file's stem and its folder's name as two whole strings (`"injection"` in
-        `SET_NAMES` and `eval_path("e8")`): the loader joins them."""
+        file's stem as a whole string and its folder's name as a path part (`"injection"` in
+        `SET_NAMES` and `eval_path("e8")`): the loader joins them. MKC-656: no pair when the
+        stem equals the folder's name (`models/models.yaml`: one string would be both)."""
         found: set[str] = set()
+        if stem == folder:
+            return found
         for node in self.naming(stem) & self.naming(folder):
-            if node.startswith("mkc") and not _shared(self.files[node]):
-                strings = set(self.code_strings(node))
-                if stem in strings and folder in strings:
-                    found.add(node)
+            if (
+                node.startswith("mkc")
+                and not _shared(self.files[node])
+                and stem in self.code_strings(node)
+                and folder in self.path_strings(node)
+            ):
+                found.add(node)
         return found
 
     def closure(self, starts: set[str]) -> set[str]:
