@@ -11,11 +11,18 @@ to bottom, then
   digit: it is what the operator stated, and `validate_draft` (MKC-28) judges it;
 - `footnotes`: each line that starts with `*n)`, with the lines that go on below it; a
   marker inside that text starts the next footnote (Berlin page 22 prints `*2)` at the end
-  of the line before its text).
+  of the line before its text); and (MKC-655, decision 308) each unmarked note paragraph
+  printed under the diagram, verbatim, all in page order.
 
-A bullet or footnote that wraps goes on in the next line, at a line's pitch (at most 1.6
-times the type size below), indented past the bullet sign or level with the footnote marker.
-Diagram labels (`Z 1`, `G`, `*1` without a bracket) match none of the rules.
+A note under the diagram is told by the drawing, not by its wording: the drawing is the
+region's graphics (rects, lines, curves, images) above the first `*n)` line; a note is a
+paragraph of lines below the drawing's lowest graphic and above that first footnote that no
+other rule claims. Diagram labels sit within the drawing's height, so they are no note; a
+region with no graphics gets no note (it misses a note rather than taking a label).
+
+A bullet, footnote or note that wraps goes on in the next line, at a line's pitch (at most
+1.6 times the type size below), a bullet indented past its sign, a footnote level with its
+marker. Diagram labels (`Z 1`, `G`, `*1` without a bracket) match none of the rules.
 """
 
 import hashlib
@@ -90,7 +97,7 @@ def read_page(
 ) -> TextFields:
     """The text fields of `page` (1-based) inside `bbox` (`x0, top, x1, bottom`, top-left
     origin), or of the whole page without one. The bbox is clipped to the page."""
-    return fields_of(page_lines(pdf, page, bbox))
+    return fields_of(page_lines(pdf, page, bbox), page_graphics(pdf, page, bbox))
 
 
 # MKC-617 (the user, 09.12.2026: the review queue took 65 s for 46 drafts): pdfplumber parses a
@@ -172,12 +179,30 @@ def page_lines(
     return list(kept_read(pdf, ("lines", page, bbox), compute))  # the lines are frozen
 
 
-def fields_of(lines: list[_Line]) -> TextFields:
+def page_graphics(
+    pdf: bytes, page: int, bbox: tuple[float, float, float, float] | None = None
+) -> list[tuple[float, float]]:
+    """The (top, bottom) of each rect, line, curve and image of the page inside `bbox`."""
+
+    def read(view: Any) -> list[tuple[float, float]]:
+        if bbox is not None:
+            view = view.crop(_clip(bbox, float(view.width), float(view.height)))
+        objects = [*view.rects, *view.lines, *view.curves, *view.images]
+        return sorted((float(o["top"]), float(o["bottom"])) for o in objects)
+
+    return list(kept_read(pdf, ("graphics", page, bbox), lambda: on_page(pdf, page, read)))
+
+
+def fields_of(lines: list[_Line], graphics: list[tuple[float, float]] | None = None) -> TextFields:
+    """The fields of the region's sorted lines; `graphics` (`page_graphics`) place the
+    drawing, so the note under it is read (none without graphics)."""
     title, rest = _title(lines)
     after = next((i + 1 for i, x in enumerate(rest) if _APPLICATIONS.match(x.text)), None)
     applications: list[str] = []
     stated: list[StatedLbs] = []
+    claimed = {after - 1} if after is not None else set()
     for start, end, text in _bullets(rest):
+        claimed.update(range(start, end))
         found = _LBS.match(text)
         if found:
             code = re.sub(r"\s", "", found.group(1))
@@ -187,8 +212,11 @@ def fields_of(lines: list[_Line]) -> TextFields:
             applications.append(text)
         if start == after:
             after = end  # the list after `Anwendung:` goes on with the next bullet
+    marked, marked_lines = _footnotes(rest)
+    notes = _notes(rest, claimed | marked_lines, graphics or [])
+    footnotes = [text for _, text in sorted(marked + notes, key=lambda entry: entry[0])]
     return TextFields(
-        title=title, applications=applications, footnotes=_footnotes(rest), stated_lbs=stated
+        title=title, applications=applications, footnotes=footnotes, stated_lbs=stated
     )
 
 
@@ -233,8 +261,10 @@ def _bullets(lines: list[_Line]) -> list[tuple[int, int, str]]:
     return out
 
 
-def _footnotes(lines: list[_Line]) -> list[str]:
-    out: list[str] = []
+def _footnotes(lines: list[_Line]) -> tuple[list[tuple[float, str]], set[int]]:
+    """The marked footnotes, each with its first line's top, and the lines they take."""
+    out: list[tuple[float, str]] = []
+    taken: set[int] = set()
     i = 0
     while i < len(lines):
         line = lines[i]
@@ -250,9 +280,38 @@ def _footnotes(lines: list[_Line]) -> list[str]:
         ):
             parts.append(lines[j].text)
             j += 1
-        out += [clean(x) for x in _MARKER_INSIDE.split(join_lines(parts))]
+        out += [(line.top, clean(x)) for x in _MARKER_INSIDE.split(join_lines(parts))]
+        taken.update(range(i, j))
         i = j
-    return out
+    return out, taken
+
+
+def _notes(
+    lines: list[_Line], claimed: set[int], graphics: list[tuple[float, float]]
+) -> list[tuple[float, str]]:
+    """The unmarked note paragraphs under the drawing (MKC-655, decision 308), each with its
+    first line's top: lines below the drawing's lowest graphic and above the first `*n)`
+    line that no other rule took, a paragraph going on at a line's pitch."""
+    first_marked = next((x.top for x in lines if _FOOTNOTE.match(x.text)), math.inf)
+    drawing = [bottom for top, bottom in graphics if top < first_marked]
+    if not drawing:
+        return []
+    below = max(drawing)
+    out: list[tuple[float, str]] = []
+    parts: list[_Line] = []
+    for i, line in enumerate(lines):
+        if i in claimed or not below < line.top < first_marked:
+            if parts:
+                out.append((parts[0].top, join_lines(x.text for x in parts)))
+            parts = []
+            continue
+        if parts and not _follows(parts[-1], line):
+            out.append((parts[0].top, join_lines(x.text for x in parts)))
+            parts = []
+        parts.append(line)
+    if parts:
+        out.append((parts[0].top, join_lines(x.text for x in parts)))
+    return [(top, clean(text)) for top, text in out if clean(text)]
 
 
 def _follows(prev: _Line, line: _Line) -> bool:

@@ -171,7 +171,7 @@
       "description": "The meter type the operator prints for one power band.",
       "properties": {
         "band": {
-          "description": "the power band as printed, e.g. '<= 100 kW'",
+          "description": "the power band exactly as printed (an extract_tables row's bands), e.g. 'bis 30 kVA'; never a band the document does not print",
           "minLength": 1,
           "title": "Band",
           "type": "string"
