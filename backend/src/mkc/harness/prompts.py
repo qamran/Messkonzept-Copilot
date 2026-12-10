@@ -39,6 +39,23 @@ REPROMPT = (
 )
 """The one corrective re-prompt after a reply without a tool call (MKC-18, feature 22)."""
 
+BUDGET_NOTE_STEPS = 3
+"""The loop adds `step_budget_note` when this many steps or fewer are left (MKC-639)."""
+
+
+def step_budget_note(left: int) -> str:
+    """The harness note before one of the item's last steps (MKC-639, decision 299): a model
+    that keeps reading saves what it has instead of failing on the step limit."""
+    if left <= 1:
+        return (
+            "This is your last step, and only save_draft is offered: call save_draft now with "
+            "the complete draft. Leave out what the document does not state."
+        )
+    return (
+        f"{left} steps left for this item. If you have the facts, call save_draft now with the "
+        "complete draft; leave out what the document does not state."
+    )
+
 
 def task_message(task: dict[str, Any]) -> str:
     """The item task as data: it holds values taken from the document."""

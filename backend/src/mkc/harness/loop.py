@@ -59,10 +59,12 @@ from mkc.harness.limits import (
 )
 from mkc.harness.mode import SWITCHES, HarnessMode, Switches
 from mkc.harness.prompts import (
+    BUDGET_NOTE_STEPS,
     PROMPT_ID,
     REPROMPT,
     SYSTEM_PROMPT,
     TOOL_RESULT_CLOSE,
+    step_budget_note,
     task_message,
     wrap_tool_result,
 )
@@ -211,8 +213,12 @@ def run_item(
         if hit is not None:
             return ItemOutcome(item_id, ItemState.RUNNING, hit.value, step - 1, cost)
         scope = TraceScope(ctx.run_id, item_id, step)
+        # the last step offers only save_draft (MKC-639, decision 299)
+        budget = limits.max_steps_item > BUDGET_NOTE_STEPS  # a real budget; E5 runs 1 to 3
+        final_step = budget and step == limits.max_steps_item
+        offered = [s for s in specs if s.name == SAVE_TOOL] if final_step else []
         model_call: Callable[[], ModelReply] = partial(
-            client.chat_with_tools, ROLE, tuple(messages), specs, scope=scope,
+            client.chat_with_tools, ROLE, tuple(messages), offered or specs, scope=scope,
             prompt_version=system.version,
         )  # fmt: skip
         if faults is not None:
@@ -288,6 +294,9 @@ def run_item(
             Message(role="tool", content=r["content"], tool_call_id=r["tool_call_id"])
             for r in results
         ]
+        left = limits.max_steps_item - step
+        if limits.max_steps_item > BUDGET_NOTE_STEPS and 0 < left <= BUDGET_NOTE_STEPS:
+            messages.append(Message(role="user", content=step_budget_note(left)))
     return ctx.fail(None, StopReason.STEP_LIMIT, limits.max_steps_item, cost)
 
 
