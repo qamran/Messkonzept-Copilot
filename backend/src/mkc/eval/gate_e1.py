@@ -30,9 +30,10 @@ from sqlalchemy.orm import Session
 from mkc.db.models import Draft, Item
 from mkc.eval import e1
 from mkc.eval.metrics import FIELDS, Summary
+from mkc.eval.paths import eval_path
 from mkc.gold.split import concept_key, natural_order, operator_of
 
-SUBSET_FILE = Path(__file__).resolve().parents[4] / "eval" / "gate" / "subset.yaml"
+SUBSET_FILE = eval_path("gate", "subset.yaml")  # MKC-626: MKC_EVAL_DIR
 SUITE = "e1-berlin-test"
 
 Gold = Callable[[Sequence[str]], Mapping[str, Mapping[str, Any]]]

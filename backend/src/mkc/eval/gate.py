@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from mkc.eval.paths import eval_path
 from mkc.models.types import ModelError, ModelReply, ReplayMiss
 
 GATE_PATHS: Mapping[str, tuple[str, ...]] = {
@@ -50,7 +51,7 @@ GATE_SELF_PATHS: tuple[str, ...] = ("backend/src/mkc/eval/", "eval/gate/")
 LIVE_AREAS = frozenset({"prompts", "models"})
 """A change here changes the model requests, so the recorded replies miss."""
 
-BASELINE_FILE = Path(__file__).resolve().parents[4] / "eval" / "gate" / "baseline.json"
+BASELINE_FILE = eval_path("gate", "baseline.json")  # MKC-626: MKC_EVAL_DIR
 NEEDS_LIVE = "needs the live gate (MKC-365)"
 ACCEPTED_HEADING = re.compile(r"^#{1,6}\s+accepted changes\s*#*\s*$", re.IGNORECASE)
 HEADING = re.compile(r"^#{1,6}\s")

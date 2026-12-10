@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from mkc.api.auth import User, require_admin
 from mkc.config import Settings, get_settings
 from mkc.db.models import RunLog
+from mkc.eval.paths import eval_path
 from mkc.models.config import DEFAULT_MODELS_FILE, ModelsConfig, Price, load_models_config
 from mkc.models.prompt_catalog import BY_ID, CATALOG, ResolvedPrompt, prompt_ids
 from mkc.models.settings import (
@@ -50,6 +51,7 @@ JUDGED: dict[Role, tuple[Role, ...]] = {
     "rule_check": ("rule_draft",),  # decision 108
     "e7_judge": ("explain",),  # decision 154
     "e3_judge": (),  # decision 148: the explanation is a template (decision 111)
+    "e6_judge": ("extract_vision", "infer_lbs"),  # MKC-620: it grades their candidates
     "judge": (),
 }
 """Each judge role and the roles whose text it judges; a judge never shares a model family
@@ -58,8 +60,8 @@ with them (design section 10). `e3_judge` and `judge` judge no model role's text
 RUN_LOG_SUITES = frozenset({"e1", "e1-berlin-test", "e4", "e9"})
 """Suites whose spend comes from `run_log` (their harness runs): already in `runs_eur`."""
 
-REPORTS_DIR = Path(__file__).resolve().parents[4] / "eval" / "reports"
-CANDIDATES_FILE = Path(__file__).resolve().parents[4] / "eval" / "e6" / "candidates.yaml"
+REPORTS_DIR = eval_path("reports")  # MKC-626: MKC_EVAL_DIR, in the image too
+CANDIDATES_FILE = eval_path("e6", "candidates.yaml")
 NOT_RECORDED = "eval spend not recorded"
 
 

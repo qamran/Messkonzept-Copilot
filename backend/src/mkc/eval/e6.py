@@ -36,6 +36,7 @@ cost and latency per model and role. The candidates and the subset are kept in t
   reason (ruling A17).
 """
 
+import json
 import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -49,6 +50,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.db.models import Draft, Item, Run
 from mkc.eval import e1, e2
+from mkc.eval.paths import eval_path
 from mkc.extraction import infer
 from mkc.gold.split import concept_key
 from mkc.harness.start import ItemSpec
@@ -67,7 +69,7 @@ from mkc.models.types import (
     ToolSpec,
 )
 
-CANDIDATES_FILE = Path(__file__).resolve().parents[4] / "eval" / "e6" / "candidates.yaml"
+CANDIDATES_FILE = eval_path("e6", "candidates.yaml")  # MKC-626: MKC_EVAL_DIR
 
 E6_ROLES: tuple[Role, ...] = ("extract_vision", "infer_lbs")
 """The roles E6 compares: the ones the MKC-31 metrics (E1, E2) score."""
@@ -418,13 +420,42 @@ NOTES = (
 )
 
 
-def _accuracy(role: str, client: ModelClient, gold: Mapping[str, Any], extract: Extract) -> Any:
+def _accuracy(
+    role: str,
+    client: ModelClient,
+    gold: Mapping[str, Any],
+    extract: Extract,
+    outputs: dict[str, Any],
+) -> Any:
+    """The candidate's scores; what it produced per concept goes into `outputs` as it comes
+    (MKC-620.1: extraction, the draft per gold key; LBS, per E2 case, the masked facts and
+    each inferred code with its rationale), for the judge pass."""
     if role == "extract_vision":
         drafts = extract(client, list(gold))
+        outputs.update({k: _plain(body) for k, body in drafts.items()})
         return {"exact_match": e1.score_e1(gold, drafts).summary.exact_match}
-    result = e2.run_e2(e2.e2_cases(gold), e2.model_infer(client))
+    cases = e2.e2_cases(gold)
+    keys = {id(case.draft): case.key for case in cases}
+    model = e2.model_infer(client)
+
+    def infer_codes(draft: Any) -> list[str]:
+        found = model.answer(draft)
+        if found:
+            outputs[keys[id(draft)]] = {
+                "facts": draft.model_dump(mode="json"),
+                "codes": infer.as_json(found),
+            }
+        return [c.code for c in found]
+
+    result = e2.run_e2(cases, infer_codes)
     return {"top1": result.top1, "top2": result.top2, "recall": result.recall,
             "mean_set_size": result.mean_set_size}  # fmt: skip
+
+
+def _plain(body: Any) -> Any:
+    """A draft as plain JSON values (a model or a mapping)."""
+    dump = getattr(body, "model_dump", None)
+    return dump(mode="json") if callable(dump) else json.loads(json.dumps(body, default=str))
 
 
 def run_e6(
@@ -458,13 +489,14 @@ def run_e6(
             status: Status = "ran"
             accuracy: Any = None
             stopped: str | None = None
+            outputs: dict[str, Any] = {}
             if budget.stopped:
                 status = "max_eur"
             else:
                 guarded = _Guarded(make_client(own, [meter]), meter)
                 client = cast(ModelClient, guarded)
                 try:
-                    accuracy = _accuracy(role, client, gold, extract)
+                    accuracy = _accuracy(role, client, gold, extract, outputs)
                 except CapReached:
                     pass
                 except RunStopped as stop:
@@ -497,6 +529,7 @@ def run_e6(
                 "key": row_key, "role": role, "model": candidate.id, "status": status,
                 "accuracy": accuracy, "calls": meter.calls, "cost_eur": f"{meter.cost:.6f}",
                 "latency_ms": round(meter.latency_ms / meter.calls) if meter.calls else 0,
+                "outputs": outputs if status == "ran" else {},
             })  # fmt: skip
     not_run = [c["key"] for c in cases if c["status"] != "ran"]
     if max_eur is not None:

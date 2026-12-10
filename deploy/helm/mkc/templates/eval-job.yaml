@@ -1,0 +1,162 @@
+{{- /*
+  One eval run in the cluster (MKC-626, decision 296): `mkc eval <evalJob.args> --out
+  /tmp/reports` on the eval database (templates/eval-db.yaml), never on production. Off by
+  default and never part of the release: no Helm hook, so a deploy never starts paid calls;
+  the runbook ("Run an eval in production") renders it with `helm template --show-only` and
+  starts it with `kubectl create`. No retries (a rerun would pay twice), a deadline.
+  - An init container migrates the eval database (`alembic upgrade head`).
+  - DATABASE_URL comes only from the eval database's Secret. The main Secret is read key by
+    key (evalJob.secretKeys: the provider, Langfuse and Storage keys), never whole, so its
+    DATABASE_URL never reaches the pod. Only the seed run (evalJob.seedFromProduction) gets
+    production's URL, as MKC_GOLD_SOURCE_URL, and runs `mkc eval seed-gold`, which reads it.
+  - The root file system is read-only: reports go to /tmp/reports, blobs to an emptyDir.
+    After the command the pod stays up evalJob.keepAliveSeconds, so the report can be
+    copied out (`kubectl cp`); it exits with the command's exit code.
+*/ -}}
+{{- if .Values.evalJob.enabled }}
+{{- $job := .Values.evalJob }}
+{{- $main := include "mkc.secretName" . }}
+{{- $db := required "evalDatabase.secretName is required" .Values.evalDatabase.secretName }}
+{{- if eq $db $main }}
+{{- fail "evalDatabase.secretName must not be the main Secret (the production database)" }}
+{{- end }}
+{{- $name := required "evalJob.name is required (one Job per run)" $job.name }}
+{{- $mode := required "evalJob.modelMode is required (live or replay)" $job.modelMode }}
+{{- $args := list "seed-gold" }}
+{{- if not $job.seedFromProduction }}
+{{- if not $job.args }}
+{{- fail "evalJob.args is required: what follows `mkc eval`" }}
+{{- end }}
+{{- if or (has "--out" $job.args) (has "seed-gold" $job.args) }}
+{{- fail "evalJob.args: no --out (the Job sets /tmp/reports) and no seed-gold (use evalJob.seedFromProduction)" }}
+{{- end }}
+{{- $args = concat $job.args (list "--out" "/tmp/reports") }}
+{{- end }}
+{{- range $job.secretKeys }}
+{{- if or (eq . "DATABASE_URL") (eq . "MKC_DATABASE_URL") }}
+{{- fail "evalJob.secretKeys must not name DATABASE_URL (the production database)" }}
+{{- end }}
+{{- end }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "mkc.fullname" . }}-eval-{{ $name }}
+  labels:
+    {{- include "mkc.labels" . | nindent 4 }}
+    app.kubernetes.io/component: eval
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: {{ $job.activeDeadlineSeconds }}
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        {{- include "mkc.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: eval
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: migrate
+          image: {{ include "mkc.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["alembic", "upgrade", "head"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $db }}
+                  key: DATABASE_URL
+          resources:
+            {{- toYaml .Values.migrations.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: eval
+          image: {{ include "mkc.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - /bin/sh
+            - -c
+            - >-
+              mkc eval "$@"; code=$?;
+              echo "mkc-eval: exit $code; /tmp/reports stays $MKC_EVAL_KEEP_ALIVE s for kubectl cp";
+              ls -l /tmp/reports 2>/dev/null;
+              sleep "$MKC_EVAL_KEEP_ALIVE"; exit $code
+            - mkc-eval
+          args:
+            {{- range $args }}
+            - {{ . | quote }}
+            {{- end }}
+          envFrom:
+            # Non-secret settings only (the ConfigMap); the Secret is read key by key below.
+            - configMapRef:
+                name: {{ include "mkc.fullname" . }}-config
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $db }}
+                  key: DATABASE_URL
+            - name: MKC_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $db }}
+                  key: DATABASE_URL
+            - name: MKC_MODEL_MODE
+              value: {{ $mode | quote }}
+            - name: MKC_EVAL_KEEP_ALIVE
+              value: {{ $job.keepAliveSeconds | quote }}
+            - name: HOME
+              value: /tmp
+            {{- range $job.secretKeys }}
+            - name: {{ . }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $main }}
+                  key: {{ . }}
+                  optional: true
+            {{- end }}
+            {{- if $job.seedFromProduction }}
+            - name: MKC_GOLD_SOURCE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $main }}
+                  key: DATABASE_URL
+            {{- end }}
+          resources:
+            {{- toYaml $job.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            # Without the Storage keys a run caches PDFs next to the package
+            # (mkc.extraction.storage.LOCAL_CACHE_DIR), inside the read-only venv.
+            - name: blobs
+              mountPath: /app/.venv/lib/python3.12/.cache
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: {{ $job.tmpSizeLimit }}
+        - name: blobs
+          emptyDir:
+            sizeLimit: {{ $job.tmpSizeLimit }}
+{{- end }}

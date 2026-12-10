@@ -13,6 +13,8 @@ Role = Literal[
     "e3_judge",
     # MKC-52 (lane D): the judge of the E7 RAG evaluation's grounding metrics
     "e7_judge",
+    # MKC-620: the E6 judge (Claude Fable 5.2) of the candidates' extraction and LBS reasons
+    "e6_judge",
     # MKC-59 (lane D): the reranker of the hybrid retrieval's candidates (behind MKC_RAG_RERANK)
     "rerank",
 ]  # fmt: skip

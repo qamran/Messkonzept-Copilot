@@ -18,5 +18,6 @@ export const ROLE_NOTES: Record<string, string> = {
   rule_check: 'Checks the drafted rule conditions, with another model family than rule_draft.',
   e3_judge: "Judges the advisor's explanations in the E3 eval (faithfulness, completeness, honesty, clarity).",
   e7_judge: 'Judges the "why?" answers in the E7 eval: faithfulness, answer relevancy and context precision.',
+  e6_judge: "Grades the E6 candidates' drafts and LBS reasons, blind, beside the gold scores (Claude Fable 5.2).",
   rerank: 'Reorders the retrieved passages before an answer, when reranking is switched on.',
 }

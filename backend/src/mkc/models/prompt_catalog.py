@@ -143,6 +143,7 @@ CATALOG: tuple[PromptDefault, ...] = (
     _code("rule_check", "mkc.advisor.drafting",
           [(TASK, "CHECK_TASK", True), (RULES, "CHECK_RULES", False)], ["rule_check"]),
     _file("e3_judge", "mkc.eval.e3_judge", "PROMPT_VERSION", ["e3_judge"]),
+    _file("e6_judge", "mkc.eval.e6_judge", "PROMPT_VERSION", ["e6_judge"]),
     _file("e7_faithfulness", "mkc.eval.e7", "FAITHFULNESS_PROMPT", ["e7_judge"]),
     _file("e7_answer_relevancy", "mkc.eval.e7", "RELEVANCY_PROMPT", ["e7_judge"]),
     _file("e7_context_precision", "mkc.eval.e7", "CONTEXT_PROMPT", ["e7_judge"]),

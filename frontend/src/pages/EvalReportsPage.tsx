@@ -36,6 +36,7 @@ const ALWAYS: [string, string][] = [
 ]
 /** Listed only with a report (rulings F2, F7 and F-16-7). */
 const WHEN_PRESENT: [string, string][] = [
+  ['e6-judge', "Model comparison: the judge's grades"],
   ['e7', 'RAG retrieval and grounding'],
   ['e7_embed', 'Embedding comparison'],
   ['e8', 'Decision layer'],
@@ -74,7 +75,41 @@ function flatMetrics(value: unknown): Record<string, unknown> {
  * E3's metrics per operator, E6's cases as rows, the other suites' scalar metrics (decision 266);
  * MKC-616: each with what it measures, its trend against `previous` and its verdict.
  */
+/** MKC-620: a judge case's `gold` or `judge` object as text: `grades correct 20, partly 3; share_correct 0.83`. */
+function summary(value: unknown): string {
+  if (!isObject(value)) return value === null || value === undefined ? 'n/a' : String(value)
+  return Object.entries(value)
+    .map(([name, v]) =>
+      isObject(v)
+        ? `${name} ${Object.entries(v).map(([k, w]) => `${k} ${String(w)}`).join(', ')}`
+        : `${name} ${v === null ? 'n/a' : String(v)}`,
+    )
+    .join('; ')
+}
+
 function Metrics({ report, previous }: { report: EvalReport; previous?: EvalReport }) {
+  if (report.suite === 'e6-judge') {
+    const cases = Array.isArray(report.cases) ? report.cases.filter(isObject) : []
+    if (cases.length === 0) return <span>none</span>
+    return (
+      <ul className="space-y-1">
+        {cases.map((c) => (
+          <li key={String(c.key)} className="flex flex-wrap gap-x-4">
+            <code>{String(c.key)}</code>{' '}
+            <span>
+              <span className="text-muted-foreground">status</span> {String(c.status)}
+            </span>{' '}
+            <span>
+              <span className="text-muted-foreground">gold</span> {summary(c.gold)}
+            </span>{' '}
+            <span>
+              <span className="text-muted-foreground">judge</span> {summary(c.judge)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    )
+  }
   if (report.suite === 'e6') {
     const rows = caseRows(report)
     if (rows.length === 0) return <span>none</span>
@@ -305,7 +340,7 @@ function ReportReading({ report }: { report: EvalReport }) {
 /** The big id of a suite: "E1", "Gate"; a suite without a number (`e7_embed`) has none. */
 function code(suite: string): string | null {
   if (suite === 'gate') return 'Gate'
-  return /^e\d+$/.test(suite) ? suite.toUpperCase() : null
+  return /^e\d+(-judge)?$/.test(suite) ? suite.toUpperCase() : null
 }
 
 /** The suite list's filter (canvas B). */

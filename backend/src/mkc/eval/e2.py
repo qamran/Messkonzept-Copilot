@@ -166,6 +166,10 @@ class ModelInfer:
         return self._recording.spend
 
     def __call__(self, draft: MesskonzeptDraft) -> list[str]:
+        return [c.code for c in self.answer(draft)]
+
+    def answer(self, draft: MesskonzeptDraft) -> list[infer.LbsCandidate]:
+        """The inferred codes with their rationales (MKC-620.1: E6 keeps them for the judge)."""
         if validate.wiring(draft)[0]:
             return []
         fitting = [s for s in load_lbs() if validate.fitting(draft, s)]
@@ -173,7 +177,7 @@ class ModelInfer:
             return []
         client = cast(ModelClient, self._recording)
         candidates, _ = infer.infer_lbs(client, draft, fitting, scope=None, charge=lambda _: None)
-        return [c.code for c in candidates]
+        return list(candidates)
 
 
 def model_infer(client: ModelClient) -> ModelInfer:

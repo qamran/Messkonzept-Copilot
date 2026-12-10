@@ -914,6 +914,10 @@ def eval_e6(
     allow_existing_runs: Annotated[
         bool, typer.Option("--allow-existing-runs", help="Run on a database that holds runs.")
     ] = False,
+    operator: Annotated[
+        str | None,
+        typer.Option("--operator", help="Instead of --items: fetch and segment its catalogue."),
+    ] = None,
 ) -> None:
     """E6, model comparison (MKC-34): each candidate of the file runs its role on the file's
     dev keys (extract_vision: a harness run on the --items items of those keys, scored by E1;
@@ -952,13 +956,28 @@ def eval_e6(
         raise _fail(f"models: {error}", 2) from error
     sessions = _sessions()
     specs: list[ItemSpec] = []
+    if items is not None and operator is not None:
+        raise _fail("give --items or --operator, not both", 2)
     if "extract_vision" in found.roles:
-        if items is None:
-            raise _fail("extract_vision candidates need --items (the items of the keys)", 2)
-        specs = [s for s in _read_items(items) if e6.item_key(s) in set(found.keys)]
+        if items is None and operator is None:
+            raise _fail(
+                "extract_vision candidates need --items (the items of the keys) or --operator", 2
+            )
+        if operator is not None:  # MKC-626.1: fetched and segmented here, no model call
+            from mkc.harness import start as harness_start
+
+            try:
+                offered = harness_start.operator_specs(settings, sessions, make_documents, operator)
+            except harness_start.RunOperationError as error:
+                raise _fail(f"operator {operator}: {error}", 1) from error
+            source = f"operator {operator}"
+        else:
+            assert items is not None
+            offered, source = _read_items(items), f"items file {items}"
+        specs = [s for s in offered if e6.item_key(s) in set(found.keys)]
         missing = sorted(set(found.keys) - {e6.item_key(s) for s in specs})
         if missing:
-            raise _fail(f"items file {items} has no item for {', '.join(missing)}", 2)
+            raise _fail(f"{source} has no item for {', '.join(missing)}", 2)
         with sessions() as session:
             held = session.scalar(select(func.count()).select_from(Run)) or 0
         if held and not allow_existing_runs:
@@ -1014,6 +1033,200 @@ def eval_e6(
     if report["not_run"]:
         typer.echo("not run: " + ", ".join(report["not_run"]), err=True)
         raise typer.Exit(1)
+
+
+@eval_app.command("e6-judge")
+def eval_e6_judge(
+    reports: Annotated[
+        list[Path], typer.Option("--report", help="An E6 report (JSON); repeat per run.")
+    ],
+    out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+    max_eur: Annotated[
+        float | None, typer.Option("--max-eur", help="Make no judge call that could pass this.")
+    ] = None,
+    labels: Annotated[
+        Path | None, typer.Option("--labels", help="The user's filled calibration form.")
+    ] = None,
+) -> None:
+    """E6's judge (MKC-620): Claude Fable 5.2 (role `e6_judge`) grades every candidate's
+    output in the E6 reports, blind, one call per concept and role, beside the gold scores;
+    writes `<stamp>-e6-judge`. The source text is the gold's page of the operator's latest
+    fetched PDF. The model client follows MKC_MODEL_MODE; `--max-eur` is required."""
+    import json
+
+    from mkc.db.models import SourceDocument
+    from mkc.eval import e6_judge
+    from mkc.eval.runner import verified_gold
+    from mkc.models import providers
+    from mkc.models.config import DEFAULT_MODELS_FILE, load_models_config
+    from mkc.models.replay import ReplayStore
+    from mkc.models.types import ModelConfigError
+
+    if max_eur is None or max_eur <= 0:
+        raise _fail("give --max-eur above 0 (the judge's calls are paid)", 2)
+    try:
+        loaded = [json.loads(p.read_text(encoding="utf-8")) for p in reports]
+    except (OSError, ValueError) as error:
+        raise _fail(f"report: {error}", 2) from error
+    settings = get_settings()
+    sessions = _sessions()
+    keys = {str(k) for r in loaded for c in r.get("cases") or [] for k in c.get("outputs") or {}}
+    with sessions() as session:
+        gold = {k: v for k, v in verified_gold(session, "dev").items() if k in keys}
+    store = storage_from_settings(settings) or FileBlobStore(LOCAL_CACHE_DIR)
+
+    def latest(operator_id: str) -> str | None:
+        with sessions() as session:
+            return session.scalars(
+                select(SourceDocument.sha256)
+                .where(SourceDocument.operator_id == operator_id)
+                .order_by(SourceDocument.edition.desc())
+            ).first()
+
+    pdf_of = e6_judge.pdf_reader(store.get, latest)
+
+    try:
+        config = load_models_config(Path(settings.models_file or DEFAULT_MODELS_FILE))
+        store_dir = None
+        if settings.model_mode != "live":
+            if not settings.model_replay_dir:
+                raise ModelConfigError(f"mode {settings.model_mode!r} needs MKC_MODEL_REPLAY_DIR")
+            store_dir = ReplayStore(Path(settings.model_replay_dir))
+        client = ModelClient(
+            config, providers.make_factory(settings), mode=settings.model_mode, store=store_dir,
+            classify=providers.classify_error,
+        )  # fmt: skip
+        report = e6_judge.run_judge(
+            loaded, client, sources=e6_judge.page_sources(gold, pdf_of), gold=gold,
+            max_eur=max_eur, images=e6_judge.page_images(gold, pdf_of),
+        )  # fmt: skip
+    except ModelConfigError as error:
+        raise _fail(f"setup error, no report: {type(error).__name__}: {error}", 1) from error
+    except ValueError as error:
+        raise _fail(str(error), 2) from error
+    form: dict[str, Any] = {}
+    if labels is not None:
+        try:
+            form = yaml.safe_load(labels.read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError) as error:
+            raise _fail(f"labels {labels}: {error}", 2) from error
+    report["calibration"] = e6_judge.agreement(form, report)
+    json_path, md_path = write_report(report, out, now=datetime.now())
+    typer.echo(f"e6-judge: {json_path} and {md_path} (spend EUR {report['spend_eur']})")
+
+
+@eval_app.command("e6-calibration")
+def eval_e6_calibration(
+    reports: Annotated[
+        list[Path] | None, typer.Option("--report", help="An E6 report (JSON); repeat per run.")
+    ] = None,
+    out: Annotated[Path | None, typer.Option("--out", help="The form to write (YAML).")] = None,
+    per_concept: Annotated[int, typer.Option("--per-concept", help="Reasons per concept.")] = 2,
+    labels: Annotated[
+        Path | None, typer.Option("--labels", help="A filled form, to score.")
+    ] = None,
+    judge_report: Annotated[
+        Path | None, typer.Option("--judge-report", help="The e6-judge report to score against.")
+    ] = None,
+) -> None:
+    """The user's blind LBS calibration (MKC-620). With `--report` and `--out`: write the form
+    (reasons from the E6 reports, no model, no grade; fill in each `verdict`). With `--labels`
+    and `--judge-report`: score the filled form against the judge report and write the
+    agreement into it (`calibration`, its Markdown too); no model call."""
+    import json
+
+    from mkc.eval import e6_judge
+    from mkc.eval.report import markdown
+
+    if labels is not None or judge_report is not None:
+        if labels is None or judge_report is None:
+            raise _fail("give --labels and --judge-report together", 2)
+        try:
+            form = yaml.safe_load(labels.read_text(encoding="utf-8")) or {}
+            judged = json.loads(judge_report.read_text(encoding="utf-8"))
+        except (OSError, ValueError, yaml.YAMLError) as error:
+            raise _fail(f"input: {error}", 2) from error
+        judged["calibration"] = found = e6_judge.agreement(form, judged)
+        judge_report.write_text(json.dumps(judged, indent=2, ensure_ascii=False), encoding="utf-8")
+        md = judge_report.with_suffix(".md")
+        if md.is_file():
+            md.write_text(markdown(judged, now=datetime.now()), encoding="utf-8")
+        if found["status"] == "pending":
+            typer.echo("e6-calibration: pending (no item labelled)")
+        else:
+            typer.echo(f"e6-calibration: the judge agrees on {found['agreed']} of "
+                       f"{found['labelled']} labelled reasons")  # fmt: skip
+        return
+    if not reports or out is None:
+        raise _fail("give --report and --out (write the form), or --labels and --judge-report", 2)
+    try:
+        loaded = [json.loads(p.read_text(encoding="utf-8")) for p in reports]
+    except (OSError, ValueError) as error:
+        raise _fail(f"report: {error}", 2) from error
+    form = e6_judge.calibration_form(loaded, per_concept=per_concept)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(yaml.safe_dump(form, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    typer.echo(f"e6-calibration: {len(form['items'])} items in {out}")
+
+
+@eval_app.command("chain")
+def eval_chain(
+    steps: Annotated[
+        list[str],
+        typer.Option("--step", help='One `mkc eval` command as a JSON list, e.g. ["e6", "--x"].'),
+    ],
+    out: Annotated[
+        str | None, typer.Option("--out", help="The report folder of each step that names none.")
+    ] = None,
+) -> None:
+    """Run several `mkc eval` commands in one process, in order (MKC-626.1: one eval Job for
+    E6 per provider and its judge, whose reports live in the pod's /tmp). An argument with `*`
+    expands to every match, sorted, the option before it repeated per match. A failed step is
+    logged and the next one runs; the exit code is the highest of the steps'."""
+    import glob
+    import json
+
+    import click
+
+    parsed: list[list[str]] = []
+    for raw in steps:
+        try:
+            step = json.loads(raw)
+        except ValueError as error:
+            raise _fail(f"step {raw!r}: not JSON ({error})", 2) from error
+        if not isinstance(step, list) or not step or not all(isinstance(a, str) for a in step):
+            raise _fail(f"step {raw!r}: give a JSON list of strings", 2)
+        parsed.append(step)
+    worst = 0
+    for n, step in enumerate(parsed, start=1):
+        args: list[str] = []
+        for arg in step:
+            if "*" not in arg:
+                args.append(arg)
+                continue
+            option = args.pop() if args and args[-1].startswith("--") else None
+            for match in sorted(glob.glob(arg)):
+                args += [option, match] if option else [match]
+        if out is not None and "--out" not in args and args[0] != "e6-calibration":
+            args += ["--out", out]  # the eval Job's report folder (`--out` of a form: a file)
+        typer.echo(f"chain: step {n}: mkc eval {' '.join(args)}")
+        try:
+            # without standalone mode Click returns an Exit's code instead of raising it
+            returned = eval_app(args, standalone_mode=False)
+            code = returned if isinstance(returned, int) else 0
+        except typer.Exit as stop:
+            code = stop.exit_code
+        except SystemExit as stop:
+            code = stop.code if isinstance(stop.code, int) else 1
+        except click.ClickException as error:
+            error.show()
+            code = error.exit_code
+        except Exception as error:  # one crashed step must not stop the rest
+            typer.echo(f"chain: step {n}: {type(error).__name__}: {error}", err=True)
+            code = 1
+        typer.echo(f"chain: step {n}: exit {code}")
+        worst = max(worst, code)
+    raise typer.Exit(worst)
 
 
 # --- MKC-35: `mkc eval gate` (lane H) -----------------------------------------------------
@@ -1162,3 +1375,48 @@ def _eval_e7_embed(loaded: "QuestionSet", split: str, out: Path) -> None:
     report = e7_embed.e7_embed_report(result)
     json_path, md_path = write_report(report, out, now=datetime.now())
     typer.echo(f"e7 embedding comparison on {split}: {json_path} and {md_path}")
+
+
+# --- MKC-626: `mkc eval seed-gold` (the eval database in the cluster) ----------------------
+
+
+def _db_identity(url: str) -> tuple[str | None, int, str | None]:
+    """Host, port and database of a URL: the same database whatever its driver or password."""
+    from sqlalchemy.engine import make_url
+
+    parsed = make_url(url)
+    return (parsed.host, parsed.port or 5432, parsed.database)
+
+
+@eval_app.command("seed-gold")
+def eval_seed_gold(
+    source_env: Annotated[
+        str, typer.Option("--source-env", help="The variable holding the source database URL.")
+    ] = "MKC_GOLD_SOURCE_URL",
+) -> None:
+    """Copy the verified, not blind concept gold of the source database into DATABASE_URL
+    (the eval database, MKC-626): idempotent by key, the source only read. The source URL
+    comes from an environment variable, never argv. Exit 2 (nothing stored) when the
+    variable is unset, names DATABASE_URL's own database, or a payload is not facts only."""
+    import os
+
+    from sqlalchemy import create_engine
+
+    from mkc.eval.seed import SeedError, seed_gold
+
+    source_url = os.environ.get(source_env, "")
+    if not source_url:
+        raise _fail(f"{source_env} is not set: it names the database to copy the gold from", 2)
+    if _db_identity(source_url) == _db_identity(get_settings().database_url):
+        raise _fail("the source is the eval database itself (DATABASE_URL): nothing to copy", 2)
+    source = create_engine(Settings(DATABASE_URL=source_url).database_url)
+    try:
+        with sessionmaker(source)() as read, _sessions().begin() as write:
+            result = seed_gold(read, write)
+    except SeedError as error:
+        raise _fail("seed refused, nothing stored: " + "; ".join(error.problems), 2) from error
+    finally:
+        source.dispose()
+    total = result.added + result.updated
+    typer.echo(f"{total} verified gold items seeded ({result.added} added, "
+               f"{result.updated} updated)")  # fmt: skip

@@ -46,6 +46,7 @@ def test_roles_match_the_ticket() -> None:
         "e3_judge",  # MKC-39, coordinator ruling 1 of 03.12.2026 (lane B)
         "e7_judge",  # MKC-52, coordinator ruling 2 (lane D)
         "rerank",  # MKC-59, lane brief ruling D2 (lane D)
+        "e6_judge",  # MKC-620, the user (09.12.2026)
     }  # fmt: skip
     assert set(ROLES) == set(get_args(Role))
     assert set(PROVIDERS) == {"openrouter", "gemini", "anthropic", "meta"}
@@ -129,8 +130,13 @@ def test_packaged_default_loads_and_is_package_data() -> None:
     config = load_models_config(DEFAULT_MODELS_FILE)
     assert isinstance(config, ModelsConfig)
     assert config.timeout_seconds <= 180
-    # OpenRouter is the default route for every role (AGENTS.md, model rules).
-    assert {config.roles[role].provider for role in ROLES} == {"openrouter"}
+    # OpenRouter is the default route for every role (AGENTS.md, model rules); the one named
+    # exception is the E6 judge, Fable 5.2 on the Claude API (MKC-620, the user, 09.12.2026).
+    direct = {"e6_judge": "anthropic"}
+    assert {r: config.roles[r].provider for r in ROLES if r not in direct} == {
+        r: "openrouter" for r in ROLES if r not in direct
+    }
+    assert {r: config.roles[r].provider for r in direct} == direct
 
 
 def test_settings_default_to_replay_and_packaged_file(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1,26 +1,33 @@
-# E6, model comparison (MKC-34, feature 49, decisions 216 to 218): the fixed subset and the
-# candidate models per role. `mkc eval e6` runs each candidate once on its role; the choice of a
-# model per role, the live run and its spend are MKC-365's.
+# E6, model comparison (MKC-34, feature 49, decisions 216 to 218; candidates of MKC-620, the
+# user, 09.12.2026): the fixed subset and the candidate models per role. `mkc eval e6` runs each
+# candidate once on its role; `mkc eval e6-judge` then grades the outputs (Claude Fable 5.2,
+# blind). The choice of a model per role is MKC-365's.
+#
+# This file is the full list (the Models page reads it). The runs use the per-provider files
+# `candidates-openrouter.yaml`, `candidates-meta.yaml` and `candidates-gemini.yaml` (the same
+# entries, split by provider), each with its own `--max-eur` (the user's budgets).
 #
 # Subset: the five pinned Berlin dev concepts of backend/data/gold_split.yaml (tune on dev,
 # decision 75). Roles: the two the E1/E2 metrics score.
 #
-# Prices are USD per million tokens, carried here so the run does not depend on models.yaml
-# (lane D's this wave). Sources, all read on 06.12.2026:
+# Prices are USD per million tokens. Sources:
 # - openrouter: OpenRouter GET /api/v1/endpoints/zdr (zero-data-retention endpoints only), the
 #   highest price where a model has several endpoints, so the recorded cost is an upper bound
-#   (the rule of models.yaml).
-# - gemini: 0, a free-tier key (allowed for public PDFs only: the Berlin PDF is public).
-# - anthropic: the OpenRouter ZDR price of the same model (as in models.yaml).
-# - meta: Muse Spark 1.3 standard tier, as in models.yaml (Vercel AI Gateway listing, 26.11.2026),
-#   which OpenRouter's ZDR list confirms for meta/muse-spark-1.3.
-# - typesafe/jev-router: OpenRouter lists its price as -1 (set per request) and does not list
-#   the models it routes to, so it gets the highest input and the highest output price among
-#   the other candidates in this file (ruling A8): an upper bound only while the router stays
-#   within them. It is not on that zero-data-retention list: MKC-365 decides, and a live call
-#   may be refused (ruling A15).
+#   (the rule of models.yaml). Read 06.12.2026; GPT-6 Luna and Sol read 10.12.2026.
+# - gemini: 0, a free-tier key (allowed for public PDFs only: the Berlin PDF is public). Runs
+#   alone and throttled (its daily limit).
+# - meta: Meta's API (api.meta.ai). Muse Spark 1.3 as in models.yaml; Muse Wonder 1.0 at the
+#   price of OpenRouter's ZDR list for meta/muse-wonder (4.0 / 20.0, read 10.12.2026), which the
+#   overnight run of 08.12.2026 also used (third-party trackers; Meta's own page not found).
 #
-# Never a `-contributor` model (it may train on prompts and completions).
+# Image input (extract_vision sends page images): every extract_vision candidate lists `image`
+# in `architecture.input_modalities` of OpenRouter GET /api/v1/models (read 10.12.2026); Gemini
+# 3.5 Flash-Lite and Muse take images by their own APIs (used in earlier runs). GPT-6 Sol takes
+# images too, but runs in infer_lbs only (the user's choice).
+#
+# Out (MKC-620): every Claude model (the E6 judge is Claude Fable 5.2: a judge never grades its
+# own family) and typesafe/jev-router (no listed price, not on the ZDR list). Never a
+# `-contributor` model (it may train on prompts and completions).
 
 split: dev
 keys:
@@ -39,17 +46,17 @@ roles:
       model: meta-llama/llama-4-maverick
       price: {input: 0.35, output: 1.0, source: "OpenRouter ZDR list 06.12.2026"}
     - provider: openrouter
-      model: anthropic/claude-sonnet-5.5
-      price: {input: 2.0, output: 10.0, source: "OpenRouter ZDR list 06.12.2026"}
+      model: openai/gpt-6-luna
+      price: {input: 0.2, output: 1.0, source: "OpenRouter ZDR list 10.12.2026"}
     - provider: gemini
       model: gemini-3.5-flash-lite
       price: {input: 0, output: 0, source: "Gemini API free tier"}
     - provider: meta
       model: muse-spark-1.3
       price: {input: 1.25, output: 4.25, source: "models.yaml (Vercel AI Gateway, 26.11.2026); OpenRouter ZDR list 06.12.2026"}
-    - provider: openrouter
-      model: typesafe/jev-router
-      price: {input: 2.0, output: 10.0, source: "upper bound: the highest candidate price in this file (OpenRouter lists -1)"}
+    - provider: meta
+      model: muse-wonder-1.0
+      price: {input: 4.0, output: 20.0, source: "OpenRouter ZDR list 10.12.2026 (meta/muse-wonder)"}
   infer_lbs:
     - provider: openrouter  # today's infer_lbs model (models.yaml)
       model: google/gemini-3.8-flash
@@ -57,12 +64,15 @@ roles:
     - provider: openrouter  # open-weight Llama 4
       model: meta-llama/llama-4-scout
       price: {input: 0.15, output: 0.45, source: "OpenRouter ZDR list 06.12.2026"}
-    - provider: anthropic
-      model: claude-haiku-5-5
-      price: {input: 0.1, output: 0.5, source: "OpenRouter ZDR price of anthropic/claude-haiku-5.5, 06.12.2026"}
+    - provider: openrouter
+      model: openai/gpt-6-luna
+      price: {input: 0.2, output: 1.0, source: "OpenRouter ZDR list 10.12.2026"}
+    - provider: openrouter
+      model: openai/gpt-6-sol
+      price: {input: 4.0, output: 20.0, source: "OpenRouter ZDR list 10.12.2026"}
     - provider: meta
       model: muse-spark-1.3
       price: {input: 1.25, output: 4.25, source: "models.yaml (Vercel AI Gateway, 26.11.2026); OpenRouter ZDR list 06.12.2026"}
-    - provider: openrouter
-      model: typesafe/jev-router
-      price: {input: 2.0, output: 10.0, source: "upper bound: the highest candidate price in this file (OpenRouter lists -1)"}
+    - provider: meta
+      model: muse-wonder-1.0
+      price: {input: 4.0, output: 20.0, source: "OpenRouter ZDR list 10.12.2026 (meta/muse-wonder)"}

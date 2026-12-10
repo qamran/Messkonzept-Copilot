@@ -54,9 +54,10 @@ def test_the_committed_candidates_span_the_named_providers() -> None:
     ids = {c.id for c in cands}
     assert any(c.provider == "openrouter" and "llama-4" in c.model for c in cands), ids
     assert any(c.provider == "gemini" for c in cands), ids
-    assert any(c.provider == "anthropic" or c.model.startswith("anthropic/") for c in cands), ids
+    # MKC-620 (the user, 09.12.2026): no Claude model (the judge's family), no jev-router.
+    assert not any(c.provider == "anthropic" or c.model.startswith("anthropic/") for c in cands)
     assert any(c.provider == "meta" for c in cands), ids
-    assert "openrouter:typesafe/jev-router" in ids
+    assert "openrouter:typesafe/jev-router" not in ids
 
 
 def test_the_committed_candidates_are_priced_and_never_contributor_models() -> None:

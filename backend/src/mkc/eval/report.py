@@ -37,7 +37,9 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-REPORTS_DIR = Path(__file__).resolve().parents[4] / "eval" / "reports"
+from mkc.eval.paths import eval_path
+
+REPORTS_DIR = eval_path("reports")  # MKC-626: MKC_EVAL_DIR, in the image too
 
 STALE_TEMP_SECONDS = 60 * 60
 """A temporary of the suite older than this is a hard kill's leftover (decision 259): no
@@ -248,7 +250,8 @@ def markdown(report: Mapping[str, Any], *, now: datetime) -> str:
     if not cases:
         lines.append("No cases.")
     else:
-        columns = [k for k in cases[0] if k != "key"]
+        # MKC-620.1: an E6 case's `outputs` (whole drafts) stay in the JSON only.
+        columns = [k for k in cases[0] if k not in ("key", "outputs")]
         lines.append("| Key | " + " | ".join(columns) + " |")
         lines.append("| --- |" + " --- |" * len(columns))
         for case in cases:

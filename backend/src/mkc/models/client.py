@@ -305,6 +305,7 @@ class ModelClient:
     ) -> ModelReply:
         target = self.role(role)
         model_id = target.model_id
+        options = self._options(role, target)
 
         def trace(mode: ModelMode, ms: int, usage: Usage | None, error: str | None) -> None:
             self._trace(
@@ -323,6 +324,7 @@ class ModelClient:
             tools=tools,
             schema=schema,
             output_method=output_method,
+            options=options,
         )
         start = time.perf_counter()
         try:
@@ -331,6 +333,8 @@ class ModelClient:
                 trace("replay", 0, reply.usage, None)
                 return reply
             chat_model = self._factory(target.provider, target.model, self._config.timeout_seconds)
+            if options:
+                chat_model = _with_options(chat_model, options)
             output = prepare(chat_model).invoke(lc_messages)
             raw, parsed = _split(output, method)
             latency_ms = round((time.perf_counter() - start) * 1000)
@@ -346,6 +350,14 @@ class ModelClient:
             raise
         trace(self._mode, latency_ms, reply.usage, None)
         return reply
+
+    def _options(self, role: Role, target: ResolvedRole) -> dict[str, object] | None:
+        """The file role's effort and output limit (MKC-620.2), only while the role runs the
+        file's model: a model changed on the Models page carries none."""
+        file_role = self._config.roles[role]
+        if (file_role.provider, file_role.model) != (target.provider, target.model):
+            return None
+        return file_role.options()
 
     def _reply(
         self,
@@ -387,6 +399,24 @@ class ModelClient:
                 tracer(trace)
             except Exception:
                 log.exception("trace hook failed for %s %s", trace.role, trace.method)
+
+
+def _with_options(chat_model: BaseChatModel, options: dict[str, object]) -> BaseChatModel:
+    """A copy of `chat_model` with the role's options (MKC-620.2): `effort` as
+    `output_config.effort`, `max_output_tokens` as `max_tokens`. A model without those fields
+    is a `ModelConfigError`: an option is never dropped silently."""
+    fields = type(chat_model).model_fields
+    update: dict[str, Any] = {}
+    if "effort" in options:
+        if "output_config" not in fields:
+            raise ModelConfigError(f"{type(chat_model).__name__} takes no effort setting")
+        current = getattr(chat_model, "output_config", None) or {}
+        update["output_config"] = {**current, "effort": options["effort"]}
+    if "max_output_tokens" in options:
+        if "max_tokens" not in fields:
+            raise ModelConfigError(f"{type(chat_model).__name__} takes no output limit")
+        update["max_tokens"] = options["max_output_tokens"]
+    return chat_model.model_copy(update=update)
 
 
 def _app_sessions() -> Session:

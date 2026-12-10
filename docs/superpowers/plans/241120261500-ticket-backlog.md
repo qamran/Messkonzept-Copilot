@@ -38,7 +38,7 @@ These apply to every ticket.
 - **Models:** all calls go through `ModelClient` (or `DecisionClient` for decisions, `EmbeddingClient` for embeddings). OpenRouter is the default, with zero-data-retention routing. Gemini free tier only for public or synthetic input.
 - **The model never gets side-effect tools.** Run-level operations (`fetch_document`, `segment_document`, `enqueue_approval`, `commit_record`) are harness code.
 - **Docs stay current:** a ticket that changes a decision updates the design doc's decision log, the matching ADR (or a new one, file prefix `ddMMyyyyHHmm-`) and `docs/241120261430-project-status.md` in the same PR.
-- **Budgets:** LLM €20–30 in total; the user's verification time 10–12 h in total. Every evaluation ticket records its spend in the status doc.
+- **Budgets:** LLM spend per provider (decision 295, replacing €20–30 in total): OpenRouter USD 20 (hard), Meta USD 50, Claude API USD 10 (the E6 judge only), Gemini free tier; the user's verification time 10–12 h in total. Every evaluation ticket records its spend in the status doc.
 - **No Streamlit, no LangGraph** in the build (LangGraph only in optional MKC-55).
 
 ## Review Focus
@@ -88,6 +88,8 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 **Between waves 16 and 17 (08.12.2026):** MKC-595 (the coordinator, decision 286): the user's feedback after a local test; the frontend moves to UI direction B, "Control room", with a light/dark switch. Sub-issues MKC-595.1 to 595.15 (#596 to #610): the frontend, plus the "Models and prompts" page (MKC-595.14, decision 287, backend and migration `0022`) and the "Operators and sources" page (MKC-595.15, decision 288); no model call. Plan: `docs/superpowers/plans/081220261410-mkc-595-ui-direction-b.md`.
 
 **After MKC-595 (09.12.2026), one release (decision 294):** the user's feedback from the local browser check, built on one branch chain and shipped as one PR: MKC-612 (the Models and prompts page in tabs, decision 289), MKC-615 (the public showcase page `/about`, decision 290), MKC-616 (the eval reports and eval sets pages say what a result means, decision 291), MKC-617 (the review queue: the stored and the operator's PDF, view hints, no re-parse per draft, stored decision checks, decision 293) and MKC-618 (the run trace per concept, with each step's content for admins, decision 292).
+
+**After MKC-618 (10.12.2026), one release (decision 294):** MKC-621 (stored decision checks key on the resolved decide model, prompt and bands; decision 293 corrected), MKC-620 (Claude Fable 5.2 as E6's blind LLM judge, the new candidates, budgets per provider and the user's calibration form; decision 295) and MKC-626 (evals run in production as a Job on an eval database, with `e6 --operator` and `mkc eval chain`; decision 296). Then MKC-365 runs live in production: E6 with the judge, the Berlin production run with E6's choice, E1 to E9.
 
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 

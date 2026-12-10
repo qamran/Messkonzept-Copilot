@@ -1,9 +1,10 @@
 """MKC-617 (the user, 09.12.2026: build it in this release): the review queue computes each
 draft's priority and injection check once and stores it (table `decision_check`, decision
 293), so loading the queue again makes no model call. A stored check is keyed by its exact
-input (the draft and the region's text), the decision backend and the `decide` role's
-current model setting: an edited draft or a new `decide` model is checked again. A check
-that failed (a `ModelError`) is not stored, so the next load tries it again.
+input (the draft and the region's text) and what answers it (MKC-621: the decision backend,
+the resolved `decide` model, prompt and bands, and the questions; see
+`test_review_decision_key.py`): an edited draft or a new `decide` model is checked again.
+A check that failed (a `ModelError`) is not stored, so the next load tries it again.
 """
 
 from types import SimpleNamespace
