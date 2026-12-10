@@ -1,18 +1,18 @@
 # Lane V: extractor faults of Berlin run 3 (MKC-655)
 
-**Last updated:** 10.12.2026, 23:06
+**Last updated:** 10.12.2026, 23:17
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git, decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-655` (#655, the extractor: note under the diagram, printed band labels, no duplicate meters)
 - **Branch and worktree:** `mkc-655-extractor-faults` in `mkc-lanes/lane-v`, cut from `main` `9578a7d`
 - **Owns:** `backend/src/mkc/extraction/` (prompts and post-processing for the three faults), the new tests `backend/tests/extraction/test_mkc655_*.py`, this file
-- **Decision numbers:** the lane's block from the coordinator (a decision row only if the prompt contract changes)
+- **Decision numbers:** 307–309 (coordinator; 307 band warning, 308 the model-facing contract, 309 repeated meters)
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
 
-- `MKC-655` (`#655`): the test agent wrote the red acceptance tests, one file per fault (below). Next: the development agent builds against the pinned interfaces.
+- `MKC-655` (`#655`): the development agent builds against the pinned interfaces. Done: fault 3 (repeated meters). Next: fault 2 (bands), fault 1 (the note), docs, PR.
 
 ### Red tests and pinned interfaces
 
@@ -42,6 +42,8 @@ Notes for the development agent:
 1. The development agent builds the three fixes test-first against the pinned interfaces, updates this file, then the gate, the docs-fresh pass and the PR.
 
 ## Recent log
+
+- **10.12.2026 23:17** Development agent: fault 3 green (`MesskonzeptDraft` drops exact repeats; `repeated_label_errors` in `validate_draft`); `band_warnings` added to `validate.py`, not yet run by `validate_draft`. `tests/extraction` and `tests/review`: 5 failed (the open faults 1 and 2), 750 passed, 4 skipped.
 
 - **10.12.2026 23:06** Test agent: fault 2 pin narrowed to a warning (`band_warnings`, only when the concept has meter-tech rows; other operators' saved drafts carry kW and A bands), with a real meter-tech table in the `validate_draft` test; fault 1 fixture gets a label of several words inside the frame. All three files: 13 failed, 2 passed.
 - **10.12.2026 23:02** Test agent: fault 3 red tests committed (`test_mkc655_repeated_meters.py`, 5 failed). All three files: 13 failed, 1 passed. Ready for the development agent.

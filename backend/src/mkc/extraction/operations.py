@@ -230,6 +230,7 @@ class DocumentOps:
         }
         structures = {s.code: s for s in load_lbs()}
         errors, warnings = validate.label_findings(draft, region, self._legend(env, pdf))
+        errors += validate.repeated_label_errors(draft)
         errors += validate.lbs_errors(draft, printed, structures)
         wiring_errors, wiring_warnings = validate.wiring(draft)
         errors += wiring_errors
