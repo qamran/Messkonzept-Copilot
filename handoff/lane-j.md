@@ -1,6 +1,6 @@
 # Lane J: E6 judge v2 (MKC-661: printed column and the fit rubric)
 
-**Last updated:** 10.12.2026, 23:52
+**Last updated:** 10.12.2026, 23:53
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -27,15 +27,17 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 - **`build_messages(role, systems, outputs, context, prompt)`:** same signature. For `infer_lbs` a `structures` tag: a JSON list, one entry per code any system names, each `{code, bezeichnung, objects}` with the objects' `infer.OBJECT_KEYS`, from `load_lbs()` (as `infer.user_text` shows them). None for extraction.
 - **Prompt:** `PROMPT_VERSION == "e6_judge.v2"`, file `backend/prompts/e6_judge.v2.md`, v1 kept. The System part names `structures` (no angle brackets), holds "Grade whether the code fits the facts." and "A reason that itself says the facts lack what the structure needs is `unsupported`", and drops the v1 line "the reason follows from the facts and the BDEW rules".
 - **Gold in the test:** the dev gold is not committed; `STATED` in the part A test holds the six dev keys' stated codes, and the rebuild must reproduce the committed report's `infer_lbs` disagreements.
-- **Not pinned:** `printed` for a key with no gold payload.
+- **Not pinned:** `printed` for a key with no gold payload (built: no flag; `agreement` counts such an item as not matching the rule, and gives None when no item carries `printed`).
 - **Commit size:** the red commit `bea22bf9` has 348 changed lines (over 200); the PR body discloses it.
 
 ## Next steps
 
-1. The development agent runs the targeted gate, the docs-fresh pass, pushes and opens the PR.
+1. The PR goes to review (Fable) once its checks are green; `#661` is in `Testing`.
+2. After the merge and deploy: one judge pass in production (Claude API, capped) re-grades the E6 LBS reasons, and the calibration is recomputed (the coordinator; the last success criterion).
 
 ## Recent log
 
+- **10.12.2026 23:53** Development agent: docs-fresh pass over the lane file, decision 321, the runbook and backlog lines; no `pre_pr.sh` gate (decision 303, 544 modules selected), so `pr_docs_report.py --body` reports no gate summary for the head (said in the PR body). Push, PR, `#661` to `Testing` next.
 - **10.12.2026 23:52** Development agent: a report with no `printed` (v1) gives `printed_agreed` and `printed_share` None and the `e6-calibration` line says to rebuild (red test first); runbook names it. Targeted set rerun: `1326 passed, 9 skipped in 166.81s (0:02:46)`; the four red-test files: see the PR body.
 - **10.12.2026 23:45** Development agent: backlog line for MKC-661. Targeted gate (decision 303; the selector picks 544 modules): from `backend/`, `uv run pytest tests/eval tests/extraction/test_mkc572_lbs_gaps.py tests/models/test_config.py tests/models_admin tests/rag/test_corpus_57_docs.py tests/safeguards tests/test_cli*.py -q`: `1325 passed, 9 skipped in 211.93s (0:03:31)`; every `scripts/check_*.py` exit 0; markdownlint `0 error(s)`; `commit_report.py`: `bea22bf 350 lines` over 200 (disclosed in the PR).
 - **10.12.2026 23:41** Development agent: decision 321 in design section 18 (amends 295 (2), 305 (3)–(4); both rows name it); the runbook's E6 judge lines name `structures`, `printed`, `printed_agreed`, `printed_share`. No ADR names the judge's prompt contract (ADR-001 names only the role), so none changes.
