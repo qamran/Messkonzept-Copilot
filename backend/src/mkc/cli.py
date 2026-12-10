@@ -1057,8 +1057,6 @@ def eval_e6_judge(
     from mkc.db.models import SourceDocument
     from mkc.eval import e6_judge
     from mkc.eval.runner import verified_gold
-    from mkc.extraction.fetch import document_by_hash
-    from mkc.harness.blobs import PREFIX
     from mkc.models import providers
     from mkc.models.config import DEFAULT_MODELS_FILE, load_models_config
     from mkc.models.replay import ReplayStore
@@ -1077,23 +1075,15 @@ def eval_e6_judge(
         gold = {k: v for k, v in verified_gold(session, "dev").items() if k in keys}
     store = storage_from_settings(settings) or FileBlobStore(LOCAL_CACHE_DIR)
 
-    def pdf_of(operator_id: str, digest: str | None) -> bytes | None:
-        """The PDF the gold was cut from (by digest), else the operator's latest."""
-        if digest is None:
-            with sessions() as session:
-                latest = session.scalars(
-                    select(SourceDocument.sha256)
-                    .where(SourceDocument.operator_id == operator_id)
-                    .order_by(SourceDocument.edition.desc())
-                ).first()
-                doc = document_by_hash(session, latest) if latest is not None else None
-            digest = doc.sha256 if doc is not None else None
-        if digest is None:
-            return None
-        try:
-            return store.get(PREFIX + digest)
-        except KeyError:
-            return None
+    def latest(operator_id: str) -> str | None:
+        with sessions() as session:
+            return session.scalars(
+                select(SourceDocument.sha256)
+                .where(SourceDocument.operator_id == operator_id)
+                .order_by(SourceDocument.edition.desc())
+            ).first()
+
+    pdf_of = e6_judge.pdf_reader(store.get, latest)
 
     try:
         config = load_models_config(Path(settings.models_file or DEFAULT_MODELS_FILE))

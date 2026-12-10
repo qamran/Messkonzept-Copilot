@@ -378,6 +378,29 @@ def page_sources(
     return text
 
 
+def pdf_reader(
+    get: Callable[[str], bytes], latest: Callable[[str], str | None]
+) -> Callable[[str, str | None], bytes | None]:
+    """`(operator_id, digest) -> PDF` for `page_sources` and `page_images`: the gold's own PDF
+    (`get("blob:sha256:<digest>")`), else the operator's latest fetched one (`latest`), since
+    the eval Job holds only the PDF it fetched (production has no object storage); None when
+    neither is held."""
+    from mkc.harness.blobs import PREFIX
+
+    def read(digest: str | None) -> bytes | None:
+        if digest is None:
+            return None
+        try:
+            return get(PREFIX + digest)
+        except KeyError:
+            return None
+
+    def pdf(operator_id: str, digest: str | None) -> bytes | None:
+        return read(digest) or read(latest(operator_id))
+
+    return pdf
+
+
 PAGE_DPI = 100
 """The page image's resolution: an A4 page is about 827 x 1169 pixels, some 1300 tokens."""
 
