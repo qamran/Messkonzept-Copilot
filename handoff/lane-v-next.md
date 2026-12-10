@@ -1,0 +1,50 @@
+# Lane V (next): the extraction contract (MKC-667)
+
+**Last updated:** 11.12.2026, 00:05
+
+Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git, decision 61). Times are local time (CET) from git and GitHub, never estimated.
+
+- **Tickets, in order:** `MKC-667` (#667, the extraction contract: field rules, `source.document` by the harness, the judge rubric)
+- **Branch and worktree:** `mkc-667-extraction-contract` in `mkc-lanes/lane-v-next`, cut from PR #662's branch (`mkc-655-extractor-faults`, MKC-655) with PR #666's branch (`mkc-661-e6-judge-v2`, MKC-661) merged in, at `e92f6e2` (pipelining, AGENTS.md "Parallel lanes")
+- **Depends on:** MKC-655 (PR #662: `Row.bands`, `band_not_printed`) and MKC-661 (PR #666: `e6_judge.v2`). The development agent starts only after both are merged and `main` is merged into this branch.
+- **Owns:** the extraction system prompt (`backend/src/mkc/harness/prompts.py`), the model-facing `save_draft` schema, the `source.document` stamp on the save paths, the E6 judge's extraction rubric, the new tests `backend/tests/**/test_mkc667_*.py`, this file
+- **Decision numbers:** 319 (`source.document` by the harness), 320 (`ME Δt 15` is a meter type), and one row for the prompt contract (number from the coordinator)
+- **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
+
+## In progress
+
+- `MKC-667` (`#667`): the test agent wrote the red acceptance tests (below). Next: the development agent, once #662 and #666 are merged.
+
+### Red tests and pinned interfaces
+
+Sources: the prompt critique (`internal/prompt-review/101220262315-prompt-critique.md`, P2, P3, P4 items 1–2) and the Fable rulings (`internal/prompt-review/101220262327-rulings.md`, decisions 319 and 320). Where they differ, the rulings win. No live call, no PDF: scripted fakes and the synthetic meter-tech page of `tests/extraction/synthetic.py`.
+
+1. **P3, the extraction system prompt** (`backend/tests/harness/test_mkc667_extract_system.py`).
+   - `default_prompt("extract_system").version == "extract_system.v2"` and `mkc.harness.prompts.PROMPT_VERSION == "extract_system.v2"` (today `prompt_catalog._code` hard-codes `.v1`).
+   - The field rules are a new **fixed** part after `SYSTEM_RULES`. `SYSTEM_TASK` stays the one editable part. `SYSTEM_TASK + SYSTEM_RULES` stays byte for byte as sent before (the E5 data rule does not move). `SYSTEM_PROMPT` equals the whole default text (the checkpoint resume uses it).
+   - Key sentences pinned, whitespace normalised, no Δ glyph: the ruling-319 line (`operator` from the task, `source.page` the task's page, "Do not write `source.document`: the harness sets it."), the critique's P3 lines (footnotes verbatim, `meters`/`components` from read_diagram, each meter label once, `inferred` codes from the candidates, validate before save, remove a `band_not_printed` band), and the ruling-320 lines (`meters[].types` only from the meter_tech rows naming the concept, the row whose heading names the meter, one entry per cell with `bands`, no band or type from memory; a diagram type label is not recorded again in any field; `formulas` only what extract_text returns, `=`, else `[]`).
+   - The scripted item loop sends these rules in its system message.
+   - Version pins moved to v2: `tests/eval/test_prompt_versions_609_e4.py`, `_e6.py`, `_runs.py` (the last one is seeded data; green either way). `tests/models_admin/test_prompt_defaults.py`: `extract_system` leaves the whole-text hash table; a new test keeps `SYSTEM_TASK + SYSTEM_RULES` on the old hash.
+2. **P4 items 1–2** (same file). `MeterType.band`'s example is `'bis 30 kVA'` in the model and the exported schema: a guard, already green from MKC-655. The `extract_tables` tool text holds "Call it with meter_tech to fill `meters[].types`" and "use only the rows that name this concept" (red).
+3. **Decision 319, `source.document` by the harness.**
+   - `backend/tests/harness/test_mkc667_source_document.py`: `SaveDraftArgs.model_json_schema()`'s `draft.source` has `page` only; a sent `source.document` is dropped, not refused; `Source.document` in `MesskonzeptDraft` stays required, description `"the document hash; set by the harness, never by the model"`. The real `save_draft` (draft row) and the baseline's `save_draft` (`RunMemory.approvals`) store `ToolEnv.document_hash`, for a missing value, `"dummy"` and another hash, and keep `source.page`.
+   - `backend/tests/extraction/test_mkc667_validate_source.py`: `validate_draft` on a draft without `source.document` has no errors (the stamp comes before the schema check). The `"dummy"` case is a green guard.
+   - `backend/tests/review/test_mkc667_edit_source.py`: a queue edit with `source.document` `"dummy"` or another hash stores the draft row's `document_hash`; the answer's `body_hash` is the stored body's hash.
+   - `backend/tests/eval/test_mkc667_saved_draft_source.py`: `mkc.eval.runner._saved_draft(turns, document_hash)` returns the last successful save with `source.document == document_hash`. E6's extraction arm reads stored draft rows (`e6.harness_extract`), so the `save_draft` stamp covers it; `_saved_draft` is E1's path for edited items only.
+   - A helper name (for example `stamp_source`) is not pinned; the tests go through the public paths.
+4. **Decision 320, `ME Δt 15` is a meter type.** The rulings specify prompt rules only, no code check and no validate finding: pinned as the P3 lines above and the judge lines below. The gold fix (`stromnetz-berlin:11.1` `formulas` → `[]`) is in the eval DB and the gitignored gold files, not in the repo: no test.
+5. **P2, the E6 judge's extraction rubric** (`backend/tests/eval/test_mkc667_judge_extraction.py`).
+   - `build_messages(role, systems, outputs, context, prompt, *, meter_table=None)`: extraction outputs lose `operator`, `source` becomes `{"page": n}`, the caller's outputs are not changed; a `meter_table` tag holds the rows as given (`[]` when None; the caller filters by concept). LBS requests have no `meter_table`; extraction still no `structures`.
+   - `e6_judge.meter_tables(gold, pdf_of)`: key `<operator>:<number>` → the `extract_tables(pdf, "meter_tech")` rows naming `<number>`, `model_dump(mode="json")` with `bands`; `[]` without a PDF.
+   - `run_judge(..., tables=None)`: each extraction call sends `tables(key)`. `mkc eval e6-judge` passes `tables=e6_judge.meter_tables(gold, pdf_of)`.
+   - The System part holds the P2 lines (do not grade `operator`/`source.document`, the three conventions, "`invented` is only for a value that appears in none of the sources.") and the ruling-320 judge lines; it names `meter_table` without angle brackets; the old "cannot check … `invented`, not `correct`" sentence is gone. The version is not pinned: `e6_judge.v2` changed in place or a new `e6_judge.v3` is the coordinator's call (the critique says v2; MKC-661 took v2 for the LBS rubric and says "The extraction task is unchanged").
+   - Guards: the E5 suite (`tests/safeguards`, 113 passed) and the MKC-661 judge tests stay green.
+
+## Next steps
+
+1. Wait for PRs #662 and #666 to merge; merge `main` into this branch; then the development agent builds against the pins above.
+2. The development agent re-exports `backend/prompts/messkonzept_draft.schema.json` if the stored model's description changes, and writes decision rows 319, 320 and the prompt-contract row.
+
+## Recent log
+
+- **11.12.2026 00:05** Test agent: red tests for P3 and P4 items 1–2 committed (`test_mkc667_extract_system.py`, 21 red, the band guard green); version pins moved to `extract_system.v2`. No live call.

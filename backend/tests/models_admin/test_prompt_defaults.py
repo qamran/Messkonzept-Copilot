@@ -13,8 +13,9 @@ import pytest
 from mkc.extraction.diagram import load_prompt
 from mkc.models.prompt_catalog import CATALOG, INSTRUCTION, SYSTEM, default_prompt
 
+EXTRACT_SYSTEM_V1 = "d59c8a836258d40d0626057ff5435384e66e53dd464f4930fd9109635d18a8a9"
+"""`extract_system` before MKC-667: v2 adds the field rules as a fixed part after these."""
 SENT_BEFORE = {
-    "extract_system": "d59c8a836258d40d0626057ff5435384e66e53dd464f4930fd9109635d18a8a9",
     "facts": "42fea8b823beb221229fbfd6176808e90b6f95223f8c77001a98b33e2ba04c23",
     "decide": "603ecd65d235d8e9cabc5ed1138d8a5681a0e5b697cbec49a131c006e65a43f9",
     "rule_draft": "9ec60ce58ed19a8378de5669295fc5e7b521ea44ea5a261d0221a00f8f6b82bf",
@@ -32,6 +33,15 @@ def _sha(text: str) -> str:
 @pytest.mark.parametrize("prompt_id", sorted(SENT_BEFORE))
 def test_a_python_prompt_joined_is_the_text_sent_before(prompt_id: str) -> None:
     assert _sha(default_prompt(prompt_id).text) == SENT_BEFORE[prompt_id]
+
+
+def test_extract_system_v2_keeps_the_v1_task_and_rules_byte_for_byte() -> None:
+    """MKC-667: `extract_system.v2` sends new field rules, so its whole text no longer has the
+    hash sent before; the task and the data rule it starts with still do."""
+    from mkc.harness.prompts import SYSTEM_RULES, SYSTEM_TASK
+
+    assert _sha(SYSTEM_TASK + SYSTEM_RULES) == EXTRACT_SYSTEM_V1
+    assert default_prompt("extract_system").text.startswith(SYSTEM_TASK + SYSTEM_RULES)
 
 
 def test_the_vision_check_messages_are_the_ones_sent_before() -> None:
