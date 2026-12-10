@@ -111,6 +111,8 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **MKC-656 (10.12.2026, lane W):** the selector's stem-and-folder pair needs the folder as a path part and skips a stem equal to its folder (decision 310): `models.yaml` 376 to 325 test modules, `eval/e4/items.yaml` 129 to 27.
 
+**MKC-661 (10.12.2026, lane J):** the E6 judge v2 (decision 321): each judged LBS code carries `printed` (the gold prints it), the calibration reports the judge and the printed rule apart, and `e6_judge.v2` grades whether a code fits, with the candidate structures in the request; then one judge pass in production before MKC-365.
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
 ## Roadmap by wave
