@@ -1,6 +1,6 @@
 # Capstone evaluation criteria: tracking
 
-**Last updated:** 27.11.2026, 10:12
+**Last updated:** 10.12.2026, 13:43
 
 This doc tracks the capstone's grading criteria and where the project shows each one. Update it when Turing College changes the criteria or when a ticket adds evidence. The full brief is in `AE.CAP_afa.md`.
 
