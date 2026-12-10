@@ -76,10 +76,11 @@ def _commit(session: Session, decision_id: int) -> tuple[int, int]:
     ).one()
     item = session.scalars(select(Item).where(Item.id == decision.item_id).with_for_update()).one()
     key = (draft.document_hash, draft.concept_key)
-    stored = session.scalars(
-        select(Messkonzept).where(
-            Messkonzept.document_hash == key[0], Messkonzept.concept_key == key[1]
-        )
+    stored = session.scalars(  # MKC-653: locked, so a concurrent revise is waited for
+        select(Messkonzept)
+        .where(Messkonzept.document_hash == key[0], Messkonzept.concept_key == key[1])
+        .with_for_update()
+        .execution_options(populate_existing=True)
     ).first()
     if stored is not None and stored.body_hash == decision.body_hash:
         _mark_committed(item)
