@@ -145,3 +145,23 @@ def test_the_cap_counts_an_image_by_its_pixels(tmp_path: Path) -> None:
     role = config.roles["e6_judge"]
     assert seen - plain == pytest.approx(config.cost_eur(role.provider, role.model, tokens, 0))
     assert tokens < len(png.data)  # cheaper than its bytes
+
+
+def test_pdf_reader_falls_back_to_the_latest_when_the_golds_pdf_is_not_held() -> None:
+    """In the eval Job only the PDF fetched there is held: a gold cut from an older edition
+    reads the operator's latest instead of giving no source."""
+    from mkc.eval import e6_judge
+
+    held = {"blob:sha256:new": b"NEW", "blob:sha256:old": b"OLD"}
+
+    def get(key: str) -> bytes:
+        return held[key]
+
+    latest = {"op": "new"}
+    read = e6_judge.pdf_reader(get, lambda operator: latest.get(operator))
+    assert read("op", "old") == b"OLD"
+    assert read("op", "gone") == b"NEW"
+    assert read("op", None) == b"NEW"
+    assert read("other", "gone") is None
+    held.pop("blob:sha256:new")
+    assert read("op", None) is None
