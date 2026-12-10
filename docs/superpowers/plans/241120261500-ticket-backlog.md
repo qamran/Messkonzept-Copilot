@@ -979,7 +979,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
   - [ ] Security and privacy notes covering the six review topics
   - [ ] Runbook complete (deploy, rollback, restore drill, lease timings)
   - [ ] Demo script and presentation material following the brief's six points
-- **As built (lane Y, branch `mkc-44-readme-docs`):** the README, `docs/101220262258-security-and-privacy.md`, `docs/101220262258-demo-script.md`, `docs/101220262258-presentation.md` and the runbook pass. `scripts/check_submission_docs.py` is the link check and the structure check; CI's `docs` job runs it. The final eval numbers are marked placeholders until MKC-365 and MKC-53; the showcase link is MKC-45's.
+- **As built (MKC-44, lane Y, branch `mkc-44-readme-docs`):** the README, `docs/101220262258-security-and-privacy.md`, `docs/101220262258-demo-script.md`, `docs/101220262258-presentation.md` and the runbook pass. `scripts/check_submission_docs.py` is the link check and the structure check; CI's `docs` job runs it. The final eval numbers are marked placeholders until MKC-365 and MKC-53; the showcase link is MKC-45's.
 
 ### MKC-45: Showcase upload (user task)
 
