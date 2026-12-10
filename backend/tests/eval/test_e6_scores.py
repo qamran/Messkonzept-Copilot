@@ -59,6 +59,17 @@ def test_a_footnote_only_miss_is_exact_without_footnotes() -> None:
     assert 2 / 3 < scores["fields_f1"] < 1.0
 
 
+def test_footnote_f1_ignores_punctuation_and_case() -> None:
+    """Production drafts differed from the gold only in list marks and stops ("- a - b"
+    against "a; b."); the F1 scores compare letters and digits, casefolded. Exact match
+    stays strict."""
+    draft = _draft(footnotes=["*1) fussnote - eins.", "Ein Satz aus dem Text"])
+    scores = extract_scores({KEY_A: GOLD}, {KEY_A: draft})
+    assert scores["exact_match"] == 0.0
+    assert scores["footnotes_f1"] == 1.0
+    assert scores["fields_f1"] == 1.0
+
+
 def test_a_missing_draft_misses_every_score() -> None:
     gold = {KEY_A: GOLD, KEY_B: GOLD}
     scores = extract_scores(gold, {KEY_A: _draft()})
