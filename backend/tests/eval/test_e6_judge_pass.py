@@ -117,7 +117,7 @@ def test_one_blind_call_per_concept_and_role(tmp_path: Path) -> None:
     assert all("Quelltext von" in p["text"] for p in extraction)
     assert report["judge"]["model"] == "anthropic:claude-fable-5-2"
     assert report["judge"]["effort"] == "medium"
-    assert report["prompt_versions"] == ["e6_judge.v1"]
+    assert report["prompt_versions"] == ["e6_judge.v2"]  # MKC-661
 
 
 def test_the_shuffle_is_seeded_by_the_concept(tmp_path: Path) -> None:

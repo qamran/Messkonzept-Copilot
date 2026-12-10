@@ -109,6 +109,8 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **MKC-647 (10.12.2026):** no full-suite run unless started by hand (decision 303): `backend-full` only on `workflow_dispatch`, selected tests on `main`, a non-Python file selects the tests that name it.
 
+**MKC-661 (10.12.2026, lane J):** the E6 judge v2 (decision 321): each judged LBS code carries `printed` (the gold prints it), the calibration reports the judge and the printed rule apart, and `e6_judge.v2` grades whether a code fits, with the candidate structures in the request; then one judge pass in production before MKC-365.
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
 ## Roadmap by wave
