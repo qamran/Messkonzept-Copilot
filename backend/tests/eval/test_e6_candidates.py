@@ -93,3 +93,19 @@ def test_the_loader_refuses_an_unknown_role(tmp_path: Path) -> None:
     text = candidates_yaml(roles={"no_such_role": [GOOD]})
     with pytest.raises(ValueError):
         e6.load_candidates(write_candidates(tmp_path / "c.yaml", text))
+
+
+VERIFIED_DEV = [  # verified by the user on 30.11.2026 (MKC-631, decision 297)
+    "stromnetz-berlin:1.2",
+    "stromnetz-berlin:2.1",
+    "stromnetz-berlin:3.2",
+    "stromnetz-berlin:4",
+    "stromnetz-berlin:5",
+    "stromnetz-berlin:11.1",
+]
+
+
+def test_e6_runs_on_the_dev_concepts_with_verified_gold() -> None:
+    """MKC-631: the five MKC-25 pinned keys were never labelled; E6 runs on the six dev
+    concepts the user verified, or E6 would exit 2 for a key without verified gold."""
+    assert list(committed().keys) == VERIFIED_DEV

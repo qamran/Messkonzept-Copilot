@@ -91,6 +91,8 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **After MKC-618 (10.12.2026), one release (decision 294):** MKC-621 (stored decision checks key on the resolved decide model, prompt and bands; decision 293 corrected), MKC-620 (Claude Fable 5.2 as E6's blind LLM judge, the new candidates, budgets per provider and the user's calibration form; decision 295) and MKC-626 (evals run in production as a Job on an eval database, with `e6 --operator` and `mkc eval chain`; decision 296). Then MKC-365 runs live in production: E6 with the judge, the Berlin production run with E6's choice, E1 to E9.
 
+**MKC-631 (10.12.2026, decision 297):** E6 runs on the six Berlin dev concepts with verified gold instead of the five unlabelled MKC-25 keys; then the live E6 chain.
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
 ## Roadmap by wave

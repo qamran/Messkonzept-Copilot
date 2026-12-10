@@ -4,11 +4,12 @@
 
 split: dev
 keys:
-- stromnetz-berlin:3
-- stromnetz-berlin:3.3
-- stromnetz-berlin:4.2
-- stromnetz-berlin:11
-- stromnetz-berlin:12
+- stromnetz-berlin:1.2
+- stromnetz-berlin:2.1
+- stromnetz-berlin:3.2
+- stromnetz-berlin:4
+- stromnetz-berlin:5
+- stromnetz-berlin:11.1
 roles:
   extract_vision:
   - provider: meta
