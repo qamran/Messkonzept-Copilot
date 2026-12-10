@@ -49,6 +49,7 @@ Sources: the prompt critique (`internal/prompt-review/101220262315-prompt-critiq
 
 ## Recent log
 
+- **11.12.2026 00:40** Development agent: P4.2 built: the `extract_tables` tool text says to call it with meter_tech to fill `meters[].types` and to use only the rows that name this concept. `test_mkc667_extract_system.py`: 22 passed.
 - **11.12.2026 00:40** Development agent: P3 built: `extract_system.v2` (`prompts.PROMPT_VERSION`; `prompt_catalog._code` takes the version from it) with the field rules as a fixed third part `SYSTEM_FIELDS` (catalogue part `Fields`) after `SYSTEM_RULES`. Prompt tests: 137 passed, 1 failed (P4.2, next commit).
 - **11.12.2026 00:39** Development agent: MKC-668 built: a note line starts at the text column's left edge (the title's `x0`, within 2 pt); decision 308 (1) and the `text.py` docstring corrected. The 4 MKC-668 tests and the MKC-655 tests pass (19 passed). Code-only on the local Berlin PDF: of 26 regions only pages 25 and 33 change (to no note); the notes of pages 9, 10, 12, 13, 15, 17, 18, 22, 23 (and 16, 19, 30) stay.
 - **11.12.2026 00:34** Development agent: red tests for MKC-668 committed (3 red, 1 green guard). Code-only check on the local Berlin PDF (no model call): page 25 reads its caption and page 33 its label fragments as a note; the real notes and the `*1` note of page 30 start at x0 56.64, the title's x0.

@@ -144,7 +144,9 @@ ITEM_TOOLS: tuple[Tool, ...] = (
     Tool("extract_text", "Title, applications, footnotes, stated LBS codes and, where the"
          " operator prints them, the formulas of one concept region.", TextArgs,
          _placeholder("MKC-22"), side_effect=False, deterministic=True, cacheable=True),
-    Tool("extract_tables", "Rows of the document's meter-tech or LBS table.", TablesArgs,
+    Tool("extract_tables", "Rows of the document's meter-tech or LBS table. Call it with"
+         " meter_tech to fill `meters[].types`; use only the rows that name this concept.",
+         TablesArgs,
          _placeholder("MKC-22"), side_effect=False, deterministic=True, cacheable=True),
     Tool("render_region", "Render a page region as an image (DPI capped).", RenderArgs,
          _placeholder("MKC-23"), side_effect=False, deterministic=True, cacheable=True),
