@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 10.12.2026, 02:54
+**Last updated:** 10.12.2026, 09:10
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -371,7 +371,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 294 | the coordinator, one release for batched tickets | after 16 |
 | 295 | the coordinator, the E6 judge, candidates and budgets (MKC-620) | after 16 |
 | 296 | the coordinator, evals in production as a Job (MKC-626) | after 16 |
-| 297– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
+| 297 | the coordinator, E6 on the verified dev concepts (MKC-631) | after 16 |
+| 298– | later tickets: the coordinator assigns a block when a ticket starts | 17 |
 
 ## Open items
 
