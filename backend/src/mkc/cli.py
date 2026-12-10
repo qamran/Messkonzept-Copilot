@@ -1169,6 +1169,38 @@ def eval_e6_calibration(
     typer.echo(f"e6-calibration: {len(form['items'])} items in {out}")
 
 
+@eval_app.command("e6-rescore")
+def eval_e6_rescore(
+    report: Annotated[Path, typer.Option("--report", help="An E6 report (JSON).")],
+    out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
+    gold_file: Annotated[
+        Path | None,
+        typer.Option("--gold-file", help='JSON {"items": [{key, split, payload}]}; default: DB.'),
+    ] = None,
+) -> None:
+    """Score an E6 report's extract_vision drafts again against the verified dev gold
+    (MKC-641): exact match, exact match without footnotes, footnote F1 and field F1. No model
+    call; writes a new `<stamp>-e6` whose notes name the source report."""
+    import json
+
+    from mkc.eval import e6
+    from mkc.eval.runner import verified_gold
+
+    try:
+        loaded = json.loads(report.read_text(encoding="utf-8"))
+        if gold_file is not None:
+            items = json.loads(gold_file.read_text(encoding="utf-8"))["items"]
+            gold = {str(i["key"]): dict(i["payload"]) for i in items if i.get("split") == "dev"}
+        else:
+            with _sessions()() as session:
+                gold = verified_gold(session, "dev")
+        rescored = e6.rescore(loaded, gold, source=report.name)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise _fail(f"e6-rescore: {error}", 2) from error
+    json_path, md_path = write_report(rescored, out, now=datetime.now())
+    typer.echo(f"e6-rescore: {json_path} and {md_path}")
+
+
 @eval_app.command("chain")
 def eval_chain(
     steps: Annotated[

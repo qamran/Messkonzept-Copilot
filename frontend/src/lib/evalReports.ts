@@ -235,13 +235,19 @@ export function operatorMetrics(value: unknown): [string, [string, string][]][] 
   })
 }
 
-/** One of E6's `cases` (`e6.py`, no `metrics`): its key, status and accuracy (`n/a` for null). */
+/** One of E6's `cases` (`e6.py`, no `metrics`): its key, status and accuracy (`n/a` for null;
+ * an object of scores lists each one, MKC-641). */
 export type CaseRow = { key: string; status: string; accuracy: string }
+
+function accuracyText(value: unknown): string {
+  const scores = scalarEntries(value).map(([name, text]) => `${name} ${text}`)
+  return scalarText(value) ?? (scores.join('; ') || 'n/a')
+}
 
 export function caseRows(report: Record<string, unknown>): CaseRow[] {
   return keyedCases(report).map((c) => ({
     key: c.key,
     status: typeof c.status === 'string' ? c.status : 'n/a',
-    accuracy: scalarText(c.accuracy) ?? 'n/a',
+    accuracy: accuracyText(c.accuracy),
   }))
 }

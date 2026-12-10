@@ -433,7 +433,7 @@ def _accuracy(
     if role == "extract_vision":
         drafts = extract(client, list(gold))
         outputs.update({k: _plain(body) for k, body in drafts.items()})
-        return {"exact_match": e1.score_e1(gold, drafts).summary.exact_match}
+        return extract_scores(gold, drafts)
     cases = e2.e2_cases(gold)
     keys = {id(case.draft): case.key for case in cases}
     model = e2.model_infer(client)
@@ -450,6 +450,54 @@ def _accuracy(
     result = e2.run_e2(cases, infer_codes)
     return {"top1": result.top1, "top2": result.top2, "recall": result.recall,
             "mean_set_size": result.mean_set_size}  # fmt: skip
+
+
+def _f1(tp: int, fp: int, fn: int) -> float | None:
+    return 2 * tp / (2 * tp + fp + fn) if tp + fp + fn else None
+
+
+def _sums(scores: Sequence[Any]) -> tuple[int, int, int]:
+    return sum(s.tp for s in scores), sum(s.fp for s in scores), sum(s.fn for s in scores)
+
+
+def extract_scores(gold: Mapping[str, Any], drafts: Mapping[str, Any]) -> dict[str, Any]:
+    """extract_vision's scores against the gold (MKC-641): E1 exact match; exact match with
+    `footnotes` left out (free text, compared as exact strings); footnote F1; and micro F1
+    over every E1 field. A gold key with no draft misses every score."""
+    result = e1.score_e1(gold, drafts)
+    rest = [
+        c.drafted
+        and all(s.fp == 0 and s.fn == 0 for n, s in c.score.fields.items() if n != "footnotes")
+        for c in result.cases
+    ]
+    notes = [c.score.fields["footnotes"] for c in result.cases]
+    every = [s for c in result.cases for s in c.score.fields.values()]
+    return {
+        "exact_match": result.summary.exact_match,
+        "exact_match_no_footnotes": sum(rest) / len(rest) if rest else None,
+        "footnotes_f1": _f1(*_sums(notes)),
+        "fields_f1": _f1(*_sums(every)),
+    }
+
+
+def rescore(report: Mapping[str, Any], gold: Mapping[str, Any], *, source: str) -> dict[str, Any]:
+    """A copy of an E6 report whose extract_vision cases that ran are scored again from their
+    stored drafts (MKC-641; no model call). The gold is cut to the keys the report's cases
+    drafted; every other field stays as it was."""
+    if report.get("suite") != "e6":
+        raise ValueError(f"not an E6 report: suite {report.get('suite')!r}")
+    out: dict[str, Any] = json.loads(json.dumps(report))
+    drafted = {str(k) for c in out.get("cases") or [] for k in c.get("outputs") or {}}
+    cut = {k: v for k, v in gold.items() if k in drafted}
+    for case in out.get("cases") or []:
+        if case.get("role") == "extract_vision" and case.get("accuracy") is not None:
+            case["accuracy"] = extract_scores(cut, case.get("outputs") or {})
+    out["notes"] = [
+        *(out.get("notes") or []),
+        f"MKC-641: extract_vision accuracy scored again from the stored drafts of {source} "
+        "(exact match, exact match without footnotes, footnote F1, field F1); no model call.",
+    ]
+    return out
 
 
 def _plain(body: Any) -> Any:
