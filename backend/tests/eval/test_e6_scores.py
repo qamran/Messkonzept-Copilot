@@ -184,3 +184,15 @@ def test_e6_rescore_writes_a_new_report(tmp_path: Path) -> None:
     data = json.loads(written.read_text(encoding="utf-8"))
     assert data["cases"][0]["accuracy"]["exact_match_no_footnotes"] == 1.0
     assert (out / written.name.replace(".json", ".md")).exists()
+
+
+def test_an_e6_markdown_has_no_double_blank_line() -> None:
+    """An E6 report has no `metrics`; its Markdown says so instead of an empty section that
+    leaves two blank lines (markdownlint MD012)."""
+    from datetime import datetime
+
+    from mkc.eval.report import markdown
+
+    text = markdown(rescore(_report(), {KEY_A: GOLD, KEY_B: GOLD}, source="r"),
+                    now=datetime(2026, 12, 10, 17, 45))  # fmt: skip
+    assert "\n\n\n" not in text
