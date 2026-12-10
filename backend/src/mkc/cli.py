@@ -1171,34 +1171,54 @@ def eval_e6_calibration(
 
 @eval_app.command("e6-rescore")
 def eval_e6_rescore(
-    report: Annotated[Path, typer.Option("--report", help="An E6 report (JSON).")],
+    reports: Annotated[
+        list[Path], typer.Option("--report", help="An E6 report (JSON); repeat to merge runs.")
+    ],
     out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
     gold_file: Annotated[
         Path | None,
         typer.Option("--gold-file", help='JSON {"items": [{key, split, payload}]}; default: DB.'),
     ] = None,
+    judge_reports: Annotated[
+        list[Path] | None,
+        typer.Option("--judge-report", help="An E6 judge report to merge (repeat)."),
+    ] = None,
 ) -> None:
-    """Score an E6 report's extract_vision drafts again against the verified dev gold
-    (MKC-641): exact match, exact match without footnotes, footnote F1 and field F1. No model
-    call; writes a new `<stamp>-e6` whose notes name the source report."""
+    """Score E6 reports' extract_vision drafts again against the verified dev gold (MKC-641):
+    exact match, exact match without footnotes, footnote F1 and field F1. Several reports are
+    merged into one first (a candidate in two runs becomes one case); with `--judge-report`,
+    the judge reports are merged into one, rebuilt against it. No model call; writes a new
+    `<stamp>-e6` (and `<stamp>-e6-judge`) whose notes name the sources."""
     import json
 
-    from mkc.eval import e6
+    from mkc.eval import e6, e6_judge
     from mkc.eval.runner import verified_gold
 
     try:
-        loaded = json.loads(report.read_text(encoding="utf-8"))
+        loaded = [json.loads(p.read_text(encoding="utf-8")) for p in reports]
+        judges = [json.loads(p.read_text(encoding="utf-8")) for p in judge_reports or []]
         if gold_file is not None:
             items = json.loads(gold_file.read_text(encoding="utf-8"))["items"]
             gold = {str(i["key"]): dict(i["payload"]) for i in items if i.get("split") == "dev"}
         else:
             with _sessions()() as session:
                 gold = verified_gold(session, "dev")
-        rescored = e6.rescore(loaded, gold, source=report.name)
+        names = [p.name for p in reports]
+        one = loaded[0] if len(loaded) == 1 else e6.merge_reports(loaded, sources=names)
+        rescored = e6.rescore(one, gold, source=", ".join(names))
+        judged = None
+        if judges:
+            judged = e6_judge.merge_judges(
+                judges, rescored, gold, sources=[p.name for p in judge_reports or []]
+            )
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise _fail(f"e6-rescore: {error}", 2) from error
-    json_path, md_path = write_report(rescored, out, now=datetime.now())
+    now = datetime.now()
+    json_path, md_path = write_report(rescored, out, now=now)
     typer.echo(f"e6-rescore: {json_path} and {md_path}")
+    if judged is not None:
+        json_path, md_path = write_report(judged, out, now=now)
+        typer.echo(f"e6-rescore: {json_path} and {md_path}")
 
 
 @eval_app.command("chain")

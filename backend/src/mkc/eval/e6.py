@@ -498,12 +498,16 @@ def extract_scores(gold: Mapping[str, Any], drafts: Mapping[str, Any]) -> dict[s
 def rescore(report: Mapping[str, Any], gold: Mapping[str, Any], *, source: str) -> dict[str, Any]:
     """A copy of an E6 report whose extract_vision cases that ran are scored again from their
     stored drafts (MKC-641; no model call). The gold is cut to the keys the report's cases
-    drafted; every other field stays as it was."""
+    drafted, which must be as many as the run's `set_sizes.keys`; every other field stays as
+    it was."""
     if report.get("suite") != "e6":
         raise ValueError(f"not an E6 report: suite {report.get('suite')!r}")
     out: dict[str, Any] = json.loads(json.dumps(report))
     drafted = {str(k) for c in out.get("cases") or [] for k in c.get("outputs") or {}}
     cut = {k: v for k, v in gold.items() if k in drafted}
+    size = (out.get("set_sizes") or {}).get("keys")
+    if size is not None and len(cut) != size:
+        raise ValueError(f"the run had {size} keys; its drafts and the gold share {len(cut)}")
     for case in out.get("cases") or []:
         if case.get("role") == "extract_vision" and case.get("accuracy") is not None:
             case["accuracy"] = extract_scores(cut, case.get("outputs") or {})
@@ -513,6 +517,74 @@ def rescore(report: Mapping[str, Any], gold: Mapping[str, Any], *, source: str) 
         "(exact match, exact match without footnotes, footnote F1, field F1); no model call.",
     ]
     return out
+
+
+def _merge_case(first: dict[str, Any], later: Mapping[str, Any]) -> None:
+    """`later`'s run of the same candidate into `first`: the drafts' union (a key drafted in
+    both is refused), calls and cost added, the latency the calls' mean."""
+    if first.get("status") != "ran" or later.get("status") != "ran":
+        raise ValueError(f"{first['key']}: only runs that ran can be merged")
+    outputs = dict(first.get("outputs") or {})
+    for key, output in (later.get("outputs") or {}).items():
+        if key in outputs:
+            raise ValueError(f"{first['key']}: {key} drafted in two runs")
+        outputs[key] = output
+    calls = int(first["calls"]) + int(later["calls"])
+    weighted = int(first["calls"]) * int(first["latency_ms"])
+    weighted += int(later["calls"]) * int(later["latency_ms"])
+    first.update(
+        outputs=outputs,
+        calls=calls,
+        cost_eur=f"{float(first['cost_eur']) + float(later['cost_eur']):.6f}",
+        latency_ms=round(weighted / calls) if calls else 0,
+    )
+
+
+def merge_reports(
+    reports: Sequence[Mapping[str, Any]], *, sources: Sequence[str]
+) -> dict[str, Any]:
+    """One E6 report from several runs of the same split (MKC-641: the page shows the latest
+    report of a suite). A candidate in two runs becomes one case whose drafts are the union;
+    the accuracy is left for `rescore`. The notes name every source and every merged case."""
+    if not reports or any(r.get("suite") != "e6" for r in reports):
+        raise ValueError("give E6 reports only")
+    for name in ("split", "model_mode"):
+        if len({str(r.get(name)) for r in reports}) != 1:
+            raise ValueError(f"the reports differ in {name}")
+    cases: dict[str, dict[str, Any]] = {}
+    merged: list[str] = []
+    for report in reports:
+        for case in report.get("cases") or []:
+            key = str(case["key"])
+            if key in cases:
+                _merge_case(cases[key], case)
+                merged.append(key)
+            else:
+                cases[key] = json.loads(json.dumps(case))
+    drafted = {str(k) for c in cases.values() for k in c.get("outputs") or {}}
+    largest = max(int((r.get("set_sizes") or {}).get("keys") or 0) for r in reports)
+    if len(drafted) != largest:
+        raise ValueError(f"the runs drafted {len(drafted)} keys; the largest run had {largest}")
+    notes = list(dict.fromkeys(n for r in reports for n in r.get("notes") or []))
+    notes.append(f"MKC-641: one report merged from {', '.join(sources)}; no model call.")
+    notes += [f"MKC-641: {key}: the drafts of two runs (decision 299 reran it)." for key in merged]
+    return {
+        "suite": "e6",
+        "split": reports[0].get("split"),
+        "models": list(dict.fromkeys(str(c["model"]) for c in cases.values())),
+        "prompt_versions": sorted({v for r in reports for v in r.get("prompt_versions") or []}),
+        "model_mode": reports[0].get("model_mode"),
+        "spend_eur": f"{sum(float(r.get('spend_eur') or 0) for r in reports):.6f}",
+        "set_sizes": {
+            "keys": len(drafted),
+            "e2_cases": max(int((r.get("set_sizes") or {}).get("e2_cases") or 0) for r in reports),
+            "candidates": len(cases),
+        },
+        "max_eur": sum(float(r.get("max_eur") or 0) for r in reports),
+        "not_run": list(dict.fromkeys(k for r in reports for k in r.get("not_run") or [])),
+        "notes": notes,
+        "cases": list(cases.values()),
+    }
 
 
 def _plain(body: Any) -> Any:
