@@ -2,8 +2,8 @@
 
 The spike (27.11.2026) found the working path: `{base_url}/v1/systemone` with base URL
 `https://openrouter.ai/api`. OpenRouter serves it for the TypeSafe SDKs and honours the
-`provider` routing preferences in the body, so every request carries our zero-data-retention
-routing, as every chat model does (`OPENROUTER_ROUTING`).
+`provider` routing preferences in the body, so every request carries our routing (no data
+collection, MKC-637), as every chat model does (`OPENROUTER_ROUTING`).
 """
 
 import json

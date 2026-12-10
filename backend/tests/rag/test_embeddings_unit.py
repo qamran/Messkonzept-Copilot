@@ -40,7 +40,9 @@ def _transport(replies: list[httpx.Response], sent: list[dict[str, Any]]) -> htt
     return httpx.Client(transport=httpx.MockTransport(handler))
 
 
-def test_embed_call_asks_for_zdr_floats_and_the_dimension(settings: Settings) -> None:
+def test_embed_call_asks_for_no_data_collection_floats_and_the_dimension(
+    settings: Settings,
+) -> None:
     from mkc.models.providers import build_embed_call
 
     sent: list[dict[str, Any]] = []
@@ -54,7 +56,7 @@ def test_embed_call_asks_for_zdr_floats_and_the_dimension(settings: Settings) ->
     assert body["input"] == ["a", "b"]
     assert body["dimensions"] == 2
     assert body["encoding_format"] == "float"
-    assert body["provider"] == {"zdr": True, "data_collection": "deny"}
+    assert body["provider"] == {"data_collection": "deny"}
     assert vectors == [[1.0, 0.0], [0.0, 1.0]], "sorted back into input order by index"
     assert tokens == 7
 
