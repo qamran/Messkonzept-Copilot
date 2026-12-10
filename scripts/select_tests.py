@@ -330,29 +330,41 @@ class Graph:
                 continue
             if _shared(self.files[node]):  # its settings describe every file: no namer
                 continue
-            tree = ast.parse(self.texts[node])
-            docs = {
-                id(body[0].value)
-                for body in (
-                    [tree.body]
-                    + [
-                        n.body
-                        for n in ast.walk(tree)
-                        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-                    ]
-                )
-                if body
-                and isinstance(body[0], ast.Expr)
-                and isinstance(body[0].value, ast.Constant)
-            }
-            if any(
-                isinstance(n, ast.Constant)
-                and isinstance(n.value, str)
-                and id(n) not in docs
-                and pattern.search(n.value)
-                for n in ast.walk(tree)
-            ):
+            if any(pattern.search(s) for s in self.code_strings(node)):
                 found.add(node)
+        return found
+
+    def code_strings(self, node: str) -> list[str]:
+        """MKC-647: the string constants in a module's code, not its docstrings."""
+        tree = ast.parse(self.texts[node])
+        docs = {
+            id(body[0].value)
+            for body in (
+                [tree.body]
+                + [
+                    n.body
+                    for n in ast.walk(tree)
+                    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                ]
+            )
+            if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant)
+        }
+        return [
+            n.value
+            for n in ast.walk(tree)
+            if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs
+        ]
+
+    def naming_apart(self, stem: str, folder: str) -> set[str]:
+        """MKC-647 (PR #648 review 2): the `mkc` modules (not shared) whose code holds the
+        file's stem and its folder's name as two whole strings (`"injection"` in
+        `SET_NAMES` and `eval_path("e8")`): the loader joins them."""
+        found: set[str] = set()
+        for node in self.naming(stem) & self.naming(folder):
+            if node.startswith("mkc") and not _shared(self.files[node]):
+                strings = set(self.code_strings(node))
+                if stem in strings and folder in strings:
+                    found.add(node)
         return found
 
     def closure(self, starts: set[str]) -> set[str]:
@@ -434,6 +446,8 @@ def select(changed: list[str], root: Path) -> Selection:
             if "." in short:  # a versioned name only: `models` alone names too much
                 named |= names(short) - own
             folder = (root / path).parent
+            if path.count("/") and stem:  # PR #648 review 2: the stem and the folder apart
+                named |= graph.naming_apart(stem, folder.name) - own
             if path.count("/") and folder.is_dir():
                 for sibling in sorted(folder.iterdir()):
                     family = sibling.name.split(".", 1)[0]  # `candidates` of `candidates.yaml`
