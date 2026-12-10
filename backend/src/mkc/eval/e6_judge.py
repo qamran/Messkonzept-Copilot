@@ -383,8 +383,8 @@ def pdf_reader(
 ) -> Callable[[str, str | None], bytes | None]:
     """`(operator_id, digest) -> PDF` for `page_sources` and `page_images`: the gold's own PDF
     (`get("blob:sha256:<digest>")`), else the operator's latest fetched one (`latest`), since
-    the eval Job holds only the PDF it fetched (production has no object storage); None when
-    neither is held."""
+    the eval Job may hold only the PDF it fetched (production's fetches live in a pod's cache unless
+    Storage is set); None when neither is held."""
     from mkc.harness.blobs import PREFIX
 
     def read(digest: str | None) -> bytes | None:
