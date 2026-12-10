@@ -1,0 +1,37 @@
+# Lane J: E6 judge v2 (MKC-661: printed column and the fit rubric)
+
+**Last updated:** 10.12.2026, 23:29
+
+Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
+
+- **Tickets, in order:** `MKC-661` (#661, E6 judge v2: printed column and the fit rubric)
+- **Branch and worktree:** `mkc-661-e6-judge-v2` in `mkc-lanes/lane-j`, cut from `main` `3777bf7`
+- **Owns:** `backend/src/mkc/eval/e6_judge.py`, `backend/prompts/e6_judge.v2.md`, the E6 judge tests in `backend/tests/eval/`, this file
+- **Decision numbers:** the lane's block in the status doc (the ticket asks for one row amending 295 (2) and 305 (3)–(4))
+- **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
+
+## In progress
+
+- `MKC-661` (`#661`): the test agent's red tests are committed; the development agent builds next.
+
+### Red tests (MKC-661)
+
+- `backend/tests/eval/test_e6_judge_printed_661.py` (part A): `printed` per LBS code on the rebuild of the committed `eval/reports/10122026174514-e6-judge.json` (132 LBS items, 42 printed); the verdicts unchanged; the calibration on `eval/e6/calibration/10122026174514-form.yaml` gives the judge 5 of 12 and the printed rule 12 of 12; the rule's mapping; a fresh `run_judge` pass marks `printed`.
+- `backend/tests/eval/test_e6_judge_v2_661.py` (part B): the `structures` tag in `build_messages` for `infer_lbs`, no gold and no model names; no `structures` for extraction; `e6_judge.v2` and its fit rubric.
+- Changed to name v2: `test_e6_judge_pass.py` (`prompt_versions`) and `test_e6_judge_role.py` (the catalogue's version).
+
+### Pinned interfaces
+
+- **`printed`:** each item of `concepts[].grades[<model>]` of a judged `infer_lbs` concept has `printed: bool` = the code is in `e1.stated_codes(gold[key])`. Set in `_report`, so `run_judge` and `merge_judges` (the `e6-rescore --judge-report` rebuild) both give it. The judge's fields are unchanged; extraction items get none; the judge never sees it.
+- **`agreement(form, judge_report)`:** same signature; keeps `status`, `labelled`, `agreed`, `share` (the judge) and adds `printed_agreed`, `printed_share` (the user's rule from the items' `printed`: printed -> `follows`, else `unsupported`; a `weak` label never matches the rule).
+- **`build_messages(role, systems, outputs, context, prompt)`:** same signature. For `infer_lbs` a `structures` tag: a JSON list, one entry per code any system names, each `{code, bezeichnung, objects}` with the objects' `infer.OBJECT_KEYS`, from `load_lbs()` (as `infer.user_text` shows them). None for extraction.
+- **Prompt:** `PROMPT_VERSION == "e6_judge.v2"`, file `backend/prompts/e6_judge.v2.md`, v1 kept. The System part names `structures` (no angle brackets), holds "Grade whether the code fits the facts." and "A reason that itself says the facts lack what the structure needs is `unsupported`", and drops the v1 line "the reason follows from the facts and the BDEW rules".
+- **Gold in the test:** the dev gold is not committed; `STATED` in the part A test holds the six dev keys' stated codes, and the rebuild must reproduce the committed report's `infer_lbs` disagreements.
+
+## Next steps
+
+1. The development agent makes the red tests green, adds the decision row and docs, then gates and opens the PR.
+
+## Recent log
+
+- **10.12.2026 23:29** Test agent: red tests committed. Run from `backend/`: `12 failed, 16 passed` over the two new files and the touched E6 judge tests; each fails for the missing `printed`, `printed_agreed`, `structures` or v2.
