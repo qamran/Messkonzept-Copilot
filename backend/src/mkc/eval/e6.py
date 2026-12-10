@@ -50,6 +50,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from mkc.db.models import Draft, Item, Run
 from mkc.eval import e1, e2
+from mkc.eval.metrics import compare
 from mkc.eval.paths import eval_path
 from mkc.extraction import infer
 from mkc.gold.split import concept_key
@@ -460,18 +461,32 @@ def _sums(scores: Sequence[Any]) -> tuple[int, int, int]:
     return sum(s.tp for s in scores), sum(s.fp for s in scores), sum(s.fn for s in scores)
 
 
+def _loose(note: object) -> str:
+    """A footnote's letters and digits, casefolded: list marks and stops do not count."""
+    return "".join(ch for ch in str(note).casefold() if ch.isalnum())
+
+
+def _footnotes(payload: Mapping[str, Any] | None) -> list[str]:
+    return [_loose(n) for n in (payload or {}).get("footnotes") or []]
+
+
 def extract_scores(gold: Mapping[str, Any], drafts: Mapping[str, Any]) -> dict[str, Any]:
-    """extract_vision's scores against the gold (MKC-641): E1 exact match; exact match with
-    `footnotes` left out (free text, compared as exact strings); footnote F1; and micro F1
-    over every E1 field. A gold key with no draft misses every score."""
+    """extract_vision's scores against the gold (MKC-641): E1 exact match (strict); exact
+    match with `footnotes` left out (free text); footnote F1; and micro F1 over every E1
+    field. The F1 scores compare footnotes by letters and digits, casefolded (production
+    drafts differed from the gold only in list marks and stops). A gold key with no draft
+    misses every score."""
     result = e1.score_e1(gold, drafts)
     rest = [
         c.drafted
         and all(s.fp == 0 and s.fn == 0 for n, s in c.score.fields.items() if n != "footnotes")
         for c in result.cases
     ]
-    notes = [c.score.fields["footnotes"] for c in result.cases]
-    every = [s for c in result.cases for s in c.score.fields.values()]
+    notes = [compare(_footnotes(gold[c.key]), _footnotes(drafts.get(c.key))) for c in result.cases]
+    every = [
+        *(s for c in result.cases for n, s in c.score.fields.items() if n != "footnotes"),
+        *notes,
+    ]
     return {
         "exact_match": result.summary.exact_match,
         "exact_match_no_footnotes": sum(rest) / len(rest) if rest else None,
