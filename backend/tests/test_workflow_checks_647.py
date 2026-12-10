@@ -81,3 +81,17 @@ def test_the_head_passes_both_checks() -> None:
 
 def test_agents_names_no_full_tests_label() -> None:
     assert "full-tests" not in (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+
+
+def test_a_selected_step_with_another_base_is_refused(tmp_path: Path) -> None:
+    # PR #648 review: `SELECT_BASE: HEAD` would select no tests with no error.
+    text = _ci().replace(BASE_ENV, "SELECT_BASE: HEAD", 1)
+    assert text != _ci()
+    found = _problems(tmp_path, text)
+    assert [p for p in found if "'backend'" in p and "SELECT_BASE" in p], found
+
+
+def test_a_hand_started_run_has_its_own_concurrency_group() -> None:
+    # PR #648 review: a dispatch on main must not cancel the push run on main (or publish).
+    group = re.search(r"^concurrency:\n  group: (.*)$", _ci(), re.M)
+    assert group and "github.event_name" in group.group(1), group
