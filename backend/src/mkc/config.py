@@ -136,7 +136,7 @@ class Settings(BaseSettings):
     (MKC-16.2, decision 56). Same default as `mkc.harness.checkpoint.INLINE_MAX_BYTES`."""
 
     openrouter_api_key: SecretStr = SecretStr("")
-    """OpenRouter key (default route, zero data retention). A secret: never logged."""
+    """OpenRouter key (default route, data collection denied). A secret: never logged."""
 
     google_api_key: SecretStr = SecretStr("")
     """Gemini API key (free tier: public and synthetic input only). A secret."""

@@ -1,5 +1,6 @@
-"""MKC-49.3 unit tests: embeddings go through our provider layer, with zero-data-retention
-routing, no hidden retries, input order kept and the configured dimension checked.
+"""MKC-49.3 unit tests: embeddings go through our provider layer, with our OpenRouter
+routing (data collection denied), no hidden retries, input order kept and the configured
+dimension checked.
 
 Only the HTTP transport is fake; no test here reaches the network.
 """

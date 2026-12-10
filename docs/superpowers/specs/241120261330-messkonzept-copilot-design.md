@@ -152,7 +152,7 @@ React on Vercel (Vite, shadcn/ui, Clerk) ──HTTPS──► FastAPI API on k3s
   - **Harness worker:** one replica. It runs the work queue (section 8).
 - **Provider layer:** a thin `ModelClient` interface (`chat`, `chat_with_tools`, `vision`), chosen per role in config (`extract_vision`, `facts`, `explain`, `judge`, `gold_draft`; from wave 6 also `infer_lbs`, MKC-28 decision 94, and `decide`, MKC-47 decision 96).
   - Underneath, it uses **LangChain chat models** (the provider packages, built directly; not `init_chat_model`, whose `langchain` package pulls in LangGraph) for OpenRouter, Gemini, Anthropic and the Meta API (decision 52), LangChain's **tool schema binding** (`bind_tools`, from our Pydantic argument models) and **`with_structured_output`**.
-  - Our wrapper adds: OpenRouter zero-data-retention routing parameters, token and EUR cost recording per call, timeouts, trace hooks, and a **record/replay mode** (stores model responses keyed by request hash; used by E4 and the CI gate).
+  - Our wrapper adds: OpenRouter routing parameters (data collection denied; zero data retention until decision 298), token and EUR cost recording per call, timeouts, trace hooks, and a **record/replay mode** (stores model responses keyed by request hash; used by E4 and the CI gate).
   - **The loop never calls LangChain's agent APIs** (`create_agent`, AgentExecutor).
   - LangChain versions are pinned; a contract test per provider catches upgrade breakage.
   - **Jev Router** (`typesafe/jev-router` on OpenRouter, which picks the model and reasoning effort per request) was one option in E6; decision 295 removed it (no listed price, not on the ZDR list).
@@ -493,7 +493,7 @@ E3 and E5 are **re-run after Phase 7**, because the advisor and the injection gu
   - **User-only setup tasks at the start:**
     - a Supabase project (Postgres + private Storage bucket) (done 25.11.2026)
     - a Vercel account linked to the personal repo (done 25.11.2026: project `messkonzept-copilot`)
-    - provider API keys with spending caps (OpenRouter with zero-data-retention routing, Gemini, Anthropic, Meta API)
+    - provider API keys with spending caps (OpenRouter with data collection denied (decision 298), Gemini, Anthropic, Meta API)
     - GitHub Secrets and the protected `production` environment (done 25.11.2026: `VERCEL_TOKEN`)
     - a domain with TLS (for the backend API; Clerk needs none, decision 39) (done 25.11.2026: `92-6-240-17.sslip.io`, decision 43)
   - **Fallback** if k3s blocks deployment: keep the Helm chart tested on kind in CI, deploy with Compose on the same VM, and document the limitation.

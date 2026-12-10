@@ -1,4 +1,4 @@
-"""MKC-13.5: the provider factory. OpenRouter requests carry zero-data-retention routing."""
+"""MKC-13.5: the provider factory. OpenRouter requests deny data collection (MKC-637)."""
 
 import json
 import time

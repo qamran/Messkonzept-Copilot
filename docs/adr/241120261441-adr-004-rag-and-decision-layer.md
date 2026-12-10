@@ -122,7 +122,7 @@ Decision 79, by the development agent of lane D.
 Decisions 96 to 98, by the development agent of lane C.
 
 - **Typed calls:** `DecisionClient` has `noul(q, state) -> float`, `choice(q, criteria, state) -> ChoiceAnswer` and `score(q, rubric, state) -> ScoreAnswer`, each one request with one question, on top of `decide` (which now takes Score questions too).
-- **The switch:** `DecisionClient.from_settings(settings, *, model_client=None)` builds `llm` (still the default: zero data retention on `/v1/systemone` is sent but not proven enforced, so Jev sees only public or synthetic input) or `jev`.
+- **The switch:** `DecisionClient.from_settings(settings, *, model_client=None)` builds `llm` (still the default: Jev sees only public or synthetic input; zero data retention on `/v1/systemone` was sent but not proven enforced, and since decision 298 only `data_collection: deny` is sent) or `jev`.
 - **The LLM fallback (feature 66):** `mkc.decision.llm.LlmDecisionModel`, a `BaseDecisionModel` like Jev, so both backends share one parser.
   - One `ModelClient.chat_structured` call per request on the role `decide` (`openrouter`, `google/gemini-3.5-flash-lite`) with `method="json_schema"`, as this ADR planned.
   - The schema is flat and built per request: one field per question (`a1`, `a2`, ...). A Noul is a number, a Choice is a label (an enum) plus how sure the model is, a Score is a level. Code clamps each number into its range; the schema has no bounds.

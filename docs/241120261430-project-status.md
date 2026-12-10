@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 10.12.2026, 13:02
+**Last updated:** 10.12.2026, 13:40
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -211,7 +211,7 @@ This is the living status document. It is updated whenever a decision is made or
   - FastAPI + React (Vite, shadcn/ui), Clerk login
   - Supabase Postgres + Storage (ADR 003)
   - Langfuse tracing
-  - providers: OpenRouter (default, zero data retention), Gemini, Anthropic, Meta API (the Meta Llama API closed on 6 July 2026; decision 52)
+  - providers: OpenRouter (default, data collection denied; no zero-data-retention routing since decision 298), Gemini, Anthropic, Meta API (the Meta Llama API closed on 6 July 2026; decision 52)
 - **DevOps (ADR 002):**
   - Docker, GitHub Actions (CI + eval gate + CD in a protected environment, SSH deploy), GHCR, Helm
   - kind in CI, k3s on Oracle Always Free, Vercel for the frontend
