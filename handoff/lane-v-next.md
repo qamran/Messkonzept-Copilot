@@ -1,6 +1,6 @@
 # Lane V (next): the extraction contract (MKC-667)
 
-**Last updated:** 11.12.2026, 00:56
+**Last updated:** 11.12.2026, 00:59
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git, decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -50,6 +50,7 @@ Sources: the prompt critique (`internal/prompt-review/101220262315-prompt-critiq
 
 ## Recent log
 
+- **11.12.2026 00:59** Development agent: markdownlint (`markdownlint-cli2@0.18.1` on the branch's changed `.md` files) found MD032 in `e6_judge.v3.md` (no blank line before the conventions list); fixed, 0 errors. Judge tests after the fix: 286 passed, 6 skipped.
 - **11.12.2026 00:56** Development agent: the coordinator's change of plan (its docs go in a later coordinator PR): this lane adds the backlog line for MKC-667 and MKC-667.1, gates with targeted runs (decision 303), pushes and opens the PR.
 - **11.12.2026 00:54** Development agent: the model-facing `save_draft` schema carries no developer note: `ExtractedDraft`'s description is `MesskonzeptDraft`'s ("One Messkonzept as extracted (section 7), before approval."), `ExtractedSource` has none (the notes are comments); `draft.py`'s docstring and design section 7 (an "Amended in MKC-667" line) name `ExtractedDraft`. Save paths grepped again on the head (`save_draft`, `.body =` in `backend/src/mkc`): `eval/e6.py` (`harness_extract`) reads stored, stamped rows; `eval/e4_langgraph.py` uses `default_registry`'s `save_draft`; `harness/commit.py` copies the stored body; `eval/e9.py` reads only the result's `ok`; no unstamped path. Second targeted run (98 modules: every `tests/harness` module and those naming the prompt, replay, E4, E6 judge or the run loop, on the tree of `628e9261`): 1028 passed, 7 skipped. `ruff check .`, `ruff format --check .`, `mypy` (backend) and every `scripts/check_*.py` pass.
 - **11.12.2026 00:50** Development agent: decision rows 319, 320 (the rulings' rows, with the built names) and 322 (the prompt contract) in design section 18, in numeric order; ADR 001 gets an MKC-667 line. Lane tests with guards (every `test_mkc667_*`, `test_mkc668_*`, `test_mkc655_*`, the prompt-version tests, `test_prompt_defaults.py`, `tests/safeguards`): 230 passed, 6 skipped.

@@ -36,6 +36,7 @@ Give a reason of one short line for every grade but `correct`. Judge only agains
 Do not grade `operator` or `source.document`: they are keys of the system, not content of the page.
 
 The draft follows these conventions; do not count them as faults:
+
 - consumer arrows (Verbrauchseinrichtungen) and the ownership boundary are not components;
 - `attached_to` is the nearest meter between the component and the grid, not the device it hangs on;
 - `lbs[].condition` and `lbs[].rationale` are added from the Codeliste: grade only the code and its provenance.
