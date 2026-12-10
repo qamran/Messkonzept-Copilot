@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 10.12.2026, 22:33
+**Last updated:** 10.12.2026, 22:42
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -275,7 +275,7 @@ This is the living status document. It is updated whenever a decision is made or
   - workflow check G-17 (270–271, amend 249 and 250): no scalar value is read as keys; a tag on any node, and text the reader can't read, are refused (fail closed)
   - timing tests (273–275, refines 59): tests check events and counts, not the machine's speed; a Langfuse span lasts exactly the call's latency; a test's time claims are relative to the moment it builds its token
   - light CI (279–281, replace 162 and the drift pass of 114): the selected tests while building, on a PR push and in the gate; the full suite in `backend-full` only when started by hand (decision 303 replaced the label and the run on `main`); no mutation pass and no separate drift pass in the build flow
-- **Budgets:** LLM spend per provider (decision 295, replacing €20–30 in total): OpenRouter USD 20 (hard), Meta USD 50, Claude API USD 10 (the E6 judge only), Gemini free tier; user verification 10–12 h.
+- **Budgets:** LLM spend per provider (decision 295, replacing €20–30 in total): OpenRouter USD 20 (hard), Meta USD 50, Claude API USD 10 (the E6 judge, and the calibration grading of decision 305), Gemini free tier; user verification 10–12 h.
 - **Feature list:** 82 features across Phases 0–8, plus a deferred list. **Phase 6 is the submittable release;** RAG and the decision layer follow in Phase 7.
 
 ## Decision numbers per lane

@@ -38,7 +38,7 @@ These apply to every ticket.
 - **Models:** all calls go through `ModelClient` (or `DecisionClient` for decisions, `EmbeddingClient` for embeddings). OpenRouter is the default, with data collection denied (no zero-data-retention routing since decision 298). Gemini free tier only for public or synthetic input.
 - **The model never gets side-effect tools.** Run-level operations (`fetch_document`, `segment_document`, `enqueue_approval`, `commit_record`) are harness code.
 - **Docs stay current:** a ticket that changes a decision updates the design doc's decision log, the matching ADR (or a new one, file prefix `ddMMyyyyHHmm-`) and `docs/241120261430-project-status.md` in the same PR.
-- **Budgets:** LLM spend per provider (decision 295, replacing €20–30 in total): OpenRouter USD 20 (hard), Meta USD 50, Claude API USD 10 (the E6 judge only), Gemini free tier; the user's verification time 10–12 h in total. Every evaluation ticket records its spend in the status doc.
+- **Budgets:** LLM spend per provider (decision 295, replacing €20–30 in total): OpenRouter USD 20 (hard), Meta USD 50, Claude API USD 10 (the E6 judge, and the calibration grading of decision 305), Gemini free tier; the user's verification time 10–12 h in total. Every evaluation ticket records its spend in the status doc.
 - **No Streamlit, no LangGraph** in the build (LangGraph only in optional MKC-55).
 
 ## Review Focus

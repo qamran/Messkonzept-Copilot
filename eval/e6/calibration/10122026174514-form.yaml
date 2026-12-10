@@ -466,7 +466,7 @@ items:
     requiring a Hinterschaltung Verbrauch MeLo, for which the draft has no consumption-only
     meter behind Z1.
   verdict: unsupported
-  label_source: 'user (models disagree: Opus follows, Muse Wonder unsupported)'
+  label_source: 'user (models disagree: Opus follows, GPT-6 Sol unsupported)'
 - id: 1bead905f5da73e5
   key: stromnetz-berlin:4
   facts:
@@ -586,7 +586,7 @@ items:
     MeLos with separately measured generation, whereas the draft shows only the single
     Z1 at the grid connection.
   verdict: unsupported
-  label_source: 'user (models disagree: Opus follows, Muse Wonder unsupported)'
+  label_source: 'user (models disagree: Opus follows, GPT-6 Sol unsupported)'
 - id: 6e996ca559d2f03d
   key: stromnetz-berlin:5
   facts:
