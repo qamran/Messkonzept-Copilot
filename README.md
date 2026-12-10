@@ -1,8 +1,15 @@
 # Messkonzept-Copilot
 
-Messkonzept-Copilot reads grid operators' Messkonzept PDFs and turns them into structured records keyed by Lokationsbündelstruktur (LBS). A person approves each record before it is saved. It also gives household site advice with citations. It is the capstone project for the Turing College AI Engineering course (Case 5, agent harness).
+**Turing College showcase:** not uploaded yet. <!-- MKC-45: the showcase link goes here once the user uploads the project. -->
 
-**Status:** Phase 0 (foundation). The backend is in `backend/`: start the database with `docker compose up -d db`, then run `cd backend && uv sync && uv run pytest`. The frontend is in `frontend/`: copy `frontend/.env.example` to `frontend/.env.local`, fill it in, then run `cd frontend && npm ci && npm test` (or `npm run dev`). The whole local stack (db, api, worker, frontend) runs with `docker compose up --build` (`compose.yaml`); `bash scripts/compose_smoke.sh` checks it. The Helm chart for Kubernetes is in `deploy/helm/mkc/`; `bash scripts/kind_smoke.sh` installs it on a throwaway kind cluster (needs Docker, kind, Helm and kubectl). CI (`.github/workflows/ci.yml`) runs on every PR and pushes the backend image to GHCR from `main`; CD (`.github/workflows/cd.yml`) then deploys the backend to k3s and the frontend to Vercel (runbook: `docs/251120261645-runbook.md`); install the local hooks with `uvx pre-commit install` (it writes only `.git/hooks/pre-commit`); never run `pre-commit install --hook-type commit-msg`, as it moves the hand-written `commit-msg` hook to `commit-msg.legacy` and every commit fails (AGENTS.md "Commits"). A full README comes with MKC-44.
+**Try it:** the [public demo](https://messkonzept-copilot.vercel.app/demo) (no sign-in, no model call) and the in-app showcase page [How it's built](https://messkonzept-copilot.vercel.app/about).
+
+Every German grid operator publishes its own catalogue of metering concepts (Messkonzepte) as a PDF, with its own numbering, so the same household setup is "4.4" at Stromnetz Berlin and "3-5" at SachsenNetze, and wrong choices delay grid connections. Messkonzept-Copilot is a hand-built agent harness that reads these PDFs and turns each concept into a structured record keyed by the one shared language, the BDEW code list of Lokationsbündelstrukturen (LBS), with page citations. Code reads the tables, a vision model reads the diagrams, the harness checkpoints every step so a run resumes after a crash, and a person approves every record before it enters the catalogue. A site advisor then matches a household site (PV, battery, heat pump, wallbox) to the operator's concept, with the LBS code, the cited pages and the legal reasons. It is the capstone project for the Turing College AI Engineering course (Case 5, agent harness), measured with nine evals against a simple loop without checkpoints.
+
+- **Security and privacy notes:** [docs/101220262258-security-and-privacy.md](docs/101220262258-security-and-privacy.md)
+- **Demo script:** [docs/101220262258-demo-script.md](docs/101220262258-demo-script.md)
+- **Presentation outline:** [docs/101220262258-presentation.md](docs/101220262258-presentation.md)
+- **Runbook** (deploy, rollback, restore drill, worker lease): [docs/251120261645-runbook.md](docs/251120261645-runbook.md)
 
 ## Where to find things
 
@@ -14,12 +21,116 @@ The code is pushed to two repos: [qamran/Messkonzept-Copilot](https://github.com
 - **Tickets** (`MKC-<n>`, issue number = key): [https://github.com/qamran/Messkonzept-Copilot/issues](https://github.com/qamran/Messkonzept-Copilot/issues)
 - **Design doc:** [docs/superpowers/specs/241120261330-messkonzept-copilot-design.md](docs/superpowers/specs/241120261330-messkonzept-copilot-design.md)
 - **Architecture Decision Records:** [docs/adr/](docs/adr/)
-- **Agent restart files:** the lane files in [handoff/](handoff/); the coordinator's `HANDOFF.md` is kept outside git (decision 282)
+- **Agent rules:** [AGENTS.md](AGENTS.md); the lane restart files are in [handoff/](handoff/); the coordinator's `HANDOFF.md` is kept outside git (decision 282)
 - **Project status:** [docs/241120261430-project-status.md](docs/241120261430-project-status.md)
+- **Eval reports:** [eval/reports/](eval/reports/); the changes they caused: [eval/iterations.md](eval/iterations.md)
 - **Messkonzept vocabulary** (meter purposes, directions, component kinds): [docs/011220261446-messkonzept-vocabulary.md](docs/011220261446-messkonzept-vocabulary.md)
 - **Course brief:** [AE.CAP_afa.md](AE.CAP_afa.md)
 
 Every commit message starts with its ticket key (`MKC-<n>: …`), so each commit in either repo leads back to its ticket.
+
+## Architecture
+
+```mermaid
+flowchart TB
+  visitor["Public visitor"] --> demo["Public demo /demo (no sign-in, no model call)"]
+  user["Signed-in user or admin"] --> fe["React frontend on Vercel (Clerk sign-in)"]
+  demo --> api
+  fe -- "HTTPS, Clerk token" --> api["FastAPI API on k3s (Oracle VM)"]
+  api -- "start runs, approvals" --> db[("Supabase Postgres + pgvector")]
+  worker["Harness worker on k3s (1 replica): lease, tool loop, checkpoints, limits, traces"] --> db
+  worker -- "fetch allow-listed PDFs" --> ops["Operator websites"]
+  worker --> store[("Supabase Storage, private: PDFs, renders")]
+  api --> advisor["Site advisor: rules engine, citations check, RAG retriever, decision layer"]
+  advisor --> db
+  worker --> mc["ModelClient (LangChain plumbing)"]
+  advisor --> mc
+  mc --> providers["OpenRouter (default), Meta API, Gemini, Claude API (E6 judge only)"]
+  worker -- "metadata only" --> lf["Langfuse traces"]
+  backup["Nightly backup CronJob"] --> oci[("Oracle Object Storage, 14 days")]
+  db --> backup
+```
+
+- **Extraction (the harness workflow):** code fetches and segments a PDF into one item per concept. Per item, the model runs a tool loop with six item tools (`extract_text`, `extract_tables`, `render_region`, `read_diagram`, `validate_draft`, `save_draft`). Harness code queues each draft for approval; a person approves, edits or rejects it; the worker commits approved records to the catalogue.
+- **The harness is our own code** (ADR 001): the loop, the allow-list, checkpoints after every turn, resume, idempotency keys, limits (steps, time, cost, retries), approvals and traces. LangChain is used only for chat models, tool schemas and structured output. A "baseline" mode switches the durable parts off, for the E4 comparison.
+- **Site advisor:** a model extracts the site facts from free text; code maps them to LBS structures, filters the operator's approved concepts and checks every citation. Legal reasons and "ask why" come from a hybrid retriever (keyword and vector) over the law texts and the catalogues.
+- **Stack:** Python 3.12, FastAPI, Pydantic, SQLAlchemy and Alembic, pdfplumber and PyMuPDF; React, Vite, TypeScript and shadcn/ui; Postgres with pgvector on Supabase; Helm on k3s; GitHub Actions for CI and CD.
+- **Details:** the design doc's section 6 (architecture), section 8 (the extraction workflow) and section 13 (deployment).
+
+## How to run
+
+**Locally** (needs Docker, [uv](https://docs.astral.sh/uv/) and Node 24):
+
+1. The whole stack (database, API, worker, frontend): `docker compose up --build` (`compose.yaml`); `bash scripts/compose_smoke.sh` checks it. The backend reads optional settings from `backend/.env`; every variable is listed in `.env.example`.
+2. Backend only: start the database with `docker compose up -d db`, then `cd backend && uv sync && uv run pytest`. Model keys are needed only for live calls; tests use replays and fakes.
+3. Frontend only: copy `frontend/.env.example` to `frontend/.env.local`, fill it in, then `cd frontend && npm ci && npm test` (or `npm run dev`).
+4. An extraction run: `cd backend && uv run mkc run start --operator stromnetz-berlin --inline` (needs a model key; see the runbook's "Baseline, faults and the CLI").
+5. Kubernetes: the Helm chart is in `deploy/helm/mkc/`; `bash scripts/kind_smoke.sh` installs it on a throwaway kind cluster (needs Docker, kind, Helm and kubectl).
+
+**Before a commit:** install the local hooks with `uvx pre-commit install` (it writes only `.git/hooks/pre-commit`). Never run `pre-commit install --hook-type commit-msg`: it moves the hand-written `commit-msg` hook to `commit-msg.legacy` and every commit fails (AGENTS.md "Commits").
+
+**In production:** CI (`.github/workflows/ci.yml`) runs on every PR and pushes the backend image to GHCR from `main`. CD (`.github/workflows/cd.yml`) then deploys the backend to k3s and the frontend to Vercel, each after an approval in the protected `production` environment, with a smoke test and an automatic rollback. Deploy, rollback, the restore drill and every setting are in the [runbook](docs/251120261645-runbook.md).
+
+## Results
+
+The final numbers come from the live evaluation run (MKC-365) and the re-run of E3 and E5 after Phase 7 (MKC-53). Until then, the tables show what each eval measures and the earlier reports already committed in `eval/reports/`.
+
+### Final results
+
+<!-- MKC-365: fill after the final eval -->
+
+| Eval | What it measures | Split and set | Result | Report |
+|---|---|---|---|---|
+| E1 | extraction accuracy: exact match per record, precision and recall per field | test | not run yet (MKC-365) | |
+| E2 | LBS inference with printed codes masked: top-1, top-2, recall, mean set size | test | not run yet (MKC-365) | |
+| E3 | site advisor: top-1 concept, LBS, citation validity, questions; judged explanations | test | not run yet (MKC-365, then MKC-53) | |
+| E4 | harness vs simple loop: completion, cost, repeated side effects, recovery time | fault plans | not run yet (MKC-365) | |
+| E5 | safeguards: injection, disallowed URL, invalid or unknown tool calls, over-limit runs | 11 cases | not run yet (MKC-365, then MKC-53) | |
+| E6 | model comparison per role: accuracy vs cost vs latency | dev | see the earlier report below | |
+| E7 | RAG: precision@k and recall@k (hybrid, vector, keyword); faithfulness, relevancy | ~20 questions | not run yet (MKC-365) | |
+| E8 | decision layer: accuracy and calibration per question, cost vs the LLM fallback | labelled sets | not run yet (MKC-365) | |
+| E9 | agent trajectory: completion, tool choice, valid arguments, refusals, steps, cost | test | not run yet (MKC-365) | |
+
+### Earlier reports (committed)
+
+These ran before the production models were chosen (decision 302: GPT-6 Luna for extraction, GPT-6 Sol for LBS reasons). They are the "before" of the final run. Berlin is the only operator with verified test gold so far.
+
+| Eval | Report | Model | Set | Result |
+|---|---|---|---|---|
+| E1 | [`09122026120905-e1.md`](eval/reports/09122026120905-e1.md) | Muse Wonder 1.0 | Berlin test, gold 13, drafted 10 | exact match 0.385; precision 1.000 in every field; recall: meters 0.893, LBS codes 0.824, footnotes 0.567 |
+| E1 | [`011220262233-e1.md`](eval/reports/011220262233-e1.md) | Gemini 3.8 Flash | Berlin test, gold 13, drafted 9 | exact match 0.231; the naive pdftotext baseline: LBS recall 0.765 |
+| E2 | [`09122026120831-e2.md`](eval/reports/09122026120831-e2.md) | Muse Wonder 1.0 | Berlin test, 13 cases | top-1 0.000, top-2 0.077, recall 0.846, mean set size 2.846 |
+| E3 | [`09122026120833-e3.md`](eval/reports/09122026120833-e3.md) | none (rules and catalogue) | Berlin test, 12 scenarios | top-1 concept 0.75, LBS 0.667, citation validity 1.0, question precision and recall 1.0; no judge yet; 5 of the 12 expected answers not yet verified |
+| E4 | [`031220262028-e4.md`](eval/reports/031220262028-e4.md) | scripted fake model, no spend | 3 items, 6 plans, 12 runs | the harness passed all 6 plans with 0 repeated side effects; the baseline repeated side effects after a kill at a turn (2) and during an approval (1); checkpoint overhead 0.232 s |
+| E6 | [`10122026174514-e6.md`](eval/reports/10122026174514-e6.md), [judge](eval/reports/10122026174514-e6-judge.md) | 15 candidates over two roles | Berlin dev, 6 concepts | extraction, for each of the 6 candidates that ran: exact match 0.0 with footnotes and 1.0 without, field F1 0.937; the blind judge's share of correct fields 0.700 to 0.833 |
+| E9 | [`011220262123-e9.md`](eval/reports/011220262123-e9.md) | Gemini 3.8 Flash | Berlin test, 13 items | completion 0.692 (4 stopped at the step limit); tool-choice accuracy 1.000; valid arguments 1.000; 0 refusals |
+
+**How the evals improved the project:** [eval/iterations.md](eval/iterations.md) logs each change made because of an eval result, with the numbers before and after. The CI job `eval-gate` replays a fixed E1 subset on every PR and fails on a case that passed before.
+
+## Limitations
+
+- **One operator in the catalogue so far:** production holds approved records for Stromnetz Berlin only. SachsenNetze and NEW Netz are fetched and segmented, but have no approved records and no verified test gold, so E1 to E3 report Berlin only.
+- **Small sets:** 13 Berlin test concepts and 12 advisor scenarios per operator. Every number is reported with its set size.
+- **LBS inference rarely picks one code:** the candidate set usually holds the right code but seldom only that one (E2 top-1 0.000 in the earlier report).
+- **E4 so far on a scripted model:** the committed E4 report shows the harness mechanics, not a real model's behaviour.
+- **One server:** the API and the worker run on one Oracle VM; losing it means downtime, not data loss (nightly backups, a monthly restore test). The worker runs as one replica.
+- **Free tiers:** Supabase pauses after a week without use; Clerk runs its development instance (at most 100 users, a "Development" badge).
+- **Scope:** household sites in low voltage only (PV, battery, heat pump or wallbox under §14a Modul 1 or 2, an extra household). No commercial sites, no medium voltage, no §14a Modul 3, no applications sent to operators.
+- **Traces carry no content:** Langfuse gets metadata only; a step's prompt and reply are visible to admins in the app, not in Langfuse.
+
+## Prior art
+
+A prior-art check on 24.11.2026 found no tool that turns operator Messkonzept PDFs into comparable data. One open-source project models Messkonzept matching but ships no operator data; by this project's "no mako" rule (AGENTS.md "Data rules") it is not used in any form: no code, no data model, no ideas.
+
+## Data and privacy
+
+- **No PDFs in the repo:** operator PDFs are public and fetched at runtime from allow-listed URLs; they are cached in a private bucket, never committed.
+- **Gold data** holds only extracted facts and page references.
+- **Synthetic only:** every site is synthetic and the company ("Stadtwerke Musterstadt Messtechnik GmbH") is fictional. No real customer or personal data.
+- **Model providers:** OpenRouter requests deny data collection. The Gemini free tier may use inputs for training, so it only ever sees public PDFs and synthetic input. The E6 judge runs on the Claude API with 30-day retention, for public input only.
+- **Traces:** Langfuse receives metadata only (model, tokens, cost, latency, errors), never prompts, replies or PDF text.
+- **Secrets** live in GitHub Secrets and Kubernetes Secrets; `.env` files are gitignored and gitleaks runs in pre-commit and CI.
+- **Details:** the [security and privacy notes](docs/101220262258-security-and-privacy.md), one section per review topic of the brief.
 
 ## MCP server
 
