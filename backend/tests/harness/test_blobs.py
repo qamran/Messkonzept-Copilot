@@ -95,7 +95,8 @@ def test_the_loop_stores_large_tool_output_as_a_ref(engine: Engine) -> None:
     assert "result_ref" in first.tool_results[0]
     assert "result" in second.tool_results[0]  # the save's small result stays inline
     # the model still saw the full text in the same run
-    assert "Seite Seite" in str(model.seen[1][-1].content)
+    # (MKC-639: a step budget note may follow the tool result, so not only the last message)
+    assert any("Seite Seite" in str(m.content) for m in model.seen[1])
 
 
 def test_0005_creates_blob_and_downgrades(database_env: URL) -> None:
