@@ -95,6 +95,8 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **MKC-633 (10.12.2026):** the item tools' `bbox` schema Gemini accepts (a list of four, not a tuple); found by the first production E6 smoke Job; then the smoke Job again and the E6 chain.
 
+**MKC-635 (10.12.2026):** Gemini's rate limit (429) is retried with a 30 s wait, like other providers' 429s; found by the second production E6 smoke Job.
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
 ## Roadmap by wave

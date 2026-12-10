@@ -165,3 +165,23 @@ def test_without_a_classifier_errors_pass_unchanged(settings: Settings) -> None:
     with pytest.raises(Exception) as caught:
         call(client)
     assert type(caught.value).__name__ == "TooManyRequestsResponseError"
+
+
+def test_a_langchain_rate_limit_without_a_status_is_transient_and_waits_30_s() -> None:
+    """MKC-635: Gemini's 429 reaches us as LangChain's `GoogleRateLimitError` (a
+    `ModelRateLimitError`) with no int status; the free tier counts per minute."""
+    from langchain_core.exceptions import ModelRateLimitError
+
+    found = classify_error(ModelRateLimitError("429 RESOURCE_EXHAUSTED"))
+    assert isinstance(found, TransientModelError)
+    assert found.retry_after == 30.0
+
+
+def test_a_rate_limit_keeps_the_providers_own_retry_after() -> None:
+    from langchain_core.exceptions import ModelRateLimitError
+
+    error = ModelRateLimitError("429")
+    error.retry_after_ms = 5000  # type: ignore[attr-defined]
+    found = classify_error(error)
+    assert isinstance(found, TransientModelError)
+    assert found.retry_after == 5.0
