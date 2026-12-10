@@ -1,13 +1,13 @@
 # Lane J: E6 judge v2 (MKC-661: printed column and the fit rubric)
 
-**Last updated:** 10.12.2026, 23:29
+**Last updated:** 10.12.2026, 23:32
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
 - **Tickets, in order:** `MKC-661` (#661, E6 judge v2: printed column and the fit rubric)
 - **Branch and worktree:** `mkc-661-e6-judge-v2` in `mkc-lanes/lane-j`, cut from `main` `3777bf7`
-- **Owns:** `backend/src/mkc/eval/e6_judge.py`, `backend/prompts/e6_judge.v2.md`, the E6 judge tests in `backend/tests/eval/`, this file
-- **Decision numbers:** the lane's block in the status doc (the ticket asks for one row amending 295 (2) and 305 (3)–(4))
+- **Owns:** `backend/src/mkc/eval/e6_judge.py`, `backend/prompts/e6_judge.v2.md`, the E6 judge tests in `backend/tests/eval/`, this file (the test agent's placeholder, not from the brief; the coordinator sets it)
+- **Decision numbers:** the lane's block in the status doc (the ticket asks for one row amending 295 (2) and 305 (3)–(4)); the block is not yet named in the brief (placeholder)
 - **Status doc:** never edited by a lane (decision 142); the lane's state and its facts for the coordinator's status-doc section go in this file
 
 ## In progress
@@ -17,7 +17,7 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 ### Red tests (MKC-661)
 
 - `backend/tests/eval/test_e6_judge_printed_661.py` (part A): `printed` per LBS code on the rebuild of the committed `eval/reports/10122026174514-e6-judge.json` (132 LBS items, 42 printed); the verdicts unchanged; the calibration on `eval/e6/calibration/10122026174514-form.yaml` gives the judge 5 of 12 and the printed rule 12 of 12; the rule's mapping; a fresh `run_judge` pass marks `printed`.
-- `backend/tests/eval/test_e6_judge_v2_661.py` (part B): the `structures` tag in `build_messages` for `infer_lbs`, no gold and no model names; no `structures` for extraction; `e6_judge.v2` and its fit rubric.
+- `backend/tests/eval/test_e6_judge_v2_661.py` (part B): the `structures` tag in `build_messages` for `infer_lbs`, no gold and no model names; `e6_judge.v2` and its fit rubric. `test_an_extraction_request_has_no_structures` is a guard and is green now.
 - Changed to name v2: `test_e6_judge_pass.py` (`prompt_versions`) and `test_e6_judge_role.py` (the catalogue's version).
 
 ### Pinned interfaces
@@ -27,6 +27,8 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 - **`build_messages(role, systems, outputs, context, prompt)`:** same signature. For `infer_lbs` a `structures` tag: a JSON list, one entry per code any system names, each `{code, bezeichnung, objects}` with the objects' `infer.OBJECT_KEYS`, from `load_lbs()` (as `infer.user_text` shows them). None for extraction.
 - **Prompt:** `PROMPT_VERSION == "e6_judge.v2"`, file `backend/prompts/e6_judge.v2.md`, v1 kept. The System part names `structures` (no angle brackets), holds "Grade whether the code fits the facts." and "A reason that itself says the facts lack what the structure needs is `unsupported`", and drops the v1 line "the reason follows from the facts and the BDEW rules".
 - **Gold in the test:** the dev gold is not committed; `STATED` in the part A test holds the six dev keys' stated codes, and the rebuild must reproduce the committed report's `infer_lbs` disagreements.
+- **Not pinned:** `printed` for a key with no gold payload.
+- **Commit size:** the red commit `bea22bf9` has 348 changed lines (over 200); the PR body discloses it.
 
 ## Next steps
 
@@ -34,4 +36,5 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## Recent log
 
-- **10.12.2026 23:29** Test agent: red tests committed. Run from `backend/`: `12 failed, 16 passed` over the two new files and the touched E6 judge tests; each fails for the missing `printed`, `printed_agreed`, `structures` or v2.
+- **10.12.2026 23:32** Test agent: follow-up, the judge-pass test also checks the outputs hold only `code`, `condition`, `rationale`. Rerun of the four test files: `12 failed, 12 passed`; bare `uv run mypy`: `Success: no issues found in 152 source files`; `select_tests.py` selects both new tests for the committed reports, the form and the prompt.
+- **10.12.2026 23:29** Test agent: red tests committed. Run from `backend/`: `12 failed, 16 passed` over the two new files, the two touched E6 judge tests and `test_e6_calibration.py` (untouched); each fails for the missing `printed`, `printed_agreed`, `structures` or v2.

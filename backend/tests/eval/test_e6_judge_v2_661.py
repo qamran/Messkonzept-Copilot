@@ -111,6 +111,8 @@ def test_the_judge_pass_sends_the_structures_and_names_v2(tmp_path: Path) -> Non
     for packet in lbs:
         tags = dict(TAG.findall(packet["text"]))
         assert "structures" in tags
+        for out in packet["outputs"].values():
+            assert all(set(c) == {"code", "condition", "rationale"} for c in out), "no gold"
         named = {c["code"] for out in packet["outputs"].values() for c in out}
         assert {e["code"] for e in json.loads(tags["structures"])} == named
     assert report["prompt_versions"] == ["e6_judge.v2"]
