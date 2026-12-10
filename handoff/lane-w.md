@@ -1,6 +1,6 @@
 # Lane W: selector precision
 
-**Last updated:** 10.12.2026 23:16
+**Last updated:** 10.12.2026, 23:19
 
 - **Tickets, in order:** `MKC-656`
 - **Branch and worktree:** `mkc-656-selector-precision`
@@ -18,6 +18,7 @@
 
 ## Recent log
 
+- **10.12.2026 23:19** Development agent: `check_handoff.py` wants a comma in the "Last updated" line (fixed); a backlog line for MKC-656. The gate would run the full suite (the selector is a shared file), so it is not run (decision 303): the 12 modules that name the selector pass.
 - **10.12.2026 23:16** Development agent: runbook line and decision 310 (the path-part rule and the stem-equals-folder guard, with the measured counts).
 - **10.12.2026 23:16** Development agent: `naming_apart` needs the folder as a path part and skips a stem equal to its folder; the docstring states the rule. `models.yaml` 376 to 325, `eval/e4/items.yaml` 129 to 27.
 - **10.12.2026 23:16** Development agent: `models.yaml` bound 100 to 350 (the sound set is 325) and `test_cli.py` swapped for `test_cli_release_error_508.py` (`test_cli.py` names `items.yaml`); still 5 red on the old selector.

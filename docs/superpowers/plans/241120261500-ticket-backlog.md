@@ -109,6 +109,8 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **MKC-647 (10.12.2026):** no full-suite run unless started by hand (decision 303): `backend-full` only on `workflow_dispatch`, selected tests on `main`, a non-Python file selects the tests that name it.
 
+**MKC-656 (10.12.2026, lane W):** the selector's stem-and-folder pair needs the folder as a path part and skips a stem equal to its folder (decision 310): `models.yaml` 376 to 325 test modules, `eval/e4/items.yaml` 129 to 27.
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
 ## Roadmap by wave
