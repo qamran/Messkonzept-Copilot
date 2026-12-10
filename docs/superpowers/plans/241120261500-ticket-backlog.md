@@ -105,6 +105,8 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **MKC-643 (10.12.2026):** no model role names Llama 4 (refused by the OpenRouter guardrail): the reserved `judge` role uses Mistral Large 4; the E3/E7 judges stay on Claude Haiku 5.5 (decision 301).
 
+**MKC-645 (10.12.2026):** the production roles take the E6 choice: extraction GPT-6 Luna, LBS reasons GPT-6 Sol (decision 302); then the Berlin production run.
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
 ## Roadmap by wave

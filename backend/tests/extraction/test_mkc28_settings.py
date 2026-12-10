@@ -28,7 +28,10 @@ def test_infer_lbs_is_a_role() -> None:
 def test_the_packaged_models_file_routes_infer_lbs() -> None:
     config = load_models_config(DEFAULT_MODELS_FILE)
     role = config.roles["infer_lbs"]
-    assert (role.provider, role.model) == ("openrouter", "google/gemini-3.8-flash")
+    assert (role.provider, role.model) == (
+        "openrouter",
+        "openai/gpt-6-sol",
+    )  # MKC-645: the E6 choice
 
 
 def _labels_flagged(meters: list[dict[str, object]], components: list[dict[str, object]]) -> str:
