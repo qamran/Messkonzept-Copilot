@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 10.12.2026, 01:22
+**Last updated:** 10.12.2026, 02:54
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -264,7 +264,7 @@ This is the living status document. It is updated whenever a decision is made or
   - workflow check G-17 (270–271, amend 249 and 250): no scalar value is read as keys; a tag on any node, and text the reader can't read, are refused (fail closed)
   - timing tests (273–275, refines 59): tests check events and counts, not the machine's speed; a Langfuse span lasts exactly the call's latency; a test's time claims are relative to the moment it builds its token
   - light CI (279–281, replace 162 and the drift pass of 114): the selected tests while building, on a PR push and in the gate; the full suite in `backend-full` on the label `full-tests` and on `main`, green on the head before a review; no mutation pass and no separate drift pass in the build flow
-- **Budgets:** LLM €20–30; user verification 10–12 h.
+- **Budgets:** LLM spend per provider (decision 295, replacing €20–30 in total): OpenRouter USD 20 (hard), Meta USD 50, Claude API USD 10 (the E6 judge only), Gemini free tier; user verification 10–12 h.
 - **Feature list:** 82 features across Phases 0–8, plus a deferred list. **Phase 6 is the submittable release;** RAG and the decision layer follow in Phase 7.
 
 ## Decision numbers per lane
@@ -773,7 +773,7 @@ User choices:
   - the runner `mkc.eval.e3`: per operator, on the asked split; top-1 counts a concept only when the recommendation confirms exactly one (`match`); `ambiguous` and `conditional` endings are reported (decision 147)
   - the judge: role `e3_judge` (`anthropic/claude-haiku-5.5` on OpenRouter), prompt `e3_judge.v1`, rubric faithfulness, completeness, honesty, clarity, each 1 to 5 with a rationale; and `mkc eval e3` (decision 148)
 - **Not measured yet:** no E3 result is reported. SachsenNetze's expected answers are drafted with inferred codes, and E3 does not run SachsenNetze until it has approved records. The live advisor run, the live judge, the cross-check of the drafted answers and the user's verification are MKC-365's.
-- **Known limits:** two `mkc eval` reports of one suite in the same minute overwrite each other (the runbook says to use one `--out` folder per split); the image does not ship `eval/e3/` (a pod run needs `--sets`); the site facts cannot say that plants are combined under the EEG, share one generation meter or form a customer installation.
+- **Known limits:** two `mkc eval` reports of one suite in the same minute overwrite each other (the runbook says to use one `--out` folder per split); the image does not ship `eval/e3/` (a pod run needs `--sets`; since MKC-626 it does, at `/app/eval`); the site facts cannot say that plants are combined under the EEG, share one generation meter or form a customer installation.
 - **LLM spend (MKC-39):** EUR 0 (no live call). User verification time: 0 h.
 
 ## E7, RAG evaluation (MKC-52)
@@ -785,7 +785,7 @@ User choices:
   - `mkc.eval.e7` with precision@k and recall@k (k 1, 3, 5) per mode, and, under `mkc eval e7 --judge`, faithfulness, answer relevancy and context precision as our own code through one role, `e7_judge` (decision 154)
   - the answer E7 judges is the product's own "ask why" (`answer_why_sourced`, decision 152)
 - **For MKC-365:** draft and cross-check the gold passages, set the questions' record keys, the user's verification of the disagreements, the live retrieval and judge runs, and `MKC_RAG_MIN_COSINE`. E7's chat calls can't be recorded for replay (the query embedder runs only live), so MKC-365 does one live run.
-- **Known limits:** the image does not ship `eval/e7/` (a pod run needs `--set <file>`); E7 runs the product path without a decision client (no injection guard), and the judged report's notes say so.
+- **Known limits:** the image does not ship `eval/e7/` (a pod run needs `--set <file>`; since MKC-626 it does, at `/app/eval`); E7 runs the product path without a decision client (no injection guard), and the judged report's notes say so.
 - **LLM spend (MKC-52):** EUR 0 (no live call). User verification time: 0 h.
 
 ## E8 disagreements form (MKC-355)
