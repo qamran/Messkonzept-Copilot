@@ -4,7 +4,9 @@ Seen in Berlin production run 3 (edition `4e12c90f`, 10.12.2026): a draft listed
 meter `Z` more than once. The review form refuses two meters with one label
 (`frontend/src/lib/messkonzept.ts` `checkForm`: same `label` string), so the reviewer could
 not approve or edit the draft without first deleting meters by hand. The code rules are
-silent on it today (`label_findings` and `levels` collapse repeats).
+silent on it today (`label_findings` and `levels` collapse repeats). The saved drafts of
+concepts 6 to 6.3 held four identical `Z` meters each (same purpose, directions, upstream),
+which `test_an_exact_repeat_of_a_meter_is_dropped` replays.
 
 Pinned interfaces:
 

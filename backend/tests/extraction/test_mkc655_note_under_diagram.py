@@ -14,29 +14,39 @@ Pinned interface (module `mkc.extraction.text`, unchanged signatures):
   entry per marked footnote, one per unmarked note paragraph). A note that wraps is joined
   with one space, as a footnote is.
 - Entries come in page order (top to bottom): a note above the `*1)` footnotes comes first.
-- Diagram labels (`Verteilungsnetz`, `Z 1`, `G`, `*1` without a bracket), the title, the
-  `Anwendung:` bullets and the sidebar are still no footnote.
+- Diagram labels (`Verteilungsnetz`, `Z 1`, `G`, `*1` without a bracket, and a label of
+  several words inside the diagram's frame), the title, the `Anwendung:` bullets and the
+  sidebar are still no footnote.
+
+The note's wording is shaped like the unmarked notes of the Berlin gold drafts (a storage
+note of two sentences over two lines); the layout is assumed, not a replay of the PDF.
 """
 
 from tests.extraction.conftest import Box, Text, layout_pdf
 from tests.extraction.synthetic import APPLICATIONS, CONCEPT_BBOX, CONCEPT_LINES, FOOTNOTES, TITLE
 
 NOTE_LINES = [
-    (452, "Die Messeinrichtung Z 3 entfällt, wenn alle Verbrauchsgeräte hinter Z 2"),
-    (464, "angeschlossen sind."),
+    (452, "Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage."),
+    (464, "Die Entladung erfolgt ausschließlich in die Kundenanlage."),
 ]
-NOTE = "Die Messeinrichtung Z 3 entfällt, wenn alle Verbrauchsgeräte hinter Z 2 angeschlossen sind."
+NOTE = (
+    "Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage."
+    " Die Entladung erfolgt ausschließlich in die Kundenanlage."
+)
+FRAME_LABEL = "Kundenanlage mit Wärmepumpe und Speicher"  # several words, inside the frame
 
 
 def note_page_pdf() -> bytes:
     """Concept 4.4 in the real layout (`synthetic.CONCEPT_LINES`), its diagram frame from 290
-    to 440 pt, and an unnumbered two-line note right under the frame, above the footnotes."""
+    to 440 pt with a label of several words inside it, and an unnumbered two-line note right
+    under the frame, above the footnotes."""
     items: list[Text | Box] = []
     for top, main, side in CONCEPT_LINES:
         items.append(Text(72, top, main, 10))
         if side:
             items.append(Text(461, top, side, 8))
     items.append(Box(150, 290, 400, 440))  # the diagram's frame
+    items.append(Text(200, 405, FRAME_LABEL, 10))
     items += [Text(72, top, text, 10) for top, text in NOTE_LINES]
     return layout_pdf([items])
 
