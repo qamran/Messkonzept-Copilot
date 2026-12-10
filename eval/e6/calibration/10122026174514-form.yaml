@@ -1,5 +1,8 @@
-about: 'Label each reason blind before you see the judge''s grades: write follows,
-  weak or unsupported into its verdict (MKC-620).'
+about: 'E6 calibration labels (MKC-651, decision 305), not a blind human labelling:
+  two models graded each reason blind (Claude Opus 5.5 on the Claude API; Muse Wonder
+  1.0, GPT-6 Sol for Wonder''s own reasons); the user decided the open items and set
+  the rule that a reason whose code the operator does not print is unsupported, applied
+  to every item. Each item''s label_source says where its verdict comes from.'
 items:
 - id: f62f62bbd1ab24a1
   key: stromnetz-berlin:1.2
@@ -47,7 +50,8 @@ items:
     shows no meter for a Hinterschaltung or Differenzmessung position. This is the
     one-MeLo generation structure, with generation and storage TR categories and a
     generation MaLo.
-  verdict: null
+  verdict: follows
+  label_source: 'user (one model grader only: Opus follows; Muse Wonder failed twice)'
 - id: 1af3c17abd622de1
   key: stromnetz-berlin:1.2
   facts:
@@ -95,7 +99,9 @@ items:
     The title emphasises that generation is not separately measured, matching the
     draft’s lack of a dedicated generation meter. It differs from candidate 1 by mandating
     a consumption MaLo, assuming a measurable on-site consumption.
-  verdict: null
+  verdict: unsupported
+  label_source: 'user (one model grader only: Opus weak); code not printed by the
+    operator'
 - id: 39d8f4d5c1602f1e
   key: stromnetz-berlin:11.1
   facts:
@@ -146,7 +152,9 @@ items:
     and Z2 the level-2 Hinterschaltung position for generation. Unlike the first structure,
     this structure also allows a consumption-only Netzübergabe MeLo for summation;
     none is shown in the draft.
-  verdict: null
+  verdict: unsupported
+  label_source: 'user''s rule applied: code not printed by the operator (models: weak,
+    weak)'
 - id: 86e497e76a365b05
   key: stromnetz-berlin:11.1
   facts:
@@ -197,7 +205,8 @@ items:
     Z2 acts as a downstream generation sub-meter (Hinterschaltung) at level 2. This
     structure applies to a standard installation with a single grid exchange meter
     and separately measured generation.
-  verdict: null
+  verdict: follows
+  label_source: 'models agree: Opus follows, Muse Wonder follows'
 - id: 4d21ebacbdd3e2d8
   key: stromnetz-berlin:2.1
   facts:
@@ -241,7 +250,9 @@ items:
     or Differenzmessung. The structure allows unmeasured generation in a summation
     arrangement, but the draft does not establish such an arrangement or show additional
     grid-boundary meters.
-  verdict: null
+  verdict: unsupported
+  label_source: 'user''s rule applied: code not printed by the operator (models: weak,
+    weak)'
 - id: 52e790e7a87e6a4e
   key: stromnetz-berlin:2.1
   facts:
@@ -285,7 +296,8 @@ items:
     MeLo behind it is shown in the draft. This fits the stated absence of separate
     generation measurement and allows the consumption, generation, and storage-related
     TR positions shown in the structure.
-  verdict: null
+  verdict: follows
+  label_source: 'models agree: Opus follows, Muse Wonder follows'
 - id: 6577b32d98132eaf
   key: stromnetz-berlin:3.2
   facts:
@@ -337,7 +349,8 @@ items:
     is distinguished by a generation cascade with unmeasured generation derived by
     difference, contrasting with the Hinterschaltung candidates where Z2 directly
     measures generation.
-  verdict: null
+  verdict: unsupported
+  label_source: 'models agree: Opus unsupported, GPT-6 Sol unsupported'
 - id: 10b5291334cc3703
   key: stromnetz-berlin:3.2
   facts:
@@ -389,7 +402,8 @@ items:
     the grid connection and can accommodate a battery. Distinguished from the others
     by having exactly one grid meter and a direct generation measurement in a subordinate
     position, without sum or difference metering.
-  verdict: null
+  verdict: follows
+  label_source: 'models agree: Opus follows, Muse Wonder follows'
 - id: a0a1297ad87033da
   key: stromnetz-berlin:4
   facts:
@@ -451,7 +465,8 @@ items:
     Z1, take the Hinterschaltung Erzeugung positions. It is distinguished by also
     requiring a Hinterschaltung Verbrauch MeLo, for which the draft has no consumption-only
     meter behind Z1.
-  verdict: null
+  verdict: unsupported
+  label_source: 'user (models disagree: Opus follows, GPT-6 Sol unsupported)'
 - id: 1bead905f5da73e5
   key: stromnetz-berlin:4
   facts:
@@ -513,7 +528,9 @@ items:
     MeLos. The structure also requires Verbrauch Hinterschaltung MeLos, which the
     draft does not show; Z3 is an Einspeisung/Abgrenzungsmessung, not a consumption
     meter.
-  verdict: null
+  verdict: unsupported
+  label_source: 'user''s rule applied: code not printed by the operator (models: follows,
+    follows)'
 - id: fb7b86293810a5a5
   key: stromnetz-berlin:5
   facts:
@@ -568,7 +585,8 @@ items:
     it. This candidate is distinguished as a Summenmessung of level-1 Netzübergabe
     MeLos with separately measured generation, whereas the draft shows only the single
     Z1 at the grid connection.
-  verdict: null
+  verdict: unsupported
+  label_source: 'user (models disagree: Opus follows, GPT-6 Sol unsupported)'
 - id: 6e996ca559d2f03d
   key: stromnetz-berlin:5
   facts:
@@ -621,4 +639,5 @@ items:
   rationale: Z1 is the bidirectional Netzübergabe MeLo, while Z2a and Z2b are generation
     MeLos in Hinterschaltung behind it. This structure fits the draft’s separately
     measured generation without requiring a cascade or unmetered generation.
-  verdict: null
+  verdict: follows
+  label_source: 'models agree: Opus follows, Muse Wonder follows'
