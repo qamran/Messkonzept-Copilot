@@ -54,7 +54,9 @@ def _not_bool(value: Any) -> Any:
 # a finite number, never a boolean, NaN or inf.
 Page = Annotated[StrictInt, Field(ge=1, description="1-based page number")]
 Coord = Annotated[FiniteFloat, BeforeValidator(_not_bool)]
-Bbox = tuple[Coord, Coord, Coord, Coord]
+# A list of exactly four, not a tuple: a tuple's schema is `prefixItems` without `items`,
+# which the Gemini API refuses (MKC-633).
+Bbox = Annotated[list[Coord], Field(min_length=4, max_length=4)]
 BBOX_DOC = "x0, top, x1, bottom in PDF points from the top left, as in the item's task"
 
 

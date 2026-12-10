@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 10.12.2026, 10:08
+**Last updated:** 10.12.2026, 11:04
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -164,6 +164,7 @@ This is the living status document. It is updated whenever a decision is made or
 - **MKC-620 built (the user, 09.12.2026; decision 295):** E6 gets an LLM judge: Claude Fable 5.2 (role `e6_judge`, the Claude API, the one role off OpenRouter, 30-day retention for public input only) grades every candidate's output blind, one call per concept and role (`mkc eval e6-judge`): extraction drafts field by field against the text and image of the gold's source page, LBS reasons against the masked facts, beside the gold scores, with the disagreements listed; its own `--max-eur`, effort medium and 12000 output tokens (`models.yaml` roles may now set `effort` and `max_output_tokens`). The E6 report keeps each candidate's per-concept output. Candidates: Claude Sonnet 5.5, Claude Haiku 5.5 and jev-router out; Muse Wonder 1.0, GPT-6 Luna and GPT-6 Sol (LBS only) in; one candidates file per provider. The user's blind LBS calibration form (`mkc eval e6-calibration`), scored with no model call. The Eval reports page shows the judge report after E6. Budgets per provider: OpenRouter USD 20 (hard), Meta USD 50, Claude API USD 10, Gemini free tier. No live call while building; spend EUR 0.
 - **MKC-626 built (the user, 09.12.2026; decision 296):** every live eval runs in production as a Kubernetes Job on an eval database of its own (`templates/eval-job.yaml`, `templates/eval-db.yaml`, both off by default; never production's database). The image ships `eval/` at `/app/eval` (`MKC_EVAL_DIR`); `mkc eval seed-gold` copies the verified gold into the eval database; the report is copied out of the pod with `kubectl cp` and committed. MKC-626.1: `mkc eval e6 --operator` fetches and segments the catalogue in the Job, and `mkc eval chain` runs E6 per provider and the judge in one Job. No live call while building.
 - **MKC-631 built (the user, 10.12.2026; decision 297):** E6's subset is the six Berlin dev concepts the user verified on 30.11.2026 (1.2, 2.1, 3.2, 4, 5, 11.1), in `eval/e6/candidates.yaml` and the three per-provider files; the five MKC-25 pinned keys were never labelled. The eval database gets the gold by a table copy from the local database (runbook step 4b), since production's database holds none.
+- **MKC-633 built (coordinator, 10.12.2026):** the item tools' `bbox` is a list of exactly four numbers, not a tuple, so its JSON schema has `items` and the Gemini API accepts it; the first production E6 smoke Job (`e6smoke-10120933`, 10.12.2026) failed every Gemini call on `properties[bbox].items: missing field`, at no cost. A test checks every item tool's schema for arrays without `items`.
 
 ## Key documents
 

@@ -126,7 +126,8 @@ class DocumentOps:
 
     def extract_text(self, args: BaseModel, env: ToolEnv) -> dict[str, Any]:
         values, pdf = args.model_dump(), self._pdf(env)
-        fields = self._reader(env)(pdf, int(values["page"]), values.get("bbox"))
+        bbox = values.get("bbox")  # a list since MKC-633; the reader caches by a tuple
+        fields = self._reader(env)(pdf, int(values["page"]), None if bbox is None else tuple(bbox))
         return fields.model_dump(mode="json", exclude=None if fields.formulas else {"formulas"})
 
     def extract_tables(self, args: BaseModel, env: ToolEnv) -> list[dict[str, Any]]:
