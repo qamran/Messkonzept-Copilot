@@ -1,10 +1,10 @@
 # Lane V (next): the extraction contract (MKC-667)
 
-**Last updated:** 11.12.2026, 00:08
+**Last updated:** 11.12.2026, 00:34
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git, decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
-- **Tickets, in order:** `MKC-667` (#667, the extraction contract: field rules, `source.document` by the harness, the judge rubric)
+- **Tickets, in order:** `MKC-667` (#667, the extraction contract: field rules, `source.document` by the harness, the judge rubric), with its sub-issue `MKC-668` (#668, MKC-667.1: the note rule takes no drawing caption or label fragments)
 - **Branch and worktree:** `mkc-667-extraction-contract` in `mkc-lanes/lane-v-next`, cut from PR #662's branch (`mkc-655-extractor-faults`, MKC-655) with PR #666's branch (`mkc-661-e6-judge-v2`, MKC-661) merged in, at `e92f6e2` (pipelining, AGENTS.md "Parallel lanes")
 - **Depends on:** MKC-655 (PR #662: `Row.bands`, `band_not_printed`) and MKC-661 (PR #666: `e6_judge.v2`). The development agent starts only after both are merged and `main` is merged into this branch.
 - **Owns:** the extraction system prompt (`backend/src/mkc/harness/prompts.py`), the model-facing `save_draft` schema, the `source.document` stamp on the save paths, the E6 judge's extraction rubric, the new tests `backend/tests/**/test_mkc667_*.py`, this file
@@ -13,7 +13,8 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## In progress
 
-- `MKC-667` (`#667`): the test agent wrote the red acceptance tests (below). Next: the development agent, once #662 and #666 are merged.
+- `MKC-667` (`#667`): #662 and #666 are merged and `main` is merged in (`9c45f789`); the development agent builds against the pins below. #667 and #668 are `In progress` on the board.
+- `MKC-668` (`#668`): red tests `backend/tests/extraction/test_mkc668_note_captions.py` (a caption under the drawing, overlapping label fragments, a caption above a note: no caption or fragment in `footnotes`; a note at the text column's edge with no `*n)` line stays, a green guard).
 
 ### Red tests and pinned interfaces
 
@@ -48,6 +49,7 @@ Sources: the prompt critique (`internal/prompt-review/101220262315-prompt-critiq
 
 ## Recent log
 
+- **11.12.2026 00:34** Development agent: red tests for MKC-668 committed (3 red, 1 green guard). Code-only check on the local Berlin PDF (no model call): page 25 reads its caption and page 33 its label fragments as a note; the real notes and the `*1` note of page 30 start at x0 56.64, the title's x0.
 - **11.12.2026 00:08** Test agent: grep of the other save paths and of tests that could contradict the pins; findings under decision 319 above. No test changed.
 - **11.12.2026 00:05** Test agent: red tests for P2 and the judge lines of decision 320 committed (`test_mkc667_judge_extraction.py`, 16 red, 1 green guard). Guards green: `tests/safeguards` (113 passed) and the MKC-661 judge tests.
 - **11.12.2026 00:05** Test agent: red tests for decision 319 committed (`source.document` on every save path: `test_mkc667_source_document.py` 11 red, `test_mkc667_validate_source.py` 1 red and 1 guard, `test_mkc667_edit_source.py` 2 red, `test_mkc667_saved_draft_source.py` 5 red).
