@@ -12,7 +12,7 @@ that the file equals `model_json_schema()`. After a change to the model, run
 """
 
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictInt, model_validator
 
@@ -85,12 +85,26 @@ class Lbs(_Part):
 
 
 class Source(_Part):
-    document: Text = Field(description="the document hash")
+    document: Text = Field(description="the document hash; set by the harness, never by the model")
     page: StrictInt = Field(ge=1)
 
 
-class MesskonzeptDraft(_Part):
-    """One Messkonzept as extracted (section 7), before approval."""
+class ExtractedSource(_Part):
+    """`source` as the model writes it (MKC-667, decision 319): the page only. The harness
+    sets `document`; a `document` a model still sends is dropped, not refused."""
+
+    page: StrictInt = Field(ge=1)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_document(cls, value: Any) -> Any:
+        if isinstance(value, dict) and "document" in value:
+            return {k: v for k, v in value.items() if k != "document"}
+        return value
+
+
+class _Concept(_Part):
+    """The fields of a draft but its `source`."""
 
     operator: Text
     number: Text = Field(description="the concept number as printed, e.g. '3.2'")
@@ -101,10 +115,9 @@ class MesskonzeptDraft(_Part):
     formulas: list[Formula] = Field(default_factory=list, description="optional")
     lbs: list[Lbs]
     footnotes: list[Text]
-    source: Source
 
     @model_validator(mode="after")
-    def _drop_repeated_meters(self) -> "MesskonzeptDraft":
+    def _drop_repeated_meters(self) -> Self:
         """A meter that repeats an earlier one exactly (every field equal) is dropped, the
         first kept and the order unchanged (MKC-655, decision 309: Berlin run 3 listed the
         consumer meter `Z` four times). Meters that differ but share a label stay; the rule
@@ -116,6 +129,20 @@ class MesskonzeptDraft(_Part):
         if len(kept) != len(self.meters):
             self.meters = kept
         return self
+
+
+class MesskonzeptDraft(_Concept):
+    """One Messkonzept as extracted (section 7), before approval."""
+
+    source: Source
+
+
+class ExtractedDraft(_Concept):
+    """The draft as the model sends it to `save_draft` (MKC-667, decision 319): a
+    `MesskonzeptDraft` whose `source` holds the page only. The harness stamps the document
+    hash (`mkc.harness.drafts.stamp_source`), so the stored body is a `MesskonzeptDraft`."""
+
+    source: ExtractedSource
 
 
 def export_schema(path: Path = SCHEMA_FILE) -> Path:

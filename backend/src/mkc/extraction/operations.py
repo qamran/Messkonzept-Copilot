@@ -31,6 +31,7 @@ from mkc.extraction.tables import extract_tables
 from mkc.extraction.text import TextFields, page_lines, read_page
 from mkc.harness.blobs import PREFIX, BlobStore
 from mkc.harness.cache import ToolCache
+from mkc.harness.drafts import stamp_source
 from mkc.harness.loop import charge
 from mkc.harness.tools import ToolEnv, ToolRefused
 from mkc.models.client import ModelClient, TraceScope
@@ -214,7 +215,8 @@ class DocumentOps:
         infer_lbs: bool,
         task: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        draft, errors = validate.schema_errors(body)
+        # The harness owns `source.document` (decision 319): a draft without it is no error.
+        draft, errors = validate.schema_errors(stamp_source(body, env.document_hash))
         if draft is None:
             return {"valid": False, "errors": errors, "warnings": [], "candidates": []}
         pdf = self._pdf(env)

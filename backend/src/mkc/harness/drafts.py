@@ -63,11 +63,25 @@ def draft_body(args: BaseModel) -> Any:
     return draft.model_dump(mode="json") if isinstance(draft, BaseModel) else draft
 
 
+def stamp_source(body: Any, document_hash: str | None) -> Any:
+    """`body` with `source.document` set to the item's `document_hash` (MKC-667, decision 319):
+    the harness writes the field, never the model. A copy; the input is not changed. A body
+    whose `source` is no object, or no hash, is returned as it is (the schema check names it)."""
+    if document_hash is None or not isinstance(body, dict):
+        return body
+    source = body.get("source")
+    if not isinstance(source, dict):
+        return body
+    rest = {k: v for k, v in source.items() if k != "document"}
+    return {**body, "source": {"document": document_hash, **rest}}
+
+
 def make_save_draft(sessions: sessionmaker[Session]) -> Callable[[BaseModel, ToolEnv], Any]:
     """`save_draft` writing through its own short transaction from `sessions`.
 
-    The arguments carry only the body (`args.draft`); the key and the item are the harness's.
-    Returns `{"draft_id": <id>}`, the same id for every save of one key.
+    The arguments carry only the body (`args.draft`); the key, the item and the body's
+    `source.document` (`stamp_source`, decision 319) are the harness's. Returns
+    `{"draft_id": <id>}`, the same id for every save of one key.
     """
 
     def save_draft(args: BaseModel, env: ToolEnv) -> Any:
@@ -76,7 +90,7 @@ def make_save_draft(sessions: sessionmaker[Session]) -> Callable[[BaseModel, Too
             "document_hash": document_hash,
             "concept_key": concept_key,
             "item_id": env.item_id,
-            "body": draft_body(args),
+            "body": stamp_source(draft_body(args), document_hash),
         }
         with sessions.begin() as session:
             _check_writable(session, env, document_hash, concept_key)
@@ -247,7 +261,7 @@ def _decide(
         raise DecisionRefused(409, f"draft {draft.id} changed since it was read; reload it")
     _check_request(decision, draft, owner, check)
     if decision.action == "edit" and decision.edited is not None:
-        draft.body = decision.edited
+        draft.body = stamp_source(decision.edited, draft.document_hash)  # decision 319
     target = ItemState.REJECTED if decision.action == "reject" else ItemState.APPROVED
     owner.state = transition(ItemState(owner.state), target).value
     older = list(

@@ -1,6 +1,6 @@
 # Lane V (next): the extraction contract (MKC-667)
 
-**Last updated:** 11.12.2026, 00:40
+**Last updated:** 11.12.2026, 00:46
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git, decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -49,6 +49,7 @@ Sources: the prompt critique (`internal/prompt-review/101220262315-prompt-critiq
 
 ## Recent log
 
+- **11.12.2026 00:46** Development agent: decision 319 built: `ExtractedDraft` (`source` = page only, a sent `document` dropped) is `save_draft`'s model-facing draft; `stamp_source` (`harness/drafts.py`, a copy) sets the item's hash in `save_draft`, the baseline's `save_draft`, before `validate_draft`'s schema check, on a queue edit and in `runner._saved_draft(turns, document_hash)`. Schema re-exported (only `Source.document`'s description changes). Targeted run (106 modules naming a save path, the draft model or the registry, with `tests/safeguards`): 1016 passed, 1 skipped.
 - **11.12.2026 00:40** Development agent: P4.2 built: the `extract_tables` tool text says to call it with meter_tech to fill `meters[].types` and to use only the rows that name this concept. `test_mkc667_extract_system.py`: 22 passed.
 - **11.12.2026 00:40** Development agent: P3 built: `extract_system.v2` (`prompts.PROMPT_VERSION`; `prompt_catalog._code` takes the version from it) with the field rules as a fixed third part `SYSTEM_FIELDS` (catalogue part `Fields`) after `SYSTEM_RULES`. Prompt tests: 137 passed, 1 failed (P4.2, next commit).
 - **11.12.2026 00:39** Development agent: MKC-668 built: a note line starts at the text column's left edge (the title's `x0`, within 2 pt); decision 308 (1) and the `text.py` docstring corrected. The 4 MKC-668 tests and the MKC-655 tests pass (19 passed). Code-only on the local Berlin PDF: of 26 regions only pages 25 and 33 change (to no note); the notes of pages 9, 10, 12, 13, 15, 17, 18, 22, 23 (and 16, 19, 30) stay.

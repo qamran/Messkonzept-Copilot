@@ -32,7 +32,7 @@ from pydantic import (
 )
 from sqlalchemy.orm import Session, sessionmaker
 
-from mkc.extraction.draft import MesskonzeptDraft
+from mkc.extraction.draft import ExtractedDraft
 from mkc.extraction.operations import DocumentOps
 from mkc.harness.baseline import RunMemory, make_memory_enqueue, make_memory_save_draft
 from mkc.harness.commit import commit_record
@@ -99,7 +99,9 @@ class DraftArgs(_Args):
 
 
 class SaveDraftArgs(_Args):
-    draft: MesskonzeptDraft = Field(description="the whole concept; keys come from the harness")
+    draft: ExtractedDraft = Field(
+        description="the whole concept; keys and source.document come from the harness"
+    )
 
 
 class OperatorArgs(_Args):
