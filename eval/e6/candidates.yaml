@@ -7,8 +7,9 @@
 # `candidates-openrouter.yaml`, `candidates-meta.yaml` and `candidates-gemini.yaml` (the same
 # entries, split by provider), each with its own `--max-eur` (the user's budgets).
 #
-# Subset: the five pinned Berlin dev concepts of backend/data/gold_split.yaml (tune on dev,
-# decision 75). Roles: the two the E1/E2 metrics score.
+# Subset: the six Berlin dev concepts with verified gold (MKC-631, decision 297; tune on dev,
+# decision 75); the five MKC-25 pinned keys were never labelled. Roles: the two the E1/E2
+# metrics score.
 #
 # Prices are USD per million tokens. Sources:
 # - openrouter: OpenRouter GET /api/v1/endpoints/zdr (zero-data-retention endpoints only), the
