@@ -102,10 +102,10 @@ These ran before the production models were chosen (decision 302: GPT-6 Luna for
 | E2 | [`09122026120831-e2.md`](eval/reports/09122026120831-e2.md) | Muse Wonder 1.0 | Berlin test, 13 cases | top-1 0.000, top-2 0.077, recall 0.846, mean set size 2.846 |
 | E3 | [`09122026120833-e3.md`](eval/reports/09122026120833-e3.md) | none (rules and catalogue) | Berlin test, 12 scenarios | top-1 concept 0.75, LBS 0.667, citation validity 1.0, question precision and recall 1.0; no judge yet; 5 of the 12 expected answers not yet verified |
 | E4 | [`031220262028-e4.md`](eval/reports/031220262028-e4.md) | scripted fake model, no spend | 3 items, 6 plans, 12 runs | the harness passed all 6 plans with 0 repeated side effects; the baseline repeated side effects after a kill at a turn (2) and during an approval (1); checkpoint overhead 0.232 s |
-| E6 | [`10122026174514-e6.md`](eval/reports/10122026174514-e6.md), [judge](eval/reports/10122026174514-e6-judge.md) | 15 candidates over two roles | Berlin dev, 6 concepts | extraction, for each of the 6 candidates that ran: exact match 0.0 with footnotes and 1.0 without, field F1 0.937; the blind judge's share of correct fields 0.700 to 0.833 |
+| E6 | [`10122026174514-e6.md`](eval/reports/10122026174514-e6.md), [judge](eval/reports/10122026174514-e6-judge.md) | 15 candidates over two roles | Berlin dev, 6 concepts | extraction, for each of the 6 candidates that ran: exact match 0.0 with footnotes and 1.0 without, field F1 0.937; the blind judge's share of correct fields 0.700 to 0.833; the judge agreed with 5 of 12 calibration labels ([JSON](eval/reports/10122026174514-e6-judge.json)) |
 | E9 | [`011220262123-e9.md`](eval/reports/011220262123-e9.md) | Gemini 3.8 Flash | Berlin test, 13 items | completion 0.692 (4 stopped at the step limit); tool-choice accuracy 1.000; valid arguments 1.000; 0 refusals |
 
-**How the evals improved the project:** [eval/iterations.md](eval/iterations.md) logs each change made because of an eval result, with the numbers before and after. The CI job `eval-gate` replays a fixed E1 subset on every PR and fails on a case that passed before.
+**How the evals improved the project:** [eval/iterations.md](eval/iterations.md) logs each change made because of an eval result, with the numbers before and after. The CI job `eval-gate` replays a fixed E1 subset of 13 Berlin test concepts; once MKC-365 records its baseline (`eval/gate/baseline.json`), it fails a PR on a case that passed before. Until then it says "not armed" and passes.
 
 ## Limitations
 
@@ -129,6 +129,7 @@ A prior-art check on 24.11.2026 found no tool that turns operator Messkonzept PD
 - **Synthetic only:** every site is synthetic and the company ("Stadtwerke Musterstadt Messtechnik GmbH") is fictional. No real customer or personal data.
 - **Model providers:** OpenRouter requests deny data collection. The Gemini free tier may use inputs for training, so it only ever sees public PDFs and synthetic input. The E6 judge runs on the Claude API with 30-day retention, for public input only.
 - **Traces:** Langfuse receives metadata only (model, tokens, cost, latency, errors), never prompts, replies or PDF text.
+- **What the app keeps:** the advisor does not store the site text it is given. Extraction runs keep each turn (prompt, reply, tool results) in Postgres as checkpoints, built from public PDFs only, so a run can resume and an admin can read its steps. Nightly backups are kept 14 days. Langfuse keeps metadata only.
 - **Secrets** live in GitHub Secrets and Kubernetes Secrets; `.env` files are gitignored and gitleaks runs in pre-commit and CI.
 - **Details:** the [security and privacy notes](docs/101220262258-security-and-privacy.md), one section per review topic of the brief.
 

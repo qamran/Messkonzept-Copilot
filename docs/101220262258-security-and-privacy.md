@@ -1,6 +1,6 @@
 # Security and privacy notes
 
-**Last updated:** 10.12.2026, 23:04
+**Last updated:** 10.12.2026, 23:15
 
 These notes cover the security, privacy and quality side of Messkonzept-Copilot, one section per review topic of the course brief (`AE.CAP_afa.md`, "Showcase your AI engineering knowledge"). Each section says what is built, where the evidence is, and what is still open. The design doc's section 10 ("Safeguards") and the decision log (section 18) hold the full detail.
 
@@ -17,7 +17,7 @@ These notes cover the security, privacy and quality side of Messkonzept-Copilot,
 | Provider | Used for | What it keeps |
 |---|---|---|
 | OpenRouter (default route) | extraction, LBS reasons, facts, embeddings, decisions, E3 and E7 judges | every request denies data collection (`data_collection: deny`); zero-data-retention routing was dropped in decision 298 |
-| Meta API (`api.meta.ai/v1`) | E6 candidates | the standard tier only, never the `-contributor` tier that may train on inputs (decision 52) |
+| Meta API (`api.meta.ai/v1`) | E6 candidates and the earlier E1 and E2 runs (Muse Wonder 1.0) | the standard tier only, never the `-contributor` tier that may train on inputs (decision 52) |
 | Gemini free tier | the live contract tests (no production role uses it) | may use inputs for training, so it gets only public PDFs and synthetic input |
 | Claude API | the E6 judge (Claude Fable 5.2) and the E6 calibration grading (decision 305) | 30-day retention, accepted for public input only: the public Berlin PDF and the candidates' drafts (decision 295) |
 | Langfuse Cloud | traces | metadata only: no prompts, replies, tool arguments or PDF text (decision 59) |
@@ -27,8 +27,8 @@ Every model call goes through `ModelClient` (`backend/src/mkc/models/`), so no c
 ## Deployment
 
 - **Secrets never touch the repo.** `.env` files are gitignored. GitHub Secrets feed the protected `production` environment; on the server they live in the Kubernetes Secret `mkc-secrets`. The runbook section "Where every setting and secret lives" names each one, and `scripts/check_runbook.py` checks that list against the workflows.
-- **gitleaks** runs in pre-commit and in CI over the full history. `scripts/check_secret_hygiene.py` checks `.gitignore`, `.env.example` and the pre-commit pins.
-- **CI on a public repo:** fork PRs get no secrets, `pull_request_target` is not used, and `scripts/check_workflows.py` allows secrets only in `cd.yml` jobs inside `production`, and write rights only in the image `publish` job.
+- **gitleaks** runs in pre-commit and in CI over the history reachable from the checked-out commit (decision 133). `scripts/check_secret_hygiene.py` checks `.gitignore`, `.env.example` and the pre-commit pins.
+- **CI on a public repo:** fork PRs get no secrets, `pull_request_target` is not used, and `scripts/check_workflows.py` allows secrets only in `cd.yml` jobs inside `production` and in `restore-test.yml` (one read-link secret, in its own environment `restore-test`), and write rights only in the image `publish` job.
 - **Deploys:** only from `main`, after an approval of each `production` job. The CD job reaches the VM over SSH with a key that can only run `deploy <commit>`, `rollback` or `status` (forced command, no shell). The VM refuses a commit that is not on `main`.
 - **The Kubernetes API is closed** to the internet; the CD job checks that port 6443 times out before each deploy.
 - **Pods:** namespace `mkc` with Pod Security `restricted`, a non-root user (uid 10001), a read-only root file system and resource limits. The deploy user has rights in that namespace only.
@@ -44,7 +44,7 @@ Every model call goes through `ModelClient` (`backend/src/mkc/models/`), so no c
 - **No real data in eval sets:** the advisor scenarios are synthetic; gold holds facts and page numbers only.
 - **The judge sees public input only** (decision 295): the public Berlin PDF and the candidates' drafts, blind, with no model names.
 - **The safeguards have their own eval, E5** (MKC-33): eleven pass/fail cases with a scripted attacker that obeys every injected instruction. Each case has a sabotage test that turns its safeguard off and must then fail (decision 181).
-- **The CI eval gate** runs on replayed model responses, with no secret and no spend. A change to prompts or models is flagged for a live run instead.
+- **The CI eval gate** runs on replayed model responses, with no secret and no spend. A change to prompts or models is flagged for a live run instead. It is not armed yet: until MKC-365 records its baseline (`eval/gate/baseline.json`), it says "not armed" and passes.
 - **Open:** the final live numbers come from MKC-365, and E5 runs again against a live model in MKC-53.
 
 ## LLM observability
