@@ -133,7 +133,7 @@ def test_the_shuffle_is_seeded_by_the_concept(tmp_path: Path) -> None:
 def test_rows_carry_gold_beside_the_judge(tmp_path: Path) -> None:
     report = judged(tmp_path, Judge(responses=[ai("unused")]))
     rows = {(r["role"], r["model"]): r for r in report["rows"]}
-    assert rows[("extract_vision", GOOD)]["gold"] == {"exact_match": 1.0}
+    assert rows[("extract_vision", GOOD)]["gold"]["exact_match"] == 1.0  # MKC-641 adds scores
     assert rows[("extract_vision", GOOD)]["judge"]["grades"]["correct"] > 0
     assert rows[("infer_lbs", INFER_B)]["judge"]["verdicts"]["follows"] > 0
     assert all(r["status"] == "judged" for r in rows.values())

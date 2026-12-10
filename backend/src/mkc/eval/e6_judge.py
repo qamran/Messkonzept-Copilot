@@ -11,9 +11,11 @@ candidates' outputs beside the gold scores.
 """
 
 import hashlib
+import json
 import random
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from types import SimpleNamespace
 from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -498,3 +500,51 @@ def agreement(form: Mapping[str, Any], judge_report: Mapping[str, Any]) -> dict[
         "agreed": agreed,
         "share": agreed / len(compared) if compared else None,
     }
+
+
+def merge_judges(
+    judges: Sequence[Mapping[str, Any]],
+    e6_report: Mapping[str, Any],
+    gold: Mapping[str, Mapping[str, Any]],
+    *,
+    sources: Sequence[str],
+) -> dict[str, Any]:
+    """One judge report from several judge passes of the same judge (MKC-641; no model call):
+    their per-concept entries, rebuilt into rows against `e6_report` (the merged, re-scored E6
+    report). An entry not judged is dropped when other entries judged every one of its models
+    for the same role and key; the entries keep their own letters."""
+    if not judges or any(j.get("suite") != "e6-judge" for j in judges):
+        raise ValueError("give E6 judge reports only")
+    if len({json.dumps(j.get("judge"), sort_keys=True) for j in judges}) != 1:
+        raise ValueError("the reports come from different judge settings")
+    entries = [dict(e) for j in judges for e in j.get("concepts") or []]
+    judged = {
+        (e["role"], e["key"], model)
+        for e in entries
+        if e.get("status") == "judged"
+        for model in e.get("grades") or {}
+    }
+    kept = [
+        e
+        for e in entries
+        if e.get("status") == "judged"
+        or any((e["role"], e["key"], m) not in judged for m in e["systems"].values())
+    ]
+    rows, _ = _concepts([e6_report])
+    missing = {(e["role"], m) for e in kept for m in e["systems"].values()} - set(rows)
+    if missing:
+        raise ValueError(f"not in the E6 report: {sorted(missing)}")
+    setting = judges[0]["judge"]
+    cap = _Cap(sum(float(j.get("max_eur") or 0) for j in judges))
+    cap.spent = sum(float(j.get("spend_eur") or 0) for j in judges)
+    target = SimpleNamespace(
+        effort=setting.get("effort"), max_output_tokens=setting.get("max_output_tokens")
+    )
+    versions = sorted({v for j in judges for v in j.get("prompt_versions") or []})
+    report = _report(rows, kept, gold, str(setting["model"]), target, cap, versions)
+    report["notes"].append(
+        f"MKC-641: one report merged from {', '.join(sources)}, rebuilt against the merged E6 "
+        f"report; {len(entries) - len(kept)} entries not judged were superseded; no model call."
+    )
+    report["calibration"] = agreement({}, report)
+    return report

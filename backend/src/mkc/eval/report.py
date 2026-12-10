@@ -230,6 +230,8 @@ def markdown(report: Mapping[str, Any], *, now: datetime) -> str:
     fields = metrics.pop("fields", {})
     lines += ["", "## Metrics", ""]
     lines += [f"- **{name}:** {_value(value)}" for name, value in metrics.items()]
+    if not metrics and not fields:
+        lines.append("- none (the scores are per case)")
     if fields:
         lines += ["", "| Field | TP | FP | FN | Precision | Recall |", "|" + " --- |" * 6]
         for name, f in fields.items():

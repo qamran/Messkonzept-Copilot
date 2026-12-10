@@ -1,0 +1,3843 @@
+{
+  "suite": "e6-judge",
+  "split": "dev",
+  "models": [
+    "anthropic:claude-fable-5-2"
+  ],
+  "set_sizes": {
+    "concepts": 24,
+    "rows": 15
+  },
+  "cases": [
+    {
+      "key": "extract_vision:openrouter:google/gemini-3.8-flash",
+      "status": "judged",
+      "gold": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.5384615384615384,
+        "fields_f1": 0.9368421052631579
+      },
+      "judge": {
+        "grades": {
+          "correct": 42,
+          "partly": 18,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 0.7
+      }
+    },
+    {
+      "key": "extract_vision:openrouter:meta-llama/llama-4-maverick",
+      "status": "not_run",
+      "gold": null,
+      "judge": {
+        "grades": {
+          "correct": 0,
+          "partly": 0,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": null
+      }
+    },
+    {
+      "key": "extract_vision:openrouter:openai/gpt-6-luna",
+      "status": "judged",
+      "gold": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.5384615384615384,
+        "fields_f1": 0.9368421052631579
+      },
+      "judge": {
+        "grades": {
+          "correct": 46,
+          "partly": 14,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 0.7666666666666667
+      }
+    },
+    {
+      "key": "infer_lbs:openrouter:google/gemini-3.8-flash",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 7,
+          "weak": 8,
+          "unsupported": 3
+        },
+        "as_fact": 0
+      }
+    },
+    {
+      "key": "infer_lbs:openrouter:meta-llama/llama-4-scout",
+      "status": "not_run",
+      "gold": null,
+      "judge": {
+        "verdicts": {
+          "follows": 0,
+          "weak": 0,
+          "unsupported": 0
+        },
+        "as_fact": 0
+      }
+    },
+    {
+      "key": "infer_lbs:openrouter:openai/gpt-6-luna",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 13,
+          "weak": 5,
+          "unsupported": 1
+        },
+        "as_fact": 0
+      }
+    },
+    {
+      "key": "infer_lbs:openrouter:openai/gpt-6-sol",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 14,
+          "weak": 5,
+          "unsupported": 0
+        },
+        "as_fact": 0
+      }
+    },
+    {
+      "key": "extract_vision:meta:muse-spark-1.3",
+      "status": "judged",
+      "gold": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.5384615384615384,
+        "fields_f1": 0.9368421052631579
+      },
+      "judge": {
+        "grades": {
+          "correct": 50,
+          "partly": 10,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 0.8333333333333334
+      }
+    },
+    {
+      "key": "extract_vision:meta:muse-wonder-1.0",
+      "status": "judged",
+      "gold": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.5384615384615384,
+        "fields_f1": 0.9368421052631579
+      },
+      "judge": {
+        "grades": {
+          "correct": 48,
+          "partly": 11,
+          "wrong": 0,
+          "invented": 1
+        },
+        "share_correct": 0.8
+      }
+    },
+    {
+      "key": "infer_lbs:meta:muse-spark-1.3",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 9,
+          "weak": 7,
+          "unsupported": 3
+        },
+        "as_fact": 0
+      }
+    },
+    {
+      "key": "infer_lbs:meta:muse-wonder-1.0",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 10,
+          "weak": 9,
+          "unsupported": 0
+        },
+        "as_fact": 0
+      }
+    },
+    {
+      "key": "infer_lbs:openrouter:deepseek/deepseek-v4.1-flash-20260910",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 5,
+          "weak": 8,
+          "unsupported": 6
+        },
+        "as_fact": 0
+      }
+    },
+    {
+      "key": "infer_lbs:openrouter:deepseek/deepseek-v4-pro-20260423",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 4,
+          "weak": 6,
+          "unsupported": 9
+        },
+        "as_fact": 0
+      }
+    },
+    {
+      "key": "extract_vision:openrouter:mistralai/mistral-large-4-0-20261006",
+      "status": "judged",
+      "gold": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.5384615384615384,
+        "fields_f1": 0.9368421052631579
+      },
+      "judge": {
+        "grades": {
+          "correct": 42,
+          "partly": 17,
+          "wrong": 0,
+          "invented": 1
+        },
+        "share_correct": 0.7
+      }
+    },
+    {
+      "key": "extract_vision:openrouter:deepseek/deepseek-v4.1-flash-20260910",
+      "status": "judged",
+      "gold": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.5384615384615384,
+        "fields_f1": 0.9368421052631579
+      },
+      "judge": {
+        "grades": {
+          "correct": 42,
+          "partly": 17,
+          "wrong": 0,
+          "invented": 1
+        },
+        "share_correct": 0.7
+      }
+    }
+  ],
+  "judge": {
+    "model": "anthropic:claude-fable-5-2",
+    "effort": "medium",
+    "max_output_tokens": 12000
+  },
+  "prompt_versions": [
+    "e6_judge.v1"
+  ],
+  "spend_eur": "1.782244",
+  "max_eur": 10.5,
+  "rows": [
+    {
+      "role": "extract_vision",
+      "model": "openrouter:google/gemini-3.8-flash",
+      "status": "judged",
+      "gold": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.5384615384615384,
+        "fields_f1": 0.9368421052631579
+      },
+      "judge": {
+        "grades": {
+          "correct": 42,
+          "partly": 18,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 0.7
+      },
+      "concepts": 6
+    },
+    {
+      "role": "extract_vision",
+      "model": "openrouter:meta-llama/llama-4-maverick",
+      "status": "not_run",
+      "gold": null,
+      "judge": {
+        "grades": {
+          "correct": 0,
+          "partly": 0,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": null
+      },
+      "concepts": 0
+    },
+    {
+      "role": "extract_vision",
+      "model": "openrouter:openai/gpt-6-luna",
+      "status": "judged",
+      "gold": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.5384615384615384,
+        "fields_f1": 0.9368421052631579
+      },
+      "judge": {
+        "grades": {
+          "correct": 46,
+          "partly": 14,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 0.7666666666666667
+      },
+      "concepts": 6
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:google/gemini-3.8-flash",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 7,
+          "weak": 8,
+          "unsupported": 3
+        },
+        "as_fact": 0
+      },
+      "concepts": 6
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:meta-llama/llama-4-scout",
+      "status": "not_run",
+      "gold": null,
+      "judge": {
+        "verdicts": {
+          "follows": 0,
+          "weak": 0,
+          "unsupported": 0
+        },
+        "as_fact": 0
+      },
+      "concepts": 0
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-luna",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 13,
+          "weak": 5,
+          "unsupported": 1
+        },
+        "as_fact": 0
+      },
+      "concepts": 6
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-sol",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 14,
+          "weak": 5,
+          "unsupported": 0
+        },
+        "as_fact": 0
+      },
+      "concepts": 6
+    },
+    {
+      "role": "extract_vision",
+      "model": "meta:muse-spark-1.3",
+      "status": "judged",
+      "gold": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.5384615384615384,
+        "fields_f1": 0.9368421052631579
+      },
+      "judge": {
+        "grades": {
+          "correct": 50,
+          "partly": 10,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 0.8333333333333334
+      },
+      "concepts": 6
+    },
+    {
+      "role": "extract_vision",
+      "model": "meta:muse-wonder-1.0",
+      "status": "judged",
+      "gold": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.5384615384615384,
+        "fields_f1": 0.9368421052631579
+      },
+      "judge": {
+        "grades": {
+          "correct": 48,
+          "partly": 11,
+          "wrong": 0,
+          "invented": 1
+        },
+        "share_correct": 0.8
+      },
+      "concepts": 6
+    },
+    {
+      "role": "infer_lbs",
+      "model": "meta:muse-spark-1.3",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 9,
+          "weak": 7,
+          "unsupported": 3
+        },
+        "as_fact": 0
+      },
+      "concepts": 6
+    },
+    {
+      "role": "infer_lbs",
+      "model": "meta:muse-wonder-1.0",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 10,
+          "weak": 9,
+          "unsupported": 0
+        },
+        "as_fact": 0
+      },
+      "concepts": 6
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:deepseek/deepseek-v4.1-flash-20260910",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 5,
+          "weak": 8,
+          "unsupported": 6
+        },
+        "as_fact": 0
+      },
+      "concepts": 6
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:deepseek/deepseek-v4-pro-20260423",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 4,
+          "weak": 6,
+          "unsupported": 9
+        },
+        "as_fact": 0
+      },
+      "concepts": 6
+    },
+    {
+      "role": "extract_vision",
+      "model": "openrouter:mistralai/mistral-large-4-0-20261006",
+      "status": "judged",
+      "gold": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.5384615384615384,
+        "fields_f1": 0.9368421052631579
+      },
+      "judge": {
+        "grades": {
+          "correct": 42,
+          "partly": 17,
+          "wrong": 0,
+          "invented": 1
+        },
+        "share_correct": 0.7
+      },
+      "concepts": 6
+    },
+    {
+      "role": "extract_vision",
+      "model": "openrouter:deepseek/deepseek-v4.1-flash-20260910",
+      "status": "judged",
+      "gold": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.5384615384615384,
+        "fields_f1": 0.9368421052631579
+      },
+      "judge": {
+        "grades": {
+          "correct": 42,
+          "partly": 17,
+          "wrong": 0,
+          "invented": 1
+        },
+        "share_correct": 0.7
+      },
+      "concepts": 6
+    }
+  ],
+  "concepts": [
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:1.2",
+      "systems": {
+        "A": "meta:muse-spark-1.3",
+        "B": "openrouter:openai/gpt-6-luna",
+        "C": "meta:muse-wonder-1.0",
+        "D": "openrouter:google/gemini-3.8-flash"
+      },
+      "grades": {
+        "meta:muse-spark-1.3": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "partly",
+            "reason": "Slug form; source prints 'Stromnetz Berlin'"
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "meta:muse-wonder-1.0": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Code is correct, but rationale cites an LBS table not on this page"
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Z1 and directions correct, but meter types/bands are not on this page"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:google/gemini-3.8-flash": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Code is correct, but rationale cites an LBS table not on this page"
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Z1 and directions correct, but meter types/bands are not on this page"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "partly",
+            "reason": "Slug form; source prints 'Stromnetz Berlin'"
+          },
+          {
+            "field": "source",
+            "grade": "partly",
+            "reason": "Page 10 correct, but document name is a placeholder 'document'"
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:11.1",
+      "systems": {
+        "A": "meta:muse-spark-1.3",
+        "B": "openrouter:openai/gpt-6-luna",
+        "C": "openrouter:google/gemini-3.8-flash",
+        "D": "meta:muse-wonder-1.0"
+      },
+      "grades": {
+        "meta:muse-spark-1.3": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Z1 type 'ME Δt 15' shown in the diagram is left out; Z2 optional status not captured."
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "partly",
+            "reason": "Source says 'Stromnetz Berlin'; 'GmbH' is not on the page."
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Z1 type 'ME Δt 15' shown in the diagram is left out."
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "partly",
+            "reason": "Gives a slug, not the printed name 'Stromnetz Berlin'."
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:google/gemini-3.8-flash": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Codes and conditions match, but the rationale cites an LBS table that is not in the source."
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Z1 type 'ME Δt 15' shown in the diagram is left out."
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "partly",
+            "reason": "Gives a slug, not the printed name 'Stromnetz Berlin'."
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "meta:muse-wonder-1.0": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Codes and conditions match, but the rationale cites an LBS table and wording not in the source."
+          },
+          {
+            "field": "meters",
+            "grade": "invented",
+            "reason": "kVA bands, 60 A/100 A/Wandler types and 2RZ for Z2 are not on the page; only 'ME Δt 15' at Z1 is shown."
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:2.1",
+      "systems": {
+        "A": "meta:muse-wonder-1.0",
+        "B": "openrouter:openai/gpt-6-luna",
+        "C": "meta:muse-spark-1.3"
+      },
+      "grades": {
+        "meta:muse-wonder-1.0": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Code is printed, but rationale cites an LBS table and concept mapping not on this page."
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Z1 bidirectional is right, but the type bands (2RZ 60 A etc.) are not on this page."
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Code is printed; the description 'Erzeugung ohne getrennt gemessene Erzeugung' is not in the source."
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "partly",
+            "reason": "Slug form instead of the printed name 'Stromnetz Berlin'."
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "meta:muse-spark-1.3": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Code is printed; the cited LBS table label is not on this page."
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:3.2",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-luna",
+        "B": "meta:muse-spark-1.3"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "S, G, WR, B present, but consumer loads (Verbrauchseinrichtungen) omitted; S sits between Z1 and Z2"
+          },
+          {
+            "field": "footnotes",
+            "grade": "partly",
+            "reason": "*1 correct, but the unnumbered note on storage charging/discharging is missing"
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Z1/Z2 labels and directions match the diagram, but meter types/bands for Z2 (2RZ 60 A etc.) are not in the source"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "meta:muse-spark-1.3": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "S, G, WR, B present, but consumer loads (Verbrauchseinrichtungen) omitted"
+          },
+          {
+            "field": "footnotes",
+            "grade": "partly",
+            "reason": "*1 correct, but the note on storage charging/discharging is missing"
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "partly",
+            "reason": "Source says 'Stromnetz Berlin'; 'GmbH' is not printed"
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:4",
+      "systems": {
+        "A": "meta:muse-spark-1.3",
+        "B": "openrouter:google/gemini-3.8-flash",
+        "C": "openrouter:openai/gpt-6-luna"
+      },
+      "grades": {
+        "meta:muse-spark-1.3": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Labels, directions and topology match; types left empty although ME Δt15 is printed at Z1 and Z3"
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "WR and G attached correctly, but consumer loads (Verbrauchseinrichtungen) below Z3 are missing"
+          },
+          {
+            "field": "footnotes",
+            "grade": "partly",
+            "reason": "Both footnotes correct; unmarked note on arrangement of G1/G2 is omitted"
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:google/gemini-3.8-flash": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "partly",
+            "reason": "Slug form instead of 'Stromnetz Berlin'"
+          },
+          {
+            "field": "source",
+            "grade": "partly",
+            "reason": "Page 17 correct, document 'dummy' is not the source document"
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Labels, directions and topology match; types left empty although ME Δt15 is printed at Z1 and Z3"
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "WR and G attached correctly, but consumer loads below Z3 are missing"
+          },
+          {
+            "field": "footnotes",
+            "grade": "partly",
+            "reason": "Both footnotes correct; unmarked note on arrangement of G1/G2 is omitted"
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "partly",
+            "reason": "Slug form instead of 'Stromnetz Berlin'"
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Labels, directions and topology match; types left empty although ME Δt15 is printed at Z1 and Z3"
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "WR and G attached correctly, but consumer loads below Z3 are missing"
+          },
+          {
+            "field": "footnotes",
+            "grade": "partly",
+            "reason": "Both footnotes correct in substance; unmarked note on arrangement of G1/G2 is omitted"
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:5",
+      "systems": {
+        "A": "meta:muse-spark-1.3",
+        "B": "openrouter:openai/gpt-6-luna",
+        "C": "meta:muse-wonder-1.0",
+        "D": "openrouter:google/gemini-3.8-flash"
+      },
+      "grades": {
+        "meta:muse-spark-1.3": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Labels, directions and hierarchy match; types left empty although ME Δt 15 is printed at each meter"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Meters and directions match, but 60 A / 100 A / Wandler bands are not on this page; only ME Δt 15 is shown"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "partly",
+            "reason": "Slug form instead of the printed name 'Stromnetz Berlin'"
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "meta:muse-wonder-1.0": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Meters and directions match, but kVA bands and 60 A / 100 A / Wandler types are not on this page; only ME Δt 15 is shown"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:google/gemini-3.8-flash": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Labels, directions and hierarchy match; types left empty although ME Δt 15 is printed at each meter"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "partly",
+            "reason": "Slug form instead of the printed name 'Stromnetz Berlin'"
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:1.2",
+      "systems": {
+        "A": "meta:muse-wonder-1.0",
+        "B": "meta:muse-spark-1.3",
+        "C": "openrouter:openai/gpt-6-sol",
+        "D": "openrouter:google/gemini-3.8-flash",
+        "E": "openrouter:openai/gpt-6-luna"
+      },
+      "grades": {
+        "meta:muse-wonder-1.0": [
+          {
+            "code": "9992000000034",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Needs a mandatory Verbrauch MaLo, but the concept is Volleinspeisung and the reason does not name that assumption."
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Facts show one meter that measures all generation; Summenmessung with unmeasured generation is assumed, not grounded."
+          }
+        ],
+        "meta:muse-spark-1.3": [
+          {
+            "code": "9992000000034",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Does not address the mandatory Verbrauch MaLo this structure needs, which sits badly with Volleinspeisung."
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Rests on the optional footnote about further generators; facts show no Summenmessung or unmeasured generation."
+          }
+        ],
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000034",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Admits the facts do not identify a Summenmessung; nothing in them shows unmetered generation."
+          }
+        ],
+        "openrouter:google/gemini-3.8-flash": [
+          {
+            "code": "9992000000034",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Calls the structure characteristic of surplus feed-in, while the concept is Volleinspeisung; rests on an assumed relevant Bezug."
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Multiple generation MaLos and Summenmessung are not in the facts; only an optional footnote hints at further generators."
+          }
+        ],
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "code": "9992000000034",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Does not justify a Verbrauch MaLo for a Volleinspeisung concept."
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Facts show no Summenmessung or unmetered generation; the storage footnote does not establish either."
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:11.1",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-luna",
+        "B": "meta:muse-wonder-1.0",
+        "C": "openrouter:openai/gpt-6-sol",
+        "D": "openrouter:google/gemini-3.8-flash",
+        "E": "meta:muse-spark-1.3"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Admits no summation Netzübergabe meter is shown; the code rests on an arrangement the facts do not hold."
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Z2 is a direct generation meter; the reason concedes that cascade and unmeasured generation are not in the facts."
+          }
+        ],
+        "meta:muse-wonder-1.0": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Concedes only the single meter Z1 sits at the grid connection, so summation is an assumption."
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Casts Z2 as a Differenzmessung in a cascade, though the facts show a direct generation meter and no unmeasured plant."
+          }
+        ],
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "The reason itself says the facts do not establish a summed-meter arrangement."
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "The reason itself says the facts show neither a cascade nor unmeasured generation."
+          }
+        ],
+        "openrouter:google/gemini-3.8-flash": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Does not mention that the facts show only one grid meter and no summation."
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Asserts Z2 is a Differenzmessung in a cascade; the facts show a direct generation meter and no cascade."
+          }
+        ],
+        "meta:muse-spark-1.3": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The footnote on parallel generation plants does not imply summation at the Netzübergabe; no summation meter is in the facts."
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "The optional-meter footnote supports unmeasured generation, but then Z2 is absent and cannot be the Differenzmessung; no cascade is shown."
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:2.1",
+      "systems": {
+        "A": "meta:muse-wonder-1.0",
+        "B": "openrouter:google/gemini-3.8-flash",
+        "C": "meta:muse-spark-1.3",
+        "D": "openrouter:openai/gpt-6-luna",
+        "E": "openrouter:openai/gpt-6-sol"
+      },
+      "grades": {
+        "meta:muse-wonder-1.0": [
+          {
+            "code": "9992000000034",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Facts show one bidirectional meter and no Summenmessung; the reason itself concedes the mismatch."
+          }
+        ],
+        "openrouter:google/gemini-3.8-flash": [
+          {
+            "code": "9992000000042",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Assumes a Summenmessung with several MeLos without naming that the facts show only one meter."
+          }
+        ],
+        "meta:muse-spark-1.3": [
+          {
+            "code": "9992000000034",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "The condition ties the code to KWK ≤ 2 kW, but the reason never justifies that restriction."
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "code": "9992000000034",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The condition 'mit gemessener Erzeugung' contradicts the facts: there is no generation meter, as the reason itself admits."
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Summenmessung and further Netzübergabe MeLos are not in the facts; the reason concedes this."
+          }
+        ],
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000034",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "The reason admits the facts do not establish a summation arrangement, so the code rests on an unshown setup."
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:3.2",
+      "systems": {
+        "A": "meta:muse-spark-1.3",
+        "B": "openrouter:openai/gpt-6-luna",
+        "C": "meta:muse-wonder-1.0",
+        "D": "openrouter:google/gemini-3.8-flash",
+        "E": "openrouter:openai/gpt-6-sol"
+      },
+      "grades": {
+        "meta:muse-spark-1.3": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Parallel generation per footnote does not imply additional level-1 Netzübergabe meters; assumption not named."
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Z2 is a direct generation meter, not a Differenzmessung; facts show no unmeasured generation."
+          }
+        ],
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          }
+        ],
+        "meta:muse-wonder-1.0": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Mapping works but facts show no sum measurement across several grid-transfer meters; applicability is assumed."
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Admits Z2 measures directly, yet assigns it Differenzmessung role without stating facts lack unmeasured generation."
+          }
+        ],
+        "openrouter:google/gemini-3.8-flash": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Does not note that the facts show only one Netzübergabe meter and no summation."
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Assigns Z2 as Differenzmessung although facts show direct generation metering and no unmeasured unit."
+          }
+        ],
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:4",
+      "systems": {
+        "A": "meta:muse-spark-1.3",
+        "B": "openrouter:google/gemini-3.8-flash",
+        "C": "openrouter:openai/gpt-6-luna",
+        "D": "openrouter:openai/gpt-6-sol",
+        "E": "meta:muse-wonder-1.0"
+      },
+      "grades": {
+        "meta:muse-spark-1.3": [
+          {
+            "code": "9992000000133",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Treats Z3 as an ordinary generation Hinterschaltung and ignores its Abgrenzung role and the Z2b-behind-Z3 cascade."
+          },
+          {
+            "code": "9992000000084",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          }
+        ],
+        "openrouter:google/gemini-3.8-flash": [
+          {
+            "code": "9992000000133",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Hedges on Z3 and does not say that the draft itself contains the intermediate cascade meter this structure lacks."
+          },
+          {
+            "code": "9992000000084",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Omits that the draft has only one grid-connection meter and leaves Z3 unmapped."
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000084",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000084",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          }
+        ],
+        "meta:muse-wonder-1.0": [
+          {
+            "code": "9992000000133",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Places Z3 in a generation Hinterschaltung position, ignoring its Abgrenzung role with Z2b behind it."
+          },
+          {
+            "code": "9992000000084",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Maps Z3 as a plain generation Hinterschaltung without addressing its Abgrenzung function."
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:5",
+      "systems": {
+        "A": "meta:muse-wonder-1.0",
+        "B": "openrouter:openai/gpt-6-sol",
+        "C": "meta:muse-spark-1.3",
+        "D": "openrouter:openai/gpt-6-luna",
+        "E": "openrouter:google/gemini-3.8-flash"
+      },
+      "grades": {
+        "meta:muse-wonder-1.0": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Does not name that facts show only a single Netzübergabe meter, so Summenmessung is an unstated assumption."
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          }
+        ],
+        "meta:muse-spark-1.3": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Ties Summenmessung to footnote *1 parallel plants, which does not imply several grid-transfer meters; single Z1 not acknowledged."
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Asserts one of Z2a/Z2b is a Differenzmessung in a cascade; facts show both parallel behind Z1 with no unmeasured generation."
+          }
+        ],
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          }
+        ],
+        "openrouter:google/gemini-3.8-flash": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Does not note that the facts show only one grid-connection meter, so Summenmessung is unbacked."
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Maps Z2a/Z2b to Differenzmessung and cascade although facts show parallel fully metered generation."
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:1.2",
+      "systems": {
+        "A": "openrouter:deepseek/deepseek-v4-pro-20260423",
+        "B": "openrouter:deepseek/deepseek-v4.1-flash-20260910"
+      },
+      "grades": {
+        "openrouter:deepseek/deepseek-v4-pro-20260423": [
+          {
+            "code": "9992000000034",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Single-MeLo mapping fits Volleinspeisung, but the 'dedicated storage tariff registers' are not in the facts."
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Relies on assumed on-site consumption; the facts describe Volleinspeisung, which fits a mandatory Verbrauchs-MaLo poorly."
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The reason itself says the structure does not match the single-meter concept."
+          }
+        ],
+        "openrouter:deepseek/deepseek-v4.1-flash-20260910": [
+          {
+            "code": "9992000000034",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "MeLo mapping is right, but it does not tie the code to Volleinspeisung and leaves component B unresolved."
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Only describes the structure; does not justify a mandatory Verbrauchs-MaLo given Volleinspeisung."
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The reason itself admits the concept has no unmeasured generation and only one meter."
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:11.1",
+      "systems": {
+        "A": "openrouter:deepseek/deepseek-v4.1-flash-20260910",
+        "B": "openrouter:deepseek/deepseek-v4-pro-20260423"
+      },
+      "grades": {
+        "openrouter:deepseek/deepseek-v4.1-flash-20260910": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Admits the facts show only Z1; relies on an assumed additional consumption grid-transfer point not in the facts."
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Z2 is a directly measured generation meter behind Z1; facts show no Differenzmessung or unmeasured generation cascade."
+          }
+        ],
+        "openrouter:deepseek/deepseek-v4-pro-20260423": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Reason itself concedes the structure is broader than the two-meter setup; no Summenmessung or extra consumption meter in facts."
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The reason itself states the structure conflicts with the directly measured Z2, so the code is not supported by the facts."
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:2.1",
+      "systems": {
+        "A": "openrouter:deepseek/deepseek-v4-pro-20260423",
+        "B": "openrouter:deepseek/deepseek-v4.1-flash-20260910"
+      },
+      "grades": {
+        "openrouter:deepseek/deepseek-v4-pro-20260423": [
+          {
+            "code": "9992000000034",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Claims a fit although the facts say there is no generation measurement, which the code's own condition requires."
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Assumes several Netzübergabe-MeLos and Summenmessung; facts show only Z1, and the parallel-generator footnote is not cited."
+          }
+        ],
+        "openrouter:deepseek/deepseek-v4.1-flash-20260910": [
+          {
+            "code": "9992000000034",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Names the assumption that generation counts as measured, but the facts state there is no generation measurement."
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Summenmessung is only hypothesised; the footnote on parallel further generators, which it needs, is not cited."
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:3.2",
+      "systems": {
+        "A": "openrouter:deepseek/deepseek-v4-pro-20260423",
+        "B": "openrouter:deepseek/deepseek-v4.1-flash-20260910"
+      },
+      "grades": {
+        "openrouter:deepseek/deepseek-v4-pro-20260423": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Its own rationale concedes that summation metering with several generation meters is not needed here; the facts show only Z1 and Z2."
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Its own rationale says the code needs a difference measurement for unmeasured generation, but Z2 is a direct generation meter."
+          }
+        ],
+        "openrouter:deepseek/deepseek-v4.1-flash-20260910": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "The rationale admits that the summation or multiple grid-meter part is missing; the facts hold only one grid meter, Z1."
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The code is for unmeasured generation with a difference measurement; the facts and title state a direct generation meter Z2."
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:4",
+      "systems": {
+        "A": "openrouter:deepseek/deepseek-v4.1-flash-20260910",
+        "B": "openrouter:deepseek/deepseek-v4-pro-20260423"
+      },
+      "grades": {
+        "openrouter:deepseek/deepseek-v4.1-flash-20260910": [
+          {
+            "code": "9992000000133",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "The reason itself concedes the structure has no place for the Abgrenzungsmessung Z3, so the code only fits if Z3 is ignored."
+          },
+          {
+            "code": "9992000000084",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The reason admits the required Hinterschaltung Verbrauch is missing; the facts hold no consumption sub-meter."
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Summenmessung needs several Netzübergabe meters; the facts show only Z1, as the reason itself admits."
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          }
+        ],
+        "openrouter:deepseek/deepseek-v4-pro-20260423": [
+          {
+            "code": "9992000000133",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Places Z2b directly behind Z1 although it sits behind Z3, and concedes Z3 has no position in the structure."
+          },
+          {
+            "code": "9992000000084",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The condition claims measured consumption, but the facts hold no consumption sub-meter, as the reason itself concedes."
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The facts show no Summenmessung or multiple main meters, and the reason concedes Z3 has no place."
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:5",
+      "systems": {
+        "A": "openrouter:deepseek/deepseek-v4-pro-20260423",
+        "B": "openrouter:deepseek/deepseek-v4.1-flash-20260910"
+      },
+      "grades": {
+        "openrouter:deepseek/deepseek-v4-pro-20260423": [
+          {
+            "code": "9992000000133",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Condition 'mit Abgrenzungsmessung' contradicts the facts (ohne Abgrenzungsmessung); the rationale itself concedes the required consumption meter is missing."
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Condition 'mit Abgrenzungsmessung' contradicts the facts; the rationale admits the required meter is absent and the structure is inconsistent."
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Rationale itself says the code does not fit: the facts show no Differenzmessung and no unmeasured generation."
+          }
+        ],
+        "openrouter:deepseek/deepseek-v4.1-flash-20260910": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": ""
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Mapping is plausible, but the facts show no Summenmessung or multiple Netzübergaben; the rationale itself notes there is only one Z1."
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Rationale concedes no meter can take the Differenzmessung and there is no unmeasured generation, so the code contradicts the facts."
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:1.2",
+      "systems": {
+        "A": "openrouter:deepseek/deepseek-v4.1-flash-20260910",
+        "B": "openrouter:mistralai/mistral-large-4-0-20261006"
+      },
+      "grades": {
+        "openrouter:deepseek/deepseek-v4.1-flash-20260910": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "Components match the diagram, but attachment is simplified: G and B hang behind their inverters below S, not directly at Z1."
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Code is printed on the page, but the rationale cites an LBS table page 6 and name not in the source."
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Z1 bidirectional is correct, but meter types and kVA bands are not on this page."
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:mistralai/mistral-large-4-0-20261006": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "Components match the diagram, but attachment is simplified: G and B hang behind their inverters below S, not directly at Z1."
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Code is printed on the page, but the rationale cites an LBS table page 6 and name not in the source."
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Z1 bidirectional is correct, but meter types and kVA bands are not on this page."
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:11.1",
+      "systems": {
+        "A": "openrouter:mistralai/mistral-large-4-0-20261006",
+        "B": "openrouter:deepseek/deepseek-v4.1-flash-20260910"
+      },
+      "grades": {
+        "openrouter:mistralai/mistral-large-4-0-20261006": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "SE/SV branch off the line between Z1 and Z2, SV is behind SE; WR/G below Z2 is right"
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Labels, directions and upstream fit, but type bands (60 A, 100 A, Wandler, 2RZ) are not in source; only ME Δt 15 at Z1 is shown"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:deepseek/deepseek-v4.1-flash-20260910": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "SE/SV branch off the line between Z1 and Z2, SV is behind SE; WR/G below Z2 is right"
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Labels, directions and upstream fit, but Z1 type ME Δt 15 shown in diagram is omitted"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:2.1",
+      "systems": {
+        "A": "openrouter:google/gemini-3.8-flash",
+        "B": "openrouter:mistralai/mistral-large-4-0-20261006",
+        "C": "openrouter:deepseek/deepseek-v4.1-flash-20260910"
+      },
+      "grades": {
+        "openrouter:google/gemini-3.8-flash": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "Components present in diagram, but S sits between Z1 and the inverter; G and B attach via the inverter, not directly to Z1"
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:mistralai/mistral-large-4-0-20261006": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "Components present, but attachment flattened to Z1; G and B hang on the inverter below S"
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Code is stated on the page, but rationale cites an LBS table not present in the source"
+          },
+          {
+            "field": "meters",
+            "grade": "invented",
+            "reason": "Z1 bidirectional is right, but meter types and bands (2RZ 60 A, 100 A, Wandler) are not on this page"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:deepseek/deepseek-v4.1-flash-20260910": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "Components present, but attachment flattened to Z1; G and B hang on the inverter below S"
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Code is stated, but the descriptive label in the rationale is not on the page"
+          },
+          {
+            "field": "meters",
+            "grade": "invented",
+            "reason": "Z1 bidirectional is right, but kVA bands and meter types are not in the source"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:3.2",
+      "systems": {
+        "A": "openrouter:mistralai/mistral-large-4-0-20261006",
+        "B": "openrouter:deepseek/deepseek-v4.1-flash-20260910",
+        "C": "openrouter:google/gemini-3.8-flash",
+        "D": "meta:muse-wonder-1.0"
+      },
+      "grades": {
+        "openrouter:mistralai/mistral-large-4-0-20261006": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "S, G, WR, B are in the diagram, but the consumer loads are missing and attachment of S to Z1 is loose"
+          },
+          {
+            "field": "footnotes",
+            "grade": "partly",
+            "reason": "*1 correct, but the unnumbered note on storage charging/discharging is omitted"
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Code is printed on page, but rationale cites an LBS table and name not in the source"
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Labels, directions and hierarchy match diagram; meter types/kVA bands are not on this page"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:deepseek/deepseek-v4.1-flash-20260910": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "S, G, WR, B are in the diagram, but the consumer loads are missing and attachment of S to Z1 is loose"
+          },
+          {
+            "field": "footnotes",
+            "grade": "partly",
+            "reason": "*1 correct, but the unnumbered note on storage charging/discharging is omitted"
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Code is printed on page, but the name 'Erzeugung mit getrennt gemessener Erzeugung' is not in the source"
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Labels, directions and hierarchy match diagram; meter types/kVA bands are not on this page"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:google/gemini-3.8-flash": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "S, G, WR, B are in the diagram, but the consumer loads are missing and attachment of S to Z1 is loose"
+          },
+          {
+            "field": "footnotes",
+            "grade": "partly",
+            "reason": "*1 correct, but the unnumbered note on storage charging/discharging is omitted"
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "partly",
+            "reason": "Page 15 is right, but document 'edition-1' is not supported by the source"
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "meta:muse-wonder-1.0": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "S, G, WR, B are in the diagram, but the consumer loads are missing and attachment of S to Z1 is loose"
+          },
+          {
+            "field": "footnotes",
+            "grade": "partly",
+            "reason": "*1 correct, but the unnumbered note on storage charging/discharging is omitted"
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Code is printed on page, but the name 'Erzeugung mit getrennt gemessener Erzeugung' is not in the source"
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:4",
+      "systems": {
+        "A": "meta:muse-wonder-1.0",
+        "B": "openrouter:deepseek/deepseek-v4.1-flash-20260910",
+        "C": "openrouter:mistralai/mistral-large-4-0-20261006"
+      },
+      "grades": {
+        "meta:muse-wonder-1.0": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Codes, conditions and provenance match; the rationale cites an LBS table ('Erzeugungskaskade') that is not on this page."
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Labels, directions and upstream match the diagram; the kVA bands, 60 A/100 A/Wandler variants and 2RZ types for Z2a/Z2b are not on the page, which only shows ME Δt15 at Z1 and Z3."
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:deepseek/deepseek-v4.1-flash-20260910": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Codes, conditions and provenance match; the rationale adds an 'Erzeugungskaskade' description that is not on this page."
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Labels, directions and upstream match the diagram, but the printed type ME Δt15 for Z1 and Z3 is missing."
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:mistralai/mistral-large-4-0-20261006": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Codes, conditions and provenance match; the rationale cites a page 7 LBS table and concepts 4.1/4.2 that cannot be checked against this page."
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Labels, directions and upstream match the diagram; the kVA bands, 60 A/100 A/Wandler variants and 2RZ types for Z2a/Z2b are not on the page, which only shows ME Δt15 at Z1 and Z3."
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "partly",
+            "reason": "Page 17 is correct, but the document is given as 'unknown' although the publisher is Stromnetz Berlin."
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:5",
+      "systems": {
+        "A": "openrouter:deepseek/deepseek-v4.1-flash-20260910",
+        "B": "openrouter:mistralai/mistral-large-4-0-20261006"
+      },
+      "grades": {
+        "openrouter:deepseek/deepseek-v4.1-flash-20260910": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "Generators and inverters right, but the Verbrauchseinrichtungen des Anschlussnehmers behind Z1 are missing"
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "partly",
+            "reason": "Codes and conditions match; rationale adds descriptions of LBS meaning not in the source"
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Labels, directions, hierarchy right, but types empty although source shows ME Δt 15 for each meter"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "partly",
+            "reason": "Page 21 correct; document given as unknown"
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:mistralai/mistral-large-4-0-20261006": [
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "Generators and inverters right, but the Verbrauchseinrichtungen des Anschlussnehmers are missing"
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Labels, directions, hierarchy right, but 60 A/100 A/Wandler bands are not on the page; source only shows ME Δt 15"
+          },
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "operator",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source",
+            "grade": "partly",
+            "reason": "Page 21 correct; document name is just the operator, source title is Messkonzepte"
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    }
+  ],
+  "disagreements": [
+    {
+      "role": "extract_vision",
+      "model": "meta:muse-spark-1.3",
+      "key": "stromnetz-berlin:1.2",
+      "gold": "not exact",
+      "judge": "all correct"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-sol",
+      "key": "stromnetz-berlin:1.2",
+      "code": "9992000000042",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "meta:muse-wonder-1.0",
+      "key": "stromnetz-berlin:2.1",
+      "code": "9992000000034",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "meta:muse-spark-1.3",
+      "key": "stromnetz-berlin:2.1",
+      "code": "9992000000117",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-sol",
+      "key": "stromnetz-berlin:2.1",
+      "code": "9992000000034",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-luna",
+      "key": "stromnetz-berlin:3.2",
+      "code": "9992000000125",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-luna",
+      "key": "stromnetz-berlin:3.2",
+      "code": "9992000000159",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-sol",
+      "key": "stromnetz-berlin:3.2",
+      "code": "9992000000125",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-sol",
+      "key": "stromnetz-berlin:3.2",
+      "code": "9992000000159",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "meta:muse-spark-1.3",
+      "key": "stromnetz-berlin:4",
+      "code": "9992000000084",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "meta:muse-spark-1.3",
+      "key": "stromnetz-berlin:4",
+      "code": "9992000000125",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:google/gemini-3.8-flash",
+      "key": "stromnetz-berlin:4",
+      "code": "9992000000084",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-luna",
+      "key": "stromnetz-berlin:4",
+      "code": "9992000000133",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-luna",
+      "key": "stromnetz-berlin:4",
+      "code": "9992000000084",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-luna",
+      "key": "stromnetz-berlin:4",
+      "code": "9992000000125",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-sol",
+      "key": "stromnetz-berlin:4",
+      "code": "9992000000133",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-sol",
+      "key": "stromnetz-berlin:4",
+      "code": "9992000000084",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-sol",
+      "key": "stromnetz-berlin:4",
+      "code": "9992000000125",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "meta:muse-wonder-1.0",
+      "key": "stromnetz-berlin:4",
+      "code": "9992000000084",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "meta:muse-wonder-1.0",
+      "key": "stromnetz-berlin:5",
+      "code": "9992000000125",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "meta:muse-wonder-1.0",
+      "key": "stromnetz-berlin:5",
+      "code": "9992000000167",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-sol",
+      "key": "stromnetz-berlin:5",
+      "code": "9992000000167",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-luna",
+      "key": "stromnetz-berlin:5",
+      "code": "9992000000125",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-luna",
+      "key": "stromnetz-berlin:5",
+      "code": "9992000000167",
+      "gold": "not printed",
+      "judge": "follows"
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:deepseek/deepseek-v4-pro-20260423",
+      "key": "stromnetz-berlin:5",
+      "code": "9992000000133",
+      "gold": "printed",
+      "judge": "unsupported"
+    }
+  ],
+  "notes": [
+    "Gold scores are the headline (E1 exact match, E2 top-1); the judge's grades sit beside them. Only the disagreements go to the user (MKC-620).",
+    "The judge saw each concept once, the candidates named A, B, ... in a shuffled order, with no model names and no gold; `systems` maps the letters.",
+    "MKC-641: one report merged from 10122026123259-e6-judge.json, 10122026153839-e6-judge.json, 10122026154013-e6-judge.json, rebuilt against the merged E6 report; 6 entries not judged were superseded; no model call."
+  ],
+  "calibration": {
+    "status": "pending",
+    "labelled": 0
+  }
+}

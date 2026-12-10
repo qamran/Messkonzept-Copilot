@@ -1,0 +1,624 @@
+about: 'Label each reason blind before you see the judge''s grades: write follows,
+  weak or unsupported into its verdict (MKC-620).'
+items:
+- id: f62f62bbd1ab24a1
+  key: stromnetz-berlin:1.2
+  facts:
+    operator: stromnetz-berlin
+    number: '1.2'
+    title: Volleinspeisung mit Speicher (separate Wechselrichter)
+    applications:
+    - Anlagen mit getrennten Wechselrichtern für Erzeugungsanlagen und Speicher
+    - PV-Anlagen
+    - KWK-Anlagen
+    meters:
+    - label: Z1
+      purpose: Zweirichtung
+      directions:
+      - Bezug
+      - Einspeisung
+      upstream: null
+      types: []
+    components:
+    - kind: S
+      attached_to: Z1
+    - kind: WR
+      attached_to: Z1
+    - kind: G
+      attached_to: Z1
+    - kind: WR
+      attached_to: Z1
+    - kind: B
+      attached_to: Z1
+    formulas: []
+    lbs: []
+    footnotes:
+    - Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage.
+      Die Entladung erfolgt in das öffentliche Netz.
+    - '*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei:
+      Anlagenzusammenfassungen nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb
+      von PV-Anlagen'
+    - '*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden'
+    source:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 10
+  code: '9992000000034'
+  rationale: Z1 is the Netzübergabe MeLo for consumption and generation; the draft
+    shows no meter for a Hinterschaltung or Differenzmessung position. This is the
+    one-MeLo generation structure, with generation and storage TR categories and a
+    generation MaLo.
+  verdict: null
+- id: 1af3c17abd622de1
+  key: stromnetz-berlin:1.2
+  facts:
+    operator: stromnetz-berlin
+    number: '1.2'
+    title: Volleinspeisung mit Speicher (separate Wechselrichter)
+    applications:
+    - Anlagen mit getrennten Wechselrichtern für Erzeugungsanlagen und Speicher
+    - PV-Anlagen
+    - KWK-Anlagen
+    meters:
+    - label: Z1
+      purpose: Zweirichtung
+      directions:
+      - Bezug
+      - Einspeisung
+      upstream: null
+      types: []
+    components:
+    - kind: S
+      attached_to: Z1
+    - kind: WR
+      attached_to: Z1
+    - kind: G
+      attached_to: Z1
+    - kind: WR
+      attached_to: Z1
+    - kind: B
+      attached_to: Z1
+    formulas: []
+    lbs: []
+    footnotes:
+    - Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage.
+      Die Entladung erfolgt in das öffentliche Netz.
+    - '*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei:
+      Anlagenzusammenfassungen nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb
+      von PV-Anlagen'
+    - '*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden'
+    source:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 10
+  code: '9992000000042'
+  rationale: Z1 functions as the MeLo (Netzübergabe). The two mandatory MaLos for
+    Erzeugung and Verbrauch map to Z1’s Einspeisung and Bezug directions respectively.
+    The title emphasises that generation is not separately measured, matching the
+    draft’s lack of a dedicated generation meter. It differs from candidate 1 by mandating
+    a consumption MaLo, assuming a measurable on-site consumption.
+  verdict: null
+- id: 39d8f4d5c1602f1e
+  key: stromnetz-berlin:11.1
+  facts:
+    operator: Stromnetz Berlin
+    number: '11.1'
+    title: Überschusseinspeisung und steuerbare Verbrauchseinrichtung nach § 14a EnWG
+    applications:
+    - PV-Anlagen
+    - KWK-Anlagen
+    - z. B. Wärmepumpen mit Anschluss nach Modul 2
+    meters:
+    - label: Z1
+      purpose: Zweirichtung
+      directions:
+      - Bezug
+      - Einspeisung
+      upstream: null
+      types: []
+    - label: Z2
+      purpose: Erzeugung
+      directions:
+      - Einspeisung
+      upstream: Z1
+      types: []
+    components:
+    - kind: SE
+      attached_to: Z1
+    - kind: SV
+      attached_to: Z1
+    - kind: G
+      attached_to: Z2
+    - kind: WR
+      attached_to: Z2
+    formulas:
+    - expression: ME Δt 15
+      provenance: printed
+    lbs: []
+    footnotes:
+    - 'Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: Anlagenzusammenfassungen
+      nach KWKG; PV-Anlagen'
+    - Bei KWK-Anlagen kann i.d.R. auf Wechselrichter verzichtet werden
+    - Erzeugerzähler optional, sofern gesetzlich nicht erforderlich
+    source:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 32
+  code: '9992000000125'
+  rationale: Z1 can take the level-1 Netzübergabe position for consumption and generation,
+    and Z2 the level-2 Hinterschaltung position for generation. Unlike the first structure,
+    this structure also allows a consumption-only Netzübergabe MeLo for summation;
+    none is shown in the draft.
+  verdict: null
+- id: 86e497e76a365b05
+  key: stromnetz-berlin:11.1
+  facts:
+    operator: Stromnetz Berlin
+    number: '11.1'
+    title: Überschusseinspeisung und steuerbare Verbrauchseinrichtung nach § 14a EnWG
+    applications:
+    - PV-Anlagen
+    - KWK-Anlagen
+    - z. B. Wärmepumpen mit Anschluss nach Modul 2
+    meters:
+    - label: Z1
+      purpose: Zweirichtung
+      directions:
+      - Bezug
+      - Einspeisung
+      upstream: null
+      types: []
+    - label: Z2
+      purpose: Erzeugung
+      directions:
+      - Einspeisung
+      upstream: Z1
+      types: []
+    components:
+    - kind: SE
+      attached_to: Z1
+    - kind: SV
+      attached_to: Z1
+    - kind: G
+      attached_to: Z2
+    - kind: WR
+      attached_to: Z2
+    formulas:
+    - expression: ME Δt 15
+      provenance: printed
+    lbs: []
+    footnotes:
+    - 'Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: Anlagenzusammenfassungen
+      nach KWKG; PV-Anlagen'
+    - Bei KWK-Anlagen kann i.d.R. auf Wechselrichter verzichtet werden
+    - Erzeugerzähler optional, sofern gesetzlich nicht erforderlich
+    source:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 32
+  code: '9992000000133'
+  rationale: Meter Z1 maps to the bidirectional Netzübergabe at level 1, and meter
+    Z2 acts as a downstream generation sub-meter (Hinterschaltung) at level 2. This
+    structure applies to a standard installation with a single grid exchange meter
+    and separately measured generation.
+  verdict: null
+- id: 4d21ebacbdd3e2d8
+  key: stromnetz-berlin:2.1
+  facts:
+    operator: stromnetz-berlin
+    number: '2.1'
+    title: Überschusseinspeisung ohne Erzeugungsmessung und mit Speicher (gemeinsamer
+      Wechselrichter)
+    applications:
+    - Anlagen mit gemeinsamen Wechselrichtern für Erzeugungsanlagen und Speicher
+    - PV-Anlagen
+    - KWK-Anlagen ≤ 2 kW nach § 9 Abs. 1 KWKG (Einmalzahlung)
+    meters:
+    - label: Z1
+      purpose: Zweirichtung
+      directions:
+      - Bezug
+      - Einspeisung
+      upstream: null
+      types: []
+    components:
+    - kind: S
+      attached_to: Z1
+    - kind: WR
+      attached_to: Z1
+    - kind: G
+      attached_to: Z1
+    - kind: B
+      attached_to: Z1
+    formulas: []
+    lbs: []
+    footnotes:
+    - Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage.
+      Die Entladung erfolgt ausschließlich in die Kundenanlage.
+    - 'Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: Anlagenzusammenfassungen
+      nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen.'
+    source:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 12
+  code: '9992000000117'
+  rationale: Z1 could take a Netzübergabe MeLo position, with no meter shown for Hinterschaltung
+    or Differenzmessung. The structure allows unmeasured generation in a summation
+    arrangement, but the draft does not establish such an arrangement or show additional
+    grid-boundary meters.
+  verdict: null
+- id: 52e790e7a87e6a4e
+  key: stromnetz-berlin:2.1
+  facts:
+    operator: stromnetz-berlin
+    number: '2.1'
+    title: Überschusseinspeisung ohne Erzeugungsmessung und mit Speicher (gemeinsamer
+      Wechselrichter)
+    applications:
+    - Anlagen mit gemeinsamen Wechselrichtern für Erzeugungsanlagen und Speicher
+    - PV-Anlagen
+    - KWK-Anlagen ≤ 2 kW nach § 9 Abs. 1 KWKG (Einmalzahlung)
+    meters:
+    - label: Z1
+      purpose: Zweirichtung
+      directions:
+      - Bezug
+      - Einspeisung
+      upstream: null
+      types: []
+    components:
+    - kind: S
+      attached_to: Z1
+    - kind: WR
+      attached_to: Z1
+    - kind: G
+      attached_to: Z1
+    - kind: B
+      attached_to: Z1
+    formulas: []
+    lbs: []
+    footnotes:
+    - Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage.
+      Die Entladung erfolgt ausschließlich in die Kundenanlage.
+    - 'Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: Anlagenzusammenfassungen
+      nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen.'
+    source:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 12
+  code: '9992000000042'
+  rationale: Z1 maps to the single bidirectional MeLo at Netzübergabe; no further
+    MeLo behind it is shown in the draft. This fits the stated absence of separate
+    generation measurement and allows the consumption, generation, and storage-related
+    TR positions shown in the structure.
+  verdict: null
+- id: 6577b32d98132eaf
+  key: stromnetz-berlin:3.2
+  facts:
+    operator: stromnetz-berlin
+    number: '3.2'
+    title: Überschusseinspeisung mit Erzeugungsmessung und mit Speicher (gemeinsamer
+      Wechselrichter)
+    applications:
+    - Anlagen mit gemeinsamen Wechselrichtern für Erzeugungsanlagen und Speicher
+    - PV-Anlagen
+    - KWK-Anlagen
+    meters:
+    - label: Z1
+      purpose: Zweirichtung
+      directions:
+      - Bezug
+      - Einspeisung
+      upstream: null
+      types: []
+    - label: Z2
+      purpose: Erzeugung
+      directions:
+      - Einspeisung
+      upstream: Z1
+      types: []
+    components:
+    - kind: S
+      attached_to: Z1
+    - kind: WR
+      attached_to: Z2
+    - kind: G
+      attached_to: Z2
+    - kind: B
+      attached_to: Z2
+    formulas: []
+    lbs: []
+    footnotes:
+    - Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage.
+      Die Entladung erfolgt ausschließlich in die Kundenanlage.
+    - '*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei:
+      Anlagenzusammenfassungen nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb
+      von PV-Anlagen.'
+    source:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 15
+  code: '9992000000159'
+  rationale: Z1 takes the level-1 Netzübergabe MeLo (Verbrauch & Erzeugung) and Z2,
+    wired behind Z1, would take the level-2 Differenzmessung MeLo (Erzeugung). It
+    is distinguished by a generation cascade with unmeasured generation derived by
+    difference, contrasting with the Hinterschaltung candidates where Z2 directly
+    measures generation.
+  verdict: null
+- id: 10b5291334cc3703
+  key: stromnetz-berlin:3.2
+  facts:
+    operator: stromnetz-berlin
+    number: '3.2'
+    title: Überschusseinspeisung mit Erzeugungsmessung und mit Speicher (gemeinsamer
+      Wechselrichter)
+    applications:
+    - Anlagen mit gemeinsamen Wechselrichtern für Erzeugungsanlagen und Speicher
+    - PV-Anlagen
+    - KWK-Anlagen
+    meters:
+    - label: Z1
+      purpose: Zweirichtung
+      directions:
+      - Bezug
+      - Einspeisung
+      upstream: null
+      types: []
+    - label: Z2
+      purpose: Erzeugung
+      directions:
+      - Einspeisung
+      upstream: Z1
+      types: []
+    components:
+    - kind: S
+      attached_to: Z1
+    - kind: WR
+      attached_to: Z2
+    - kind: G
+      attached_to: Z2
+    - kind: B
+      attached_to: Z2
+    formulas: []
+    lbs: []
+    footnotes:
+    - Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage.
+      Die Entladung erfolgt ausschließlich in die Kundenanlage.
+    - '*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei:
+      Anlagenzusammenfassungen nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb
+      von PV-Anlagen.'
+    source:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 15
+  code: '9992000000133'
+  rationale: Z1 takes the Netzübergabe MeLo (Verbrauch & Erzeugung) and Z2 the Hinterschaltung
+    MeLo (Erzeugung). This matches the draft’s separately measured generation behind
+    the grid connection and can accommodate a battery. Distinguished from the others
+    by having exactly one grid meter and a direct generation measurement in a subordinate
+    position, without sum or difference metering.
+  verdict: null
+- id: a0a1297ad87033da
+  key: stromnetz-berlin:4
+  facts:
+    operator: stromnetz-berlin
+    number: '4'
+    title: Überschusseinspeisung mit Erzeugungsmessungen und Abgrenzungsmessung
+    applications:
+    - PV-Anlagen
+    - KWK-Anlagen
+    meters:
+    - label: Z1
+      purpose: Zweirichtung
+      directions:
+      - Bezug
+      - Einspeisung
+      upstream: null
+      types: []
+    - label: Z3
+      purpose: Abgrenzung
+      directions:
+      - Einspeisung
+      upstream: Z1
+      types: []
+    - label: Z2a
+      purpose: Erzeugung
+      directions:
+      - Einspeisung
+      upstream: Z1
+      types: []
+    - label: Z2b
+      purpose: Erzeugung
+      directions:
+      - Einspeisung
+      upstream: Z3
+      types: []
+    components:
+    - kind: WR
+      attached_to: Z2a
+    - kind: G
+      attached_to: Z2a
+    - kind: WR
+      attached_to: Z2b
+    - kind: G
+      attached_to: Z2b
+    formulas: []
+    lbs: []
+    footnotes:
+    - Die Anordnung der Erzeugungsanlagen G1 (vorrangige Netzeinspeisung) und G2 (vorrangiger
+      Eigenverbrauch) ist durch den Anlagenbetreiber festzulegen.
+    - '*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei:
+      Anlagenzusammenfassungen nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb
+      von PV-Anlagen'
+    - '*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden'
+    source:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 17
+  code: '9992000000084'
+  rationale: Z1 is the Netzübergabe MeLo, and Z2a and Z2b, with Z3 feed-in behind
+    Z1, take the Hinterschaltung Erzeugung positions. It is distinguished by also
+    requiring a Hinterschaltung Verbrauch MeLo, for which the draft has no consumption-only
+    meter behind Z1.
+  verdict: null
+- id: 1bead905f5da73e5
+  key: stromnetz-berlin:4
+  facts:
+    operator: stromnetz-berlin
+    number: '4'
+    title: Überschusseinspeisung mit Erzeugungsmessungen und Abgrenzungsmessung
+    applications:
+    - PV-Anlagen
+    - KWK-Anlagen
+    meters:
+    - label: Z1
+      purpose: Zweirichtung
+      directions:
+      - Bezug
+      - Einspeisung
+      upstream: null
+      types: []
+    - label: Z3
+      purpose: Abgrenzung
+      directions:
+      - Einspeisung
+      upstream: Z1
+      types: []
+    - label: Z2a
+      purpose: Erzeugung
+      directions:
+      - Einspeisung
+      upstream: Z1
+      types: []
+    - label: Z2b
+      purpose: Erzeugung
+      directions:
+      - Einspeisung
+      upstream: Z3
+      types: []
+    components:
+    - kind: WR
+      attached_to: Z2a
+    - kind: G
+      attached_to: Z2a
+    - kind: WR
+      attached_to: Z2b
+    - kind: G
+      attached_to: Z2b
+    formulas: []
+    lbs: []
+    footnotes:
+    - Die Anordnung der Erzeugungsanlagen G1 (vorrangige Netzeinspeisung) und G2 (vorrangiger
+      Eigenverbrauch) ist durch den Anlagenbetreiber festzulegen.
+    - '*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei:
+      Anlagenzusammenfassungen nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb
+      von PV-Anlagen'
+    - '*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden'
+    source:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 17
+  code: '9992000000084'
+  rationale: Z1 maps to the Netzübergabe MeLo, and Z2a and Z2b to Erzeugung Hinterschaltung
+    MeLos. The structure also requires Verbrauch Hinterschaltung MeLos, which the
+    draft does not show; Z3 is an Einspeisung/Abgrenzungsmessung, not a consumption
+    meter.
+  verdict: null
+- id: fb7b86293810a5a5
+  key: stromnetz-berlin:5
+  facts:
+    operator: stromnetz-berlin
+    number: '5'
+    title: Überschusseinspeisung mit Erzeugungsmessung und ohne Abgrenzungsmessung
+    applications:
+    - PV-Anlagen
+    - KWK-Anlagen
+    meters:
+    - label: Z1
+      purpose: Zweirichtung
+      directions:
+      - Bezug
+      - Einspeisung
+      upstream: null
+      types: []
+    - label: Z2a
+      purpose: Erzeugung
+      directions:
+      - Einspeisung
+      upstream: Z1
+      types: []
+    - label: Z2b
+      purpose: Erzeugung
+      directions:
+      - Einspeisung
+      upstream: Z1
+      types: []
+    components:
+    - kind: WR
+      attached_to: Z2a
+    - kind: G
+      attached_to: Z2a
+    - kind: WR
+      attached_to: Z2b
+    - kind: G
+      attached_to: Z2b
+    formulas: []
+    lbs: []
+    footnotes:
+    - '*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei:
+      Anlagenzusammenfassungen nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb
+      von PV-Anlagen'
+    - '*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden'
+    source:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 21
+  code: '9992000000125'
+  rationale: Z1 would take one level-1 Netzübergabe MeLo for Verbrauch & Erzeugung,
+    and Z2a and Z2b would each take a level-2 Hinterschaltung MeLo for Erzeugung behind
+    it. This candidate is distinguished as a Summenmessung of level-1 Netzübergabe
+    MeLos with separately measured generation, whereas the draft shows only the single
+    Z1 at the grid connection.
+  verdict: null
+- id: 6e996ca559d2f03d
+  key: stromnetz-berlin:5
+  facts:
+    operator: stromnetz-berlin
+    number: '5'
+    title: Überschusseinspeisung mit Erzeugungsmessung und ohne Abgrenzungsmessung
+    applications:
+    - PV-Anlagen
+    - KWK-Anlagen
+    meters:
+    - label: Z1
+      purpose: Zweirichtung
+      directions:
+      - Bezug
+      - Einspeisung
+      upstream: null
+      types: []
+    - label: Z2a
+      purpose: Erzeugung
+      directions:
+      - Einspeisung
+      upstream: Z1
+      types: []
+    - label: Z2b
+      purpose: Erzeugung
+      directions:
+      - Einspeisung
+      upstream: Z1
+      types: []
+    components:
+    - kind: WR
+      attached_to: Z2a
+    - kind: G
+      attached_to: Z2a
+    - kind: WR
+      attached_to: Z2b
+    - kind: G
+      attached_to: Z2b
+    formulas: []
+    lbs: []
+    footnotes:
+    - '*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei:
+      Anlagenzusammenfassungen nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb
+      von PV-Anlagen'
+    - '*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden'
+    source:
+      document: 4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18
+      page: 21
+  code: '9992000000133'
+  rationale: Z1 is the bidirectional Netzübergabe MeLo, while Z2a and Z2b are generation
+    MeLos in Hinterschaltung behind it. This structure fits the draft’s separately
+    measured generation without requiring a cascade or unmetered generation.
+  verdict: null
