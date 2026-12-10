@@ -26,7 +26,7 @@ roles:
   extract_vision: {provider: openrouter, model: google/gemini-3.8-flash}
   facts: {provider: openrouter, model: google/gemini-3.8-flash}
   explain: {provider: openrouter, model: google/gemini-3.5-flash-lite}
-  judge: {provider: openrouter, model: meta-llama/llama-4-maverick}
+  judge: {provider: openrouter, model: mistralai/mistral-large-4-0-20261006}  # MKC-643: Llama 4 is refused by the OpenRouter guardrail
   gold_draft: {provider: openrouter, model: anthropic/claude-haiku-5.5}
   infer_lbs: {provider: openrouter, model: google/gemini-3.8-flash}
   decide: {provider: openrouter, model: google/gemini-3.5-flash-lite}  # MKC-47: the decision layer's LLM fallback
@@ -61,7 +61,7 @@ prices:
   openrouter:
     google/gemini-3.8-flash: {input: 1.35, output: 6.75, source: "OpenRouter ZDR list 26.11.2026"}
     google/gemini-3.5-flash-lite: {input: 0.54, output: 4.5, source: "OpenRouter ZDR list 26.11.2026"}
-    meta-llama/llama-4-maverick: {input: 0.35, output: 1.0, source: "OpenRouter ZDR list 26.11.2026"}
+    mistralai/mistral-large-4-0-20261006: {input: 0.7, output: 2.1, source: "OpenRouter GET /api/v1/models/<id>/endpoints 10.12.2026, highest endpoint price"}
     anthropic/claude-haiku-5.5: {input: 0.1, output: 0.5, source: "OpenRouter ZDR list 26.11.2026"}
     # MKC-49: the corpus embedding model (mkc.rag.embeddings.EMBEDDING; not a role, so the model
     # and its dimension live there). Embeddings have input tokens only.

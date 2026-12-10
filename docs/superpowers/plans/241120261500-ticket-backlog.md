@@ -103,6 +103,8 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **MKC-641 (10.12.2026):** E6 extract scores beyond exact match, `mkc eval e6-rescore` (re-score and merge), and the production E6 and judge reports of 10.12.2026 committed as one report each (decision 300).
 
+**MKC-643 (10.12.2026):** no model role names Llama 4 (refused by the OpenRouter guardrail): the reserved `judge` role uses Mistral Large 4; the E3/E7 judges stay on Claude Haiku 5.5 (decision 301).
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
 ## Roadmap by wave
