@@ -1,6 +1,6 @@
 # Lane W: selector precision
 
-**Last updated:** 10.12.2026, 23:19
+**Last updated:** 11.12.2026, 00:39
 
 - **Tickets, in order:** `MKC-656`
 - **Branch and worktree:** `mkc-656-selector-precision`
@@ -10,14 +10,16 @@
 
 ## In progress
 
-- `MKC-656` (`#656`): built (selector, runbook line, decision 310); the gate, the PR and `Testing` next.
+- `MKC-656` (`#656`): PR #660 open, ticket in `Testing`; review FAIL at `dd47e634` (finding 1.1: the `eval/e8/` sets lost `tests/eval/test_e8_cli.py`; minor 4.1 to 4.3); the fix round is in progress.
 
 ## Next steps
 
-1. Development agent: the gate, the PR and `Testing`.
+1. Development agent: fix finding 1.1 and 4.1 to 4.3, push, update the PR body.
+2. Coordinator: the review agent re-checks the fix.
 
 ## Recent log
 
+- **11.12.2026 00:39** Development agent: red test `tests/test_select_tests_656_loader_users.py` for review finding 1.1 (a module that imports a pair module and holds the stem names the file); 4 fail on the head's selector, 1 passes.
 - **10.12.2026 23:19** Development agent: `check_handoff.py` wants a comma in the "Last updated" line (fixed); a backlog line for MKC-656. The gate would run the full suite (the selector is a shared file), so it is not run (decision 303): the 12 modules that name the selector pass.
 - **10.12.2026 23:16** Development agent: runbook line and decision 310 (the path-part rule and the stem-equals-folder guard, with the measured counts).
 - **10.12.2026 23:16** Development agent: `naming_apart` needs the folder as a path part and skips a stem equal to its folder; the docstring states the rule. `models.yaml` 376 to 325, `eval/e4/items.yaml` 129 to 27.
