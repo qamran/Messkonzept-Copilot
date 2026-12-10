@@ -1,6 +1,6 @@
 # Lane V (next): the extraction contract (MKC-667)
 
-**Last updated:** 11.12.2026, 00:05
+**Last updated:** 11.12.2026, 00:08
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git, decision 61). Times are local time (CET) from git and GitHub, never estimated.
 
@@ -32,6 +32,7 @@ Sources: the prompt critique (`internal/prompt-review/101220262315-prompt-critiq
    - `backend/tests/review/test_mkc667_edit_source.py`: a queue edit with `source.document` `"dummy"` or another hash stores the draft row's `document_hash`; the answer's `body_hash` is the stored body's hash.
    - `backend/tests/eval/test_mkc667_saved_draft_source.py`: `mkc.eval.runner._saved_draft(turns, document_hash)` returns the last successful save with `source.document == document_hash`. E6's extraction arm reads stored draft rows (`e6.harness_extract`), so the `save_draft` stamp covers it; `_saved_draft` is E1's path for edited items only.
    - A helper name (for example `stamp_source`) is not pinned; the tests go through the public paths.
+   - Other paths checked by grep (`save_draft`, `.body =` in `backend/src/mkc`): `eval/e4_langgraph.py` uses `default_registry`'s `save_draft` (covered); `harness/commit.py` copies the stored, stamped body; the E5 case `eval/e5_cases.py` (line 299) sends `source.document`, which is then dropped and stamped, and asserts nothing on it. No existing test compares a stored or judged body whole with a sent `source.document` or `operator`, so none of them needs a change for 319 or P2.
 4. **Decision 320, `ME Δt 15` is a meter type.** The rulings specify prompt rules only, no code check and no validate finding: pinned as the P3 lines above and the judge lines below. The gold fix (`stromnetz-berlin:11.1` `formulas` → `[]`) is in the eval DB and the gitignored gold files, not in the repo: no test.
 5. **P2, the E6 judge's extraction rubric** (`backend/tests/eval/test_mkc667_judge_extraction.py`).
    - `build_messages(role, systems, outputs, context, prompt, *, meter_table=None)`: extraction outputs lose `operator`, `source` becomes `{"page": n}`, the caller's outputs are not changed; a `meter_table` tag holds the rows as given (`[]` when None; the caller filters by concept). LBS requests have no `meter_table`; extraction still no `structures`.
@@ -47,6 +48,7 @@ Sources: the prompt critique (`internal/prompt-review/101220262315-prompt-critiq
 
 ## Recent log
 
+- **11.12.2026 00:08** Test agent: grep of the other save paths and of tests that could contradict the pins; findings under decision 319 above. No test changed.
 - **11.12.2026 00:05** Test agent: red tests for P2 and the judge lines of decision 320 committed (`test_mkc667_judge_extraction.py`, 16 red, 1 green guard). Guards green: `tests/safeguards` (113 passed) and the MKC-661 judge tests.
 - **11.12.2026 00:05** Test agent: red tests for decision 319 committed (`source.document` on every save path: `test_mkc667_source_document.py` 11 red, `test_mkc667_validate_source.py` 1 red and 1 guard, `test_mkc667_edit_source.py` 2 red, `test_mkc667_saved_draft_source.py` 5 red).
 - **11.12.2026 00:05** Test agent: red tests for P3 and P4 items 1–2 committed (`test_mkc667_extract_system.py`, 21 red, the band guard green); version pins moved to `extract_system.v2`. No live call.
