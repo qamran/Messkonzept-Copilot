@@ -1,7 +1,8 @@
-"""MKC-643: the `judge` role (E3, E7) uses a model the OpenRouter workspace allows.
+"""MKC-643: no model role names a model the OpenRouter workspace refuses.
 
 The user's OpenRouter guardrail refuses Llama 4 (production judge smoke Job, 10.12.2026), so
-`judge` uses Mistral Large 4, from the user's list of allowed models, with its price.
+the reserved `judge` role (no code calls it; E3 and E7 use `e3_judge` and `e7_judge`) uses
+Mistral Large 4, from the user's list of allowed models, with its price.
 """
 
 from mkc.models.config import load_models_config
