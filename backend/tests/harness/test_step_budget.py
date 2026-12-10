@@ -82,3 +82,16 @@ def test_a_save_on_the_last_step_saves_the_draft(engine: Any) -> None:
     model = fake(ai(tool_calls=[READ]), ai(tool_calls=[READ]), ai(tool_calls=[SAVE]))
     outcome = item_run(engine, item_id, model, Limits(max_steps_item=3), [])
     assert outcome == ItemOutcome(item_id, ItemState.DRAFT_SAVED, None, 3, 3 * STEP_COST)
+
+
+def test_a_short_step_limit_gets_no_note_and_every_tool(engine: Any) -> None:
+    """With 3 steps or fewer there is no budget to manage (the E5 cases and tight tests run
+    1 to 3 steps): every step offers every item tool, and no note is added."""
+    _, (item_id,) = start(engine)
+    model = fake(ai(tool_calls=[READ]))
+    item_run(engine, item_id, model, Limits(max_steps_item=3), [])
+    assert all(_notes(messages) == [] for messages in model.seen)
+    names = _names(model)
+    per_call, rest = divmod(len(names), 3)
+    assert rest == 0 and names[-per_call:] == names[:per_call]
+    assert "extract_text" in names[-per_call:]
