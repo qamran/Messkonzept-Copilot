@@ -15,12 +15,17 @@ Errors (the draft contradicts the document or itself):
   item's own concept number (Q3) do not print, spaces ignored;
 - `dangling_upstream`, `dangling_attached_to`, `upstream_cycle`, and `root_count` for a
   topology without a meter at the grid connection;
-- `inferred_not_candidate`: an `inferred` code that is none of the candidates.
+- `inferred_not_candidate`: an `inferred` code that is none of the candidates;
+- `meter_label_repeated`: two meters that differ share one label (MKC-655, decision 309; the
+  review form refuses it, and an exact repeat is already dropped by `MesskonzeptDraft`).
 
 Warnings (a review flag): `root_count` for two or more meters at the grid connection (Q4);
 `topology_lbs_mismatch`: the topology fits none of the stated codes' object compositions;
 `component_unnamed`: a component kind the legend has no label for and no word names;
-`summenzaehler_missing`: the region names a Summenzähler and no meter has that purpose.
+`summenzaehler_missing`: the region names a Summenzähler and no meter has that purpose;
+`band_not_printed`: a meter type's band that none of the concept's meter-tech rows print
+(MKC-655, decision 307; only when the concept has such rows: other operators print kW and A
+bands in tables `extract_tables` does not read, so a warning, never an error).
 """
 
 import re
@@ -334,3 +339,36 @@ def summenzaehler_warnings(draft: MesskonzeptDraft, region: Region) -> list[dict
         return [finding("summenzaehler_missing", "the region names a Summenzähler; no meter"
                         " of the draft has that purpose")]  # fmt: skip
     return []
+
+
+def repeated_label_errors(draft: MesskonzeptDraft) -> list[dict[str, Any]]:
+    """MKC-655 (decision 309): one `meter_label_repeated` error per label that two meters
+    share. `MesskonzeptDraft` already dropped exact repeats, so these meters differ; the
+    review form refuses two meters with one label."""
+    counts: dict[str, int] = {}
+    for m in draft.meters:
+        counts[m.label] = counts.get(m.label, 0) + 1
+    return [
+        finding("meter_label_repeated", f"{label}: {n} meters that differ share this label;"
+                " give each meter its printed label or keep one", label=label)
+        for label, n in counts.items() if n > 1
+    ]  # fmt: skip
+
+
+def _bare(text: str) -> str:
+    return re.sub(r"\s", "", text)
+
+
+def band_warnings(draft: MesskonzeptDraft, printed: set[str]) -> list[dict[str, Any]]:
+    """MKC-655 (decision 307): one `band_not_printed` warning per distinct meter-type band
+    that is none of `printed` (the bands of the concept's meter-tech rows), whitespace
+    ignored. With `printed` empty nothing can be judged, so nothing is flagged."""
+    known = {_bare(b) for b in printed}
+    if not known:
+        return []
+    bands = dict.fromkeys(t.band for m in draft.meters for t in m.types)
+    return [
+        finding("band_not_printed", f"{band}: the concept's meter table prints no such power"
+                " band; copy the band as printed", band=band)
+        for band in bands if _bare(band) not in known
+    ]  # fmt: skip

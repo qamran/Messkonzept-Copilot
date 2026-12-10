@@ -14,7 +14,7 @@ that the file equals `model_json_schema()`. After a change to the model, run
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictInt
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 SCHEMA_FILE = Path(__file__).resolve().parents[3] / "prompts" / "messkonzept_draft.schema.json"
 
@@ -44,7 +44,10 @@ class _Part(BaseModel):
 class MeterType(_Part):
     """The meter type the operator prints for one power band."""
 
-    band: Text = Field(description="the power band as printed, e.g. '<= 100 kW'")
+    band: Text = Field(
+        description="the power band exactly as printed (an extract_tables row's bands), e.g."
+        " 'bis 30 kVA'; never a band the document does not print"
+    )
     type: Text = Field(description="the meter type as printed")
 
 
@@ -99,6 +102,20 @@ class MesskonzeptDraft(_Part):
     lbs: list[Lbs]
     footnotes: list[Text]
     source: Source
+
+    @model_validator(mode="after")
+    def _drop_repeated_meters(self) -> "MesskonzeptDraft":
+        """A meter that repeats an earlier one exactly (every field equal) is dropped, the
+        first kept and the order unchanged (MKC-655, decision 309: Berlin run 3 listed the
+        consumer meter `Z` four times). Meters that differ but share a label stay; the rule
+        `meter_label_repeated` of `validate_draft` reports them. The JSON schema is unchanged."""
+        kept: list[Meter] = []
+        for meter in self.meters:
+            if meter not in kept:
+                kept.append(meter)
+        if len(kept) != len(self.meters):
+            self.meters = kept
+        return self
 
 
 def export_schema(path: Path = SCHEMA_FILE) -> Path:
