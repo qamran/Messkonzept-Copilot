@@ -200,11 +200,12 @@ def _who_prints(ranked: RankedConcept) -> str:
             f"the operator prints {len(printed)} codes for this concept and the condition decides"
         )
     if not printed:
-        each = "both" if len(inferred) == 2 else f"all {len(inferred)}"
-        return (
-            f"the operator prints no code for this concept; {each} are inferred, not printed,"
-            " and the condition decides"
-        )
+        # Only the shown codes: the record may state another one no matched row lists.
+        if len(inferred) == 2:
+            which = "neither of these codes; both are"
+        else:
+            which = f"none of these {len(inferred)} codes; all are"
+        return f"the operator prints {which} inferred, not printed, and the condition decides"
     verb = "is" if len(inferred) == 1 else "are"
     return (
         f"the operator prints {_codes(printed)} for this concept; {_codes(inferred)} {verb}"
