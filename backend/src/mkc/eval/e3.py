@@ -268,8 +268,9 @@ def e3_report(
     prompt_versions: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """The report for `write_report` and `regressions` (JSON-serialisable). `models` and
-    `spend_eur` are the judge's (the advisor makes no model call). `prompt_versions` are the
-    judge calls' resolved versions (MKC-595.14: a stored override's `e3_judge.db<n>`), written
+    `spend_eur` are the judge's (the advisor makes no model call), plus the facts calls' with
+    `mkc eval e3 --facts-from-text` (MKC-365.2). `prompt_versions` are the
+    traced calls' resolved versions (MKC-595.14: a stored override's `e3_judge.db<n>`), written
     as given; None keeps the file version."""
     if prompt_versions is None:
         prompt_versions = [PROMPT_VERSION] if result.judged else []

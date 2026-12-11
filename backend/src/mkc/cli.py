@@ -571,12 +571,18 @@ def eval_e3(
     sets: Annotated[Path | None, typer.Option("--sets", help="The sets' folder.")] = None,
     out: Annotated[Path, typer.Option("--out", help="The report folder.")] = REPORTS_DIR,
     no_judge: Annotated[bool, typer.Option("--no-judge", help="Skip the LLM judge.")] = False,
+    facts_from_text: Annotated[
+        bool,
+        typer.Option("--facts-from-text", help="Extract the facts from each scenario's text."),
+    ] = False,
 ) -> None:
     """E3, the advisor on the scenario sets (MKC-39): top-1 concept, LBS accuracy, citation
     validity, question precision and the judge's scores, per operator. The advisor is
     `recommend` on each scenario's facts over this environment's rule table and approved
     catalogue (no model call); the judge runs through the model client (MKC_MODEL_MODE, so
-    it replays). The sets are checked first."""
+    it replays). The sets are checked first. `--facts-from-text` (MKC-365.2, decision 326)
+    first extracts the facts from the scenario's text as production does (the `facts` role
+    and the decision client); a failed extraction is a failed case."""
     from mkc.advisor.explain import Recommendation, recommend
     from mkc.advisor.match import load_concepts
     from mkc.advisor.rules import load_rules
@@ -614,18 +620,39 @@ def eval_e3(
     def advise(scenario: e3_sets.Scenario) -> Recommendation:
         return recommend(scenario.facts, rules=rules, concepts=concepts)
 
-    result = e3.run_e3(loaded, advise, concepts=concepts, split=split.value, judge=judge)
+    advisor: e3.Advise = advise
+    if facts_from_text:  # MKC-365.2 (ruling B3, decision 326): production's fact extraction
+        from mkc.advisor.facts import extract_facts
+        from mkc.decision.client import DecisionClient
+        from mkc.models.types import ModelError
+
+        try:
+            facts_client = make_client(settings, [traces.append])  # counted in the report
+            decisions = DecisionClient.from_settings(settings)  # its own client, as the api's
+        except ModelError as error:
+            raise _fail(f"facts: {error}", 2) from error
+
+        def from_text(scenario: e3_sets.Scenario) -> Recommendation:
+            operator = scenario.facts.operator_id
+            facts = extract_facts(scenario.text, operator, facts_client, decisions=decisions)
+            return recommend(facts, rules=rules, concepts=concepts)
+
+        advisor = from_text
+
+    result = e3.run_e3(loaded, advisor, concepts=concepts, split=split.value, judge=judge)
     spend = sum((Decimal(str(t.usage.cost_eur)) for t in traces if t.usage), Decimal(0))
     report = e3.e3_report(
         result,
         mode=settings.model_mode,
         models=sorted({t.model_id for t in traces}),
-        spend_eur=str(spend) if judge is not None else None,
+        spend_eur=str(spend) if judge is not None or facts_from_text else None,
         # MKC-595.14: the versions the judge calls sent (a stored override's `e3_judge.db<n>`)
         prompt_versions=sorted({t.prompt_version for t in traces if t.prompt_version})
         if traces
         else None,
     )
+    if facts_from_text:
+        report["notes"].append("facts: extracted from the scenario text by the `facts` role")
     json_path, md_path = write_report(report, out, now=datetime.now())
     typer.echo(f"e3 on {split.value}: {json_path} and {md_path}")
 

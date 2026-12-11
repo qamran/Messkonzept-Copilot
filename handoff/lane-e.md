@@ -1,6 +1,6 @@
 # Lane E: pre-eval for the final evals (MKC-365.2)
 
-**Last updated:** 11.12.2026, 11:15
+**Last updated:** 11.12.2026, 11:18
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git). Times are local time (CET) from git and GitHub, never estimated. The lane's earlier tickets (MKC-40, MKC-333, MKC-365.1) are merged; their history is in git.
 
@@ -20,4 +20,5 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## Recent log
 
+- **11.12.2026 11:18** The option (`cli.py` 30 lines in, 3 out; `e3.py` docstring): the E3 tests 9 passed (with `test_e3_cli.py`); `mypy` "Success: no issues found in 152 source files".
 - **11.12.2026 11:15** Red tests: the E3 option 4 failed, 5 passed (with `test_e3_cli.py`; the 4 fail on "No such option: --facts-from-text"); the guard 10 failed, 13 skipped (no Helm on PATH here).
