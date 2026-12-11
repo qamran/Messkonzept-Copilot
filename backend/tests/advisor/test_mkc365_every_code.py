@@ -100,3 +100,57 @@ def test_a_one_code_record_reads_as_before() -> None:
         f"Messkonzept 5.2 ({TITLE}, page 23) with LBS code {GEMESSEN} (stated by the operator)"
         " fits the confirmed site facts."
     )
+
+
+# The fix round after the review FAIL of PR #673 (finding 1; AGENTS.md: an inferred LBS code
+# is never shown as if the operator had stated it): the closing clause follows the
+# provenance. Only when every code is `stated` does the text say the operator prints them.
+
+PRINTS_TWO = "the operator prints 2 codes for this concept"
+
+
+def _with_provenance(provenance: tuple[str, str]) -> Concept:
+    concept = _two_codes()
+    body = concept.body.model_dump(mode="json")
+    for entry, value in zip(body["lbs"], provenance, strict=True):
+        entry["provenance"] = value
+    return concept.model_copy(update={"body": MesskonzeptDraft.model_validate(body)})
+
+
+def test_two_inferred_codes_are_never_said_to_be_printed() -> None:
+    concept = _with_provenance(("inferred", "inferred"))
+    rec = recommend(FACTS, rules=derive_rules([concept], load_lbs()), concepts=[concept])
+    text = rec.explanation
+    assert [m.provenance for m in rec.concepts[0].lbs] == ["inferred", "inferred"]
+    assert PRINTS_TWO not in text
+    assert "(the operator prints no code for this concept; both are inferred, not printed," in text
+    assert "the condition decides; the advisor picks none)" in text
+
+
+def test_a_stated_and_an_inferred_code_name_which_one_the_operator_prints() -> None:
+    concept = _with_provenance(("stated", "inferred"))
+    rec = recommend(FACTS, rules=derive_rules([concept], load_lbs()), concepts=[concept])
+    text = rec.explanation
+    assert PRINTS_TWO not in text
+    assert (
+        f"(the operator prints LBS code {FLEXIBEL_GEMESSEN} for this concept; LBS code"
+        f" {GEMESSEN} is inferred, not printed; the condition decides; the advisor picks none)"
+    ) in text
+
+
+def test_two_stated_codes_keep_the_printed_sentence() -> None:
+    rec = recommend(FACTS, rules=derive_rules([_two_codes()], load_lbs()), concepts=[_two_codes()])
+    assert (
+        f"where '{OHNE}' (the operator prints 2 codes for this concept and the condition decides;"
+        " the advisor picks none) fits the confirmed site facts."
+    ) in rec.explanation
+
+
+def test_the_conditional_text_follows_the_provenance_too() -> None:
+    concept = _with_provenance(("inferred", "inferred"))
+    facts = yes_case(listed=True, delimitation=False)
+    rec = recommend(facts, rules=derive_rules([concept], load_lbs()), concepts=[concept])
+    assert rec.status == "conditional"
+    assert [m.provenance for m in rec.conditional[0].lbs] == ["inferred", "inferred"]
+    assert PRINTS_TWO not in rec.explanation
+    assert "(the operator prints no code for this concept; both are inferred" in rec.explanation
