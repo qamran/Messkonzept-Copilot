@@ -38,7 +38,8 @@ only when a conditional concept depends on them (feature 52).
 MKC-365.2 (decision 329): a ranked concept carries every entry of its record's `lbs` that a
 matched row lists (`lbs`, in the record's order), each with its provenance and the record's
 condition for it (printed by the operator for a stated code; written at extraction for an
-inferred one). A record with two codes for one drawing shows both; the advisor picks none. `lbs_code` and `lbs_provenance` are the first of them (MKC-37).
+inferred one). A record with two codes for one drawing shows both; the advisor picks none.
+`lbs_code` and `lbs_provenance` are the first of them (MKC-37).
 """
 
 import re
