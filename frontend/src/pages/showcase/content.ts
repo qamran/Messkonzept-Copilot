@@ -332,11 +332,11 @@ export const FEATURES: Feature[] = [
   },
   {
     title: 'Showcase upload',
-    summary: 'The Turing College showcase entry, linked near the top of the README. Not uploaded yet.',
-    status: 'planned',
+    summary:
+      'The Turing College showcase entry (showcase.turingcollege.com/project/8739649b-3bbf-4ff1-81dd-c0e2ed6c21c0), linked at the top of the README.',
+    status: 'live',
     tag: 'Criterion 8',
     source: ['MKC-45'],
-    gap: 'Not started: the showcase entry is not uploaded yet (MKC-45).',
     link: { kind: 'see', to: 'README.md' },
   },
 ]
@@ -451,8 +451,9 @@ export const CRITERIA: Criterion[] = [
   {
     name: 'Showcase submission (optional)',
     weight: 7,
-    status: 'planned',
-    evidence: 'Not uploaded yet.',
+    status: 'done',
+    evidence:
+      'Uploaded to the Turing College showcase (showcase.turingcollege.com/project/8739649b-3bbf-4ff1-81dd-c0e2ed6c21c0); the link is at the top of the README.',
     source: ['MKC-45'],
   },
 ]

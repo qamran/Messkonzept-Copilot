@@ -1,6 +1,6 @@
 # Messkonzept-Copilot
 
-**Turing College showcase:** not uploaded yet. <!-- MKC-45: the showcase link goes here once the user uploads the project. -->
+**Turing College showcase:** [showcase.turingcollege.com/project/8739649b-3bbf-4ff1-81dd-c0e2ed6c21c0](https://showcase.turingcollege.com/project/8739649b-3bbf-4ff1-81dd-c0e2ed6c21c0)
 
 **Try it:** the [public demo](https://messkonzept-copilot.vercel.app/demo) (no sign-in, no model call) and the in-app showcase page [How it's built](https://messkonzept-copilot.vercel.app/about).
 
