@@ -1,0 +1,1186 @@
+{
+  "suite": "e6",
+  "split": "dev",
+  "models": [
+    "openrouter:openai/gpt-6-luna",
+    "openrouter:openai/gpt-6-sol"
+  ],
+  "prompt_versions": [
+    "extract_system.v2",
+    "infer_lbs.v1",
+    "read_diagram.v1"
+  ],
+  "model_mode": "live",
+  "spend_eur": "0.160160",
+  "set_sizes": {
+    "keys": 6,
+    "e2_cases": 6,
+    "candidates": 2
+  },
+  "max_eur": 0.5,
+  "not_run": [],
+  "notes": [
+    "E6 compares candidate models per role on a fixed dev subset; the choice of a model per role, the live run and its spend are MKC-365's, not made here.",
+    "extract_vision: E1 exact match of the candidate's drafts against the verified gold. infer_lbs: E2 on the gold with its printed codes masked (code computes the candidates, the model writes rationales: decision 106).",
+    "cost_eur: every call of the candidate's pass at the candidate's price (the provider's own cost is not reported by the model client); latency_ms: the mean per call, 0 on replay.",
+    "max_eur 0.5: spent EUR 0.160160; every candidate ran."
+  ],
+  "cases": [
+    {
+      "key": "extract_vision:openrouter:openai/gpt-6-luna",
+      "role": "extract_vision",
+      "model": "openrouter:openai/gpt-6-luna",
+      "status": "ran",
+      "accuracy": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.7333333333333333,
+        "fields_f1": 0.9587628865979382
+      },
+      "calls": 36,
+      "cost_eur": "0.055753",
+      "latency_ms": 2874,
+      "outputs": {
+        "stromnetz-berlin:1.2": {
+          "lbs": [
+            {
+              "code": "9992000000034",
+              "condition": null,
+              "rationale": "Printed for this concept.",
+              "provenance": "stated"
+            }
+          ],
+          "title": "Volleinspeisung mit Speicher (separate Wechselrichter)",
+          "meters": [
+            {
+              "label": "Z1",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ],
+              "purpose": "Zweirichtung",
+              "upstream": null,
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ]
+            }
+          ],
+          "number": "1.2",
+          "source": {
+            "page": 10,
+            "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+          },
+          "formulas": [],
+          "operator": "stromnetz-berlin",
+          "footnotes": [
+            "Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage. Die Entladung erfolgt in das öffentliche Netz.",
+            "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+            "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+          ],
+          "components": [
+            {
+              "kind": "S",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "B",
+              "attached_to": "Z1"
+            }
+          ],
+          "applications": [
+            "Anlagen mit getrennten Wechselrichtern für Erzeugungsanlagen und Speicher",
+            "PV-Anlagen",
+            "KWK-Anlagen"
+          ]
+        },
+        "stromnetz-berlin:2.1": {
+          "lbs": [
+            {
+              "code": "9992000000042",
+              "condition": null,
+              "rationale": "Im Konzept angegeben.",
+              "provenance": "stated"
+            }
+          ],
+          "title": "Überschusseinspeisung ohne Erzeugungsmessung und mit Speicher (gemeinsamer Wechselrichter)",
+          "meters": [
+            {
+              "label": "Z1",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ],
+              "purpose": "Zweirichtung",
+              "upstream": null,
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ]
+            }
+          ],
+          "number": "2.1",
+          "source": {
+            "page": 12,
+            "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+          },
+          "formulas": [],
+          "operator": "stromnetz-berlin",
+          "footnotes": [
+            "Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage. Die Entladung erfolgt ausschließlich in die Kundenanlage.",
+            "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen"
+          ],
+          "components": [
+            {
+              "kind": "S",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "B",
+              "attached_to": "Z1"
+            }
+          ],
+          "applications": [
+            "Anlagen mit gemeinsamen Wechselrichtern für Erzeugungsanlagen und Speicher",
+            "PV-Anlagen",
+            "KWK-Anlagen ≤ 2 kW nach § 9 Abs. 1 KWKG (Einmalzahlung)"
+          ]
+        },
+        "stromnetz-berlin:3.2": {
+          "lbs": [
+            {
+              "code": "9992000000133",
+              "condition": null,
+              "rationale": "Im Konzept angegeben.",
+              "provenance": "stated"
+            }
+          ],
+          "title": "Überschusseinspeisung mit Erzeugungsmessung und mit Speicher (gemeinsamer Wechselrichter)",
+          "meters": [
+            {
+              "label": "Z1",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ],
+              "purpose": "Zweirichtung",
+              "upstream": null,
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ]
+            },
+            {
+              "label": "Z2",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "2RZ (Wandler)"
+                }
+              ],
+              "purpose": "Erzeugung",
+              "upstream": "Z1",
+              "directions": [
+                "Einspeisung"
+              ]
+            }
+          ],
+          "number": "3.2",
+          "source": {
+            "page": 15,
+            "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+          },
+          "formulas": [],
+          "operator": "stromnetz-berlin",
+          "footnotes": [
+            "Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage. Die Entladung erfolgt ausschließlich in die Kundenanlage.",
+            "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen"
+          ],
+          "components": [
+            {
+              "kind": "S",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z2"
+            },
+            {
+              "kind": "B",
+              "attached_to": "Z2"
+            }
+          ],
+          "applications": [
+            "Anlagen mit gemeinsamen Wechselrichtern für Erzeugungsanlagen und Speicher",
+            "PV-Anlagen",
+            "KWK-Anlagen"
+          ]
+        },
+        "stromnetz-berlin:4": {
+          "lbs": [
+            {
+              "code": "9992000000167",
+              "condition": "mit gemessener Erzeugung",
+              "rationale": "Im Konzepttext angegebener LBS-Code.",
+              "provenance": "stated"
+            },
+            {
+              "code": "9992000000159",
+              "condition": "ohne gemessene Erzeugung",
+              "rationale": "Im Konzepttext angegebener LBS-Code.",
+              "provenance": "stated"
+            }
+          ],
+          "title": "Überschusseinspeisung mit Erzeugungsmessungen und Abgrenzungsmessung",
+          "meters": [
+            {
+              "label": "Z1",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ],
+              "purpose": "Zweirichtung",
+              "upstream": null,
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ]
+            },
+            {
+              "label": "Z3",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ],
+              "purpose": "Abgrenzung",
+              "upstream": "Z1",
+              "directions": [
+                "Einspeisung"
+              ]
+            },
+            {
+              "label": "Z2a",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "2RZ (Wandler)"
+                }
+              ],
+              "purpose": "Erzeugung",
+              "upstream": "Z1",
+              "directions": [
+                "Einspeisung"
+              ]
+            },
+            {
+              "label": "Z2b",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "2RZ (Wandler)"
+                }
+              ],
+              "purpose": "Erzeugung",
+              "upstream": "Z3",
+              "directions": [
+                "Einspeisung"
+              ]
+            }
+          ],
+          "number": "4",
+          "source": {
+            "page": 17,
+            "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+          },
+          "formulas": [],
+          "operator": "stromnetz-berlin",
+          "footnotes": [
+            "Die Anordnung der Erzeugungsanlagen G1 (vorrangige Netzeinspeisung) und G2 (vorrangiger Eigenverbrauch) ist durch den Anlagenbetreiber festzulegen.",
+            "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+            "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+          ],
+          "components": [
+            {
+              "kind": "WR",
+              "attached_to": "Z2a"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2a"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z2b"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2b"
+            }
+          ],
+          "applications": [
+            "PV-Anlagen",
+            "KWK-Anlagen"
+          ]
+        },
+        "stromnetz-berlin:5": {
+          "lbs": [
+            {
+              "code": "9992000000084",
+              "condition": "mit Anlagenzusammenfassung",
+              "rationale": "Im Dokument für Konzept 5 angegeben.",
+              "provenance": "stated"
+            },
+            {
+              "code": "9992000000133",
+              "condition": "ohne Anlagenzusammenfassung",
+              "rationale": "Im Dokument für Konzept 5 angegeben.",
+              "provenance": "stated"
+            }
+          ],
+          "title": "Überschusseinspeisung mit Erzeugungsmessung und ohne Abgrenzungsmessung",
+          "meters": [
+            {
+              "label": "Z1",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ],
+              "purpose": "Zweirichtung",
+              "upstream": null,
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ]
+            },
+            {
+              "label": "Z2a",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ],
+              "purpose": "Erzeugung",
+              "upstream": "Z1",
+              "directions": [
+                "Einspeisung"
+              ]
+            },
+            {
+              "label": "Z2b",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ],
+              "purpose": "Erzeugung",
+              "upstream": "Z1",
+              "directions": [
+                "Einspeisung"
+              ]
+            }
+          ],
+          "number": "5",
+          "source": {
+            "page": 21,
+            "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+          },
+          "formulas": [],
+          "operator": "stromnetz-berlin",
+          "footnotes": [
+            "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+            "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+          ],
+          "components": [
+            {
+              "kind": "WR",
+              "attached_to": "Z2a"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2a"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z2b"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2b"
+            }
+          ],
+          "applications": [
+            "PV-Anlagen",
+            "KWK-Anlagen"
+          ]
+        },
+        "stromnetz-berlin:11.1": {
+          "lbs": [
+            {
+              "code": "9992000000133",
+              "condition": "mit gemessener Erzeugung",
+              "rationale": "Im Konzept ausdrücklich als LBS-Code angegeben.",
+              "provenance": "stated"
+            },
+            {
+              "code": "9992000000042",
+              "condition": "ohne gemessener Erzeugung",
+              "rationale": "Im Konzept ausdrücklich als LBS-Code angegeben.",
+              "provenance": "stated"
+            }
+          ],
+          "title": "Überschusseinspeisung und steuerbare Verbrauchseinrichtung nach § 14a EnWG",
+          "meters": [
+            {
+              "label": "Z1",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ],
+              "purpose": "Zweirichtung",
+              "upstream": null,
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ]
+            },
+            {
+              "label": "Z2",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "2RZ (Wandler)"
+                }
+              ],
+              "purpose": "Erzeugung",
+              "upstream": "Z1",
+              "directions": [
+                "Einspeisung"
+              ]
+            }
+          ],
+          "number": "11.1",
+          "source": {
+            "page": 32,
+            "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+          },
+          "formulas": [],
+          "operator": "stromnetz-berlin",
+          "footnotes": [
+            "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - PV-Anlagen",
+            "*2) Bei KWK-Anlagen kann i.d.R. auf Wechselrichter verzichtet werden",
+            "*3) Erzeugerzähler optional, sofern gesetzlich nicht erforderlich"
+          ],
+          "components": [
+            {
+              "kind": "SE",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "SV",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z2"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2"
+            }
+          ],
+          "applications": [
+            "PV-Anlagen",
+            "KWK-Anlagen",
+            "z. B. Wärmepumpen mit Anschluss nach Modul 2"
+          ]
+        }
+      }
+    },
+    {
+      "key": "infer_lbs:openrouter:openai/gpt-6-sol",
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-sol",
+      "status": "ran",
+      "accuracy": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "calls": 6,
+      "cost_eur": "0.104407",
+      "latency_ms": 5699,
+      "outputs": {
+        "stromnetz-berlin:1.2": {
+          "facts": {
+            "operator": "stromnetz-berlin",
+            "number": "1.2",
+            "title": "Volleinspeisung mit Speicher (separate Wechselrichter)",
+            "applications": [
+              "Anlagen mit getrennten Wechselrichtern für Erzeugungsanlagen und Speicher",
+              "PV-Anlagen",
+              "KWK-Anlagen"
+            ],
+            "meters": [
+              {
+                "label": "Z1",
+                "purpose": "Zweirichtung",
+                "directions": [
+                  "Bezug",
+                  "Einspeisung"
+                ],
+                "upstream": null,
+                "types": []
+              }
+            ],
+            "components": [
+              {
+                "kind": "S",
+                "attached_to": "Z1"
+              },
+              {
+                "kind": "WR",
+                "attached_to": "Z1"
+              },
+              {
+                "kind": "G",
+                "attached_to": "Z1"
+              },
+              {
+                "kind": "WR",
+                "attached_to": "Z1"
+              },
+              {
+                "kind": "B",
+                "attached_to": "Z1"
+              }
+            ],
+            "formulas": [],
+            "lbs": [],
+            "footnotes": [
+              "Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage. Die Entladung erfolgt in das öffentliche Netz.",
+              "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: Anlagenzusammenfassungen nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+              "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+            ],
+            "source": {
+              "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18",
+              "page": 10
+            }
+          },
+          "codes": [
+            {
+              "code": "9992000000034",
+              "bezeichnung": "Erzeugung mit einer Messlokation",
+              "condition": "mit einer Messlokation",
+              "rationale": "Z1 takes the sole Netzübergabe MeLo position; the draft shows no meter for a Hinterschaltung or Differenzmessung. This fits the single-meter arrangement with generation and a battery, without a separately measured generation meter.",
+              "provenance": "inferred"
+            },
+            {
+              "code": "9992000000042",
+              "bezeichnung": "Erzeugung ohne getrennt gemessene Erzeugung",
+              "condition": "bei ausgewiesener Verbrauchs-MaLo",
+              "rationale": "Z1 takes the Netzübergabe MeLo position, with no meter behind it. Unlike the first candidate, this structure requires a consumption MaLo as well as a generation MaLo; the draft does not establish a separate consumption load.",
+              "provenance": "inferred"
+            },
+            {
+              "code": "9992000000117",
+              "bezeichnung": "Summenmessung mit mindestens einer ungemessenen Erzeugung",
+              "condition": "bei Summenmessung mit ungemessener Erzeugung",
+              "rationale": "Z1 could take a bidirectional Netzübergabe MeLo position, and no draft meter takes a position behind it. This candidate differs by representing summation with at least one unmetered generation source; although the footnote permits parallel generation, the drafted wiring does not establish a summation arrangement.",
+              "provenance": "inferred"
+            }
+          ]
+        },
+        "stromnetz-berlin:2.1": {
+          "facts": {
+            "operator": "stromnetz-berlin",
+            "number": "2.1",
+            "title": "Überschusseinspeisung ohne Erzeugungsmessung und mit Speicher (gemeinsamer Wechselrichter)",
+            "applications": [
+              "Anlagen mit gemeinsamen Wechselrichtern für Erzeugungsanlagen und Speicher",
+              "PV-Anlagen",
+              "KWK-Anlagen ≤ 2 kW nach § 9 Abs. 1 KWKG (Einmalzahlung)"
+            ],
+            "meters": [
+              {
+                "label": "Z1",
+                "purpose": "Zweirichtung",
+                "directions": [
+                  "Bezug",
+                  "Einspeisung"
+                ],
+                "upstream": null,
+                "types": []
+              }
+            ],
+            "components": [
+              {
+                "kind": "S",
+                "attached_to": "Z1"
+              },
+              {
+                "kind": "WR",
+                "attached_to": "Z1"
+              },
+              {
+                "kind": "G",
+                "attached_to": "Z1"
+              },
+              {
+                "kind": "B",
+                "attached_to": "Z1"
+              }
+            ],
+            "formulas": [],
+            "lbs": [],
+            "footnotes": [
+              "Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage. Die Entladung erfolgt ausschließlich in die Kundenanlage.",
+              "Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: Anlagenzusammenfassungen nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen."
+            ],
+            "source": {
+              "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18",
+              "page": 12
+            }
+          },
+          "codes": [
+            {
+              "code": "9992000000034",
+              "bezeichnung": "Erzeugung mit einer Messlokation",
+              "condition": "mit Speicher und ohne Erzeugungsmessung",
+              "rationale": "Z1 takes the sole bidirectional Netzübergabe MeLo position; there is no meter in a Hinterschaltung or Differenzmessung position. This structure permits the drafted battery and, unlike the next candidate, does not require a consumption MaLo.",
+              "provenance": "inferred"
+            },
+            {
+              "code": "9992000000042",
+              "bezeichnung": "Erzeugung ohne getrennt gemessene Erzeugung",
+              "condition": "ohne getrennt gemessene Erzeugung",
+              "rationale": "Z1 takes the sole bidirectional Netzübergabe MeLo position, measuring grid import and export; no meter is shown behind it. This candidate explicitly has consumption and generation MaLos without a separate generation meter, matching the draft’s unmeasured generation and battery.",
+              "provenance": "inferred"
+            },
+            {
+              "code": "9992000000117",
+              "bezeichnung": "Summenmessung mit mindestens einer ungemessenen Erzeugung",
+              "condition": "bei Summenmessung mit ungemessener Erzeugung",
+              "rationale": "Z1 can take one of this structure’s bidirectional Netzübergabe MeLo positions; the draft shows no other meters, including none for Hinterschaltung or Differenzmessung. Its distinguishing feature is sum metering with at least one unmeasured generator, but the draft does not show additional meters or a cascade.",
+              "provenance": "inferred"
+            }
+          ]
+        },
+        "stromnetz-berlin:3.2": {
+          "facts": {
+            "operator": "stromnetz-berlin",
+            "number": "3.2",
+            "title": "Überschusseinspeisung mit Erzeugungsmessung und mit Speicher (gemeinsamer Wechselrichter)",
+            "applications": [
+              "Anlagen mit gemeinsamen Wechselrichtern für Erzeugungsanlagen und Speicher",
+              "PV-Anlagen",
+              "KWK-Anlagen"
+            ],
+            "meters": [
+              {
+                "label": "Z1",
+                "purpose": "Zweirichtung",
+                "directions": [
+                  "Bezug",
+                  "Einspeisung"
+                ],
+                "upstream": null,
+                "types": []
+              },
+              {
+                "label": "Z2",
+                "purpose": "Erzeugung",
+                "directions": [
+                  "Einspeisung"
+                ],
+                "upstream": "Z1",
+                "types": []
+              }
+            ],
+            "components": [
+              {
+                "kind": "S",
+                "attached_to": "Z1"
+              },
+              {
+                "kind": "WR",
+                "attached_to": "Z2"
+              },
+              {
+                "kind": "G",
+                "attached_to": "Z2"
+              },
+              {
+                "kind": "B",
+                "attached_to": "Z2"
+              }
+            ],
+            "formulas": [],
+            "lbs": [],
+            "footnotes": [
+              "Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage. Die Entladung erfolgt ausschließlich in die Kundenanlage.",
+              "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: Anlagenzusammenfassungen nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen."
+            ],
+            "source": {
+              "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18",
+              "page": 15
+            }
+          },
+          "codes": [
+            {
+              "code": "9992000000133",
+              "bezeichnung": "Erzeugung mit getrennt gemessener Erzeugung",
+              "condition": "mit gemessener Erzeugung und Speicher",
+              "rationale": "Z1 is the bidirectional Netzübergabe MeLo; Z2 is the downstream generation MeLo (Hinterschaltung). This fits the drafted generation measurement and battery without requiring a cascade.",
+              "provenance": "inferred"
+            },
+            {
+              "code": "9992000000125",
+              "bezeichnung": "Summenmessung mit mindestens einer separat gemessenen Erzeugung",
+              "condition": "bei Summenmessung",
+              "rationale": "Z1 could take a bidirectional Netzübergabe MeLo position and Z2 the downstream generation MeLo position (Hinterschaltung). Unlike the first candidate, this is a summation structure, but the draft shows no separate summation arrangement.",
+              "provenance": "inferred"
+            },
+            {
+              "code": "9992000000159",
+              "bezeichnung": "Erzeugungskaskade mit ungemessener Erzeugung",
+              "condition": "bei Erzeugungskaskade mit ungemessener Erzeugung",
+              "rationale": "Z1 would take the bidirectional Netzübergabe MeLo position, while Z2 would have to take the downstream Differenzmessung position. The draft instead describes Z2 as a generation meter and shows no unmeasured generation, so it does not support this cascade.",
+              "provenance": "inferred"
+            }
+          ]
+        },
+        "stromnetz-berlin:4": {
+          "facts": {
+            "operator": "stromnetz-berlin",
+            "number": "4",
+            "title": "Überschusseinspeisung mit Erzeugungsmessungen und Abgrenzungsmessung",
+            "applications": [
+              "PV-Anlagen",
+              "KWK-Anlagen"
+            ],
+            "meters": [
+              {
+                "label": "Z1",
+                "purpose": "Zweirichtung",
+                "directions": [
+                  "Bezug",
+                  "Einspeisung"
+                ],
+                "upstream": null,
+                "types": []
+              },
+              {
+                "label": "Z3",
+                "purpose": "Abgrenzung",
+                "directions": [
+                  "Einspeisung"
+                ],
+                "upstream": "Z1",
+                "types": []
+              },
+              {
+                "label": "Z2a",
+                "purpose": "Erzeugung",
+                "directions": [
+                  "Einspeisung"
+                ],
+                "upstream": "Z1",
+                "types": []
+              },
+              {
+                "label": "Z2b",
+                "purpose": "Erzeugung",
+                "directions": [
+                  "Einspeisung"
+                ],
+                "upstream": "Z3",
+                "types": []
+              }
+            ],
+            "components": [
+              {
+                "kind": "WR",
+                "attached_to": "Z2a"
+              },
+              {
+                "kind": "G",
+                "attached_to": "Z2a"
+              },
+              {
+                "kind": "WR",
+                "attached_to": "Z2b"
+              },
+              {
+                "kind": "G",
+                "attached_to": "Z2b"
+              }
+            ],
+            "formulas": [],
+            "lbs": [],
+            "footnotes": [
+              "Die Anordnung der Erzeugungsanlagen G1 (vorrangige Netzeinspeisung) und G2 (vorrangiger Eigenverbrauch) ist durch den Anlagenbetreiber festzulegen.",
+              "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: Anlagenzusammenfassungen nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+              "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+            ],
+            "source": {
+              "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18",
+              "page": 17
+            }
+          },
+          "codes": [
+            {
+              "code": "9992000000133",
+              "bezeichnung": "Erzeugung mit getrennt gemessener Erzeugung",
+              "condition": "mit getrennt gemessener Erzeugung",
+              "rationale": "Z1 fits the Netzübergabe MeLo, and Z2a and Z2b fit generation Hinterschaltung MeLos. Unlike the cascade candidate, this structure has no distinct Differenzmessung position for the draft’s Z3 Abgrenzungsmessung.",
+              "provenance": "inferred"
+            },
+            {
+              "code": "9992000000084",
+              "bezeichnung": "Verbrauch mit flexibler Hinterschaltung und getrennt gemessener flexibler Erzeugung",
+              "condition": "mit separater Verbrauchsmessung",
+              "rationale": "Z1 fits the Netzübergabe MeLo, and Z2a and Z2b could take generation Hinterschaltung positions. This structure also requires a consumption Hinterschaltung MeLo, which injection-only Z3 cannot fill.",
+              "provenance": "inferred"
+            },
+            {
+              "code": "9992000000125",
+              "bezeichnung": "Summenmessung mit mindestens einer separat gemessenen Erzeugung",
+              "condition": "bei Summenmessung",
+              "rationale": "Z1 fits a Netzübergabe MeLo, and Z2a and Z2b fit generation Hinterschaltung MeLos. The draft does not show the summation arrangement that distinguishes this structure, and Z3 has no distinct Abgrenzungsmessung position.",
+              "provenance": "inferred"
+            },
+            {
+              "code": "9992000000167",
+              "bezeichnung": "Erzeugungskaskade mit gemessener und ungemessener Erzeugung",
+              "condition": "bei gemessener und ungemessener Erzeugung",
+              "rationale": "Z1 fits the Netzübergabe MeLo; Z3 could take the Differenzmessung position, with Z2a and Z2b as generation Hinterschaltung MeLos, reflecting the draft’s cascade through Z3 to Z2b. It is the closest match to the Abgrenzungsmessung, but the draft shows both generators as metered and does not establish unmetered generation.",
+              "provenance": "inferred"
+            }
+          ]
+        },
+        "stromnetz-berlin:5": {
+          "facts": {
+            "operator": "stromnetz-berlin",
+            "number": "5",
+            "title": "Überschusseinspeisung mit Erzeugungsmessung und ohne Abgrenzungsmessung",
+            "applications": [
+              "PV-Anlagen",
+              "KWK-Anlagen"
+            ],
+            "meters": [
+              {
+                "label": "Z1",
+                "purpose": "Zweirichtung",
+                "directions": [
+                  "Bezug",
+                  "Einspeisung"
+                ],
+                "upstream": null,
+                "types": []
+              },
+              {
+                "label": "Z2a",
+                "purpose": "Erzeugung",
+                "directions": [
+                  "Einspeisung"
+                ],
+                "upstream": "Z1",
+                "types": []
+              },
+              {
+                "label": "Z2b",
+                "purpose": "Erzeugung",
+                "directions": [
+                  "Einspeisung"
+                ],
+                "upstream": "Z1",
+                "types": []
+              }
+            ],
+            "components": [
+              {
+                "kind": "WR",
+                "attached_to": "Z2a"
+              },
+              {
+                "kind": "G",
+                "attached_to": "Z2a"
+              },
+              {
+                "kind": "WR",
+                "attached_to": "Z2b"
+              },
+              {
+                "kind": "G",
+                "attached_to": "Z2b"
+              }
+            ],
+            "formulas": [],
+            "lbs": [],
+            "footnotes": [
+              "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: Anlagenzusammenfassungen nach KWKG; Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+              "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+            ],
+            "source": {
+              "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18",
+              "page": 21
+            }
+          },
+          "codes": [
+            {
+              "code": "9992000000133",
+              "bezeichnung": "Erzeugung mit getrennt gemessener Erzeugung",
+              "condition": "mit getrennt gemessener Erzeugung",
+              "rationale": "Z1 is the bidirectional Netzübergabe MeLo; Z2a and Z2b are separate generation MeLos in Hinterschaltung. This fits the draft’s two measured generation branches without requiring a cascade or differential measurement.",
+              "provenance": "inferred"
+            },
+            {
+              "code": "9992000000125",
+              "bezeichnung": "Summenmessung mit mindestens einer separat gemessenen Erzeugung",
+              "condition": "bei Summenmessung",
+              "rationale": "Z1 can serve as the bidirectional Netzübergabe MeLo, with Z2a and Z2b as generation MeLos in Hinterschaltung. The structure allows this arrangement, but the draft shows no further grid-connection meter that would distinguish it from the simpler separately measured generation structure.",
+              "provenance": "inferred"
+            },
+            {
+              "code": "9992000000167",
+              "bezeichnung": "Erzeugungskaskade mit gemessener und ungemessener Erzeugung",
+              "condition": "bei Erzeugungskaskade mit gemessener und ungemessener Erzeugung",
+              "rationale": "Z1 would occupy the Netzübergabe MeLo position, and Z2a and Z2b could occupy generation positions in Hinterschaltung. The required Differenzmessung position has no meter in the draft, which also shows no unmeasured generation, so this cascade structure does not fit.",
+              "provenance": "inferred"
+            }
+          ]
+        },
+        "stromnetz-berlin:11.1": {
+          "facts": {
+            "operator": "Stromnetz Berlin",
+            "number": "11.1",
+            "title": "Überschusseinspeisung und steuerbare Verbrauchseinrichtung nach § 14a EnWG",
+            "applications": [
+              "PV-Anlagen",
+              "KWK-Anlagen",
+              "z. B. Wärmepumpen mit Anschluss nach Modul 2"
+            ],
+            "meters": [
+              {
+                "label": "Z1",
+                "purpose": "Zweirichtung",
+                "directions": [
+                  "Bezug",
+                  "Einspeisung"
+                ],
+                "upstream": null,
+                "types": []
+              },
+              {
+                "label": "Z2",
+                "purpose": "Erzeugung",
+                "directions": [
+                  "Einspeisung"
+                ],
+                "upstream": "Z1",
+                "types": []
+              }
+            ],
+            "components": [
+              {
+                "kind": "SE",
+                "attached_to": "Z1"
+              },
+              {
+                "kind": "SV",
+                "attached_to": "Z1"
+              },
+              {
+                "kind": "G",
+                "attached_to": "Z2"
+              },
+              {
+                "kind": "WR",
+                "attached_to": "Z2"
+              }
+            ],
+            "formulas": [],
+            "lbs": [],
+            "footnotes": [
+              "Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: Anlagenzusammenfassungen nach KWKG; PV-Anlagen",
+              "Bei KWK-Anlagen kann i.d.R. auf Wechselrichter verzichtet werden",
+              "Erzeugerzähler optional, sofern gesetzlich nicht erforderlich"
+            ],
+            "source": {
+              "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18",
+              "page": 32
+            }
+          },
+          "codes": [
+            {
+              "code": "9992000000133",
+              "bezeichnung": "Erzeugung mit getrennt gemessener Erzeugung",
+              "condition": "mit Erzeugerzähler Z2",
+              "rationale": "Z1 is the bidirectional MeLo at the grid connection (Netzübergabe), and Z2 is the downstream generation MeLo (Hinterschaltung). This matches separately measured generation when the draft’s optional Z2 is installed.",
+              "provenance": "inferred"
+            },
+            {
+              "code": "9992000000125",
+              "bezeichnung": "Summenmessung mit mindestens einer separat gemessenen Erzeugung",
+              "condition": "bei Summenmessung mit separat gemessener Erzeugung",
+              "rationale": "Z1 could occupy a bidirectional Netzübergabe MeLo and Z2 a downstream generation MeLo (Hinterschaltung). Unlike the first candidate, this is a summation-metering structure; the draft does not establish summation metering.",
+              "provenance": "inferred"
+            },
+            {
+              "code": "9992000000159",
+              "bezeichnung": "Erzeugungskaskade mit ungemessener Erzeugung",
+              "condition": "bei Erzeugungskaskade mit ungemessener Erzeugung",
+              "rationale": "Z1 would occupy the bidirectional Netzübergabe MeLo, but Z2 would have to serve as a generation Differenzmessung rather than the downstream generation meter indicated by the draft. The draft also shows no unmeasured generation, so it does not establish this cascade.",
+              "provenance": "inferred"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
