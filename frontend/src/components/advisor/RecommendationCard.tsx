@@ -16,8 +16,10 @@ import type { Dependency, FactKey, LbsMark, OpenQuestion, Recommendation, Recomm
 // concept each answer leads to.
 // MKC-595.5: a Panel; each code an `LbsCode` (its "<code> (stated|inferred)" text stays for
 // screen readers), and each citation's page as a mono tag.
-// MKC-365.2 (decision 329): a record that prints two codes shows both, each with the condition
-// the operator prints for it; the advisor picks none.
+// MKC-365.2 (decision 329): a record with two codes shows both, each with the record's condition
+// for it (printed by the operator for a stated code, written at extraction for an inferred one,
+// shown beside its `inferred` mark); the advisor picks none. Keyed by code and position: one
+// code may be stored twice with two conditions.
 // MKC-595.12 (the user's browser check, items 11 to 13): a status badge on top for every outcome
 // (the demo's mapping), the page tag next to each concept's heading, the explanation folded into
 // a "Full explanation" disclosure, and a "none" result's open questions in the demo's dashed box.
@@ -50,8 +52,8 @@ function uncited(rec: Recommendation): boolean {
 function LbsList({ marks }: { marks: LbsMark[] }) {
   return (
     <ul aria-label="LBS codes" className="space-y-1">
-      {marks.map((mark) => (
-        <li key={mark.code}>
+      {marks.map((mark, index) => (
+        <li key={`${mark.code}-${index}`}>
           <span aria-hidden="true">
             <LbsCode code={mark.code} provenance={mark.provenance} />
             {mark.condition && <span className="ml-2 text-xs text-muted-foreground">if {mark.condition}</span>}
