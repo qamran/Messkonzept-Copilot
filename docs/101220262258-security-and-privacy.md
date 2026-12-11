@@ -1,6 +1,6 @@
 # Security and privacy notes
 
-**Last updated:** 11.12.2026, 19:25
+**Last updated:** 11.12.2026, 20:15
 
 These notes cover the security, privacy and quality side of Messkonzept-Copilot, one section per review topic of the course brief (`AE.CAP_afa.md`, "Showcase your AI engineering knowledge"). Each section says what is built, where the evidence is, and what is still open. The design doc's section 10 ("Safeguards") and the decision log (section 18) hold the full detail.
 
@@ -65,6 +65,7 @@ Every model call goes through `ModelClient` (`backend/src/mkc/models/`), so no c
 - **Human approval:** no record enters the catalogue without a person approving it.
 - **Citations:** the advisor cites only approved records and their pages, checked in code (`check_citations`). An inferred LBS code is always marked "inferred", never shown as stated by the operator.
 - **Injection guard** (Phase 7): a decision-layer check screens user input and retrieved text; flagged content is shown to a person, not dropped.
+- **The reranker's open residuals** (decision 338, PR #519 review note 2): the reranker is on, and the guard screens only the passages sent to `explain`. So the pool of up to 20 passages reaches the `rerank` model unscreened. A crafted passage can only change the order: it could push the answer into `not_covered`, or lift itself into the top five when it is above the floor (it is then flagged, not dropped). Accepted, not fixed; no live adversarial case was run against it.
 - **Access:** Clerk sign-in for every write and every route that calls a model; runs and approvals need the admin role. The public demo serves approved records and examples computed by code, with no model call, and is rate-limited to 120 requests a minute per visitor (decisions 155 to 157).
 - **MCP server:** read-only, stdio only, approved records only, with a per-session call limit (README section "MCP server").
 
