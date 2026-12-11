@@ -35,7 +35,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from mkc.db.models import Approval, Draft, Item, ReviewDecision
+from mkc.db.models import Approval, Draft, Item, ReviewDecision, SourceDocument
 from mkc.gold.facts import facts_only_problems
 from mkc.harness.queue import settle_run
 from mkc.harness.states import ItemState, transition
@@ -63,37 +63,60 @@ def draft_body(args: BaseModel) -> Any:
     return draft.model_dump(mode="json") if isinstance(draft, BaseModel) else draft
 
 
-def stamp_source(body: Any, document_hash: str | None) -> Any:
-    """`body` with `source.document` set to the item's `document_hash` (MKC-667, decision 319):
-    the harness writes the field, never the model. A copy; the input is not changed. A body
-    whose `source` is no object, or no hash, is returned as it is (the schema check names it)."""
-    if document_hash is None or not isinstance(body, dict):
+def stamp_source(body: Any, document_hash: str | None, operator: str | None = None) -> Any:
+    """`body` with `source.document` set to the item's `document_hash` (MKC-667, decision 319)
+    and, with an `operator`, `operator` set to it (MKC-365.2, decision 327): the harness
+    writes both fields, never the model. A copy; the input is not changed. A body that is no
+    object is returned as it is; a `source` that is no object, or no hash, keeps its `source`
+    (the schema check names it); no `operator` keeps the one sent."""
+    if not isinstance(body, dict):
         return body
+    stamped = dict(body)
+    if operator is not None:
+        stamped["operator"] = operator
     source = body.get("source")
-    if not isinstance(source, dict):
-        return body
-    rest = {k: v for k, v in source.items() if k != "document"}
-    return {**body, "source": {"document": document_hash, **rest}}
+    if document_hash is not None and isinstance(source, dict):
+        rest = {k: v for k, v in source.items() if k != "document"}
+        stamped["source"] = {"document": document_hash, **rest}
+    return stamped
+
+
+def item_operator(session: Session, document_hash: str | None, task: Any) -> str | None:
+    """The operator a draft of the item names (decision 327): the operator of the newest
+    document row with `document_hash`, else the item task's `operator_id`, else None."""
+    if document_hash is not None:
+        found = session.scalars(
+            select(SourceDocument.operator_id)
+            .where(SourceDocument.sha256 == document_hash)
+            .order_by(SourceDocument.id.desc())
+            .limit(1)
+        ).first()
+        if found:
+            return str(found)
+    named = task.get("operator_id") if isinstance(task, dict) else None
+    return named.strip() if isinstance(named, str) and named.strip() else None
 
 
 def make_save_draft(sessions: sessionmaker[Session]) -> Callable[[BaseModel, ToolEnv], Any]:
     """`save_draft` writing through its own short transaction from `sessions`.
 
     The arguments carry only the body (`args.draft`); the key, the item and the body's
-    `source.document` (`stamp_source`, decision 319) are the harness's. Returns
-    `{"draft_id": <id>}`, the same id for every save of one key.
+    `source.document` and `operator` (`stamp_source`, decisions 319 and 327) are the
+    harness's. Returns `{"draft_id": <id>}`, the same id for every save of one key.
     """
 
     def save_draft(args: BaseModel, env: ToolEnv) -> Any:
         document_hash, concept_key = record_key(env)
-        row = {
-            "document_hash": document_hash,
-            "concept_key": concept_key,
-            "item_id": env.item_id,
-            "body": stamp_source(draft_body(args), document_hash),
-        }
         with sessions.begin() as session:
             _check_writable(session, env, document_hash, concept_key)
+            task = session.scalar(select(Item.task).where(Item.id == env.item_id))
+            operator = item_operator(session, document_hash, task)
+            row = {
+                "document_hash": document_hash,
+                "concept_key": concept_key,
+                "item_id": env.item_id,
+                "body": stamp_source(draft_body(args), document_hash, operator),
+            }
             new = insert(Draft).values(row)
             upsert = new.on_conflict_do_update(
                 constraint="uq_draft_record_key",
@@ -261,7 +284,8 @@ def _decide(
         raise DecisionRefused(409, f"draft {draft.id} changed since it was read; reload it")
     _check_request(decision, draft, owner, check)
     if decision.action == "edit" and decision.edited is not None:
-        draft.body = stamp_source(decision.edited, draft.document_hash)  # decision 319
+        operator = item_operator(session, draft.document_hash, owner.task)
+        draft.body = stamp_source(decision.edited, draft.document_hash, operator)  # 319, 327
     target = ItemState.REJECTED if decision.action == "reject" else ItemState.APPROVED
     owner.state = transition(ItemState(owner.state), target).value
     older = list(

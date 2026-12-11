@@ -18,11 +18,13 @@ The other places are pinned beside their own fixtures: the queue edit
 (`tests/eval/test_mkc365_saved_draft_operator.py`).
 """
 
+import uuid
 from typing import Any
 
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, func, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
+from mkc.db.models import SourceDocument
 from mkc.harness.drafts import item_operator, stamp_source
 from mkc.harness.registry import SaveDraftArgs, default_registry
 from mkc.harness.tools import ToolEnv, ToolRegistry
@@ -33,7 +35,6 @@ from tests.extraction.drafts import valid_draft
 WRONG = "Stromnetz Berlin"
 """The spelling four approved Berlin records hold: the title, not the operator id."""
 
-PDF = b"%PDF-1.4 synthetic MKC-365.2 operator stamp"
 ORPHAN = "sha256:" + "5a" * 32
 """A document hash with no `source_document` row."""
 
@@ -49,9 +50,15 @@ def _save(registry: ToolRegistry, env: ToolEnv) -> Any:
 
 def _item(engine: Engine, digest: str | None, task_operator: str) -> ToolEnv:
     """A running item on `digest` (a new document row of Berlin when None) whose task names
-    `task_operator`."""
+    `task_operator`. The harness fixture keeps `source_document` rows, so each new row is a
+    new edition of a new synthetic PDF."""
     with sessionmaker(engine).begin() as session:
-        digest = digest or add_document(session, BERLIN, PDF)
+        if digest is None:
+            last = session.scalar(
+                select(func.max(SourceDocument.edition)).where(SourceDocument.operator_id == BERLIN)
+            )
+            pdf = f"%PDF-1.4 synthetic MKC-365.2 {uuid.uuid4()}".encode()
+            digest = add_document(session, BERLIN, pdf, (last or 0) + 1)
         run_id = add_run(session)
         item = add_item(session, run_id, digest, task_operator, 14, concept_key="3.2")
         return ToolEnv(run_id, item.id, digest, "3.2")

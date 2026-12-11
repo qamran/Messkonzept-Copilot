@@ -95,8 +95,13 @@ def execute_run(
     switches = SWITCHES[mode]
     memory = None
     if not (switches.durable_queue and switches.durable_approvals):
-        todo = RunMemory.load(session, run_id).todo
-        memory = _AttemptMemory(run_id, todo=todo, earlier_cost=earlier_cost(session, run_id))
+        loaded = RunMemory.load(session, run_id)
+        memory = _AttemptMemory(
+            run_id,
+            todo=loaded.todo,
+            operators=loaded.operators,  # decision 327
+            earlier_cost=earlier_cost(session, run_id),
+        )
         session.commit()
         if not _logs_runs(tool_tracers):
             log.warning(

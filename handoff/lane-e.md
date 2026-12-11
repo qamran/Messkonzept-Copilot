@@ -1,6 +1,6 @@
 # Lane E: pre-eval for the final evals (MKC-365.2)
 
-**Last updated:** 11.12.2026, 11:38
+**Last updated:** 11.12.2026, 11:45
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git). Times are local time (CET) from git and GitHub, never estimated. The lane's earlier tickets (MKC-40, MKC-333, MKC-365.1) are merged; their history is in git.
 
@@ -22,6 +22,7 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## Recent log
 
+- **11.12.2026 11:45** Finding 1 built: `stamp_source(body, document_hash, operator)` and `item_operator` (the document row's operator, else the task's `operator_id`) in `save_draft`, the baseline's `save_draft` (`RunMemory.operators`, read in `load`), `validate_draft`, the queue edit and `runner._saved_draft`. The harness test's fixture now adds a new edition per document (the harness fixture keeps `source_document` rows; the red commit's fixture collided). The new tests 18 passed; the 92 modules that use the harness drafts, the queue, `validate_draft` or the E1 runner: 799 passed, 3 skipped.
 - **11.12.2026 11:38** The ruling of 11.12.2026 (product findings 1 to 3) goes into this PR (the coordinator; the user wants few PRs). Red tests for finding 1, the operator stamp: 3 failed, 2 passed in the edit, validate and saved-draft files; the harness file fails to import `item_operator`.
 - **11.12.2026 11:24** A test for a client that can't be built (exit 2 with `facts:`, no report; the api degrades instead), its clause in row 326 and the runbook; row 325 names decision 326. The option's tests 6 passed.
 - **11.12.2026 11:20** Docs: runbook E3 option, "What the Job gets" and step 5 lists; decision 326 and row 325's `HOME` reason; the backlog lines for MKC-365.1 and MKC-365.2.

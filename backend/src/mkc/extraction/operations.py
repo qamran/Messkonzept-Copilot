@@ -31,7 +31,7 @@ from mkc.extraction.tables import extract_tables
 from mkc.extraction.text import TextFields, page_lines, read_page
 from mkc.harness.blobs import PREFIX, BlobStore
 from mkc.harness.cache import ToolCache
-from mkc.harness.drafts import stamp_source
+from mkc.harness.drafts import item_operator, stamp_source
 from mkc.harness.loop import charge
 from mkc.harness.tools import ToolEnv, ToolRefused
 from mkc.models.client import ModelClient, TraceScope
@@ -215,15 +215,17 @@ class DocumentOps:
         infer_lbs: bool,
         task: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        # The harness owns `source.document` (decision 319): a draft without it is no error.
-        draft, errors = validate.schema_errors(stamp_source(body, env.document_hash))
+        with self.sessions() as session:
+            if task is None:
+                item = session.get(Item, env.item_id) if env.item_id is not None else None
+                task = dict(item.task) if item is not None else {}
+            operator = item_operator(session, env.document_hash, task)
+        # The harness owns `source.document` and `operator` (decisions 319 and 327): the body
+        # is checked as `save_draft` would store it; a draft without the hash is no error.
+        draft, errors = validate.schema_errors(stamp_source(body, env.document_hash, operator))
         if draft is None:
             return {"valid": False, "errors": errors, "warnings": [], "candidates": []}
         pdf = self._pdf(env)
-        if task is None:
-            with self.sessions() as session:
-                item = session.get(Item, env.item_id) if env.item_id is not None else None
-                task = dict(item.task) if item is not None else {}
         region = validate.read_region(pdf, task, self._reader(env))
         rows = self._cached(env, "extract_tables", {"kind": "lbs"}, TABLES_VERSION,
                             lambda: [r.model_dump(mode="json")

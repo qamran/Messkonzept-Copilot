@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from mkc.db.models import Item
 from mkc.harness.checkpoint import TurnRecord
-from mkc.harness.drafts import draft_body, stamp_source
+from mkc.harness.drafts import draft_body, item_operator, stamp_source
 from mkc.harness.limits import RunUsage
 from mkc.harness.states import ItemState, transition
 from mkc.harness.tools import ToolEnv, ToolRefused
@@ -40,14 +40,24 @@ class RunMemory:
     ends: dict[int, tuple[ItemState, str | None]] = field(default_factory=dict)
     approvals: list[dict[str, Any]] = field(default_factory=list)
     started: float = field(default_factory=time.monotonic)
+    operators: dict[int, str] = field(default_factory=dict)
+    """Each open item's operator (`item_operator`, decision 327), read once by `load`."""
 
     @classmethod
     def load(cls, session: Session, run_id: int) -> "RunMemory":
-        """The run's open items (`queued` or `running`, in id order), read once."""
-        rows = session.scalars(
-            select(Item.id).where(Item.run_id == run_id, Item.state.in_(_OPEN)).order_by(Item.id)
-        )
-        return cls(run_id, todo=list(rows))
+        """The run's open items (`queued` or `running`, in id order) and their operators,
+        read once."""
+        rows = session.execute(
+            select(Item.id, Item.document_hash, Item.task)
+            .where(Item.run_id == run_id, Item.state.in_(_OPEN))
+            .order_by(Item.id)
+        ).all()
+        operators = {
+            row.id: operator
+            for row in rows
+            if (operator := item_operator(session, row.document_hash, row.task)) is not None
+        }
+        return cls(run_id, todo=[row.id for row in rows], operators=operators)
 
     def next(self) -> int | None:
         """Claim the next item in memory."""
@@ -89,7 +99,8 @@ def make_memory_save_draft(memory: RunMemory) -> Callable[[BaseModel, ToolEnv], 
     """`save_draft` without a key or a row: every call appends one pending approval."""
 
     def save_draft(args: BaseModel, env: ToolEnv) -> Any:
-        body = stamp_source(draft_body(args), env.document_hash)  # decision 319
+        operator = memory.operators.get(env.item_id) if env.item_id is not None else None
+        body = stamp_source(draft_body(args), env.document_hash, operator)  # decisions 319, 327
         memory.approvals.append(
             {
                 "document_hash": env.document_hash,

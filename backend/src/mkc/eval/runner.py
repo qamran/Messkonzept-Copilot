@@ -28,7 +28,7 @@ from mkc.eval.metrics import FIELDS
 from mkc.gold.split import Side, concept_key, load_split, natural_order, operator_of, split_path
 from mkc.harness.blobs import PREFIX, BlobStore, DbBlobStore
 from mkc.harness.checkpoint import stored_result
-from mkc.harness.drafts import stamp_source
+from mkc.harness.drafts import item_operator, stamp_source
 from mkc.harness.limits import run_usage
 
 BASELINE_METHOD = "naive_tables (MKC-22, pdftotext-style lines), lbs field only"
@@ -176,11 +176,11 @@ def _edited(session: Session, items: Mapping[str, Item]) -> set[str]:
 
 
 def _saved_draft(
-    turns: Iterable[Mapping[str, Any]], document_hash: str | None
+    turns: Iterable[Mapping[str, Any]], document_hash: str | None, operator: str | None = None
 ) -> dict[str, Any] | None:
     """The draft of the item's last successful `save_draft` call: the extractor's output, with
-    the item's `document_hash` as its `source.document`, as `save_draft` stores it (decision
-    319)."""
+    the item's `document_hash` as its `source.document` and its `operator` (if known), as
+    `save_draft` stores it (decisions 319 and 327)."""
     saved = None
     for turn in turns:
         calls = {c.get("id"): c for c in (turn.get("assistant") or {}).get("tool_calls") or []}
@@ -191,7 +191,7 @@ def _saved_draft(
                 draft = (call.get("args") or {}).get("draft")
                 if isinstance(draft, dict):
                     saved = draft
-    return stamp_source(saved, document_hash) if saved is not None else None
+    return stamp_source(saved, document_hash, operator) if saved is not None else None
 
 
 def e1_report(
@@ -208,7 +208,8 @@ def e1_report(
             select(Draft.body).where(Draft.item_id == item.id).order_by(Draft.id.desc())
         ).first()
         if k in edited:
-            body = _saved_draft(turns[k], item.document_hash)
+            operator = item_operator(session, item.document_hash, item.task)
+            body = _saved_draft(turns[k], item.document_hash, operator)
             if body is None:
                 excluded.append({"key": k, "reason": EDITED_UNSCORED})
                 continue
