@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 11.12.2026, 13:34
+**Last updated:** 11.12.2026, 13:43
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -195,9 +195,10 @@ This is the living status document. It is updated whenever a decision is made or
   - **The final Berlin run** (eval database run 30, `record` mode, by exec in the Job's pod, decision 333): 26 of 26 drafts, 133 steps, 165 model calls, 0 `reply_call_cap` refusals, EUR 0.2540. E1 test `11122026102230-e1`: exact match 0.923 (12 of 13; 5.1 fails), applications recall 0.946, every other rate 1.000. E9 test `11122026102726-e9` (the same as `11122026102233-e9`, run again so the page shows Berlin): completion 1.000, tool choice 1.000, valid arguments 1.000, 0 refusals, mean 5.385 steps. E9 dev `11122026102223-e9`: completion 1.000, mean 4.846 steps.
   - **The dev gold footnotes:** E1 dev on run 30 first gave exact match 0.000 (`11122026102220-e1`, footnotes 0.467): the six dev gold rows wrote the `*1)` list in another form than the test gold. The rows were brought to the test gold's form on the eval database (the model's drafts unchanged) and rescored with no model call: E1 dev `11122026104753-e1` exact match 1.000; E6 `11122026104815-e6` Luna exact match 1.000, footnote F1 1.000, field F1 1.000 (with the judge merged, `11122026104815-e6-judge`).
   - **SachsenNetze** (run 31, unscored, decision 333): 11 of 11 drafts, 10 with one LBS code each, all `inferred`, one with none; not approved, not scored against gold; EUR 0.2003. E9 dev `11122026102719-e9` and test `11122026102723-e9`: completion 1.000.
-  - **The gate** (decision 330): armed with run 30's 165 recordings and E1 test scores; the replay on linux/amd64 hit all 165 recordings, on `b4337bb` and again on this PR's head.
+  - **The gate** (decision 330): armed with run 30's 165 recordings and E1 test scores; the replay on linux/amd64 hit all 165 recordings, on `b4337bb` and again on `2623c6e` (this branch's gate; its code and files are unchanged since).
   - **J3, E8** (live, decision 331): test `llm` `11122026103429-e8` accuracy scope 1.000, stated 0.944, injection 1.000, triage 1.000, unsure 0.000 on every set, EUR 0.0468208; test `jev` `11122026103341-e8` the same accuracy, unsure 0.083 / 0.056 / 0.083 / 0.167, EUR 0.0019207. The dev bands of both backends are pinned in `backend/data/decision_bands.yaml`.
-  - <!-- MKC-365: fill after the final eval --> (J4: E3 and E7 with the floor; J5: E4; the bake-off and the model switch).
+  - **J4, E7** (live): the dev sweep set the relevance floor to 0.4 (decision 337; 11 of 14 answered at 0.4, 10 at 0.3, 0.5 and 0.6; `eval/iterations.md` entry 2). `--rerank` (measured, not switched on): test precision@1 0.167 to 1.000, recall@5 +0.111 (`11122026123220-e7`); dev precision@1 +0.286 (`11122026123149-e7`). Hybrid dev precision@1 varies between passes (0.643, 0.571). E1 test was scored again on run 30 with no model call (`11122026121526-e1`, the same metrics as `11122026102230-e1`).
+  - <!-- MKC-365: fill after the final eval --> (J4: the E3 and E7 headline numbers and spend; J5: E4; the bake-off and the model switch).
   - **Cut, with the reason:** the live LangGraph arm (MKC-55: not in the production image), the live embedding comparison (MKC-58: not in the production image, the Gemini free tier's limits), NEW Netz and SachsenNetze's scored evals (the user's verification time), the BNetzA sources and the operator PDF in the corpus (no PDF reader, decision 335).
   - **Known limits (PR #522 notes, the E6 cost accounting):** a retried transient error marks the whole candidate `model_error`; each failed attempt is charged its bound; a call that returns after its row was written counts in `spend_eur` only; no per-image floor in the pixel bound.
   - **Spend so far** (upper-bound prices): OpenRouter EUR 0.160160 (step-0 E6), 0.000590 (embeddings), 0.00028 (jev smoke), E2 0.304862, run 30 0.2540, run 31 0.2003, E8 0.098123; the key's usage went from USD 14.14 (before step 0) to USD 14.620851 (after J3). Claude API EUR 1.823682 (step 0) and EUR 0.532268 (the J1 judge pass). Meta none. <!-- MKC-365: fill after the final eval -->
@@ -220,7 +221,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of decision numbers 1–336, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257, 272, 276–278, 311–318 and 323 not used, is in design doc section 18)
+## Decisions so far (summary; the full log of decision numbers 1–337, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257, 272, 276–278, 311–318 and 323 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -428,8 +429,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 324 | Fable's ruling, the user's go, pip-audit ignores (MKC-663) | after 16 |
 | 325 | the coordinator, the eval Job's per-Job settings (MKC-365.1) | after 16 |
 | 326–329 | lane E, E3 facts from the scenario text and three product fixes (MKC-365.2) | after 16 |
-| 330–336 | the coordinator, the final evals: the armed gate, the E8 bands, the agent-made gold, the exec route, E5 scripted, the eight-source corpus, quality-first model choice (MKC-365) | after 16 |
-| 337– | later tickets: the coordinator assigns a block when a ticket starts | after 16 |
+| 330–337 | the coordinator, the final evals: the armed gate, the E8 bands, the agent-made gold, the exec route, E5 scripted, the eight-source corpus, quality-first model choice, the RAG floor 0.4 (MKC-365) | after 16 |
+| 338– | later tickets: the coordinator assigns a block when a ticket starts | after 16 |
 
 ## Open items
 

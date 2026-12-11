@@ -25,7 +25,7 @@ The log of changes made because of an eval result (design 11.6, decision 55). It
 
 - **Change:** `MKC_RAG_MIN_COSINE`'s default (`Settings.rag_min_cosine`, `DEFAULT_MIN_COSINE`) from 0.5 (provisional) to 0.4: the only floor with 11 answered questions.
 - **Before (0.5):** 10 of 14 dev questions answered, faithfulness 0.950. **After (0.4):** 11 answered, faithfulness 0.967; context precision falls from 0.784 to 0.688.
-- **Known limit:** hybrid dev precision@1 varies between passes on the same set (0.643 in `11122026121708-e7`, 0.571 in `11122026122531-e7`), so single-pass differences of that size are noise. The test split at 0.4 is reported in `11122026123357-e7`.
+- **Known limit:** hybrid dev precision@1 varies between passes on the same set (0.643 in `11122026121708-e7`, 0.571 in `11122026122531-e7`), so single-pass differences of that size are noise. The test split was judged once afterwards (`11122026123357-e7`, the run sheet's pass at the pick; the report does not record the floor it ran with).
 
 ## 1. Tool calls of one reply are capped (03.12.2026, decision 158)
 
