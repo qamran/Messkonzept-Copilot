@@ -36,7 +36,7 @@ def test_the_default_floor_is_set_in_one_place() -> None:
     from mkc.config import Settings
     from mkc.rag.answer import DEFAULT_MIN_COSINE
 
-    assert DEFAULT_MIN_COSINE == 0.5
+    assert DEFAULT_MIN_COSINE == 0.4  # MKC-365: the E7 sweep's pick (was 0.5)
     assert Settings().rag_min_cosine == DEFAULT_MIN_COSINE
 
 
