@@ -1,6 +1,6 @@
 # Lane E: pre-eval for the final evals (MKC-365.2)
 
-**Last updated:** 11.12.2026, 11:20
+**Last updated:** 11.12.2026, 11:24
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git). Times are local time (CET) from git and GitHub, never estimated. The lane's earlier tickets (MKC-40, MKC-333, MKC-365.1) are merged; their history is in git.
 
@@ -22,6 +22,7 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## Recent log
 
+- **11.12.2026 11:24** A test for a client that can't be built (exit 2 with `facts:`, no report; the api degrades instead), its clause in row 326 and the runbook; row 325 names decision 326. The option's tests 6 passed.
 - **11.12.2026 11:20** Docs: runbook E3 option, "What the Job gets" and step 5 lists; decision 326 and row 325's `HOME` reason; the backlog lines for MKC-365.1 and MKC-365.2.
 
 - **11.12.2026 11:19** The guard: `upper $k` and `MKC_BACKUP_UPLOAD_URL`; `check_helm.py` mirrors both. Helm tests: 44 passed, 30 skipped (no Helm on PATH). Rendered with Helm 3.16.4 in Docker (`alpine/helm`): the 7 names tried (`database_url`, `Home`, `mkc_langfuse_public_key`, `mkc_storage_bucket`, `mkc_other_api_key`, `MKC_BACKUP_UPLOAD_URL`, `mkc_backup_upload_url`) fail the render; on `main` `database_url` and `MKC_BACKUP_UPLOAD_URL` rendered (exit 0); the default Job renders the same as on `main` (`diff` empty); `check_helm.py --rendered-eval` exit 0. MKC-365.1's "Open" line was wrong: CI's `backend` job has Helm (job 149840656054: 24 passed, 0 skipped).

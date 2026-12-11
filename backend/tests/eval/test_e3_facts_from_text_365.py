@@ -160,6 +160,27 @@ def test_a_scenario_without_text_exits_2_before_the_database(
     assert not (tmp_path / "out").exists()
 
 
+def test_a_client_that_cannot_be_built_exits_2_with_no_report(
+    stored: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Unlike the api (which degrades to `unchecked`), the eval stops: a report on facts
+    without their decisions would not measure production's extraction."""
+    _scripted(monkeypatch, _facts_model(1))
+
+    def from_settings(_settings: Settings, **_kwargs: Any) -> Any:
+        raise ModelError("no decision backend")
+
+    monkeypatch.setattr("mkc.decision.client.DecisionClient.from_settings", from_settings)
+    sets = write_sets(tmp_path / "sets")
+    out = tmp_path / "out"
+
+    result = _run(sets, out, "--facts-from-text")
+
+    assert result.exit_code == 2, result.output
+    assert "facts:" in result.output
+    assert not out.exists()
+
+
 def test_without_the_option_nothing_changes(
     stored: sessionmaker[Session], replay: Built, decisions: Decisions, tmp_path: Path
 ) -> None:
