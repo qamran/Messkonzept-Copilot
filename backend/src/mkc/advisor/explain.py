@@ -21,10 +21,12 @@ MKC-317 (decision 121): the open questions are `asked_questions`, so the plant c
 the delimitation are asked only when a conditional concept depends on them.
 
 MKC-365.2 (decision 329): a shown concept carries every code the matched rows list
-(`RankedConcept.lbs`), each with its provenance and the condition the operator prints for
-it. With two or more codes the text names each with its condition and says the operator
-prints N codes and the condition decides; the advisor picks none. A one-code concept reads
-as before.
+(`RankedConcept.lbs`), each with its provenance and the condition the record holds for it
+(printed by the operator for a stated code; for an inferred code, from the extraction's
+`infer_lbs`, approved by a reviewer). With two or more codes the text names each with its
+condition and says, by provenance, which codes the operator prints and which are inferred,
+not printed; the condition decides and the advisor picks none. Only when every code is
+stated does it say "the operator prints N codes". A one-code concept reads as before.
 """
 
 from collections.abc import Sequence
@@ -79,7 +81,8 @@ class LbsMark(_Frozen):
     code: str
     provenance: Provenance
     condition: str | None = None
-    """The condition the operator prints for the code (decision 329); None if none."""
+    """The record's condition for the code (decision 329): printed by the operator for a
+    stated code, written at extraction (`infer_lbs`) for an inferred one; None if none."""
 
 
 class RecommendedConcept(_Frozen):
@@ -181,6 +184,34 @@ def _code_phrase(code: str, provenance: Provenance) -> str:
     return f"LBS code {code} (inferred: the operator does not state it for this concept)"
 
 
+def _codes(codes: Sequence[str]) -> str:
+    """`LBS code X` or `LBS codes X and Y`."""
+    if len(codes) == 1:
+        return f"LBS code {codes[0]}"
+    return "LBS codes " + ", ".join(codes[:-1]) + " and " + codes[-1]
+
+
+def _who_prints(ranked: RankedConcept) -> str:
+    """The closing clause by provenance: an inferred code is never said to be printed."""
+    printed = [o.code for o in ranked.lbs if o.provenance == "stated"]
+    inferred = [o.code for o in ranked.lbs if o.provenance == "inferred"]
+    if not inferred:
+        return (
+            f"the operator prints {len(printed)} codes for this concept and the condition decides"
+        )
+    if not printed:
+        each = "both" if len(inferred) == 2 else f"all {len(inferred)}"
+        return (
+            f"the operator prints no code for this concept; {each} are inferred, not printed,"
+            " and the condition decides"
+        )
+    verb = "is" if len(inferred) == 1 else "are"
+    return (
+        f"the operator prints {_codes(printed)} for this concept; {_codes(inferred)} {verb}"
+        " inferred, not printed; the condition decides"
+    )
+
+
 def _lbs_phrase(ranked: RankedConcept) -> str:
     """One code as before; two or more each with its condition, and the advisor picks none."""
     if len(ranked.lbs) < 2:
@@ -189,11 +220,7 @@ def _lbs_phrase(ranked: RankedConcept) -> str:
         _code_phrase(o.code, o.provenance) + (f" where '{o.condition}'" if o.condition else "")
         for o in ranked.lbs
     ]
-    return (
-        ", or ".join(named)
-        + f" (the operator prints {len(ranked.lbs)} codes for this concept and the condition"
-        " decides; the advisor picks none)"
-    )
+    return ", or ".join(named) + f" ({_who_prints(ranked)}; the advisor picks none)"
 
 
 def _questions(
