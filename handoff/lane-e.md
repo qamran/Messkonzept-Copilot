@@ -12,16 +12,19 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## In progress
 
-- `MKC-365.2` (#672): built; one agent wrote the tests and the code (a small ticket), tests first.
+- `MKC-365.2` (#672, PR #673 open): built; one agent wrote the tests and the code, tests first.
 - Built: `mkc eval e3 --facts-from-text` (decision 326 (1)); the `evalJob.env` guard reads names without case and refuses `MKC_BACKUP_UPLOAD_URL` (decision 326 (2)); runbook E3 section, "What the Job gets" and step 5; row 325's `HOME` reason; the backlog lines.
-- For the coordinator's status-doc section: decision 326; no migration, no dependency, no live call, EUR 0. A scenario without `text` already exits 2 (the set check), so no second check was added. Not built (outside the issue): ruling B3's "the E3 report's notes name the bands used"; the runbook says the decision client reads `MKC_DECISION_BANDS_FILE`.
+- Added on 11.12.2026 (the ruling on the three product findings; the user wants few PRs): the harness writes a draft's `operator` (decision 327); a singular title over two or more generation meters is several plants (decision 328, amends 122 (2)); every printed code with its condition, and E3's LBS check takes any shown code (decision 329, the user's go). Rows 111, 122, 147 and 319 name their amendments; ADR 001, the runbook's E3 section and the backlog line say so.
+- For the coordinator's status-doc section: decisions 326 to 329; no migration, no dependency, no live call, EUR 0. A scenario without `text` already exits 2 (the set check), so no second check was added. Not built (outside the issue): ruling B3's "the E3 report's notes name the bands used"; the runbook says the decision client reads `MKC_DECISION_BANDS_FILE`.
 
 ## Next steps
 
-1. Gate, push, open the PR, set #672 to `Testing`; the coordinator starts the review.
+1. Push to PR #673 and update its body; the coordinator starts the review.
+2. For the coordinator after the merge and deploy: `mkc advisor rules sync` (decision 328 changes record 5's derived row); the data fix of finding 1 (revise 5.1, 5.2, 6.1 and 11.1 on the user's go, then the sync) is outside this PR.
 
 ## Recent log
 
+- **11.12.2026 11:53** Docs: decisions 327 to 329 in design section 18; rows 111, 122, 147 and 319 name their amendments; row 326 says the option changes no harness file (the fixes in this PR do); ADR 001 (decision 327); the runbook's E3 section (the LBS check on a two-code record); the backlog line of MKC-365.2.
 - **11.12.2026 11:53** Finding 3 built: `RankedConcept.lbs` (`LbsOption`), `LbsMark.condition`, the explanation for two or more codes, the card's "if <condition>"; `e3._lbs_right` needed only its text. `test_recommend_api.py` pinned the JSON mark without `condition`; it now has `"condition": None` (lane B's test, reason in the PR body). The 112 modules that use the advisor or E3: 1 failed (that test), 1137 passed; after the change the three files 16 passed. The card tests (vitest, `src/components/advisor/`): 18 files, 101 passed. `mypy`: "Success: no issues found in 152 source files".
 - **11.12.2026 11:46** Red tests for finding 3 (decision 329, the user's go of 11.12.2026): `test_mkc365_every_code.py` fails to import `LbsOption` from `mkc.advisor.match`; `test_mkc365_lbs_any_code.py` 1 failed, 2 passed (the second printed code is not shown); `RecommendationCard.codes.test.tsx` 2 failed (no condition in the list).
 - **11.12.2026 11:46** Finding 2 built: `derive._plants` reads a singular title over two or more `Erzeugung` meters (distinct labels) as several plants. The 18 modules that use `derive_rules` or the advisor fixtures: 213 passed. On the export of 11.12.2026 (`internal/gold-work/catalogue.json`, 26 rows) only `stromnetz-berlin-5` changes (`several_plants` false to true). The coordinator runs `mkc advisor rules sync` after the deploy (decision 123).
