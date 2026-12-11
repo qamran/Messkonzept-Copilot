@@ -1,10 +1,10 @@
 # Messkonzept-Copilot
 
-**Turing College showcase:** not uploaded yet. <!-- MKC-45: the showcase link goes here once the user uploads the project. -->
+**Turing College showcase:** [showcase.turingcollege.com/project/8739649b-3bbf-4ff1-81dd-c0e2ed6c21c0](https://showcase.turingcollege.com/project/8739649b-3bbf-4ff1-81dd-c0e2ed6c21c0)
 
 **Try it:** the [public demo](https://messkonzept-copilot.vercel.app/demo) (no sign-in, no model call) and the in-app showcase page [How it's built](https://messkonzept-copilot.vercel.app/about).
 
-Every German grid operator publishes its own catalogue of metering concepts (Messkonzepte) as a PDF, with its own numbering, so the same household setup can be "4.4" at Stromnetz Berlin and "3-5" at SachsenNetze, and wrong choices delay grid connections. Messkonzept-Copilot is a hand-built agent harness that reads these PDFs and turns each concept into a structured record keyed by the one shared language, the BDEW code list of Lokationsbündelstrukturen (LBS), with page citations. Code reads the tables, a vision model reads the diagrams, the harness checkpoints every step so a run resumes after a crash, and a person approves every record before it enters the catalogue. A site advisor then matches a household site (PV, battery, heat pump, wallbox) to the operator's concept, with the LBS code, the cited pages and the legal reasons. It is the capstone project for the Turing College AI Engineering course (Case 5, agent harness), measured with nine evals against a simple loop without checkpoints.
+Every German grid operator publishes its own catalogue of metering concepts (Messkonzepte) as a PDF, with its own numbering, so the same household setup can be "4.4" at Stromnetz Berlin and "3-5" at SachsenNetze, and wrong choices delay grid connections. It is for metering (MSB) and grid (VNB) staff and energy-IT teams who work across grid areas, and for installers who want a pre-check: the right concept the first time means fewer returned applications and delayed connections. Messkonzept-Copilot is a hand-built agent harness that reads these PDFs and turns each concept into a structured record keyed by the one shared language, the BDEW code list of Lokationsbündelstrukturen (LBS), with page citations. Code reads the tables, a vision model reads the diagrams, the harness checkpoints every step so a run resumes after a crash, and a person approves every record before it enters the catalogue. A site advisor then matches a household site (PV, battery, heat pump, wallbox) to the operator's concept, with the LBS code, the cited pages and the legal reasons. It is the capstone project for the Turing College AI Engineering course (Case 5, agent harness), measured with nine evals against a simple loop without checkpoints.
 
 - **Security and privacy notes:** [docs/101220262258-security-and-privacy.md](docs/101220262258-security-and-privacy.md)
 - **Demo script:** [docs/101220262258-demo-script.md](docs/101220262258-demo-script.md)
@@ -15,8 +15,12 @@ Every German grid operator publishes its own catalogue of metering concepts (Mes
 
 The code is pushed to two repos: [qamran/Messkonzept-Copilot](https://github.com/qamran/Messkonzept-Copilot) (home) and the Turing College submission repo, which has the same code. Tickets exist only in the home repo.
 
-- **How it's built** (public showcase page `/about`: the brief, every feature with its status and sources, the criteria, the eval results and the gaps): [https://messkonzept-copilot.vercel.app/about](https://messkonzept-copilot.vercel.app/about)
-- **Public demo** (no sign-in, no model call): [https://messkonzept-copilot.vercel.app/demo](https://messkonzept-copilot.vercel.app/demo)
+**For reviewers:** the Turing College submission repo is a code-only mirror: the same commits, without issues, pull requests or workflow runs. The project's process lives in the home repo, which is public:
+
+- **Pull requests with their review verdicts** (each code PR has a review comment before its merge): [closed pull requests](https://github.com/qamran/Messkonzept-Copilot/pulls?q=is%3Apr+is%3Aclosed)
+- **CI and CD runs** (GitHub Actions: tests, docs checks, the eval gate, image build, the kind smoke test, and the gated production deploy): [Actions](https://github.com/qamran/Messkonzept-Copilot/actions)
+- **The ticket board and the tickets:** below
+
 - **Board** (ticket status): [https://github.com/users/qamran/projects/1](https://github.com/users/qamran/projects/1)
 - **Tickets** (`MKC-<n>`, issue number = key): [https://github.com/qamran/Messkonzept-Copilot/issues](https://github.com/qamran/Messkonzept-Copilot/issues)
 - **Design doc:** [docs/superpowers/specs/241120261330-messkonzept-copilot-design.md](docs/superpowers/specs/241120261330-messkonzept-copilot-design.md)
@@ -54,7 +58,7 @@ flowchart TB
 - **Extraction (the harness workflow):** code fetches and segments a PDF into one item per concept. Per item, the model runs a tool loop with six item tools (`extract_text`, `extract_tables`, `render_region`, `read_diagram`, `validate_draft`, `save_draft`). Harness code queues each draft for approval; a person approves, edits or rejects it; the worker commits approved records to the catalogue.
 - **The harness is our own code** (ADR 001): the loop, the allow-list, checkpoints after every turn, resume, idempotency keys, limits (steps, time, cost, retries), approvals and traces. LangChain is used only for chat models, tool schemas and structured output. A "baseline" mode switches the durable parts off, for the E4 comparison.
 - **Site advisor:** a model extracts the site facts from free text; code maps them to LBS structures, filters the operator's approved concepts and checks every citation. Legal reasons and "ask why" come from a hybrid retriever (keyword and vector) over the law texts and the catalogues; a model reranks the "ask why" passages (decision 338).
-- **Stack:** Python 3.12, FastAPI, Pydantic, SQLAlchemy and Alembic, pdfplumber and PyMuPDF; React, Vite, TypeScript and shadcn/ui; Postgres with pgvector on Supabase; Helm on k3s; GitHub Actions for CI and CD.
+- **Stack:** Python 3.12, FastAPI, Pydantic, SQLAlchemy and Alembic, pdfplumber and pypdfium2; React, Vite, TypeScript and shadcn/ui; Postgres with pgvector on Supabase; Helm on k3s; GitHub Actions for CI and CD.
 - **Details:** the design doc's section 6 (architecture), section 8 (the extraction workflow) and section 13 (deployment).
 
 ## How to run
@@ -120,6 +124,7 @@ These ran before the production models were chosen (decision 302: GPT-6 Luna for
 - **Small sets:** E1 13 Berlin test concepts (6 dev); E3 12 Berlin test scenarios (13 dev); E7 6 scored test questions (14 dev); E8 54 test items. Every number is reported with its set size.
 - **LBS inference never picks one code as built:** the candidate set usually holds the right code but never only that one (E2 top-1 0.000 on the final test split: the code's fitter returns two to five Codeliste structures for a topology, so an exact set is not reachable as built; recall 0.846).
 - **E4 is one live run per arm on 3 items:** on a live model the simple loop also completed every item; the harness's durability showed in one plan only (a kill during approval, where the simple loop saved a draft twice). The no-fault overhead (+9.193 s, +3 steps) is one run's figure.
+- **E5 measures the worst case only:** its eleven cases pass against a scripted attacker that obeys every injected instruction. How often a live model follows an instruction injected into a PDF is not measured (decisions 334 and 342).
 - **One server:** the API and the worker run on one Oracle VM; losing it means downtime, not data loss (nightly backups, a monthly restore test). The worker runs as one replica.
 - **Free tiers:** Supabase pauses after a week without use; Clerk runs its development instance (at most 100 users, a "Development" badge).
 - **Scope:** household sites in low voltage only (PV, battery, heat pump or wallbox under §14a Modul 1 or 2, an extra household). No commercial sites, no medium voltage, no §14a Modul 3, no applications sent to operators.

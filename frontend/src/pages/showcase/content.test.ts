@@ -168,3 +168,22 @@ describe('the change an eval result made (decision 158)', () => {
     expect(evals?.source).toContain('D158')
   })
 })
+
+// MKC-675 (criteria review, 11.12.2026): eval/iterations.md logs eight changes, and the public
+// demo serves six advisor examples (`DEFAULT_SITES` in backend/src/mkc/api/public.py).
+describe('the eval changes and the demo examples (MKC-675)', () => {
+  it('counts eight changes and names the main ones by decision', async () => {
+    const { EVAL_CHANGES, CRITERIA } = await import('./content')
+    expect(EVAL_CHANGES.text).toMatch(/^Eight changes/)
+    const evals = CRITERIA.find((c) => c.name === 'Evals for core AI functionality')
+    expect(evals?.evidence).toMatch(/eight changes/i)
+    for (const code of ['D299', 'D302', 'D322', 'D338', 'D339']) {
+      expect(EVAL_CHANGES.source, code).toContain(code)
+    }
+  })
+
+  it('says the public demo has six advisor examples', () => {
+    const demo = FEATURES.find((f) => f.title === 'Public demo')
+    expect(demo?.summary).toMatch(/six synthetic advisor examples/)
+  })
+})

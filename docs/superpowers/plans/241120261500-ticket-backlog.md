@@ -145,7 +145,7 @@ Added 03.12.2026 (MKC-369, the user asked for a plan to the end). Past waves (to
 | 15 | at most five lanes at once (decision 200): MKC-56 code part (third operator NEW Netz, A2; no live calls), MKC-42 (eval report page on the reports of 34 and 35, F), MKC-526 first (a lane-only PR by the coordinator), MKC-523 then MKC-55 then MKC-508 (the LBS file path in the image, found by this wave's coordinator PR; LangGraph arm for E4; report writer and excerpt follow-ups, A), MKC-521 then MKC-57 (reranker fallback; broader RAG corpus, D), MKC-58 (embedding comparison runner, C); MKC-507 and MKC-520 (G) when a lane frees | done 07.12.2026: all eleven merged and deployed (MKC-507, PR #554, after four review rounds, during wave 16); no live calls, EUR 0; decisions 231–260 (239, 241, 242 and 257 not used); follow-ups MKC-535 to MKC-538 and MKC-548 |
 | 16 | five lanes at once (decision 200): MKC-535 (NEW Netz follow-ups from PR #534, A2), MKC-536 (eval report page follow-ups from PR #531, F), MKC-537 (an empty `MKC_*_FILE` setting, with PR #549's notes, A), MKC-548 (G-17 follow-ups from PR #539, H), MKC-538 (timing-sensitive tests, C); MKC-44 (README, security notes, runbook, demo script, presentation; new docs lane R) only on the user's word; MKC-570 (light CI, the full suite on the label `full-tests` and on `main`, G), opened mid-wave | done 07.12.2026: the five lane tickets merged and deployed; no live calls, EUR 0; decisions 261–275 (272 not used); MKC-570 and MKC-572 opened from the user's testing decisions; MKC-570 done (PR #582, `9888d1b`; decisions 279–281); MKC-44 not started |
 | 17 | live, the user's go and budget; MKC-572 (pre-eval hardening: full suites under load, mutation passes, coverage, smoke tests, go/no-go) runs first (MKC-570 done): MKC-56's live extraction, MKC-365 (final live evaluation run, E1–E9; the user checks only disagreements), MKC-53 (re-run E3/E5, update the release). PR #547's notes for MKC-365: "EEG § 14a EnWG" reads as EEG § 14a (the law before the `§` wins), so check it at E7; `load_corpus` embeds source by source, so a late failure leaves the spend paid with nothing written; the production corpus load names its sources with `--source` and uses `--cache-dir` (the `bk6-22-300` PDF stops a run without `--source`) | planned; the one live run, after the product is built; needs the user's go on the live spend |
-| 18 | MKC-45 (showcase upload, the user's task) | planned |
+| 18 | MKC-45 (showcase upload, the user's task) | uploaded 11.12.2026; the README links it (MKC-675) |
 
 ## Ticket format
 
@@ -987,7 +987,7 @@ The criteria "CI green; review agent verdict pass" and "every commit references 
 - **Scope:** feature 64.
 - **Depends on:** MKC-44.
 - **Success criteria:**
-  - [ ] Uploaded by the user; the link added near the top of the README in both repos
+  - [x] Uploaded by the user; the link added near the top of the README in both repos (11.12.2026: <https://showcase.turingcollege.com/project/8739649b-3bbf-4ff1-81dd-c0e2ed6c21c0>, README line 3, MKC-675)
 
 ---
 

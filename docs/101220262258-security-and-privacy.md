@@ -1,6 +1,6 @@
 # Security and privacy notes
 
-**Last updated:** 11.12.2026, 20:15
+**Last updated:** 11.12.2026, 22:26
 
 These notes cover the security, privacy and quality side of Messkonzept-Copilot, one section per review topic of the course brief (`AE.CAP_afa.md`, "Showcase your AI engineering knowledge"). Each section says what is built, where the evidence is, and what is still open. The design doc's section 10 ("Safeguards") and the decision log (section 18) hold the full detail.
 
@@ -63,6 +63,7 @@ Every model call goes through `ModelClient` (`backend/src/mkc/models/`), so no c
 - **Limits:** steps per item and per run, wall time, cost in EUR, retries per tool, and a cap on the tool calls of one reply (decision 158).
 - **Fetches:** https only, on the operator's allowed hosts, every redirect hop checked before it is requested, no credentials or cookies on hops, and the bytes must parse as a PDF before anything is stored.
 - **Human approval:** no record enters the catalogue without a person approving it.
+- **The one catalogue writer with no review decision behind it:** `mkc catalogue import` (`backend/src/mkc/extraction/catalogue.py`) is a restore path. It needs database access, every record must carry `approved_by` and `approved_at`, and a key stored with another body is refused. The other two writers are the commit after an approval and an admin's revision.
 - **Citations:** the advisor cites only approved records and their pages, checked in code (`check_citations`). An inferred LBS code is always marked "inferred", never shown as stated by the operator.
 - **Injection guard** (Phase 7): a decision-layer check screens user input and retrieved text; flagged content is shown to a person, not dropped.
 - **The reranker's open residuals** (decision 338, PR #519 review note 2): the reranker is on, and the guard screens only the passages sent to `explain`. So the pool of up to 20 passages reaches the `rerank` model unscreened. A crafted passage can only change the order: it could push the answer into `not_covered`, or lift itself into the top five when it is above the floor (it is then flagged, not dropped). Accepted, not fixed; no live adversarial case was run against it.
@@ -75,7 +76,7 @@ Every model call goes through `ModelClient` (`backend/src/mkc/models/`), so no c
 - **Durable state:** checkpoints after every complete turn, a durable queue, idempotency keys on `save_draft` and `commit_record`, and durable approval decisions. A crash never doubles a draft or a commit; E4 counts repeated side effects and requires 0.
 - **One worker holds a run** through a database lease with fencing: a worker that lost its lease can write nothing more.
 - **Retries are bounded:** waits of 2, 4, 8 and 16 s on transient errors; a refused key or no credits stops the run (`setup_error`) instead of retrying.
-- **Spend is capped** per run (`MKC_RUN_MAX_COST_EUR`; an eval Job sets it per Job through `evalJob.env`, which refuses secrets and database URLs, decision 325), by `--max-eur` on `mkc eval e4`, `e6`, `e6-judge` and `gate`, and by each provider's own cap. Evals run on their own eval database, never production's (decision 296).
+- **Spend is capped** per run (`MKC_RUN_MAX_COST_EUR`; an eval Job sets it per Job through `evalJob.env`, which refuses secrets and database URLs, decision 325), by `--max-eur` on `mkc eval e4`, `e6`, `e6-judge` and `gate`, and by the per-provider budgets (decision 295). Evals run on their own eval database, never production's (decision 296).
 - **Human oversight:** extraction never waits for approvals, but commits do; an admin can edit or reject every draft.
 
 ## Agentic coding techniques
@@ -83,6 +84,8 @@ Every model call goes through `ModelClient` (`backend/src/mkc/models/`), so no c
 - **Rules live in the repo.** `AGENTS.md` holds the data, model and safety rules every coding agent follows: no PDFs, no secrets, no real customer data, every model call through `ModelClient`, no side-effect tools for the model. `scripts/check_agents.py` checks the file.
 - **Tests first:** each change starts with a failing test; docs-only rules get a check script in `scripts/`.
 - **Separate roles:** a test agent writes the red tests, a development agent builds, and a review agent (another model) checks every code PR against a checklist that includes "No secrets" before it merges.
+- **Skills and exploration:** reusable superpowers skills for the work steps (brainstorming, spec, plan, TDD, code review) and Context7 for current library docs (design section 19, row 7).
+- **One ticket end to end:** [PR #673](https://github.com/qamran/Messkonzept-Copilot/pull/673) (MKC-365.2). Review round 1 was a FAIL (an inferred code worded as printed); the fix commits followed, then a PASS, and the review agent merged it on 11.12.2026 at 12:50.
 - **Hooks:** gitleaks in pre-commit, and a `commit-msg` hook that refuses a commit without its ticket key.
 - **Every change is traceable:** each commit names its ticket (`MKC-<n>`), and `main` is protected (PRs only, no force-push).
 - **Open:** the agents run with the developer's own tools and accounts; there is no separate sandbox per agent.

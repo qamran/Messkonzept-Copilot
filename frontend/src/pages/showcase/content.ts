@@ -205,11 +205,10 @@ export const FEATURES: Feature[] = [
   {
     title: 'Harness vs a simple loop (E4)',
     summary:
-      'The same items run with and without checkpoints, under injected kills, timeouts and bad replies. The committed report used a scripted fake model; the live run is still to come.',
-    status: 'partial',
+      'The same items run with and without checkpoints, under injected kills, timeouts and bad replies, on a live model (GPT-6 Luna). The harness repeated no side effect in any fault plan; the simple loop saved a draft twice after a kill during approval.',
+    status: 'live',
     tag: 'Record and evaluate runs',
-    source: ['MKC-20', 'MKC-32', 'D60', 'D145'],
-    gap: 'Built: the runner and its report under injected faults. Missing: a run with a live model; the committed report used a scripted fake model.',
+    source: ['MKC-20', 'MKC-32', 'D60', 'D145', 'D341'],
     link: { kind: 'try', to: '/eval/reports' },
     access: 'admin',
   },
@@ -226,10 +225,10 @@ export const FEATURES: Feature[] = [
   {
     title: 'Legal reasons and "ask why"',
     summary:
-      'Retrieval over the law texts of EnWG §14a and the MsbG (pgvector plus German full-text search) adds the law behind a recommendation and answers "why?".',
+      'Retrieval over eight law sources, EnWG §14a, the MsbG and six EEG paragraphs (pgvector plus German full-text search) adds the law behind a recommendation; "ask why" reranks the passages and explains (decision 338).',
     status: 'live',
     tag: 'Criterion 4',
-    source: ['MKC-49', 'MKC-50', 'MKC-51', 'D127'],
+    source: ['MKC-49', 'MKC-50', 'MKC-51', 'D127', 'D335'],
     link: { kind: 'try', to: '/advisor' },
     access: 'signed-in',
   },
@@ -247,7 +246,7 @@ export const FEATURES: Feature[] = [
   {
     title: 'Public demo',
     summary:
-      'The catalogue and five synthetic advisor examples, with no sign-in and no model call; rate-limited per visitor.',
+      'The catalogue and six synthetic advisor examples, with no sign-in and no model call; rate-limited per visitor.',
     status: 'live',
     tag: 'Criterion 2',
     source: ['MKC-43', 'D155', 'D156'],
@@ -277,32 +276,30 @@ export const FEATURES: Feature[] = [
   {
     title: 'Eval suites and report page',
     summary:
-      'Runners for E1 to E9 write versioned reports, and the eval report page shows them. Few live results are committed yet; the full live run is MKC-365.',
-    status: 'partial',
+      'Runners for E1 to E9 write versioned reports, and the eval report page shows them. Every suite ran live in production on the eval database (11.12.2026); E1 and E7 were repeated to show their spread.',
+    status: 'live',
     tag: 'Criterion 6',
-    source: ['MKC-31', 'MKC-42', 'D55', 'MKC-365'],
-    gap: 'Built: runners for E1 to E9 and the report page. Missing: the full live run (MKC-365); few live results are committed.',
+    source: ['MKC-31', 'MKC-42', 'D55', 'MKC-365', 'D341'],
     link: { kind: 'try', to: '/eval/reports' },
     access: 'admin',
   },
   {
     title: 'CI eval gate',
     summary:
-      'A required CI check for E1 on replay, watching prompts, models, extraction, rules and retrieval. Until the live run records its baseline, it passes as "not armed".',
-    status: 'partial',
+      'A required CI check that replays a fixed E1 subset with the final Berlin run\'s recorded replies and fails a PR on a case that passed before, a metric that drops beyond its tolerance, or a reply missing on replay.',
+    status: 'live',
     tag: 'Criterion 6',
-    source: ['MKC-35', 'D219', 'D220'],
-    gap: 'Built: the required CI check on replay. Missing: the baseline from the live run, so it passes as "not armed".',
+    source: ['MKC-35', 'D219', 'D220', 'D330'],
     link: { kind: 'see', to: STATUS_DOC },
   },
   {
     title: 'Safeguard suite (E5)',
     summary:
-      'Eleven attacks, from injected PDF text to over-limit calls, run against the real harness. All pass with a scripted attacker; the run against a live model is still to come.',
+      'Eleven attacks, from injected PDF text to over-limit calls, run against the real harness in production. All pass with a scripted attacker that obeys every injected instruction, the worst case for the guards.',
     status: 'partial',
     tag: 'Criterion 7',
-    source: ['MKC-33', 'D158', 'D159', 'MKC-53'],
-    gap: 'Built: eleven attacks against the real harness, all passing with a scripted attacker. Missing: the run against a live model (MKC-53).',
+    source: ['MKC-33', 'D158', 'D159', 'MKC-53', 'D334'],
+    gap: 'Built: eleven attacks against the real harness, all passing in production against the worst case, a scripted attacker that obeys every injection. Missing: how often a live model follows an injected instruction; not measured, by choice (decision 334).',
     link: { kind: 'see', to: DESIGN },
   },
   {
@@ -335,11 +332,11 @@ export const FEATURES: Feature[] = [
   },
   {
     title: 'Showcase upload',
-    summary: 'The Turing College showcase entry, linked near the top of the README. Not uploaded yet.',
-    status: 'planned',
+    summary:
+      'The Turing College showcase entry (showcase.turingcollege.com/project/8739649b-3bbf-4ff1-81dd-c0e2ed6c21c0), linked at the top of the README.',
+    status: 'live',
     tag: 'Criterion 8',
     source: ['MKC-45'],
-    gap: 'Not started: the showcase entry is not uploaded yet (MKC-45).',
     link: { kind: 'see', to: 'README.md' },
   },
 ]
@@ -362,8 +359,8 @@ export const TOPICS: Topic[] = [
   },
   {
     name: 'AI evaluations',
-    what: 'Nine suites (E1 to E9) on representative cases with independent gold and a dev/test split; reports are versioned files. A CI gate is built to stop a change that breaks cases that passed; it is not armed until the live run records its baseline. Most live runs are still to come (MKC-365).',
-    source: ['D55', 'MKC-31', 'MKC-35', 'MKC-365'],
+    what: 'Nine suites (E1 to E9) on representative cases with independent gold and a dev/test split; reports are versioned files. Every suite ran live in production (MKC-365). An armed CI gate replays the final Berlin run and stops a change that breaks cases that passed.',
+    source: ['D55', 'MKC-31', 'MKC-35', 'MKC-365', 'D330'],
     link: { kind: 'see', to: DESIGN },
   },
   {
@@ -414,8 +411,9 @@ export const CRITERIA: Criterion[] = [
   {
     name: 'Purpose, implementation and impact explained',
     weight: 7,
-    status: 'partial',
-    evidence: 'The README opens with the purpose paragraph and this page shows the build. The full README is still to come.',
+    status: 'done',
+    evidence:
+      'The README explains the purpose, the architecture, how to run it, the final results and the limitations; this page shows the build, and the demo script and presentation outline follow the brief.',
     source: ['README.md', 'MKC-44'],
   },
   {
@@ -437,24 +435,25 @@ export const CRITERIA: Criterion[] = [
   {
     name: 'Evals for core AI functionality',
     weight: 13,
-    status: 'partial',
+    status: 'done',
     evidence:
-      'Runners for E1 to E9, a CI eval gate and an eval report page are built. One change came from an eval result: the E5 case calls_per_reply led to the cap on tool calls per reply (decision 158). Few live results are committed and the gate is not armed yet.',
-    source: ['D55', 'D158', 'D219', 'D220', 'MKC-365'],
+      'Nine suites, E1 to E9, ran live in production with their reports committed; E1 and E7 were repeated to show their spread. The CI eval gate is armed with the final run. Eight changes came from eval results (eval/iterations.md), among them the cap on tool calls per reply (E5, decision 158), the extraction contract in the prompt (E6, decision 322), the RAG relevance floor 0.4 (E7, decision 337) and the reranker (E7, decision 338).',
+    source: ['D55', 'D158', 'D322', 'D330', 'D337', 'D338', 'MKC-365'],
   },
   {
     name: 'Security, privacy and quality',
     weight: 13,
     status: 'partial',
     evidence:
-      "No side-effect tools for the model, untrusted text wrapped as data, Clerk roles, secret scanning, no-training model routing. E5's eleven cases pass against a scripted attacker; the live re-run is still to come.",
-    source: ['D53', 'D158', 'D159', 'MKC-53'],
+      "No side-effect tools for the model, untrusted text wrapped as data, Clerk roles, secret scanning, no-training model routing. E5's eleven cases pass in production against a scripted attacker that obeys every injection (the worst case); how often a live model follows an injected instruction is not measured (decision 334).",
+    source: ['D53', 'D158', 'D159', 'MKC-53', 'D334'],
   },
   {
     name: 'Showcase submission (optional)',
     weight: 7,
-    status: 'planned',
-    evidence: 'Not uploaded yet.',
+    status: 'done',
+    evidence:
+      'Uploaded to the Turing College showcase (showcase.turingcollege.com/project/8739649b-3bbf-4ff1-81dd-c0e2ed6c21c0); the link is at the top of the README.',
     source: ['MKC-45'],
   },
 ]
@@ -490,8 +489,8 @@ export const SUITES: Record<string, { name: string; measures: string; key?: stri
 
 /** What the results changed so far (`eval/iterations.md`, decision 55). */
 export const EVAL_CHANGES = {
-  text: 'One change so far: the E5 safeguard case calls_per_reply showed that every tool call of one reply ran, past the step limit (200 render_region calls with a step limit of 1). Decision 158 caps the calls of one reply and refuses the rest; the case now passes (3 calls run, 47 refused). The next candidates are in the iteration log (eval/iterations.md): items stopped at the step limit, and footnotes left out of drafts.',
-  source: ['D55', 'D158', 'MKC-33', 'MKC-31'],
+  text: 'Eight changes so far (eval/iterations.md). The E5 case calls_per_reply showed that every tool call of one reply ran past the step limit; decision 158 caps them (3 calls run, 47 refused). E6 runs that stopped at the step limit gave the loop a step budget note and a save-only last step (decision 299). E6 chose the extraction and LBS models (decisions 302 and 339) and led to the extraction contract in the prompt (decision 322; the field F1 rose from 0.937 to 0.959 while tool fixes landed too, so not the prompt\'s alone). Calibration moved the E6 judge from 5 to 9 of 12 labels (v1 to v3). E7 set the RAG relevance floor to 0.4 (decision 337) and switched the reranker on (test precision@1 0.167 to 1.000, decision 338).',
+  source: ['D55', 'D158', 'MKC-33', 'MKC-31', 'D299', 'D302', 'D322', 'D337', 'D338', 'D339'],
 }
 
 // --- Tech stack ----------------------------------------------------------------------------------
