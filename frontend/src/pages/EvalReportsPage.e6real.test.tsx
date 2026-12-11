@@ -7,16 +7,18 @@ import { suiteRegion } from '@/test/evalReportsPage'
 // MKC-641: the page shows the latest report of each suite, so the day's production E6 runs
 // are one merged E6 report and one merged judge report. The latest of each names every
 // candidate that ran, and the E6 page shows the scores beyond exact match.
+// MKC-365: since the bake-off of 11.12.2026 (decision 339) the latest E6 report is
+// `11122026130509-e6` and the latest judge report `11122026130715-e6-judge`, so the lists
+// name the bake-off's candidates; the assertions are unchanged.
 
-const EXTRACT = [
-  'google/gemini-3.8-flash',
-  'openai/gpt-6-luna',
-  'meta:muse-spark-1.3',
-  'meta:muse-wonder-1.0',
-  'mistralai/mistral-large-4-0-20261006',
-  'deepseek/deepseek-v4.1-flash-20260910',
+const EXTRACT = ['openai/gpt-6-luna', 'openai/gpt-6.1-terra', 'x-ai/grok-4.5', 'openai/gpt-6.1-sol']
+const INFER = [
+  'deepseek/deepseek-v4-pro-0813',
+  'mistralai/mistral-large-4-0',
+  'x-ai/grok-4.5',
+  'openai/gpt-6-sol',
+  'openai/gpt-6.1-sol',
 ]
-const INFER = ['openai/gpt-6-sol', 'deepseek/deepseek-v4-pro-20260423', 'deepseek/deepseek-v4.1-flash-20260910']
 
 describe('the committed E6 reports (MKC-641)', () => {
   const latest = latestBySuite(committedReports())
