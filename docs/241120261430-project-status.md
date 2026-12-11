@@ -1,12 +1,12 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 11.12.2026, 21:25
+**Last updated:** 11.12.2026, 22:25
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
 ## Where we are
 
-- **Phase:** implementation, Phase 0 (foundation). The design doc was **approved by the user on 24.11.2026** (after an independent review, verdict "approve with changes", all required changes applied). The backend skeleton (MKC-4) is the first application code; MKC-5 added the database layer; MKC-6 added secret hygiene and CI; MKC-7 added the frontend and the login check; MKC-8 added containers; MKC-9 added the Helm chart and the kind test; MKC-10 added continuous deployment (merged in PR #109; the first `cd.yml` run deployed the merge commit on 26.11.2026). MKC-11 added nightly backups and a proven restore; MKC-12 added the Codeliste research and the LBS reference data (PR #120). Phase 0 is done; Phase 1 started with MKC-13 (provider layer), MKC-14 (tool registry) and MKC-15 (item loop), all done, and continues with MKC-16 (checkpoints and resume), MKC-17 (run executor), MKC-18 (limits and retries), MKC-19 (tracing) and MKC-20 (baseline, faults, CLI), all done.
+- **Phase:** the product is built; the final live evaluation (MKC-365, PR #674) ran in production on 11.12.2026, and what it cut is named in its section below. History: the design doc was **approved by the user on 24.11.2026** (after an independent review, verdict "approve with changes", all required changes applied). The backend skeleton (MKC-4) is the first application code; MKC-5 added the database layer; MKC-6 added secret hygiene and CI; MKC-7 added the frontend and the login check; MKC-8 added containers; MKC-9 added the Helm chart and the kind test; MKC-10 added continuous deployment (merged in PR #109; the first `cd.yml` run deployed the merge commit on 26.11.2026). MKC-11 added nightly backups and a proven restore; MKC-12 added the Codeliste research and the LBS reference data (PR #120). Phase 0 is done; Phase 1 started with MKC-13 (provider layer), MKC-14 (tool registry) and MKC-15 (item loop), all done, and continues with MKC-16 (checkpoints and resume), MKC-17 (run executor), MKC-18 (limits and retries), MKC-19 (tracing) and MKC-20 (baseline, faults, CLI), all done.
 - **Restart files:** `internal/HANDOFF.md` (gitignored, outside git since decision 282) is the coordinator's running log and next steps, updated at once after every important ticket change; from MKC-168 each parallel lane keeps its own `handoff/lane-<x>.md` (decision 61). This status doc stays the overview of decisions and documents.
 - **Board:** <https://github.com/users/qamran/projects/1> (public). Tickets MKC-1 to MKC-60 exist as issues #1 to #60 (issue number = key).
 - **Done:** MKC-1 (ticket workflow and repo setup, PR #65), MKC-2 (code-only Turing mirror, README with links, PR #70), MKC-3 (agent instructions: assignment rule PR #67, HANDOFF.md PR #69, AGENTS.md + CLAUDE.md PR #72), MKC-4 (backend skeleton: uv project `backend/`, package `mkc`, FastAPI `/health` and `/api/version`, worker with clean SIGTERM shutdown, ruff and mypy strict, PR #75), MKC-5 (database layer: compose Postgres 17 + pgvector, SQLAlchemy 2, Alembic, `python -m mkc.db.check`, Supabase connection checked; PR #80), MKC-6 (secret hygiene, markdown lint, CI with required checks; PR #86), MKC-7 (frontend skeleton with Clerk; PR #91), MKC-8 (containers, Compose, GHCR image; PR #97), MKC-9 (Helm chart and kind test; PR #103), MKC-10 (continuous deployment; PR #109), MKC-11 (backups and restore drill; PRs #115 and #116), MKC-12 (PR #120), MKC-13 (PR #127), MKC-14 (PR #131), MKC-15 (PR #138), MKC-16 (PR #145). Each after a review-agent PASS; both remotes at the latest merge commit.
@@ -460,10 +460,10 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 - [x] Development plan written: ticket backlog MKC-1 to MKC-60, each with goal, scope, test and success criteria (24.11.2026)
 - [x] User review of the ticket backlog (approved 24.11.2026)
 - [x] Tickets created on the board (MKC-1, 24.11.2026)
-- [ ] User setup tasks:
+- [x] User setup tasks:
   - [x] Supabase project (Postgres + private bucket) (25.11.2026)
   - [x] Vercel account linked to the personal repo (25.11.2026, project `messkonzept-copilot`)
-  - [ ] provider API keys with spending caps
+  - [x] provider API keys (OpenRouter, Meta, Claude API, Gemini free tier), held to the per-provider budgets of decision 295 ("Budgets" above) and each run's `--max-eur`; a cap set in a provider's own console is not recorded here
   - [x] GitHub Secrets and the protected `production` environment (25.11.2026, `VERCEL_TOKEN`)
   - [x] a host name with TLS for the backend API (25.11.2026, `92-6-240-17.sslip.io`, decision 43)
   - [x] Oracle VM with k3s (25.11.2026, decision 44)
