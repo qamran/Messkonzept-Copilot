@@ -5,9 +5,8 @@ import type { Recommendation } from '@/lib/advisor'
 
 import { RecommendationCard } from './RecommendationCard'
 
-// MKC-365.2, decision 329 (the ruling of 11.12.2026 on finding 3): a record that prints two
-// LBS codes shows both, each with the condition the operator prints for it; the advisor picks
-// none. A code without a condition shows as before.
+// LBS codes shows both, each with the condition the record holds for it (printed by the operator
+// for a stated code); the advisor picks none. A code without a condition shows as before.
 
 const MIT = 'mit Anlagenzusammenfassung'
 const OHNE = 'ohne Anlagenzusammenfassung'

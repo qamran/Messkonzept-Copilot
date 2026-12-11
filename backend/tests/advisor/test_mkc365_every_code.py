@@ -8,11 +8,13 @@ Pinned interface (lane E, 11.12.2026):
 - `RankedConcept.lbs`: a list of `LbsOption(code, provenance, condition)`, every entry of the
   record's `lbs` whose code a matched row lists, in the record's order. `lbs_code` and
   `lbs_provenance` stay (the first of them, the MKC-37 interface); nothing shown reads them.
-- `LbsMark` gets `condition: str | None` (None when the record prints none);
+- `LbsMark` gets `condition: str | None` (None when the record holds none);
   `RecommendedConcept.lbs` and `ConditionalRecommendation.lbs` hold one mark per option.
 - The explanation of a record with two or more codes names every code with its provenance
-  and condition, and says the operator prints N codes and the condition decides; the advisor
-  picks none. A one-code record's sentence is unchanged.
+  and condition, and closes by provenance: with every code stated it says the operator
+  prints N codes and the condition decides; the advisor picks none. An inferred code is never
+  said to be printed (the fix round after the review FAIL of PR #673). A one-code record's
+  sentence is unchanged.
 """
 
 from mkc.advisor.derive import derive_rules
@@ -123,7 +125,7 @@ def test_two_inferred_codes_are_never_said_to_be_printed() -> None:
     text = rec.explanation
     assert [m.provenance for m in rec.concepts[0].lbs] == ["inferred", "inferred"]
     assert PRINTS_TWO not in text
-    assert "(the operator prints no code for this concept; both are inferred, not printed," in text
+    assert "(the operator prints neither of these codes; both are inferred, not printed," in text
     assert "the condition decides; the advisor picks none)" in text
 
 
@@ -153,4 +155,23 @@ def test_the_conditional_text_follows_the_provenance_too() -> None:
     assert rec.status == "conditional"
     assert [m.provenance for m in rec.conditional[0].lbs] == ["inferred", "inferred"]
     assert PRINTS_TWO not in rec.explanation
-    assert "(the operator prints no code for this concept; both are inferred" in rec.explanation
+    assert "(the operator prints neither of these codes; both are inferred" in rec.explanation
+
+
+def test_inferred_codes_beside_a_stated_one_no_row_lists_do_not_deny_it() -> None:
+    """The record states a third code, but the matched rows list only the two inferred ones:
+    the text must not say the operator prints no code for this concept."""
+    concept = _with_provenance(("inferred", "inferred"))
+    body = concept.body.model_dump(mode="json")
+    body["lbs"].append(dict(body["lbs"][0], code="9992000000042", provenance="stated"))
+    concept = concept.model_copy(update={"body": MesskonzeptDraft.model_validate(body)})
+    rows = [
+        r.model_copy(update={"lbs": [FLEXIBEL_GEMESSEN, GEMESSEN]})
+        for r in derive_rules([concept], load_lbs())
+    ]
+    rec = recommend(FACTS, rules=rows, concepts=[concept])
+    assert [m.code for m in rec.concepts[0].lbs] == [FLEXIBEL_GEMESSEN, GEMESSEN]
+    assert "the operator prints no code" not in rec.explanation
+    assert "(the operator prints neither of these codes; both are inferred, not printed," in (
+        rec.explanation
+    )
