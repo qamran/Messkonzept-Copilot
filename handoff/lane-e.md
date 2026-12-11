@@ -1,6 +1,6 @@
 # Lane E: pre-eval for the final evals (MKC-365.2)
 
-**Last updated:** 11.12.2026, 11:19
+**Last updated:** 11.12.2026, 11:20
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git). Times are local time (CET) from git and GitHub, never estimated. The lane's earlier tickets (MKC-40, MKC-333, MKC-365.1) are merged; their history is in git.
 
@@ -12,13 +12,17 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## In progress
 
-- `MKC-365.2` (#672): one agent writes the tests and the code (a small ticket), tests first. Red tests committed.
+- `MKC-365.2` (#672): built; one agent wrote the tests and the code (a small ticket), tests first.
+- Built: `mkc eval e3 --facts-from-text` (decision 326 (1)); the `evalJob.env` guard reads names without case and refuses `MKC_BACKUP_UPLOAD_URL` (decision 326 (2)); runbook E3 section, "What the Job gets" and step 5; row 325's `HOME` reason; the backlog lines.
+- For the coordinator's status-doc section: decision 326; no migration, no dependency, no live call, EUR 0. A scenario without `text` already exits 2 (the set check), so no second check was added. Not built (outside the issue): ruling B3's "the E3 report's notes name the bands used"; the runbook says the decision client reads `MKC_DECISION_BANDS_FILE`.
 
 ## Next steps
 
-1. The option, the guard, the docs; then the PR and `Testing`.
+1. Gate, push, open the PR, set #672 to `Testing`; the coordinator starts the review.
 
 ## Recent log
+
+- **11.12.2026 11:20** Docs: runbook E3 option, "What the Job gets" and step 5 lists; decision 326 and row 325's `HOME` reason; the backlog lines for MKC-365.1 and MKC-365.2.
 
 - **11.12.2026 11:19** The guard: `upper $k` and `MKC_BACKUP_UPLOAD_URL`; `check_helm.py` mirrors both. Helm tests: 44 passed, 30 skipped (no Helm on PATH). Rendered with Helm 3.16.4 in Docker (`alpine/helm`): the 7 names tried (`database_url`, `Home`, `mkc_langfuse_public_key`, `mkc_storage_bucket`, `mkc_other_api_key`, `MKC_BACKUP_UPLOAD_URL`, `mkc_backup_upload_url`) fail the render; on `main` `database_url` and `MKC_BACKUP_UPLOAD_URL` rendered (exit 0); the default Job renders the same as on `main` (`diff` empty); `check_helm.py --rendered-eval` exit 0. MKC-365.1's "Open" line was wrong: CI's `backend` job has Helm (job 149840656054: 24 passed, 0 skipped).
 - **11.12.2026 11:18** The option (`cli.py` 30 lines in, 3 out; `e3.py` docstring): the E3 tests 9 passed (with `test_e3_cli.py`); `mypy` "Success: no issues found in 152 source files".
