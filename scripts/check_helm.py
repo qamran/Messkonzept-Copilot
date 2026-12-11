@@ -47,7 +47,9 @@ Static text checks only (the docs job runs this with bare python3, without Helm)
   the seed run.
 - Per-Job settings (MKC-365.1, decision 325): `evalJob.env` defaults to `{}` and the template
   `fail`s on a secret or database name in it; a rendered Job sets no database URL, no
-  `*_API_KEY`, no `*_SECRET_KEY` and no `MKC_STORAGE_*` as a plain value.
+  `*_API_KEY`, no `*_SECRET_KEY` and no `MKC_STORAGE_*` as a plain value. MKC-365.2
+  (decision 326): the template compares `upper $k` and refuses `MKC_BACKUP_UPLOAD_URL`; the
+  rendered-Job check reads names in any case and reports that name too.
 
 Usage: python scripts/check_helm.py  (exit code 0 = ok, 1 = problems)
        python scripts/check_helm.py --rendered-eval FILE [--seed] [--main-secret NAME]
@@ -188,6 +190,12 @@ EVAL_JOB = {
     ),
     r"\{\{-?\s*fail\s+\(printf\s+\"evalJob\.env\.": (
         "fail on a secret or database name in evalJob.env (decision 325)"
+    ),
+    r"\$\w+\s*:=\s*upper\s+\$k\b": (  # MKC-365.2, decision 326
+        "compare evalJob.env names in upper case (upper $k): the settings read them without case"
+    ),
+    r"\$refused\s*:=\s*list\b[^\n]*\"MKC_BACKUP_UPLOAD_URL\"": (
+        "refuse MKC_BACKUP_UPLOAD_URL (a secret) in evalJob.env"
     ),
 }
 EVAL_JOB_FORBIDDEN = {
@@ -362,9 +370,12 @@ PLAIN_ENV = re.compile(r"^\s*- name:\s*['\"]?([^'\"\s]+)['\"]?\s*\n\s*value:", r
 
 
 def _secret_or_url(env: str) -> bool:
-    """MKC-365.1 (decision 325): a name evalJob.env may never set as a plain value."""
-    return (env in ("DATABASE_URL", "MKC_DATABASE_URL", "MKC_GOLD_SOURCE_URL")
-            or env.endswith(("_API_KEY", "_SECRET_KEY")) or env.startswith("MKC_STORAGE_"))
+    """MKC-365.1 (decision 325): a name evalJob.env may never set as a plain value, in any case
+    (MKC-365.2, decision 326: the settings read env names without case)."""
+    name = env.upper()
+    return (name in ("DATABASE_URL", "MKC_DATABASE_URL", "MKC_GOLD_SOURCE_URL",
+                     "MKC_BACKUP_UPLOAD_URL")
+            or name.endswith(("_API_KEY", "_SECRET_KEY")) or name.startswith("MKC_STORAGE_"))
 
 
 def eval_render_problems(text: str, *, seed: bool = False, main: str = "mkc-secrets") -> list[str]:

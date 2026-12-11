@@ -10,7 +10,8 @@
     DATABASE_URL never reaches the pod. Only the seed run (evalJob.seedFromProduction) gets
     production's URL, as MKC_GOLD_SOURCE_URL, and runs `mkc eval seed-gold`, which reads it.
   - evalJob.env (MKC-365.1, decision 325) adds plain settings after the fixed ones, e.g.
-    MKC_RUN_MAX_COST_EUR; the template fails on a secret or database name, or one it sets.
+    MKC_RUN_MAX_COST_EUR; the template fails on a secret or database name, or one it sets,
+    in any case (`upper $k`: pydantic-settings reads env names without case; MKC-365.2).
   - The root file system is read-only: reports go to /tmp/reports, blobs to an emptyDir.
     After the command the pod stays up evalJob.keepAliveSeconds, so the report can be
     copied out (`kubectl cp`); it exits with the command's exit code.
@@ -39,9 +40,10 @@
 {{- fail "evalJob.secretKeys must not name DATABASE_URL (the production database)" }}
 {{- end }}
 {{- end }}
-{{- $refused := list "DATABASE_URL" "MKC_DATABASE_URL" "MKC_GOLD_SOURCE_URL" "MKC_MODEL_MODE" "MKC_EVAL_KEEP_ALIVE" "HOME" }}
+{{- $refused := list "DATABASE_URL" "MKC_DATABASE_URL" "MKC_GOLD_SOURCE_URL" "MKC_BACKUP_UPLOAD_URL" "MKC_MODEL_MODE" "MKC_EVAL_KEEP_ALIVE" "HOME" }}
 {{- range $k, $v := $job.env }}
-{{- if or (has $k $refused) (has $k $job.secretKeys) (hasSuffix "_API_KEY" $k) (hasSuffix "_SECRET_KEY" $k) (hasPrefix "MKC_STORAGE_" $k) }}
+{{- $u := upper $k }}
+{{- if or (has $u $refused) (has $u $job.secretKeys) (hasSuffix "_API_KEY" $u) (hasSuffix "_SECRET_KEY" $u) (hasPrefix "MKC_STORAGE_" $u) }}
 {{- fail (printf "evalJob.env.%s: plain settings only, never a secret, a database URL or a name the Job sets" $k) }}
 {{- end }}
 {{- end }}
