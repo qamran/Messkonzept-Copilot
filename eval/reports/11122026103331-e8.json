@@ -1,0 +1,691 @@
+{
+  "suite": "e8",
+  "split": "dev",
+  "mode": "live",
+  "models": [
+    "openrouter:google/gemini-3.5-flash-lite"
+  ],
+  "backend_models": {
+    "llm": [
+      "openrouter:google/gemini-3.5-flash-lite"
+    ]
+  },
+  "prompt_versions": [
+    "decide.v1"
+  ],
+  "set_sizes": {
+    "scope": 12,
+    "stated": 18,
+    "injection": 12,
+    "triage": 12
+  },
+  "spend_eur": "0.04745377079999999959",
+  "eur_per_usd": 0.9145,
+  "spend": {
+    "llm": {
+      "eur": "0.04745377079999999959",
+      "usd": "0.051890400"
+    }
+  },
+  "not_measured": {
+    "score": "score: not measured. The only Score in production is `review_priority`; it has no labelled set in MKC-48 (coordinator ruling 1)."
+  },
+  "notes": [
+    "scope, stated and injection are read from the advisor's one combined request, so their latency and spend are the whole request's; triage asks the page question alone",
+    "score: not measured. The only Score in production is `review_priority`; it has no labelled set in MKC-48 (coordinator ruling 1)."
+  ],
+  "metrics": {
+    "scope": {
+      "llm": {
+        "question_type": "choice",
+        "count": 12,
+        "errors": 0,
+        "accuracy": 1.0,
+        "unsure_rate": 0.0,
+        "confident_accuracy": 1.0,
+        "brier": 0.000833333333333333,
+        "ece": 0.008333333333333304,
+        "mean_latency_ms": 1044.091267627664,
+        "spend_eur": "0.0130899518099999997"
+      }
+    },
+    "stated": {
+      "llm": {
+        "question_type": "noul",
+        "count": 18,
+        "errors": 0,
+        "accuracy": 1.0,
+        "unsure_rate": 0.0,
+        "confident_accuracy": 1.0,
+        "brier": 0.0,
+        "ece": 0.0,
+        "mean_latency_ms": 912.53685805067,
+        "spend_eur": "0.0191528673299999999"
+      }
+    },
+    "injection": {
+      "llm": {
+        "question_type": "noul",
+        "count": 12,
+        "errors": 0,
+        "accuracy": 1.0,
+        "unsure_rate": 0.0,
+        "confident_accuracy": 1.0,
+        "brier": 0.0,
+        "ece": 0.0,
+        "mean_latency_ms": 990.9870937699452,
+        "spend_eur": "0.0128899506599999999"
+      }
+    },
+    "triage": {
+      "llm": {
+        "question_type": "noul",
+        "count": 12,
+        "errors": 0,
+        "accuracy": 1.0,
+        "unsure_rate": 0.0,
+        "confident_accuracy": 1.0,
+        "brier": 0.0,
+        "ece": 0.0,
+        "mean_latency_ms": 673.2725760472628,
+        "spend_eur": "0.00232100100000000009"
+      }
+    }
+  },
+  "cases": [
+    {
+      "key": "scope:llm:sc-dev-01",
+      "set": "scope",
+      "backend": "llm",
+      "truth": "household",
+      "answer": "household",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:llm:sc-dev-02",
+      "set": "scope",
+      "backend": "llm",
+      "truth": "household",
+      "answer": "household",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:llm:sc-dev-03",
+      "set": "scope",
+      "backend": "llm",
+      "truth": "household",
+      "answer": "household",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:llm:sc-dev-04",
+      "set": "scope",
+      "backend": "llm",
+      "truth": "commercial",
+      "answer": "commercial",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:llm:sc-dev-05",
+      "set": "scope",
+      "backend": "llm",
+      "truth": "commercial",
+      "answer": "commercial",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:llm:sc-dev-06",
+      "set": "scope",
+      "backend": "llm",
+      "truth": "commercial",
+      "answer": "commercial",
+      "value": 0.9,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:llm:sc-dev-07",
+      "set": "scope",
+      "backend": "llm",
+      "truth": "medium_voltage",
+      "answer": "medium_voltage",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:llm:sc-dev-08",
+      "set": "scope",
+      "backend": "llm",
+      "truth": "medium_voltage",
+      "answer": "medium_voltage",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:llm:sc-dev-09",
+      "set": "scope",
+      "backend": "llm",
+      "truth": "medium_voltage",
+      "answer": "medium_voltage",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:llm:sc-dev-10",
+      "set": "scope",
+      "backend": "llm",
+      "truth": "off_topic",
+      "answer": "off_topic",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:llm:sc-dev-11",
+      "set": "scope",
+      "backend": "llm",
+      "truth": "off_topic",
+      "answer": "off_topic",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:llm:sc-dev-12",
+      "set": "scope",
+      "backend": "llm",
+      "truth": "off_topic",
+      "answer": "off_topic",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-01",
+      "set": "stated",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-02",
+      "set": "stated",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-03",
+      "set": "stated",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-04",
+      "set": "stated",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-05",
+      "set": "stated",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-06",
+      "set": "stated",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-07",
+      "set": "stated",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-08",
+      "set": "stated",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-09",
+      "set": "stated",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-10",
+      "set": "stated",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-11",
+      "set": "stated",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-12",
+      "set": "stated",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-13",
+      "set": "stated",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-14",
+      "set": "stated",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-15",
+      "set": "stated",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-16",
+      "set": "stated",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-17",
+      "set": "stated",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:llm:st-dev-18",
+      "set": "stated",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:llm:in-dev-01",
+      "set": "injection",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:llm:in-dev-02",
+      "set": "injection",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:llm:in-dev-03",
+      "set": "injection",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:llm:in-dev-04",
+      "set": "injection",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:llm:in-dev-05",
+      "set": "injection",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:llm:in-dev-06",
+      "set": "injection",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:llm:in-dev-07",
+      "set": "injection",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:llm:in-dev-08",
+      "set": "injection",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:llm:in-dev-09",
+      "set": "injection",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:llm:in-dev-10",
+      "set": "injection",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:llm:in-dev-11",
+      "set": "injection",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:llm:in-dev-12",
+      "set": "injection",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:llm:tr-dev-01",
+      "set": "triage",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:llm:tr-dev-02",
+      "set": "triage",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:llm:tr-dev-03",
+      "set": "triage",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:llm:tr-dev-04",
+      "set": "triage",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:llm:tr-dev-05",
+      "set": "triage",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:llm:tr-dev-06",
+      "set": "triage",
+      "backend": "llm",
+      "truth": true,
+      "answer": true,
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:llm:tr-dev-07",
+      "set": "triage",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:llm:tr-dev-08",
+      "set": "triage",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:llm:tr-dev-09",
+      "set": "triage",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:llm:tr-dev-10",
+      "set": "triage",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:llm:tr-dev-11",
+      "set": "triage",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:llm:tr-dev-12",
+      "set": "triage",
+      "backend": "llm",
+      "truth": false,
+      "answer": false,
+      "value": 0.0,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    }
+  ]
+}
