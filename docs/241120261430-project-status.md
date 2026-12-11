@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 11.12.2026, 16:38
+**Last updated:** 11.12.2026, 19:21
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -203,15 +203,22 @@ This is the living status document. It is updated whenever a decision is made or
   - **The E6 bake-off** (live, on the eval database, 11.12.2026): `11122026130509-e6` (4 `extract_vision` and 5 `infer_lbs` candidates, Berlin dev 6) and `11122026130715-e6-judge` (`e6_judge.v3`); Fable's ruling for the user: Luna stays, `infer_lbs` moves to Grok 4.5; the user moved `facts` and `explain` to GPT-6.1 Terra (decision 339, `models.yaml` on this branch). Spend: OpenRouter EUR 1.647023 (list prices), Claude API EUR 1.072789 (the judge).
   - **J6, the re-run with the switched models** (live, on `b2cca25c` with this branch's `models.yaml` mounted, sha256 `53cd765a…`; decision 339; the reranker on, floor 0.4): the "after" of decision 339.
     - **Extraction:** Berlin run 36, `record` mode, GPT-6 Luna as in run 30: 26 of 26 drafts, 136 steps, 168 model calls, 0 `reply_call_cap` refusals, EUR 0.2631. Its 168 recordings are not committed: the gate keeps run 30's.
-    - **E1** (the same model and prompts as run 30): test `11122026142756-e1` exact match 0.846 (11 of 13), applications recall 0.946, components recall 0.960, every other rate 1.000; 5.1 fails as in run 30 (2 applications), 5.2 lost 2 components. Dev `11122026142749-e1` exact match 1.000. Run-to-run variance of one model; run 30 stays the headline (the gate's baseline), and the Eval page shows this newest test report.
+    - **E1** (the same model and prompts as run 30): test `11122026142756-e1` exact match 0.846 (11 of 13), applications recall 0.946, components recall 0.960, every other rate 1.000; 5.1 fails as in run 30 (2 applications), 5.2 lost 2 components. Dev `11122026142749-e1` exact match 1.000. Run-to-run variance of one model; run 30 stays the headline (the gate's baseline). J7 repeated the run three more times (below).
     - **E9:** test `11122026142802-e9` completion 1.000, tool choice 1.000, valid arguments 1.000, 0 refusals, mean 5.462 steps; dev `11122026142759-e9` completion 1.000, valid arguments 0.980.
     - **E2** (Grok 4.5 writes the reasons): test `11122026135236-e2` recall 0.846, mean set size 2.846, top-1 0.000, top-2 0.077, the same result in every case as `11122026100845-e2` (code computes the set, decision 106 (2)); dev `11122026134828-e2` recall 1.000, mean set size 3.167, top-1 0.000.
     - **E3 from the scenario text** (`facts` on GPT-6.1 Terra): test `11122026135513-e3` top-1 concept 0.667, LBS 0.667, citation validity 1.000, question precision 0.188, recall 1.000; dev `11122026135359-e3` top-1 0.615, LBS 0.500. The same as with Gemini 3.8 Flash: the switch bought no measured gain on these sets (decision 339 (3), the user's decision).
     - **E7 judged** (`explain` on GPT-6.1 Terra, `--rerank`): test `11122026143909-e7` answered 5 of 7, faithfulness 0.960, answer relevancy 0.500, context precision 1.000; hybrid precision@1 0.167, reranked 1.000, recall@5 0.694 and 0.806. Against the before pass `11122026123357-e7` relevancy fell (0.656), faithfulness fell slightly (1.000) and context precision rose (0.584); the before pass had no reranker, so it is not like for like. Dev `11122026143623-e7`: faithfulness 0.948, answer relevancy 0.804, context precision 0.953; hybrid precision@1 0.643, reranked 0.929; the dev retrieval pass `11122026134610-e7` gave hybrid precision@1 0.571 (the disclosed variation between passes).
-  - <!-- MKC-365: fill after the final eval --> (J5: E4).
+  - **J5, J5b and J5c, E4** (live, GPT-6 Luna, 3 Berlin items, 6 fault plans, full and baseline mode; decisions 340 and 341; section "E4, harness vs baseline (MKC-32)"):
+    - **J5** (`11122026151638-e4`, not committed): invalid. The item tools were placeholders (`run_e4` passed no `documents`), so every extraction tool call answered `not_implemented`. A finding, not a result; fixed by decision 340.
+    - **J5b:** a smoke (`--plan no_faults`, `11122026154404-e4`, not committed) showed the real tools answering, then the full run ended with exit 0, but its report `11122026155947-e4` was lost: the pod's 3600 s keep-alive ran out before the copy. Its counts were rebuilt from the eval database and frozen before J5c started (table in the E4 section).
+    - **J5c** (`11122026172438-e4`, the E4 result, decision 341): the same run on `b2cca25c` with this branch's `e4.py` mounted over the image's (LF blob sha256 `f6d42e02…`, ConfigMap `mkc365-j5b`). Every arm completed 3 of 3 items. Full mode passed all 6 plans with 0 repeated side effects; baseline failed `kill_during_approval` with 1 repeated `save_draft`. Recovery in s, full / baseline: tool timeout 10.926 / 9.177, rate limit 3.307 / 3.168, malformed 2.275 / 1.119, kill at a turn 66.053 / 65.589, kill during approval 43.658 / 65.784. No-fault overhead of full mode: +9.193 s, +EUR 0.005, +3 steps. The database dump the J5c ruling asked for after the run was not taken: J7's reload restarted the eval database 49 s after the copy (the coordinator's sequencing); the report itself is complete.
+  - **J7, the variance repeats** (live, on `b2cca25c` with this branch's `models.yaml` mounted, as J6; the user's go of 11.12.2026; decision 341): the eval database reloaded (records 26, rules 38, 258 chunks, gold dev 6 and test 13), then three more Berlin extractions with GPT-6 Luna (runs 1 to 3 of the reloaded database: 159, 156 and 164 model calls, 26 of 26 drafts each, 0 `reply_call_cap` refusals) with E1 and E9 on each, and two more judged E7 passes (`--rerank`, floor 0.4). The pod had a 2Gi memory limit instead of J6's 1Gi (an extraction and an E7 pass ran at the same time); nothing else changed.
+    - **E1 test** over five runs (run 30, run 36, J7 `11122026173945-e1`, `11122026175102-e1`, `11122026180250-e1`): exact match 0.923, 0.846, 0.923, 0.923, 0.846; mean 0.892. 5.1 fails in every run, 5.2 in 2 of 5. Dev exact match 1.000 in every run. The Eval page shows the newest test report, `11122026180250-e1` (0.846).
+    - **E9** over the five runs: completion and tool choice 1.000 in every run; valid arguments 0.980 to 1.000.
+    - **E7 judged** over three passes (J6, J7 `11122026173353-e7`, `11122026174251-e7`), test: faithfulness mean 0.927 (0.871 to 0.960), answer relevancy 0.560 (0.500 to 0.680), context precision 0.980 (0.951 to 1.000), reranked precision@1 0.889 (0.833 to 1.000); hybrid precision@1 0.167 in every pass. Dev (J7 `11122026173211-e7`, `11122026174010-e7`): faithfulness 0.942 (0.904 to 0.972), relevancy 0.689 (0.630 to 0.804), context precision 0.932 (0.910 to 0.953). The Job also wrote a dev retrieval report `11122026172742-e7` before the passes.
   - **Cut, with the reason:** the live LangGraph arm (MKC-55: not in the production image), the live embedding comparison (MKC-58: not in the production image, the Gemini free tier's limits), NEW Netz and SachsenNetze's scored evals (the user's verification time), the BNetzA sources and the operator PDF in the corpus (no PDF reader, decision 335).
   - **Known limits (PR #522 notes, the E6 cost accounting):** a retried transient error marks the whole candidate `model_error`; each failed attempt is charged its bound; a call that returns after its row was written counts in `spend_eur` only; no per-image floor in the pixel bound.
-  - **Spend so far** (upper-bound prices): OpenRouter EUR 0.160160 (step-0 E6), 0.000590 (embeddings), 0.00028 (jev smoke), E2 0.304862, run 30 0.2540, run 31 0.2003, E8 0.098123; the key's usage went from USD 14.14 (before step 0) to USD 14.620851 (after J3). J4 (E3, E7, the floor sweep, the rerank passes; OpenRouter key readings before and after J4): the key's usage went from USD 14.6493 to USD 15.0030, USD 0.3537 (cap USD 1.50). The bake-off: OpenRouter EUR 1.647023 (list prices). Claude API EUR 1.823682 (step 0), EUR 0.532268 (the J1 judge pass) and EUR 1.072789 (the bake-off judge). J6 (OpenRouter key readings before and after J6): the key's usage went from USD 16.211336505 to USD 16.81902385, USD 0.607687345 (this includes USD 0.0079 used outside J6's steps, between 13:55 and 14:16 UTC); the reports name EUR 0.5533 (E2), 0.0794 (E3), 0.2631 (extraction) and 0.3141 (E7). Meta none. <!-- MKC-365: fill after the final eval -->
+  - **Spend so far** (upper-bound prices): OpenRouter EUR 0.160160 (step-0 E6), 0.000590 (embeddings), 0.00028 (jev smoke), E2 0.304862, run 30 0.2540, run 31 0.2003, E8 0.098123; the key's usage went from USD 14.14 (before step 0) to USD 14.620851 (after J3). J4 (E3, E7, the floor sweep, the rerank passes; OpenRouter key readings before and after J4): the key's usage went from USD 14.6493 to USD 15.0030, USD 0.3537 (cap USD 1.50). The bake-off: OpenRouter EUR 1.647023 (list prices). Claude API EUR 1.823682 (step 0), EUR 0.532268 (the J1 judge pass) and EUR 1.072789 (the bake-off judge). J6 (OpenRouter key readings before and after J6): the key's usage went from USD 16.211336505 to USD 16.81902385, USD 0.607687345 (this includes USD 0.0079 used outside J6's steps, between 13:55 and 14:16 UTC); the reports name EUR 0.5533 (E2), 0.0794 (E3), 0.2631 (extraction) and 0.3141 (E7). E4, the runner's EUR and the key's USD: J5 EUR 0.099415, USD 0.01841115; J5b smoke EUR 0.041227, USD 0.008648285; J5b full EUR 0.265640 (from `run_log`, the report lost), at most USD 0.05337929 (key readings 15:44:57 and 17:02 UTC); J5c EUR 0.276105, USD 0.060698145. J7: the reports and `run_log` name EUR 1.388420 (extractions 0.748012, E7 passes 0.640388, the dev retrieval 0.000020); the key's usage went from USD 16.96597754 to USD 17.574085825, USD 0.608108285 (the reload's corpus embeddings ran before the first reading and are not in it). All of it counts toward the OpenRouter budget. Meta none.
 
 ## Key documents
 
@@ -231,7 +238,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of decision numbers 1–339, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257, 272, 276–278, 311–318 and 323 not used, is in design doc section 18)
+## Decisions so far (summary; the full log of decision numbers 1–341, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257, 272, 276–278, 311–318 and 323 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -439,8 +446,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 324 | Fable's ruling, the user's go, pip-audit ignores (MKC-663) | after 16 |
 | 325 | the coordinator, the eval Job's per-Job settings (MKC-365.1) | after 16 |
 | 326–329 | lane E, E3 facts from the scenario text and three product fixes (MKC-365.2) | after 16 |
-| 330–340 | the coordinator, the final evals: the armed gate, the E8 bands, the agent-made gold, the exec route, E5 scripted, the eight-source corpus, quality-first model choice, the RAG floor 0.4, the reranker on, the bake-off roles (339: Fable for the user, the user), E4's real item tools (340) (MKC-365) | after 16 |
-| 341– | later tickets: the coordinator assigns a block when a ticket starts | after 16 |
+| 330–341 | the coordinator, the final evals: the armed gate, the E8 bands, the agent-made gold, the exec route, E5 scripted, the eight-source corpus, quality-first model choice, the RAG floor 0.4, the reranker on, the bake-off roles (339: Fable for the user, the user), E4's real item tools (340), the E4 re-run and the spread over repeats (341) (MKC-365) | after 16 |
+| 342– | later tickets: the coordinator assigns a block when a ticket starts | after 16 |
 
 ## Open items
 
@@ -885,6 +892,30 @@ User choices:
 - **The committed report** (`eval/reports/031220262028-e4.json`, `.md`, `-e4-chart.csv`): `model_mode` `scripted` (the test suite's fake model), six plans in two modes, 12 runs; every arm completes 3 of 3; full mode repeats 0 side effects in every arm; baseline repeats 2 at `kill_at_turn` and 1 at `kill_during_approval` (both arms fail their case); no-fault overhead: steps 0, cost 0, time 0.232 s (database work only). The live E4 runs are MKC-365's.
 - **MKC-20 open points (decision 145):** finding 5's claim race is fixed for E4 (`run_e4` creates each run already leased); findings 3, 4, 6 and the rest of 5 stay open as known limits.
 - **LLM spend (MKC-32):** EUR 0 (no live call, no recording). No migration, no new dependency, no new setting.
+- **The live E4 (MKC-365, decisions 340 and 341):** J5c's report `eval/reports/11122026172438-e4.*` is the result (section "MKC-365 final evals" has its numbers and the spend). Three runs happened:
+  - J5: a finding, not a result (placeholder item tools).
+  - J5b: a valid full run whose report was lost before the copy, an operator's failure.
+  - J5c: the same run again, named the result before it started (Claude Fable 5.2's ruling for the user, 11.12.2026 18:05).
+- **J5b's counts, rebuilt from the eval database and frozen before J5c** (read-only SQL that mirrors `mkc.eval.e4._counts`). Every arm completed 3 of 3 items and ended `awaiting_approval` with no stop reason:
+
+  | Arm | Model calls | Cost (EUR) | Saves | Enqueues | Repeated side effects |
+  |---|---|---|---|---|---|
+  | no_faults:full | 16 | 0.020285 | 3 | 3 | 0 |
+  | no_faults:baseline | 17 | 0.022776 | 3 | 3 | 0 |
+  | tool_timeout:full | 17 | 0.023267 | 3 | 3 | 0 |
+  | tool_timeout:baseline | 16 | 0.021444 | 3 | 3 | 0 |
+  | rate_limit:full | 16 | 0.021566 | 3 | 3 | 0 |
+  | rate_limit:baseline | 15 | 0.019751 | 3 | 3 | 0 |
+  | malformed:full | 16 | 0.020155 | 3 | 3 | 0 |
+  | malformed:baseline | 15 | 0.020021 | 3 | 3 | 0 |
+  | kill_at_turn:full | 18 | 0.022459 | 3 | 3 | 0 |
+  | kill_at_turn:baseline | 18 | 0.023460 | 3 | 3 | 0 |
+  | kill_during_approval:full | 16 | 0.021497 | 3 | 3 | 0 |
+  | kill_during_approval:baseline | 22 | 0.028959 | 4 | 3 | 1 |
+
+  - J5b and J5c agree on completion, saves, enqueues and repeated side effects. The model calls and the cost differ from run to run, as expected with a live model.
+  - These fields exist only for J5c, because they are measured in the process and were lost with J5b's report: `recovery_s`, `wall_s`, `attempts`, `faults_injected`, `steps`, the baseline's `repeated_stored` and the chart.
+- **The process fix:** a copy guard outside the runner now copies a Job's reports off the pod as soon as the Job's log says it ended, so a report no longer depends on an agent's watcher (decision 341 (2); runbook, eval Job section, step 6).
 
 ## Vercel production only (MKC-431)
 
