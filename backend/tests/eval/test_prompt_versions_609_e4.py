@@ -2,7 +2,7 @@
 lists every prompt version its arms' model calls sent.
 
 Each arm runs the harness loop, which sends `extract_system` on every call. The report must
-name its resolved version: the file default `extract_system.v1`, or `extract_system.db<n>`
+name its resolved version: the file default `extract_system.v2`, or `extract_system.db<n>`
 when the store holds an edit. Today it writes `"prompt_versions": []`.
 """
 
@@ -36,7 +36,7 @@ def _report(sessions: sessionmaker[Session], edited: bool) -> dict[str, Any]:
                   limits=LIMITS)  # fmt: skip
 
 
-@pytest.mark.parametrize(("edited", "version"), [(False, "extract_system.v1"), (True, STORED)])
+@pytest.mark.parametrize(("edited", "version"), [(False, "extract_system.v2"), (True, STORED)])
 def test_the_e4_report_names_the_system_prompt_version_its_arms_sent(
     sessions: sessionmaker[Session], edited: bool, version: str
 ) -> None:

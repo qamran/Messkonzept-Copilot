@@ -1099,6 +1099,7 @@ def eval_e6_judge(
         report = e6_judge.run_judge(
             loaded, client, sources=e6_judge.page_sources(gold, pdf_of), gold=gold,
             max_eur=max_eur, images=e6_judge.page_images(gold, pdf_of),
+            tables=e6_judge.meter_tables(gold, pdf_of),
         )  # fmt: skip
     except ModelConfigError as error:
         raise _fail(f"setup error, no report: {type(error).__name__}: {error}", 1) from error

@@ -115,13 +115,15 @@ def test_the_judge_pass_sends_the_structures_and_names_v2(tmp_path: Path) -> Non
             assert all(set(c) == {"code", "condition", "rationale"} for c in out), "no gold"
         named = {c["code"] for out in packet["outputs"].values() for c in out}
         assert {e["code"] for e in json.loads(tags["structures"])} == named
-    assert report["prompt_versions"] == ["e6_judge.v2"]
+    assert report["prompt_versions"] == ["e6_judge.v3"]  # MKC-667: v3 keeps v2's LBS task
 
 
 def test_the_prompt_version_is_v2() -> None:
-    assert e6_judge.PROMPT_VERSION == "e6_judge.v2"
-    assert BY_ID["e6_judge"].load().version == "e6_judge.v2"
-    assert (PROMPTS / "e6_judge.v2.md").is_file()
+    """MKC-667 moved the version to `e6_judge.v3` (the extraction rubric; a merged prompt file
+    is never changed): v3 keeps this LBS task, and the v2 file stays for its reports."""
+    assert e6_judge.PROMPT_VERSION == "e6_judge.v3"
+    assert BY_ID["e6_judge"].load().version == "e6_judge.v3"
+    assert (PROMPTS / "e6_judge.v2.md").is_file(), "v2 stays: the MKC-661 reports name it"
     assert (PROMPTS / "e6_judge.v1.md").is_file(), "v1 stays: the committed reports name it"
 
 

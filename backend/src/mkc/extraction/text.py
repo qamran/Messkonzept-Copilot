@@ -14,11 +14,15 @@ to bottom, then
   of the line before its text); and (MKC-655, decision 308) each unmarked note paragraph
   printed under the diagram, verbatim, all in page order.
 
-A note under the diagram is told by the drawing, not by its wording: the drawing is the
-region's graphics (rects, lines, curves, images) above the first `*n)` line; a note is a
-paragraph of lines below the drawing's lowest graphic and above that first footnote that no
-other rule claims. Diagram labels sit within the drawing's height, so they are no note; a
-region with no graphics gets no note (it misses a note rather than taking a label).
+A note under the diagram is told by the drawing and the text column, not by its wording: the
+drawing is the region's graphics (rects, lines, curves, images) above the first `*n)` line; a
+note is a paragraph of lines below the drawing's lowest graphic and above that first footnote
+that no other rule claims, each line starting at the text column's left edge (the title's
+`x0`, within `EDGE` points). Diagram labels sit within the drawing's height, so they are no
+note; a caption centred under the drawing and label fragments that reach below it start
+inside the drawing, so they are no note either (MKC-668: Berlin pages 25 and 33). A region
+with no graphics gets no note, and a caption or label printed at the text column's edge is
+read as a note: the rule cannot tell it by layout.
 
 A bullet, footnote or note that wraps goes on in the next line, at a line's pitch (at most
 1.6 times the type size below), a bullet indented past its sign, a footnote level with its
@@ -46,6 +50,8 @@ from mkc.extraction.segment import ConceptRegion
 
 # The next line of a wrapped heading, bullet or footnote starts within this many type sizes.
 PITCH = 1.6
+# A note's line starts this close to the text column's left edge (the title's x0), in points.
+EDGE = 2.0
 _NUMBER = re.compile(r"^\d{1,2}(?:\.\d{1,2})*[a-z]?\s+")
 _APPLICATIONS = re.compile(r"^Anwendung\s*:")
 _BULLET = re.compile(r"^[•▪·]\s*")
@@ -213,7 +219,8 @@ def fields_of(lines: list[_Line], graphics: list[tuple[float, float]] | None = N
         if start == after:
             after = end  # the list after `Anwendung:` goes on with the next bullet
     marked, marked_lines = _footnotes(rest)
-    notes = _notes(rest, claimed | marked_lines, graphics or [])
+    edge = lines[0].x0 if lines else 0.0
+    notes = _notes(rest, claimed | marked_lines, graphics or [], edge)
     footnotes = [text for _, text in sorted(marked + notes, key=lambda entry: entry[0])]
     return TextFields(
         title=title, applications=applications, footnotes=footnotes, stated_lbs=stated
@@ -287,11 +294,12 @@ def _footnotes(lines: list[_Line]) -> tuple[list[tuple[float, str]], set[int]]:
 
 
 def _notes(
-    lines: list[_Line], claimed: set[int], graphics: list[tuple[float, float]]
+    lines: list[_Line], claimed: set[int], graphics: list[tuple[float, float]], edge: float
 ) -> list[tuple[float, str]]:
     """The unmarked note paragraphs under the drawing (MKC-655, decision 308), each with its
     first line's top: lines below the drawing's lowest graphic and above the first `*n)`
-    line that no other rule took, a paragraph going on at a line's pitch."""
+    line that no other rule took and that start at the text column's `edge` (MKC-668), a
+    paragraph going on at a line's pitch."""
     first_marked = next((x.top for x in lines if _FOOTNOTE.match(x.text)), math.inf)
     drawing = [bottom for top, bottom in graphics if top < first_marked]
     if not drawing:
@@ -300,7 +308,8 @@ def _notes(
     out: list[tuple[float, str]] = []
     parts: list[_Line] = []
     for i, line in enumerate(lines):
-        if i in claimed or not below < line.top < first_marked:
+        at_edge = abs(line.x0 - edge) <= EDGE
+        if i in claimed or not at_edge or not below < line.top < first_marked:
             if parts:
                 out.append((parts[0].top, join_lines(x.text for x in parts)))
             parts = []

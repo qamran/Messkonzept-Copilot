@@ -113,6 +113,8 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **MKC-661 (10.12.2026, lane J):** the E6 judge v2 (decision 321): each judged LBS code carries `printed` (the gold prints it), the calibration reports the judge and the printed rule apart, and `e6_judge.v2` grades whether a code fits, with the candidate structures in the request; then one judge pass in production before MKC-365.
 
+**MKC-667 (11.12.2026, lane V next):** the extraction contract: `extract_system.v2` states where each draft field comes from (decision 322), the harness writes `source.document` (decision 319), `ME Δt 15` is a meter type from the meter table only (decision 320), `extract_tables` says when to call it, and `e6_judge.v3` grades extraction against the contract with the concept's `meter_table` rows. Its sub-issue MKC-667.1 (#668) keeps drawing captions and label fragments out of the note rule (decision 308 (1) corrected). Then one live Berlin extraction in production.
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
 ## Roadmap by wave

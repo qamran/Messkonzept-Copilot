@@ -4,7 +4,7 @@ lists every prompt version its candidates' calls sent, not only `infer_lbs`.
 An `extract_vision` candidate runs the harness (`mkc.eval.e6.harness_extract`), which sends the
 system prompt `extract_system` on every call and the `read_diagram` prompt on each diagram
 read, each call passing its resolved version. E6 builds its clients without the store, so these
-are the file versions: `extract_system.v1` and `read_diagram.v1`. Today the report lists only
+are the file versions: `extract_system.v2` and `read_diagram.v1`. Today the report lists only
 `infer_lbs.v1`.
 
 The extraction arm here sends what the harness sends (both prompts, each with its version) and
@@ -51,4 +51,4 @@ def test_the_e6_report_names_the_extraction_prompts_beside_infer_lbs(tmp_path: P
 
     assert {c["status"] for c in report["cases"]} == {"ran"}
     versions = report["prompt_versions"]
-    assert {"extract_system.v1", "read_diagram.v1", "infer_lbs.v1"} <= set(versions), versions
+    assert {"extract_system.v2", "read_diagram.v1", "infer_lbs.v1"} <= set(versions), versions
