@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 11.12.2026, 16:15
+**Last updated:** 11.12.2026, 16:36
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -439,8 +439,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 324 | Fable's ruling, the user's go, pip-audit ignores (MKC-663) | after 16 |
 | 325 | the coordinator, the eval Job's per-Job settings (MKC-365.1) | after 16 |
 | 326–329 | lane E, E3 facts from the scenario text and three product fixes (MKC-365.2) | after 16 |
-| 330–339 | the coordinator, the final evals: the armed gate, the E8 bands, the agent-made gold, the exec route, E5 scripted, the eight-source corpus, quality-first model choice, the RAG floor 0.4, the reranker on, the bake-off roles (339: Fable for the user, the user) (MKC-365) | after 16 |
-| 340– | later tickets: the coordinator assigns a block when a ticket starts | after 16 |
+| 330–340 | the coordinator, the final evals: the armed gate, the E8 bands, the agent-made gold, the exec route, E5 scripted, the eight-source corpus, quality-first model choice, the RAG floor 0.4, the reranker on, the bake-off roles (339: Fable for the user, the user), E4's real item tools (340) (MKC-365) | after 16 |
+| 341– | later tickets: the coordinator assigns a block when a ticket starts | after 16 |
 
 ## Open items
 
