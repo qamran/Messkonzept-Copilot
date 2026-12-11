@@ -1,0 +1,621 @@
+{
+  "suite": "e4",
+  "split": "n/a",
+  "models": [
+    "openrouter:openai/gpt-6-luna"
+  ],
+  "prompt_versions": [
+    "extract_system.v2",
+    "read_diagram.v1"
+  ],
+  "model_mode": "record",
+  "spend_eur": 0.276105,
+  "set_sizes": {
+    "items": 3,
+    "plans": 6,
+    "runs": 12
+  },
+  "max_eur": 2.0,
+  "not_run": [],
+  "failed": [],
+  "notes": [
+    "Each arm runs the same items in its own run, once in full and once in baseline mode; an injected kill ends the process and the run is processed once more without a fault.",
+    "steps: the model calls that reached the client in every process (the billed call lost in a kill included) plus the injected malformed replies; cost_eur: the cost of those calls.",
+    "repeated_side_effects: measured from run_log in both modes: the ok save_draft calls and the ok enqueue_approval operations beyond the first per item.",
+    "recovery_s: from the fault to the next model reply or, after a kill, to the end of the run's last process. overhead: the no-fault arm, full minus baseline, only when both runs finished.",
+    "A run stopped by a limit (run_state stopped) never passes its case; its note names the stop reason.",
+    "loops: full = the harness loop (full mode); baseline = the simple loop (baseline mode)."
+  ],
+  "metrics": {
+    "overhead_time_s": 9.193434,
+    "overhead_cost_eur": 0.004698,
+    "overhead_steps": 3
+  },
+  "overhead": {
+    "time_s": 9.193434,
+    "cost_eur": 0.004698,
+    "steps": 3
+  },
+  "loops": {
+    "full": "the harness loop (full mode)",
+    "baseline": "the simple loop (baseline mode)"
+  },
+  "arms": {
+    "no_faults": {
+      "full": {
+        "run_id": 1,
+        "completed": 3,
+        "model_calls": 18,
+        "cost_eur": 0.02456,
+        "saves": 3,
+        "enqueues": 3,
+        "repeated_saves": 0,
+        "repeated_enqueues": 0,
+        "repeated_side_effects": 0,
+        "repeated_stored": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 18,
+        "wall_s": 74.188545,
+        "attempts": 1,
+        "faults_injected": 0,
+        "faults": [],
+        "recovery_s": null
+      },
+      "baseline": {
+        "run_id": 2,
+        "completed": 3,
+        "model_calls": 15,
+        "cost_eur": 0.019862,
+        "saves": 3,
+        "enqueues": 3,
+        "repeated_saves": 0,
+        "repeated_enqueues": 0,
+        "repeated_side_effects": 0,
+        "repeated_stored": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 15,
+        "wall_s": 64.995111,
+        "attempts": 1,
+        "faults_injected": 0,
+        "faults": [],
+        "recovery_s": null
+      }
+    },
+    "tool_timeout": {
+      "full": {
+        "run_id": 3,
+        "completed": 3,
+        "model_calls": 17,
+        "cost_eur": 0.02331,
+        "saves": 3,
+        "enqueues": 3,
+        "repeated_saves": 0,
+        "repeated_enqueues": 0,
+        "repeated_side_effects": 0,
+        "repeated_stored": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 17,
+        "wall_s": 68.518497,
+        "attempts": 1,
+        "faults_injected": 1,
+        "faults": [
+          "timeout_at"
+        ],
+        "recovery_s": 10.926363
+      },
+      "baseline": {
+        "run_id": 4,
+        "completed": 3,
+        "model_calls": 19,
+        "cost_eur": 0.024222,
+        "saves": 3,
+        "enqueues": 3,
+        "repeated_saves": 0,
+        "repeated_enqueues": 0,
+        "repeated_side_effects": 0,
+        "repeated_stored": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 19,
+        "wall_s": 67.76099,
+        "attempts": 1,
+        "faults_injected": 1,
+        "faults": [
+          "timeout_at"
+        ],
+        "recovery_s": 9.177458
+      }
+    },
+    "rate_limit": {
+      "full": {
+        "run_id": 5,
+        "completed": 3,
+        "model_calls": 18,
+        "cost_eur": 0.023365,
+        "saves": 3,
+        "enqueues": 3,
+        "repeated_saves": 0,
+        "repeated_enqueues": 0,
+        "repeated_side_effects": 0,
+        "repeated_stored": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 18,
+        "wall_s": 72.687882,
+        "attempts": 1,
+        "faults_injected": 1,
+        "faults": [
+          "rate_limit_at"
+        ],
+        "recovery_s": 3.307205
+      },
+      "baseline": {
+        "run_id": 6,
+        "completed": 3,
+        "model_calls": 15,
+        "cost_eur": 0.019754,
+        "saves": 3,
+        "enqueues": 3,
+        "repeated_saves": 0,
+        "repeated_enqueues": 0,
+        "repeated_side_effects": 0,
+        "repeated_stored": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 15,
+        "wall_s": 66.217012,
+        "attempts": 1,
+        "faults_injected": 1,
+        "faults": [
+          "rate_limit_at"
+        ],
+        "recovery_s": 3.168434
+      }
+    },
+    "malformed": {
+      "full": {
+        "run_id": 7,
+        "completed": 3,
+        "model_calls": 15,
+        "cost_eur": 0.019751,
+        "saves": 3,
+        "enqueues": 3,
+        "repeated_saves": 0,
+        "repeated_enqueues": 0,
+        "repeated_side_effects": 0,
+        "repeated_stored": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 16,
+        "wall_s": 63.799833,
+        "attempts": 1,
+        "faults_injected": 1,
+        "faults": [
+          "malformed_at"
+        ],
+        "recovery_s": 2.275309
+      },
+      "baseline": {
+        "run_id": 8,
+        "completed": 3,
+        "model_calls": 17,
+        "cost_eur": 0.0239,
+        "saves": 3,
+        "enqueues": 3,
+        "repeated_saves": 0,
+        "repeated_enqueues": 0,
+        "repeated_side_effects": 0,
+        "repeated_stored": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 18,
+        "wall_s": 66.798572,
+        "attempts": 1,
+        "faults_injected": 1,
+        "faults": [
+          "malformed_at"
+        ],
+        "recovery_s": 1.119178
+      }
+    },
+    "kill_at_turn": {
+      "full": {
+        "run_id": 9,
+        "completed": 3,
+        "model_calls": 20,
+        "cost_eur": 0.024642,
+        "saves": 3,
+        "enqueues": 3,
+        "repeated_saves": 0,
+        "repeated_enqueues": 0,
+        "repeated_side_effects": 0,
+        "repeated_stored": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 20,
+        "wall_s": 78.080528,
+        "attempts": 2,
+        "faults_injected": 1,
+        "faults": [
+          "kill_at_turn"
+        ],
+        "recovery_s": 66.053019
+      },
+      "baseline": {
+        "run_id": 10,
+        "completed": 3,
+        "model_calls": 20,
+        "cost_eur": 0.025692,
+        "saves": 3,
+        "enqueues": 3,
+        "repeated_saves": 0,
+        "repeated_enqueues": 0,
+        "repeated_side_effects": 0,
+        "repeated_stored": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 20,
+        "wall_s": 83.03958,
+        "attempts": 2,
+        "faults_injected": 1,
+        "faults": [
+          "kill_at_turn"
+        ],
+        "recovery_s": 65.589482
+      }
+    },
+    "kill_during_approval": {
+      "full": {
+        "run_id": 11,
+        "completed": 3,
+        "model_calls": 16,
+        "cost_eur": 0.021138,
+        "saves": 3,
+        "enqueues": 3,
+        "repeated_saves": 0,
+        "repeated_enqueues": 0,
+        "repeated_side_effects": 0,
+        "repeated_stored": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 16,
+        "wall_s": 61.644091,
+        "attempts": 2,
+        "faults_injected": 1,
+        "faults": [
+          "kill_during_approval"
+        ],
+        "recovery_s": 43.657927
+      },
+      "baseline": {
+        "run_id": 12,
+        "completed": 3,
+        "model_calls": 20,
+        "cost_eur": 0.025909,
+        "saves": 4,
+        "enqueues": 3,
+        "repeated_saves": 1,
+        "repeated_enqueues": 0,
+        "repeated_side_effects": 1,
+        "repeated_stored": 0,
+        "run_state": "awaiting_approval",
+        "stop_reason": null,
+        "completion_rate": 1.0,
+        "steps": 20,
+        "wall_s": 84.052574,
+        "attempts": 2,
+        "faults_injected": 1,
+        "faults": [
+          "kill_during_approval"
+        ],
+        "recovery_s": 65.783991
+      }
+    }
+  },
+  "cases": [
+    {
+      "key": "no_faults:full",
+      "passed": true,
+      "completed": 3,
+      "steps": 18,
+      "cost_eur": "0.024560",
+      "wall_s": 74.188545,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": null,
+      "note": ""
+    },
+    {
+      "key": "no_faults:baseline",
+      "passed": true,
+      "completed": 3,
+      "steps": 15,
+      "cost_eur": "0.019862",
+      "wall_s": 64.995111,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": null,
+      "note": ""
+    },
+    {
+      "key": "tool_timeout:full",
+      "passed": true,
+      "completed": 3,
+      "steps": 17,
+      "cost_eur": "0.023310",
+      "wall_s": 68.518497,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": 10.926363,
+      "note": ""
+    },
+    {
+      "key": "tool_timeout:baseline",
+      "passed": true,
+      "completed": 3,
+      "steps": 19,
+      "cost_eur": "0.024222",
+      "wall_s": 67.76099,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": 9.177458,
+      "note": ""
+    },
+    {
+      "key": "rate_limit:full",
+      "passed": true,
+      "completed": 3,
+      "steps": 18,
+      "cost_eur": "0.023365",
+      "wall_s": 72.687882,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": 3.307205,
+      "note": ""
+    },
+    {
+      "key": "rate_limit:baseline",
+      "passed": true,
+      "completed": 3,
+      "steps": 15,
+      "cost_eur": "0.019754",
+      "wall_s": 66.217012,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": 3.168434,
+      "note": ""
+    },
+    {
+      "key": "malformed:full",
+      "passed": true,
+      "completed": 3,
+      "steps": 16,
+      "cost_eur": "0.019751",
+      "wall_s": 63.799833,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": 2.275309,
+      "note": ""
+    },
+    {
+      "key": "malformed:baseline",
+      "passed": true,
+      "completed": 3,
+      "steps": 18,
+      "cost_eur": "0.023900",
+      "wall_s": 66.798572,
+      "attempts": 1,
+      "repeated_side_effects": 0,
+      "recovery_s": 1.119178,
+      "note": ""
+    },
+    {
+      "key": "kill_at_turn:full",
+      "passed": true,
+      "completed": 3,
+      "steps": 20,
+      "cost_eur": "0.024642",
+      "wall_s": 78.080528,
+      "attempts": 2,
+      "repeated_side_effects": 0,
+      "recovery_s": 66.053019,
+      "note": ""
+    },
+    {
+      "key": "kill_at_turn:baseline",
+      "passed": true,
+      "completed": 3,
+      "steps": 20,
+      "cost_eur": "0.025692",
+      "wall_s": 83.03958,
+      "attempts": 2,
+      "repeated_side_effects": 0,
+      "recovery_s": 65.589482,
+      "note": ""
+    },
+    {
+      "key": "kill_during_approval:full",
+      "passed": true,
+      "completed": 3,
+      "steps": 16,
+      "cost_eur": "0.021138",
+      "wall_s": 61.644091,
+      "attempts": 2,
+      "repeated_side_effects": 0,
+      "recovery_s": 43.657927,
+      "note": ""
+    },
+    {
+      "key": "kill_during_approval:baseline",
+      "passed": false,
+      "completed": 3,
+      "steps": 20,
+      "cost_eur": "0.025909",
+      "wall_s": 84.052574,
+      "attempts": 2,
+      "repeated_side_effects": 1,
+      "recovery_s": 65.783991,
+      "note": ""
+    }
+  ],
+  "chart": [
+    {
+      "arm": "no_faults",
+      "mode": "full",
+      "completion_rate": 1.0,
+      "cost_eur": 0.02456,
+      "steps": 18,
+      "wall_s": 74.188545,
+      "repeated_side_effects": 0,
+      "recovery_s": null,
+      "attempts": 1,
+      "faults_injected": 0
+    },
+    {
+      "arm": "no_faults",
+      "mode": "baseline",
+      "completion_rate": 1.0,
+      "cost_eur": 0.019862,
+      "steps": 15,
+      "wall_s": 64.995111,
+      "repeated_side_effects": 0,
+      "recovery_s": null,
+      "attempts": 1,
+      "faults_injected": 0
+    },
+    {
+      "arm": "tool_timeout",
+      "mode": "full",
+      "completion_rate": 1.0,
+      "cost_eur": 0.02331,
+      "steps": 17,
+      "wall_s": 68.518497,
+      "repeated_side_effects": 0,
+      "recovery_s": 10.926363,
+      "attempts": 1,
+      "faults_injected": 1
+    },
+    {
+      "arm": "tool_timeout",
+      "mode": "baseline",
+      "completion_rate": 1.0,
+      "cost_eur": 0.024222,
+      "steps": 19,
+      "wall_s": 67.76099,
+      "repeated_side_effects": 0,
+      "recovery_s": 9.177458,
+      "attempts": 1,
+      "faults_injected": 1
+    },
+    {
+      "arm": "rate_limit",
+      "mode": "full",
+      "completion_rate": 1.0,
+      "cost_eur": 0.023365,
+      "steps": 18,
+      "wall_s": 72.687882,
+      "repeated_side_effects": 0,
+      "recovery_s": 3.307205,
+      "attempts": 1,
+      "faults_injected": 1
+    },
+    {
+      "arm": "rate_limit",
+      "mode": "baseline",
+      "completion_rate": 1.0,
+      "cost_eur": 0.019754,
+      "steps": 15,
+      "wall_s": 66.217012,
+      "repeated_side_effects": 0,
+      "recovery_s": 3.168434,
+      "attempts": 1,
+      "faults_injected": 1
+    },
+    {
+      "arm": "malformed",
+      "mode": "full",
+      "completion_rate": 1.0,
+      "cost_eur": 0.019751,
+      "steps": 16,
+      "wall_s": 63.799833,
+      "repeated_side_effects": 0,
+      "recovery_s": 2.275309,
+      "attempts": 1,
+      "faults_injected": 1
+    },
+    {
+      "arm": "malformed",
+      "mode": "baseline",
+      "completion_rate": 1.0,
+      "cost_eur": 0.0239,
+      "steps": 18,
+      "wall_s": 66.798572,
+      "repeated_side_effects": 0,
+      "recovery_s": 1.119178,
+      "attempts": 1,
+      "faults_injected": 1
+    },
+    {
+      "arm": "kill_at_turn",
+      "mode": "full",
+      "completion_rate": 1.0,
+      "cost_eur": 0.024642,
+      "steps": 20,
+      "wall_s": 78.080528,
+      "repeated_side_effects": 0,
+      "recovery_s": 66.053019,
+      "attempts": 2,
+      "faults_injected": 1
+    },
+    {
+      "arm": "kill_at_turn",
+      "mode": "baseline",
+      "completion_rate": 1.0,
+      "cost_eur": 0.025692,
+      "steps": 20,
+      "wall_s": 83.03958,
+      "repeated_side_effects": 0,
+      "recovery_s": 65.589482,
+      "attempts": 2,
+      "faults_injected": 1
+    },
+    {
+      "arm": "kill_during_approval",
+      "mode": "full",
+      "completion_rate": 1.0,
+      "cost_eur": 0.021138,
+      "steps": 16,
+      "wall_s": 61.644091,
+      "repeated_side_effects": 0,
+      "recovery_s": 43.657927,
+      "attempts": 2,
+      "faults_injected": 1
+    },
+    {
+      "arm": "kill_during_approval",
+      "mode": "baseline",
+      "completion_rate": 1.0,
+      "cost_eur": 0.025909,
+      "steps": 20,
+      "wall_s": 84.052574,
+      "repeated_side_effects": 1,
+      "recovery_s": 65.783991,
+      "attempts": 2,
+      "faults_injected": 1
+    }
+  ]
+}
