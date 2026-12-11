@@ -201,3 +201,16 @@ def test_a_redirect_to_http_on_the_same_host_is_refused() -> None:
     with pytest.raises(CorpusFetchError, match="https"):
         _fetcher(handler)(_source())
     assert sent == ["https://www.gesetze-im-internet.de/musterg/x.html"], "no http request"
+
+
+def test_a_pdf_source_is_named_not_built() -> None:
+    """MKC-675 (decision 335): no PDF reader is built for the corpus; the error says so."""
+    from mkc.rag.fetch import CorpusFetchError
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=b"%PDF-1.7 ...", headers={"content-type": "application/pdf"})
+
+    with pytest.raises(CorpusFetchError) as raised:
+        _fetcher(handler)(_source())
+    assert "not built (decision 335)" in str(raised.value)
+    assert "not supported yet" not in str(raised.value)
