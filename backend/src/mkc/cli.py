@@ -1320,12 +1320,20 @@ from mkc.eval import gate_e1  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
-def gate_gold() -> gate_e1.Gold:
-    """The verified, not blind test-split gold of the asked keys (the database)."""
+def gate_gold(gold_file: Path | None = None) -> gate_e1.Gold:
+    """The verified, not blind test-split gold of the asked keys: the database, or a file
+    shaped as `e6-rescore --gold-file` reads it (`{"items": [{key, split, payload}]}`;
+    MKC-365, so CI needs no gold in its database)."""
 
     def gold(keys: Sequence[str]) -> dict[str, dict[str, Any]]:
-        with _sessions()() as session:
-            found = eval_runner.verified_gold(session, "test")
+        if gold_file is not None:
+            import json
+
+            items = json.loads(gold_file.read_text(encoding="utf-8"))["items"]
+            found = {str(i["key"]): dict(i["payload"]) for i in items if i["split"] == "test"}
+        else:
+            with _sessions()() as session:
+                found = eval_runner.verified_gold(session, "test")
         return {k: found[k] for k in keys if k in found}
 
     return gold
@@ -1367,8 +1375,19 @@ def eval_gate_command(
         Path | None, typer.Option("--event", help="The GitHub event file ($GITHUB_EVENT_PATH).")
     ] = None,
     baseline: Annotated[
-        Path, typer.Option("--baseline", help="The baseline file.")
-    ] = eval_gate.BASELINE_FILE,
+        Path | None,
+        typer.Option("--baseline", help="A baseline file. Default: the base ref's (MKC-365)."),
+    ] = None,
+    gold_file: Annotated[
+        Path | None,
+        typer.Option(
+            "--gold-file",
+            help='JSON {"items": [{key, split, payload}]}. Default: eval/gate/gold.json.',
+        ),
+    ] = eval_gate.GOLD_FILE,
+    gold_db: Annotated[
+        bool, typer.Option("--gold-db", help="Read the gold from the database instead.")
+    ] = False,
     max_eur: Annotated[
         float | None,
         typer.Option("--max-eur", help="The live path's cost cap. Default: MKC_EVAL_GATE_MAX_EUR."),
@@ -1377,10 +1396,10 @@ def eval_gate_command(
         bool, typer.Option("--live", help="Run prompt or model changes live (never in CI).")
     ] = False,
 ) -> None:
-    """The CI eval gate (MKC-35): skip at EUR 0 unless prompts, models, extraction, rules,
-    retrieval or the gate itself changed; "not armed" until MKC-365 records the baseline;
-    prompts or models need the live gate (MKC-365); else E1 on the subset on replay against
-    the baseline. Exit 1 when the gate fails. A push event has no PR to gate: it passes."""
+    """The CI eval gate (MKC-35, armed in MKC-365): skip at EUR 0 unless prompts, models,
+    extraction, rules, retrieval or the gate itself changed; else E1 on the subset on replay
+    (live only with `--live`) against the base ref's baseline. A replay miss fails. Exit 1
+    when the gate fails. A push event has no PR to gate: it passes."""
     if max_eur is not None and max_eur <= 0:
         raise _fail("--max-eur must be above 0", 2)
     if event is not None and not eval_gate.is_pull_request(event):
@@ -1390,21 +1409,37 @@ def eval_gate_command(
     cap = settings.eval_gate_max_eur if max_eur is None else max_eur
     changed = eval_gate.changed_files(base, cwd=REPO_ROOT)
     evaluate = gate_e1.e1_evaluate(
-        gate_e1.load_subset(), gold=gate_gold(), extract=gate_extract(settings)
+        gate_e1.load_subset(),
+        gold=gate_gold(None if gold_db else gold_file),
+        extract=gate_extract(settings),
     )
+    try:
+        if baseline is None:
+            found, notes = eval_gate.baseline_from_base(
+                base, cwd=REPO_ROOT, head=eval_gate.BASELINE_FILE
+            )
+        else:
+            found, notes = eval_gate.load_baseline(baseline), []
+    except (OSError, ValueError, KeyError) as error:
+        raise _fail(f"eval gate: no baseline: {error}", 2) from error
 
     def client_for(mode: str) -> Any:
-        return make_client(settings.model_copy(update={"model_mode": mode}), ())
+        update: dict[str, Any] = {"model_mode": mode}
+        if mode == "replay" and not settings.model_replay_dir:  # MKC-365: the committed ones
+            update["model_replay_dir"] = str(eval_gate.RECORDINGS_DIR)
+        return make_client(settings.model_copy(update=update), ())
 
     from mkc.models.types import ModelError
 
     try:
         result = eval_gate.run_gate(
-            changed, baseline=eval_gate.load_baseline(baseline), evaluate=evaluate,
+            changed, baseline=found, evaluate=evaluate,
             client_for=client_for, live=live, max_eur=cap, pr_body=eval_gate.pr_body(event),
         )  # fmt: skip
     except ModelError as error:
         raise _fail(f"eval gate: the model client failed: {error}; failed", 1) from error
+    for line in notes:
+        typer.echo(line)
     for line in result.lines:
         typer.echo(line)
     if not result.passed:

@@ -85,8 +85,8 @@ def test_the_repo_holds_a_baseline_with_a_tolerance(gate: ModuleType) -> None:
     assert all(isinstance(v, int | float) and v >= 0 for v in baseline.tolerance.values())
 
 
-def test_the_repo_baseline_is_not_armed_until_mkc_365_records_it(gate: ModuleType) -> None:
-    assert gate.load_baseline(REPO_BASELINE).armed is False
+def test_the_repo_baseline_is_armed_since_mkc_365_recorded_it(gate: ModuleType) -> None:
+    assert gate.load_baseline(REPO_BASELINE).armed is True  # MKC-365 (decision 330)
 
 
 def test_a_recorded_baseline_is_armed(gate: ModuleType, tmp_path: Path) -> None:

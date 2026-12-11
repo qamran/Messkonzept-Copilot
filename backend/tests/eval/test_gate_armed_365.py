@@ -345,9 +345,40 @@ def test_ci_runs_the_gate_on_replay_with_a_database_and_the_gold_file() -> None:
     assert "db" in job["services"]
     env = job["env"]
     assert env["MKC_MODEL_MODE"] == "replay"
-    assert env["MKC_MODEL_REPLAY_DIR"] == "../eval/gate/recordings"
     assert env["DATABASE_URL"].startswith("postgresql://")
     runs = "\n".join(str(step.get("run", "")) for step in job["steps"])
     assert "alembic upgrade head" in runs
-    assert "--gold-file ../eval/gate/gold.json" in runs
+    assert "mkc eval gate" in runs
     assert "--live" not in runs
+    assert "--gold-db" not in runs
+
+
+def test_the_gold_file_and_the_recordings_are_the_commands_defaults(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The paths live in `mkc.eval.gate` only (ruling H12), so the CI job names none."""
+    assert gate.GOLD_FILE == ROOT / "eval" / "gate" / "gold.json"
+    assert gate.RECORDINGS_DIR == ROOT / "eval" / "gate" / "recordings"
+    monkeypatch.setattr(gate, "changed_files", lambda *_, **__: [EXTRACTION])
+    monkeypatch.delenv("MKC_MODEL_REPLAY_DIR", raising=False)
+    seen: dict[str, Any] = {}
+
+    def gold(path: Any) -> Any:
+        seen["gold"] = path
+        return lambda keys: {}
+
+    monkeypatch.setattr(cli, "gate_gold", gold)
+    monkeypatch.setattr(
+        cli, "make_client", lambda s, _t: seen.setdefault("dir", s.model_replay_dir)
+    )
+
+    def run_gate(changed: Any, **kwargs: Any) -> gate.GateResult:
+        kwargs["client_for"]("replay")
+        return gate.GateResult(True, False, None, 0.0, ["eval gate: spy"])
+
+    monkeypatch.setattr(gate, "run_gate", run_gate)
+    path = tmp_path / "baseline.json"
+    path.write_text(json.dumps(_baseline_data()), encoding="utf-8")
+    code, out = _invoke("--baseline", str(path))
+    assert code == 0, out
+    assert seen == {"gold": gate.GOLD_FILE, "dir": str(gate.RECORDINGS_DIR)}

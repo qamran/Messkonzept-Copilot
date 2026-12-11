@@ -6,7 +6,8 @@ Each test kills a mutant that survived the red tests and the development tests:
 - "Accepted changes" reads numbered list items too (`1.` and `2)`), not only bullets;
 - a watched data file matches by its exact name, so `rules.yaml.bak` does not run the gate;
 - a replay miss that `evaluate` raises itself (not through the gate's client) still gives
-  "needs the live gate (MKC-365)", not a crash on a missing report;
+  the miss line and fails (MKC-365; before the arming it passed with "needs the live gate"),
+  not a crash on a missing report;
 - the gate's client caps and watches every model call method, `vision` included (the
   extraction's page images go through it).
 """
@@ -63,7 +64,7 @@ def test_a_watched_data_file_matches_by_its_exact_name(path: str) -> None:
     assert changes.run is False
 
 
-def test_a_replay_miss_raised_by_evaluate_itself_needs_the_live_gate(tmp_path: Path) -> None:
+def test_a_replay_miss_raised_by_evaluate_itself_fails_with_the_miss_line(tmp_path: Path) -> None:
     def evaluate(_client: Any) -> dict[str, Any]:
         raise ReplayMiss("no stored reply")
 
@@ -71,9 +72,9 @@ def test_a_replay_miss_raised_by_evaluate_itself_needs_the_live_gate(tmp_path: P
         [EXTRACTION], baseline=_baseline(tmp_path, tolerance={"accuracy": 0.1}),
         evaluate=evaluate, client_for=lambda _: object(), live=False, max_eur=1.0, pr_body=None,
     )  # fmt: skip
-    assert result.passed is True
+    assert result.passed is False
     assert result.ran is True
-    assert "needs the live gate (MKC-365)" in "\n".join(result.lines)
+    assert gate.MISS_LINE in "\n".join(result.lines)
 
 
 class _FourMethods:
