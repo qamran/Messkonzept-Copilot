@@ -1,13 +1,13 @@
 # Lane E: pre-eval for the final evals (MKC-365.2)
 
-**Last updated:** 11.12.2026, 11:24
+**Last updated:** 11.12.2026, 11:38
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git). Times are local time (CET) from git and GitHub, never estimated. The lane's earlier tickets (MKC-40, MKC-333, MKC-365.1) are merged; their history is in git.
 
 - **Tickets, in order:** `MKC-365.2` (#672, sub-issue of `MKC-365`, #365)
 - **Branch and worktree:** `mkc-365-e3-facts`, cut from `main` `b4337bb6`
-- **Owns:** for this ticket only, the `--facts-from-text` option of `mkc eval e3` in `backend/src/mkc/cli.py` (lane B's code; lane B is closed, the coordinator gave this one option to lane E); the `evalJob.env` guard in `deploy/helm/mkc/` and its rules in `scripts/check_helm.py`; new tests `backend/tests/eval/test_e3_facts_from_text_365.py` and `backend/tests/test_check_helm_eval_env_case_365.py`
-- **Decision numbers:** 326
+- **Owns:** for this ticket only (lanes A and B are closed; the coordinator gave these files to lane E for PR #673, 11.12.2026): the operator stamp in `backend/src/mkc/harness/drafts.py`, `baseline.py`, `runner.py`, `backend/src/mkc/extraction/operations.py` (`_validate`) and `backend/src/mkc/eval/runner.py` (`_saved_draft`), lane A's; `backend/src/mkc/advisor/derive.py`, `match.py`, `explain.py`, `backend/src/mkc/eval/e3.py` and the recommendation card (`frontend/src/components/advisor/RecommendationCard.tsx`, `frontend/src/lib/advisor.ts`), lane B's; the `--facts-from-text` option of `mkc eval e3` in `backend/src/mkc/cli.py` (lane B's code; lane B is closed, the coordinator gave this one option to lane E); the `evalJob.env` guard in `deploy/helm/mkc/` and its rules in `scripts/check_helm.py`; new tests `backend/tests/eval/test_e3_facts_from_text_365.py` and `backend/tests/test_check_helm_eval_env_case_365.py`
+- **Decision numbers:** 326 to 329
 - **Status doc:** never edited by a lane (decision 142)
 
 ## In progress
@@ -22,6 +22,7 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## Recent log
 
+- **11.12.2026 11:38** The ruling of 11.12.2026 (product findings 1 to 3) goes into this PR (the coordinator; the user wants few PRs). Red tests for finding 1, the operator stamp: 3 failed, 2 passed in the edit, validate and saved-draft files; the harness file fails to import `item_operator`.
 - **11.12.2026 11:24** A test for a client that can't be built (exit 2 with `facts:`, no report; the api degrades instead), its clause in row 326 and the runbook; row 325 names decision 326. The option's tests 6 passed.
 - **11.12.2026 11:20** Docs: runbook E3 option, "What the Job gets" and step 5 lists; decision 326 and row 325's `HOME` reason; the backlog lines for MKC-365.1 and MKC-365.2.
 
