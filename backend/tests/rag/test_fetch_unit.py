@@ -208,7 +208,8 @@ def test_a_pdf_source_is_named_not_built() -> None:
     from mkc.rag.fetch import CorpusFetchError
 
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, content=b"%PDF-1.7 ...", headers={"content-type": "application/pdf"})
+        headers = {"content-type": "application/pdf"}
+        return httpx.Response(200, content=b"%PDF-1.7 ...", headers=headers)
 
     with pytest.raises(CorpusFetchError) as raised:
         _fetcher(handler)(_source())

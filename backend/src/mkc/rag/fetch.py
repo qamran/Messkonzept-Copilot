@@ -178,7 +178,9 @@ def _fetch(http: httpx.Client, source: CorpusSource) -> str:
     body, content_type = _get(http, source.url)
     kind = content_type.split(";")[0].strip().lower()
     if body.startswith(b"%PDF") or kind == "application/pdf":
-        raise CorpusFetchError("PDF sources are not supported yet; load the others with --source")
+        raise CorpusFetchError(
+            "PDF sources are not built (decision 335); load the others with --source"
+        )
     if kind == "text/html":
         return law_text(_decode(body, content_type))
     if kind == "text/plain":
