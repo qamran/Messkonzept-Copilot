@@ -225,7 +225,7 @@ export const FEATURES: Feature[] = [
   {
     title: 'Legal reasons and "ask why"',
     summary:
-      'Retrieval over eight law sources, EnWG §14a, the MsbG and six EEG paragraphs (pgvector plus German full-text search, then a reranker), adds the law behind a recommendation and answers "why?".',
+      'Retrieval over eight law sources, EnWG §14a, the MsbG and six EEG paragraphs (pgvector plus German full-text search) adds the law behind a recommendation; "ask why" reranks the passages and explains (decision 338).',
     status: 'live',
     tag: 'Criterion 4',
     source: ['MKC-49', 'MKC-50', 'MKC-51', 'D127', 'D335'],
@@ -489,7 +489,7 @@ export const SUITES: Record<string, { name: string; measures: string; key?: stri
 
 /** What the results changed so far (`eval/iterations.md`, decision 55). */
 export const EVAL_CHANGES = {
-  text: 'Eight changes so far (eval/iterations.md). The E5 case calls_per_reply showed that every tool call of one reply ran past the step limit; decision 158 caps them (3 calls run, 47 refused). E6 runs that stopped at the step limit gave the loop a step budget note and a save-only last step (decision 299). E6 chose the extraction and LBS models (decisions 302 and 339) and led to the extraction contract in the prompt (decision 322: field F1 0.937 to 0.959). Calibration moved the E6 judge from 5 to 9 of 12 labels (v1 to v3). E7 set the RAG relevance floor to 0.4 (decision 337) and switched the reranker on (test precision@1 0.167 to 1.000, decision 338).',
+  text: 'Eight changes so far (eval/iterations.md). The E5 case calls_per_reply showed that every tool call of one reply ran past the step limit; decision 158 caps them (3 calls run, 47 refused). E6 runs that stopped at the step limit gave the loop a step budget note and a save-only last step (decision 299). E6 chose the extraction and LBS models (decisions 302 and 339) and led to the extraction contract in the prompt (decision 322; the field F1 rose from 0.937 to 0.959 while tool fixes landed too, so not the prompt\'s alone). Calibration moved the E6 judge from 5 to 9 of 12 labels (v1 to v3). E7 set the RAG relevance floor to 0.4 (decision 337) and switched the reranker on (test precision@1 0.167 to 1.000, decision 338).',
   source: ['D55', 'D158', 'MKC-33', 'MKC-31', 'D299', 'D302', 'D322', 'D337', 'D338', 'D339'],
 }
 
