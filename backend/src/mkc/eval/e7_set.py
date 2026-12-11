@@ -24,7 +24,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 from mkc.eval.paths import eval_path
-from mkc.rag.sources import DEFAULT_SOURCES_PATH, load_sources
+from mkc.rag.sources import load_sources
 
 SET_FILE = eval_path("e7", "questions.yaml")  # MKC-626: MKC_EVAL_DIR
 SPLITS = ("dev", "test")
@@ -120,7 +120,7 @@ def check_questions(questions: QuestionSet) -> list[str]:
     """The set's structural problems, each naming the item id or the split; empty when
     sound. A question's text is unique in the whole set: a dev question must not be scored
     again in test, and the product-path answerer finds a question's record by its text."""
-    source_ids = {source.id for source in load_sources(DEFAULT_SOURCES_PATH)}
+    source_ids = {source.id for source in load_sources()}  # MKC-365: as `mkc corpus load`
     problems: list[str] = []
     counts = Counter(item.id for item in questions.items)
     problems += [f"{i}: duplicate id ({n} items)" for i, n in counts.items() if n > 1]
