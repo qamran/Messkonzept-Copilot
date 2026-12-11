@@ -73,7 +73,7 @@ flowchart TB
 
 ## Results
 
-The final numbers come from the live evaluation in production on 11.12.2026 (MKC-365, which carries MKC-53's re-run of E3 and E5), on the eval database, with the models in production that day (GPT-6 Luna for extraction, GPT-6 Sol for LBS reasons) and the final extraction contract. The bake-off then moved the LBS reasons to Grok 4.5, and `facts` and `explain` to GPT-6.1 Terra (decision 339). Every result names its report in `eval/reports/`. Which model each role uses, and why, is in the [model-choice doc](docs/111220261328-model-choice.md).
+The final numbers come from the live evaluation in production on 11.12.2026 (MKC-365, which carries MKC-53's re-run of E3 and E5), on the eval database, with the models in production that day (GPT-6 Luna for extraction, GPT-6 Sol for LBS reasons) and the final extraction contract. The bake-off then moved the LBS reasons to Grok 4.5, and the user moved `facts` and `explain` to GPT-6.1 Terra, not yet measured on those roles (decision 339). Every result names its report in `eval/reports/`. Which model each role uses, and why, is in the [model-choice doc](docs/111220261328-model-choice.md).
 
 ### Final results
 
