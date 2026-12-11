@@ -10,6 +10,7 @@ import pytest
 
 from mkc.advisor.derive import derive_rules, normalise_title
 from mkc.reference.lbs import load_lbs
+from tests.advisor.conditional_fixtures import berlin_concept
 from tests.advisor.separating_fixtures import several_concept
 
 
@@ -49,7 +50,15 @@ def test_a_split_plural_still_means_several_plants() -> None:
 
 
 def test_a_split_singular_stays_one_plant() -> None:
-    conditions = _derived("Überschusseinspeisung mit Erzeugungs-\nmessung und mit Speicher")
+    # Decision 328 (MKC-365.2): two generation meters under a singular title now mean several
+    # plants, so this test reads the split singular on a one-meter record (it used `_derived`,
+    # two meters); what it pins, the split singular read as the singular, is unchanged.
+    concept = berlin_concept(
+        989, "9.7", "Überschusseinspeisung mit Erzeugungs-\nmessung und mit Speicher", 40,
+        metered=True,
+    )  # fmt: skip
+    (row,) = derive_rules([concept], load_lbs())
+    conditions = dict(row.when.conditions())
 
     assert conditions["several_plants"] is False
     assert "delimitation" not in conditions

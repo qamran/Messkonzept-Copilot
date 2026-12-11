@@ -13,7 +13,12 @@ the approved records print):
   - "ohne Abgrenzungsmessung" gives `delimitation: false`; any other "Abgrenzungsmessung"
     gives `delimitation: true`;
   - a title that says neither leaves the condition unset (the synthetic MKC-37 scenarios'
-    rows stay as they are). The title decides, not the number of meters drawn.
+    rows stay as they are).
+  - Decision 328 (MKC-365.2, the ruling of 11.12.2026 on finding 2; amends decision 122 (2)):
+    a singular title with two or more `Erzeugung` meters (distinct labels) gives
+    `several_plants: true`; Berlin's record 5 prints the singular over two generation meters.
+    The plural and "names neither" stay as they were: a plural title with one meter is still
+    `true`, a title naming neither stays unset.
 - A concept without an own generation meter (2.x, "ohne Erzeugungsmessung") gets neither
   condition: its row is unchanged.
 """
@@ -99,8 +104,11 @@ def test_no_generation_meter_rows_are_unchanged() -> None:
     assert when(B22) == expected
 
 
-def test_the_title_decides_not_the_meters_drawn() -> None:
-    # One Erzeugung meter drawn, but the title says "Erzeugungsmessungen".
+def test_a_singular_title_over_two_generation_meters_is_several_plants() -> None:
+    # Decision 328 (amends 122 (2)): this test was `test_the_title_decides_not_the_meters_drawn`
+    # and pinned `several_plants: false` for the singular case below. Berlin's record 5 prints
+    # "Erzeugungsmessung" over two generation meters (Z2a, Z2b), so two meters now decide.
+    # One Erzeugung meter drawn, but the title says "Erzeugungsmessungen": the plural stays.
     plural = berlin_concept(
         901,
         "9.1",
@@ -120,7 +128,34 @@ def test_the_title_decides_not_the_meters_drawn() -> None:
 
     assert derived_alone(plural)["several_plants"] is True
     assert derived_alone(plural)["delimitation"] is False
-    assert derived_alone(singular)["several_plants"] is False
+    assert derived_alone(singular)["several_plants"] is True
+
+
+def test_a_singular_title_over_one_generation_meter_stays_one_plant() -> None:
+    one = berlin_concept(
+        903, "9.3", "Überschusseinspeisung mit Erzeugungsmessung und mit Speicher", 32,
+        metered=True,
+    )  # fmt: skip
+    assert derived_alone(one)["several_plants"] is False
+
+
+def test_a_repeated_generation_meter_is_one_meter() -> None:
+    # A stored body may hold an exact repeat of a meter (decision 309): one label, one meter.
+    one = berlin_concept(
+        904, "9.4", "Überschusseinspeisung mit Erzeugungsmessung und mit Speicher", 33,
+        metered=True,
+    )  # fmt: skip
+    meters = [*one.body.meters, one.body.meters[-1]]
+    repeated = one.model_copy(update={"body": one.body.model_copy(update={"meters": meters})})
+    assert derived_alone(repeated)["several_plants"] is False
+
+
+def test_two_generation_meters_under_a_title_naming_neither_stay_unset() -> None:
+    neither = several_concept(
+        905, "9.5", "Überschusseinspeisung mit Speicher", 34,
+        delimitation=False, codes=["9992000000133"],
+    )  # fmt: skip
+    assert "several_plants" not in derived_alone(neither)
 
 
 def test_a_title_naming_neither_leaves_the_conditions_unset() -> None:
