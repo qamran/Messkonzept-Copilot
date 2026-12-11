@@ -1,6 +1,6 @@
 # Security and privacy notes
 
-**Last updated:** 11.12.2026, 13:33
+**Last updated:** 11.12.2026, 19:25
 
 These notes cover the security, privacy and quality side of Messkonzept-Copilot, one section per review topic of the course brief (`AE.CAP_afa.md`, "Showcase your AI engineering knowledge"). Each section says what is built, where the evidence is, and what is still open. The design doc's section 10 ("Safeguards") and the decision log (section 18) hold the full detail.
 
