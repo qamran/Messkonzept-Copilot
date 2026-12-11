@@ -113,6 +113,8 @@ Added 27.11.2026 by MKC-168 (decision 61, plan `docs/superpowers/plans/271120261
 
 **MKC-667 (11.12.2026, lane V next):** the extraction contract: `extract_system.v2` states where each draft field comes from (decision 322), the harness writes `source.document` (decision 319), `ME Δt 15` is a meter type from the meter table only (decision 320), `extract_tables` says when to call it, and `e6_judge.v3` grades extraction against the contract with the concept's `meter_table` rows. Its sub-issue MKC-667.1 (#668) keeps drawing captions and label fragments out of the note rule (decision 308 (1) corrected). Then one live Berlin extraction in production.
 
+**MKC-365.1 (11.12.2026, lane E, #670):** the pre-eval for MKC-365's first production test Job: `eval/e6/candidates-confirm.yaml` (the production roles only, Luna and Sol), `evalJob.env` for plain per-Job settings such as `MKC_RUN_MAX_COST_EUR`, refusing secrets and database URLs (decision 325), and the runbook's step 4c (the catalogue, the rules and the corpus on the eval database) and the step 4b note.
+
 **Later waves:** MKC-27 (lane A2) joins once MKC-21 is merged. The waits above come from each ticket's "Depends on" line. Tickets outside these lanes (for example the evaluation tickets MKC-31 to MKC-35) get a lane from the coordinator when their dependencies are done; the coordinator never builds lane code itself.
 
 ## Roadmap by wave
