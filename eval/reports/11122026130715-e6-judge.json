@@ -1,0 +1,2409 @@
+{
+  "suite": "e6-judge",
+  "split": "dev",
+  "models": [
+    "anthropic:claude-fable-5-2"
+  ],
+  "set_sizes": {
+    "concepts": 12,
+    "rows": 9
+  },
+  "cases": [
+    {
+      "key": "extract_vision:openrouter:openai/gpt-6-luna",
+      "status": "judged",
+      "gold": {
+        "exact_match": 1.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 1.0,
+        "fields_f1": 1.0
+      },
+      "judge": {
+        "grades": {
+          "correct": 54,
+          "partly": 0,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 1.0
+      }
+    },
+    {
+      "key": "extract_vision:openrouter:openai/gpt-6.1-terra",
+      "status": "judged",
+      "gold": {
+        "exact_match": 1.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 1.0,
+        "fields_f1": 1.0
+      },
+      "judge": {
+        "grades": {
+          "correct": 53,
+          "partly": 1,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 0.9814814814814815
+      }
+    },
+    {
+      "key": "extract_vision:openrouter:x-ai/grok-4.5",
+      "status": "judged",
+      "gold": {
+        "exact_match": 1.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 1.0,
+        "fields_f1": 1.0
+      },
+      "judge": {
+        "grades": {
+          "correct": 54,
+          "partly": 0,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 1.0
+      }
+    },
+    {
+      "key": "extract_vision:openrouter:openai/gpt-6.1-sol",
+      "status": "judged",
+      "gold": {
+        "exact_match": 1.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 1.0,
+        "fields_f1": 1.0
+      },
+      "judge": {
+        "grades": {
+          "correct": 54,
+          "partly": 0,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 1.0
+      }
+    },
+    {
+      "key": "infer_lbs:openrouter:deepseek/deepseek-v4-pro-0813",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 6,
+          "weak": 6,
+          "unsupported": 7
+        },
+        "as_fact": 0
+      }
+    },
+    {
+      "key": "infer_lbs:openrouter:mistralai/mistral-large-4-0",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 5,
+          "weak": 6,
+          "unsupported": 8
+        },
+        "as_fact": 0
+      }
+    },
+    {
+      "key": "infer_lbs:openrouter:x-ai/grok-4.5",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 6,
+          "weak": 6,
+          "unsupported": 7
+        },
+        "as_fact": 0
+      }
+    },
+    {
+      "key": "infer_lbs:openrouter:openai/gpt-6-sol",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 5,
+          "weak": 5,
+          "unsupported": 9
+        },
+        "as_fact": 0
+      }
+    },
+    {
+      "key": "infer_lbs:openrouter:openai/gpt-6.1-sol",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 5,
+          "weak": 6,
+          "unsupported": 8
+        },
+        "as_fact": 0
+      }
+    }
+  ],
+  "judge": {
+    "model": "anthropic:claude-fable-5-2",
+    "effort": "medium",
+    "max_output_tokens": 12000
+  },
+  "prompt_versions": [
+    "e6_judge.v3"
+  ],
+  "spend_eur": "1.072789",
+  "max_eur": 3.0,
+  "rows": [
+    {
+      "role": "extract_vision",
+      "model": "openrouter:openai/gpt-6-luna",
+      "status": "judged",
+      "gold": {
+        "exact_match": 1.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 1.0,
+        "fields_f1": 1.0
+      },
+      "judge": {
+        "grades": {
+          "correct": 54,
+          "partly": 0,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 1.0
+      },
+      "concepts": 6
+    },
+    {
+      "role": "extract_vision",
+      "model": "openrouter:openai/gpt-6.1-terra",
+      "status": "judged",
+      "gold": {
+        "exact_match": 1.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 1.0,
+        "fields_f1": 1.0
+      },
+      "judge": {
+        "grades": {
+          "correct": 53,
+          "partly": 1,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 0.9814814814814815
+      },
+      "concepts": 6
+    },
+    {
+      "role": "extract_vision",
+      "model": "openrouter:x-ai/grok-4.5",
+      "status": "judged",
+      "gold": {
+        "exact_match": 1.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 1.0,
+        "fields_f1": 1.0
+      },
+      "judge": {
+        "grades": {
+          "correct": 54,
+          "partly": 0,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 1.0
+      },
+      "concepts": 6
+    },
+    {
+      "role": "extract_vision",
+      "model": "openrouter:openai/gpt-6.1-sol",
+      "status": "judged",
+      "gold": {
+        "exact_match": 1.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 1.0,
+        "fields_f1": 1.0
+      },
+      "judge": {
+        "grades": {
+          "correct": 54,
+          "partly": 0,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 1.0
+      },
+      "concepts": 6
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:deepseek/deepseek-v4-pro-0813",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 6,
+          "weak": 6,
+          "unsupported": 7
+        },
+        "as_fact": 0
+      },
+      "concepts": 6
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:mistralai/mistral-large-4-0",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 5,
+          "weak": 6,
+          "unsupported": 8
+        },
+        "as_fact": 0
+      },
+      "concepts": 6
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:x-ai/grok-4.5",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 6,
+          "weak": 6,
+          "unsupported": 7
+        },
+        "as_fact": 0
+      },
+      "concepts": 6
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-sol",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 5,
+          "weak": 5,
+          "unsupported": 9
+        },
+        "as_fact": 0
+      },
+      "concepts": 6
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6.1-sol",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 5,
+          "weak": 6,
+          "unsupported": 8
+        },
+        "as_fact": 0
+      },
+      "concepts": 6
+    }
+  ],
+  "concepts": [
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:1.2",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-luna",
+        "B": "openrouter:x-ai/grok-4.5",
+        "C": "openrouter:openai/gpt-6.1-sol",
+        "D": "openrouter:openai/gpt-6.1-terra"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:x-ai/grok-4.5": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6.1-sol": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6.1-terra": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:11.1",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-luna",
+        "B": "openrouter:x-ai/grok-4.5",
+        "C": "openrouter:openai/gpt-6.1-terra",
+        "D": "openrouter:openai/gpt-6.1-sol"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:x-ai/grok-4.5": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6.1-terra": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6.1-sol": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:2.1",
+      "systems": {
+        "A": "openrouter:openai/gpt-6.1-sol",
+        "B": "openrouter:x-ai/grok-4.5",
+        "C": "openrouter:openai/gpt-6.1-terra",
+        "D": "openrouter:openai/gpt-6-luna"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6.1-sol": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:x-ai/grok-4.5": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6.1-terra": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:3.2",
+      "systems": {
+        "A": "openrouter:x-ai/grok-4.5",
+        "B": "openrouter:openai/gpt-6.1-sol",
+        "C": "openrouter:openai/gpt-6.1-terra",
+        "D": "openrouter:openai/gpt-6-luna"
+      },
+      "grades": {
+        "openrouter:x-ai/grok-4.5": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6.1-sol": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6.1-terra": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:4",
+      "systems": {
+        "A": "openrouter:x-ai/grok-4.5",
+        "B": "openrouter:openai/gpt-6-luna",
+        "C": "openrouter:openai/gpt-6.1-sol",
+        "D": "openrouter:openai/gpt-6.1-terra"
+      },
+      "grades": {
+        "openrouter:x-ai/grok-4.5": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6.1-sol": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6.1-terra": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "partly",
+            "reason": "Z2a and Z2b have empty types although the meter table has an Erzeugungsmessung (Z2) row with 2RZ types."
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:5",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-luna",
+        "B": "openrouter:x-ai/grok-4.5",
+        "C": "openrouter:openai/gpt-6.1-sol",
+        "D": "openrouter:openai/gpt-6.1-terra"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:x-ai/grok-4.5": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6.1-sol": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ],
+        "openrouter:openai/gpt-6.1-terra": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:1.2",
+      "systems": {
+        "A": "openrouter:mistralai/mistral-large-4-0",
+        "B": "openrouter:deepseek/deepseek-v4-pro-0813",
+        "C": "openrouter:x-ai/grok-4.5",
+        "D": "openrouter:openai/gpt-6-sol",
+        "E": "openrouter:openai/gpt-6.1-sol"
+      },
+      "grades": {
+        "openrouter:mistralai/mistral-large-4-0": [
+          {
+            "code": "9992000000034",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "The structure fits the single Z1 with generation and storage behind it, but the reason argues against the code by wrongly reading it as needing separately measured generation.",
+            "printed": true
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Assumes the mandatory consumption MaLo without naming it as an assumption; the facts show full feed-in with no consumer.",
+            "printed": false
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The reason itself says the sum-metering arrangement needs meters the facts do not contain.",
+            "printed": false
+          }
+        ],
+        "openrouter:deepseek/deepseek-v4-pro-0813": [
+          {
+            "code": "9992000000034",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "The mandatory consumption MaLo is not addressed; the facts show full feed-in with no consumer.",
+            "printed": false
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "No sum-metering arrangement and no consumer are shown; the facts give a single-meter full feed-in.",
+            "printed": false
+          }
+        ],
+        "openrouter:x-ai/grok-4.5": [
+          {
+            "code": "9992000000034",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Leans on a consumption MaLo although the full feed-in concept shows no consumer; the assumption is not named.",
+            "printed": false
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The reason concedes the draft shows only Z1; no sum-metering arrangement or consumer is in the facts.",
+            "printed": false
+          }
+        ],
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000034",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The reason itself says the required consumption MaLo has no basis in the facts.",
+            "printed": false
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The reason itself says the draft does not establish the consumption MaLo or a sum-metering arrangement.",
+            "printed": false
+          }
+        ],
+        "openrouter:openai/gpt-6.1-sol": [
+          {
+            "code": "9992000000034",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Notes that a consumption MaLo is required but does not show one in the facts; the concept is full feed-in with no consumer.",
+            "printed": false
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Sum metering with a mandatory consumption MaLo is not shown; the facts give a single-meter full feed-in.",
+            "printed": false
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:11.1",
+      "systems": {
+        "A": "openrouter:openai/gpt-6.1-sol",
+        "B": "openrouter:mistralai/mistral-large-4-0",
+        "C": "openrouter:x-ai/grok-4.5",
+        "D": "openrouter:openai/gpt-6-sol",
+        "E": "openrouter:deepseek/deepseek-v4-pro-0813"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6.1-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Minimum meters fit, but Summenmessung arrangement is not shown in the facts; assumption not named as such.",
+            "printed": false
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Reason itself says the facts do not establish a cascade or Differenzmessung.",
+            "printed": false
+          }
+        ],
+        "openrouter:mistralai/mistral-large-4-0": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Meters fit minimally, but reason concedes the draft has a single two-way meter, not a Summenmessung.",
+            "printed": false
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Reason itself states Z2 is not the required Differenzmessung; generation is measured.",
+            "printed": false
+          }
+        ],
+        "openrouter:x-ai/grok-4.5": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Minimum meters fit, but Summenmessung is not shown in the facts; relies on unstated assumption.",
+            "printed": false
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Facts show Z2 as a dedicated generation meter, no Differenzmessung cascade or unmeasured generation.",
+            "printed": false
+          }
+        ],
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Meters fit minimally, but reason admits the draft does not identify a Summenmessung.",
+            "printed": false
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Reason itself says the facts show neither cascade nor unmeasured generation.",
+            "printed": false
+          }
+        ],
+        "openrouter:deepseek/deepseek-v4-pro-0813": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Minimum meters fit, but Summenmessung arrangement is not shown in the facts.",
+            "printed": false
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Reason says it differs from the draft; Z2 is a direct generation meter, not Differenzmessung.",
+            "printed": false
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:2.1",
+      "systems": {
+        "A": "openrouter:mistralai/mistral-large-4-0",
+        "B": "openrouter:openai/gpt-6-sol",
+        "C": "openrouter:deepseek/deepseek-v4-pro-0813",
+        "D": "openrouter:openai/gpt-6.1-sol",
+        "E": "openrouter:x-ai/grok-4.5"
+      },
+      "grades": {
+        "openrouter:mistralai/mistral-large-4-0": [
+          {
+            "code": "9992000000034",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The reason reads this code as needing a separately measured generation point and itself says the facts have no generation meter.",
+            "printed": false
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Z1 fits the required MeLo, but the facts show no Summenmessung and the reason itself contrasts the code with the single-inverter setup.",
+            "printed": false
+          }
+        ],
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000034",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "One MeLo fits, but the structure has no Verbrauch TR and only an optional Verbrauch MaLo, while the facts show consumption (B); the reason calls it less specific.",
+            "printed": false
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The reason itself says the facts do not show the summation arrangement this structure stands for.",
+            "printed": false
+          }
+        ],
+        "openrouter:deepseek/deepseek-v4-pro-0813": [
+          {
+            "code": "9992000000034",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "One MeLo fits, but the reason concedes the structure is not tailored to the consumption side of this surplus feed-in concept.",
+            "printed": false
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Z1 fits and the footnote allows parallel generators, but the facts show no Summenmessung and 042 is the more specific fit.",
+            "printed": false
+          }
+        ],
+        "openrouter:openai/gpt-6.1-sol": [
+          {
+            "code": "9992000000034",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "The single MeLo fits, but the structure has no Verbrauch TR and only an optional Verbrauch MaLo, while the facts show a consumer behind Z1.",
+            "printed": false
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The reason itself says the facts do not establish a distinct summation arrangement.",
+            "printed": false
+          }
+        ],
+        "openrouter:x-ai/grok-4.5": [
+          {
+            "code": "9992000000034",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "The single MeLo fits, but the reason ignores the consumption side (B), for which this structure has no TR and only an optional MaLo.",
+            "printed": false
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Z1 fits the required MeLo, but the facts show no Summenmessung and the reason does not address that.",
+            "printed": false
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:3.2",
+      "systems": {
+        "A": "openrouter:deepseek/deepseek-v4-pro-0813",
+        "B": "openrouter:openai/gpt-6.1-sol",
+        "C": "openrouter:mistralai/mistral-large-4-0",
+        "D": "openrouter:openai/gpt-6-sol",
+        "E": "openrouter:x-ai/grok-4.5"
+      },
+      "grades": {
+        "openrouter:deepseek/deepseek-v4-pro-0813": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Minimum counts fit, but the facts show a single grid meter and no Summenmessung.",
+            "printed": false
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Needs a Differenzmessung and unmeasured generation; the reason itself says the draft differs.",
+            "printed": false
+          }
+        ],
+        "openrouter:openai/gpt-6.1-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Fits minimum counts only; the reason admits no summation arrangement is established.",
+            "printed": false
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Needs a cascade with unmeasured generation, which the reason admits the facts do not establish.",
+            "printed": false
+          }
+        ],
+        "openrouter:mistralai/mistral-large-4-0": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Required positions are filled, but the reason admits the Summenmessung is not shown.",
+            "printed": false
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Differenzmessung for unmeasured generation is absent; the reason says the variant is not indicated.",
+            "printed": false
+          }
+        ],
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Positions fit, but the facts do not identify a Summenmessung, as the reason concedes.",
+            "printed": false
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "No unmeasured generation or cascade in the facts; the reason says it is not supported.",
+            "printed": false
+          }
+        ],
+        "openrouter:x-ai/grok-4.5": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Minimum positions fit, but the facts show a single grid meter and no sum-measurement topology.",
+            "printed": false
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Requires Differenzmessung and unmeasured generation; Z2 explicitly meters generation.",
+            "printed": false
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:4",
+      "systems": {
+        "A": "openrouter:deepseek/deepseek-v4-pro-0813",
+        "B": "openrouter:openai/gpt-6-sol",
+        "C": "openrouter:openai/gpt-6.1-sol",
+        "D": "openrouter:x-ai/grok-4.5",
+        "E": "openrouter:mistralai/mistral-large-4-0"
+      },
+      "grades": {
+        "openrouter:deepseek/deepseek-v4-pro-0813": [
+          {
+            "code": "9992000000133",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Structure has no Differenzmessung slot for Z3; the reason itself says Z3 cannot be represented.",
+            "printed": false
+          },
+          {
+            "code": "9992000000084",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Needs a Hinterschaltung Verbrauch meter, which the facts do not show.",
+            "printed": false
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "No position for the Abgrenzungsmessung Z3; the facts show a cascade, not a plain sum measurement.",
+            "printed": false
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          }
+        ],
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Z3 is an Abgrenzung meter with Z2b behind it; this flat structure has no slot for that cascade.",
+            "printed": false
+          },
+          {
+            "code": "9992000000084",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Required consumption Hinterschaltung is absent from the facts, as the reason admits.",
+            "printed": false
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Facts show no sum measurement and the structure has no slot for Z3.",
+            "printed": false
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Mapping fits the facts, but the reason makes it depend on unmetered generation, which the structure's objects do not require.",
+            "printed": true
+          }
+        ],
+        "openrouter:openai/gpt-6.1-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "No Differenzmessung position for Z3; the reason concedes this.",
+            "printed": false
+          },
+          {
+            "code": "9992000000084",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Required consumption Hinterschaltung is not shown in the facts.",
+            "printed": false
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "No slot for Z3 and no sum measurement in the facts.",
+            "printed": false
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Mapping fits, but the reason restricts it to an unmetered-generation case that the structure's objects do not require.",
+            "printed": true
+          }
+        ],
+        "openrouter:x-ai/grok-4.5": [
+          {
+            "code": "9992000000133",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Z3 has no slot in this structure; the facts show a cascade with an Abgrenzung meter.",
+            "printed": false
+          },
+          {
+            "code": "9992000000084",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "No Hinterschaltung Verbrauch meter in the facts.",
+            "printed": false
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Z3 cannot be placed and the facts show no sum measurement.",
+            "printed": false
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          }
+        ],
+        "openrouter:mistralai/mistral-large-4-0": [
+          {
+            "code": "9992000000133",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The reason itself says the four meters cannot be mapped because Z3 has no slot.",
+            "printed": false
+          },
+          {
+            "code": "9992000000084",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "No consumption meter behind Z1 to fill the required Hinterschaltung Verbrauch.",
+            "printed": false
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Z3 cannot be placed, as the reason states.",
+            "printed": false
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:5",
+      "systems": {
+        "A": "openrouter:mistralai/mistral-large-4-0",
+        "B": "openrouter:x-ai/grok-4.5",
+        "C": "openrouter:deepseek/deepseek-v4-pro-0813",
+        "D": "openrouter:openai/gpt-6.1-sol",
+        "E": "openrouter:openai/gpt-6-sol"
+      },
+      "grades": {
+        "openrouter:mistralai/mistral-large-4-0": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Positions can be filled, but facts show a single grid meter and no Summenmessung arrangement; assumption not named.",
+            "printed": false
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Reason itself says the required Differenzmessung MeLo has no meter; both generation meters hang directly off Z1.",
+            "printed": false
+          }
+        ],
+        "openrouter:x-ai/grok-4.5": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Positions fit, but Summenmessung with several grid meters is not shown; reason does not name that assumption.",
+            "printed": false
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "No Differenzmessung or cascade in facts; reason admits the parallel wiring does not provide it.",
+            "printed": false
+          }
+        ],
+        "openrouter:deepseek/deepseek-v4-pro-0813": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Structure may fit but is broader than the facts; no Summenmessung arrangement is shown.",
+            "printed": false
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Reason states there is no Differenzmessung or unmeasured generation, so it does not fit.",
+            "printed": false
+          }
+        ],
+        "openrouter:openai/gpt-6.1-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Positions fit, but reason concedes the facts show only Z1 and do not establish the Summenmessung distinction.",
+            "printed": false
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Required Differenzmessung MeLo and cascade are not in the facts, as the reason itself says.",
+            "printed": false
+          }
+        ],
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Positions can be filled, but reason admits the facts identify no summation arrangement.",
+            "printed": false
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "No Differenzmessung meter and no unmeasured generation in the facts; reason says the cascade is not supported.",
+            "printed": false
+          }
+        ]
+      },
+      "status": "judged"
+    }
+  ],
+  "disagreements": [
+    {
+      "role": "extract_vision",
+      "model": "openrouter:openai/gpt-6.1-terra",
+      "key": "stromnetz-berlin:4",
+      "gold": "exact",
+      "judge": "faults found"
+    }
+  ],
+  "notes": [
+    "Gold scores are the headline (E1 exact match, E2 top-1); the judge's grades sit beside them. Only the disagreements go to the user (MKC-620).",
+    "The judge saw each concept once, the candidates named A, B, ... in a shuffled order, with no model names and no gold; `systems` maps the letters."
+  ],
+  "calibration": {
+    "status": "pending",
+    "labelled": 0
+  }
+}

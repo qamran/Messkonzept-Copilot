@@ -1,0 +1,72 @@
+# E6 model bake-off (MKC-365, coordinator's go 11.12.2026): stronger candidates per role
+# against production's models (extract_vision GPT-6 Luna, infer_lbs GPT-6 Sol). Same split
+# and keys as candidates-confirm.yaml. Prices: OpenRouter GET /api/v1/models/user (the key's
+# allow-list), read 11.12.2026 12:30 UTC, USD per 1M tokens. The highest endpoint price of
+# GET /api/v1/models/<id>/endpoints (same time) is higher for some ids (noted per entry);
+# the cap uses the list price. Order per role: cheapest first, so a cap cut hits the dearest.
+
+split: dev
+keys:
+- stromnetz-berlin:1.2
+- stromnetz-berlin:2.1
+- stromnetz-berlin:3.2
+- stromnetz-berlin:4
+- stromnetz-berlin:5
+- stromnetz-berlin:11.1
+roles:
+  extract_vision:
+  - provider: openrouter
+    model: openai/gpt-6-luna
+    price:
+      input: 0.1
+      output: 0.5
+      source: OpenRouter /api/v1/models/user 11.12.2026 (highest endpoint 0.2/1.0)
+  - provider: openrouter
+    model: openai/gpt-6.1-terra
+    price:
+      input: 1.0
+      output: 5.0
+      source: OpenRouter /api/v1/models/user 11.12.2026 (highest endpoint 2/10)
+  - provider: openrouter
+    model: x-ai/grok-4.5
+    price:
+      input: 2.0
+      output: 6.0
+      source: OpenRouter /api/v1/models/user 11.12.2026 (highest endpoint 4/12)
+  - provider: openrouter
+    model: openai/gpt-6.1-sol
+    price:
+      input: 2.0
+      output: 10.0
+      source: OpenRouter /api/v1/models/user 11.12.2026 (highest endpoint 12/60)
+  infer_lbs:
+  - provider: openrouter
+    model: deepseek/deepseek-v4-pro-0813
+    price:
+      input: 0.54912
+      output: 1.64736
+      source: OpenRouter /api/v1/models/user 11.12.2026 (highest endpoint 1.98/5.94)
+  - provider: openrouter
+    model: mistralai/mistral-large-4-0
+    price:
+      input: 0.7
+      output: 2.1
+      source: OpenRouter /api/v1/models/user 11.12.2026 (one endpoint)
+  - provider: openrouter
+    model: x-ai/grok-4.5
+    price:
+      input: 2.0
+      output: 6.0
+      source: OpenRouter /api/v1/models/user 11.12.2026 (highest endpoint 4/12)
+  - provider: openrouter
+    model: openai/gpt-6-sol
+    price:
+      input: 2.0
+      output: 10.0
+      source: OpenRouter /api/v1/models/user 11.12.2026 (highest endpoint 4/20)
+  - provider: openrouter
+    model: openai/gpt-6.1-sol
+    price:
+      input: 2.0
+      output: 10.0
+      source: OpenRouter /api/v1/models/user 11.12.2026 (highest endpoint 12/60)
