@@ -45,6 +45,9 @@ Static text checks only (the docs job runs this with bare python3, without Helm)
   other than the main one (`--main-secret`, default mkc-secrets), the main Secret read key by
   key, /tmp mounted, `--out /tmp/reports`; production's URL only as MKC_GOLD_SOURCE_URL in
   the seed run.
+- Per-Job settings (MKC-365.1, decision 325): `evalJob.env` defaults to `{}` and the template
+  `fail`s on a secret or database name in it; a rendered Job sets no database URL, no
+  `*_API_KEY`, no `*_SECRET_KEY` and no `MKC_STORAGE_*` as a plain value.
 
 Usage: python scripts/check_helm.py  (exit code 0 = ok, 1 = problems)
        python scripts/check_helm.py --rendered-eval FILE [--seed] [--main-secret NAME]
@@ -183,6 +186,9 @@ EVAL_JOB = {
     r"\{\{-?\s*if\s+eq\s+\$db\s+\$main\s*\}\}\s*\n\{\{-?\s*fail\b": (
         "fail when the eval database's Secret is the main one"
     ),
+    r"\{\{-?\s*fail\s+\(printf\s+\"evalJob\.env\.": (
+        "fail on a secret or database name in evalJob.env (decision 325)"
+    ),
 }
 EVAL_JOB_FORBIDDEN = {
     r"helm\.sh/hook": "not be a Helm hook (a deploy must never start an eval)",
@@ -237,6 +243,8 @@ def _values_problems(rel: str, text: str) -> list[str]:
     for key in ("evalDatabase", "evalJob"):  # MKC-626
         if not re.search(r"^  enabled:\s*false\s*$", _block(text, key), re.MULTILINE):
             found.append(f"{rel}: {key}.enabled must default to false (never on in a release)")
+    if not re.search(r"^  env:\s*\{\}\s*$", _block(text, "evalJob"), re.MULTILINE):
+        found.append(f"{rel}: evalJob.env must default to {{}} (set per Job, decision 325)")
     return found
 
 
@@ -350,6 +358,15 @@ SECRET_ENV = re.compile(
     r"\s*name:\s*['\"]?([^'\"\s]+)['\"]?\s*\n\s*key:\s*['\"]?([^'\"\s]+)", re.MULTILINE)
 
 
+PLAIN_ENV = re.compile(r"^\s*- name:\s*['\"]?([^'\"\s]+)['\"]?\s*\n\s*value:", re.MULTILINE)
+
+
+def _secret_or_url(env: str) -> bool:
+    """MKC-365.1 (decision 325): a name evalJob.env may never set as a plain value."""
+    return (env in ("DATABASE_URL", "MKC_DATABASE_URL", "MKC_GOLD_SOURCE_URL")
+            or env.endswith(("_API_KEY", "_SECRET_KEY")) or env.startswith("MKC_STORAGE_"))
+
+
 def eval_render_problems(text: str, *, seed: bool = False, main: str = "mkc-secrets") -> list[str]:
     """MKC-626: a Job rendered from templates/eval-job.yaml by Helm."""
     rel = "rendered eval Job"
@@ -368,6 +385,10 @@ def eval_render_problems(text: str, *, seed: bool = False, main: str = "mkc-secr
                          "only the seed run may, as MKC_GOLD_SOURCE_URL")
     if not any(secret == main for _, secret, _ in refs):
         found.append(f"{rel}: must read the provider keys from {main}, key by key")
+    for env in PLAIN_ENV.findall(text):
+        if _secret_or_url(env):
+            found.append(f"{rel}: {env} is set as a plain value; a secret or database URL "
+                         "comes only from a secretKeyRef (decision 325)")
     if re.search(r"\bsecretRef:", text):
         found.append(f"{rel}: must not load a whole Secret (envFrom secretRef)")
     if not re.search(r"^\s*mountPath:\s*/tmp\s*$", text, re.MULTILINE):

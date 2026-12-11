@@ -108,7 +108,8 @@ def _helm(*args: str) -> subprocess.CompletedProcess[str]:
 
 
 def _env_names(rendered: str) -> list[str]:
-    body = rendered.split("        - name: eval\n", 1)[1]
+    body = rendered.split("        - name: eval\n", 1)[1].split("\n          resources:", 1)[0]
+    body = body.split("\n          env:\n", 1)[1]
     return [line.split("- name:", 1)[1].strip() for line in body.splitlines()
             if line.startswith(f"{E}- name:")]  # fmt: skip
 
