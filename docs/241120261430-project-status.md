@@ -1,6 +1,6 @@
 # Project status: Messkonzept-Copilot
 
-**Last updated:** 11.12.2026, 20:15
+**Last updated:** 11.12.2026, 21:25
 
 This is the living status document. It is updated whenever a decision is made or work is completed. Older brainstorming material lives in `brainstorming internal/` (gitignored and frozen).
 
@@ -242,7 +242,7 @@ This is the living status document. It is updated whenever a decision is made or
 | README (intro + links for both repos) | `README.md` |
 | Official brief | `AE.CAP_afa.md` |
 
-## Decisions so far (summary; the full log of decision numbers 1–341, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257, 272, 276–278, 311–318 and 323 not used, is in design doc section 18)
+## Decisions so far (summary; the full log of decision numbers 1–342, 67, 70, 73, 113, 117, 120, 130, 166, 167, 168, 170, 177, 178, 187, 202, 203, 206, 215, 227, 239, 241, 242, 257, 272, 276–278, 311–318 and 323 not used, is in design doc section 18)
 
 - **Idea:** Messkonzept-Copilot. It extracts operator Messkonzept PDFs into structured, LBS-keyed records with human approval, and gives household site advice with citations.
 - **Primary user:** MSB, VNB and energy-IT staff working across grid areas; installers are secondary; plus a public read-only demo.
@@ -451,7 +451,8 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
 | 325 | the coordinator, the eval Job's per-Job settings (MKC-365.1) | after 16 |
 | 326–329 | lane E, E3 facts from the scenario text and three product fixes (MKC-365.2) | after 16 |
 | 330–341 | the coordinator, the final evals: the armed gate, the E8 bands, the agent-made gold, the exec route, E5 scripted, the eight-source corpus, quality-first model choice, the RAG floor 0.4, the reranker on, the bake-off roles (339: Fable for the user, the user), E4's real item tools (340), the E4 re-run and the spread over repeats (341) (MKC-365) | after 16 |
-| 342– | later tickets: the coordinator assigns a block when a ticket starts | after 16 |
+| 342 | the coordinator, the showcase statuses after the final evals, E5 stays Partial, the EEG load in production (MKC-675) | after 16 |
+| 343– | later tickets: the coordinator assigns a block when a ticket starts | after 16 |
 
 ## Open items
 
@@ -468,7 +469,7 @@ Parallel lanes write the design doc's decision log at the same time, so each lan
   - [x] Oracle VM with k3s (25.11.2026, decision 44)
 - [x] Research: BDEW Codeliste der Lokationsbündelstrukturen (version, format, licence) (26.11.2026, `docs/261120261404-codeliste-research.md`, decision 50)
 - [x] Spike: the Jev call path via OpenRouter (start of Phase 7) (27.11.2026, MKC-46: works, ADR 004 amendment)
-- [ ] Load the six EEG sources into production's corpus, or record that they are there: MKC-365 loaded the eight law sources into the eval database only, and no production load of them is recorded (runbook, "Broader RAG corpus (MKC-57)")
+- [x] The six EEG sources in production's corpus (11.12.2026, 34 chunks, decision 342; before, production held only `enwg-14a` and `msbg`)
 
 ## Evidence from spikes (24.11.2026)
 
