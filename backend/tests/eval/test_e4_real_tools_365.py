@@ -70,8 +70,8 @@ def bench(engine: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> di
 
     monkeypatch.setattr("mkc.cli.make_documents", make_documents)
     monkeypatch.setattr("mkc.cli.make_client", make_client)
-    items = [{"concept_key": "3.2", "document_hash": digest,
-              "task": {"operator": "stromnetz-berlin", "concept_key": "3.2", "page": 1}}]  # fmt: skip
+    task = {"operator": "stromnetz-berlin", "concept_key": "3.2", "page": 1}
+    items = [{"concept_key": "3.2", "document_hash": digest, "task": task}]
     items_path = tmp_path / "items.yaml"
     items_path.write_text(yaml.safe_dump(items), encoding="utf-8")
     faults = tmp_path / "faults.yaml"

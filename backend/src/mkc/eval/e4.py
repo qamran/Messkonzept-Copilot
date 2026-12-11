@@ -57,6 +57,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from mkc.db.models import Approval, Draft, Item, Run, RunLog
 from mkc.eval import e4_langgraph
 from mkc.eval.report import report_files, write_files
+from mkc.extraction.operations import DocumentOps
 from mkc.harness.baseline import RunMemory
 from mkc.harness.faults import FaultInjector, FaultPlan, InjectedKill
 from mkc.harness.limits import Limits
@@ -176,6 +177,7 @@ def run_e4(
     notes: Sequence[str] = (),
     max_eur: float | None = None,
     langgraph: bool = False,
+    documents: DocumentOps | None = None,
 ) -> dict[str, Any]:
     """Run every plan in `full` and `baseline` (and, with `langgraph`, in the LangGraph arm)
     and return the report (plain JSON values).
@@ -190,7 +192,11 @@ def run_e4(
     `not_run`, and without both no-fault arms the overhead is None. An arm that fails with an
     `Exception` other than `InjectedKill` is named in `failed`; no arm starts after it.
     With `langgraph` and no LangGraph installed, `LangGraphMissing` is raised before any
-    run."""
+    run.
+
+    `documents` gives the harness arms the real item tools for each item's document, read
+    from the blob store by its hash (decision 340); None: the CLI's `make_documents` on the
+    settings, the store `mkc run` uses."""
     if NO_FAULTS not in plans:
         raise ValueError(f"E4 needs the plan {NO_FAULTS!r}: the overhead is measured on it")
     if not items:
@@ -200,6 +206,8 @@ def run_e4(
     if langgraph:
         e4_langgraph.require_langgraph()  # before any run
     loops = [m.value for m in HarnessMode] + ([LANGGRAPH] if langgraph else [])
+    if documents is None:
+        documents = _settings_documents(sessions)
     tracer, meter = Tracer(sessions), _Meter()
     arms: dict[str, dict[str, dict[str, Any]]] = {}
     not_run: list[str] = []
@@ -212,7 +220,8 @@ def run_e4(
                 not_run.append(key)
                 continue
             try:
-                arm = _run_arm(sessions, make_client, items, plan, loop, limits, tracer, meter)
+                arm = _run_arm(sessions, make_client, items, plan, loop, limits, tracer, meter,
+                               documents)  # fmt: skip
             except _ArmFailed as failure:  # an InjectedKill never gets here: _run_arm handles it
                 error, cost = failure.error, _spent(sessions, failure.run_id)
                 failed.append({"arm": key, "error": f"{type(error).__name__}: {error}",
@@ -385,6 +394,7 @@ def _run_arm(
     limits: Limits,
     tracer: Tracer,
     meter: _Meter,
+    documents: DocumentOps | None = None,
 ) -> dict[str, Any]:
     owner = f"e4-{os.getpid()}"
     mode = HarnessMode.FULL if loop == LANGGRAPH else HarnessMode(loop)
@@ -393,7 +403,8 @@ def _run_arm(
         run_id = _create_run(sessions, mode, items, owner, MAX_PROCESSES * limits.max_wall_s + 600)
     except Exception as error:
         raise _ArmFailed(None, error) from error
-    execute = _graph_executor(tracer) if loop == LANGGRAPH else _harness_executor(tracer)
+    execute = (_graph_executor(tracer) if loop == LANGGRAPH
+               else _harness_executor(tracer, documents))  # fmt: skip
     try:
         return _process_arm(sessions, make_client, items, plan, mode, limits, tracer, meter,
                             client, run_id, owner, execute)  # fmt: skip
@@ -466,14 +477,23 @@ _Execute = Callable[
 """One process of an arm: runs the run, returns the baseline's memory (else None)."""
 
 
-def _harness_executor(tracer: Tracer) -> _Execute:
+def _settings_documents(sessions: sessionmaker[Session]) -> DocumentOps:
+    """The document operations `mkc run` uses: Storage when configured, else the local cache
+    (decision 340). Imported here: `mkc.cli` imports this module inside its command."""
+    from mkc import cli
+    from mkc.config import get_settings
+
+    return cli.make_documents(get_settings(), sessions)
+
+
+def _harness_executor(tracer: Tracer, documents: DocumentOps | None = None) -> _Execute:
     def execute(
         run_id: int, session: Session, sessions: sessionmaker[Session], client: ModelClient,
         limits: Limits, faults: FaultInjector,
     ) -> RunMemory | None:  # fmt: skip
         return execute_run(run_id, session=session, sessions=sessions, client=client,
                            limits=limits, tool_tracers=(tracer.span_tool,),
-                           faults=faults).memory  # fmt: skip
+                           faults=faults, documents=documents).memory  # fmt: skip
 
     return execute
 
