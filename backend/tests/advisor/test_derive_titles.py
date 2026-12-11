@@ -1,5 +1,7 @@
-"""MKC-317.1 (coordinator ruling 1, decision 122): the title decides, read as printed but with
-the PDF's hyphenation and whitespace normalised before matching.
+"""MKC-317.1 (coordinator ruling 1, decision 122): the title is read as printed but with the
+PDF's hyphenation and whitespace normalised before matching. Amended by decision 328
+(MKC-365.2): a singular title over two or more generation meters is several plants, so the
+title no longer decides alone.
 
 A record's title comes from the PDF: a word split at the line end keeps its hyphen and a
 space ("Erzeugungsmessun- gen"), and line breaks or double spaces stay in the text. A German
