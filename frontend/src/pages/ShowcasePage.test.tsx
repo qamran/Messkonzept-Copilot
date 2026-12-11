@@ -416,7 +416,7 @@ describe('ShowcasePage: criterion tags', () => {
     const card = cards().find((c) => within(c).queryByRole('heading', { name: 'CI eval gate' })) as HTMLElement
     const tag = within(card).getByRole('link', { name: 'Evals for core AI functionality' })
     expect(tag).toHaveAttribute('href', '/about?tab=criteria#criterion-6')
-    expect(tag).toHaveAttribute('title', 'Criterion 6 · 13 % · Partial')
+    expect(tag).toHaveAttribute('title', 'Criterion 6 · 13 % · Done')
   })
 
   it("opens the criteria tab at the tag's row", async () => {
