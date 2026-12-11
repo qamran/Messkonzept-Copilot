@@ -32,7 +32,7 @@ from pydantic import (
 )
 from sqlalchemy.orm import Session, sessionmaker
 
-from mkc.extraction.draft import MesskonzeptDraft
+from mkc.extraction.draft import ExtractedDraft
 from mkc.extraction.operations import DocumentOps
 from mkc.harness.baseline import RunMemory, make_memory_enqueue, make_memory_save_draft
 from mkc.harness.commit import commit_record
@@ -99,7 +99,9 @@ class DraftArgs(_Args):
 
 
 class SaveDraftArgs(_Args):
-    draft: MesskonzeptDraft = Field(description="the whole concept; keys come from the harness")
+    draft: ExtractedDraft = Field(
+        description="the whole concept; keys and source.document come from the harness"
+    )
 
 
 class OperatorArgs(_Args):
@@ -144,7 +146,9 @@ ITEM_TOOLS: tuple[Tool, ...] = (
     Tool("extract_text", "Title, applications, footnotes, stated LBS codes and, where the"
          " operator prints them, the formulas of one concept region.", TextArgs,
          _placeholder("MKC-22"), side_effect=False, deterministic=True, cacheable=True),
-    Tool("extract_tables", "Rows of the document's meter-tech or LBS table.", TablesArgs,
+    Tool("extract_tables", "Rows of the document's meter-tech or LBS table. Call it with"
+         " meter_tech to fill `meters[].types`; use only the rows that name this concept.",
+         TablesArgs,
          _placeholder("MKC-22"), side_effect=False, deterministic=True, cacheable=True),
     Tool("render_region", "Render a page region as an image (DPI capped).", RenderArgs,
          _placeholder("MKC-23"), side_effect=False, deterministic=True, cacheable=True),

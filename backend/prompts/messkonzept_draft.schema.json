@@ -194,7 +194,7 @@
       "additionalProperties": false,
       "properties": {
         "document": {
-          "description": "the document hash",
+          "description": "the document hash; set by the harness, never by the model",
           "minLength": 1,
           "title": "Document",
           "type": "string"

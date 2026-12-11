@@ -25,6 +25,7 @@ SYSTEM = "System"
 INSTRUCTION = "Instruction"
 TASK = "Task"
 RULES = "Rules"
+FIELDS = "Fields"
 
 
 @dataclass(frozen=True)
@@ -113,20 +114,25 @@ def _code(
     parts: Sequence[tuple[str, str, bool]],
     roles: Sequence[Role],
     joiner: str = "",
+    version: str | None = None,
 ) -> PromptDefault:
-    """A prompt held in Python constants: (part name, constant, editable) in sent order."""
+    """A prompt held in Python constants: (part name, constant, editable) in sent order.
+    `version` names the module's constant that holds the file default's version; without
+    one it is `<id>.v1`."""
 
     def load() -> ResolvedPrompt:
         built = tuple(PromptPart(name, _attr(module, attr), on) for name, attr, on in parts)
         source = "backend/src/" + module.replace(".", "/") + ".py"
-        return ResolvedPrompt(prompt_id, f"{prompt_id}.v1", built, source, joiner=joiner)
+        found = _attr(module, version) if version is not None else f"{prompt_id}.v1"
+        return ResolvedPrompt(prompt_id, found, built, source, joiner=joiner)
 
     return PromptDefault(prompt_id, tuple(roles), load)
 
 
 CATALOG: tuple[PromptDefault, ...] = (
     _code("extract_system", "mkc.harness.prompts",
-          [(TASK, "SYSTEM_TASK", True), (RULES, "SYSTEM_RULES", False)], ["extract_vision"]),
+          [(TASK, "SYSTEM_TASK", True), (RULES, "SYSTEM_RULES", False),
+           (FIELDS, "SYSTEM_FIELDS", False)], ["extract_vision"], version="PROMPT_VERSION"),
     _file("read_diagram", "mkc.extraction.diagram", "PROMPT_VERSION", ["extract_vision"]),
     _code("vision_check", "mkc.extraction.vision_check",
           [(SYSTEM, "SYSTEM", False), (TASK, "TASK", True), ("Schema", "SCHEMA", False)],

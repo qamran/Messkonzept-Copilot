@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from mkc.db.models import Item
 from mkc.harness.checkpoint import TurnRecord
-from mkc.harness.drafts import draft_body
+from mkc.harness.drafts import draft_body, stamp_source
 from mkc.harness.limits import RunUsage
 from mkc.harness.states import ItemState, transition
 from mkc.harness.tools import ToolEnv, ToolRefused
@@ -89,7 +89,7 @@ def make_memory_save_draft(memory: RunMemory) -> Callable[[BaseModel, ToolEnv], 
     """`save_draft` without a key or a row: every call appends one pending approval."""
 
     def save_draft(args: BaseModel, env: ToolEnv) -> Any:
-        body = draft_body(args)
+        body = stamp_source(draft_body(args), env.document_hash)  # decision 319
         memory.approvals.append(
             {
                 "document_hash": env.document_hash,

@@ -5,7 +5,7 @@ The harness sends its system prompt `extract_system` on every model call and tra
 resolved version into the `run_log` row's `detail` (`prompt_version`, decision 287 (3)). An
 E1 or E9 report reads a stored run (no model call), so its `prompt_versions` must name that
 version too, not only the `read_diagram` versions its tool results carry: a stored edit shows
-as `extract_system.db<n>`, the file default as `extract_system.v1`.
+as `extract_system.db<n>`, the file default as `extract_system.v2`.
 
 The first test is a guard (green before the fix): a harness run with a stored edit of
 `extract_system` writes `extract_system.db<n>` into its `run_log` rows, so the seeded rows of
@@ -34,7 +34,7 @@ from tests.models.test_client import Built
 from tests.models_admin.test_call_sites import EveryPromptEdited
 
 STORED = "extract_system.db7"  # row 7 of `EveryPromptEdited`
-DEFAULT = "extract_system.v1"
+DEFAULT = "extract_system.v2"
 
 
 class SystemPromptEdited(EveryPromptEdited):
