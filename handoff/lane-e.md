@@ -1,6 +1,6 @@
 # Lane E: pre-eval for the final evals (MKC-365.2)
 
-**Last updated:** 11.12.2026, 11:46
+**Last updated:** 11.12.2026, 11:53
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git). Times are local time (CET) from git and GitHub, never estimated. The lane's earlier tickets (MKC-40, MKC-333, MKC-365.1) are merged; their history is in git.
 
@@ -22,6 +22,7 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## Recent log
 
+- **11.12.2026 11:53** Finding 3 built: `RankedConcept.lbs` (`LbsOption`), `LbsMark.condition`, the explanation for two or more codes, the card's "if <condition>"; `e3._lbs_right` needed only its text. `test_recommend_api.py` pinned the JSON mark without `condition`; it now has `"condition": None` (lane B's test, reason in the PR body). The 112 modules that use the advisor or E3: 1 failed (that test), 1137 passed; after the change the three files 16 passed. The card tests (vitest, `src/components/advisor/`): 18 files, 101 passed. `mypy`: "Success: no issues found in 152 source files".
 - **11.12.2026 11:46** Red tests for finding 3 (decision 329, the user's go of 11.12.2026): `test_mkc365_every_code.py` fails to import `LbsOption` from `mkc.advisor.match`; `test_mkc365_lbs_any_code.py` 1 failed, 2 passed (the second printed code is not shown); `RecommendationCard.codes.test.tsx` 2 failed (no condition in the list).
 - **11.12.2026 11:46** Finding 2 built: `derive._plants` reads a singular title over two or more `Erzeugung` meters (distinct labels) as several plants. The 18 modules that use `derive_rules` or the advisor fixtures: 213 passed. On the export of 11.12.2026 (`internal/gold-work/catalogue.json`, 26 rows) only `stromnetz-berlin-5` changes (`several_plants` false to true). The coordinator runs `mkc advisor rules sync` after the deploy (decision 123).
 - **11.12.2026 11:45** Red tests for finding 2 (decision 328): the pinned `test_the_title_decides_not_the_meters_drawn` becomes `test_a_singular_title_over_two_generation_meters_is_several_plants` (its singular half flips), plus a one-meter singular, a repeated meter and a title naming neither; `test_a_split_singular_stays_one_plant` reads a one-meter record. `test_derive_separating.py` and `test_derive_titles.py`: 1 failed, 23 passed.

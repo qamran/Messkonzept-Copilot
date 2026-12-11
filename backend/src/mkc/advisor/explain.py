@@ -19,6 +19,12 @@ recommendation and lists the conditional ones as depending on the answers. Each
 
 MKC-317 (decision 121): the open questions are `asked_questions`, so the plant count and
 the delimitation are asked only when a conditional concept depends on them.
+
+MKC-365.2 (decision 329): a shown concept carries every code the matched rows list
+(`RankedConcept.lbs`), each with its provenance and the condition the operator prints for
+it. With two or more codes the text names each with its condition and says the operator
+prints N codes and the condition decides; the advisor picks none. A one-code concept reads
+as before.
 """
 
 from collections.abc import Sequence
@@ -72,6 +78,8 @@ class _Frozen(BaseModel):
 class LbsMark(_Frozen):
     code: str
     provenance: Provenance
+    condition: str | None = None
+    """The condition the operator prints for the code (decision 329); None if none."""
 
 
 class RecommendedConcept(_Frozen):
@@ -167,10 +175,25 @@ def _answers(field: FactKey, conditional: list[ConditionalRecommendation]) -> li
     return outcomes
 
 
+def _code_phrase(code: str, provenance: Provenance) -> str:
+    if provenance == "stated":
+        return f"LBS code {code} (stated by the operator)"
+    return f"LBS code {code} (inferred: the operator does not state it for this concept)"
+
+
 def _lbs_phrase(ranked: RankedConcept) -> str:
-    if ranked.lbs_provenance == "stated":
-        return f"LBS code {ranked.lbs_code} (stated by the operator)"
-    return f"LBS code {ranked.lbs_code} (inferred: the operator does not state it for this concept)"
+    """One code as before; two or more each with its condition, and the advisor picks none."""
+    if len(ranked.lbs) < 2:
+        return _code_phrase(ranked.lbs_code, ranked.lbs_provenance)
+    named = [
+        _code_phrase(o.code, o.provenance) + (f" where '{o.condition}'" if o.condition else "")
+        for o in ranked.lbs
+    ]
+    return (
+        ", or ".join(named)
+        + f" (the operator prints {len(ranked.lbs)} codes for this concept and the condition"
+        " decides; the advisor picks none)"
+    )
 
 
 def _questions(
@@ -325,7 +348,10 @@ def _shown_concept(
         record_key=by_id[ranked.concept_id].record_key,
         number=ranked.number,
         title=ranked.title,
-        lbs=[LbsMark(code=ranked.lbs_code, provenance=ranked.lbs_provenance)],
+        lbs=[
+            LbsMark(code=o.code, provenance=o.provenance, condition=o.condition) for o in ranked.lbs
+        ]
+        or [LbsMark(code=ranked.lbs_code, provenance=ranked.lbs_provenance)],
     )
 
 
