@@ -74,7 +74,7 @@ def test_a_contributor_model_is_refused_even_with_a_price(
         # each judge moved into the family of the role it judges
         ("gold_draft", "openai/gpt-6-sol"),  # extract_vision is openai (MKC-645)
         ("rule_check", "google/gemini-3.5-flash-lite"),  # rule_draft is google
-        ("e7_judge", "google/gemini-3.8-flash"),  # explain is google
+        ("e7_judge", "openai/gpt-6-sol"),  # explain is openai (decision 339)
         # the judged role moved into its judge's family
         ("extract_vision", "anthropic/claude-haiku-5.5"),  # gold_draft is anthropic
         ("rule_draft", "anthropic/claude-haiku-5.5"),  # rule_check is anthropic

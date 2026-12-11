@@ -17,9 +17,10 @@ Pinned interface (the development agent builds it):
   `spend_eur` (a number) and `lines: list[str]` (what the job prints).
 
 Outcomes pinned here: an unrelated change skips at EUR 0 and says so; an unarmed baseline
-prints "not armed" and passes; prompts or models changed with the live path off print "needs
-the live gate (MKC-365)" and pass (the brief's default until MKC-365 arms it), as does a
-replay miss; the cost cap stops the run and fails it; a degraded prompt fails the gate.
+prints "not armed" and passes; prompts or models changed with the live path off run on replay
+and a replay miss fails with `gate.MISS_LINE` (MKC-365 changed both: before the arming they
+printed "needs the live gate (MKC-365)" and passed); the cost cap stops the run and fails it;
+a degraded prompt fails the gate.
 """
 
 import importlib
@@ -150,17 +151,23 @@ def test_an_unarmed_baseline_says_not_armed_and_passes(gate, tmp_path: Path, cha
 
 
 @pytest.mark.parametrize("changed", [[PROMPT], ["backend/src/mkc/models/models.yaml"]])
-def test_prompts_or_models_with_the_live_path_off_need_the_live_gate(
+def test_prompts_or_models_with_the_live_path_off_run_on_replay(
     gate, tmp_path: Path, changed
 ) -> None:
-    result = run(gate, changed, load(gate, tmp_path))
+    # MKC-365: armed, a prompt or model change runs on replay; its own recordings decide.
+    modes: list[str] = []
+    fake = FakeClient()
+    result = run(
+        gate, changed, load(gate, tmp_path), evaluate=evaluator(prompt_file(tmp_path)),
+        client_for=lambda mode: modes.append(mode) or fake,
+    )  # fmt: skip
+    assert modes == ["replay"]
     assert result.passed is True
-    assert result.ran is False
-    assert result.spend_eur == 0
-    assert "needs the live gate (MKC-365)" in text_of(result)
+    assert result.ran is True
+    assert "needs the live gate" not in text_of(result)
 
 
-def test_a_replay_miss_needs_the_live_gate_and_does_not_crash(gate, tmp_path: Path) -> None:
+def test_a_replay_miss_fails_with_the_miss_line_and_does_not_crash(gate, tmp_path: Path) -> None:
     store = ReplayStore(tmp_path / "replay")  # empty: no recordings are committed today
     replay = ModelClient(config(), never, mode="replay", store=store)
     modes: list[str] = []
@@ -174,9 +181,9 @@ def test_a_replay_miss_needs_the_live_gate_and_does_not_crash(gate, tmp_path: Pa
         evaluate=evaluator(prompt_file(tmp_path)), client_for=client_for,
     )  # fmt: skip
     assert modes == ["replay"]
-    assert result.passed is True
+    assert result.passed is False  # MKC-365: armed, a miss fails (it passed before)
     assert result.spend_eur == 0
-    assert "needs the live gate (MKC-365)" in text_of(result)
+    assert gate.MISS_LINE in text_of(result)
 
 
 # --- the replay path ---------------------------------------------------------------------

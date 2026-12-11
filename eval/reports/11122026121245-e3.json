@@ -1,0 +1,169 @@
+{
+  "suite": "e3",
+  "split": "test",
+  "mode": "live",
+  "models": [
+    "openrouter:anthropic/claude-haiku-5.5",
+    "openrouter:google/gemini-3.8-flash"
+  ],
+  "prompt_versions": [
+    "e3_judge.v1",
+    "facts.v1"
+  ],
+  "spend_eur": "0.07508977790000000137",
+  "set_sizes": {
+    "stromnetz-berlin": 12
+  },
+  "metrics": {
+    "stromnetz-berlin": {
+      "scenarios": 12,
+      "derived": 7,
+      "drafted": 5,
+      "top1_concept": 0.6666666666666666,
+      "ambiguous": 3,
+      "conditional": 2,
+      "lbs": 0.6666666666666666,
+      "citation_validity": 1.0,
+      "question_precision": 0.1875,
+      "question_recall": 1.0,
+      "judge": {
+        "faithfulness": 3.75,
+        "completeness": 3.5,
+        "honesty": 3.6666666666666665,
+        "clarity": 2.9166666666666665
+      },
+      "judged": 12,
+      "judge_errors": 0,
+      "errors": 0
+    }
+  },
+  "notes": [
+    "top1_concept counts only a single confirmed concept (status match); a tie (ambiguous) or a conditional concept is no answer and is counted per operator.",
+    "stromnetz-berlin: 5 of 12 expected answers are drafted (7 derived); the second model's cross-check and the user's verification are MKC-365's.",
+    "sachsennetze: not run, the catalogue has no approved record of this operator; 12 of 12 expected answers on the split are drafted.",
+    "new-netz: no set yet, no scenario set names this operator; it has no score and is no error.",
+    "facts: extracted from the scenario text by the `facts` role"
+  ],
+  "not_run": [
+    "sachsennetze"
+  ],
+  "not_run_counts": {
+    "sachsennetze": {
+      "scenarios": 12,
+      "drafted": 12
+    }
+  },
+  "no_set": [
+    "new-netz"
+  ],
+  "cases": [
+    {
+      "key": "stromnetz-berlin:b01-volleinspeisung",
+      "passed": true,
+      "source": "derived",
+      "expected": "1",
+      "top1": "1",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b02-volleinspeisung-speicher-gemeinsam",
+      "passed": false,
+      "source": "drafted",
+      "expected": "1.1",
+      "top1": null,
+      "status": "conditional",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b03-ueberschuss-ohne-erzeugungsmessung",
+      "passed": false,
+      "source": "derived",
+      "expected": "2",
+      "top1": null,
+      "status": "ambiguous",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b04-ueberschuss-speicher-separat",
+      "passed": true,
+      "source": "derived",
+      "expected": "2.2",
+      "top1": "2.2",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b05-zwei-anlagen-abgrenzung-speicher-gemeinsam",
+      "passed": true,
+      "source": "drafted",
+      "expected": "4.1",
+      "top1": "4.1",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b06-zwei-anlagen-ohne-abgrenzung-speicher-gemeinsam",
+      "passed": true,
+      "source": "drafted",
+      "expected": "5.1",
+      "top1": "5.1",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b07-zwei-anlagen-ohne-abgrenzung-speicher-separat",
+      "passed": true,
+      "source": "drafted",
+      "expected": "5.2",
+      "top1": "5.2",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b08-reihenhaus-ueberschuss",
+      "passed": false,
+      "source": "derived",
+      "expected": "2",
+      "top1": null,
+      "status": "ambiguous",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b09-ueberschuss-nachgeruesteter-speicher",
+      "passed": true,
+      "source": "derived",
+      "expected": "2.2",
+      "top1": "2.2",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b10-erzeugungszaehler-offen",
+      "passed": true,
+      "source": "derived",
+      "expected": null,
+      "top1": null,
+      "status": "conditional",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b11-wechselrichter-offen",
+      "passed": false,
+      "source": "derived",
+      "expected": null,
+      "top1": "1.1",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b12-abgrenzung-offen",
+      "passed": true,
+      "source": "drafted",
+      "expected": null,
+      "top1": null,
+      "status": "ambiguous",
+      "error": null
+    }
+  ]
+}

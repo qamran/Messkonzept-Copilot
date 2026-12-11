@@ -1,0 +1,952 @@
+{
+  "note": "MKC-365 (decision 330): the verified gold of the gate's 13 subset keys (Berlin test split), facts and page references only, read by `mkc eval gate --gold-file` in CI. The same payloads as the eval database's verified gold (gold_item).",
+  "items": [
+    {
+      "key": "stromnetz-berlin:1",
+      "split": "test",
+      "payload": {
+        "lbs": [
+          {
+            "code": "9992000000034",
+            "condition": null,
+            "rationale": "Printed as 'LBS 9992 00000 003 4' under Anwendung.",
+            "provenance": "stated"
+          }
+        ],
+        "title": "Volleinspeisung",
+        "meters": [
+          {
+            "label": "Z1",
+            "types": [],
+            "purpose": "Zweirichtung",
+            "upstream": null,
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          }
+        ],
+        "number": "1",
+        "source": {
+          "page": 8,
+          "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+        },
+        "formulas": [],
+        "operator": "Stromnetz Berlin",
+        "footnotes": [
+          "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: \n- Anlagenzusammenfassungen nach KWKG\n- Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+          "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+        ],
+        "components": [
+          {
+            "kind": "WR",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z1"
+          }
+        ],
+        "applications": [
+          "PV-Anlagen",
+          "KWK-Anlagen"
+        ]
+      }
+    },
+    {
+      "key": "stromnetz-berlin:1.1",
+      "split": "test",
+      "payload": {
+        "lbs": [
+          {
+            "code": "9992000000034",
+            "condition": null,
+            "rationale": "Printed as LBS 9992 00000 003 4 in the Anwendung list.",
+            "provenance": "stated"
+          }
+        ],
+        "title": "Volleinspeisung mit Speicher (gemeinsamer Wechselrichter)",
+        "meters": [
+          {
+            "label": "Z1",
+            "types": [],
+            "purpose": "Zweirichtung",
+            "upstream": null,
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          }
+        ],
+        "number": "1.1",
+        "source": {
+          "page": 9,
+          "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+        },
+        "formulas": [],
+        "operator": "Stromnetz Berlin",
+        "footnotes": [
+          "Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage. Die Entladung erfolgt in das öffentliche Netz.",
+          "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: \n- Anlagenzusammenfassungen nach KWKG\n- Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen"
+        ],
+        "components": [
+          {
+            "kind": "S",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "B",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "WR",
+            "attached_to": "Z1"
+          }
+        ],
+        "applications": [
+          "Anlagen mit gemeinsamen Wechselrichtern für Erzeugungsanlagen und Speicher",
+          "PV-Anlagen",
+          "KWK-Anlagen"
+        ]
+      }
+    },
+    {
+      "key": "stromnetz-berlin:2",
+      "split": "test",
+      "payload": {
+        "lbs": [
+          {
+            "code": "9992000000042",
+            "condition": null,
+            "rationale": "Printed as 'LBS 9992 00000 004 2' under Anwendung.",
+            "provenance": "stated"
+          }
+        ],
+        "title": "Überschusseinspeisung ohne Erzeugungsmessung",
+        "meters": [
+          {
+            "label": "Z1",
+            "types": [],
+            "purpose": "Zweirichtung",
+            "upstream": null,
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          }
+        ],
+        "number": "2",
+        "source": {
+          "page": 11,
+          "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+        },
+        "formulas": [],
+        "operator": "Stromnetz Berlin",
+        "footnotes": [
+          "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+          "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+        ],
+        "components": [
+          {
+            "kind": "G",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "WR",
+            "attached_to": "Z1"
+          }
+        ],
+        "applications": [
+          "PV-Anlagen",
+          "KWK-Anlagen ≤ 2 kW nach § 9 Abs. 1 KWKG (Einmalzahlung)"
+        ]
+      }
+    },
+    {
+      "key": "stromnetz-berlin:2.2",
+      "split": "test",
+      "payload": {
+        "lbs": [
+          {
+            "code": "9992000000042",
+            "condition": null,
+            "rationale": "Operator prints 'LBS 9992 00000 004 2' under Anwendung.",
+            "provenance": "stated"
+          }
+        ],
+        "title": "Überschusseinspeisung ohne Erzeugungsmessung und mit Speicher (separate Wechselrichter)",
+        "meters": [
+          {
+            "label": "Z1",
+            "types": [],
+            "purpose": "Zweirichtung",
+            "upstream": null,
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          }
+        ],
+        "number": "2.2",
+        "source": {
+          "page": 13,
+          "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+        },
+        "formulas": [],
+        "operator": "Stromnetz Berlin",
+        "footnotes": [
+          "Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage. Die Entladung erfolgt ausschließlich in die Kundenanlage.",
+          "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+          "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden",
+          "*3) Der Anschluss von Speichern ist auch im Verbrauchspfad möglich"
+        ],
+        "components": [
+          {
+            "kind": "S",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "WR",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "WR",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "B",
+            "attached_to": "Z1"
+          }
+        ],
+        "applications": [
+          "Anlagen mit getrennten Wechselrichtern für Erzeugungsanlagen und Speicher",
+          "PV-Anlagen",
+          "KWK-Anlagen ≤ 2 kW nach § 9 Abs. 1 KWKG (Einmalzahlung)"
+        ]
+      }
+    },
+    {
+      "key": "stromnetz-berlin:4.1",
+      "split": "test",
+      "payload": {
+        "lbs": [
+          {
+            "code": "9992000000167",
+            "condition": "mit gemessener Erzeugung",
+            "rationale": "Printed under Anwendung as LBS 9992 00000 016 7 (mit gemessener Erzeugung).",
+            "provenance": "stated"
+          },
+          {
+            "code": "9992000000159",
+            "condition": "ohne gemessene Erzeugung",
+            "rationale": "Printed under Anwendung as LBS 9992 00000 015 9 (ohne gemessene Erzeugung).",
+            "provenance": "stated"
+          }
+        ],
+        "title": "Überschusseinspeisung mit Erzeugungsmessungen, Abgrenzungsmessung und mit Speicher (gemeinsamer Wechselrichter)",
+        "meters": [
+          {
+            "label": "Z1",
+            "types": [],
+            "purpose": "Zweirichtung",
+            "upstream": null,
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z3",
+            "types": [],
+            "purpose": "Abgrenzung",
+            "upstream": "Z1",
+            "directions": [
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z2a",
+            "types": [],
+            "purpose": "Erzeugung",
+            "upstream": "Z1",
+            "directions": [
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z2b",
+            "types": [],
+            "purpose": "Erzeugung",
+            "upstream": "Z3",
+            "directions": [
+              "Einspeisung"
+            ]
+          }
+        ],
+        "number": "4.1",
+        "source": {
+          "page": 18,
+          "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+        },
+        "formulas": [],
+        "operator": "Stromnetz Berlin",
+        "footnotes": [
+          "Die Anordnung der Erzeugungsanlagen G1 (vorrangige Netzeinspeisung) und G2 (vorrangiger Eigenverbrauch) ist durch den Anlagenbetreiber festzulegen. Die Beladung der Speicher erfolgt ausschließlich aus den Erzeugungsanlagen. Die Entladung erfolgt ausschließlich in die Kundenanlage.",
+          "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+          "*2) Der Anschluss von Speichern ist auch im Verbrauchspfad möglich"
+        ],
+        "components": [
+          {
+            "kind": "S",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z2a"
+          },
+          {
+            "kind": "B",
+            "attached_to": "Z2a"
+          },
+          {
+            "kind": "WR",
+            "attached_to": "Z2a"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z2b"
+          },
+          {
+            "kind": "B",
+            "attached_to": "Z2b"
+          },
+          {
+            "kind": "WR",
+            "attached_to": "Z2b"
+          }
+        ],
+        "applications": [
+          "Anlagen mit gemeinsamen Wechselrichtern für Erzeugungsanlagen und Speicher",
+          "PV-Anlagen",
+          "KWK-Anlagen"
+        ]
+      }
+    },
+    {
+      "key": "stromnetz-berlin:4.4",
+      "split": "test",
+      "payload": {
+        "lbs": [
+          {
+            "code": "9992000000183",
+            "condition": "mit gemessener Erzeugung",
+            "rationale": "Printed in the Anwendung list as LBS 9992 00000 018 3 (mit gemessener Erzeugung).",
+            "provenance": "stated"
+          },
+          {
+            "code": "9992000000175",
+            "condition": "ohne gemessene Erzeugung",
+            "rationale": "Printed in the Anwendung list as LBS 9992 00000 017 5 (ohne gemessene Erzeugung).",
+            "provenance": "stated"
+          }
+        ],
+        "title": "Überschusseinspeisung mit Erzeugungsmessung und Abgrenzungsmessung",
+        "meters": [
+          {
+            "label": "Z1",
+            "types": [],
+            "purpose": "Zweirichtung",
+            "upstream": null,
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z3",
+            "types": [],
+            "purpose": "Abgrenzung",
+            "upstream": "Z1",
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z2",
+            "types": [],
+            "purpose": "Erzeugung",
+            "upstream": "Z3",
+            "directions": [
+              "Einspeisung"
+            ]
+          }
+        ],
+        "number": "4.4",
+        "source": {
+          "page": 20,
+          "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+        },
+        "formulas": [],
+        "operator": "Stromnetz Berlin",
+        "footnotes": [
+          "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+          "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+        ],
+        "components": [
+          {
+            "kind": "SE",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "SV",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "WR",
+            "attached_to": "Z2"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z2"
+          }
+        ],
+        "applications": [
+          "PV-Anlagen",
+          "KWK-Anlagen",
+          "steuerbare Verbrauchseinrichtungen nach § 14a EnWG (z. B. Wärmepumpe)",
+          "sonstige abzugrenzende Verbräuche"
+        ]
+      }
+    },
+    {
+      "key": "stromnetz-berlin:5.1",
+      "split": "test",
+      "payload": {
+        "lbs": [
+          {
+            "code": "9992000000084",
+            "condition": "mit Anlagenzusammenfassung",
+            "rationale": "Printed in Anwendung list as LBS 9992 00000 008 4 (mit Anlagenzusammenfassung).",
+            "provenance": "stated"
+          },
+          {
+            "code": "9992000000133",
+            "condition": "ohne Anlagenzusammenfassung",
+            "rationale": "Printed in Anwendung list as LBS 9992 00000 013 3 (ohne Anlagenzusammenfassung).",
+            "provenance": "stated"
+          }
+        ],
+        "title": "Überschusseinspeisung mit Erzeugungsmessungen, ohne Abgrenzungsmessung und mit Speicher (gemeinsamer Wechselrichter)",
+        "meters": [
+          {
+            "label": "Z1",
+            "types": [],
+            "purpose": "Zweirichtung",
+            "upstream": null,
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z2a",
+            "types": [],
+            "purpose": "Erzeugung",
+            "upstream": "Z1",
+            "directions": [
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z2b",
+            "types": [],
+            "purpose": "Erzeugung",
+            "upstream": "Z1",
+            "directions": [
+              "Einspeisung"
+            ]
+          }
+        ],
+        "number": "5.1",
+        "source": {
+          "page": 22,
+          "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+        },
+        "formulas": [],
+        "operator": "Stromnetz Berlin",
+        "footnotes": [
+          "Die Beladung der Speicher erfolgt ausschließlich aus den Erzeugungsanlagen. Die Entladung erfolgt ausschließlich in die Kundenanlage.",
+          "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: \n- Anlagenzusammenfassungen nach KWKG \n- Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+          "*2) Der Anschluss von Speichern ist auch im Verbrauchspfad möglich"
+        ],
+        "components": [
+          {
+            "kind": "S",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z2a"
+          },
+          {
+            "kind": "WR",
+            "attached_to": "Z2a"
+          },
+          {
+            "kind": "B",
+            "attached_to": "Z2a"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z2b"
+          },
+          {
+            "kind": "WR",
+            "attached_to": "Z2b"
+          },
+          {
+            "kind": "B",
+            "attached_to": "Z2b"
+          }
+        ],
+        "applications": [
+          "Anlagen mit gemeinsamen Wechselrichtern für Erzeugungsanlagen und Speicher",
+          "PV-Anlagen",
+          "KWK-Anlagen",
+          "LBS 9992 00000 008 4 (mit Anlagenzusammenfassung)",
+          "LBS 9992 00000 013 3 (ohne Anlagenzusammenfassung)"
+        ]
+      }
+    },
+    {
+      "key": "stromnetz-berlin:5.2",
+      "split": "test",
+      "payload": {
+        "lbs": [
+          {
+            "code": "9992000000084",
+            "condition": "mit Anlagenzusammenfassung",
+            "rationale": "Printed as LBS bullet under Anwendung.",
+            "provenance": "stated"
+          },
+          {
+            "code": "9992000000133",
+            "condition": "ohne Anlagenzusammenfassung",
+            "rationale": "Printed as LBS bullet under Anwendung.",
+            "provenance": "stated"
+          }
+        ],
+        "title": "Überschusseinspeisung mit Erzeugungsmessungen, ohne Abgrenzungsmessung und mit Speicher (separate Wechselrichter)",
+        "meters": [
+          {
+            "label": "Z1",
+            "types": [],
+            "purpose": "Zweirichtung",
+            "upstream": null,
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z2a",
+            "types": [],
+            "purpose": "Erzeugung",
+            "upstream": "Z1",
+            "directions": [
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z2b",
+            "types": [],
+            "purpose": "Erzeugung",
+            "upstream": "Z1",
+            "directions": [
+              "Einspeisung"
+            ]
+          }
+        ],
+        "number": "5.2",
+        "source": {
+          "page": 23,
+          "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+        },
+        "formulas": [],
+        "operator": "Stromnetz Berlin",
+        "footnotes": [
+          "Die Beladung der Speicher erfolgt ausschließlich aus den Erzeugungsanlagen. Die Entladung erfolgt ausschließlich in die Kundenanlage.",
+          "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: \n- Anlagenzusammenfassungen nach KWKG \n- Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+          "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+        ],
+        "components": [
+          {
+            "kind": "S",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z2a"
+          },
+          {
+            "kind": "B",
+            "attached_to": "Z2a"
+          },
+          {
+            "kind": "WR",
+            "attached_to": "Z2a"
+          },
+          {
+            "kind": "WR",
+            "attached_to": "Z2a"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z2b"
+          },
+          {
+            "kind": "B",
+            "attached_to": "Z2b"
+          },
+          {
+            "kind": "WR",
+            "attached_to": "Z2b"
+          },
+          {
+            "kind": "WR",
+            "attached_to": "Z2b"
+          }
+        ],
+        "applications": [
+          "Anlagen mit getrennten Wechselrichtern für Erzeugungsanlagen und Speicher",
+          "PV-Anlagen",
+          "KWK-Anlagen"
+        ]
+      }
+    },
+    {
+      "key": "stromnetz-berlin:6.1",
+      "split": "test",
+      "payload": {
+        "lbs": [
+          {
+            "code": "9992000000068",
+            "condition": null,
+            "rationale": "Printed as 'LBS 9992 00000 006 8'.",
+            "provenance": "stated"
+          }
+        ],
+        "title": "Kundenanlage ohne Erzeugungsanlagen mit Summenzähler",
+        "meters": [
+          {
+            "label": "Z1",
+            "types": [],
+            "purpose": "Zweirichtung",
+            "upstream": null,
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z",
+            "types": [],
+            "purpose": "Bezug",
+            "upstream": "Z1",
+            "directions": [
+              "Bezug"
+            ]
+          }
+        ],
+        "number": "6.1",
+        "source": {
+          "page": 25,
+          "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+        },
+        "formulas": [],
+        "operator": "Stromnetz Berlin",
+        "footnotes": [],
+        "components": [],
+        "applications": [
+          "Anlagen mit bilanzierungsrelevanten Unterzählern",
+          "Anlagen mit nicht bilanzierungsrelevanten Unterzählern, die am gleichen Netzanschluss im selben Gebäude installiert sind und die vollständige Versorgung der Anschlussnutzer über den Kundenanlagenbetreiber sicherstellen"
+        ]
+      }
+    },
+    {
+      "key": "stromnetz-berlin:6.2",
+      "split": "test",
+      "payload": {
+        "lbs": [
+          {
+            "code": "9992000000084",
+            "condition": null,
+            "rationale": "Printed as LBS 9992 00000 008 4 in the Anwendung list.",
+            "provenance": "stated"
+          }
+        ],
+        "title": "Kundenanlage mit Erzeugungsanlage und virtuellem Summenzähler",
+        "meters": [
+          {
+            "label": "vZ1",
+            "types": [],
+            "purpose": "Summenzähler",
+            "upstream": null,
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z2",
+            "types": [],
+            "purpose": "Erzeugung",
+            "upstream": "vZ1",
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z",
+            "types": [],
+            "purpose": "Bezug",
+            "upstream": "vZ1",
+            "directions": [
+              "Bezug"
+            ]
+          }
+        ],
+        "number": "6.2",
+        "source": {
+          "page": 26,
+          "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+        },
+        "formulas": [],
+        "operator": "Stromnetz Berlin",
+        "footnotes": [
+          "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: \n- Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen \n- Kombination mit den Messkonzepten 5.x (Abgrenzungsmessungen)",
+          "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+        ],
+        "components": [
+          {
+            "kind": "WR",
+            "attached_to": "Z2"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z2"
+          }
+        ],
+        "applications": [
+          "Anlagen mit bilanzierungsrelevanten Unterzählern",
+          "Anlagen mit nicht bilanzierungsrelevanten Unterzählern, die am gleichen Netzanschluss im selben Gebäude installiert sind und die vollständige Versorgung der Anschlussnutzer über den Kundenanlagenbetreiber sicherstellen",
+          "PV-Anlagen",
+          "KWK-Anlagen"
+        ]
+      }
+    },
+    {
+      "key": "stromnetz-berlin:6.3",
+      "split": "test",
+      "payload": {
+        "lbs": [
+          {
+            "code": "9992000000133",
+            "condition": null,
+            "rationale": "Printed as 'LBS 9992 00000 013 3' under Anwendung.",
+            "provenance": "stated"
+          }
+        ],
+        "title": "Gemeinschaftliche Gebäudeversorgung (GGV)",
+        "meters": [
+          {
+            "label": "Z2",
+            "types": [],
+            "purpose": "Erzeugung",
+            "upstream": null,
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z",
+            "types": [],
+            "purpose": "Bezug",
+            "upstream": null,
+            "directions": [
+              "Bezug"
+            ]
+          }
+        ],
+        "number": "6.3",
+        "source": {
+          "page": 27,
+          "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+        },
+        "formulas": [],
+        "operator": "Stromnetz Berlin",
+        "footnotes": [
+          "*1) Der Anschluss von weiteren PV-Anlagen ist parallel möglich",
+          "*2) Der Aufteilungsschlüssel (statisch oder dynamisch) ist vor der Inbetriebnahme dem Netzbetreiber mitzuteilen"
+        ],
+        "components": [
+          {
+            "kind": "WR",
+            "attached_to": "Z2"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z2"
+          }
+        ],
+        "applications": [
+          "Anlagen mit bilanzierungsrelevanten Zählern, die am gleichen Netzanschluss im selben Gebäude installiert sind und die anteilige Belieferung von GGV-Teilnehmern aus einer Erzeugungsanlagen sicherstellen.",
+          "PV-Anlagen"
+        ]
+      }
+    },
+    {
+      "key": "stromnetz-berlin:7.1",
+      "split": "test",
+      "payload": {
+        "lbs": [
+          {
+            "code": "9992000000133",
+            "condition": null,
+            "rationale": "Printed as 'LBS 9992 00000 013 3' under Anwendung.",
+            "provenance": "stated"
+          }
+        ],
+        "title": "Kaufmännisch-bilanzielle Weitergabe und Überschusseinspeisung",
+        "meters": [
+          {
+            "label": "Z1",
+            "types": [],
+            "purpose": "Zweirichtung",
+            "upstream": null,
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z2a",
+            "types": [],
+            "purpose": "Erzeugung",
+            "upstream": "Z1",
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          },
+          {
+            "label": "Z2b",
+            "types": [],
+            "purpose": "Erzeugung",
+            "upstream": "Z1",
+            "directions": [
+              "Einspeisung"
+            ]
+          }
+        ],
+        "number": "7.1",
+        "source": {
+          "page": 29,
+          "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+        },
+        "formulas": [],
+        "operator": "Stromnetz Berlin",
+        "footnotes": [
+          "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+          "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden",
+          "*3) Erzeugungsanlage kaufmännisch-bilanzieller Weitergabe",
+          "*4) Erzeugungsanlage Überschusseinspeisung"
+        ],
+        "components": [
+          {
+            "kind": "WR",
+            "attached_to": "Z2a"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z2a"
+          },
+          {
+            "kind": "WR",
+            "attached_to": "Z2b"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z2b"
+          }
+        ],
+        "applications": [
+          "Parallelbetrieb von Erzeugungsanlagen in kaufmännisch-bilanzieller Weitergabe und Überschusseinspeisungen",
+          "PV-Anlagen",
+          "KWK-Anlagen"
+        ]
+      }
+    },
+    {
+      "key": "stromnetz-berlin:8",
+      "split": "test",
+      "payload": {
+        "lbs": [
+          {
+            "code": "9992000000042",
+            "condition": null,
+            "rationale": "Printed under Anwendung as 'LBS 9992 00000 004 2'.",
+            "provenance": "stated"
+          }
+        ],
+        "title": "Überschusseinspeisung mit steckerfertige Erzeugungsanlage an Energiesteckdose oder Festanschluss",
+        "meters": [
+          {
+            "label": "Z1",
+            "types": [],
+            "purpose": "Zweirichtung",
+            "upstream": null,
+            "directions": [
+              "Bezug",
+              "Einspeisung"
+            ]
+          }
+        ],
+        "number": "8",
+        "source": {
+          "page": 30,
+          "document": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18"
+        },
+        "formulas": [],
+        "operator": "Stromnetz Berlin",
+        "footnotes": [
+          "*1 Stromnetz Berlin empfiehlt für den Anschluss von steckerfertigen Erzeugungsanlagen die Verwendung von Energiesteckdosen"
+        ],
+        "components": [
+          {
+            "kind": "WR",
+            "attached_to": "Z1"
+          },
+          {
+            "kind": "G",
+            "attached_to": "Z1"
+          }
+        ],
+        "applications": [
+          "Balkon-Kraftwerk"
+        ]
+      }
+    }
+  ]
+}

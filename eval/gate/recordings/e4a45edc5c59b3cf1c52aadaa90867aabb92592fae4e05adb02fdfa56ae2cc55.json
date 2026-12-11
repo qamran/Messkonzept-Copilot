@@ -1,0 +1,12 @@
+{
+  "text": "{\"meters\":[{\"label\":\"Z\",\"purpose\":\"Bezug\",\"directions\":[\"Bezug\"],\"upstream\":null}],\"components\":[]}",
+  "tool_calls": [],
+  "usage": {
+    "input_tokens": 2478,
+    "output_tokens": 82,
+    "cost_eur": 0.0005282152
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 2370,
+  "parsed": null
+}

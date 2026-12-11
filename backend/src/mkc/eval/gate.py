@@ -4,16 +4,20 @@ One `ci` job, `eval-gate`, always runs `mkc eval gate`. The gate decides in this
 
 1. **Skip.** It reads the PR's changed files itself (`changed_files`). When no watched path
    changed (`GATE_PATHS`, `GATE_SELF_PATHS`), it skips at EUR 0 and says so.
-2. **Not armed.** Until MKC-365 records the baseline (`recorded` is null in
-   `eval/gate/baseline.json`), it says "not armed" and passes.
-3. **Needs the live gate.** When prompts or models changed, the replay keys miss, so the
-   gate needs the live path. In CI the live path is off (no secret enters `ci.yml`): the gate
-   says "needs the live gate (MKC-365)" and passes. A replay miss on any other change gives
-   the same line (decision 220).
-4. **Run.** The scorer (`evaluate`) runs the gate's subset with a client that stops at the
-   cost cap (`CappedClient`). A reached cap fails the gate. Then `compare`: a metric that
-   dropped by more than its tolerance fails it, and so does a case that passed in the
-   baseline and fails now, unless the PR body names it under "Accepted changes" (decision 55).
+2. **Not armed.** A baseline with `recorded` null says "not armed" and passes. MKC-365 armed
+   the repo's baseline (run 30's recordings, decision 330), so only an old branch sees this.
+3. **Run.** The scorer (`evaluate`) runs the gate's subset with a client that stops at the
+   cost cap (`CappedClient`), on replay unless `--live` and prompts or models changed (CI
+   never passes `--live`). A reached cap fails the gate. A reply missing on replay fails it
+   with one line (`MISS_LINE`, PR #518 note 1): a prompt or model change needs its own
+   recordings, made by hand as an eval Job in production and committed in its PR. Then
+   `compare`: a metric that dropped by more than its tolerance fails it, and so does a case
+   that passed in the baseline and fails now, unless the PR body names it under "Accepted
+   changes" (decision 55).
+
+The baseline is read from the PR's base ref (`baseline_from_base`, PR #518 note 2), so a PR
+can't lower its own bar. The base's first armed baseline comes from the head once, and the
+gate says so (ruling B8 (7)).
 
 A push event has no PR to gate (the command passes it, `is_pull_request`). Everything here is
 pure apart from `changed_files` (git): the scorer and the client come from the caller.
@@ -52,7 +56,13 @@ LIVE_AREAS = frozenset({"prompts", "models"})
 """A change here changes the model requests, so the recorded replies miss."""
 
 BASELINE_FILE = eval_path("gate", "baseline.json")  # MKC-626: MKC_EVAL_DIR
-NEEDS_LIVE = "needs the live gate (MKC-365)"
+GOLD_FILE = eval_path("gate", "gold.json")
+"""The verified gold of the subset (facts and page references only, MKC-365)."""
+RECORDINGS_DIR = eval_path("gate", "recordings")
+"""The recorded replies of the subset's run (MKC-365); the replay default of the gate."""
+BASELINE_IN_REPO = "eval/gate/baseline.json"
+"""The baseline's repo-relative path, read at the base ref with git."""
+MISS_LINE = "record the gate subset again in production and commit the recordings"
 ACCEPTED_HEADING = re.compile(r"^#{1,6}\s+accepted changes\s*#*\s*$", re.IGNORECASE)
 HEADING = re.compile(r"^#{1,6}\s")
 LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(\S+)")
@@ -115,7 +125,10 @@ class Baseline:
 
 
 def load_baseline(path: Path = BASELINE_FILE) -> Baseline:
-    data = json.loads(path.read_text(encoding="utf-8"))
+    return _baseline(json.loads(path.read_text(encoding="utf-8")))
+
+
+def _baseline(data: Mapping[str, Any]) -> Baseline:
     return Baseline(
         suite=str(data["suite"]),
         recorded=data.get("recorded"),
@@ -123,6 +136,31 @@ def load_baseline(path: Path = BASELINE_FILE) -> Baseline:
         tolerance={str(k): float(v) for k, v in data.get("tolerance", {}).items()},
         cases=[dict(c) for c in data.get("cases", [])],
     )
+
+
+def baseline_from_base(base: str, *, cwd: Path, head: Path) -> tuple[Baseline, list[str]]:
+    """The baseline at the base ref (PR #518 note 2). When the base has no recorded one (or
+    no file) and `head` has, the head's is used once and a line says so (ruling B8 (7)).
+    A base ref git does not know is a `ValueError`."""
+
+    def git(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["git", "-C", str(cwd), *args], capture_output=True, text=True, encoding="utf-8"
+        )
+
+    if git("rev-parse", "--verify", "--quiet", f"{base}^{{commit}}").returncode != 0:
+        raise ValueError(f"the base ref {base} is not known to git")
+    shown = git("show", f"{base}:{BASELINE_IN_REPO}")
+    at_base = _baseline(json.loads(shown.stdout)) if shown.returncode == 0 else None
+    if at_base is not None and at_base.armed:
+        return at_base, []
+    at_head = load_baseline(head)
+    if at_head.armed:
+        return at_head, [
+            f"eval gate: first armed baseline: read from the head (the base ref {base} has "
+            "none recorded)"
+        ]
+    return at_base or at_head, []
 
 
 @dataclass(frozen=True)
@@ -287,7 +325,7 @@ def run_gate(
     max_eur: float,
     pr_body: str | None,
 ) -> GateResult:
-    """Skip, "not armed", "needs the live gate (MKC-365)", or run the subset and compare."""
+    """Skip, "not armed", or run the subset (a replay miss fails) and compare."""
     changes = classify(changed)
     if not changes.run:
         return GateResult(
@@ -302,12 +340,7 @@ def run_gate(
             [f"eval gate: changed areas: {areas}; the gate is not armed: no recorded baseline "
              "yet (MKC-365 records it); passed"],
         )  # fmt: skip
-    mode = "live" if changes.needs_live else "replay"
-    if changes.needs_live and not live:
-        return GateResult(
-            True, False, None, 0.0,
-            [f"eval gate: changed areas: {areas}; the replay keys miss: {NEEDS_LIVE}; passed"],
-        )  # fmt: skip
+    mode = "live" if changes.needs_live and live else "replay"
     client = CappedClient(client_for(mode), max_eur=max_eur)
     report: Mapping[str, Any] | None = None
     with suppress(CostCapReached, ReplayMiss):  # the client remembers which
@@ -321,8 +354,9 @@ def run_gate(
         )  # fmt: skip
     if client.missed or report is None:
         return GateResult(
-            True, True, mode, spend,
-            [f"eval gate: a recorded reply is missing on replay: {NEEDS_LIVE}; passed"],
+            False, True, mode, spend,
+            [f"eval gate: changed areas: {areas}; a recorded reply is missing on {mode}: "
+             f"{MISS_LINE}; failed"],
         )  # fmt: skip
     verdict = compare(baseline, report, accepted=accepted_changes(pr_body))
     outcome = "passed" if verdict.passed else "failed"

@@ -75,8 +75,9 @@ from mkc.rag.retriever import RetrievedChunk, retrieve, screen
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MIN_COSINE = 0.5
-"""The default cosine floor (`Settings.rag_min_cosine`); provisional until the final eval."""
+DEFAULT_MIN_COSINE = 0.4
+"""The default cosine floor (`Settings.rag_min_cosine`): the E7 dev sweep's pick of 11.12.2026
+(MKC-365, ruling B6; decision 337)."""
 
 NOT_COVERED = "Not covered by the sources."
 """The answer text when the sources do not cover the question."""

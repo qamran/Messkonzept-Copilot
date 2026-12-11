@@ -1,4 +1,33 @@
 # Decision bands pinned per model id (MKC-48, decision 125). Written by
 # `mkc eval e8 --pin` from the dev split; a model id or band not listed keeps
 # `DEFAULT_BANDS`. Format: models: {<model id>: {<band name>: {low: .., high: ..}}}
-models: {}
+# MKC-365 (decision 331): pinned in production on 11.12.2026 by `mkc eval e8 --split dev --pin`
+# (Job mkc-eval-e8-11121032: jev, then llm), copied unchanged below this header. The values
+# are what the pin wrote from the dev reports 11122026103242-e8 and 11122026103331-e8; no person tuned them.
+models:
+  openrouter:google/gemini-3.5-flash-lite:
+    injection:
+      high: 1.0
+      low: 0.0
+    scope:
+      high: 0.9
+      low: 0.3
+    stated:
+      high: 1.0
+      low: 0.0
+    triage:
+      high: 1.0
+      low: 0.0
+  typesafe/jev-1.14-20261014:
+    injection:
+      high: 0.95
+      low: 0.12
+    scope:
+      high: 0.83
+      low: 0.3
+    stated:
+      high: 0.76
+      low: 0.05
+    triage:
+      high: 0.93
+      low: 0.37

@@ -1,0 +1,135 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_5f1100975c2e4157a3de35091246bfc7",
+      "name": "save_draft",
+      "args": {
+        "draft": {
+          "operator": "stromnetz-berlin",
+          "number": "7.1",
+          "title": "Kaufmännisch-bilanzielle Weitergabe und Überschusseinspeisung",
+          "applications": [
+            "Parallelbetrieb von Erzeugungsanlagen in kaufmännisch-bilanzieller Weitergabe und Überschusseinspeisungen",
+            "PV-Anlagen",
+            "KWK-Anlagen"
+          ],
+          "meters": [
+            {
+              "label": "Z1",
+              "purpose": "Zweirichtung",
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ],
+              "upstream": null,
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            },
+            {
+              "label": "Z2a",
+              "purpose": "Erzeugung",
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ],
+              "upstream": "Z1",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            },
+            {
+              "label": "Z2b",
+              "purpose": "Erzeugung",
+              "directions": [
+                "Einspeisung"
+              ],
+              "upstream": "Z1",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "kind": "WR",
+              "attached_to": "Z2a"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2a"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z2b"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2b"
+            }
+          ],
+          "formulas": [],
+          "lbs": [
+            {
+              "code": "9992000000133",
+              "condition": null,
+              "provenance": "stated",
+              "rationale": "Im Konzept 7.1 angegeben."
+            }
+          ],
+          "footnotes": [
+            "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+            "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden",
+            "*3) Erzeugungsanlage kaufmännisch-bilanzieller Weitergabe",
+            "*4) Erzeugungsanlage Überschusseinspeisung"
+          ],
+          "source": {
+            "page": 29
+          }
+        }
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 9571,
+    "output_tokens": 585,
+    "cost_eur": 0.0022855184
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 3664,
+  "parsed": null
+}

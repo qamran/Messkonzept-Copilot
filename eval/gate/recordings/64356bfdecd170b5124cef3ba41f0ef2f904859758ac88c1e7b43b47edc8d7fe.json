@@ -1,0 +1,160 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_a49a97da90d64bd099648a98731d6f58",
+      "name": "save_draft",
+      "args": {
+        "draft": {
+          "operator": "stromnetz-berlin",
+          "number": "4",
+          "title": "Überschusseinspeisung mit Erzeugungsmessungen und Abgrenzungsmessung",
+          "applications": [
+            "PV-Anlagen",
+            "KWK-Anlagen"
+          ],
+          "meters": [
+            {
+              "label": "Z1",
+              "purpose": "Zweirichtung",
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ],
+              "upstream": null,
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            },
+            {
+              "label": "Z3",
+              "purpose": "Abgrenzung",
+              "directions": [
+                "Einspeisung"
+              ],
+              "upstream": "Z1",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            },
+            {
+              "label": "Z2a",
+              "purpose": "Erzeugung",
+              "directions": [
+                "Einspeisung"
+              ],
+              "upstream": "Z1",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "2RZ (Wandler)"
+                }
+              ]
+            },
+            {
+              "label": "Z2b",
+              "purpose": "Erzeugung",
+              "directions": [
+                "Einspeisung"
+              ],
+              "upstream": "Z3",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "2RZ (Wandler)"
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "kind": "WR",
+              "attached_to": "Z2a"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2a"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z2b"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2b"
+            }
+          ],
+          "formulas": [],
+          "lbs": [
+            {
+              "code": "9992000000167",
+              "condition": "mit gemessener Erzeugung",
+              "provenance": "stated",
+              "rationale": "Der Code ist im Dokument für dieses Messkonzept angegeben."
+            },
+            {
+              "code": "9992000000159",
+              "condition": "ohne gemessene Erzeugung",
+              "provenance": "stated",
+              "rationale": "Der Code ist im Dokument für dieses Messkonzept angegeben."
+            }
+          ],
+          "footnotes": [
+            "Die Anordnung der Erzeugungsanlagen G1 (vorrangige Netzeinspeisung) und G2 (vorrangiger Eigenverbrauch) ist durch den Anlagenbetreiber festzulegen.",
+            "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+            "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+          ],
+          "source": {
+            "page": 17
+          }
+        }
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 10687,
+    "output_tokens": 696,
+    "cost_eur": 0.0025911443
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 3652,
+  "parsed": null
+}

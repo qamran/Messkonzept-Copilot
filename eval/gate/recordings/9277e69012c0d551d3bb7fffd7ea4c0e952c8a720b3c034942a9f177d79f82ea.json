@@ -1,0 +1,96 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_65c1afd6cfbb4da4a09f3aa50393321c",
+      "name": "validate_draft",
+      "args": {
+        "draft": {
+          "operator": "stromnetz-berlin",
+          "number": "11",
+          "title": "Steuerbare Verbrauchseinrichtung nach § 14a EnWG mit separater Messung",
+          "applications": [
+            "z. B. Wärmepumpen mit Anschluss nach Modul 2"
+          ],
+          "meters": [
+            {
+              "label": "Z",
+              "purpose": "Bezug",
+              "directions": [
+                "Bezug"
+              ],
+              "upstream": null,
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            },
+            {
+              "label": "Zsv",
+              "purpose": "sVE",
+              "directions": [
+                "Bezug"
+              ],
+              "upstream": null,
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "kind": "SE",
+              "attached_to": "Zsv"
+            },
+            {
+              "kind": "SV",
+              "attached_to": "Zsv"
+            }
+          ],
+          "formulas": [],
+          "lbs": [
+            {
+              "code": "9992000000026",
+              "condition": null,
+              "provenance": "stated",
+              "rationale": "Im Konzept gedruckter LBS-Code."
+            }
+          ],
+          "footnotes": [],
+          "source": {
+            "page": 31
+          }
+        }
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 8707,
+    "output_tokens": 550,
+    "cost_eur": 0.0020954853000000003
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 3397,
+  "parsed": null
+}

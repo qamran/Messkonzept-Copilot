@@ -4,8 +4,9 @@
   a case that passed in the baseline but is missing now counts as regressed.
 - Swallowed errors: the real harness catches a model error and fails the item, so `evaluate`
   returns a report instead of raising. The client the gate hands to `evaluate` remembers a
-  replay miss and a reached cost cap, so the gate still says "needs the live gate (MKC-365)"
-  (ruling H11) or fails on the cap (ruling H8), not a list of false regressions.
+  replay miss and a reached cost cap, so the gate fails with the miss line (MKC-365; it said
+  "needs the live gate" and passed before the arming) or on the cap (ruling H8), not with a
+  list of false regressions.
 - The cost cap's error is no transient model error (the harness would retry it).
 """
 
@@ -91,15 +92,15 @@ def _never(*_: Any) -> ModelReply:
     raise AssertionError("no live model in a replay test")
 
 
-def test_a_swallowed_replay_miss_still_needs_the_live_gate(tmp_path: Path) -> None:
+def test_a_swallowed_replay_miss_still_fails_with_the_miss_line(tmp_path: Path) -> None:
     replay = ModelClient(config(), _never, mode="replay", store=ReplayStore(tmp_path / "r"))
     result = gate.run_gate(
         [EXTRACTION], baseline=_baseline(tmp_path), evaluate=_swallowing(),
         client_for=lambda _: replay, live=False, max_eur=1.0, pr_body=None,
     )  # fmt: skip
     text = "\n".join(result.lines)
-    assert result.passed is True
-    assert "needs the live gate (MKC-365)" in text
+    assert result.passed is False
+    assert gate.MISS_LINE in text
     assert "berlin:1" not in text
 
 

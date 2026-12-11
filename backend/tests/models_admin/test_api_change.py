@@ -46,7 +46,7 @@ __all__ = ["api"]
 
 ROLE = f"{BASE}/roles/explain"
 PROMPT = f"{BASE}/prompts/ask_why"
-# Priced in models.yaml and of explain's own family (google), so no judge shares it: legal.
+# Priced in models.yaml, and no judge of explain (e7_judge, anthropic) is google: legal.
 NEW = {"provider": "openrouter", "model": "google/gemini-3.8-flash"}
 OTHER = "google/gemini-3.5-flash-lite"
 

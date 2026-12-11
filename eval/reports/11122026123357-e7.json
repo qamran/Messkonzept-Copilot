@@ -1,0 +1,151 @@
+{
+  "suite": "e7",
+  "split": "test",
+  "k_values": [
+    1,
+    3,
+    5
+  ],
+  "modes": [
+    "hybrid",
+    "vector",
+    "keyword"
+  ],
+  "models": [
+    "openrouter:anthropic/claude-haiku-5.5",
+    "openrouter:google/gemini-3.5-flash-lite"
+  ],
+  "prompt_versions": [
+    "ask_why.v1",
+    "e7_answer_relevancy.v1",
+    "e7_context_precision.v1",
+    "e7_faithfulness.v1"
+  ],
+  "spend_eur": "0.018176144750000000405",
+  "set_sizes": {
+    "questions": 7,
+    "scored": 6
+  },
+  "gold_unverified": 10,
+  "answers": {
+    "answered": 5,
+    "not_covered": 1,
+    "no_record_key": 1
+  },
+  "notes": [
+    "Retrieval: precision@k and recall@k per mode, the mean over the scored questions; a question without a drafted gold passage is not scored. The vector and keyword modes run that side alone, without the reference side that hybrid adds.",
+    "A case passes when hybrid recall@5 is 1.0.",
+    "10 gold slots of this split are unverified: the gold passages are drafted, cross-checked and verified in MKC-365. Numbers on unverified gold are provisional.",
+    "Faithfulness, answer relevancy and context precision: the mean over the answered questions, judged by `e7_judge`. Answers: answered 5, no_record_key 1, not_covered 1.",
+    "The judge sees the passages and the record the answering model was given. Under `mkc eval e7 --judge` the answers are the product's \"ask why\", run without a decision client: the injection guard is not run, so its effect on the answers is not measured."
+  ],
+  "metrics": {
+    "hybrid.precision@1": 0.16666666666666666,
+    "hybrid.recall@1": 0.16666666666666666,
+    "hybrid.precision@3": 0.3333333333333333,
+    "hybrid.recall@3": 0.6944444444444445,
+    "hybrid.precision@5": 0.20000000000000004,
+    "hybrid.recall@5": 0.6944444444444445,
+    "vector.precision@1": 0.5,
+    "vector.recall@1": 0.3888888888888889,
+    "vector.precision@3": 0.27777777777777773,
+    "vector.recall@3": 0.5,
+    "vector.precision@5": 0.20000000000000004,
+    "vector.recall@5": 0.5833333333333334,
+    "keyword.precision@1": 0.3333333333333333,
+    "keyword.recall@1": 0.3333333333333333,
+    "keyword.precision@3": 0.1111111111111111,
+    "keyword.recall@3": 0.3333333333333333,
+    "keyword.precision@5": 0.10000000000000002,
+    "keyword.recall@5": 0.5,
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.6558612158690063,
+    "context_precision": 0.5844444444444444
+  },
+  "cases": [
+    {
+      "key": "e7-test-01",
+      "passed": false,
+      "hybrid recall@5": 0.5,
+      "vector recall@5": 0.5,
+      "keyword recall@5": 0.0,
+      "hybrid precision@5": 0.2,
+      "answer": "answered",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6755538404367637,
+      "context_precision": 0.41666666666666663
+    },
+    {
+      "key": "e7-test-02",
+      "passed": null,
+      "hybrid recall@5": null,
+      "vector recall@5": null,
+      "keyword recall@5": null,
+      "hybrid precision@5": null,
+      "answer": "not_covered",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-test-03",
+      "passed": true,
+      "hybrid recall@5": 1.0,
+      "vector recall@5": 1.0,
+      "keyword recall@5": 1.0,
+      "hybrid precision@5": 0.2,
+      "answer": "answered",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8954467461754069,
+      "context_precision": 0.5
+    },
+    {
+      "key": "e7-test-04",
+      "passed": false,
+      "hybrid recall@5": 0.6666666666666666,
+      "vector recall@5": 0.6666666666666666,
+      "keyword recall@5": 0.0,
+      "hybrid precision@5": 0.4,
+      "answer": "answered",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.0,
+      "context_precision": 0.6388888888888888
+    },
+    {
+      "key": "e7-test-05",
+      "passed": true,
+      "hybrid recall@5": 1.0,
+      "vector recall@5": 1.0,
+      "keyword recall@5": 1.0,
+      "hybrid precision@5": 0.2,
+      "answer": "no_record_key",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-test-06",
+      "passed": true,
+      "hybrid recall@5": 1.0,
+      "vector recall@5": 0.0,
+      "keyword recall@5": 1.0,
+      "hybrid precision@5": 0.2,
+      "answer": "answered",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8451115825881644,
+      "context_precision": 0.3666666666666667
+    },
+    {
+      "key": "e7-test-07",
+      "passed": false,
+      "hybrid recall@5": 0.0,
+      "vector recall@5": 0.3333333333333333,
+      "keyword recall@5": 0.0,
+      "hybrid precision@5": 0.0,
+      "answer": "answered",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8631939101446966,
+      "context_precision": 1.0
+    }
+  ]
+}

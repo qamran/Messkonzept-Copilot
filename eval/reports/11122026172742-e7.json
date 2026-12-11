@@ -1,0 +1,222 @@
+{
+  "suite": "e7",
+  "split": "dev",
+  "k_values": [
+    1,
+    3,
+    5
+  ],
+  "modes": [
+    "hybrid",
+    "vector",
+    "keyword"
+  ],
+  "models": [],
+  "prompt_versions": [],
+  "spend_eur": "0.00002002755",
+  "set_sizes": {
+    "questions": 14,
+    "scored": 14
+  },
+  "gold_unverified": 22,
+  "answers": {},
+  "notes": [
+    "Retrieval: precision@k and recall@k per mode, the mean over the scored questions; a question without a drafted gold passage is not scored. The vector and keyword modes run that side alone, without the reference side that hybrid adds.",
+    "A case passes when hybrid recall@5 is 1.0.",
+    "22 gold slots of this split are unverified: the gold passages are drafted, cross-checked and verified in MKC-365. Numbers on unverified gold are provisional.",
+    "Faithfulness, answer relevancy and context precision: not measured (no judge; run with --judge)."
+  ],
+  "metrics": {
+    "hybrid.precision@1": 0.6428571428571429,
+    "hybrid.recall@1": 0.39285714285714285,
+    "hybrid.precision@3": 0.3333333333333333,
+    "hybrid.recall@3": 0.6428571428571429,
+    "hybrid.precision@5": 0.2285714285714286,
+    "hybrid.recall@5": 0.7142857142857143,
+    "vector.precision@1": 0.7142857142857143,
+    "vector.recall@1": 0.5,
+    "vector.precision@3": 0.4047619047619047,
+    "vector.recall@3": 0.75,
+    "vector.precision@5": 0.27142857142857146,
+    "vector.recall@5": 0.8214285714285714,
+    "keyword.precision@1": 0.21428571428571427,
+    "keyword.recall@1": 0.10714285714285714,
+    "keyword.precision@3": 0.21428571428571427,
+    "keyword.recall@3": 0.39285714285714285,
+    "keyword.precision@5": 0.17142857142857146,
+    "keyword.recall@5": 0.5,
+    "faithfulness": null,
+    "answer_relevancy": null,
+    "context_precision": null
+  },
+  "cases": [
+    {
+      "key": "e7-dev-01",
+      "passed": false,
+      "hybrid recall@5": 0.0,
+      "vector recall@5": 0.5,
+      "keyword recall@5": 0.0,
+      "hybrid precision@5": 0.0,
+      "answer": "not_run",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-dev-02",
+      "passed": true,
+      "hybrid recall@5": 1.0,
+      "vector recall@5": 1.0,
+      "keyword recall@5": 0.5,
+      "hybrid precision@5": 0.4,
+      "answer": "not_run",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-dev-03",
+      "passed": true,
+      "hybrid recall@5": 1.0,
+      "vector recall@5": 1.0,
+      "keyword recall@5": 1.0,
+      "hybrid precision@5": 0.4,
+      "answer": "not_run",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-dev-04",
+      "passed": false,
+      "hybrid recall@5": 0.5,
+      "vector recall@5": 1.0,
+      "keyword recall@5": 0.5,
+      "hybrid precision@5": 0.2,
+      "answer": "not_run",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-dev-05",
+      "passed": false,
+      "hybrid recall@5": 0.5,
+      "vector recall@5": 1.0,
+      "keyword recall@5": 0.5,
+      "hybrid precision@5": 0.2,
+      "answer": "not_run",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-dev-06",
+      "passed": true,
+      "hybrid recall@5": 1.0,
+      "vector recall@5": 1.0,
+      "keyword recall@5": 0.0,
+      "hybrid precision@5": 0.2,
+      "answer": "not_run",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-dev-07",
+      "passed": false,
+      "hybrid recall@5": 0.0,
+      "vector recall@5": 0.5,
+      "keyword recall@5": 0.0,
+      "hybrid precision@5": 0.0,
+      "answer": "not_run",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-dev-08",
+      "passed": true,
+      "hybrid recall@5": 1.0,
+      "vector recall@5": 1.0,
+      "keyword recall@5": 0.0,
+      "hybrid precision@5": 0.2,
+      "answer": "not_run",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-dev-09",
+      "passed": true,
+      "hybrid recall@5": 1.0,
+      "vector recall@5": 1.0,
+      "keyword recall@5": 1.0,
+      "hybrid precision@5": 0.2,
+      "answer": "not_run",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-dev-10",
+      "passed": false,
+      "hybrid recall@5": 0.5,
+      "vector recall@5": 0.5,
+      "keyword recall@5": 0.5,
+      "hybrid precision@5": 0.2,
+      "answer": "not_run",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-dev-11",
+      "passed": true,
+      "hybrid recall@5": 1.0,
+      "vector recall@5": 1.0,
+      "keyword recall@5": 0.5,
+      "hybrid precision@5": 0.4,
+      "answer": "not_run",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-dev-12",
+      "passed": true,
+      "hybrid recall@5": 1.0,
+      "vector recall@5": 1.0,
+      "keyword recall@5": 1.0,
+      "hybrid precision@5": 0.2,
+      "answer": "not_run",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-dev-13",
+      "passed": true,
+      "hybrid recall@5": 1.0,
+      "vector recall@5": 0.5,
+      "keyword recall@5": 1.0,
+      "hybrid precision@5": 0.4,
+      "answer": "not_run",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-dev-14",
+      "passed": false,
+      "hybrid recall@5": 0.5,
+      "vector recall@5": 0.5,
+      "keyword recall@5": 0.5,
+      "hybrid precision@5": 0.2,
+      "answer": "not_run",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    }
+  ]
+}

@@ -45,7 +45,7 @@ from tests.models_admin.helpers import BASE, admin, api, fixed_parts, prompt_ent
 __all__ = ["api"]
 
 USER = [Message(role="system", content="Be brief."), Message(role="user", content="Hi")]
-DEFAULT = ("openrouter", "google/gemini-3.5-flash-lite")  # explain in models.yaml
+DEFAULT = ("openrouter", "openai/gpt-6.1-terra")  # explain in models.yaml (decision 339)
 NEW = {"provider": "openrouter", "model": "google/gemini-3.8-flash"}
 
 
@@ -99,7 +99,7 @@ def test_the_next_call_of_the_same_client_uses_the_changed_model(
     assert [c[:2] for c in factory.calls] == [DEFAULT, (NEW["provider"], NEW["model"])]
     assert reply.model_id == "openrouter:google/gemini-3.8-flash"
     assert [t.model_id for t in traces] == [
-        "openrouter:google/gemini-3.5-flash-lite",
+        f"{DEFAULT[0]}:{DEFAULT[1]}",
         "openrouter:google/gemini-3.8-flash",
     ]
     assert [t.model_version for t in traces] == ["explain.default", version]
@@ -145,7 +145,7 @@ def test_another_role_keeps_its_file_model(api: TestClient, database_env: URL) -
 
     client.chat("facts", USER)
 
-    assert factory.calls[-1][:2] == ("openrouter", "google/gemini-3.8-flash")
+    assert factory.calls[-1][:2] == ("openrouter", "openai/gpt-6.1-terra")  # decision 339
 
 
 # --- the prompt -----------------------------------------------------------------------------

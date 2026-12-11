@@ -80,6 +80,9 @@ e7_engine = fx.e7_engine
 
 @pytest.fixture
 def why(database_env: URL, monkeypatch: pytest.MonkeyPatch, dim: int) -> Iterator[WhyApp]:
+    # MKC-365: these tests describe "ask why" with one `explain` call; the reranker (on by
+    # default since decision 338) is tested on its own in the test_rerank_* modules.
+    monkeypatch.setenv("MKC_RAG_RERANK", "false")
     yield from build_app(database_env, monkeypatch, dim)
 
 
@@ -378,11 +381,11 @@ def test_mkc_eval_e7_says_why_the_embedder_cannot_be_built(
     assert not list(out.glob("*"))
 
 
-def test_mkc_eval_e7_runs_the_committed_set_without_gold(
+def test_mkc_eval_e7_scores_the_committed_set(
     e7_engine: Any, monkeypatch: pytest.MonkeyPatch, dim: int, tmp_path: Path
 ) -> None:
-    """The committed set has no drafted gold until MKC-365: the default run writes a report
-    with no metric, and says so."""
+    """MKC-365 drafted the committed set's gold (decision 332): the default run scores all 14
+    dev questions; the 22 slots no one verified are counted. (Before MKC-365 it scored none.)"""
     from mkc.cli import app
 
     monkeypatch.setattr("mkc.eval.e7.make_embedder", lambda settings: MapEmbedder(dim))
@@ -390,6 +393,6 @@ def test_mkc_eval_e7_runs_the_committed_set_without_gold(
     result = runner.invoke(app, ["eval", "e7", "--out", str(out)])
     assert result.exit_code == 0, result.output
     report = json.loads(next(out.glob("*-e7.json")).read_text(encoding="utf-8"))
-    assert report["set_sizes"] == {"questions": 14, "scored": 0}
-    assert report["gold_unverified"] == 14
-    assert report["metrics"]["hybrid.recall@5"] is None
+    assert report["set_sizes"] == {"questions": 14, "scored": 14}
+    assert report["gold_unverified"] == 22
+    assert isinstance(report["metrics"]["hybrid.recall@5"], float)

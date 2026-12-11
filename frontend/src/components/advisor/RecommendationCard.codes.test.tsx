@@ -5,6 +5,7 @@ import type { Recommendation } from '@/lib/advisor'
 
 import { RecommendationCard } from './RecommendationCard'
 
+// MKC-365.2 (decision 329): the card of a concept whose matched rows list two printed
 // LBS codes shows both, each with the condition the record holds for it (printed by the operator
 // for a stated code); the advisor picks none. A code without a condition shows as before.
 

@@ -30,8 +30,8 @@ def test_the_packaged_models_file_routes_infer_lbs() -> None:
     role = config.roles["infer_lbs"]
     assert (role.provider, role.model) == (
         "openrouter",
-        "openai/gpt-6-sol",
-    )  # MKC-645: the E6 choice
+        "x-ai/grok-4.5",
+    )  # MKC-365: the E6 bake-off choice (decision 339)
 
 
 def _labels_flagged(meters: list[dict[str, object]], components: list[dict[str, object]]) -> str:

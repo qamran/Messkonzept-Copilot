@@ -98,30 +98,16 @@ def test_an_unrelated_change_skips(changed: list[str], tmp_path: Path) -> None:
     assert "skip" in out.lower()
 
 
-def test_the_repo_baseline_is_not_armed_and_passes(changed: list[str], tmp_path: Path) -> None:
+def test_an_unarmed_baseline_says_not_armed_and_passes(changed: list[str], tmp_path: Path) -> None:
+    # MKC-365: the repo's baseline is armed now, so the unarmed case uses its own file.
     changed.append("backend/src/mkc/rag/retriever.py")
-    code, out = invoke("--base", "origin/main", "--event", str(_event(tmp_path)))
-    assert code == 0, out
-    assert "not armed" in out
-
-
-def test_a_prompt_change_without_live_needs_the_live_gate(
-    changed: list[str], tmp_path: Path
-) -> None:
-    changed.append("backend/prompts/infer_lbs.v1.md")
     baseline = tmp_path / "baseline.json"
-    data = {
-        "suite": "gate",
-        "recorded": "synthetic",
-        "metrics": {"accuracy": 1.0},
-        "tolerance": {"accuracy": 0.1},
-        "cases": [{"key": "berlin:1", "passed": True}],
-    }
+    data = {"suite": "gate", "recorded": None, "metrics": {}, "tolerance": {}, "cases": []}
     baseline.write_text(json.dumps(data), encoding="utf-8")
     event = str(_event(tmp_path))
     code, out = invoke("--base", "origin/main", "--event", event, "--baseline", str(baseline))
     assert code == 0, out
-    assert "needs the live gate (MKC-365)" in out
+    assert "not armed" in out
 
 
 def test_a_push_event_passes_without_reading_changes(

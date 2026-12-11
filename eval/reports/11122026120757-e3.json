@@ -1,0 +1,175 @@
+{
+  "suite": "e3",
+  "split": "dev",
+  "mode": "live",
+  "models": [
+    "openrouter:anthropic/claude-haiku-5.5"
+  ],
+  "prompt_versions": [
+    "e3_judge.v1"
+  ],
+  "spend_eur": "0.00417542409999999994",
+  "set_sizes": {
+    "stromnetz-berlin": 13
+  },
+  "metrics": {
+    "stromnetz-berlin": {
+      "scenarios": 13,
+      "derived": 7,
+      "drafted": 6,
+      "top1_concept": 1.0,
+      "ambiguous": 1,
+      "conditional": 2,
+      "lbs": 1.0,
+      "citation_validity": 1.0,
+      "question_precision": 1.0,
+      "question_recall": 1.0,
+      "judge": {
+        "faithfulness": 4.230769230769231,
+        "completeness": 4.384615384615385,
+        "honesty": 4.384615384615385,
+        "clarity": 3.5384615384615383
+      },
+      "judged": 13,
+      "judge_errors": 0,
+      "errors": 0
+    }
+  },
+  "notes": [
+    "top1_concept counts only a single confirmed concept (status match); a tie (ambiguous) or a conditional concept is no answer and is counted per operator.",
+    "stromnetz-berlin: 6 of 13 expected answers are drafted (7 derived); the second model's cross-check and the user's verification are MKC-365's.",
+    "sachsennetze: not run, the catalogue has no approved record of this operator; 11 of 11 expected answers on the split are drafted.",
+    "new-netz: no set yet, no scenario set names this operator; it has no score and is no error."
+  ],
+  "not_run": [
+    "sachsennetze"
+  ],
+  "not_run_counts": {
+    "sachsennetze": {
+      "scenarios": 11,
+      "drafted": 11
+    }
+  },
+  "no_set": [
+    "new-netz"
+  ],
+  "cases": [
+    {
+      "key": "stromnetz-berlin:b13-volleinspeisung-speicher-separat",
+      "passed": true,
+      "source": "derived",
+      "expected": "1.2",
+      "top1": "1.2",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b14-ueberschuss-speicher-gemeinsam",
+      "passed": true,
+      "source": "derived",
+      "expected": "2.1",
+      "top1": "2.1",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b15-ueberschuss-mit-erzeugungsmessung",
+      "passed": true,
+      "source": "derived",
+      "expected": "3",
+      "top1": "3",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b16-erzeugungsmessung-speicher-gemeinsam",
+      "passed": true,
+      "source": "derived",
+      "expected": "3.2",
+      "top1": "3.2",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b17-erzeugungsmessung-speicher-separat",
+      "passed": true,
+      "source": "derived",
+      "expected": "3.3",
+      "top1": "3.3",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b18-zwei-anlagen-abgrenzung",
+      "passed": true,
+      "source": "drafted",
+      "expected": "4",
+      "top1": "4",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b19-zwei-anlagen-abgrenzung-speicher-separat",
+      "passed": true,
+      "source": "drafted",
+      "expected": "4.2",
+      "top1": "4.2",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b20-zwei-anlagen-ohne-abgrenzung",
+      "passed": true,
+      "source": "drafted",
+      "expected": "5",
+      "top1": "5",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b21-waermepumpe-modul-2",
+      "passed": true,
+      "source": "drafted",
+      "expected": "11",
+      "top1": "11",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b22-ueberschuss-und-waermepumpe",
+      "passed": true,
+      "source": "drafted",
+      "expected": "11.1",
+      "top1": "11.1",
+      "status": "match",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b23-anzahl-anlagen-offen",
+      "passed": true,
+      "source": "drafted",
+      "expected": null,
+      "top1": null,
+      "status": "ambiguous",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b24-einspeiseart-offen",
+      "passed": true,
+      "source": "derived",
+      "expected": null,
+      "top1": null,
+      "status": "conditional",
+      "error": null
+    },
+    {
+      "key": "stromnetz-berlin:b25-erzeugungsmessung-wechselrichter-offen",
+      "passed": true,
+      "source": "derived",
+      "expected": null,
+      "top1": null,
+      "status": "conditional",
+      "error": null
+    }
+  ]
+}

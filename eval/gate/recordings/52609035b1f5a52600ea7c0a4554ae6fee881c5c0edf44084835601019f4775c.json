@@ -1,0 +1,77 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_2f5443cc51784749b21829644b14a302",
+      "name": "save_draft",
+      "args": {
+        "draft": {
+          "operator": "stromnetz-berlin",
+          "number": "8",
+          "title": "Überschusseinspeisung mit steckerfertige Erzeugungsanlage an Energiesteckdose oder Festanschluss",
+          "applications": [
+            "Balkon-Kraftwerk"
+          ],
+          "meters": [
+            {
+              "label": "Z1",
+              "purpose": "Zweirichtung",
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ],
+              "upstream": null,
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "2RZ (Wandler)"
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "kind": "WR",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z1"
+            }
+          ],
+          "formulas": [],
+          "lbs": [
+            {
+              "code": "9992000000042",
+              "condition": null,
+              "provenance": "stated",
+              "rationale": "Im Konzept ausdrücklich angegeben."
+            }
+          ],
+          "footnotes": [
+            "*1 Stromnetz Berlin empfiehlt für den Anschluss von steckerfertigen Erzeugungsanlagen die Verwendung von Energiesteckdosen"
+          ],
+          "source": {
+            "page": 30
+          }
+        }
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 9101,
+    "output_tokens": 261,
+    "cost_eur": 0.0019032573999999997
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 1888,
+  "parsed": null
+}

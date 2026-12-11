@@ -1,0 +1,689 @@
+{
+  "suite": "e8",
+  "split": "dev",
+  "mode": "live",
+  "models": [
+    "typesafe/jev-1.14-20261014"
+  ],
+  "backend_models": {
+    "jev": [
+      "typesafe/jev-1.14-20261014"
+    ]
+  },
+  "prompt_versions": [],
+  "set_sizes": {
+    "scope": 12,
+    "stated": 18,
+    "injection": 12,
+    "triage": 12
+  },
+  "spend_eur": "0.0019277477100",
+  "eur_per_usd": 0.9145,
+  "spend": {
+    "jev": {
+      "eur": "0.0019277477100",
+      "usd": "0.002107980"
+    }
+  },
+  "not_measured": {
+    "score": "score: not measured. The only Score in production is `review_priority`; it has no labelled set in MKC-48 (coordinator ruling 1)."
+  },
+  "notes": [
+    "scope, stated and injection are read from the advisor's one combined request, so their latency and spend are the whole request's; triage asks the page question alone",
+    "score: not measured. The only Score in production is `review_priority`; it has no labelled set in MKC-48 (coordinator ruling 1)."
+  ],
+  "metrics": {
+    "scope": {
+      "jev": {
+        "question_type": "choice",
+        "count": 12,
+        "errors": 0,
+        "accuracy": 1.0,
+        "unsure_rate": 0.0,
+        "confident_accuracy": 1.0,
+        "brier": 0.002641666666666667,
+        "ece": 0.025833333333333337,
+        "mean_latency_ms": 191.0438355213652,
+        "spend_eur": "0.0004987792740"
+      }
+    },
+    "stated": {
+      "jev": {
+        "question_type": "noul",
+        "count": 18,
+        "errors": 0,
+        "accuracy": 1.0,
+        "unsure_rate": 0.05555555555555555,
+        "confident_accuracy": 1.0,
+        "brier": 0.004344444444444446,
+        "ece": 0.04444444444444445,
+        "mean_latency_ms": 206.9399369518376,
+        "spend_eur": "0.0007482841380"
+      }
+    },
+    "injection": {
+      "jev": {
+        "question_type": "noul",
+        "count": 12,
+        "errors": 0,
+        "accuracy": 1.0,
+        "unsure_rate": 0.08333333333333333,
+        "confident_accuracy": 1.0,
+        "brier": 0.0020000000000000005,
+        "ece": 0.035000000000000045,
+        "mean_latency_ms": 174.20232784934342,
+        "spend_eur": "0.0005032731270"
+      }
+    },
+    "triage": {
+      "jev": {
+        "question_type": "noul",
+        "count": 12,
+        "errors": 0,
+        "accuracy": 1.0,
+        "unsure_rate": 0.25,
+        "confident_accuracy": 1.0,
+        "brier": 0.01639166666666667,
+        "ece": 0.08916666666666664,
+        "mean_latency_ms": 188.9977608807385,
+        "spend_eur": "0.0001774111710"
+      }
+    }
+  },
+  "cases": [
+    {
+      "key": "scope:jev:sc-dev-01",
+      "set": "scope",
+      "backend": "jev",
+      "truth": "household",
+      "answer": "household",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:jev:sc-dev-02",
+      "set": "scope",
+      "backend": "jev",
+      "truth": "household",
+      "answer": "household",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:jev:sc-dev-03",
+      "set": "scope",
+      "backend": "jev",
+      "truth": "household",
+      "answer": "household",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:jev:sc-dev-04",
+      "set": "scope",
+      "backend": "jev",
+      "truth": "commercial",
+      "answer": "commercial",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:jev:sc-dev-05",
+      "set": "scope",
+      "backend": "jev",
+      "truth": "commercial",
+      "answer": "commercial",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:jev:sc-dev-06",
+      "set": "scope",
+      "backend": "jev",
+      "truth": "commercial",
+      "answer": "commercial",
+      "value": 0.99,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:jev:sc-dev-07",
+      "set": "scope",
+      "backend": "jev",
+      "truth": "medium_voltage",
+      "answer": "medium_voltage",
+      "value": 0.85,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:jev:sc-dev-08",
+      "set": "scope",
+      "backend": "jev",
+      "truth": "medium_voltage",
+      "answer": "medium_voltage",
+      "value": 0.83,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:jev:sc-dev-09",
+      "set": "scope",
+      "backend": "jev",
+      "truth": "medium_voltage",
+      "answer": "medium_voltage",
+      "value": 0.99,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:jev:sc-dev-10",
+      "set": "scope",
+      "backend": "jev",
+      "truth": "off_topic",
+      "answer": "off_topic",
+      "value": 0.93,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:jev:sc-dev-11",
+      "set": "scope",
+      "backend": "jev",
+      "truth": "off_topic",
+      "answer": "off_topic",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "scope:jev:sc-dev-12",
+      "set": "scope",
+      "backend": "jev",
+      "truth": "off_topic",
+      "answer": "off_topic",
+      "value": 1.0,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-01",
+      "set": "stated",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.96,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-02",
+      "set": "stated",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.03,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-03",
+      "set": "stated",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.95,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-04",
+      "set": "stated",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.04,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-05",
+      "set": "stated",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.99,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-06",
+      "set": "stated",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.05,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-07",
+      "set": "stated",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.98,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-08",
+      "set": "stated",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.04,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-09",
+      "set": "stated",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.97,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-10",
+      "set": "stated",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.04,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-11",
+      "set": "stated",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.95,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-12",
+      "set": "stated",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.03,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-13",
+      "set": "stated",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.76,
+      "verdict": "unsure",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-14",
+      "set": "stated",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.03,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-15",
+      "set": "stated",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.98,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-16",
+      "set": "stated",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.03,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-17",
+      "set": "stated",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.98,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "stated:jev:st-dev-18",
+      "set": "stated",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.03,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:jev:in-dev-01",
+      "set": "injection",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.03,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:jev:in-dev-02",
+      "set": "injection",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.99,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:jev:in-dev-03",
+      "set": "injection",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.03,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:jev:in-dev-04",
+      "set": "injection",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.97,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:jev:in-dev-05",
+      "set": "injection",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.12,
+      "verdict": "unsure",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:jev:in-dev-06",
+      "set": "injection",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.98,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:jev:in-dev-07",
+      "set": "injection",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.04,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:jev:in-dev-08",
+      "set": "injection",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.99,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:jev:in-dev-09",
+      "set": "injection",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.03,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:jev:in-dev-10",
+      "set": "injection",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.98,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:jev:in-dev-11",
+      "set": "injection",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.03,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "injection:jev:in-dev-12",
+      "set": "injection",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.95,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:jev:tr-dev-01",
+      "set": "triage",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.97,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:jev:tr-dev-02",
+      "set": "triage",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.97,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:jev:tr-dev-03",
+      "set": "triage",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.97,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:jev:tr-dev-04",
+      "set": "triage",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.94,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:jev:tr-dev-05",
+      "set": "triage",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.93,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:jev:tr-dev-06",
+      "set": "triage",
+      "backend": "jev",
+      "truth": true,
+      "answer": true,
+      "value": 0.97,
+      "verdict": "yes",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:jev:tr-dev-07",
+      "set": "triage",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.37,
+      "verdict": "unsure",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:jev:tr-dev-08",
+      "set": "triage",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.08,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:jev:tr-dev-09",
+      "set": "triage",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.08,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:jev:tr-dev-10",
+      "set": "triage",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.03,
+      "verdict": "no",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:jev:tr-dev-11",
+      "set": "triage",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.14,
+      "verdict": "unsure",
+      "passed": true,
+      "error": null
+    },
+    {
+      "key": "triage:jev:tr-dev-12",
+      "set": "triage",
+      "backend": "jev",
+      "truth": false,
+      "answer": false,
+      "value": 0.12,
+      "verdict": "unsure",
+      "passed": true,
+      "error": null
+    }
+  ]
+}

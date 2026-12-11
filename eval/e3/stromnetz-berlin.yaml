@@ -9,6 +9,10 @@
 # on such records), the answer rests on a prose rule still in review (11), or the lane's
 # catalogue copy has no approved record (1.1). MKC-365 runs the
 # second model's cross-check (`check`) and the user's verification (`verified`).
+# MKC-365 (ruling B4): `check` is the blind answer of Claude Fable 5.2 (a coding agent,
+# not shown `expected`); it agrees with `expected` on all 11 drafted scenarios (the
+# provenance word settled by the ruling of 11.12.2026: a printed code is `stated`).
+# `verified` stays empty: no person verified these answers.
 # The split follows the expected concept's gold split (backend/data/gold_split.yaml);
 # scenarios without an expected concept are spread over both sides.
 set: e3
@@ -39,6 +43,7 @@ scenarios:
       extra_households: 0
     expected: {concept: "1.1", lbs: "9992000000034", lbs_provenance: stated}
     source: drafted
+    check: {concept: "1.1", lbs: "9992000000034", lbs_provenance: stated}
   - id: b03-ueberschuss-ohne-erzeugungsmessung
     split: test
     text: >-
@@ -81,6 +86,7 @@ scenarios:
       extra_households: 0
     expected: {concept: "4.1", lbs: "9992000000167", lbs_provenance: stated}
     source: drafted
+    check: {concept: "4.1", lbs: "9992000000167", lbs_provenance: stated}
   - id: b06-zwei-anlagen-ohne-abgrenzung-speicher-gemeinsam
     split: test
     text: >-
@@ -99,6 +105,7 @@ scenarios:
       extra_households: 0
     expected: {concept: "5.1", lbs: "9992000000084", lbs_provenance: stated}
     source: drafted
+    check: {concept: "5.1", lbs: "9992000000084", lbs_provenance: stated}
   - id: b07-zwei-anlagen-ohne-abgrenzung-speicher-separat
     split: test
     text: >-
@@ -116,6 +123,7 @@ scenarios:
       extra_households: 0
     expected: {concept: "5.2", lbs: "9992000000084", lbs_provenance: stated}
     source: drafted
+    check: {concept: "5.2", lbs: "9992000000084", lbs_provenance: stated}
   - id: b08-reihenhaus-ueberschuss
     split: test
     text: >-
@@ -181,6 +189,7 @@ scenarios:
       unknown: [pv.delimitation]
     expected: {concept: null, lbs: null, questions: [pv.delimitation]}
     source: drafted
+    check: {concept: null, lbs: null, questions: [pv.delimitation]}
   # --- dev ----------------------------------------------------------------------------------
   - id: b13-volleinspeisung-speicher-separat
     split: dev
@@ -259,6 +268,7 @@ scenarios:
       extra_households: 0
     expected: {concept: "4", lbs: "9992000000167", lbs_provenance: stated}
     source: drafted
+    check: {concept: "4", lbs: "9992000000167", lbs_provenance: stated}
   - id: b19-zwei-anlagen-abgrenzung-speicher-separat
     split: dev
     text: >-
@@ -276,6 +286,7 @@ scenarios:
       extra_households: 0
     expected: {concept: "4.2", lbs: "9992000000167", lbs_provenance: stated}
     source: drafted
+    check: {concept: "4.2", lbs: "9992000000167", lbs_provenance: stated}
   - id: b20-zwei-anlagen-ohne-abgrenzung
     split: dev
     text: >-
@@ -293,6 +304,7 @@ scenarios:
       extra_households: 0
     expected: {concept: "5", lbs: "9992000000084", lbs_provenance: stated}
     source: drafted
+    check: {concept: "5", lbs: "9992000000084", lbs_provenance: stated}
   - id: b21-waermepumpe-modul-2
     split: dev
     text: >-
@@ -304,6 +316,7 @@ scenarios:
       extra_households: 0
     expected: {concept: "11", lbs: "9992000000026", lbs_provenance: stated}
     source: drafted
+    check: {concept: "11", lbs: "9992000000026", lbs_provenance: stated}
   - id: b22-ueberschuss-und-waermepumpe
     split: dev
     text: >-
@@ -317,6 +330,7 @@ scenarios:
       extra_households: 0
     expected: {concept: "11.1", lbs: "9992000000133", lbs_provenance: stated}
     source: drafted
+    check: {concept: "11.1", lbs: "9992000000133", lbs_provenance: stated}
   - id: b23-anzahl-anlagen-offen
     split: dev
     text: >-
@@ -330,6 +344,7 @@ scenarios:
       unknown: [pv.several_plants]
     expected: {concept: null, lbs: null, questions: [pv.several_plants]}
     source: drafted
+    check: {concept: null, lbs: null, questions: [pv.several_plants]}
   - id: b24-einspeiseart-offen
     split: dev
     text: >-

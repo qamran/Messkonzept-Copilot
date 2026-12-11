@@ -1,0 +1,171 @@
+{
+  "suite": "e7",
+  "split": "test",
+  "k_values": [
+    1,
+    3,
+    5
+  ],
+  "modes": [
+    "hybrid",
+    "vector",
+    "keyword"
+  ],
+  "models": [
+    "openrouter:anthropic/claude-haiku-5.5",
+    "openrouter:google/gemini-3.5-flash-lite",
+    "openrouter:openai/gpt-6.1-terra"
+  ],
+  "prompt_versions": [
+    "ask_why.v1",
+    "e7_answer_relevancy.v1",
+    "e7_context_precision.v1",
+    "e7_faithfulness.v1",
+    "rerank.v1"
+  ],
+  "spend_eur": "0.101576413965000000727",
+  "set_sizes": {
+    "questions": 7,
+    "scored": 6
+  },
+  "gold_unverified": 10,
+  "answers": {
+    "answered": 5,
+    "not_covered": 1,
+    "no_record_key": 1
+  },
+  "rerank_fallbacks": {
+    "transient": 0,
+    "bad_reply": 0,
+    "unclassified": 0
+  },
+  "notes": [
+    "Retrieval: precision@k and recall@k per mode, the mean over the scored questions; a question without a drafted gold passage is not scored. The vector and keyword modes run that side alone, without the reference side that hybrid adds.",
+    "A case passes when hybrid recall@5 is 1.0.",
+    "10 gold slots of this split are unverified: the gold passages are drafted, cross-checked and verified in MKC-365. Numbers on unverified gold are provisional.",
+    "Faithfulness, answer relevancy and context precision: the mean over the answered questions, judged by `e7_judge`. Answers: answered 5, no_record_key 1, not_covered 1.",
+    "The judge sees the passages and the record the answering model was given. Under `mkc eval e7 --judge` the answers are the product's \"ask why\", run without a decision client: the injection guard is not run, so its effect on the answers is not measured.",
+    "Reranked: each question's hybrid pool reordered by the reranker (MKC-59) and cut to 5, scored like a mode; rerank_delta is reranked minus hybrid. Rerank fallbacks that kept the hybrid order: transient 0, bad_reply 0, unclassified 0. The live delta and whether MKC_RAG_RERANK is switched on are MKC-365's."
+  ],
+  "metrics": {
+    "hybrid.precision@1": 0.16666666666666666,
+    "hybrid.recall@1": 0.16666666666666666,
+    "hybrid.precision@3": 0.3333333333333333,
+    "hybrid.recall@3": 0.6944444444444445,
+    "hybrid.precision@5": 0.20000000000000004,
+    "hybrid.recall@5": 0.6944444444444445,
+    "vector.precision@1": 0.5,
+    "vector.recall@1": 0.3888888888888889,
+    "vector.precision@3": 0.27777777777777773,
+    "vector.recall@3": 0.5,
+    "vector.precision@5": 0.20000000000000004,
+    "vector.recall@5": 0.5833333333333334,
+    "keyword.precision@1": 0.3333333333333333,
+    "keyword.recall@1": 0.3333333333333333,
+    "keyword.precision@3": 0.1111111111111111,
+    "keyword.recall@3": 0.3333333333333333,
+    "keyword.precision@5": 0.10000000000000002,
+    "keyword.recall@5": 0.5,
+    "reranked.precision@1": 0.8333333333333334,
+    "rerank_delta.precision@1": 0.6666666666666667,
+    "reranked.recall@1": 0.638888888888889,
+    "rerank_delta.recall@1": 0.4722222222222223,
+    "reranked.precision@3": 0.38888888888888884,
+    "rerank_delta.precision@3": 0.055555555555555525,
+    "reranked.recall@3": 0.75,
+    "rerank_delta.recall@3": 0.05555555555555547,
+    "reranked.precision@5": 0.26666666666666666,
+    "rerank_delta.precision@5": 0.06666666666666662,
+    "reranked.recall@5": 0.8055555555555555,
+    "rerank_delta.recall@5": 0.11111111111111094,
+    "faithfulness": 0.95,
+    "answer_relevancy": 0.5002084389667725,
+    "context_precision": 0.99
+  },
+  "cases": [
+    {
+      "key": "e7-test-01",
+      "passed": false,
+      "hybrid recall@5": 0.5,
+      "vector recall@5": 0.5,
+      "keyword recall@5": 0.0,
+      "hybrid precision@5": 0.2,
+      "answer": "answered",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.0,
+      "context_precision": 1.0
+    },
+    {
+      "key": "e7-test-02",
+      "passed": null,
+      "hybrid recall@5": null,
+      "vector recall@5": null,
+      "keyword recall@5": null,
+      "hybrid precision@5": null,
+      "answer": "not_covered",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-test-03",
+      "passed": true,
+      "hybrid recall@5": 1.0,
+      "vector recall@5": 1.0,
+      "keyword recall@5": 1.0,
+      "hybrid precision@5": 0.2,
+      "answer": "answered",
+      "faithfulness": 0.75,
+      "answer_relevancy": 0.8424142589533434,
+      "context_precision": 1.0
+    },
+    {
+      "key": "e7-test-04",
+      "passed": false,
+      "hybrid recall@5": 0.6666666666666666,
+      "vector recall@5": 0.6666666666666666,
+      "keyword recall@5": 0.0,
+      "hybrid precision@5": 0.4,
+      "answer": "answered",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.0,
+      "context_precision": 1.0
+    },
+    {
+      "key": "e7-test-05",
+      "passed": true,
+      "hybrid recall@5": 1.0,
+      "vector recall@5": 1.0,
+      "keyword recall@5": 1.0,
+      "hybrid precision@5": 0.2,
+      "answer": "no_record_key",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": null
+    },
+    {
+      "key": "e7-test-06",
+      "passed": true,
+      "hybrid recall@5": 1.0,
+      "vector recall@5": 0.0,
+      "keyword recall@5": 1.0,
+      "hybrid precision@5": 0.2,
+      "answer": "answered",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8256903628685786,
+      "context_precision": 1.0
+    },
+    {
+      "key": "e7-test-07",
+      "passed": false,
+      "hybrid recall@5": 0.0,
+      "vector recall@5": 0.3333333333333333,
+      "keyword recall@5": 0.0,
+      "hybrid precision@5": 0.0,
+      "answer": "answered",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8329375730119404,
+      "context_precision": 0.95
+    }
+  ]
+}

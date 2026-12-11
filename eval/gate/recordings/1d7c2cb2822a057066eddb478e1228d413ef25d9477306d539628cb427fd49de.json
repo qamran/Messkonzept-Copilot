@@ -1,0 +1,12 @@
+{
+  "text": "{\"meters\":[{\"label\":\"Z1\",\"purpose\":\"Zweirichtung\",\"directions\":[\"Bezug\",\"Einspeisung\"],\"upstream\":null},{\"label\":\"Z2\",\"purpose\":\"Erzeugung\",\"directions\":[\"Einspeisung\"],\"upstream\":\"Z1\"}],\"components\":[{\"kind\":\"SE\",\"label\":\"SE\",\"marker\":null,\"attached_to\":\"Z1\"},{\"kind\":\"SV\",\"label\":\"SV\",\"marker\":null,\"attached_to\":\"Z1\"},{\"kind\":\"WR\",\"label\":null,\"marker\":\"*2\",\"attached_to\":\"Z2\"},{\"kind\":\"G\",\"label\":\"G\",\"marker\":null,\"attached_to\":\"Z2\"}]}",
+  "tool_calls": [],
+  "usage": {
+    "input_tokens": 2595,
+    "output_tokens": 545,
+    "cost_eur": 0.000973028
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 5115,
+  "parsed": null
+}

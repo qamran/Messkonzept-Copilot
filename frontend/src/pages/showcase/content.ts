@@ -506,7 +506,7 @@ export const STACK: StackGroup[] = [
     items: [
       'OpenRouter, no training on our data',
       'LangChain chat models and structured output',
-      'Defaults: Gemini Flash models, Claude Haiku for gold and judges',
+      'Roles: GPT-6 Luna extracts, Grok 4.5 writes LBS reasons, GPT-6.1 Terra for facts and ask why, Gemini Flash-Lite decides and reranks, Claude Haiku drafts gold and judges E3 and E7',
       'Qwen3 embeddings',
       'langchain-typesafe decision layer',
     ],

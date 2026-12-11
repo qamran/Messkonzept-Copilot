@@ -1,0 +1,76 @@
+{
+  "suite": "e9",
+  "split": "test",
+  "run_id": 31,
+  "models": [
+    "openrouter:openai/gpt-6-luna",
+    "openrouter:openai/gpt-6-sol"
+  ],
+  "prompt_versions": [
+    "extract_system.v2",
+    "infer_lbs.v1",
+    "read_diagram.v1"
+  ],
+  "spend_eur": "0.074487",
+  "run_spend_eur": "0.200334",
+  "set_sizes": {
+    "items": 5,
+    "completed": 5
+  },
+  "notes": [],
+  "metrics": {
+    "completion_rate": 1.0,
+    "mean_steps": 5.2,
+    "mean_cost_eur": 0.0148974,
+    "tool_choice_accuracy": 1.0,
+    "valid_args_rate": 1.0,
+    "refused": 0
+  },
+  "cases": [
+    {
+      "key": "sachsennetze:2-1",
+      "passed": true,
+      "steps": 5,
+      "calls": 7,
+      "refused": 0,
+      "cost_eur": "0.015696",
+      "failure": null
+    },
+    {
+      "key": "sachsennetze:2-1a",
+      "passed": true,
+      "steps": 5,
+      "calls": 7,
+      "refused": 0,
+      "cost_eur": "0.020204",
+      "failure": null
+    },
+    {
+      "key": "sachsennetze:2-3b",
+      "passed": true,
+      "steps": 5,
+      "calls": 7,
+      "refused": 0,
+      "cost_eur": "0.020793",
+      "failure": null
+    },
+    {
+      "key": "sachsennetze:3-2",
+      "passed": true,
+      "steps": 7,
+      "calls": 9,
+      "refused": 0,
+      "cost_eur": "0.014402",
+      "failure": null
+    },
+    {
+      "key": "sachsennetze:3-5",
+      "passed": true,
+      "steps": 4,
+      "calls": 7,
+      "refused": 0,
+      "cost_eur": "0.003392",
+      "failure": null
+    }
+  ]
+}

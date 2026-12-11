@@ -235,10 +235,11 @@ class Settings(BaseSettings):
     source; the image sets `/app/data/decision_bands.yaml` (and an empty value keeps it:
     `data_path`, MKC-537)."""
     # MKC-51 (lane D, RAG): legal reasons and "ask why" (decision 128).
-    rag_min_cosine: float = Field(default=0.5, ge=-1.0, le=1.0)
+    rag_min_cosine: float = Field(default=0.4, ge=-1.0, le=1.0)
     """The cosine floor of a relevant passage: a retrieved chunk counts when the question
     names its paragraph or its cosine to the query reaches this (`mkc.rag.answer`). Below
-    it, and unnamed, the answer is "not covered". Tuned on real data with the final eval."""
+    it, and unnamed, the answer is "not covered". MKC-365 (decision 337): 0.4, the E7 dev
+    sweep's pick (0.3 to 0.6, ruling B6)."""
     # MKC-367 (lane D, RAG): the legal reasons' deadline (decision 135).
     legal_reasons_deadline_seconds: float = Field(default=6.0, gt=0)
     """One overall deadline for a recommendation's legal reasons: the query embedding and
@@ -292,9 +293,10 @@ class Settings(BaseSettings):
     """Tool calls one model reply may run. A call beyond the cap is answered with a refusal
     and never runs; the refusals count as failed calls of their tool (`mkc.harness.loop`)."""
     # MKC-59 (lane D, RAG): the reranker behind a switch (decisions 225 and 226).
-    rag_rerank: bool = False
+    rag_rerank: bool = True
     """Rerank the "ask why" candidates with one model call (role `rerank`, `mkc.rag.rerank`).
-    Off = today's pipeline, unchanged. Whether it is switched on is MKC-365's (the live E7)."""
+    On by default since MKC-365 (decision 338: the live E7 delta); `false` keeps the hybrid
+    order with no rerank call."""
     rag_rerank_pool: int = Field(default=20, ge=1, le=20)
     """With the reranker on, the hybrid candidates it orders before the cut to k (at least k
     is taken; at most the retriever's `MAX_K`, 20)."""

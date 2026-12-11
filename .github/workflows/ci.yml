@@ -403,22 +403,44 @@ jobs:
   # MKC-35: the CI eval gate (decisions 55, 219 to 221). Always runs (a required check):
   # `mkc eval gate` reads the PR's changed files and skips at EUR 0 unless a watched path
   # changed (the list lives in the gate module); the PR body comes from the event file.
-  # Until MKC-365 records the baseline it says "not armed" and passes; no live call here.
+  # MKC-365 (decision 330): armed. E1 on replay over the 13 Berlin test keys with run 30's
+  # recordings and the committed gate gold (both the command's defaults, in mkc.eval.gate),
+  # against the base ref's baseline; the PDF is fetched at runtime from its allow-listed
+  # URL. No provider key and no live call: a replay miss fails the gate.
   eval-gate:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env:
+          # Throwaway CI database; same placeholder credentials as compose.yaml.
+          POSTGRES_USER: mkc
+          POSTGRES_PASSWORD: mkc
+          POSTGRES_DB: mkc
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mkc -d mkc"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgresql://mkc:mkc@127.0.0.1:5432/mkc
+      MKC_MODEL_MODE: replay
     defaults:
       run:
         working-directory: backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0  # the diff needs the PR's base
+          fetch-depth: 0  # the diff and the baseline need the PR's base
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: "0.12.18"
       - run: uv sync --locked
+      - run: uv run alembic upgrade head
       - name: Eval gate
         run: uv run mkc eval gate --base origin/main --event "$GITHUB_EVENT_PATH"
 

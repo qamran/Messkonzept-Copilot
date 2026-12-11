@@ -1,0 +1,20 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_76fdc9f776d64335bf1c9d9bf50b3dc8",
+      "name": "read_diagram",
+      "args": {
+        "image_ref": "blob:sha256:4294b73460e7b9c44f1fcca55d74c9c85b77552cae9653d9f8e2f96f24768166"
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 8604,
+    "output_tokens": 75,
+    "cost_eur": 0.0016422591000000001
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 1569,
+  "parsed": null
+}

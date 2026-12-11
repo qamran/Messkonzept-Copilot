@@ -190,13 +190,17 @@ def test_each_committed_question_rests_on_msbg_or_enwg() -> None:
     assert "MsbG" in sources and "EnWG" in sources
 
 
-def test_every_committed_gold_slot_is_unverified() -> None:
-    """The gold passages are verified in MKC-365, not here: no slot carries a user verdict.
-    (MKC-365 changes this test when the user's verdicts land.)"""
+def test_only_a_disputed_committed_gold_slot_carries_a_verdict() -> None:
+    """MKC-365 (decision 332): a slot both drafts named (`check: true`) stays unverified; a
+    verdict sits only on a slot one draft named (`check: false`), decided by Claude Fable 5.2
+    for the user. (Before MKC-365 every slot was unverified.)"""
     for item in _committed().items:
         assert item.gold, item.id
         for slot in item.gold:
-            assert slot.verified is None, (item.id, slot)
+            if slot.check is not False:
+                assert slot.verified is None, (item.id, slot)
+            else:
+                assert slot.verified is not None, (item.id, slot)
 
 
 def test_the_set_file_says_how_its_gold_is_verified() -> None:

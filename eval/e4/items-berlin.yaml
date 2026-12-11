@@ -1,0 +1,50 @@
+[
+  {
+    "concept_key": "12",
+    "document_hash": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18",
+    "task": {
+      "bbox": [
+        56.64,
+        123.69,
+        396.54,
+        521.72
+      ],
+      "page": 33,
+      "edition": 1,
+      "number_hint": "12",
+      "operator_id": "stromnetz-berlin"
+    }
+  },
+  {
+    "concept_key": "2",
+    "document_hash": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18",
+    "task": {
+      "bbox": [
+        56.64,
+        123.69,
+        443.81,
+        608.77
+      ],
+      "page": 11,
+      "edition": 1,
+      "number_hint": "2",
+      "operator_id": "stromnetz-berlin"
+    }
+  },
+  {
+    "concept_key": "2.1",
+    "document_hash": "4e12c90faeb35383dafe86f9ae55ddad220dea50d827167f009d22fe27b29a18",
+    "task": {
+      "bbox": [
+        56.64,
+        123.57,
+        443.81,
+        718.24
+      ],
+      "page": 12,
+      "edition": 1,
+      "number_hint": "2.1",
+      "operator_id": "stromnetz-berlin"
+    }
+  }
+]

@@ -1,0 +1,130 @@
+{
+  "suite": "e2",
+  "split": "dev",
+  "models": [
+    "openrouter:openai/gpt-6-sol"
+  ],
+  "prompt_versions": [
+    "infer_lbs.v1"
+  ],
+  "spend_eur": "0.103401",
+  "set_sizes": {
+    "gold": 6,
+    "cases": 6
+  },
+  "operators": {
+    "new-netz": {
+      "gold": 0,
+      "cases": 0
+    },
+    "sachsennetze": {
+      "gold": 0,
+      "cases": 0
+    },
+    "stromnetz-berlin": {
+      "gold": 6,
+      "cases": 6
+    }
+  },
+  "notes": [
+    "new-netz: no verified gold on the dev side; set size 0, no cases (not an error).",
+    "sachsennetze: no verified gold on the dev side; set size 0, no cases (not an error).",
+    "Input: the gold topology with every printed code masked. Scored as an unranked candidate set (decision 106); the model call writes rationales only."
+  ],
+  "metrics": {
+    "top1": 0.0,
+    "top2": 0.0,
+    "recall": 1.0,
+    "mean_set_size": 3.1666666666666665
+  },
+  "cases": [
+    {
+      "key": "stromnetz-berlin:1.2",
+      "candidates": [
+        "9992000000034",
+        "9992000000042",
+        "9992000000117"
+      ],
+      "truth": [
+        "9992000000034"
+      ],
+      "passed": false,
+      "top2": false,
+      "found": true
+    },
+    {
+      "key": "stromnetz-berlin:2.1",
+      "candidates": [
+        "9992000000034",
+        "9992000000042",
+        "9992000000117"
+      ],
+      "truth": [
+        "9992000000042"
+      ],
+      "passed": false,
+      "top2": false,
+      "found": true
+    },
+    {
+      "key": "stromnetz-berlin:3.2",
+      "candidates": [
+        "9992000000133",
+        "9992000000125",
+        "9992000000159"
+      ],
+      "truth": [
+        "9992000000133"
+      ],
+      "passed": false,
+      "top2": false,
+      "found": true
+    },
+    {
+      "key": "stromnetz-berlin:4",
+      "candidates": [
+        "9992000000133",
+        "9992000000084",
+        "9992000000125",
+        "9992000000167"
+      ],
+      "truth": [
+        "9992000000159",
+        "9992000000167"
+      ],
+      "passed": false,
+      "top2": false,
+      "found": true
+    },
+    {
+      "key": "stromnetz-berlin:5",
+      "candidates": [
+        "9992000000133",
+        "9992000000125",
+        "9992000000167"
+      ],
+      "truth": [
+        "9992000000084",
+        "9992000000133"
+      ],
+      "passed": false,
+      "top2": false,
+      "found": true
+    },
+    {
+      "key": "stromnetz-berlin:11.1",
+      "candidates": [
+        "9992000000133",
+        "9992000000125",
+        "9992000000159"
+      ],
+      "truth": [
+        "9992000000042",
+        "9992000000133"
+      ],
+      "passed": false,
+      "top2": false,
+      "found": true
+    }
+  ]
+}

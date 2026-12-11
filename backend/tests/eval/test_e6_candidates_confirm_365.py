@@ -16,10 +16,14 @@ ROLES = ("extract_vision", "infer_lbs")
 
 
 def test_it_names_exactly_the_production_models() -> None:
+    """The file records step 0's confirm run (decision 302's models). Decision 339 moved
+    `infer_lbs` to Grok 4.5 after that run, so only `extract_vision` still matches production."""
     roles = load_models_config().roles
-    expected = {role: {f"{roles[role].provider}:{roles[role].model}"} for role in ROLES}
     found = load_candidates(CONFIRM)
-    assert {role: {c.id for c in cands} for role, cands in found.roles.items()} == expected
+    assert set(found.roles) == set(ROLES)
+    extract = roles["extract_vision"]
+    assert {c.id for c in found.roles["extract_vision"]} == {f"{extract.provider}:{extract.model}"}
+    assert roles["infer_lbs"].model == "x-ai/grok-4.5"
 
 
 def test_they_are_luna_and_sol() -> None:

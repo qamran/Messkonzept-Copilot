@@ -1,0 +1,697 @@
+{
+  "suite": "e6-judge",
+  "split": "dev",
+  "models": [
+    "anthropic:claude-fable-5-2"
+  ],
+  "set_sizes": {
+    "concepts": 12,
+    "rows": 2
+  },
+  "cases": [
+    {
+      "key": "extract_vision:openrouter:openai/gpt-6-luna",
+      "status": "judged",
+      "gold": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.7333333333333333,
+        "fields_f1": 0.9587628865979382
+      },
+      "judge": {
+        "grades": {
+          "correct": 53,
+          "partly": 1,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 0.9814814814814815
+      }
+    },
+    {
+      "key": "infer_lbs:openrouter:openai/gpt-6-sol",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 5,
+          "weak": 4,
+          "unsupported": 10
+        },
+        "as_fact": 0
+      }
+    }
+  ],
+  "judge": {
+    "model": "anthropic:claude-fable-5-2",
+    "effort": "medium",
+    "max_output_tokens": 12000
+  },
+  "prompt_versions": [
+    "e6_judge.v3"
+  ],
+  "spend_eur": "0.532268",
+  "max_eur": 2.0,
+  "rows": [
+    {
+      "role": "extract_vision",
+      "model": "openrouter:openai/gpt-6-luna",
+      "status": "judged",
+      "gold": {
+        "exact_match": 0.0,
+        "exact_match_no_footnotes": 1.0,
+        "footnotes_f1": 0.7333333333333333,
+        "fields_f1": 0.9587628865979382
+      },
+      "judge": {
+        "grades": {
+          "correct": 53,
+          "partly": 1,
+          "wrong": 0,
+          "invented": 0
+        },
+        "share_correct": 0.9814814814814815
+      },
+      "concepts": 6
+    },
+    {
+      "role": "infer_lbs",
+      "model": "openrouter:openai/gpt-6-sol",
+      "status": "judged",
+      "gold": {
+        "top1": 0.0,
+        "top2": 0.0,
+        "recall": 1.0,
+        "mean_set_size": 3.1666666666666665
+      },
+      "judge": {
+        "verdicts": {
+          "follows": 5,
+          "weak": 4,
+          "unsupported": 10
+        },
+        "as_fact": 0
+      },
+      "concepts": 6
+    }
+  ],
+  "concepts": [
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:1.2",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-luna"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:11.1",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-luna"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:2.1",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-luna"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:3.2",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-luna"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:4",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-luna"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "partly",
+            "reason": "Generators recorded generically as G rather than G1 and G2; otherwise matches diagram."
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "extract_vision",
+      "key": "stromnetz-berlin:5",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-luna"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-luna": [
+          {
+            "field": "number",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "title",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "applications",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "source.page",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "meters",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "components",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "formulas",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "footnotes",
+            "grade": "correct",
+            "reason": ""
+          },
+          {
+            "field": "lbs",
+            "grade": "correct",
+            "reason": ""
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:1.2",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-sol"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000034",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Structure needs a mandatory consumption MaLo; facts show full feed-in with no consumption, and the reason itself admits this.",
+            "printed": false
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Needs a summation arrangement and a consumption MaLo; facts show neither, and the reason itself says so.",
+            "printed": false
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:11.1",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-sol"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Reason itself admits the facts do not establish summation metering; only one grid-transfer meter shown.",
+            "printed": false
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Reason itself says Z2 is not a Differenzmessung and no unmeasured generation is shown.",
+            "printed": false
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:2.1",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-sol"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000034",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Structure fits one bidirectional meter, but surplus feed-in with Bezug implies a consumption MaLo; 042 fits better and reason glosses over this.",
+            "printed": false
+          },
+          {
+            "code": "9992000000042",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000117",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Reason itself concedes the facts show no Summenmessung arrangement or additional meters; single-meter case is covered by 042.",
+            "printed": false
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:3.2",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-sol"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Reason itself admits the facts show no summation arrangement; only one Netzübergabe meter exists.",
+            "printed": false
+          },
+          {
+            "code": "9992000000159",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Reason itself says facts do not support the cascade; Z2 is a generation meter, no Differenzmessung or unmeasured generation.",
+            "printed": false
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:4",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-sol"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Z1, Z2a and Z2b fill the required positions, but the reason itself leaves the Z3 Abgrenzungsmessung in the cascade unplaced.",
+            "printed": false
+          },
+          {
+            "code": "9992000000084",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The structure needs a consumption Hinterschaltung MeLo; the facts show none, as the reason itself admits.",
+            "printed": false
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "The facts show no summation arrangement, and the reason itself concedes this.",
+            "printed": false
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "The cascade Z1, Z3, Z2b fits the positions, but Z3 as Differenzmessung is assumed and the facts show no unmetered generation.",
+            "printed": true
+          }
+        ]
+      },
+      "status": "judged"
+    },
+    {
+      "role": "infer_lbs",
+      "key": "stromnetz-berlin:5",
+      "systems": {
+        "A": "openrouter:openai/gpt-6-sol"
+      },
+      "grades": {
+        "openrouter:openai/gpt-6-sol": [
+          {
+            "code": "9992000000133",
+            "verdict": "follows",
+            "as_fact": false,
+            "reason": "",
+            "printed": true
+          },
+          {
+            "code": "9992000000125",
+            "verdict": "weak",
+            "as_fact": false,
+            "reason": "Structure can fit with one Netzübergabe meter, but reason admits no Summenmessung arrangement is shown that distinguishes it from the simpler code.",
+            "printed": false
+          },
+          {
+            "code": "9992000000167",
+            "verdict": "unsupported",
+            "as_fact": false,
+            "reason": "Reason itself says the Differenzmessung meter and unmeasured generation are missing from the facts.",
+            "printed": false
+          }
+        ]
+      },
+      "status": "judged"
+    }
+  ],
+  "disagreements": [
+    {
+      "role": "extract_vision",
+      "model": "openrouter:openai/gpt-6-luna",
+      "key": "stromnetz-berlin:1.2",
+      "gold": "not exact",
+      "judge": "all correct"
+    },
+    {
+      "role": "extract_vision",
+      "model": "openrouter:openai/gpt-6-luna",
+      "key": "stromnetz-berlin:11.1",
+      "gold": "not exact",
+      "judge": "all correct"
+    },
+    {
+      "role": "extract_vision",
+      "model": "openrouter:openai/gpt-6-luna",
+      "key": "stromnetz-berlin:2.1",
+      "gold": "not exact",
+      "judge": "all correct"
+    },
+    {
+      "role": "extract_vision",
+      "model": "openrouter:openai/gpt-6-luna",
+      "key": "stromnetz-berlin:3.2",
+      "gold": "not exact",
+      "judge": "all correct"
+    },
+    {
+      "role": "extract_vision",
+      "model": "openrouter:openai/gpt-6-luna",
+      "key": "stromnetz-berlin:5",
+      "gold": "not exact",
+      "judge": "all correct"
+    }
+  ],
+  "notes": [
+    "Gold scores are the headline (E1 exact match, E2 top-1); the judge's grades sit beside them. Only the disagreements go to the user (MKC-620).",
+    "The judge saw each concept once, the candidates named A, B, ... in a shuffled order, with no model names and no gold; `systems` maps the letters."
+  ],
+  "calibration": {
+    "status": "pending",
+    "labelled": 0
+  }
+}

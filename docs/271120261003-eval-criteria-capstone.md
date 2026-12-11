@@ -1,6 +1,6 @@
 # Capstone evaluation criteria: tracking
 
-**Last updated:** 10.12.2026, 13:43
+**Last updated:** 11.12.2026, 20:15
 
 This doc tracks the capstone's grading criteria and where the project shows each one. Update it when Turing College changes the criteria or when a ticket adds evidence. The full brief is in `AE.CAP_afa.md`.
 
@@ -50,10 +50,10 @@ Turing's announcement adds what this looks like in practice:
 | # | Criterion | Evidence in this project | Status |
 |---|---|---|---|
 | 1 | Completeness and functionality | extraction workflow with human approval (Phases 1–4); site advisor (Phase 5); RAG and the decision layer (Phase 7) | in progress (MKC-16) |
-| 2 | User interface | review queue, runs and trace, catalogue comparison, advisor, eval report page (design section 12) | planned |
+| 2 | User interface | review queue with PDF links and stored checks (MKC-617, MKC-657), runs and trace (MKC-618), catalogue comparison, advisor, the Models and Operators pages (MKC-595), the eval reports and sets pages (MKC-42, MKC-616), the public `/about` page (MKC-615) and the public demo (MKC-43); UI direction B (decision 286) | done |
 | 3 | README explanation | README paragraph (MKC-2), final version at release | started |
 | 4 | Frameworks and tools | LangChain for model and tool plumbing, OpenRouter (zero data retention until decision 298, then data collection denied), own harness (ADR 001); Claude Code workflow (ADR 005) | started (MKC-13 to MKC-15) |
 | 5 | Best practices | TDD, tool allow-lists, checkpoints and resume, limits, traces, ADRs and a decision log | started |
-| 6 | Evals | E1–E9 (design 11.4), per-case regression and CI gate (11.5), improvement log `eval/iterations.md` (11.6); decision 55 | planned (MKC-31, MKC-35, MKC-42) |
+| 6 | Evals | E1–E9 (design 11.4) run live in production on 11.12.2026 (MKC-365, with MKC-53's E3 and E5 re-run), reports in `eval/reports/`; the CI gate armed with run 30's recordings and baseline (decision 330, kept after the model switch, decision 339 (6)); the before and after of the model switch (decision 339, J6); the E6 judge calibration 9 of 12 (`e6_judge.v3`); the model choice per role and its rule, quality first (`docs/111220261328-model-choice.md`, decision 336); improvement log `eval/iterations.md` (11.6); decision 55 | E1 to E9 and the gate done (E4: J5c, `11122026172438-e4`, decision 341) |
 | 7 | Security, privacy and quality | no side-effect tools for the model, untrusted data wrapped, Clerk auth, secret hygiene and gitleaks, protected deploys, backups (design section 10) | started |
 | 8 | Showcase | upload before the review, link near the top of the README | not started |

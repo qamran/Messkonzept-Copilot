@@ -1,9 +1,25 @@
 {
   "suite": "e1-berlin-test",
   "subset": "eval/gate/subset.yaml",
-  "recorded": null,
-  "note": "Not armed: MKC-365 records the subset's replies and this baseline (metrics and cases). Until then the gate says 'not armed' and passes.",
-  "metrics": {},
+  "recorded": "11.12.2026: Berlin run 30 on the eval database (production, `main` b4337bb6, record mode, GPT-6 Luna and Sol), 165 replies in eval/gate/recordings; scores = E1 test report 11122026102230-e1 on the 13 subset keys, replayed on linux/amd64 with 0 misses (G1)",
+  "note": "Armed (MKC-365, decision 330). The gate reads this file at the PR's base ref; a replay miss fails. A prompt or model change records the subset again in production and commits the recordings and a new baseline in its PR.",
+  "metrics": {
+    "exact_match": 0.9230769230769231,
+    "title_precision": 1.0,
+    "title_recall": 1.0,
+    "applications_precision": 1.0,
+    "applications_recall": 0.9459459459459459,
+    "meters_precision": 1.0,
+    "meters_recall": 1.0,
+    "upstream_precision": 1.0,
+    "upstream_recall": 1.0,
+    "components_precision": 1.0,
+    "components_recall": 1.0,
+    "lbs_precision": 1.0,
+    "lbs_recall": 1.0,
+    "footnotes_precision": 1.0,
+    "footnotes_recall": 1.0
+  },
   "tolerance": {
     "exact_match": 0.1,
     "title_precision": 0.05,
@@ -21,5 +37,58 @@
     "footnotes_precision": 0.05,
     "footnotes_recall": 0.05
   },
-  "cases": []
+  "cases": [
+    {
+      "key": "stromnetz-berlin:1",
+      "passed": true
+    },
+    {
+      "key": "stromnetz-berlin:1.1",
+      "passed": true
+    },
+    {
+      "key": "stromnetz-berlin:2",
+      "passed": true
+    },
+    {
+      "key": "stromnetz-berlin:2.2",
+      "passed": true
+    },
+    {
+      "key": "stromnetz-berlin:4.1",
+      "passed": true
+    },
+    {
+      "key": "stromnetz-berlin:4.4",
+      "passed": true
+    },
+    {
+      "key": "stromnetz-berlin:5.1",
+      "passed": false
+    },
+    {
+      "key": "stromnetz-berlin:5.2",
+      "passed": true
+    },
+    {
+      "key": "stromnetz-berlin:6.1",
+      "passed": true
+    },
+    {
+      "key": "stromnetz-berlin:6.2",
+      "passed": true
+    },
+    {
+      "key": "stromnetz-berlin:6.3",
+      "passed": true
+    },
+    {
+      "key": "stromnetz-berlin:7.1",
+      "passed": true
+    },
+    {
+      "key": "stromnetz-berlin:8",
+      "passed": true
+    }
+  ]
 }

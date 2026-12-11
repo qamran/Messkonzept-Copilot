@@ -1,0 +1,203 @@
+{
+  "suite": "e1",
+  "split": "test",
+  "run_id": 30,
+  "models": [
+    "openrouter:openai/gpt-6-luna"
+  ],
+  "prompt_versions": [
+    "extract_system.v2",
+    "read_diagram.v1"
+  ],
+  "spend_eur": "0.136876",
+  "run_spend_eur": "0.253974",
+  "set_sizes": {
+    "gold": 13,
+    "drafted": 13,
+    "edited": 0
+  },
+  "operators": {
+    "new-netz": {
+      "gold": 0,
+      "drafted": 0
+    },
+    "sachsennetze": {
+      "gold": 0,
+      "drafted": 0
+    },
+    "stromnetz-berlin": {
+      "gold": 13,
+      "drafted": 13
+    }
+  },
+  "notes": [
+    "new-netz: no verified gold on the test side; set size 0, no cases (not an error).",
+    "sachsennetze: no verified gold on the test side; set size 0, no cases (not an error)."
+  ],
+  "excluded": [],
+  "metrics": {
+    "exact_match": 0.9230769230769231,
+    "count": 13,
+    "fields": {
+      "title": {
+        "tp": 13,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "applications": {
+        "tp": 35,
+        "fp": 0,
+        "fn": 2,
+        "precision": 1.0,
+        "recall": 0.9459459459459459
+      },
+      "meters": {
+        "tp": 28,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "upstream": {
+        "tp": 28,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "components": {
+        "tp": 50,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "lbs": {
+        "tp": 17,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "footnotes": {
+        "tp": 30,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    }
+  },
+  "baseline": {
+    "method": "naive_tables (MKC-22, pdftotext-style lines), lbs field only",
+    "fields": {
+      "lbs": {
+        "tp": 13,
+        "fp": 0,
+        "fn": 4,
+        "precision": 1.0,
+        "recall": 0.7647058823529411
+      }
+    }
+  },
+  "cases": [
+    {
+      "key": "stromnetz-berlin:1",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:1.1",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:2",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:2.2",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:4.1",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:4.4",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:5.1",
+      "drafted": true,
+      "passed": false,
+      "edited": false,
+      "misses": {
+        "applications": {
+          "fp": 0,
+          "fn": 2
+        }
+      }
+    },
+    {
+      "key": "stromnetz-berlin:5.2",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:6.1",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:6.2",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:6.3",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:7.1",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:8",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    }
+  ]
+}
