@@ -17,7 +17,8 @@ def test_extraction_and_lbs_reasons_use_the_e6_choice() -> None:
     }
     assert roles == {
         "extract_vision": ("openrouter", "openai/gpt-6-luna"),
-        "infer_lbs": ("openrouter", "openai/gpt-6-sol"),
+        # MKC-365: decision 339 moves infer_lbs to Grok 4.5 (test_bakeoff_choice_365.py)
+        "infer_lbs": ("openrouter", "x-ai/grok-4.5"),
     }
     prices = config.prices["openrouter"]
     assert (prices["openai/gpt-6-luna"].input, prices["openai/gpt-6-luna"].output) == (0.2, 1.0)
