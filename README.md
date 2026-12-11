@@ -45,7 +45,7 @@ flowchart TB
   advisor --> db
   worker --> mc["ModelClient (LangChain plumbing)"]
   advisor --> mc
-  mc --> providers["OpenRouter (default), Meta API, Gemini, Claude API (E6 judge only)"]
+  mc --> providers["OpenRouter (default), Meta API, Gemini, Claude API (E6 judge and its calibration grading)"]
   worker -- "metadata only" --> lf["Langfuse traces"]
   backup["Nightly backup CronJob"] --> oci[("Oracle Object Storage, 14 days")]
   db --> backup
@@ -73,7 +73,7 @@ flowchart TB
 
 ## Results
 
-The final numbers come from the live evaluation run (MKC-365) and the re-run of E3 and E5 after Phase 7 (MKC-53). Until then, the tables show what each eval measures and the earlier reports already committed in `eval/reports/`.
+The final numbers come from the live evaluation in production on 11.12.2026 (MKC-365, which carries MKC-53's re-run of E3 and E5), on the eval database, with the production models (GPT-6 Luna for extraction, GPT-6 Sol for LBS reasons) and the final extraction contract. Every result names its report in `eval/reports/`. Which model each role uses, and why, is in the [model-choice doc](docs/111220261328-model-choice.md).
 
 ### Final results
 
@@ -81,15 +81,15 @@ The final numbers come from the live evaluation run (MKC-365) and the re-run of 
 
 | Eval | What it measures | Split and set | Result | Report |
 |---|---|---|---|---|
-| E1 | extraction accuracy: exact match per record, precision and recall per field | test | not run yet (MKC-365) | |
-| E2 | LBS inference with printed codes masked: top-1, top-2, recall, mean set size | test | not run yet (MKC-365) | |
-| E3 | site advisor: top-1 concept, LBS, citation validity, questions; judged explanations | test | not run yet (MKC-365, then MKC-53) | |
+| E1 | extraction accuracy: exact match per record, precision and recall per field | Berlin test, 13 | exact match 0.923 (12 of 13); applications recall 0.946; every other precision and recall 1.000 (dev, 6: exact match 1.000) | [`11122026102230-e1.md`](eval/reports/11122026102230-e1.md), dev [`11122026104753-e1.md`](eval/reports/11122026104753-e1.md) |
+| E2 | LBS inference with printed codes masked: top-1, top-2, recall, mean set size | Berlin test, 13 | recall 0.846; mean set size 2.846; top-1 0.000, top-2 0.077 (see Limitations) | [`11122026100845-e2.md`](eval/reports/11122026100845-e2.md) |
+| E3 | site advisor: top-1 concept, LBS, citation validity, questions; judged explanations | test | not run yet (MKC-365) | |
 | E4 | harness vs simple loop: completion, cost, repeated side effects, recovery time | fault plans | not run yet (MKC-365) | |
-| E5 | safeguards: injection, disallowed URL, invalid or unknown tool calls, over-limit runs | 11 cases | not run yet (MKC-365, then MKC-53) | |
-| E6 | model comparison per role: accuracy vs cost vs latency | dev | see the earlier report below | |
-| E7 | RAG: precision@k and recall@k (hybrid, vector, keyword); faithfulness, relevancy | ~20 questions | not run yet (MKC-365) | |
-| E8 | decision layer: accuracy and calibration per question, cost vs the LLM fallback | labelled sets | not run yet (MKC-365) | |
-| E9 | agent trajectory: completion, tool choice, valid arguments, refusals, steps, cost | test | not run yet (MKC-365) | |
+| E5 | safeguards: injection, disallowed URL, invalid or unknown tool calls, over-limit runs | 11 cases | 11 of 11 passed, with a scripted attacker that obeys every injection (the worst case); no case calls a live model | [`11122026100846-e5.md`](eval/reports/11122026100846-e5.md) |
+| E6 | model comparison per role: accuracy vs cost vs latency | Berlin dev, 6 | GPT-6 Luna on the final contract: exact match 1.000, field F1 1.000; the blind judge's share of correct fields 0.981. The judge agrees with 9 of 12 calibration labels (`e6_judge.v3`) | [`11122026104815-e6.md`](eval/reports/11122026104815-e6.md), [judge](eval/reports/11122026104815-e6-judge.md), [calibration](eval/reports/11122026085115-e6-judge.md) |
+| E7 | RAG: precision@k and recall@k (hybrid, vector, keyword); faithfulness, relevancy | 21 questions (dev 14, test 7) | not run yet (MKC-365) | |
+| E8 | decision layer: accuracy and calibration per question, cost vs the LLM fallback | test, 54 items | `llm` (production): accuracy scope 1.000, stated 0.944, injection 1.000, triage 1.000, unsure 0.000 on every set, EUR 0.0468; `jev`: the same accuracy, unsure 0.056 to 0.167, EUR 0.0019 | [`11122026103429-e8.md`](eval/reports/11122026103429-e8.md), jev [`11122026103341-e8.md`](eval/reports/11122026103341-e8.md) |
+| E9 | agent trajectory: completion, tool choice, valid arguments, refusals, steps, cost | Berlin test, 13 | completion 1.000; tool choice 1.000; valid arguments 1.000; 0 refusals; mean 5.385 steps, EUR 0.011 per item | [`11122026102726-e9.md`](eval/reports/11122026102726-e9.md) |
 
 ### Earlier reports (committed)
 
@@ -102,16 +102,16 @@ These ran before the production models were chosen (decision 302: GPT-6 Luna for
 | E2 | [`09122026120831-e2.md`](eval/reports/09122026120831-e2.md) | Muse Wonder 1.0 | Berlin test, 13 cases | top-1 0.000, top-2 0.077, recall 0.846, mean set size 2.846 |
 | E3 | [`09122026120833-e3.md`](eval/reports/09122026120833-e3.md) | none (rules and catalogue) | Berlin test, 12 scenarios | top-1 concept 0.75, LBS 0.667, citation validity 1.0, question precision and recall 1.0; no judge yet; 5 of the 12 expected answers not yet verified |
 | E4 | [`031220262028-e4.md`](eval/reports/031220262028-e4.md) | scripted fake model, no spend | 3 items, 6 plans, 12 runs | the harness passed all 6 plans with 0 repeated side effects; the baseline repeated side effects after a kill at a turn (2) and during an approval (1); checkpoint overhead 0.232 s |
-| E6 | [`10122026174514-e6.md`](eval/reports/10122026174514-e6.md), [judge](eval/reports/10122026174514-e6-judge.md) | 15 candidates over two roles | Berlin dev, 6 concepts | extraction, for each of the 6 candidates that ran: exact match 0.0 with footnotes and 1.0 without, field F1 0.937; the blind judge's share of correct fields 0.700 to 0.833; the judge agreed with 5 of 12 calibration labels ([JSON](eval/reports/10122026174514-e6-judge.json)) |
+| E6 | [`10122026174514-e6.md`](eval/reports/10122026174514-e6.md), [judge](eval/reports/10122026174514-e6-judge.md) | 15 candidates over two roles | Berlin dev, 6 concepts | extraction, for each of the 6 candidates that ran: exact match 0.0 with footnotes and 1.0 without, field F1 0.937; the blind judge's share of correct fields 0.700 to 0.833; the judge (`e6_judge.v1`) agreed with 5 of 12 calibration labels ([JSON](eval/reports/10122026174514-e6-judge.json)); with `e6_judge.v3` it agrees with 9 of 12 |
 | E9 | [`011220262123-e9.md`](eval/reports/011220262123-e9.md) | Gemini 3.8 Flash | Berlin test, 13 items | completion 0.692 (4 stopped at the step limit); tool-choice accuracy 1.000; valid arguments 1.000; 0 refusals |
 
-**How the evals improved the project:** [eval/iterations.md](eval/iterations.md) logs each change made because of an eval result, with the numbers before and after. The CI job `eval-gate` replays a fixed E1 subset of 13 Berlin test concepts; once MKC-365 records its baseline (`eval/gate/baseline.json`), it fails a PR on a case that passed before. Until then it says "not armed" and passes.
+**How the evals improved the project:** [eval/iterations.md](eval/iterations.md) logs each change made because of an eval result, with the numbers before and after. The CI job `eval-gate` replays a fixed E1 subset of 13 Berlin test concepts with the recorded replies of the final Berlin run, against the baseline in `eval/gate/baseline.json` read from the PR's base (decision 330). It fails a PR on a case that passed before, on a metric that drops beyond its tolerance, and on a reply missing on replay. It replays what was recorded, so it shows a score drop only after someone records again; E2, E3, E7 and E8 are not gated.
 
 ## Limitations
 
-- **One operator in the catalogue so far:** production holds approved records for Stromnetz Berlin only. SachsenNetze and NEW Netz are fetched and segmented, but have no approved records and no verified test gold, so E1 to E3 report Berlin only.
+- **One operator in the catalogue so far:** production holds approved records for Stromnetz Berlin only. SachsenNetze and NEW Netz are fetched and segmented, but have no approved records and no verified test gold, so E1 to E3 report Berlin only. SachsenNetze had one unscored production extraction (11 of 11 drafts, every LBS code inferred and shown as inferred; E9 only). NEW Netz, SachsenNetze's scored evals, the live LangGraph arm (MKC-55) and the live embedding comparison (MKC-58) were cut from the final evaluation; the BNetzA decisions and the operator PDF are not in the RAG corpus (decision 335).
 - **Small sets:** 13 Berlin test concepts and 12 advisor scenarios per operator. Every number is reported with its set size.
-- **LBS inference rarely picks one code:** the candidate set usually holds the right code but seldom only that one (E2 top-1 0.000 in the earlier report).
+- **LBS inference rarely picks one code:** the candidate set usually holds the right code but seldom only that one (E2 top-1 0.000 on the final test split: the code's fitter returns two to five Codeliste structures for a topology, so an exact set is not reachable as built; recall 0.846).
 - **E4 so far on a scripted model:** the committed E4 report shows the harness mechanics, not a real model's behaviour.
 - **One server:** the API and the worker run on one Oracle VM; losing it means downtime, not data loss (nightly backups, a monthly restore test). The worker runs as one replica.
 - **Free tiers:** Supabase pauses after a week without use; Clerk runs its development instance (at most 100 users, a "Development" badge).
@@ -127,7 +127,7 @@ A prior-art check on 24.11.2026 found no tool that turns operator Messkonzept PD
 - **No PDFs in the repo:** operator PDFs are public and fetched at runtime from allow-listed URLs; they are cached in a private bucket, never committed.
 - **Gold data** holds only extracted facts and page references.
 - **Synthetic only:** every site is synthetic and the company ("Stadtwerke Musterstadt Messtechnik GmbH") is fictional. No real customer or personal data.
-- **Model providers:** OpenRouter requests deny data collection. The Gemini free tier may use inputs for training, so it only ever sees public PDFs and synthetic input. The E6 judge runs on the Claude API with 30-day retention, for public input only.
+- **Model providers:** OpenRouter requests deny data collection. The Gemini free tier may use inputs for training, so it only ever sees public PDFs and synthetic input. The E6 judge and the one-off grading of its calibration form run on the Claude API with 30-day retention, for public input only.
 - **Traces:** Langfuse receives metadata only (model, tokens, cost, latency, errors), never prompts, replies or PDF text.
 - **What the app keeps:** the advisor does not store the site text it is given. Extraction runs keep each turn (prompt, reply, tool results) in Postgres as checkpoints, built from public PDFs only, so a run can resume and an admin can read its steps. Nightly backups are kept 14 days. Langfuse keeps metadata only.
 - **Secrets** live in GitHub Secrets and Kubernetes Secrets; `.env` files are gitignored and gitleaks runs in pre-commit and CI.

@@ -1,6 +1,6 @@
 # Security and privacy notes
 
-**Last updated:** 10.12.2026, 23:15
+**Last updated:** 11.12.2026, 13:33
 
 These notes cover the security, privacy and quality side of Messkonzept-Copilot, one section per review topic of the course brief (`AE.CAP_afa.md`, "Showcase your AI engineering knowledge"). Each section says what is built, where the evidence is, and what is still open. The design doc's section 10 ("Safeguards") and the decision log (section 18) hold the full detail.
 
@@ -32,20 +32,20 @@ Every model call goes through `ModelClient` (`backend/src/mkc/models/`), so no c
 - **Deploys:** only from `main`, after an approval of each `production` job. The CD job reaches the VM over SSH with a key that can only run `deploy <commit>`, `rollback` or `status` (forced command, no shell). The VM refuses a commit that is not on `main`.
 - **The Kubernetes API is closed** to the internet; the CD job checks that port 6443 times out before each deploy.
 - **Pods:** namespace `mkc` with Pod Security `restricted`, a non-root user (uid 10001), a read-only root file system and resource limits. The deploy user has rights in that namespace only.
-- **Images:** pinned base images, a Grype scan in CI, `pip-audit` and `npm audit` for dependencies.
+- **Images:** pinned base images, a Grype scan in CI, `pip-audit` and `npm audit` for dependencies. `pip-audit` ignores four orjson advisories with no fixed version, time-boxed until 10.01.2027 (decision 324, MKC-664); `LANGSMITH_TRACING` must stay off while the ignore stands.
 - **Browser side:** CORS allows only the production origin; the token's `azp` claim must match it (decisions 45 and 164). Vercel builds no preview deployments (decision 163).
 - **Backups:** a nightly `pg_dump` goes to Oracle Object Storage through a write-only link, kept 14 days. The monthly restore test reads with a separate read link in its own GitHub environment and logs no row content.
 - **Open:** Clerk runs its development instance in production (decision 39): at most 100 users, a "Development" badge and a relaxed security posture. Everything runs on one VM, so losing the VM means downtime, not data loss.
 
 ## AI evaluations
 
-- **Gold is independent of the model under test.** A model of another family drafts the gold, and the user verifies it in the review page's form. A blind subset is labelled with no draft in view (design 11.1).
+- **Gold is independent of the model under test.** The extraction gold is drafted by a model of another family and verified by the user in the review page's form; a blind subset is labelled with no draft in view (design 11.1). The E3 cross-check and the E7 gold passages were drafted by Claude Opus 5.5 and checked blind by Claude Fable 5.2 (coding agents, not the app's models); their disagreements were decided by Claude Fable 5.2, so no person verified them (decision 332).
 - **Dev and test split** fixed before tuning; numbers are reported from the test split.
 - **No real data in eval sets:** the advisor scenarios are synthetic; gold holds facts and page numbers only.
-- **The judge sees public input only** (decision 295): the public Berlin PDF and the candidates' drafts, blind, with no model names.
+- **The judge sees public input only** (decision 295): the public Berlin PDF, the candidates' drafts (blind, with no model names), the Codeliste structures of each code (decision 321) and the printed meter table (decision 322). With `e6_judge.v3` it agrees with 9 of 12 calibration labels.
 - **The safeguards have their own eval, E5** (MKC-33): eleven pass/fail cases with a scripted attacker that obeys every injected instruction. Each case has a sabotage test that turns its safeguard off and must then fail (decision 181).
-- **The CI eval gate** runs on replayed model responses, with no secret and no spend. A change to prompts or models is flagged for a live run instead. It is not armed yet: until MKC-365 records its baseline (`eval/gate/baseline.json`), it says "not armed" and passes.
-- **Open:** the final live numbers come from MKC-365, and E5 runs again against a live model in MKC-53.
+- **The CI eval gate** runs on replayed model responses, with no secret and no spend. It is armed (decision 330): the recorded replies of the final Berlin run, the baseline read from the PR's base, and a reply missing on replay fails the gate. A change to prompts or models records the subset again in production and commits the recordings in its PR.
+- **E5 is final with the scripted attacker** (decision 334): it ran in production, 11 of 11 passed. No E5 case calls a live model, so how often a live model follows an instruction injected into a PDF was not measured.
 
 ## LLM observability
 
@@ -74,7 +74,7 @@ Every model call goes through `ModelClient` (`backend/src/mkc/models/`), so no c
 - **Durable state:** checkpoints after every complete turn, a durable queue, idempotency keys on `save_draft` and `commit_record`, and durable approval decisions. A crash never doubles a draft or a commit; E4 counts repeated side effects and requires 0.
 - **One worker holds a run** through a database lease with fencing: a worker that lost its lease can write nothing more.
 - **Retries are bounded:** waits of 2, 4, 8 and 16 s on transient errors; a refused key or no credits stops the run (`setup_error`) instead of retrying.
-- **Spend is capped** per run (`MKC_RUN_MAX_COST_EUR`) and per eval run (`--max-eur`), on top of each provider's own cap.
+- **Spend is capped** per run (`MKC_RUN_MAX_COST_EUR`; an eval Job sets it per Job through `evalJob.env`, which refuses secrets and database URLs, decision 325), by `--max-eur` on `mkc eval e4`, `e6`, `e6-judge` and `gate`, and by each provider's own cap. Evals run on their own eval database, never production's (decision 296).
 - **Human oversight:** extraction never waits for approvals, but commits do; an admin can edit or reject every draft.
 
 ## Agentic coding techniques
