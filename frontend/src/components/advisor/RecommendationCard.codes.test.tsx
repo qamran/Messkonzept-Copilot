@@ -56,3 +56,57 @@ describe('RecommendationCard shows every printed code with its condition (MKC-36
     expect(screen.getByText('9992000000042 (stated)')).toHaveClass('sr-only')
   })
 })
+
+// The fix round after the review FAIL of PR #673: an inferred code's condition is not the
+// operator's (it is written at extraction); the card shows it beside the `inferred` mark and
+// never says the operator prints it. One code stored twice with two conditions gives two items
+// without a duplicate React key.
+describe('RecommendationCard with inferred or repeated codes (MKC-365.2 fix round)', () => {
+  function withMarks(lbs: { code: string; provenance: 'stated' | 'inferred'; condition: string | null }[]) {
+    const r = rec()
+    r.concepts[0].lbs = lbs
+    return r
+  }
+
+  it('shows an inferred code with its condition and its inferred mark, never as printed', () => {
+    render(
+      <RecommendationCard
+        recommendation={withMarks([
+          { code: '9992000000084', provenance: 'inferred', condition: MIT },
+          { code: '9992000000133', provenance: 'inferred', condition: OHNE },
+        ])}
+      />,
+    )
+
+    const items = within(screen.getByRole('list', { name: 'LBS codes' })).getAllByRole('listitem')
+    expect(screen.getByText(`9992000000084 (inferred), if ${MIT}`)).toHaveClass('sr-only')
+    for (const item of items) {
+      expect(item.textContent).toContain('inferred')
+      expect(item.textContent).not.toMatch(/stated|prints|printed by the operator/)
+    }
+  })
+
+  it('keys a code stored twice with two conditions apart', () => {
+    const errors: unknown[][] = []
+    const original = console.error
+    console.error = (...args: unknown[]) => {
+      errors.push(args)
+    }
+    try {
+      render(
+        <RecommendationCard
+          recommendation={withMarks([
+            { code: '9992000000084', provenance: 'stated', condition: MIT },
+            { code: '9992000000084', provenance: 'stated', condition: OHNE },
+          ])}
+        />,
+      )
+    } finally {
+      console.error = original
+    }
+
+    const items = within(screen.getByRole('list', { name: 'LBS codes' })).getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(errors.filter((args) => String(args[0]).includes('same key'))).toEqual([])
+  })
+})
