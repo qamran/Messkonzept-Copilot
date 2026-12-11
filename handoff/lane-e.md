@@ -1,6 +1,6 @@
 # Lane E: pre-eval for the final evals (MKC-365.1)
 
-**Last updated:** 11.12.2026, 08:57
+**Last updated:** 11.12.2026, 09:15
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git). Times are local time (CET) from git and GitHub, never estimated. The lane's earlier tickets (MKC-40, MKC-333) are merged; their history is in git.
 
@@ -23,6 +23,7 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## Recent log
 
+- **11.12.2026 09:15** After a PC crash, a new agent checked the tree (clean, `git fsck --connectivity-only` no error for the three commits). Checks on `4b7611ad`: the new tests 27 passed with Helm 4.3.1; covering tests 115 passed, 5 skipped (the image tests); `ruff check .` "All checks passed!", `ruff format --check .` "915 files already formatted", `mypy` "Success: no issues found in 152 source files"; 18 `scripts/check_*.py` exit 0; markdownlint 0 errors; `pr_docs_report.py --base origin/main` exit 0. `main` moved to `986aeb21` (PR #660); the branch merges into it without conflicts. The selector picks 123 test modules, so no `pre_pr.sh` (decision 303).
 - **11.12.2026 08:57** Docs: runbook 4b note, 4c and the step 5 example, decision 325, the backlog line. Covering tests with Helm on PATH: 100 passed, 5 skipped (the image tests). All `scripts/check_*.py` exit 0; markdownlint 0 errors.
 - **11.12.2026 08:54** Code (`d5776fa4`): the new tests 27 passed with Helm, 13 passed and 14 skipped without it. The default eval Job renders byte for byte as on `main` `feabfa06`.
 - **11.12.2026 08:50** Red tests (`b575e8ff`) with Helm 4.3.1 on PATH: 25 failed, 2 passed.
