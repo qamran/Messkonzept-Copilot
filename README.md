@@ -81,7 +81,7 @@ The final numbers come from the live evaluation in production on 11.12.2026 (MKC
 
 | Eval | What it measures | Split and set | Result | Report |
 |---|---|---|---|---|
-| E1 | extraction accuracy: exact match per record, precision and recall per field | Berlin test, 13 | exact match 0.923 (12 of 13); applications recall 0.946; every other precision and recall 1.000 (dev, 6: exact match 1.000) | [`11122026102230-e1.md`](eval/reports/11122026102230-e1.md), dev [`11122026104753-e1.md`](eval/reports/11122026104753-e1.md) |
+| E1 | extraction accuracy: exact match per record, precision and recall per field | Berlin test, 13 | exact match 0.923 (12 of 13); applications recall 0.946; every other precision and recall 1.000 (dev, 6: exact match 1.000) | [`11122026121526-e1.md`](eval/reports/11122026121526-e1.md), dev [`11122026104753-e1.md`](eval/reports/11122026104753-e1.md) |
 | E2 | LBS inference with printed codes masked: top-1, top-2, recall, mean set size | Berlin test, 13 | recall 0.846; mean set size 2.846; top-1 0.000, top-2 0.077 (see Limitations) | [`11122026100845-e2.md`](eval/reports/11122026100845-e2.md) |
 | E3 | site advisor: top-1 concept, LBS, citation validity, questions; judged explanations | test | not run yet (MKC-365) | |
 | E4 | harness vs simple loop: completion, cost, repeated side effects, recovery time | fault plans | not run yet (MKC-365) | |
