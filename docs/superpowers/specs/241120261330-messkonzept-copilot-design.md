@@ -145,7 +145,7 @@ React on Vercel (Vite, shadcn/ui, Clerk) ──HTTPS──► FastAPI API on k3s
    Langfuse (traces, tokens, cost, latency)
 ```
 
-- **Backend:** Python 3.12, uv, FastAPI, Pydantic v2, pdfplumber, PyMuPDF for rendering, Postgres (Supabase; local and CI Postgres in Docker), SQLAlchemy + Alembic migrations, pytest.
+- **Backend:** Python 3.12, uv, FastAPI, Pydantic v2, pdfplumber, pypdfium2 for rendering, Postgres (Supabase; local and CI Postgres in Docker), SQLAlchemy + Alembic migrations, pytest.
 - **Frontend:** React, Vite, TypeScript, shadcn/ui, Clerk React SDK.
 - **Two backend processes** from the same image:
   - **API:** stateless, may run more than one replica.
@@ -916,26 +916,26 @@ The course concepts (Key-Concepts.md, sections 1–18) are mapped to where the p
 | **2. Reasoning models** | ✅ | Reasoning effort as a per-role setting (higher for LBS inference, low for fact extraction), compared in E6 |
 | **3. Prompting**: roles, best practices | ✅ | System prompts per role, versioned in the repo, with untrusted content wrapped as data |
 | 3. Zero-shot | ✅ | Site-fact extraction |
-| 3. Few-shot | ✅ | Diagram reading and LBS inference with approved examples from the other operator |
+| 3. Few-shot | ✅ | Diagram reading: `read_diagram` adds approved drafts of other operators' documents as examples (`mkc.extraction.diagram.select_examples`); with approved records for Berlin only, a Berlin run gets none. LBS inference uses no examples (`infer_lbs.v1`) |
 | 3. Chain-of-thought | ✅ | LBS inference writes its reasoning into `rationale`, which the reviewer sees in the review queue |
 | 3. Prompt injection | ✅ | Injection PDFs and passages (E5); content isolation; no side-effect tools for the model; injection guard |
 | **4. Structured output** | ✅ | Pydantic schemas for SiteFacts, draft records, tool arguments and recommendations; validated and re-prompted once on failure |
 | 4. Temperature, max tokens | ✅ | Set per role in config; temperature 0 for extraction; limits enforced by the harness |
 | **5. OpenRouter + zero data retention** | ✅ | Default provider; zero-data-retention routing built and used until decision 298 (10.12.2026), now `data_collection: deny` only; Gemini free tier documented as the exception |
 | 5. Open-weight vs proprietary | ✅ | DeepSeek V4 (open-weight, via OpenRouter; decision 298, in place of Meta Llama 4 of decision 52) vs Anthropic, Gemini and Meta's Muse (proprietary) in E6 |
-| 5. Local LLMs (Ollama, LM Studio) | 📝 | Possible as a provider adapter; explained in the README |
+| 5. Local LLMs (Ollama, LM Studio) | 📝 | No local chat model: `models.yaml` refuses an unknown provider such as `ollama` (`tests/models/test_config.py`), and ADR 004 gives the reason against a local model (a model download and a GPU, or slow CPU runs, in the worker image). A local embedding model (`intfloat/multilingual-e5-small`, decision 243) is built for E7's embedding comparison, not run live (runbook "Embedding-model comparison (MKC-58)") |
 | **6. Git/GitHub, uv, Pydantic, software engineering** | ✅ | uv project, typed Python, ruff/mypy, pytest, GitHub flow with PRs and issues |
-| 6. Streamlit | ➖ | Replaced by React (UI quality, 15% of the grade) |
+| 6. Streamlit | ➖ | Replaced by React (UI quality, 13% of the grade) |
 | **7. Agentic coding** (Claude Code, AGENTS.md/CLAUDE.md, skills, plugins, context engineering) | ✅ | AGENTS.md plus CLAUDE.md; superpowers skills (brainstorming → spec → plan → TDD → code review); Context7 for current library docs; an independent review of this design; evidence kept in PRs |
-| **8. Systematic evaluation**: datasets, metrics (precision/recall) | ✅ | E1–E8, independent gold with dev/test split, field-level precision and recall |
-| 8. LLM-as-a-judge | ✅ | Explanation quality in E3, judged against a rubric, spot-checked by the user |
+| **8. Systematic evaluation**: datasets, metrics (precision/recall) | ✅ | E1–E9, independent gold with dev/test split, field-level precision and recall |
+| 8. LLM-as-a-judge | ✅ | Explanation quality in E3, judged against a rubric (`e3_judge.v1`); the E3 expected answers were cross-checked by two coding agents and no person verified them (decision 332). E6's blind judge agrees with 9 of 12 calibration labels (`e6_judge.v3`); E7 judges faithfulness, relevancy and context precision |
 | 8. Comparing prompt variants | ✅ | Prompt versions compared on the dev split; the CI gate guards regressions |
 | 8. Benchmarks and leaderboards | 📝 | Used to shortlist models for E6 |
 | 8. DeepEval / Promptfoo / RAGAs | ✅ RAGAs' metrics / 📝 others | E7 measures RAGAs' faithfulness, answer relevancy and context precision as our own code through `ModelClient` (decision 153; the package is not used); the rest uses our own runner because the metrics are domain-specific |
 | **8. Observability: Langfuse** | ✅ | Every model and tool call traced, with tokens, cost, latency and errors |
 | 8. LangSmith | 📝 | Considered; Langfuse chosen (open source, framework-neutral) |
 | 8. Tool-calling evaluation (three levels) | ✅ | E4/E5: right tool chosen, valid arguments, correct outcome, including attempts to call tools outside the allow-list |
-| **9. RAG** | ✅ | Legal reasons and "ask why" over EnWG §14a, MsbG, BNetzA §14a decisions and operator texts; chunking per paragraph; hybrid retrieval |
+| **9. RAG** | ✅ | Legal reasons and "ask why" over the eight law sources: EnWG §14a, the MsbG and six EEG paragraphs (decision 335; the BNetzA decisions and the operator PDF are listed, not loaded); "ask why" also gets the approved record it asks about; chunking per paragraph; hybrid retrieval, and a reranker for "ask why" (decision 338) |
 | **10. Embeddings and vector DBs** | ✅ | One multilingual embedding model; pgvector in Supabase; cosine similarity plus German full-text |
 | **11. LangChain** | ✅ (partial, deliberate) | Chat models for 4 providers, tool binding from Pydantic schemas, `with_structured_output`, the TypeSafe classifier runnable. Agent APIs deliberately not used (ADR 001) |
 | **12. Tools and function calling** | ✅ | Model-driven tool loop per item; per-context allow-list; Pydantic argument validation; tool design best practices |
@@ -943,10 +943,10 @@ The course concepts (Key-Concepts.md, sections 1–18) are mapped to where the p
 | **13. Agents**: pipelines vs agents, ReAct, runaway loops | ✅ | Code-driven queue plus model-driven loop per item (a deliberate hybrid, explained); ReAct-style loop; limits stop runaway loops |
 | **14. Agent state and middleware** | ✅ | Durable run, item and turn state; harness hooks before and after each tool call (validation, limits, tracing), our own equivalent of middleware |
 | **15. LangGraph** | 📝 | ADR 001: why hand-built; optional comparison arm in Phase 8 |
-| **16. Memory** | ✅ | Long-term: approved records and approved examples reused as few-shot examples. Short-term: compact item state |
+| **16. Memory** | ✅ | Long-term: approved records, and other operators' approved drafts reused as few-shot examples in diagram reading. Short-term: compact item state |
 | 16. Human-in-the-loop (and its risks) | ✅ | Approval gate before commits; the advisor confirms facts; rubber-stamping risk handled by showing the source region beside the draft and by blind gold subsets |
 | **17. Agent harness**: compaction, resume | ✅ | **The core of the project:** turn-level checkpoints, resume without repeated actions, compact context, limits, leases, traces |
-| **18. Choosing models** | ✅ | E6 picks a model per role by accuracy, cost and latency |
+| **18. Choosing models** | ✅ | E6 and the bake-off pick a model per role by quality first; cost and latency break only a true tie (decisions 336 and 339) |
 | 18. Agentic security | ✅ | Least privilege per tool context, allow-listed domains, approval for writes, secrets handling, CI/CD hardening, Clerk roles |
 | 18. Multimodality | ✅ | Vision reading of the meter diagrams (raster and vector) |
 | 18. Alternative frameworks (PydanticAI, CrewAI, …) | 📝 | A short comparison in ADR 001 |
@@ -996,7 +996,7 @@ Each phase ends in something that runs. Phases are ordered by dependency. **Phas
 28. Run-level `segment_document`: Berlin, one concept per page.
 29. `extract_text`: title, applications, footnotes, stated LBS.
 30. `extract_tables`: pdfplumber for the meter-technology and LBS tables.
-31. `render_region`: PyMuPDF, cached by content key.
+31. `render_region`: pypdfium2, cached by content key.
 32. Draft record assembly and `save_draft` (which enqueues the approval).
 33. Gold tooling: dev/test split fixed; gold drafted by a **different model**; blind-labelling mode; export/import for verification. **The user starts verifying here.**
 34. **Go/no-go check:** vision reading on 5 Berlin concepts; go, or narrow the scope to Berlin only.
