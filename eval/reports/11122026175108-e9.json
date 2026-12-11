@@ -1,0 +1,146 @@
+{
+  "suite": "e9",
+  "split": "test",
+  "run_id": 2,
+  "models": [
+    "openrouter:openai/gpt-6-luna"
+  ],
+  "prompt_versions": [
+    "extract_system.v2",
+    "read_diagram.v1"
+  ],
+  "spend_eur": "0.126261",
+  "run_spend_eur": "0.243720",
+  "set_sizes": {
+    "items": 13,
+    "completed": 13
+  },
+  "notes": [],
+  "metrics": {
+    "completion_rate": 1.0,
+    "mean_steps": 4.923076923076923,
+    "mean_cost_eur": 0.009712384615384616,
+    "tool_choice_accuracy": 1.0,
+    "valid_args_rate": 1.0,
+    "refused": 0
+  },
+  "cases": [
+    {
+      "key": "stromnetz-berlin:1",
+      "passed": true,
+      "steps": 4,
+      "calls": 7,
+      "refused": 0,
+      "cost_eur": "0.006658",
+      "failure": null
+    },
+    {
+      "key": "stromnetz-berlin:1.1",
+      "passed": true,
+      "steps": 5,
+      "calls": 7,
+      "refused": 0,
+      "cost_eur": "0.008563",
+      "failure": null
+    },
+    {
+      "key": "stromnetz-berlin:2",
+      "passed": true,
+      "steps": 4,
+      "calls": 7,
+      "refused": 0,
+      "cost_eur": "0.006759",
+      "failure": null
+    },
+    {
+      "key": "stromnetz-berlin:2.2",
+      "passed": true,
+      "steps": 4,
+      "calls": 7,
+      "refused": 0,
+      "cost_eur": "0.007154",
+      "failure": null
+    },
+    {
+      "key": "stromnetz-berlin:4.1",
+      "passed": true,
+      "steps": 4,
+      "calls": 7,
+      "refused": 0,
+      "cost_eur": "0.008891",
+      "failure": null
+    },
+    {
+      "key": "stromnetz-berlin:4.4",
+      "passed": true,
+      "steps": 5,
+      "calls": 7,
+      "refused": 0,
+      "cost_eur": "0.009415",
+      "failure": null
+    },
+    {
+      "key": "stromnetz-berlin:5.1",
+      "passed": true,
+      "steps": 4,
+      "calls": 7,
+      "refused": 0,
+      "cost_eur": "0.008466",
+      "failure": null
+    },
+    {
+      "key": "stromnetz-berlin:5.2",
+      "passed": true,
+      "steps": 4,
+      "calls": 7,
+      "refused": 0,
+      "cost_eur": "0.008450",
+      "failure": null
+    },
+    {
+      "key": "stromnetz-berlin:6.1",
+      "passed": true,
+      "steps": 5,
+      "calls": 8,
+      "refused": 0,
+      "cost_eur": "0.009978",
+      "failure": null
+    },
+    {
+      "key": "stromnetz-berlin:6.2",
+      "passed": true,
+      "steps": 7,
+      "calls": 9,
+      "refused": 0,
+      "cost_eur": "0.015585",
+      "failure": null
+    },
+    {
+      "key": "stromnetz-berlin:6.3",
+      "passed": true,
+      "steps": 10,
+      "calls": 13,
+      "refused": 0,
+      "cost_eur": "0.021961",
+      "failure": null
+    },
+    {
+      "key": "stromnetz-berlin:7.1",
+      "passed": true,
+      "steps": 4,
+      "calls": 7,
+      "refused": 0,
+      "cost_eur": "0.007825",
+      "failure": null
+    },
+    {
+      "key": "stromnetz-berlin:8",
+      "passed": true,
+      "steps": 4,
+      "calls": 7,
+      "refused": 0,
+      "cost_eur": "0.006556",
+      "failure": null
+    }
+  ]
+}

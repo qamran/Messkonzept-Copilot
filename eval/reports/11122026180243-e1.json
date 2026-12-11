@@ -1,0 +1,149 @@
+{
+  "suite": "e1",
+  "split": "dev",
+  "run_id": 3,
+  "models": [
+    "openrouter:openai/gpt-6-luna"
+  ],
+  "prompt_versions": [
+    "extract_system.v2",
+    "read_diagram.v1"
+  ],
+  "spend_eur": "0.051940",
+  "run_spend_eur": "0.259315",
+  "set_sizes": {
+    "gold": 6,
+    "drafted": 6,
+    "edited": 0
+  },
+  "operators": {
+    "new-netz": {
+      "gold": 0,
+      "drafted": 0
+    },
+    "sachsennetze": {
+      "gold": 0,
+      "drafted": 0
+    },
+    "stromnetz-berlin": {
+      "gold": 6,
+      "drafted": 6
+    }
+  },
+  "notes": [
+    "new-netz: no verified gold on the dev side; set size 0, no cases (not an error).",
+    "sachsennetze: no verified gold on the dev side; set size 0, no cases (not an error)."
+  ],
+  "excluded": [],
+  "metrics": {
+    "exact_match": 1.0,
+    "count": 6,
+    "fields": {
+      "title": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "applications": {
+        "tp": 16,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "meters": {
+        "tp": 13,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "upstream": {
+        "tp": 13,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "components": {
+        "tp": 25,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "lbs": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "footnotes": {
+        "tp": 15,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    }
+  },
+  "baseline": {
+    "method": "naive_tables (MKC-22, pdftotext-style lines), lbs field only",
+    "fields": {
+      "lbs": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 5,
+        "precision": 1.0,
+        "recall": 0.4444444444444444
+      }
+    }
+  },
+  "cases": [
+    {
+      "key": "stromnetz-berlin:1.2",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:2.1",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:3.2",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:4",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:5",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    },
+    {
+      "key": "stromnetz-berlin:11.1",
+      "drafted": true,
+      "passed": true,
+      "edited": false,
+      "misses": {}
+    }
+  ]
+}
