@@ -1,6 +1,6 @@
 # Lane E: pre-eval for the final evals (MKC-365.2)
 
-**Last updated:** 11.12.2026, 12:00
+**Last updated:** 11.12.2026, 12:05
 
 Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF.md` (outside git). Times are local time (CET) from git and GitHub, never estimated. The lane's earlier tickets (MKC-40, MKC-333, MKC-365.1) are merged; their history is in git.
 
@@ -24,6 +24,7 @@ Only this lane's agents write this file; the coordinator keeps `internal/HANDOFF
 
 ## Recent log
 
+- **11.12.2026 12:05** Docs-fresh pass: design section 6's "Recommendation" line names every matched code with its condition (decision 329). On the export, all nine two-code records store a condition for each code. CI on `5cab1a7b`: docs, frontend, kind, eval-gate green; backend running.
 - **11.12.2026 12:00** Checks on `a1e891d8` (decision 303; the selector picks 564 modules, the full suite, so no `pre_pr.sh`): the 202 modules that use the harness drafts, the queue, `validate_draft`, the E1 runner, the advisor or E3: 1913 passed, 3 skipped. Frontend: lint and typecheck clean, `npm test` 185 files, 1125 passed, build OK. ruff, ruff format, mypy, the 18 check scripts green. markdownlint found `<condition>` outside code in row 329 and this file; now in backticks, 0 errors. #672's body and title name the three fixes.
 - **11.12.2026 11:53** Docs: decisions 327 to 329 in design section 18; rows 111, 122, 147 and 319 name their amendments; row 326 says the option changes no harness file (the fixes in this PR do); ADR 001 (decision 327); the runbook's E3 section (the LBS check on a two-code record); the backlog line of MKC-365.2.
 - **11.12.2026 11:53** Finding 3 built: `RankedConcept.lbs` (`LbsOption`), `LbsMark.condition`, the explanation for two or more codes, the card's `if <condition>`; `e3._lbs_right` needed only its text. `test_recommend_api.py` pinned the JSON mark without `condition`; it now has `"condition": None` (lane B's test, reason in the PR body). The 112 modules that use the advisor or E3: 1 failed (that test), 1137 passed; after the change the three files 16 passed. The card tests (vitest, `src/components/advisor/`): 18 files, 101 passed. `mypy`: "Success: no issues found in 152 source files".
