@@ -1,0 +1,40 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_d401f0b6454942268a257222615a8b3f",
+      "name": "extract_text",
+      "args": {
+        "page": 31,
+        "bbox": [
+          56.64,
+          123.57,
+          400.76,
+          550.74
+        ]
+      }
+    },
+    {
+      "id": "call_1b8678ed6099415f9e807b5d835d8d7d",
+      "name": "extract_tables",
+      "args": {
+        "kind": "meter_tech"
+      }
+    },
+    {
+      "id": "call_34f91a3315f44cdd874b2861a6ccbd30",
+      "name": "extract_tables",
+      "args": {
+        "kind": "lbs"
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 1579,
+    "output_tokens": 82,
+    "cost_eur": 0.0003637881
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 917,
+  "parsed": null
+}

@@ -1,0 +1,12 @@
+{
+  "text": "{\"meters\":[{\"label\":\"Z1\",\"purpose\":\"Zweirichtung\",\"directions\":[\"Bezug\",\"Einspeisung\"],\"upstream\":null},{\"label\":\"Z2a\",\"purpose\":\"Erzeugung\",\"directions\":[\"Einspeisung\"],\"upstream\":\"Z1\"},{\"label\":\"Z2b\",\"purpose\":\"Erzeugung\",\"directions\":[\"Einspeisung\"],\"upstream\":\"Z1\"}],\"components\":[{\"kind\":\"S\",\"label\":\"S\",\"marker\":null,\"attached_to\":\"Z1\"},{\"kind\":\"WR\",\"label\":null,\"marker\":\"*2\",\"attached_to\":\"Z2a\"},{\"kind\":\"G\",\"label\":\"G1\",\"marker\":null,\"attached_to\":\"Z2a\"},{\"kind\":\"WR\",\"label\":null,\"marker\":null,\"attached_to\":\"Z2a\"},{\"kind\":\"B\",\"label\":\"B\",\"marker\":null,\"attached_to\":\"Z2a\"},{\"kind\":\"WR\",\"label\":null,\"marker\":\"*2\",\"attached_to\":\"Z2b\"},{\"kind\":\"G\",\"label\":\"G2\",\"marker\":null,\"attached_to\":\"Z2b\"},{\"kind\":\"WR\",\"label\":null,\"marker\":null,\"attached_to\":\"Z2b\"},{\"kind\":\"B\",\"label\":\"B\",\"marker\":null,\"attached_to\":\"Z2b\"}]}",
+  "tool_calls": [],
+  "usage": {
+    "input_tokens": 3319,
+    "output_tokens": 882,
+    "cost_eur": 0.0014136341
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 7228,
+  "parsed": null
+}

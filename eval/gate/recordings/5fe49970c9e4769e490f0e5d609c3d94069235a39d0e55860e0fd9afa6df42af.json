@@ -1,0 +1,79 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_4e289d0ffd6d49249247529b8c4b54fe",
+      "name": "validate_draft",
+      "args": {
+        "draft": {
+          "operator": "stromnetz-berlin",
+          "number": "1",
+          "title": "Volleinspeisung",
+          "applications": [
+            "PV-Anlagen",
+            "KWK-Anlagen"
+          ],
+          "meters": [
+            {
+              "label": "Z1",
+              "purpose": "Zweirichtung",
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ],
+              "upstream": null,
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "kind": "WR",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z1"
+            }
+          ],
+          "formulas": [],
+          "lbs": [
+            {
+              "code": "9992000000034",
+              "condition": null,
+              "provenance": "stated",
+              "rationale": "Im Konzept ausgewiesener LBS-Code."
+            }
+          ],
+          "footnotes": [
+            "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+            "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+          ],
+          "source": {
+            "page": 8
+          }
+        }
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 8725,
+    "output_tokens": 435,
+    "cost_eur": 0.00199361
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 2920,
+  "parsed": null
+}

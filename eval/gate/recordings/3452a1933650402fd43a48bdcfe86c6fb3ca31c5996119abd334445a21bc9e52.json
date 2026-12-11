@@ -1,0 +1,94 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_f4ef7a8939a7441a9e1823ce7953a5d9",
+      "name": "validate_draft",
+      "args": {
+        "draft": {
+          "operator": "stromnetz-berlin",
+          "number": "2.2",
+          "title": "Überschusseinspeisung ohne Erzeugungsmessung und mit Speicher (separate Wechselrichter)",
+          "applications": [
+            "Anlagen mit getrennten Wechselrichtern für Erzeugungsanlagen und Speicher",
+            "PV-Anlagen",
+            "KWK-Anlagen ≤ 2 kW nach § 9 Abs. 1 KWKG (Einmalzahlung)"
+          ],
+          "meters": [
+            {
+              "label": "Z1",
+              "purpose": "Zweirichtung",
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ],
+              "upstream": null,
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "kind": "S",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "B",
+              "attached_to": "Z1"
+            }
+          ],
+          "formulas": [],
+          "lbs": [
+            {
+              "code": "9992000000042",
+              "condition": null,
+              "provenance": "stated",
+              "rationale": "Stated in the concept."
+            }
+          ],
+          "footnotes": [
+            "Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage. Die Entladung erfolgt ausschließlich in die Kundenanlage.",
+            "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+            "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden",
+            "*3) Der Anschluss von Speichern ist auch im Verbrauchspfad möglich"
+          ],
+          "source": {
+            "page": 13
+          }
+        }
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 8879,
+    "output_tokens": 516,
+    "cost_eur": 0.0020958511
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 3268,
+  "parsed": null
+}

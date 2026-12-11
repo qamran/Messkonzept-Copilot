@@ -1,0 +1,86 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_b5036a2c04704e28b190ddf327ed2012",
+      "name": "validate_draft",
+      "args": {
+        "draft": {
+          "operator": "stromnetz-berlin",
+          "number": "6.3",
+          "title": "Gemeinschaftliche Gebäudeversorgung (GGV)",
+          "applications": [
+            "Anlagen mit bilanzierungsrelevanten Zählern, die am gleichen Netzanschluss im selben Gebäude installiert sind und die anteilige Belieferung von GGV-Teilnehmern aus einer Erzeugungsanlagen sicherstellen.",
+            "PV-Anlagen"
+          ],
+          "meters": [
+            {
+              "label": "Z2",
+              "purpose": "Erzeugung",
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ],
+              "upstream": null,
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME * 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME * 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME * (Wandler) ∆t 15"
+                }
+              ]
+            },
+            {
+              "label": "Z",
+              "purpose": "Bezug",
+              "directions": [
+                "Bezug"
+              ],
+              "upstream": null
+            }
+          ],
+          "components": [
+            {
+              "kind": "WR",
+              "attached_to": "Z2"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2"
+            }
+          ],
+          "lbs": [
+            {
+              "code": "9992000000133",
+              "condition": null,
+              "provenance": "stated",
+              "rationale": "Im Dokument angegeben."
+            }
+          ],
+          "footnotes": [
+            "*1) Der Anschluss von weiteren PV-Anlagen ist parallel möglich",
+            "*2) Der Aufteilungsschlüssel (statisch oder dynamisch) ist vor der Inbetriebnahme dem Netzbetreiber mitzuteilen"
+          ],
+          "source": {
+            "page": 27
+          }
+        }
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 10369,
+    "output_tokens": 850,
+    "cost_eur": 0.0026738151
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 6094,
+  "parsed": null
+}

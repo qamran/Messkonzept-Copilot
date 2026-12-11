@@ -1,0 +1,88 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_8a1418ae45954b0c8ac65598ef7b0968",
+      "name": "validate_draft",
+      "args": {
+        "draft": {
+          "operator": "stromnetz-berlin",
+          "number": "2.1",
+          "title": "Überschusseinspeisung ohne Erzeugungsmessung und mit Speicher (gemeinsamer Wechselrichter)",
+          "applications": [
+            "Anlagen mit gemeinsamen Wechselrichtern für Erzeugungsanlagen und Speicher",
+            "PV-Anlagen",
+            "KWK-Anlagen ≤ 2 kW nach § 9 Abs. 1 KWKG (Einmalzahlung)"
+          ],
+          "meters": [
+            {
+              "label": "Z1",
+              "purpose": "Zweirichtung",
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ],
+              "upstream": null,
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "kind": "S",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "B",
+              "attached_to": "Z1"
+            }
+          ],
+          "formulas": [],
+          "lbs": [
+            {
+              "code": "9992000000042",
+              "condition": null,
+              "provenance": "stated",
+              "rationale": "Im Konzept ausdrücklich angegeben."
+            }
+          ],
+          "footnotes": [
+            "Die Beladung des Speichers erfolgt ausschließlich aus der Erzeugungsanlage. Die Entladung erfolgt ausschließlich in die Kundenanlage.",
+            "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen"
+          ],
+          "source": {
+            "page": 12
+          }
+        }
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 8819,
+    "output_tokens": 458,
+    "cost_eur": 0.0020318361000000004
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 2938,
+  "parsed": null
+}

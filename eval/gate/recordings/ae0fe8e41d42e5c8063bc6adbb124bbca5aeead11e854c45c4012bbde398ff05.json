@@ -1,0 +1,140 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_2d096de05bc7446695a4528708b21723",
+      "name": "validate_draft",
+      "args": {
+        "draft": {
+          "operator": "stromnetz-berlin",
+          "number": "4.4",
+          "title": "Überschusseinspeisung mit Erzeugungsmessung und Abgrenzungsmessung",
+          "applications": [
+            "PV-Anlagen",
+            "KWK-Anlagen",
+            "steuerbare Verbrauchseinrichtungen nach § 14a EnWG (z. B. Wärmepumpe)",
+            "sonstige abzugrenzende Verbräuche"
+          ],
+          "meters": [
+            {
+              "label": "Z1",
+              "purpose": "Zweirichtung",
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ],
+              "upstream": null,
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            },
+            {
+              "label": "Z3",
+              "purpose": "Abgrenzung",
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ],
+              "upstream": "Z1",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            },
+            {
+              "label": "Z2",
+              "purpose": "Erzeugung",
+              "directions": [
+                "Einspeisung"
+              ],
+              "upstream": "Z3",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "2RZ (Wandler)"
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "kind": "SE",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "SV",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z2"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2"
+            }
+          ],
+          "formulas": [],
+          "lbs": [
+            {
+              "code": "9992000000183",
+              "condition": "mit gemessener Erzeugung",
+              "provenance": "stated",
+              "rationale": "Im Dokument für Messkonzept 4.4 angegeben."
+            },
+            {
+              "code": "9992000000175",
+              "condition": "ohne gemessene Erzeugung",
+              "provenance": "stated",
+              "rationale": "Im Dokument für Messkonzept 4.4 angegeben."
+            }
+          ],
+          "footnotes": [
+            "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+            "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+          ],
+          "source": {
+            "page": 20
+          }
+        }
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 8930,
+    "output_tokens": 755,
+    "cost_eur": 0.0023237444999999997
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 4900,
+  "parsed": null
+}

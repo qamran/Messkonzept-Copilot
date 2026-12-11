@@ -1,0 +1,51 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_b470c0b537794a5da6c799a1c8cd518b",
+      "name": "save_draft",
+      "args": {
+        "draft": {
+          "operator": "stromnetz-berlin",
+          "number": "12",
+          "title": "Verbrauch mit einer Messlokation (Standard)",
+          "applications": [
+            "Standardentnahme aus dem Verteilungsnetz"
+          ],
+          "meters": [
+            {
+              "label": "Z",
+              "purpose": "Bezug",
+              "directions": [
+                "Bezug"
+              ],
+              "upstream": null
+            }
+          ],
+          "components": [],
+          "formulas": [],
+          "lbs": [
+            {
+              "code": "9992000000026",
+              "condition": null,
+              "provenance": "stated",
+              "rationale": "Im Konzept ausdrücklich angegeben."
+            }
+          ],
+          "footnotes": [],
+          "source": {
+            "page": 33
+          }
+        }
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 8822,
+    "output_tokens": 130,
+    "cost_eur": 0.0017324288
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 1235,
+  "parsed": null
+}

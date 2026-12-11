@@ -1,0 +1,99 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_b6ff73ad7d8d48e594257c00af5c74d1",
+      "name": "save_draft",
+      "args": {
+        "draft": {
+          "operator": "stromnetz-berlin",
+          "number": "6.1",
+          "title": "Kundenanlage ohne Erzeugungsanlagen mit Summenzähler",
+          "applications": [
+            "Anlagen mit bilanzierungsrelevanten Unterzählern",
+            "Anlagen mit nicht bilanzierungsrelevanten Unterzählern, die am gleichen Netzanschluss im selben Gebäude installiert sind und die vollständige Versorgung der Anschlussnutzer über den Kundenanlagenbetreiber sicherstellen"
+          ],
+          "meters": [
+            {
+              "label": "Z1",
+              "purpose": "Zweirichtung",
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ],
+              "upstream": null,
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            },
+            {
+              "label": "Z",
+              "purpose": "Bezug",
+              "directions": [
+                "Bezug"
+              ],
+              "upstream": "Z1"
+            },
+            {
+              "label": "Z",
+              "purpose": "Bezug",
+              "directions": [
+                "Bezug"
+              ],
+              "upstream": "Z1"
+            },
+            {
+              "label": "Z",
+              "purpose": "Bezug",
+              "directions": [
+                "Bezug"
+              ],
+              "upstream": "Z1"
+            },
+            {
+              "label": "Z",
+              "purpose": "Bezug",
+              "directions": [
+                "Bezug"
+              ],
+              "upstream": "Z1"
+            }
+          ],
+          "components": [],
+          "formulas": [],
+          "lbs": [
+            {
+              "code": "9992000000068",
+              "condition": null,
+              "provenance": "stated",
+              "rationale": "Im Konzept angegeben."
+            }
+          ],
+          "footnotes": [],
+          "source": {
+            "page": 25
+          }
+        }
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 9753,
+    "output_tokens": 842,
+    "cost_eur": 0.0025538327000000005
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 5399,
+  "parsed": null
+}

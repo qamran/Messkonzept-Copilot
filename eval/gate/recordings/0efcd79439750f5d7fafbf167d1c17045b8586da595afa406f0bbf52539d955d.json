@@ -1,0 +1,151 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_ad1d914f306b4be0815fca660b8be7f7",
+      "name": "save_draft",
+      "args": {
+        "draft": {
+          "operator": "stromnetz-berlin",
+          "number": "5.1",
+          "title": "Überschusseinspeisung mit Erzeugungsmessungen, ohne Abgrenzungsmessung und mit Speicher (gemeinsamer Wechselrichter)",
+          "applications": [
+            "Anlagen mit gemeinsamen Wechselrichtern für Erzeugungsanlagen und Speicher",
+            "PV-Anlagen",
+            "KWK-Anlagen"
+          ],
+          "meters": [
+            {
+              "label": "Z1",
+              "purpose": "Zweirichtung",
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ],
+              "upstream": null,
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            },
+            {
+              "label": "Z2a",
+              "purpose": "Erzeugung",
+              "directions": [
+                "Einspeisung"
+              ],
+              "upstream": "Z1",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            },
+            {
+              "label": "Z2b",
+              "purpose": "Erzeugung",
+              "directions": [
+                "Einspeisung"
+              ],
+              "upstream": "Z1",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "kind": "S",
+              "attached_to": "Z1"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2a"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z2a"
+            },
+            {
+              "kind": "B",
+              "attached_to": "Z2a"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2b"
+            },
+            {
+              "kind": "WR",
+              "attached_to": "Z2b"
+            },
+            {
+              "kind": "B",
+              "attached_to": "Z2b"
+            }
+          ],
+          "formulas": [],
+          "lbs": [
+            {
+              "code": "9992000000084",
+              "condition": "mit Anlagenzusammenfassung",
+              "provenance": "stated",
+              "rationale": "Im Konzept angegeben."
+            },
+            {
+              "code": "9992000000133",
+              "condition": "ohne Anlagenzusammenfassung",
+              "provenance": "stated",
+              "rationale": "Im Konzept angegeben."
+            }
+          ],
+          "footnotes": [
+            "Die Beladung der Speicher erfolgt ausschließlich aus den Erzeugungsanlagen. Die Entladung erfolgt ausschließlich in die Kundenanlage.",
+            "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen",
+            "*2) Der Anschluss von Speichern ist auch im Verbrauchspfad möglich"
+          ],
+          "source": {
+            "page": 22
+          }
+        }
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 9692,
+    "output_tokens": 633,
+    "cost_eur": 0.0023515453
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 3463,
+  "parsed": null
+}

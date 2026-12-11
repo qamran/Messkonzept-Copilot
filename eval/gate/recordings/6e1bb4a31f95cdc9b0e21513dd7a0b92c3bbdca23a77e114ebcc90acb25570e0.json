@@ -1,0 +1,118 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_959d80352c9c4f83a21301fc210c99cd",
+      "name": "save_draft",
+      "args": {
+        "draft": {
+          "operator": "stromnetz-berlin",
+          "number": "6",
+          "title": "Kundenanlage mit Erzeugungsanlage und Summenzähler",
+          "applications": [
+            "Anlagen mit bilanzierungsrelevanten Unterzählern",
+            "Anlagen mit nicht bilanzierungsrelevanten Unterzählern, die am gleichen Netzanschluss im selben Gebäude installiert sind und die vollständige Versorgung der Anschlussnutzer über den Kundenanlagenbetreiber sicherstellen",
+            "PV-Anlagen",
+            "KWK-Anlagen"
+          ],
+          "meters": [
+            {
+              "label": "Z1",
+              "purpose": "Summenzähler",
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ],
+              "upstream": null,
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "ME 60 A ∆t 15"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "ME 100 A ∆t 15"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "ME (Wandler) ∆t 15"
+                }
+              ]
+            },
+            {
+              "label": "Z2",
+              "purpose": "Erzeugung",
+              "directions": [
+                "Bezug",
+                "Einspeisung"
+              ],
+              "upstream": "Z1",
+              "types": [
+                {
+                  "band": "bis 30 kVA",
+                  "type": "2RZ 60 A"
+                },
+                {
+                  "band": "> 30 bis 55 kVA",
+                  "type": "2RZ 100A"
+                },
+                {
+                  "band": "> 55 kVA",
+                  "type": "2RZ (Wandler)"
+                }
+              ]
+            },
+            {
+              "label": "Z",
+              "purpose": "Bezug",
+              "directions": [
+                "Bezug"
+              ],
+              "upstream": "Z1"
+            }
+          ],
+          "components": [
+            {
+              "kind": "WR",
+              "attached_to": "Z2"
+            },
+            {
+              "kind": "G",
+              "attached_to": "Z2"
+            }
+          ],
+          "formulas": [],
+          "lbs": [
+            {
+              "code": "9992000000076",
+              "condition": "ohne gemessene Erzeugung",
+              "provenance": "stated",
+              "rationale": "As stated for concept 6."
+            },
+            {
+              "code": "9992000000084",
+              "condition": "mit gemessener Erzeugung",
+              "provenance": "stated",
+              "rationale": "As stated for concept 6."
+            }
+          ],
+          "footnotes": [
+            "*1) Der Anschluss von weiteren Erzeugungsanlagen ist parallel möglich bei: - Anlagenzusammenfassungen nach KWKG - Anlagenzusammenfassungen nach EEG oder Parallelbetrieb von PV-Anlagen - Kombination mit den Messkonzepten 4.x oder 5.x (Abgrenzungsmessungen)",
+            "*2) Bei KWK-Anlagen kann i. d. R. auf Wechselrichter verzichtet werden"
+          ],
+          "source": {
+            "page": 24
+          }
+        }
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 10838,
+    "output_tokens": 530,
+    "cost_eur": 0.0024669552
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 3096,
+  "parsed": null
+}

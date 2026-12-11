@@ -1,0 +1,27 @@
+{
+  "text": "",
+  "tool_calls": [
+    {
+      "id": "call_aa373e02abe64eb7bfdc30b1d8a0bc15",
+      "name": "render_region",
+      "args": {
+        "page": 8,
+        "bbox": [
+          56.64,
+          123.69,
+          425.18,
+          640.93
+        ],
+        "dpi": 220
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 8366,
+    "output_tokens": 56,
+    "cost_eur": 0.0015813533999999999
+  },
+  "model_id": "openrouter:openai/gpt-6-luna",
+  "latency_ms": 1472,
+  "parsed": null
+}
