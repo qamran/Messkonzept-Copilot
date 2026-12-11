@@ -39,7 +39,7 @@ Every model call goes through `ModelClient` (`backend/src/mkc/models/`), so no c
 
 ## AI evaluations
 
-- **Gold is independent of the model under test.** The extraction gold is drafted by a model of another family and verified by the user in the review page's form; a blind subset is labelled with no draft in view (design 11.1). The E3 cross-check and the E7 gold passages were drafted by Claude Opus 5.5 and checked blind by Claude Fable 5.2 (coding agents, not the app's models); their disagreements were decided by Claude Fable 5.2, so no person verified them (decision 332).
+- **Gold is independent of the model under test.** The extraction gold is drafted by a model of another family and verified by the user in the review page's form (on 11.12.2026 the six dev rows' footnote lists were brought to the test gold's form, decided by Claude Fable 5.2 for the user: the form, not the facts); a blind subset is labelled with no draft in view (design 11.1). The E3 cross-check and the E7 gold passages were drafted by Claude Opus 5.5 and checked blind by Claude Fable 5.2 (coding agents, not the app's models); their disagreements were decided by Claude Fable 5.2, so no person verified them (decision 332).
 - **Dev and test split** fixed before tuning; numbers are reported from the test split.
 - **No real data in eval sets:** the advisor scenarios are synthetic; gold holds facts and page numbers only.
 - **The judge sees public input only** (decision 295): the public Berlin PDF, the candidates' drafts (blind, with no model names), the Codeliste structures of each code (decision 321) and the printed meter table (decision 322). With `e6_judge.v3` it agrees with 9 of 12 calibration labels.
