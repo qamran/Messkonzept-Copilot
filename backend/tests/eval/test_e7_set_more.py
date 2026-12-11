@@ -66,11 +66,13 @@ def test_a_blank_source_ref_is_no_draft(tmp_path: Path) -> None:
     assert len(problems) == 1 and problems[0].startswith("a2:")
 
 
-def test_the_committed_set_names_no_record_yet() -> None:
-    """MKC-365 sets the record keys with the gold passages; until then no question is judged
-    through the product path and none is scored."""
+def test_the_committed_set_names_its_records_and_gold() -> None:
+    """MKC-365 set the record keys and the gold passages (decision 332): every question but
+    e7-test-02 (its rule is only in a BNetzA source, not in the corpus) is scored; 11 dev and 6
+    test questions are judged through the product path. (Before MKC-365 none was.)"""
     from mkc.eval.e7_set import SET_FILE
 
     items = load_questions(SET_FILE).items
-    assert all(i.record_key is None for i in items)
-    assert all(not i.gold_keys for i in items)
+    assert [i.id for i in items if not i.gold_keys] == ["e7-test-02"]
+    keyed = [i.split for i in items if i.record_key is not None]
+    assert (keyed.count("dev"), keyed.count("test")) == (11, 6)
