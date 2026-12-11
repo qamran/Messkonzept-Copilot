@@ -1,0 +1,27 @@
+# E6 confirming run (MKC-365.1): the production roles only, as models.yaml maps them
+# (decision 302): extract_vision GPT-6 Luna, infer_lbs GPT-6 Sol. Same split, keys and
+# prices as candidates-openrouter.yaml; keep them in step (a test checks).
+
+split: dev
+keys:
+- stromnetz-berlin:1.2
+- stromnetz-berlin:2.1
+- stromnetz-berlin:3.2
+- stromnetz-berlin:4
+- stromnetz-berlin:5
+- stromnetz-berlin:11.1
+roles:
+  extract_vision:
+  - provider: openrouter
+    model: openai/gpt-6-luna
+    price:
+      input: 0.2
+      output: 1.0
+      source: OpenRouter ZDR list 10.12.2026
+  infer_lbs:
+  - provider: openrouter
+    model: openai/gpt-6-sol
+    price:
+      input: 4.0
+      output: 20.0
+      source: OpenRouter ZDR list 10.12.2026
