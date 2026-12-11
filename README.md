@@ -15,6 +15,12 @@ Every German grid operator publishes its own catalogue of metering concepts (Mes
 
 The code is pushed to two repos: [qamran/Messkonzept-Copilot](https://github.com/qamran/Messkonzept-Copilot) (home) and the Turing College submission repo, which has the same code. Tickets exist only in the home repo.
 
+**For reviewers:** the Turing College submission repo is a code-only mirror: the same commits, without issues, pull requests or workflow runs. The project's process lives in the home repo, which is public:
+
+- **Pull requests with their review verdicts** (each code PR has a review comment before its merge): [closed pull requests](https://github.com/qamran/Messkonzept-Copilot/pulls?q=is%3Apr+is%3Aclosed)
+- **CI and CD runs** (GitHub Actions: tests, docs checks, the eval gate, image build, the kind smoke test, and the gated production deploy): [Actions](https://github.com/qamran/Messkonzept-Copilot/actions)
+- **The ticket board and the tickets:** below
+
 - **How it's built** (public showcase page `/about`: the brief, every feature with its status and sources, the criteria, the eval results and the gaps): [https://messkonzept-copilot.vercel.app/about](https://messkonzept-copilot.vercel.app/about)
 - **Public demo** (no sign-in, no model call): [https://messkonzept-copilot.vercel.app/demo](https://messkonzept-copilot.vercel.app/demo)
 - **Board** (ticket status): [https://github.com/users/qamran/projects/1](https://github.com/users/qamran/projects/1)
