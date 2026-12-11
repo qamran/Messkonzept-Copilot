@@ -34,6 +34,12 @@ score counts the open conditions too; `conditional` is ordered like `candidates`
 MKC-317 (decisions 121 to 123): the conditions `several_plants` and `delimitation` read the
 PV facts of the same names (answers "yes" / "no"). `asked_questions` keeps their questions
 only when a conditional concept depends on them (feature 52).
+
+MKC-365.2 (decision 329): a ranked concept carries every entry of its record's `lbs` that a
+matched row lists (`lbs`, in the record's order), each with its provenance and the record's
+condition for it (printed by the operator for a stated code; written at extraction for an
+inferred one). A record with two codes for one drawing shows both; the advisor picks none.
+`lbs_code` and `lbs_provenance` are the first of them (MKC-37).
 """
 
 import re
@@ -87,6 +93,14 @@ class MatchedRule(_Frozen):
     provenance: Provenance
 
 
+class LbsOption(_Frozen):
+    """One code of the record a matched row lists, as the record holds it (decision 329)."""
+
+    code: str
+    provenance: Literal["stated", "inferred"]
+    condition: str | None = None
+
+
 class RankedConcept(_Frozen):
     concept_id: int
     concept_key: str
@@ -98,6 +112,9 @@ class RankedConcept(_Frozen):
     rules: list[MatchedRule]
     document: str
     page: int
+    lbs: list[LbsOption] = []
+    """Every code of the record a matched row lists, with its condition (decision 329);
+    `lbs_code` and `lbs_provenance` are its first entry."""
 
 
 class Dependency(_Frozen):
@@ -240,7 +257,13 @@ def _natural(number: str) -> tuple[tuple[int, int | str], ...]:
 
 def _ranked(concept: Concept, rules: list[Rule], score: int) -> RankedConcept:
     codes = {code for rule in rules for code in rule.lbs}
-    lbs = next(entry for entry in concept.body.lbs if entry.code in codes)
+    listed = [entry for entry in concept.body.lbs if entry.code in codes]
+    options = list(
+        dict.fromkeys(
+            LbsOption(code=e.code, provenance=e.provenance, condition=e.condition) for e in listed
+        )
+    )
+    lbs = listed[0]
     return RankedConcept(
         concept_id=concept.id,
         concept_key=concept.concept_key,
@@ -255,6 +278,7 @@ def _ranked(concept: Concept, rules: list[Rule], score: int) -> RankedConcept:
         ],
         document=concept.document,
         page=concept.body.source.page,
+        lbs=options,
     )
 
 

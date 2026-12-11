@@ -117,7 +117,10 @@ def test_recommend_returns_the_match_with_checked_citations(api: TestClient) -> 
         "3",
         C3.body.title,
     )
-    assert shown["lbs"] == [{"code": ERZEUGUNG_GEMESSEN, "provenance": "inferred"}]
+    # MKC-365.2, decision 329: each mark carries the record's printed condition (none here).
+    assert shown["lbs"] == [
+        {"code": ERZEUGUNG_GEMESSEN, "provenance": "inferred", "condition": None}
+    ]
     assert "inferred" in rec["explanation"].lower()
     [citation] = rec["citations"]
     assert citation["record_key"] == f"{OPERATOR}:3"

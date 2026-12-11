@@ -8,7 +8,9 @@
   are right only where no concept is expected. `ambiguous` and `conditional` count how many
   scenarios ended that way, so the number behind a low top-1 is visible;
 - `lbs`: among the scenarios that expect an LBS code, the share whose top-1 concept shows it
-  with the expected provenance;
+  with the expected provenance. The top-1 concept shows every code the matched rows list
+  (decision 329), so on a record that prints two codes either one is right: E3 does not test
+  the choice between them (the advisor picks none);
 - `citation_validity`: among the recommendations that show a concept (confirmed or
   conditional), the share that passes `check_citations` against the approved catalogue;
 - `question_precision` and `question_recall`: over the fact keys the advisor asked and the
@@ -79,6 +81,8 @@ def _top1(rec: Recommendation) -> str | None:
 
 
 def _lbs_right(rec: Recommendation, code: str, provenance: str | None) -> bool:
+    """The expected code is among the codes the one confirmed concept shows, with the
+    expected provenance (decision 329)."""
     if _top1(rec) is None:
         return False
     return any(m.code == code and m.provenance == provenance for m in rec.concepts[0].lbs)
@@ -268,8 +272,9 @@ def e3_report(
     prompt_versions: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """The report for `write_report` and `regressions` (JSON-serialisable). `models` and
-    `spend_eur` are the judge's (the advisor makes no model call). `prompt_versions` are the
-    judge calls' resolved versions (MKC-595.14: a stored override's `e3_judge.db<n>`), written
+    `spend_eur` are the judge's (the advisor makes no model call), plus the facts calls' with
+    `mkc eval e3 --facts-from-text` (MKC-365.2). `prompt_versions` are the
+    traced calls' resolved versions (MKC-595.14: a stored override's `e3_judge.db<n>`), written
     as given; None keeps the file version."""
     if prompt_versions is None:
         prompt_versions = [PROMPT_VERSION] if result.judged else []

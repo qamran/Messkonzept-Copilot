@@ -18,8 +18,10 @@ What the drawing shows becomes a condition (design section 9's attributes):
   the operator prints it gives `several_plants` ("Erzeugungsmessungen" true, "Erzeugungsmessung"
   false) and `delimitation` ("ohne Abgrenzungsmessung" false, any other "Abgrenzungsmessung"
   true), read after `normalise_title` (the PDF's split words and whitespace) and without
-  regard to case. A title naming neither leaves them unset. The title decides, not the
-  number of meters drawn.
+  regard to case. A title naming neither leaves them unset. MKC-365.2 (decision 328, amends
+  decision 122 (2)): a singular title over two or more `Erzeugung` meters (distinct labels)
+  gives `several_plants` true, as Berlin's record 5 prints "Erzeugungsmessung" over two
+  generation meters; the plural and a title naming neither read as before.
 
 `lbs` holds the concept's Codeliste codes (others are dropped); the `concept` needs are the
 meter purposes and component kinds the drawing has, so a row never excludes its own concept.
@@ -56,14 +58,15 @@ def normalise_title(title: str) -> str:
     return _SPLIT_WORD.sub(r"\1\2", text)
 
 
-def _plants(title: str) -> dict[str, bool]:
-    """`several_plants` and `delimitation` as the title states them (empty if it does not)."""
+def _plants(title: str, generation_meters: int = 1) -> dict[str, bool]:
+    """`several_plants` and `delimitation` as the title states them (empty if it does not);
+    a singular title over two or more generation meters is several plants (decision 328)."""
     text = normalise_title(title)
     found: dict[str, bool] = {}
     if _PLURAL.search(text):
         found["several_plants"] = True
     elif _SINGULAR.search(text):
-        found["several_plants"] = False
+        found["several_plants"] = generation_meters >= 2
     if _WITHOUT_DELIMITATION.search(text):
         found["delimitation"] = False
     elif _DELIMITATION.search(text):
@@ -104,7 +107,8 @@ def _when(concept: Concept, structures: dict[str, LbsStructure]) -> dict[str, An
     if pv:
         when["generation_metered"] = "Erzeugung" in purposes
         if when["generation_metered"]:
-            when |= _plants(concept.body.title)
+            meters = {m.label for m in concept.body.meters if m.purpose == "Erzeugung"}
+            when |= _plants(concept.body.title, len(meters))
         feed_in = _feed_in(concept, structures)
         if feed_in is not None:
             when["feed_in"] = feed_in

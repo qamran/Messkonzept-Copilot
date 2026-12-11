@@ -122,6 +122,9 @@ export function requiredQuestions(facts: SiteFacts): Promise<Question[]> {
 export interface LbsMark {
   code: string
   provenance: 'stated' | 'inferred'
+  /** MKC-365.2 (decision 329): the record's condition for the code (printed by the operator for
+   * a stated code, written at extraction for an inferred one), or null. */
+  condition?: string | null
 }
 
 export interface RecommendedConcept {

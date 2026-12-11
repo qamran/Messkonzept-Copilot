@@ -135,8 +135,9 @@ evalJob:
     - MKC_STORAGE_SECRET_ACCESS_KEY
   # MKC-365.1 (decision 325): plain settings for this Job only (e.g. MKC_RUN_MAX_COST_EUR:
   # "1.00"), after the ConfigMap. Never a secret, a database URL or a name the Job sets: the
-  # template fails on DATABASE_URL, MKC_DATABASE_URL, MKC_GOLD_SOURCE_URL, *_API_KEY,
-  # *_SECRET_KEY, MKC_STORAGE_*, a secretKeys name, MKC_MODEL_MODE, MKC_EVAL_KEEP_ALIVE, HOME.
+  # template fails on DATABASE_URL, MKC_DATABASE_URL, MKC_GOLD_SOURCE_URL,
+  # MKC_BACKUP_UPLOAD_URL, *_API_KEY, *_SECRET_KEY, MKC_STORAGE_*, a secretKeys name,
+  # MKC_MODEL_MODE, MKC_EVAL_KEEP_ALIVE, HOME, in any case (MKC-365.2, decision 326).
   env: {}
   # The seed run: `mkc eval seed-gold` copies production's verified gold into the eval
   # database (it gets production's URL as MKC_GOLD_SOURCE_URL and only reads it).
