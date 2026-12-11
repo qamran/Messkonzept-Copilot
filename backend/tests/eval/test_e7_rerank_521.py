@@ -144,7 +144,7 @@ def _respond() -> Any:
     return respond
 
 
-@pytest.mark.parametrize("switch", ["true", None], ids=["on", "off"])
+@pytest.mark.parametrize("switch", ["true", "false"], ids=["on", "off"])  # MKC-365: unset is on
 def test_judge_lists_rerank_v1_when_ask_why_reranks(
     why: WhyApp, product_questions: Path, monkeypatch: pytest.MonkeyPatch, switch: str | None
 ) -> None:
@@ -157,7 +157,7 @@ def test_judge_lists_rerank_v1_when_ask_why_reranks(
     report = e7.e7_report(result, calls=meter)
     reranked = [t for t in traces if t.role == "rerank"]
     assert "ask_why.v1" in report["prompt_versions"]
-    if switch is None:
+    if switch == "false":
         assert reranked == [] and "rerank.v1" not in report["prompt_versions"]
     else:
         assert reranked, "with the switch on, ask why made a rerank call"

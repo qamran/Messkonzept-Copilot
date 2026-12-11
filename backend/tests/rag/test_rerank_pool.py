@@ -50,7 +50,7 @@ def dim() -> int:
 
 @pytest.fixture
 def why(database_env: URL, monkeypatch: pytest.MonkeyPatch, dim: int) -> Iterator[WhyApp]:
-    monkeypatch.delenv(SWITCH, raising=False)
+    monkeypatch.setenv(SWITCH, "false")  # MKC-365: off unless a test turns it on (default on)
     monkeypatch.delenv(POOL, raising=False)
     monkeypatch.setattr("mkc.rag.answer.WHY_K", K)
     yield from build_app(database_env, monkeypatch, dim)

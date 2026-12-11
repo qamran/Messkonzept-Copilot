@@ -293,9 +293,10 @@ class Settings(BaseSettings):
     """Tool calls one model reply may run. A call beyond the cap is answered with a refusal
     and never runs; the refusals count as failed calls of their tool (`mkc.harness.loop`)."""
     # MKC-59 (lane D, RAG): the reranker behind a switch (decisions 225 and 226).
-    rag_rerank: bool = False
+    rag_rerank: bool = True
     """Rerank the "ask why" candidates with one model call (role `rerank`, `mkc.rag.rerank`).
-    Off = today's pipeline, unchanged. Whether it is switched on is MKC-365's (the live E7)."""
+    On by default since MKC-365 (decision 338: the live E7 delta); `false` keeps the hybrid
+    order with no rerank call."""
     rag_rerank_pool: int = Field(default=20, ge=1, le=20)
     """With the reranker on, the hybrid candidates it orders before the cut to k (at least k
     is taken; at most the retriever's `MAX_K`, 20)."""

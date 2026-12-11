@@ -121,7 +121,7 @@ def _hybrid_relevant(why: WhyApp) -> list[int]:
 # --- off: today's behaviour -----------------------------------------------------------------
 
 
-@pytest.mark.parametrize("value", [None, "false"], ids=["unset", "false"])
+@pytest.mark.parametrize("value", ["false"], ids=["false"])  # MKC-365: unset is on now
 def test_off_makes_no_rerank_call_and_keeps_the_hybrid_order(
     why: WhyApp, monkeypatch: pytest.MonkeyPatch, value: str | None
 ) -> None:

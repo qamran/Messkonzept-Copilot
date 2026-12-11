@@ -47,6 +47,9 @@ def why(database_env: URL, monkeypatch: pytest.MonkeyPatch, dim: int) -> Iterato
     from tests.rag.test_legal_reasons_deadline import ENV, FOUND_DEADLINE
 
     monkeypatch.setenv(ENV, str(FOUND_DEADLINE))
+    # MKC-365: these tests describe "ask why" with one `explain` call; the reranker (on by
+    # default since decision 338) is tested on its own in the test_rerank_* modules.
+    monkeypatch.setenv("MKC_RAG_RERANK", "false")
     yield from build_app(database_env, monkeypatch, dim)
 
 

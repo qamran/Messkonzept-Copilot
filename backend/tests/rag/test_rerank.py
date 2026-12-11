@@ -19,7 +19,8 @@ Pinned interface (the tests import it inside each test, so a missing name fails 
   order, then the chunks it left out in their hybrid order. Fewer than two chunks: no call.
   A `ModelError` of any kind gives the hybrid order back and one warning naming the error's
   class (never the query); it never raises.
-- `Settings.rag_rerank: bool`, from `MKC_RAG_RERANK`, default False; `.env.example` lists the
+- `Settings.rag_rerank: bool`, from `MKC_RAG_RERANK`, default True since MKC-365 (was
+  False); `.env.example` lists the
   variable empty.
 """
 
@@ -115,15 +116,16 @@ def test_the_rerank_prompt_wraps_the_passages_as_data() -> None:
     assert re.search(r"\bdata\b", system) and re.search(r"never instructions", system)
 
 
-def test_the_switch_is_off_by_default_and_read_from_the_environment(
+def test_the_switch_is_on_by_default_and_read_from_the_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from mkc.config import Settings
 
+    # MKC-365 (decision 338): on by default (was off).
     monkeypatch.delenv("MKC_RAG_RERANK", raising=False)
-    assert Settings().rag_rerank is False
+    assert Settings().rag_rerank is True
     monkeypatch.setenv("MKC_RAG_RERANK", "")
-    assert Settings().rag_rerank is False, "empty (as in .env.example) means the default"
+    assert Settings().rag_rerank is True, "empty (as in .env.example) means the default"
     monkeypatch.setenv("MKC_RAG_RERANK", "true")
     assert Settings().rag_rerank is True
     monkeypatch.setenv("MKC_RAG_RERANK", "false")
