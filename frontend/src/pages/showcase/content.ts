@@ -246,7 +246,7 @@ export const FEATURES: Feature[] = [
   {
     title: 'Public demo',
     summary:
-      'The catalogue and five synthetic advisor examples, with no sign-in and no model call; rate-limited per visitor.',
+      'The catalogue and six synthetic advisor examples, with no sign-in and no model call; rate-limited per visitor.',
     status: 'live',
     tag: 'Criterion 2',
     source: ['MKC-43', 'D155', 'D156'],
@@ -437,8 +437,8 @@ export const CRITERIA: Criterion[] = [
     weight: 13,
     status: 'done',
     evidence:
-      'Nine suites, E1 to E9, ran live in production with their reports committed; E1 and E7 were repeated to show their spread. The CI eval gate is armed with the final run. Two changes came from eval results: the cap on tool calls per reply (E5, decision 158) and the RAG relevance floor 0.4 (E7, decision 337).',
-    source: ['D55', 'D158', 'D330', 'D337', 'MKC-365'],
+      'Nine suites, E1 to E9, ran live in production with their reports committed; E1 and E7 were repeated to show their spread. The CI eval gate is armed with the final run. Eight changes came from eval results (eval/iterations.md), among them the cap on tool calls per reply (E5, decision 158), the extraction contract in the prompt (E6, decision 322), the RAG relevance floor 0.4 (E7, decision 337) and the reranker (E7, decision 338).',
+    source: ['D55', 'D158', 'D322', 'D330', 'D337', 'D338', 'MKC-365'],
   },
   {
     name: 'Security, privacy and quality',
@@ -489,8 +489,8 @@ export const SUITES: Record<string, { name: string; measures: string; key?: stri
 
 /** What the results changed so far (`eval/iterations.md`, decision 55). */
 export const EVAL_CHANGES = {
-  text: 'Two changes so far (eval/iterations.md). The E5 safeguard case calls_per_reply showed that every tool call of one reply ran, past the step limit (200 render_region calls with a step limit of 1); decision 158 caps the calls of one reply and refuses the rest, and the case now passes (3 calls run, 47 refused). The E7 dev sweep of the RAG relevance floor (0.3 to 0.6) set it to 0.4, the only floor that answered 11 of 14 dev questions (decision 337).',
-  source: ['D55', 'D158', 'MKC-33', 'MKC-31', 'D337'],
+  text: 'Eight changes so far (eval/iterations.md). The E5 case calls_per_reply showed that every tool call of one reply ran past the step limit; decision 158 caps them (3 calls run, 47 refused). E6 runs that stopped at the step limit gave the loop a step budget note and a save-only last step (decision 299). E6 chose the extraction and LBS models (decisions 302 and 339) and led to the extraction contract in the prompt (decision 322: field F1 0.937 to 0.959). Calibration moved the E6 judge from 5 to 9 of 12 labels (v1 to v3). E7 set the RAG relevance floor to 0.4 (decision 337) and switched the reranker on (test precision@1 0.167 to 1.000, decision 338).',
+  source: ['D55', 'D158', 'MKC-33', 'MKC-31', 'D299', 'D302', 'D322', 'D337', 'D338', 'D339'],
 }
 
 // --- Tech stack ----------------------------------------------------------------------------------
