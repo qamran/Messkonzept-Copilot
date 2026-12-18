@@ -4,6 +4,8 @@
 
 **Try it:** the [public demo](https://messkonzept-copilot.vercel.app/demo) (no sign-in, no model call) and the in-app showcase page [How it's built](https://messkonzept-copilot.vercel.app/about).
 
+**Model calls are off since the review (18.12.2026):** the paid model keys (OpenRouter, Anthropic, Meta) were removed from production. The public demo, the catalogue and sign-in still work; the advisor and extraction runs can't call a model, so they return an error instead of an answer.
+
 Every German grid operator publishes its own catalogue of metering concepts (Messkonzepte) as a PDF, with its own numbering, so the same household setup can be "4.4" at Stromnetz Berlin and "3-5" at SachsenNetze, and wrong choices delay grid connections. It is for metering (MSB) and grid (VNB) staff and energy-IT teams who work across grid areas, and for installers who want a pre-check: the right concept the first time means fewer returned applications and delayed connections. Messkonzept-Copilot is a hand-built agent harness that reads these PDFs and turns each concept into a structured record keyed by the one shared language, the BDEW code list of Lokationsbündelstrukturen (LBS), with page citations. Code reads the tables, a vision model reads the diagrams, the harness checkpoints every step so a run resumes after a crash, and a person approves every record before it enters the catalogue. A site advisor then matches a household site (PV, battery, heat pump, wallbox) to the operator's concept, with the LBS code, the cited pages and the legal reasons. It is the capstone project for the Turing College AI Engineering course (Case 5, agent harness), measured with nine evals against a simple loop without checkpoints.
 
 - **Security and privacy notes:** [docs/101220262258-security-and-privacy.md](docs/101220262258-security-and-privacy.md)
@@ -13,9 +15,9 @@ Every German grid operator publishes its own catalogue of metering concepts (Mes
 
 ## Where to find things
 
-The code is pushed to two repos: [qamran/Messkonzept-Copilot](https://github.com/qamran/Messkonzept-Copilot) (home) and the Turing College submission repo, which has the same code. Tickets exist only in the home repo.
+The code lives in [qamran/Messkonzept-Copilot](https://github.com/qamran/Messkonzept-Copilot) (home). The Turing College submission repo has the same code up to the review and is no longer updated since 18.12.2026; later commits are in the home repo only. Tickets exist only in the home repo.
 
-**For reviewers:** the Turing College submission repo is a code-only mirror: the same commits, without issues, pull requests or workflow runs. The project's process lives in the home repo, which is public:
+**For reviewers:** the Turing College submission repo is a code-only mirror, frozen at the review: the same commits, without issues, pull requests or workflow runs. The project's process lives in the home repo, which is public:
 
 - **Pull requests with their review verdicts** (each code PR has a review comment before its merge): [closed pull requests](https://github.com/qamran/Messkonzept-Copilot/pulls?q=is%3Apr+is%3Aclosed)
 - **CI and CD runs** (GitHub Actions: tests, docs checks, the eval gate, image build, the kind smoke test, and the gated production deploy): [Actions](https://github.com/qamran/Messkonzept-Copilot/actions)
